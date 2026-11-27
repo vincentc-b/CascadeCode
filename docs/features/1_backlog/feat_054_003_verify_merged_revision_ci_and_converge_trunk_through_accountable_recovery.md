@@ -24,6 +24,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-27T20:58:48.280361+00:00'
 ---
 # Verify merged revision CI and converge trunk through accountable recovery
 
