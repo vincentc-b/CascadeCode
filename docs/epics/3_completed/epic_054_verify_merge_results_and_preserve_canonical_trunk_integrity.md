@@ -2,7 +2,7 @@
 id: epic_054
 title: Verify merge results and preserve canonical trunk integrity
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_054_001
