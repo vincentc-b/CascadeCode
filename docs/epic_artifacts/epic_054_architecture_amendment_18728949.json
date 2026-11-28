@@ -1,0 +1,75 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "18728949eba8ed6b162112a857c95a2d33651f69",
+  "proposal": {
+    "owner_work_id": "epic_054",
+    "authorized_owner": "epic_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": ".",
+    "design_owner_directory": ".",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_054",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/epics/2_active/epic_054_verify_merge_results_and_preserve_canonical_trunk_integrity.md",
+      "revision": "18728949eba8ed6b162112a857c95a2d33651f69",
+      "content_digest": "334ed5a962797e06ee59f461cdc07a3aab41bffc7a2c5d511f90733f1136eb7d"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": ".",
+        "design_owner_directory": ".",
+        "owning_work": "epic_054",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "DESIGN.md",
+        "revision": "18728949eba8ed6b162112a857c95a2d33651f69"
+      },
+      "content_digest": "0f1183ff1f8e3aa76e1e706f021c6c14d69e18a94315a5357588b26f1129c724"
+    },
+    "proposed_model": null,
+    "requirement_citations": [
+      "REQ-REVIEW-PUBLISH-001",
+      "REQ-BOARD-001",
+      "REQ-WORKSPACE-001",
+      "REQ-BOSS-001"
+    ],
+    "decision_citations": [
+      "DEC-REVIEW-PUBLISH-001",
+      "DEC-BOARD-001",
+      "DEC-WORKSPACE-001",
+      "DEC-BOSS-001"
+    ],
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-teams-code",
+      "cascade-feature-code",
+      "cascade-watchdog-code",
+      "cascade-workspace-code"
+    ],
+    "affected_work_ids": [
+      "epic_054"
+    ],
+    "architecture_impact": "no_diagram_change",
+    "impact_reason": "This review covers only the operator-requested closeout clarification in Epic plan 18728949 relative to integrated parent f92df0ad. That diff changes the work record only: no actor, external dependency, runtime, store, component responsibility, source symbol, model relationship or execution flow changes. Reviewed root/package, Feature, Watchdog and Workspace designs against current admission, health observation, completed-action replay and independent postcheck source. Existing Code views continue to own those functions. The amendment strengthens configuration-independent evidence, cause-backed failure classification, earliest legally owned stacked repair, propagation and current exact-pair revalidation; it preserves review authority and incident budgets. A clean-Git-config focused run on source-identical 329e4035 passes 18 tests including C4 source contract and real-Git restart/race/split-root repair. No renderer/browser rerun is claimed for this work-record-only delta. This is a distinct amendment decision, NOT recovery, replacement, acceptance or promotion of the original failed diagram-change operation architecture-publication-88b164f02b4e880427bf1b6bf86bc9ab330bb046fe4298240adb9cd468766b58. That operation and its exact saved tuple remain unresolved. Final Feature 3 implemented model/design/UI reconciliation, canonical Task primary-acceptance corrections, clean full bounded Recovery contract evidence and current PR 287 observation/repair remain prerequisites. No final implementation acceptance or plan sign-off is asserted."
+  }
+}
