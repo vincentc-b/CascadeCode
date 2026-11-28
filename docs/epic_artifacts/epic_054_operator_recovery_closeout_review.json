@@ -1,0 +1,84 @@
+{
+  "epic_id": "epic_054",
+  "role": "epic_manager",
+  "request": "2026-11-28 HumanAttached operator closeout clarification and PR 287 monitoring",
+  "classification": "Strengthen existing success criteria 1, 4, 5 and 6; no new brief or Feature",
+  "plan_revision": "18728949eba8ed6b162112a857c95a2d33651f69",
+  "spec_write_revision": "f4479edf347da5334be35993f5c313c455f0fc95",
+  "decision": "dec_006",
+  "source_revision_inspected_and_tested": "f92df0ade5014d3b6b5ea6ef02b555adae49a660",
+  "source_change_during_checks": "None; subsequent commits changed only the Epic work record",
+  "predecessor_evidence": [
+    {
+      "pr": 285,
+      "source_sha": "2b7353bc34bd4bc66f3aa0e6881f59a50e3409b2",
+      "check": "Recovery contract",
+      "conclusion": "success",
+      "completed_at": "2026-11-28T05:49:55Z",
+      "merged_at": "2026-11-28T07:57:15Z",
+      "merge_sha": "f8e3d004db6f1f6253f20f9172ea64c310c9d901",
+      "check_url": "https://github.com/vincentc-b/CascadeCode/actions/runs/46113705105/job/140882676774",
+      "repair": "Completed-action replay product fix and explicit per-command Git identity in the source-change fixture"
+    },
+    {
+      "pr": 286,
+      "source_sha": "617b028325e5f2bdf25a526d67a793867f21c439",
+      "check": "Recovery contract",
+      "conclusion": "success",
+      "completed_at": "2026-11-28T05:52:26Z",
+      "merged_at": "2026-11-28T07:57:45Z",
+      "merge_sha": "f92df0ade5014d3b6b5ea6ef02b555adae49a660",
+      "check_url": "https://github.com/vincentc-b/CascadeCode/actions/runs/46113850028/job/140883126723",
+      "repair": "Split-root fixture verifies initial publication and accepted merge by exact transition identities"
+    }
+  ],
+  "ancestry": "git merge-base --is-ancestor passed for 2b7353bc -> 617b0283 -> f92df0ad",
+  "review_287": {
+    "url": "https://github.com/vincentc-b/CascadeCode/pull/287",
+    "forge_state": "open",
+    "mergeable": false,
+    "mergeable_state": "dirty",
+    "source_ref": "feat/feat_054_003",
+    "source_sha": "b05c3384f54a55c5edfbce33052133756b7d1731",
+    "target_ref": "epic/epic_054",
+    "remote_target_sha": "f92df0ade5014d3b6b5ea6ef02b555adae49a660",
+    "initial_registry_target_sha": "4b22796fb75c83d71b1c0da4c6d37eb5862d52a3",
+    "initial_registry_review_generation": 0,
+    "existing_action_id": "feature_repair:feat_054_003:20e05f1b77e797e586ea184b",
+    "existing_request_id": "review-health:aa1bc656bf5a14a6c9caa4e2",
+    "repair_generation": 2,
+    "supported_replay": {
+      "tool": "recover_feature",
+      "request_content": "Identical persisted request, authority references, evidence, heads and generation; no replacement budget or claim",
+      "phase": "waiting",
+      "blocker": "stale_target_head",
+      "next_prerequisite": "refresh_review_observation",
+      "replayed": true,
+      "admitted": false,
+      "executed": false,
+      "verified": false,
+      "accountable_owner": "feature_team:feat_054_003"
+    },
+    "local_target_note": "The saved Epic clarification and decision advance the owned local branch beyond the observed remote target. Normal target publication/reconciliation and a fresh canonical observation are prerequisites; no direct registry/ledger rewrite or force push was attempted."
+  },
+  "local_verification": {
+    "command": "/opt/conda/bin/python3.12 -m pytest -q tests/test_review_recovery_journey.py tests/test_late_repair_convergence.py tests/test_review_publication_safeguards.py --tb=short",
+    "environment": "GIT_CONFIG_NOSYSTEM=1; GIT_CONFIG_GLOBAL=/dev/null; remove inherited GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL, GIT_COMMITTER_NAME, GIT_COMMITTER_EMAIL, EMAIL, GIT_CONFIG, GIT_CONFIG_COUNT, GIT_CONFIG_PARAMETERS, GIT_CONFIG_KEY_* and GIT_CONFIG_VALUE_*",
+    "timeout_seconds": 180,
+    "outcome": "timeout",
+    "diagnostic": "subprocess.TimeoutExpired after 179.99997735698707 seconds; progress output without final pytest summary",
+    "classification": "Incomplete bounded local verification; no product assertion established and no green claim",
+    "cleanup": "Read-only process inspection found no remaining pytest/validator process from this run",
+    "other_checks": "Authoritative read_doc confirmed the new closeout section and dec_006; git diff --check passed; scoped source diff contains no implementation change"
+  },
+  "design_review": {
+    "paths": ["cascade/DESIGN.md", "cascade/feature/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+    "source": ["cascade/team_supervision.py", "cascade/feature/repair.py", "cascade/epic/recovery.py", "cascade/review.py", "cascade/team_review_recovery.py", "tests/test_review_recovery_journey.py", "tests/test_late_repair_convergence.py", ".github/workflows/recovery-contract.yml"],
+    "context_containers": "Work-record-only clarification adds no actor, runtime, data store or boundary",
+    "components_code": "No source symbol, responsibility or relationship changed; existing model/source contract is not edited",
+    "behavior": "Traced existing exact request admission and stale target refusal; recorded request acknowledgement separately from execution and independent verification",
+    "remaining": "Final actual repair diff and revised-plan architecture acceptance remain with Feature 3 and Epic Architect; no new render/navigation/publication claim"
+  },
+  "preserved_gaps": ["Completed-Task primary acceptance correction", "Predecessor exploratory failure classification", "Final integrated exact-revision verification", "Failed Epic architecture publication recovery"],
+  "signoff": "No new plan or completion sign-off"
+}

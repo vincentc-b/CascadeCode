@@ -1,0 +1,14 @@
+{
+  "source_revision": "93ef55b64d74e6a8aad840e620d601dd2f2a0802",
+  "remote_source_revision": "8805b2cd92a0585f995c499d5e7559061264dda7",
+  "function_ast_identical": true,
+  "method": "Execute exact function extracted by AST with scripted durable completed action, current authorization and checkout boundaries; no imports of runtime writers, Git mutations, ledger writes or forge calls. Function-boundary probe, not end-to-end reproduction.",
+  "dirty_checkout_result": {
+    "action_id": "completed-probe",
+    "recovery_state": "awaiting_owner_decision",
+    "reason": "local_resolution_not_ready"
+  },
+  "unavailable_authorization_result": "review resolution is not mutation-ready",
+  "classification": "product replay contract gap; completed replay is gated by mutable authorization and checkout readiness",
+  "expected_contract": "Same-owner completed review_rebase returns durable completion before mutable checkout checks; wrong owner and unsupported action kinds still refuse; fresh actions retain authorization/validation fences."
+}

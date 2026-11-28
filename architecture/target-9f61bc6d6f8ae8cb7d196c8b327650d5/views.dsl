@@ -65,7 +65,8 @@ custom "cascade-teams-code" {
         "cascade.codeComponent" "element.component.teams"
     }
     include code_teams_epic code_teams_feature code_teams_task code_teams_skills code_teams_runtime code_teams_swe
-    include code_teams_publication code_teams_budget_reserve code_teams_validation_operation code_teams_validation_profile code_teams_validate_publish code_teams_validator
+    include code_teams_board_scan code_teams_history_proof code_teams_history_refusal code_teams_publication code_teams_budget_reserve code_teams_validation_operation code_teams_validation_profile code_teams_validation_material code_teams_material_inspect code_teams_receipt_match code_teams_proof_bind code_teams_review_identity code_teams_validate_publish code_teams_validator
+    include code_teams_candidate_materialize code_teams_candidate code_teams_candidate_refusal code_teams_candidate_validate code_teams_candidate_evidence
     autoLayout lr
 }
 
@@ -103,7 +104,7 @@ custom "cascade-board-code" {
     properties {
         "cascade.codeComponent" "element.component.board"
     }
-    include code_board_list code_board_index code_board_parse code_board_move code_board_validate
+    include code_board_list code_board_index code_board_parse code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
     autoLayout lr
 }
 
@@ -124,7 +125,7 @@ custom "cascade-watchdog-code" {
     }
     include code_watchdog_tick code_watchdog_dispatch code_watchdog_dependency_delivery_gate code_watchdog_feature_dispatch_gate code_watchdog_activate_epic code_watchdog_health code_watchdog_audit_lane code_watchdog_publish code_watchdog_progress_drain code_watchdog_progress_publish code_watchdog_milestone_record code_watchdog_milestone_upsert
     include code_watchdog_authority code_watchdog_repair_authority code_watchdog_recover code_watchdog_contract code_watchdog_budget_bind code_watchdog_incident_record code_watchdog_stage_receipt code_watchdog_transition_receipt code_watchdog_transition_notify code_watchdog_executor code_watchdog_capability code_watchdog_reservation code_watchdog_budget_reserve code_watchdog_budget_settle code_watchdog_claim code_watchdog_result code_watchdog_postcheck code_watchdog_repair_postcheck code_watchdog_required_checks code_watchdog_verify code_watchdog_incident_projection
-    include code_watchdog_review_health code_watchdog_actionable_review code_watchdog_review_snapshot code_watchdog_review_evidence_health code_watchdog_review_evidence_record
+    include code_watchdog_review_health code_watchdog_actionable_review code_watchdog_accepted_review code_watchdog_review_snapshot code_watchdog_forge_pages code_watchdog_post_merge_ci code_watchdog_review_evidence_health code_watchdog_review_evidence_record
     autoLayout lr
 }
 
@@ -133,9 +134,9 @@ custom "cascade-boss-code" {
     properties {
         "cascade.codeComponent" "element.component.boss"
     }
-    include code_boss_queue code_boss_order code_boss_retry code_boss_merge code_boss_feature code_boss_epic
-    include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate
-    include code_boss_review_generation code_boss_review_pending
+    include code_boss_merged_epic code_boss_epic_snapshot_write code_boss_queue code_boss_order code_boss_retry code_boss_merge code_boss_epic_promote code_boss_feature code_boss_epic
+    include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate
+    include code_boss_review_generation code_boss_review_pending code_boss_accept_generation
     autoLayout lr
 }
 
@@ -153,7 +154,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_identity code_http_local code_http_review_repair
+    include code_http_approve_feature code_http_serve code_http_handler code_http_identity code_http_local code_http_review_get code_http_review_repair
     autoLayout lr
 }
 
@@ -171,7 +172,7 @@ custom "cascade-dashboard-code" {
     properties {
         "cascade.codeComponent" "element.component.dashboard"
     }
-    include code_dashboard_feature_approve code_dashboard_feature_readiness code_dashboard_feature_readiness_ui code_dashboard_feature_action_state code_dashboard_router code_dashboard_render code_dashboard_audit code_dashboard_reader code_dashboard_open_reviews code_dashboard_review_projection code_dashboard_review_ui code_dashboard_progress_ui code_dashboard_transcript_ui
+    include code_dashboard_feature_approve code_dashboard_feature_readiness code_dashboard_feature_readiness_ui code_dashboard_feature_action_state code_dashboard_router code_dashboard_render code_dashboard_audit code_dashboard_reader code_dashboard_open_reviews code_dashboard_review_projection code_dashboard_delivery_projection code_dashboard_epic_delivery_projection code_dashboard_review_ui code_dashboard_epic_delivery_ui code_dashboard_progress_ui code_dashboard_transcript_ui
     include code_dashboard_lifecycle_ui code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
     include code_dashboard_recovery code_dashboard_incidents code_dashboard_progress_contract code_dashboard_chat_get code_dashboard_transcript_get code_dashboard_chat_page code_dashboard_chat_read code_dashboard_chat_detail code_dashboard_chat_publish code_dashboard_chat_append code_dashboard_chat_fence code_dashboard_chat_source_fence code_dashboard_chat_index code_dashboard_chat_existing_index code_dashboard_chat_rewrite code_dashboard_chat_move code_dashboard_chat_resume_move code_dashboard_recovery_milestone code_dashboard_transcript code_dashboard_backfill
     autoLayout lr
@@ -202,8 +203,8 @@ custom "cascade-workspace-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
-    include code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
-    include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_preflight
+    include code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
+    include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     autoLayout lr

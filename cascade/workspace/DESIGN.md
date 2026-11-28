@@ -6,11 +6,22 @@ Purpose: resolve repository roles, manage integration worktrees, and enforce rev
 
 ## Epic checkout admission and provisioning
 
-The worktree creator accepts a preparation callback before registry publication
-and transcript ownership handoff. Epic activation uses it to remove inherited
-Feature/Task documents in a single-repository project, so a newly registered
-checkout never contributes those stale copies to the board. A previous unregistered
-checkout or branch is preserved rather than force-removed by a provisioning retry.
+`REQ-WORKSPACE-ADMISSION-001`: The worktree creator pins the requested product
+base and the applicable canonical physical board before preparation, registry
+publication, or transcript ownership handoff. Colocated projects scan the exact
+new checkout and compare it with the accepted base. Split projects independently
+pin the product base and tracking `HEAD`, using the tracking checkout as the sole
+board owner. Malformed, duplicate, reopened terminal, changed cancellation or
+feedback history, unavailable ownership evidence, or movement of either pin
+refuses admission.
+
+The creator accepts a preparation callback only after that proof. Epic activation
+uses it to remove inherited Feature/Task documents in a single-repository project,
+so a newly registered checkout never contributes those stale copies to the board.
+Refusal detaches only the not-yet-admitted checkout. A branch that existed before
+the attempt is preserved; a branch minted by the refused attempt is removed only
+while it still equals the approved base. A previous unregistered checkout or
+branch discovered before provisioning is preserved rather than force-removed.
 For an interrupted
 activation, `resume_unstarted_epic_worktree` verifies canonical identity, an
 unlocked and clean checkout and ancestor-only history against the latest approved
@@ -19,6 +30,72 @@ Watchdog separately proves absent activation evidence and current admission gate
 See [Epic preparation](../epic/DESIGN.md#initial-activation-checkout-preparation)
 and [Watchdog provisioning](../watchdog/DESIGN.md#interrupted-epic-provisioning).
 
+
+## Remote trunk inspection and synchronization
+
+`REQ-WORKSPACE-SYNC-001`: Remote-trunk inspection and operator synchronization
+use a freshly fetched configured target plus its exact physical terminal and
+cancellation history. A remote-tracking ref alone is never evidence. Split
+projects bind product history and canonical tracking-board ownership separately.
+Only a clean operator checkout already on the configured trunk may fast-forward;
+every refusal preserves its local branch, HEAD, index, files and worktree
+registrations and returns both heads, owner and a reconciliation prerequisite.
+
+Under `REQ-WORKSPACE-001` and `REQ-WORKSPACE-SYNC-001`,
+[`create_verified_trunk_workspace`](closeout.py) resolves the configured product
+trunk, fetches its remote ref and creates a private detached Git worktree at the
+resolved commit. Before returning it, `VerifiedTrunkWorkspace.verify_history`
+refetches, scans the applicable physical board, and refetches again to fence the
+proof. Boss can
+then compare that same target with a pinned accepted first parent; any target
+movement requires a fresh checkout and proof. Split projects use canonical
+tracking evidence without treating a product checkout as the document owner.
+`VerifiedTrunkWorkspace` owns only its temporary directory and Git registration.
+Context-manager cleanup removes those resources; it does not change the operator
+checkout's branch, index or files. Fetch, target mismatch, board/history refusal
+and worktree creation failures raise `GitError` without admitting a workspace.
+This proof establishes board-history retention, not accepted-merge CI.
+
+[`synchronize_operator_trunk`](branch_synchronization.py) returns a bounded
+`OperatorTrunkSyncResult` with local and fetched SHAs, proof fingerprint, sync
+result, owner and prerequisite. It refuses staged, unstaged or untracked changes,
+wrong branch, divergence, unavailable history and target/owner movement. After a
+second fetch and physical proof it merges the proven commit object with
+`--ff-only`; it never resets, force-pushes or resolves conflicts. Equal heads and
+a restart after an already-applied fast-forward are idempotent. The compatibility
+[`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
+raises `GitError` with the reconciliation prerequisite. These interfaces do not
+establish exact merged-revision CI and do not own a second receipt store.
+
+Epic checkout creation and interrupted clean-checkout resume fetch a configured
+product remote when one exists and require the approved base to equal that fresh
+head before and after physical-history admission. Local-only repositories retain
+their existing pinned-base flow. Preparation, transcript handoff and registry
+publication occur only after these fences.
+
+```mermaid
+flowchart TD
+    Target[Configured product trunk] --> Fetch[Fetch remote and resolve exact commit]
+    Fetch -->|inspection| Detached[Private detached worktree]
+    Detached --> History{Physical board and pinned history current?}
+    History -->|yes| Caller[Boss checks forge acceptance and document identity]
+    History -->|no| Refuse
+    Caller --> Cleanup[Remove only private worktree]
+    Target -->|sync request| SyncProof[Fetch and prove physical board]
+    SyncProof --> Branch{Clean configured branch and ancestor head?}
+    Branch -->|yes| Fence[Refetch and re-prove]
+    Fence --> FF[Equal head or exact-SHA fast-forward only]
+    Branch -->|no| Refuse[Structured preview; preserve operator work]
+    Fence -->|moved or unavailable| Refuse
+    FF -->|Git refusal| Refuse
+```
+
+These functions are source-linked in `cascade-workspace-code` in the
+[model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl) and
+[views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+[Boss](../boss/DESIGN.md#epic-remote-acceptance) owns acceptance decisions.
+[Closeout workspace tests](../../tests/workspace/test_closeout_workspace.py)
+exercise detached inspection and preservation of the operator checkout.
 
 ## Worker lifecycle and runtime identity
 
@@ -327,6 +404,36 @@ backlog snapshots and historical copies.
 projections. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
 generic worktree-path bonuses.
 
+`REQ-WORKSPACE-HISTORY-001`: A rejected terminal-history comparison names the
+canonical mutation owner for every affected work ID before it offers a repair.
+[`preview_terminal_history_repair`](integration_worktree.py) is read-only: it
+delegates to `resolve_mutation_owner`, returns owner paths and the prerequisite
+to materialize and validate a new exact candidate, and never deletes, moves, or
+selects a physical record. Missing split-root, registry, branch, or lineage
+evidence remains unavailable. A projection-ranked copy cannot supply authority.
+
+`REQ-WORKSPACE-MERGE-001`: Task, Feature and Epic lifecycle integration accepts
+only a freshly materialized exact source/target result whose physical board is
+valid and whose pinned target history is retained. The gate re-reads both refs,
+merges the proven source object, compares the real index tree with the proven
+tree before committing, and refuses target or source movement with a new-proof
+prerequisite. Duplicate copies, missing terminal descendants and changed
+cancellation feedback remain typed refusals with affected IDs, evidence paths
+and canonical-owner action. Refusal does not mutate the target checkout.
+The lifecycle preflight reads only the existing registration and checkout; a
+missing checkout requires the separate owner-authorized repair path rather than
+being recreated before proof. The accepting boundary binds the canonical
+product/tracking owner before proof and re-resolves it immediately before Git
+mutation, so owner or tracking-revision movement requires a fresh candidate.
+
+`DEC-WORKSPACE-MERGE-001`: Keep exact lifecycle admission in
+[`merge_exact_lifecycle_candidate`](branch_synchronization.py), after the
+existing activity, branch, inflight-turn, dirty-worktree and source-worktree
+preflight. Reuse the Teams-owned private candidate and history proof rather than
+persisting a merge receipt or selecting a board copy. A managed Epic activation
+pointer may prefer the verified live source document only for that single exact
+conflict; unrelated conflicts remain refused.
+
 `REQ-WORKSPACE-RETIRE-001`: Retirement preserves a branch and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
 explicit forge merge confirmation gates removal. Before removal, Workspace walks
@@ -358,8 +465,12 @@ their own design artifact and owner rather than inheriting the package document.
 |---|---|
 | [resolve_doc_worktree](doc_root.py) | Work ID and board → registered checkout; Tasks follow their Feature parent. Missing work raises `NotFound`. |
 | [resolve_mutation_owner / doc_filesystem_root](integration_worktree.py) | Work identity, parent lineage, repository role, registry path and branch → one writable owner or actionable `MutationOwnerError`. |
+| [preview_terminal_history_repair](integration_worktree.py) | Rejected work IDs → canonical owner paths and a new-candidate prerequisite; performs no mutation and grants no approval. |
+| [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or refusal before preparation/registry publication with attempt-owned cleanup only. |
+| [VerifiedTrunkWorkspace.verify_history](closeout.py) | Fetched product revision plus canonical board and pinned accepted revision → a target-fenced proof fingerprint or disposable-workspace refusal. |
 | [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
-| [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → synchronization check or typed refusal, including `not_active`. |
+| [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → read-only synchronization check or typed refusal, including `not_active` and `checkout_missing`; repair remains a separate authorized action. |
+| [merge_exact_lifecycle_candidate](branch_synchronization.py) | Exact source/target refs → private physical scan and accepted-history proof → fenced matching-tree commit or actionable refusal. |
 | [prove_terminal_retirement / TerminalRetirementProof](integration_worktree.py) | Registered parent, shared Feature delivery phase, exact destination, descendant closure, Git/event/review evidence → canonical terminal readback or an actionable refusal. |
 | [terminal_doc_persisted_outside_worktree](integration_worktree.py) | Compatibility Boolean backed by the same descendant-aware proof. |
 | [retire_integration_worktree](integration_worktree.py) | Registered identity and merge evidence → removal Boolean; refusal preserves registry and checkout. |
@@ -367,6 +478,8 @@ their own design artifact and owner rather than inheriting the package document.
 ```mermaid
 flowchart TD
     ID[Work ID + tier + parent] --> Owner[Exact mutation-owner resolver]
+    History[Rejected pinned history proof] --> Preview[Read-only repair preview]
+    Preview --> Owner
     Owner --> Registry[Canonical tracking role + registered path and branch]
     ID --> Projection[Merged board read projection]
     Registry --> Delivery{Shared Feature delivery terminal?}
@@ -387,6 +500,32 @@ holds lifecycle state. Delivery actions and reviews remain the existing provenan
 stores; the retirement proof derives from them and does not persist another state
 machine. Restart reconstructs the board from surviving roots and repeats canonical
 readback, so a commit made before interruption is reused.
+
+```mermaid
+sequenceDiagram
+    participant Caller as Publication or admission caller
+    participant History as Terminal-history proof
+    participant Board as Physical board scanner
+    participant Owner as Mutation-owner resolver
+    Caller->>History: Exact candidate + pinned accepted revision
+    History->>Board: Scan candidate and accepted checkouts independently
+    alt retained terminal and cancellation history matches
+        History-->>Caller: Revision-bound proof fingerprint
+    else split-root or owner evidence unavailable
+        History-->>Caller: evidence_unavailable with IDs, paths and revisions
+        Caller->>Owner: Preview each affected canonical repair path
+        Owner-->>Caller: Owner prerequisite or ownership refusal
+    else history mismatch
+        History->>Owner: Preview canonical owner paths
+        History-->>Caller: Typed refusal; preserve both trees
+    end
+    Note over Caller,History: Target movement or any repair requires a newly materialized candidate and a fresh proof
+```
+
+Lifecycle integration follows the same restart rule: a refusal or changed ref
+returns to exact materialization. No green scan or proof is cached across target
+revisions, and no cleanup is inferred from lifecycle-column preference.
+
 Registry cleanup follows successful worktree removal; missing-path cleanup checks
 Git's worktree registration. This is repository ownership enforcement, not an OS
 sandbox.

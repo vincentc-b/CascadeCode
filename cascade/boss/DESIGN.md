@@ -60,6 +60,14 @@ delivery projection before it persists descendants, so a stale callback or an
 unsynchronized intended Epic target cannot exploit time between Boss closeout
 and checkout retirement.
 
+`REQ-BOSS-MERGE-001`: Boss Task, Feature and Epic acceptance delegates to
+Workspace's exact lifecycle merge gate while retaining the lifecycle lock,
+comment and architecture gates, current delivery evidence, source cleanliness
+and target preflight. Refusals preserve exact kind, affected IDs, evidence paths,
+diagnostic and owner action for recovery. Boss does not repair, delete, rank or
+choose physical board copies. Epic promotion permits only the established
+activation-pointer resolution and still refuses every unrelated conflict.
+
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-context` → `cascade-containers` →
@@ -72,6 +80,7 @@ own forge state. These functions collaborate within the local supervisor.
 | Entry point | Responsibility |
 |---|---|
 | [merge_task_branch](merge.py) | Lifecycle lock; validate current delivery, target, comments and architecture; merge and persist completion. |
+| [promote_epic_to_trunk](merge.py) | Under product-trunk preflight, consume the same exact physical/history gate and preserve the managed activation-pointer exception. |
 | [retry_pending_task_merges](../task_rollup.py) | Resume durable queued actions; retain source/target validation metadata and attempt history. |
 | [try_complete_feature](rollup.py) | Serialize rollup; stage completed document for review and reconcile accepted closeout. |
 | [_complete_verified_repair_source](rollup.py) | After the fresh closeout gate, persist the retained active source document as completed before retirement; absent or already terminal source is an idempotent no-op. |
@@ -83,6 +92,9 @@ own forge state. These functions collaborate within the local supervisor.
 | [feature_review_pending](../review.py) | Read an unclosed registry row or the completed-document preparation window; missing acceptance is not a completed delivery receipt. |
 | [_require_repair_review_route](../review.py) | Compare a repair review's URL and source/target route with fresh forge facts before reuse or acceptance. |
 | [_require_open_review_repair_identity](../review.py) | Join scoped repair publication to the admitted original review identity, observation or checkpointed action. |
+| [matching_exact_result_receipt](../review.py) | Re-read the Task-owned settled receipt and compare complete candidate, review, profile and runtime identity before acceptance and independent repair verification. |
+| [_actual_accepted_merge_identity](../review.py) | Require forge URL, route, source, actual merge SHA and observed target head for the current review generation without substituting ancestry or the prospective candidate. |
+| [_accept_current_review_generation](../review.py) | Admit closeout only when the current candidate receipt, accepted identity and exact-SHA post-merge CI green observation agree, then atomically recheck generation, URL, evidence revision, route and observed heads before closing the row. |
 | [ensure_feature_review / reconcile_feature_review_completions](../review.py) | Publish and observe current forge evidence; call closeout after acceptance. |
 | [task_lifecycle_lock](../task/lifecycle_lock.py) | Reentrant process lock then tracking-trunk `flock`; synchronizes execution, actions and lifecycle mutation. |
 | [prove_terminal_retirement](../workspace/integration_worktree.py) | Recheck terminal shared Feature delivery, then verify and canonically persist every terminal descendant before best-effort checkout retirement. |
@@ -94,8 +106,12 @@ flowchart TD
     Pair -->|stale or refused| Preserve[Preserve work and recovery evidence]
     Merge --> Rollup[Current repair, child, comment and approval gates]
     Rollup --> Review[Publish Feature review; stage completed document]
-    Review --> Accept[Observe forge acceptance]
-    Accept --> Target{Accepted merge on intended Epic target?}
+    Review --> Receipt{Exact candidate receipt still matches?}
+    Receipt -->|no| Preserve
+    Receipt -->|yes| Accept[Observe actual forge merge identity]
+    Accept --> MergeCI{Required CI green on exact accepted SHA?}
+    MergeCI -->|unknown, pending or red| Preserve
+    MergeCI -->|yes| Target{Accepted merge on intended Epic target?}
     Target -->|no| Preserve
     Target -->|yes| Source[Persist verified repair source as terminal]
     Source --> Event[Emit FeatureCompleted once]
@@ -113,6 +129,12 @@ stop this route before push or review creation. Other already-admitted legacy
 delivery routes may retain their linked follow-up behavior; they cannot be
 selected by an open-review repair action. Registry writes are atomic, so restart
 joins the checkpointed repair generation without creating a duplicate review.
+Prospective green, forge acceptance and exact post-merge CI are separate
+generation facts. Target synchronization, lifecycle closeout and retirement do
+not begin while exact accepted-SHA CI is unknown, pending or red. The final
+acceptance write compares the observed generation, URL, evidence revision, route
+and heads under the registry lock; a callback superseded during proof resolution
+returns pending and cannot replace or close the current receipt.
 
 Actions in `executions.json` retain authoritative delivery and repair evidence;
 the pending merge list is a scheduling index. Feature records in `reviews.json`
@@ -135,6 +157,75 @@ The [late-repair convergence journey](../../tests/test_late_repair_convergence.p
 exercises parent admission, one reserved repair Task, current-head publication,
 fresh checks, human merge, independent postcheck, terminal source persistence,
 and retirement against real temporary Git repositories.
+
+## Epic remote acceptance
+
+Under `REQ-BOSS-001`, [`_merged_epic_review_landed`](epic_complete.py) requires
+the expected Epic source and configured trunk target. It obtains a
+[fresh detached remote-trunk workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization),
+observes the forge review as merged, and requires its accepted merge SHA to be
+an ancestor of that fetched revision. Before consuming the document it resolves
+the accepted merge's first parent and asks Workspace to prove that the fetched
+physical board retains that pinned terminal and cancellation history. A moved
+target, unavailable split-root ownership, malformed/duplicate board, or reopened
+terminal descendant returns no accepted document and leaves the closeout
+obligation pending. It then checks the Epic document: an active document must
+match the source blob, while a completed document must match title, children and
+body. Missing registration, unavailable forge evidence, wrong route, absent merge
+ancestry or document mismatch also returns no accepted document.
+
+`REQ-BOSS-CLOSEOUT-002`: Epic review acceptance is not verified closure.
+`_merged_epic_review_landed` requires the accepted identity and post-merge CI to
+name the same merge SHA and freshly fetched target, then consumes Workspace's
+physical-board fingerprint and `OperatorTrunkSyncResult` independently. The
+registry retains the observation generation, accepted SHA, observed target,
+post-merge result, board proof, local/remote heads and sync result. Only matching
+green CI with complete policy and newest generation-bearing result evidence, a
+valid board, and equal observed, remote and local trunk heads set
+`verified_closure`; only that receipt permits completion notification and
+worktree retirement. Verified, blocker and terminal writes use
+[`persist_epic_review_snapshot`](../review.py) to compare the exact generation,
+URL, route and observation identity under the registry lock. An intervening
+observation therefore remains current and unverified instead of inheriting stale
+proof. A dirty, diverged, wrong-branch or moved checkout is
+preserved and records its operator prerequisite.
+The shared typed snapshot rejects a newly produced verified receipt when any of
+those exact identities or either board proof is absent. Incomplete persisted
+legacy flags are downgraded on load, so Boss and passive readers cannot treat a
+partial receipt as closure after restart.
+
+`DEC-BOSS-CLOSEOUT-002`: Keep these receipts in the existing review registry and
+reuse Workspace's safe synchronization boundary. Restart repeats remote
+inspection and rejoins the same material observation identity; a stale or
+interrupted observation cannot promote a newer generation. Completion event
+deduplication and terminal document persistence remain separate idempotent
+steps, so interruption after Git or registry persistence resumes without a
+duplicate notification. Normal context-manager exit cleans the private checkout.
+
+```mermaid
+flowchart TD
+    Route[Expected source and trunk route] --> Fetch[Workspace fetch and detached inspection]
+    Fetch --> Forge{Fresh accepted identity and exact-SHA CI green?}
+    Forge -->|yes| Ancestor{Accepted merge on fetched trunk?}
+    Ancestor -->|yes| History{Pinned physical history retained?}
+    History -->|yes| Document{Epic document matches?}
+    Document -->|yes| Sync{Physical board proven and operator trunk converged?}
+    Sync -->|yes| Accept[Persist verified generation and return remote document]
+    Sync -->|no| Wait
+    Forge -->|no or unavailable| Wait[Retain closeout obligation]
+    Ancestor -->|no| Wait
+    History -->|no or unavailable| Wait
+    Document -->|no| Wait
+```
+
+The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect `cascade-boss-code` → `element.code.boss.merged-epic` →
+`element.code.boss.epic-snapshot-write` and Workspace's
+`element.code.workspace.verified-trunk`. These are collaborators in one local
+runtime, not isolated services. The shared
+[review evidence contract](../DESIGN.md#delivery-and-review-boundaries) owns
+forge normalization; [Workspace](../workspace/DESIGN.md) owns checkout cleanup.
 
 ## Feature approval and dispatch
 
