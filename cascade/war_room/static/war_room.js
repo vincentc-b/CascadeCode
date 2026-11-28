@@ -2843,6 +2843,8 @@
           );
         } else if (body.reason === "child_features_incomplete") {
           setStatus("Epic close refused: child features incomplete: " + blockers, true);
+        } else if (body.reason === "child_repair_verification_pending") {
+          setStatus("Epic close refused: independent child repair verification pending: " + blockers, true);
         } else if (body.reason === "no_child_features") {
           setStatus("Epic close refused: this epic has no child features.", true);
         } else if (body.reason === "pending_feature_review") {

@@ -159,6 +159,15 @@ publication or forge merge alone does not prove that the actual merged target
 has unique board IDs or passes its own configured CI. An independent target
 check and local/remote trunk convergence remain separate evidence.
 
+Scoped Feature repair publication uses the same exact candidate validator and
+cumulative incident receipts before a lease-push. The corrected source and
+settled receipt are recorded atomically with the original review URL and the
+accountable repair generation; a generic refresh cannot bypass that writer.
+Historical completed review actions replay their durable result only after
+owner and kind authentication, without mutable authorization or new spending.
+Neither historical replay nor a terminal board row proves independent repair
+verification; Boss gates Feature and Epic closeout and Workspace retirement.
+
 `DEC-REVIEW-PUBLISH-001`: `review_rebase.check_and_publish_review_rebase` delegates
 to a Teams-owned exact-candidate adapter before publication. The adapter creates a
 non-local private clone, checks out the exact target, invokes Git's merge machinery

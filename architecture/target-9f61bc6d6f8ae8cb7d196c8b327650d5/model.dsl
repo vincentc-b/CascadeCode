@@ -1449,7 +1449,7 @@ code_boss_epic_promote = element "promote_epic_to_trunk" "Function" "Promotes an
     }
 }
 
-code_boss_feature = element "try_complete_feature" "Function" "Refreshes scoped-review verification, then evaluates child completion and Feature closeout gates." {
+code_boss_feature = element "try_complete_feature" "Function" "Allows scoped repair publication after child delivery while requiring independent verification before any terminal Feature mutation." {
     properties {
         "cascade.semanticId" "element.code.boss.feature"
         "cascade.parent" "element.component.boss"
@@ -1467,7 +1467,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_epic = element "confirm_epic_complete_result" "Function" "Processes operator-confirmed Epic closeout and review state." {
+code_boss_epic = element "confirm_epic_complete_result" "Function" "Processes operator-confirmed Epic closeout and refuses unverified child repair generations even on terminal document paths." {
     properties {
         "cascade.semanticId" "element.code.boss.epic"
         "cascade.parent" "element.component.boss"
@@ -2313,7 +2313,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Requires terminal shared Feature delivery evidence before enumerating descendants, persisting absent records, and accepting canonical readback." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Requires terminal Feature delivery and verified Epic child repairs before persisting descendants and accepting canonical readback." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -2367,12 +2367,30 @@ code_boss_retire = element "_retire_feature_worktree" "Function" "Calls the Work
     }
 }
 
-code_boss_review = element "ensure_feature_review" "Function" "Refresh an admitted scoped repair on the same open review; terminal or changed review identity fails before push or creation." {
+code_boss_review = element "ensure_feature_review" "Function" "Refresh the original open review only with exact bounded candidate proof, source lease and atomic repair-generation receipt; preserve the Epic owner target." {
     properties {
         "cascade.semanticId" "element.code.boss.review"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "ensure_feature_review"
+    }
+}
+
+code_boss_scoped_candidate = element "_scoped_repair_candidate_proof" "Function" "Admit and reuse one exact candidate receipt within the scoped repair incident allowance before leased publication." {
+    properties {
+        "cascade.semanticId" "element.code.boss.scoped-candidate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_scoped_repair_candidate_proof"
+    }
+}
+
+code_boss_child_repair_gate = element "_unverified_child_repair_blocker" "Function" "Refuse Epic closeout and retirement while a current child repair lacks independent verification." {
+    properties {
+        "cascade.semanticId" "element.code.boss.child-repair-gate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_unverified_child_repair_blocker"
     }
 }
 
@@ -2421,7 +2439,7 @@ code_boss_open_review_identity = element "_require_open_review_repair_identity" 
     }
 }
 
-code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile forge acceptance and target closeout." {
+code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact forge acceptance and independent repair verification before moving or publishing terminal target documents." {
     properties {
         "cascade.semanticId" "element.code.boss.reconcile"
         "cascade.parent" "element.component.boss"
@@ -3006,7 +3024,7 @@ code_boss_reconcile_to_accepted_identity = code_boss_reconcile -> code_boss_acce
     }
 }
 
-code_boss_reconcile_to_accept_generation = code_boss_reconcile -> code_boss_accept_generation "Requires exact accepted-SHA CI green before target synchronization and closeout" {
+code_boss_reconcile_to_accept_generation = code_boss_reconcile -> code_boss_accept_generation "Requires exact candidate and accepted-SHA CI before synchronization; independently verifies repair before terminal closeout" {
     properties {
         "cascade.semanticId" "relationship.code-boss-reconcile-to-accept-generation"
     }
@@ -3021,6 +3039,25 @@ code_boss_accept_generation_to_exact_result = code_boss_accept_generation -> cod
 code_boss_accept_generation_to_identity = code_boss_accept_generation -> code_boss_accepted_identity "Binds accepted merge and observed target identity" {
     properties {
         "cascade.semanticId" "relationship.code-boss-accept-generation-to-accepted-identity"
+    }
+}
+
+code_boss_review_to_scoped_candidate = code_boss_review -> code_boss_scoped_candidate "Requires exact validation before leased scoped publication" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-scoped-candidate"
+    }
+}
+
+
+code_boss_epic_to_child_repair_gate = code_boss_epic -> code_boss_child_repair_gate "Fences terminal child repairs before Epic closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-to-child-repair-gate"
+    }
+}
+
+code_workspace_retire_to_child_repair_gate = code_workspace_descendant_proof -> code_boss_child_repair_gate "Retains Epic checkout until child repair verification" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retire-to-child-repair-gate"
     }
 }
 
@@ -3534,7 +3571,7 @@ code_agent_cancel = element "cancel_live_turns" "Function" "Cancel registered lo
     }
 }
 
-code_teams_publication = element "publish_team_review_resolution" "Function" "Carry canonical incident, claim and operation identities through cumulative admission and exact-SHA publication." {
+code_teams_publication = element "publish_team_review_resolution" "Function" "Carry canonical incident, claim and operation identities through exact-SHA publication; authenticate completed historical replay before mutable checkout checks." {
     properties {
         "cascade.semanticId" "element.code.teams.publication"
         "cascade.parent" "element.component.teams"
@@ -3597,7 +3634,7 @@ code_teams_receipt_match = element "match_review_validation_receipt" "Function" 
     }
 }
 
-code_teams_proof_bind = element "record_exact_candidate_proof" "Function" "Bind one settled exact candidate receipt to the matching current review URL, route and generation after leased publication." {
+code_teams_proof_bind = element "record_exact_candidate_proof" "Function" "Bind settled candidate proof and corrected source to the accountable repair generation atomically after leased publication." {
     properties {
         "cascade.semanticId" "element.code.teams.proof-bind"
         "cascade.parent" "element.component.teams"
@@ -3605,6 +3642,13 @@ code_teams_proof_bind = element "record_exact_candidate_proof" "Function" "Bind 
         "cascade.sourceSymbol" "record_exact_candidate_proof"
     }
 }
+
+code_boss_scoped_candidate_to_budget = code_boss_scoped_candidate -> code_teams_budget_reserve "Uses existing bounded exact material and receipt admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-scoped-candidate-to-budget"
+    }
+}
+
 
 code_teams_review_identity = element "exact_review_identity" "Function" "Canonicalize the durable review URL, route, observed heads and generation for admission and pre-push refresh." {
     properties {
@@ -4835,7 +4879,7 @@ code_watchdog_review_evidence_record = element "record_feature_review_evidence" 
     }
 }
 
-code_boss_review_pending = element "feature_review_pending" "Function" "Read open review state or the completed-document publication window without forging acceptance." {
+code_boss_review_pending = element "feature_review_pending" "Function" "Retain open review, publication-window and unverified repair obligations even when the forge review is closed." {
     properties {
         "cascade.semanticId" "element.code.boss.review-pending"
         "cascade.parent" "element.component.boss"

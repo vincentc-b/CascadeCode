@@ -441,6 +441,9 @@ the registered parent's declared and reverse-linked descendant closure. Feature
 retirement first requires the shared delivery phase to be `verified_integrated`,
 `terminal_cancelled`, or `terminal_closed`; open, unknown, closed-unmerged, stale,
 or locally unsynchronized review evidence refuses before descendant persistence.
+Epic retirement additionally refuses any current unverified child repair, even
+if both terminal documents and forge merge evidence already exist. The same
+Boss child-repair gate protects Epic closeout and its terminal fast path.
 Every required descendant must then be canonically terminal and have Task merge
 or Feature completion/review provenance. The exact parent owner is the only
 persistence destination: absent terminal descendants are committed there and

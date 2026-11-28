@@ -479,6 +479,12 @@ red, pending or unavailable. Polling and GET projections remain read-only; only
 the existing producer lane persists observations or changes an exact repair
 generation.
 
+An accepted review with a still-unverified scoped repair remains a distinct
+delivery prerequisite. The poller cannot push repaired source under the prior
+review generation; its delegated publication writer must bind the exact proof
+and repair identity before the postcheck can verify. Boss does not move a
+terminal target document until the exact current postcheck succeeds.
+
 `REQ-WATCHDOG-REVIEW-003`: The producer publishes one bounded current generation
 containing prospective source/target identity, accepted merge identity, exact
 merge-SHA CI and observed target. The existing content identity, current review

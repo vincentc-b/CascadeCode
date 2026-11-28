@@ -129,12 +129,26 @@ stop this route before push or review creation. Other already-admitted legacy
 delivery routes may retain their linked follow-up behavior; they cannot be
 selected by an open-review repair action. Registry writes are atomic, so restart
 joins the checkpointed repair generation without creating a duplicate review.
+The generic open-review poller never pushes a scoped repair under an earlier
+generation. It routes a delivered repair through `ensure_feature_review`,
+which normalizes the owned source, validates the exact remote target candidate
+under the existing cumulative budget, re-observes both review heads, leases the
+source push and atomically stores the corrected source, exact proof and repair
+generation. It does not publish the Epic owner's unrelated local commits.
+An interrupted receipt can be recovered only against the same exact proven
+source; an already accepted older unbound generation remains a typed corrective
+prerequisite, not a retroactive proof. A completed review-rebase invocation
+replays only historical results after action-kind and owner authentication.
 Prospective green, forge acceptance and exact post-merge CI are separate
 generation facts. Target synchronization, lifecycle closeout and retirement do
 not begin while exact accepted-SHA CI is unknown, pending or red. The final
 acceptance write compares the observed generation, URL, evidence revision, route
 and heads under the registry lock; a callback superseded during proof resolution
 returns pending and cannot replace or close the current receipt.
+The accepted registry write and independent repair postcheck precede terminal
+target document mutation. `_unverified_child_repair_blocker` also checks the
+latest child repair on Epic closeout, including the terminal-document fast path
+and Workspace retirement. Board position alone never clears the obligation.
 
 Actions in `executions.json` retain authoritative delivery and repair evidence;
 the pending merge list is a scheduling index. Feature records in `reviews.json`

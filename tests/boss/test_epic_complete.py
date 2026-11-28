@@ -81,6 +81,22 @@ def test_epic_ready_when_all_features_completed(tmp_path: Path) -> None:
     assert epic_ready_to_close("epic_001", root=root) is True
 
 
+def test_terminal_child_does_not_clear_unverified_repair(tmp_path: Path) -> None:
+    import json
+
+    root = _epic_board(tmp_path)
+    ledger = root / ".cascade/executions.json"
+    ledger.parent.mkdir(exist_ok=True)
+    ledger.write_text(json.dumps({"actions": {"repair": {
+        "kind": "feature_repair", "repair_route": "open_review",
+        "feature_id": "feat_001", "generation": 3, "phase": "delivery_pending",
+    }}}))
+    assert not epic_ready_to_close("epic_001", root=root)
+    result = confirm_epic_complete_result("epic_001", "human", root=root)
+    assert result.reason == "child_repair_verification_pending"
+    assert result.blocker_ids == ("feat_001",)
+
+
 def test_epic_not_ready_when_child_feature_still_active(tmp_path: Path) -> None:
     root = _epic_board(tmp_path, feat_two_completed=False)
     assert epic_ready_to_close("epic_001", root=root) is False

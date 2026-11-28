@@ -101,9 +101,10 @@ def _try_complete_feature(
     feature_meta = board.by_id[feature_id]
     if feature_meta.tier != "feature":
         return False
-    if not _current_open_review_postcheck_matches(
+    repair_verified = _current_open_review_postcheck_matches(
         feature_id, repair_postcheck, root=repo
-    ):
+    )
+    if review_merged and not repair_verified:
         return False
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
     from cascade.workspace.architecture_review import ArchitectureProposalError
@@ -122,6 +123,8 @@ def _try_complete_feature(
         feature_meta.status == "completed"
         and feature_meta.path.parent.name == "3_completed"
     ):
+        if not repair_verified:
+            return False
         if not obligation.satisfied:
             if not review_merged and obligation.reason == "review_not_published":
                 from cascade.review import ensure_feature_review, review_enabled
@@ -131,6 +134,7 @@ def _try_complete_feature(
             return False
         if review_merged and feature_meta.parent:
             _record_satisfied_repair(feature_id, obligation, repo)
+            _complete_verified_repair_source(feature_id, repo)
             _emit_feature_completed(feature_id, feature_meta.parent, repo)
             _retire_feature_worktree(
                 feature_id,
@@ -203,9 +207,13 @@ def _try_complete_feature(
             mr = ensure_feature_review(feature_id, root=repo)
             if mr is None and not feature_pull_request_linked(feature_id, root=repo):
                 return False
-            owner_root = _feature_owner_root(feature_id, doc, repo)
-            move_doc(feature_id, "completed", root=owner_root)
+            if repair_verified:
+                owner_root = _feature_owner_root(feature_id, doc, repo)
+                move_doc(feature_id, "completed", root=owner_root)
             return False
+
+    if not repair_verified:
+        return False
 
     if review_merged:
         # The forge merge already landed the source tree, including the completed

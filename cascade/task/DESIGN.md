@@ -233,6 +233,14 @@ same-generation postcheck.
 
 ## Interrupted review publication attempts
 
+Scoped Feature publication without an existing incident budget creates one
+stable `review_repair_validation` accounting action for the admitted repair
+generation. It uses the same exact-material admission, reservation, matching
+green receipt, deterministic-failure fence and cumulative allowance as review
+rebase. Existing linked budgets and claims are reused rather than reset.
+The accounting action is completed only after the leased publication and
+generation receipt have been recorded; repair verification remains independent.
+
 Review-rebase attempts claimed through `resume_action` additionally persist the
 owning process identity. `reconcile_abandoned_review_publications` runs before the
 watchdog reads team boards, so a malformed conflict resolution cannot hide a dead

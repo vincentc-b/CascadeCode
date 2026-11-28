@@ -102,7 +102,11 @@ caps detail at twenty sorted rows with an omitted count, and turns malformed,
 oversized or legacy evidence into an unavailable refresh prerequisite. Those
 reads do not rewrite the registry or action ledger. A green source check and a merged review do not
 establish the later target integration's CI or the operator checkout's sync
-state. Without a
+state. A scoped repair can publish before it is verified, but only through the
+exact candidate gate and an atomic publication receipt naming the repair action
+and generation. Neither a merged PR nor a completed board document releases
+Feature or Epic closeout and retirement while that repair remains unverified.
+Without a
 recognized/authenticated forge CLI, Cascade retains the local merge path for
 offline workspaces.
 

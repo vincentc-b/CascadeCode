@@ -397,7 +397,7 @@ def test_open_target_refresh_refuses_concurrent_generation_and_unrelated_target(
         "state": "open", "source_branch": "feat/feat_001", "source_revision": head,
         "target_branch": "epic/unrelated", "target_revision": "a" * 40,
     }
-    assert review.record_feature_review_evidence(
+    assert not review.record_feature_review_evidence(
         "feat_001", snapshot, root=root, expected_review=original, intended_target="epic/epic_001"
     )
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == head
@@ -407,6 +407,74 @@ def test_open_target_refresh_refuses_concurrent_generation_and_unrelated_target(
         "feat_001", snapshot, root=root, expected_review=original, intended_target="epic/epic_001"
     )
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == head
+
+
+def test_scoped_publication_proof_is_bounded_and_replayed(tmp_path: Path) -> None:
+    import subprocess
+    from cascade.task.incident_budget import read_incident_budget
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    from cascade.board.store import move_doc
+
+    move_doc("feat_001", "active", root=root)
+    target = repair.head_sha(root)
+    move_doc("feat_001", "completed", root=root)
+    admitted = _open_review_request(root)
+    current = repair.current_feature_repair_record("feat_001", root=root)
+    assert current is not None
+    (root / "test_product.py").write_text("def test_product():\n    assert True\n")
+    subprocess.run(["git", "add", "test_product.py"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "repair test"], cwd=root, check=True)
+    source = repair.head_sha(root)
+    current.update(target_head=target, reserved_task_id="task_001", final_validation={"deliverable_sha": source})
+    proof = review._scoped_repair_candidate_proof("feat_001", current, root, source, target, root=root)
+    assert proof["identity"]["candidate"]["source_sha"] == source
+    assert proof["identity"]["candidate"]["target_sha"] == target
+    assert proof["identity"]["review"]["action_id"] == admitted["action_id"]
+    assert review._scoped_repair_candidate_proof("feat_001", current, root, source, target, root=root) == proof
+    assert len(read_incident_budget(proof["incident_id"], root=root)["operations"]) == 1
+
+
+def test_review_poll_routes_scoped_repair_without_generic_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    admitted = _open_review_request(root)
+    assert admitted["admitted"]
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: {"state": "open", "comments": []})
+    calls = []
+    monkeypatch.setattr(review, "ensure_feature_review", lambda feature_id, **_: calls.append(feature_id))
+    monkeypatch.setattr(review, "push_branch", lambda *_a, **_kw: pytest.fail("generic repair push"))
+    review.poll_feature_reviews(root)
+    assert calls == []
+    ledger = root / ".cascade/executions.json"
+    payload = json.loads(ledger.read_text())
+    payload["actions"][admitted["action_id"]].update(
+        reserved_task_id="task_001", final_validation={"deliverable_sha": repair.head_sha(root)}
+    )
+    ledger.write_text(json.dumps(payload))
+    review.poll_feature_reviews(root)
+    assert calls == ["feat_001"]
+
+
+def test_merged_callback_cannot_close_under_old_generation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    _open_review_request(root)
+    record = review.review_record_for_feature("feat_001", root=root)
+    mr = review._record_to_mr(record)
+    assert not review.review_callback_is_current("feat_001", record, root=root, snapshot={"state": "merged"})
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *_: None)
+    monkeypatch.setattr(review, "_close_merged_feature_on_target", lambda *_a, **_kw: pytest.fail("unverified physical closeout"))
+    assert not review._finalize_merged_review_record("feat_001", record, mr, trunk=root)
+    assert review.review_record_for_feature("feat_001", root=root)["closeout_blocker"]["code"] == "review_generation_changed"
+    review._update_record(root, "feat_001", {"closed": True, "reconciliation_status": "accepted"})
+    delivery = review.feature_delivery_view("feat_001", root=root)
+    assert delivery["phase"] == "merge_verification_pending"
+    assert delivery["blocker"] == "review_generation_changed"
+    view = review.feature_review_view("feat_001", root=root)
+    assert view["state"] == "awaiting_closeout"
+    assert view["next_prerequisite"] == "refresh_current_review_generation"
 
 
 def test_open_review_exempts_only_its_exact_comment_thread(tmp_path: Path) -> None:

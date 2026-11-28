@@ -102,6 +102,9 @@ def _epic_close_blocker(
     epic_meta = board.by_id[epic_id]
     if epic_meta.tier != "epic":
         return EpicCompleteResult(ok=False, reason="wrong_tier")
+    repair_blocker = _unverified_child_repair_blocker(epic_id, repo=repo, board=board)
+    if repair_blocker is not None:
+        return repair_blocker
     incomplete = _incomplete_child_feature_ids(epic_id, board)
     if incomplete is None:
         return EpicCompleteResult(ok=False, reason="no_child_features")
@@ -139,6 +142,24 @@ def _epic_close_blocker(
             reason="open_human_comments",
             blocker_ids=tuple(open_comments),
         )
+    return None
+
+
+def _unverified_child_repair_blocker(epic_id: WorkId, *, repo: Path, board) -> EpicCompleteResult | None:
+    """A terminal board document is not independent proof of a repair."""
+    from cascade.feature.repair import latest_feature_repair_records
+
+    child_ids = _child_feature_ids(epic_id, board)
+    records = latest_feature_repair_records(child_ids, root=repo)
+    pending = sorted(
+        feature_id for feature_id, record in records.items()
+        if record.get("repair_route") == "open_review"
+        and record.get("phase") not in {"verified", "refused", "blocked", "superseded"}
+        and board.by_id.get(feature_id) is not None
+        and board.by_id[feature_id].status != "cancelled"
+    )
+    if pending:
+        return EpicCompleteResult(ok=False, reason="child_repair_verification_pending", blocker_ids=tuple(pending))
     return None
 
 
@@ -243,6 +264,9 @@ def _finish_epic_completion_result(
     epic_meta = board.by_id[epic_id]
     if epic_meta.tier != "epic":
         return EpicCompleteResult(ok=False, reason="wrong_tier")
+    repair_blocker = _unverified_child_repair_blocker(epic_id, repo=repo, board=board)
+    if repair_blocker is not None:
+        return repair_blocker
     if epic_meta.status == "completed" and epic_meta.path.parent.name == "3_completed":
         if _completed_on_operator_trunk(epic_id, repo):
             review_state = epic_review_snapshot(epic_id, root=repo)

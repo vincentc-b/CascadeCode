@@ -142,6 +142,14 @@ after a newer one is recorded; an authority-bearing or budget-bound wait remains
 single-writer fenced. Publication and independent postcheck still require the
 current exact review identity and heads.
 
+Delivery of the reserved repair Task authorizes entry into exact scoped
+publication, not completion. The normal review poller delegates to that
+publisher only after delivery evidence exists and the Feature owner is idle.
+The source remains active until the independent current-generation verification
+receipt is consumed, including when the target already contains a terminal
+Feature document. Older accepted generations without an exact candidate receipt
+are preserved as historical evidence and require supported corrective scope.
+
 [latest_feature_repair_records](repair.py) reads the canonical action ledger once
 for a set of Features and retains each Feature's greatest open-review repair
 generation, including waiting, refused and verified phases that no longer grant

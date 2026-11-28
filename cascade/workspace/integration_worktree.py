@@ -617,6 +617,15 @@ def prove_terminal_retirement(
                 f"feature delivery evidence for {work_id} is nonterminal: {blocker}",
                 prerequisite,
             )
+    if kind == "epic":
+        from cascade.boss.epic_complete import _unverified_child_repair_blocker
+
+        blocker = _unverified_child_repair_blocker(work_id, repo=product, board=source_board)
+        if blocker is not None:
+            return TerminalRetirementProof(
+                False, f"child repair verification pending: {', '.join(blocker.blocker_ids)}",
+                "verify each current child repair before Epic checkout retirement",
+            )
 
     try:
         if parent.parent:

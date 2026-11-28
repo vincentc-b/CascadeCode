@@ -2207,7 +2207,7 @@ def admit_review_publication_generation(
     with task_lifecycle_lock(root=repo):
         payload = _read_payload(repo)
         action = _actions(payload)[action_id]
-        if action.get("action_kind") != "review_rebase":
+        if action.get("action_kind") not in {"review_rebase", "review_repair_validation"}:
             raise ActionRecoveryError("not a review publication action")
         state = action.get("recovery_state")
         if state in {"completed", "running", "resuming", "repairing", "awaiting_human_gate"}:

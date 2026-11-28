@@ -33,6 +33,26 @@ def _conflicting_snapshot(*_args: object, **_kwargs: object) -> dict[str, object
     return {"state": "open", "mergeability": "conflicting", "comments": []}
 
 
+def test_completed_review_replay_authenticates_before_mutable_authority(tmp_path, monkeypatch):
+    from cascade.task.action_recovery import create_or_load_action
+    from cascade.team_review_recovery import publish_team_review_resolution
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    owner = {"kind": "feature_team", "work_id": "feat_001"}
+    create_or_load_action("replay", "review_rebase", root=root, attempt_bound=1,
+                          recovery_state="completed", owning_team=owner)
+    create_or_load_action("wrong-kind", "queued_task_merge", root=root, attempt_bound=1,
+                          recovery_state="completed", owning_team=owner)
+    monkeypatch.setattr("cascade.team_review_recovery._authorization",
+                        lambda *_a, **_kw: pytest.fail("historical replay must not use mutable authority"))
+    assert publish_team_review_resolution("replay", root=root, team_kind="feature_team", team_id="feat_001")["replayed"]
+    with pytest.raises(PermissionError):
+        publish_team_review_resolution("replay", root=root, team_kind="feature_team", team_id="feat_002")
+    with pytest.raises(PermissionError):
+        publish_team_review_resolution("wrong-kind", root=root, team_kind="feature_team", team_id="feat_001")
+
+
 def test_open_mergeable_github_review_reaches_healthy_path_with_supported_fields(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

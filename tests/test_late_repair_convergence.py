@@ -331,8 +331,12 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     _git(root, "push", "-u", "origin", "HEAD:main")
     _git(epic_entry.path, "push", "-u", "origin", "epic/epic_001")
     move_doc("feat_001", "completed", root=feature_entry.path)
+    from cascade.feature.publication import prepare_feature_publication
+
+    prepare_feature_publication("feat_001", root=root)
     original_source = _git(feature_entry.path, "rev-parse", "HEAD")
     original_target = _git(epic_entry.path, "rev-parse", "HEAD")
+    _git(feature_entry.path, "push", "-u", "origin", "feat/feat_001")
     original_review = MergeRequest(
         "https://forge.example/pulls/original",
         "1",

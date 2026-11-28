@@ -532,7 +532,7 @@ def _review_validator_material(
     """Bind review checks to admitted inputs, not changing attempts or commit metadata."""
     action_id = record.get("original_action_id")
     action = actions.get(action_id, {})
-    if action.get("action_kind") != "review_rebase":
+    if action.get("action_kind") not in {"review_rebase", "review_repair_validation"}:
         return None
     generations = action.get("review_publication_generations") or []
     identity = generations[-1].get("identity") if generations else None
@@ -631,7 +631,7 @@ def reserve_incident_operation(
         material = None
         exact_material = None
         original_action = _actions(payload).get(record.get("original_action_id"), {})
-        if kind == "review_validator" and original_action.get("action_kind") == "review_rebase":
+        if kind == "review_validator" and original_action.get("action_kind") in {"review_rebase", "review_repair_validation"}:
             material_result = _review_validator_material(
                 record, _actions(payload), operation_id, launch_attributes
             )

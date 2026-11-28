@@ -52,6 +52,10 @@ a refresh prerequisite. Feature rows
 name product-trunk and physical-board evidence unavailable because those facts
 belong to Epic closeout; Epic rows expose the bounded persisted sync and board
 receipts. The original review URL and accountable Feature remain unchanged.
+An accepted review whose scoped repair generation is still unverified projects
+merge verification pending (including an explicit generation mismatch), not
+successful closure. Epic closeout reports the affected child IDs for
+`child_repair_verification_pending` rather than requesting another approval.
 
 `DEC-WARROOM-REVIEW-001`: [`feature_review_views`](../review.py) joins the durable
 review registry and Feature delivery projection with
