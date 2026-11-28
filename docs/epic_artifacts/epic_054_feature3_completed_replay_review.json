@@ -1,0 +1,84 @@
+{
+  "work_id": "epic_054",
+  "role": "epic_manager",
+  "epic_plan_revision": "18728949eba8ed6b162112a857c95a2d33651f69",
+  "reviewed_epic_head": "79e62bd3",
+  "feature_record_revision": "93ef55b64d74e6a8aad840e620d601dd2f2a0802",
+  "outcome": "Existing Epic success criteria and dec_006 cover durable duplicate replay and actionable recovery. No scope, sequence, plan, architecture or sign-off change. Completed replay is a product contract gap; supported lifecycle correction remains required.",
+  "canonical_tools": {
+    "read_doc": "Epic and direct Feature read through Cascade; Feature is backlog with six children. No Task body inspected.",
+    "supervise_child": {
+      "action": "inspect",
+      "status": "backlog",
+      "incidents": []
+    },
+    "recover_feature": {
+      "outcome": "pending_feature_result",
+      "durable_result": false
+    },
+    "restore_feature_dispatch": {
+      "isError": true,
+      "message": "Epic recovery action is no longer admitted"
+    },
+    "interpretation": "Recovery wakeup is not lifecycle correction. No exposed operation admitted dispatch or follow-up minting in this turn."
+  },
+  "child_report": {
+    "action_id": "feature_repair:feat_054_003:7643141aa0fc73bde3c08541",
+    "generation": 3,
+    "phase": "delivery_pending",
+    "next_action": "merge_original_task_delivery",
+    "task": "task_054_003_006",
+    "task_state": "completed and integrated, as reported by Feature",
+    "followup_mint": "Feature reports refused because parent is backlog",
+    "limits": "Action phase and Task acceptance are attributed child evidence; parent inspect exposes no incidents and does not independently establish the reported action state."
+  },
+  "independent_forge_observation": {
+    "command": "gh api repos/vincentc-b/CascadeCode/pulls/287",
+    "url": "https://github.com/vincentc-b/CascadeCode/pull/287",
+    "state": "open",
+    "source_ref": "feat/feat_054_003",
+    "source_sha": "8805b2cd92a0585f995c499d5e7559061264dda7",
+    "target_ref": "epic/epic_054",
+    "target_sha": "f92df0ade5014d3b6b5ea6ef02b555adae49a660",
+    "mergeable": true,
+    "mergeable_state": "clean",
+    "limits": "Read-only observation; not canonical refresh, CI proof, validation, acceptance or publication. Local owned head and remote target differ."
+  },
+  "source_verification": {
+    "probe": "epic_054_feature3_completed_replay_probe.json",
+    "result": "Exact function probe reproduces both local_resolution_not_ready and authorization refusal before completed replay; function AST identical at reported integration and observed remote source.",
+    "scope": "Function-boundary scripted read dependencies; no end-to-end race or remote mutation.",
+    "ancestry": "52061f19 is not an ancestor of 93ef55b6 under git merge-base --is-ancestor; no simple fast-forward/ancestry claim for this repair. Exact content was inspected instead."
+  },
+  "design_review": {
+    "paths": [
+      "cascade/DESIGN.md",
+      "cascade/feature/DESIGN.md"
+    ],
+    "interfaces": "Shared completed external action versus invocation boundary, original review route/heads, durable repair reservation and replay. Current source violates completed replay independence from mutable checkout authorization.",
+    "inventory": {
+      "context_and_containers": "Evidence-only parent diff adds no actor, deployment, store or isolation boundary.",
+      "components": "Existing Teams shared publication, Feature lifecycle and Watchdog recovery remain owners; no new responsibility boundary.",
+      "code": "publish_team_review_resolution ordering is the identified repair. Feature owns reconciliation of cascade-teams-code and relevant Feature/Watchdog nodes against actual correction. No parent model change is justified by this evidence-only turn.",
+      "behavior": "Correction must distinguish completed same-owner replay from fresh authorization and preserve wrong-owner rejection, budgets and failure/restart semantics."
+    },
+    "remaining": "Final implementation, source contract, pinned render/navigation and design reconciliation remain Feature-owned. No final architecture acceptance or successful publication is claimed."
+  },
+  "handoff": {
+    "recipient": "feat_054_003",
+    "request_id": "epic_054:epic_054:feat_054_003:completed-replay-gap-93ef55b6-manager",
+    "status": "enqueued",
+    "next_owner": "Runtime/lifecycle owner must reconcile existing repair action and completed child delivery, then admit supported Feature correction while preserving original PR and budget. Parent wakeup cannot supply this authority."
+  },
+  "remaining_gates": [
+    "Supported lifecycle correction for replay repair scope",
+    "Completed replay fix and bounded regression, unchanged fresh-action authorization and wrong-owner refusal",
+    "Clean-Git-configuration Recovery/publication checks and cause-backed failure classification",
+    "Independent validation of current exact source/target, accepted-merge CI and board/sync evidence",
+    "Final revision-matched architecture review and acceptance",
+    "Supported completed-Task primary acceptance correction",
+    "Predecessor exploratory failure classification",
+    "Supported recovery of original failed Epic architecture publication"
+  ],
+  "verification": "Exact-function probe passed its reproduction assertions; evidence JSON parsed and git diff --check passed. No product suite rerun for this evidence-only parent change."
+}
