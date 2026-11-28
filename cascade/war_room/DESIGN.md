@@ -56,6 +56,14 @@ An accepted review whose scoped repair generation is still unverified projects
 merge verification pending (including an explicit generation mismatch), not
 successful closure. Epic closeout reports the affected child IDs for
 `child_repair_verification_pending` rather than requesting another approval.
+[`board_view_from_index`](serialize.py) preserves the canonical lifecycle column
+for an Epic-target merge awaiting verification. A completed Feature remains in
+Completed with the merged-review link and verification blocker visible. Only
+prospective reviews and merged stacked predecessors awaiting Epic integration
+project staged completed documents into Active. A genuinely active document
+remains active until its lifecycle owner completes it. Board placement is a
+read-only presentation decision and does not alter review, repair, approval,
+dependency or retirement authority.
 
 `DEC-WARROOM-REVIEW-001`: [`feature_review_views`](../review.py) joins the durable
 review registry and Feature delivery projection with

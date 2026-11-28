@@ -137,6 +137,85 @@ def test_completed_feature_awaiting_review_remains_in_active_lane(ui_server):
     assert "feat_001" not in completed
 
 
+def test_completed_feature_with_merged_review_and_unverified_repair_stays_completed(ui_server):
+    base, root = ui_server
+    move_doc("feat_001", "completed", root=root)
+    state = root / ".cascade"
+    state.mkdir(parents=True, exist_ok=True)
+    url = "https://github.example/pull/4"
+    (state / "reviews.json").write_text(json.dumps({"feat_001": {
+        "url": url, "number": "4", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_002",
+        "closed": True, "current_generation": 0,
+        "reconciliation_status": "accepted", "source_head": "a" * 40,
+        "accepted_source_head": "b" * 40, "accepted_merge_sha": "c" * 40,
+    }}), encoding="utf-8")
+    (state / "executions.json").write_text(json.dumps({"actions": {"repair": {
+        "kind": "feature_repair", "repair_route": "open_review",
+        "feature_id": "feat_001", "action_id": "repair", "generation": 3,
+        "phase": "delivery_pending",
+    }}}), encoding="utf-8")
+
+    status, raw, _headers = _get_html(f"{base}/api/board")
+    assert status == HTTPStatus.OK
+    board = json.loads(raw)["features"]
+    completed = {item["id"]: item for item in board["3_completed"]}
+    assert "feat_001" not in {item["id"] for item in board["2_active"]}
+    item = completed["feat_001"]
+    assert item["status"] == "completed"
+    review = item["review"]
+    assert review["state"] == "awaiting_closeout"
+    assert review["url"] == url
+    assert review["delivery_status"] == "merge_verification_pending"
+    assert review["closeout_blocker"]["code"] == "review_generation_changed"
+    assert review["repair"]["verified"] is False
+    assert review["next_prerequisite"] == "refresh_current_review_generation"
+
+
+def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_stays_completed(ui_server):
+    base, root = ui_server
+    move_doc("feat_001", "completed", root=root)
+    state = root / ".cascade/reviews.json"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    url = "https://github.example/pull/4"
+    state.write_text(json.dumps({"feat_001": {
+        "url": url, "number": "4", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_002",
+        "closed": False, "current_generation": 0,
+        "forge_acceptance": {"url": url, "target_branch": "epic/epic_002",
+                             "generation": 0, "merge_sha": "c" * 40},
+        "closeout_blocker": {"code": "closeout_pending", "message": "Merged; lifecycle closeout pending"},
+    }}), encoding="utf-8")
+    status, raw, _headers = _get_html(f"{base}/api/board")
+    assert status == HTTPStatus.OK
+    board = json.loads(raw)["features"]
+    completed = {item["id"]: item for item in board["3_completed"]}
+    assert "feat_001" not in {item["id"] for item in board["2_active"]}
+    assert completed["feat_001"]["review"]["state"] == "awaiting_closeout"
+    assert completed["feat_001"]["review"]["closeout_blocker"]["code"] == "closeout_pending"
+
+
+def test_completed_feature_merged_into_stack_predecessor_remains_active(ui_server):
+    base, root = ui_server
+    move_doc("feat_001", "completed", root=root)
+    state = root / ".cascade/reviews.json"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    url = "https://github.example/pull/4"
+    state.write_text(json.dumps({"feat_001": {
+        "url": url, "number": "4", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": "feat/feat_000",
+        "closed": False, "current_generation": 0,
+        "stacked_acceptance": {"url": url, "target_branch": "feat/feat_000",
+                               "generation": 0, "merge_sha": "c" * 40},
+    }}), encoding="utf-8")
+    status, raw, _headers = _get_html(f"{base}/api/board")
+    assert status == HTTPStatus.OK
+    board = json.loads(raw)["features"]
+    active = {item["id"]: item for item in board["2_active"]}
+    assert active["feat_001"]["review"]["state"] == "awaiting_integration"
+    assert "feat_001" not in {item["id"] for item in board["3_completed"]}
+
+
 def test_tasks_lens_empty_marker_in_html(ui_server):
     """Tasks tier exposes stable feature-lens empty copy (task_055)."""
     base, _root = ui_server

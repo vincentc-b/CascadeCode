@@ -1313,10 +1313,12 @@ def board_view_from_index(board, *, root: Path) -> dict:
         if (
             meta.tier == "feature"
             and isinstance(review, dict)
-            and review.get("state") in {"preparing_review", "awaiting_review", "awaiting_integration", "awaiting_closeout"}
+            and review.get("state") in {"preparing_review", "awaiting_review", "awaiting_integration"}
         ):
             # The source plan is already in completed so the MR contains its
-            # final location, but operationally the feature remains in flight.
+            # final location, but the review has not landed on its intended
+            # Epic target. Once accepted there, preserve the canonical column;
+            # awaiting_closeout is a separate verification obligation.
             folder = "2_active"
         close_review = item.get("implementation_review")
         if (

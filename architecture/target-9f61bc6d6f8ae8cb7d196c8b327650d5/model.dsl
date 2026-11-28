@@ -1775,6 +1775,15 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Retu
     }
 }
 
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Preserve canonical completed Feature columns after an Epic-target merge; show outstanding verification independently, while open and stacked-predecessor reviews remain in flight." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-columns"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "board_view_from_index"
+    }
+}
+
 code_dashboard_review_projection = element "feature_review_views" "Function" "Builds shared board, room, and open-review projections with original identity, accountable owners, delivery phase, row-capped CI/feedback evidence, and typed prerequisites; string generations retain input length." {
     properties {
         "cascade.semanticId" "element.code.dashboard.review-projection"
@@ -1904,6 +1913,12 @@ code_dashboard_post = element "WarRoomRequestHandler.do_POST" "Method" "Routes o
 dashboard_router_to_open_reviews = code_dashboard_router -> code_dashboard_open_reviews "Dispatches the open-review read route" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-router-to-open-reviews"
+    }
+}
+
+dashboard_board_columns_to_review_projection = code_dashboard_board_columns -> code_dashboard_review_projection "Consumes separate review and verification state without altering the canonical lifecycle column after merge" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-board-columns-to-review-projection"
     }
 }
 

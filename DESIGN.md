@@ -83,6 +83,10 @@ closeout gate and inform the Epic Team.
 
 A completed-path Feature can still have an open review, so its Feature ID,
 original review, checkout, branch, queue and checkpoint remain registered.
+The board keeps staged Feature documents in Active while their review is open
+or merged only into a stacked predecessor. An accepted Epic-target review does
+not project a canonically completed Feature back into Active: outstanding
+verification remains a separate delivery status and never grants closure authority.
 Ordinary and startup queue delivery use the same read-only delivery projection:
 idle polls and generic messages advance the durable cursor without a role turn,
 while an admitted repair or interrupted checkpoint resumes the same graph under
