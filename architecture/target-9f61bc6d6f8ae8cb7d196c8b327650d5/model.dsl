@@ -2538,7 +2538,7 @@ code_feature_mismatch_result = element "ParentLifecycleMismatchRecovery" "TypedD
     }
 }
 
-code_feature_repair = element "feature_repair" "Function" "Persist, recheck and authorize one exact late-repair generation." {
+code_feature_repair = element "feature_repair" "Function" "Persist, recheck and authorize one exact late-repair generation; distinguish remote review SHAs from pinned clean local descendants and fence superseded waits." {
     properties {
         "cascade.semanticId" "element.code.feature.repair"
         "cascade.parent" "element.component.feature-team"
@@ -4397,7 +4397,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classify normalized open-review evidence, persist its bounded current presentation in the review registry, return non-provider typed waits, and route actionable evidence through one Feature repair owner." {
+code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classify normalized open-review evidence, compare-and-set the same open review target after native stack retarget, then route the refreshed record through one Feature repair owner." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
         "cascade.parent" "element.component.watchdog"
@@ -4406,7 +4406,7 @@ code_watchdog_review_health = element "reconcile_open_review_health" "Function" 
     }
 }
 
-code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Bind original review, exact heads, check-run or feedback identity and repair generation before joining the durable Feature repair action." {
+code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Bind original review, remote exact heads, local owner pins for confirmed conflicts, check-run or feedback identity and repair generation before joining the durable Feature repair action." {
     properties {
         "cascade.semanticId" "element.code.watchdog.actionable-review-health"
         "cascade.parent" "element.component.watchdog"
@@ -4433,7 +4433,7 @@ code_watchdog_review_evidence_health = element "_review_health" "Function" "Clas
     }
 }
 
-code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Persist a normalized health observation with capped rows and selected text in the canonical review registry; check-name keys and string generations retain input length." {
+code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Persist bounded normalized health evidence and refresh the open target under the same source and generation compare-and-set fence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-evidence-record"
         "cascade.parent" "element.component.watchdog"
@@ -4511,13 +4511,13 @@ code_watchdog_health_to_snapshot = code_watchdog_review_health -> code_watchdog_
     }
 }
 
-code_watchdog_health_to_evidence_record = code_watchdog_review_health -> code_watchdog_review_evidence_record "Persists the current observation with row and selected-text caps before classification can route work" {
+code_watchdog_health_to_evidence_record = code_watchdog_review_health -> code_watchdog_review_evidence_record "Persists current bounded evidence and eligible exact target refresh before routing the current record" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-health-to-evidence-record"
     }
 }
 
-code_watchdog_health_to_actionable_review = code_watchdog_review_health -> code_watchdog_actionable_review "Routes only failed checks, actionable feedback and confirmed conflicts" {
+code_watchdog_health_to_actionable_review = code_watchdog_review_health -> code_watchdog_actionable_review "Routes only failed checks, actionable feedback and confirmed conflicts using refreshed review identity" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-health-to-actionable-review"
     }

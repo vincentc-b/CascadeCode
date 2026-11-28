@@ -860,6 +860,16 @@ def _admit_or_resume(
         actions = _actions(payload)
         existing = actions.get(action_id)
         if existing is not None:
+            if existing.get("phase") == "waiting" and any(
+                row.get("kind") == "feature_repair"
+                and row.get("feature_id") == feature_id
+                and int(row.get("generation") or 0) > int(existing.get("generation") or 0)
+                for row in actions.values()
+            ):
+                return _typed_refusal(
+                    action_id, _FeatureRepairRefusal("repair_generation_superseded", "join_current_repair_generation", terminal=True),
+                    action=existing, replayed=True,
+                )
             if open_request is not None:
                 stored_digest = existing.get("request_digest")
                 if stored_digest != content_digest:
@@ -906,7 +916,11 @@ def _admit_or_resume(
                     for row in actions.values()
                     if row.get("kind") == "feature_repair"
                     and row.get("feature_id") == feature_id
-                    and row.get("phase") in _ACTIVE_PHASES
+                    and (row.get("phase") in _ACTIVE_PHASES or (
+                        row.get("phase") == "waiting" and (
+                            row.get("authority_event_id") or row.get("incident_budget_id")
+                        )
+                    ))
                 ]
                 if current:
                     writer = max(
@@ -1241,6 +1255,13 @@ def _prepare_open_review_action(
     )
     now = datetime.now(timezone.utc).isoformat()
     request_copy = _copy(request)
+    health = request_copy["evidence"].get("review_health", {})
+    observation = health.get("observation", {}) if isinstance(health, Mapping) else {}
+    local_pins = {}
+    if request_copy["reason"] == "merge_conflict" and isinstance(observation, Mapping):
+        for key in ("local_source_head", "local_target_head"):
+            if isinstance(observation.get(key), str):
+                local_pins[key] = observation[key]
     return {
         "schema_version": 2,
         "kind": "feature_repair",
@@ -1263,6 +1284,7 @@ def _prepare_open_review_action(
         "target_ref": request_copy["target_ref"],
         "source_head": request_copy["observed_source_head"],
         "target_head": request_copy["observed_target_head"],
+        **local_pins,
         "owner_fingerprint": owner_fingerprint,
         "claim_owner": claim_owner,
         "claim_id": request_copy.get("claim_id"),
@@ -1386,15 +1408,25 @@ def _open_review_admission_gates(
         )
 
     if action.get("phase") in {"prepared", "authority_recorded", "waiting"}:
-        if head_sha(owner_root) != action.get("source_head"):
-            raise _FeatureRepairRefusal(
-                "stale_source_head", "refresh_review_observation"
-            )
         target_root = resolve_mutation_owner(str(doc.meta.parent), trunk=root)
-        if head_sha(target_root) != action.get("target_head"):
-            raise _FeatureRepairRefusal(
-                "stale_target_head", "refresh_review_observation"
-            )
+        for role, checkout in (("source", owner_root), ("target", target_root)):
+            observed = action.get(f"{role}_head")
+            pinned = action.get(f"local_{role}_head", observed)
+            if head_sha(checkout) != pinned:
+                raise _FeatureRepairRefusal(f"stale_{role}_head", "refresh_review_observation")
+            if f"local_{role}_head" in action:
+                from cascade.workspace.trunk import _is_ancestor
+
+                status = subprocess.run(
+                    ["git", "status", "--porcelain", "--untracked-files=no"],
+                    cwd=checkout, capture_output=True, text=True, check=False,
+                )
+                if (
+                    not isinstance(observed, str) or not isinstance(pinned, str)
+                    or status.returncode != 0 or status.stdout.strip()
+                    or not _is_ancestor(checkout, observed, pinned)
+                ):
+                    raise _FeatureRepairRefusal(f"stale_{role}_head", "refresh_review_observation")
 
     budget_id = action.get("incident_budget_id")
     if budget_id is not None:
@@ -1480,7 +1512,7 @@ def _recheck_action(
     expected_target = (
         action.get("target_head_after_introduction")
         if action.get("phase") not in {"prepared", "authority_recorded"}
-        else action.get("target_head")
+        else action.get("local_target_head", action.get("target_head"))
     )
     if head_sha(target_root) != expected_target:
         if action.get("repair_route") == "open_review":

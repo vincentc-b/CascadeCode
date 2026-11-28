@@ -523,7 +523,9 @@ def _review_evidence_payload_within_bound(value: object) -> bool:
 
 
 def record_feature_review_evidence(
-    feature_id: str, snapshot: Mapping[str, object], *, root: Path
+    feature_id: str, snapshot: Mapping[str, object], *, root: Path,
+    expected_review: Mapping[str, object] | None = None,
+    intended_target: str | None = None,
 ) -> bool:
     """Persist a bounded normalized forge observation in the review registry.
 
@@ -664,7 +666,29 @@ def record_feature_review_evidence(
             _review_evidence_unavailable_marker(observed_at),
         )
         return False
-    return _update_record(trunk, feature_id, observation) is not None
+    # Refresh the open review's target from the same authoritative observation.
+    # Do not adopt an unexpected source, arbitrary retarget, or concurrent generation.
+    expected = None
+    if expected_review is not None:
+        fields = ("url", "number", "forge", "source_branch", "target_branch",
+                  "source_head", "target_head", "current_generation", "closed")
+        expected = {key: expected_review.get(key) for key in fields}
+        live_target = snapshot.get("target_branch")
+        live_head = snapshot.get("target_revision")
+        if (
+            snapshot.get("state") == "open"
+            and not expected_review.get("closed")
+            and not expected_review.get("forge_acceptance")
+            and not expected_review.get("stacked_acceptance")
+            and snapshot.get("source_branch") == expected_review.get("source_branch")
+            and snapshot.get("source_revision") == expected_review.get("source_head")
+            and isinstance(live_target, str)
+            and live_target in {expected_review.get("target_branch"), intended_target}
+            and isinstance(live_head, str)
+            and re.fullmatch(r"[0-9a-f]{40}", live_head)
+        ):
+            observation.update(target_branch=live_target, target_head=live_head)
+    return _update_record(trunk, feature_id, observation, expected=expected) is not None
 
 
 def _load(root: Path) -> dict[str, dict[str, object]]:
@@ -876,6 +900,7 @@ def _update_record(
     *,
     create: bool = False,
     only_if_absent: bool = False,
+    expected: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     """Merge one feature's fields into the latest registry without losing peers."""
 
@@ -888,6 +913,8 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
+        if expected is not None and any(existing.get(key) != value for key, value in expected.items()):
+            return None
         updated = dict(existing)
         updated.update(changes)
         if "seen_comments" in changes:

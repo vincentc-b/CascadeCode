@@ -344,6 +344,71 @@ def test_open_review_stale_observation_waits_without_queue_authority(
     assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
+def test_retargeted_conflict_replaces_waiting_observation_and_pins_local_heads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+    import cascade.review_health as health
+    import cascade.workspace.kickoff as kickoff
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    remote_head = repair.head_sha(root)
+    waiting = _open_review_request(root, observed_target_head="stale-target")
+    assert waiting["waiting"] and not waiting["admitted"]
+    old_id = waiting["action_id"]
+    review._update_record(root, "feat_001", {
+        "target_branch": "feat/feat_000", "target_head": "0" * 40,
+    })
+    # A local owner commit must be preserved, but is not a new remote review SHA.
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "local owner evidence"], cwd=root, check=True)
+    local_head = repair.head_sha(root)
+    monkeypatch.setattr(health, "detect_forge", lambda *_: "github")
+    monkeypatch.setattr(health, "merge_request_snapshot", lambda *_: {
+        "state": "open", "mergeability": "conflicting",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "source_revision": remote_head, "target_revision": remote_head,
+        "review_health": {"state": "conflict_or_moving_target", "reason": "merge_conflict"},
+    })
+    monkeypatch.setattr(kickoff, "kickoff_graph_queue_event", lambda *_a, **_kw: True)
+    result = health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert result["outcome"] == "routed", result
+    assert result["repair_generation"] == 2
+    ledger = json.loads((root / ".cascade/executions.json").read_text())["actions"]
+    action = ledger[result["action_id"]]
+    assert action["source_head"] == action["target_head"] == remote_head
+    assert action["local_source_head"] == action["local_target_head"] == local_head
+    assert ledger[old_id]["phase"] == "waiting"
+    assert action["phase"] == "parent_enabled"
+    assert review.review_record_for_feature("feat_001", root=root)["target_head"] == remote_head
+    health.reconcile_open_review_health(root, owner_id="feat_001")
+    events, _ = read_events("feat_001", 0, root=root)
+    assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
+    assert _authorized(root, read_doc("feat_001", root=root).meta)
+
+
+def test_open_target_refresh_refuses_concurrent_generation_and_unrelated_target(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    head = repair.head_sha(root)
+    _open_review_request(root, observed_target_head="stale")
+    original = review.review_record_for_feature("feat_001", root=root)
+    snapshot = {
+        "state": "open", "source_branch": "feat/feat_001", "source_revision": head,
+        "target_branch": "epic/unrelated", "target_revision": "a" * 40,
+    }
+    assert review.record_feature_review_evidence(
+        "feat_001", snapshot, root=root, expected_review=original, intended_target="epic/epic_001"
+    )
+    assert review.review_record_for_feature("feat_001", root=root)["target_head"] == head
+    review._update_record(root, "feat_001", {"current_generation": 4})
+    snapshot["target_branch"] = "epic/epic_001"
+    assert not review.record_feature_review_evidence(
+        "feat_001", snapshot, root=root, expected_review=original, intended_target="epic/epic_001"
+    )
+    assert review.review_record_for_feature("feat_001", root=root)["target_head"] == head
+
+
 def test_open_review_exempts_only_its_exact_comment_thread(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _completed_feature(root)

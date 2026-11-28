@@ -13,7 +13,7 @@ from cascade.resolution_actions import (
     admit_resolution_action,
     normalize_epic_031_recovery_request,
 )
-from cascade.review import record_feature_review_evidence
+from cascade.review import record_feature_review_evidence, review_record_for_feature
 from cascade.task.action_recovery import capture_and_route_action_failure
 from cascade.team_review_recovery import (
     local_review_resolution_ready,
@@ -24,6 +24,7 @@ from cascade.workspace.integration_worktree import (
     get_integration_worktree,
     locate_trunk,
     merged_board,
+    resolve_mutation_owner,
 )
 
 
@@ -146,7 +147,10 @@ def reconcile_open_review_health(
             )
             continue
         try:
-            persisted = record_feature_review_evidence(owner_id, snapshot, root=trunk)
+            persisted = record_feature_review_evidence(
+                owner_id, snapshot, root=trunk, expected_review=record,
+                intended_target=f"epic/{owner.parent}" if owner.tier == "feature" and owner.parent else None,
+            )
         except OSError:
             persisted = False
         if not persisted:
@@ -158,6 +162,8 @@ def reconcile_open_review_health(
                 )
             )
             continue
+        # Route against the persisted pair, not the pre-observation stack base.
+        record = review_record_for_feature(owner_id, root=trunk) or record
         if snapshot.get("state") == "merged":
             _reconcile_completed_review(owner_id, trunk)
             results.append({"owner_id": owner_id, "outcome": "completed"})
@@ -521,6 +527,29 @@ def _route_actionable_review_health(
     from cascade.team_supervision import request_feature_review_repair
 
     core_identity, evidence = _actionable_evidence_identity(record, snapshot, health)
+    if health.get("reason") == "merge_conflict":
+        if not (
+            snapshot.get("source_branch") == record.get("source_branch")
+            and snapshot.get("target_branch") == record.get("target_branch") == f"epic/{owner.parent}"
+            and snapshot.get("source_revision") == record.get("source_head")
+            and snapshot.get("target_revision") == record.get("target_head")
+        ):
+            return _health_wait(owner.id, "evidence_unavailable", "review_route_or_heads_changed")
+        # Separate the remote review pair from local owner revisions. Changed
+        # local material invalidates an unadmitted request without editing a checkout.
+        try:
+            source_owner = resolve_mutation_owner(owner.id, trunk=root)
+            target_owner = resolve_mutation_owner(str(owner.parent), trunk=root)
+            evidence["local_source_head"] = _git(source_owner, "rev-parse", "HEAD")
+            evidence["local_target_head"] = _git(target_owner, "rev-parse", "HEAD")
+            for checkout in (source_owner, target_owner):
+                if _git(checkout, "status", "--porcelain", "--untracked-files=no") != "":
+                    return _health_wait(owner.id, "owner_unavailable", "repair_checkout_dirty_or_unreadable")
+        except (GitError, OSError, ValueError):
+            return _health_wait(owner.id, "evidence_unavailable", "repair_checkout_unavailable")
+        core_identity = hashlib.sha256(
+            json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
     existing = _existing_repair_identity(owner.id, core_identity, root=root)
     if existing is not None:
         action_id, _request_id, repair_generation, material_identity = existing

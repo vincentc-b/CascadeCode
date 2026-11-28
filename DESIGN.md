@@ -89,7 +89,12 @@ while an admitted repair or interrupted checkpoint resumes the same graph under
 its existing writer lock. Current review health checks route failed required
 checks, actionable feedback and confirmed conflicts through the same admitted
 repair owner, but first persist a bounded normalized observation in the canonical
-review registry. A failed persistence step remains an evidence-unavailable wait
+review registry. A native stacked-review retarget to its accountable Epic
+refreshes the current open target against the same observed source and review
+generation. Conflict repair keeps the observed remote pair separate from pinned
+clean local owner heads, accepting local descendants without discarding owner
+commits. A changed observation can replace an unadmitted stale wait, not an
+authorized writer or claimed budget. A failed persistence step remains an evidence-unavailable wait
 and cannot enqueue repair; browser and delivery reads use the persisted observation
 without polling the forge. Passive Board, Feature-room and open-review reads share
 one projection that preserves exact bounded check identities and generations,

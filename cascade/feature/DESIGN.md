@@ -132,6 +132,16 @@ live action, current registered mutation owner and exact committed introduction;
 the event is not independently executable authority. A stale event cannot
 authorize an older generation even when its marker and commit remain in history.
 
+For automated confirmed merge conflicts, `feature_repair` binds the observed
+remote source/target pair independently of the local source/target pins carried
+by the health request. Admission checks exact current local pins and, when a
+pin differs from the remote SHA, requires a clean checkout and Git ancestry
+from that remote SHA. This preserves local owner commits without authorizing
+publication of them. A superseded unadmitted waiting generation cannot resume
+after a newer one is recorded; an authority-bearing or budget-bound wait remains
+single-writer fenced. Publication and independent postcheck still require the
+current exact review identity and heads.
+
 [latest_feature_repair_records](repair.py) reads the canonical action ledger once
 for a set of Features and retains each Feature's greatest open-review repair
 generation, including waiting, refused and verified phases that no longer grant

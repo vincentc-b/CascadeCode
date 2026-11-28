@@ -710,6 +710,13 @@ review identity, current corrected source head, authoritative normalized require
 check policy/results and Epic-target integration before Boss may record the
 generation verified or retire its owner checkout. Unavailable policy, check or
 forge evidence remains a typed prerequisite in the existing repair action.
+For a confirmed open conflict, the health worker atomically refreshes the target
+ref/head only for the same published source and current review generation, with
+native retarget limited to the accountable Epic. It routes using that refreshed
+record. Remote review SHAs remain publication fences; separately pinned clean
+local descendants are the mutation fences during pre-introduction admission.
+An unadmitted stale wait may be replaced by changed material; previously issued
+authority and incident-budget ownership are not replaced by that observation.
 
 Implementation ownership and integrated Code views are in
 [Workspace](workspace/DESIGN.md#work-ownership-and-retirement),

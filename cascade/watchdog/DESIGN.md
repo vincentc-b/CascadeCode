@@ -446,6 +446,16 @@ the existing direct-parent adapter and Feature action remain visible in their
 owning team Code views in the
 [authoritative views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
 Verification: [review-health tests](../../tests/test_review_health.py).
+For a native stack retarget, `reconcile_open_review_health` persists a
+compare-and-set refresh of the open target ref and head, only for the same
+published source and review generation and the original or accountable Epic
+target. It then routes using the refreshed record. Confirmed conflict material
+also includes the local owner heads, so an unadmitted stale observation cannot
+deduplicate a materially newer repair. The Feature admission gate independently
+checks exact local pins and ancestry; a dirty or divergent checkout still waits.
+The [retarget regression](../../tests/feature/test_repair.py) exercises a stale
+wait followed by a native retarget with local owner commits and one authority
+event, including replay.
 The postcheck cases in
 [parent lifecycle postcheck tests](../../tests/watchdog/test_parent_lifecycle_postcheck.py)
 cover changed heads, red results and malformed generations without weakening the
