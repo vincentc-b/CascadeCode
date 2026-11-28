@@ -108,5 +108,66 @@
     "Completed-Task primary Acceptance corrections",
     "Predecessor exploratory failure classification",
     "Supported recovery of original failed Epic architecture publication"
-  ]
+  ],
+  "merged_review_followup": {
+    "event_request_id": "feat_054_003:feat_054_003:architect-task006-replay-gap-93ef55b6",
+    "reviewed_epic_head": "b34442efcdfaf57214e999990cbfbc4aabcd85c1",
+    "epic_plan_revision": "18728949eba8ed6b162112a857c95a2d33651f69",
+    "canonical_inspection": {
+      "child_id": "feat_054_003",
+      "status": "backlog",
+      "incidents": []
+    },
+    "forge_observation": {
+      "method": "Read-only gh api pull, Git ref, exact-commit check-runs/status and contents endpoints",
+      "url": "https://github.com/vincentc-b/CascadeCode/pull/287",
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-11-28T20:35:07Z",
+      "merge_sha": "263b87068c7b808a84ef37bce962e75696426a0c",
+      "source_ref": "feat/feat_054_003",
+      "source_sha": "8805b2cd92a0585f995c499d5e7559061264dda7",
+      "pull_base_sha": "f92df0ade5014d3b6b5ea6ef02b555adae49a660",
+      "current_remote_target_ref": "epic/epic_054",
+      "current_remote_target_sha": "263b87068c7b808a84ef37bce962e75696426a0c",
+      "exact_merge_check_runs": 0,
+      "exact_merge_combined_status": "pending",
+      "exact_merge_status_count": 0,
+      "limits": "No canonical observation mutation, required-check policy proof, CI success, board/history scan, local sync or verified closure. Merge commit is not in the owned local object store; source was inspected through the exact-commit contents API. Prior open/mergeable observations above are historical, superseded by this observation."
+    },
+    "merged_source_check": {
+      "path": "cascade/team_review_recovery.py",
+      "source_sha256": "8c67005fc336da5ef548e80c37ffb7526f0b7239818a31cb2690ce3e0c897b3e",
+      "symbol": "publish_team_review_resolution",
+      "function_ast_identical_to_93ef55b6": true,
+      "result": "The confirmed completed replay gap persists in the actual forge merge. Existing four-scenario probe remains applicable to this identical function; no redundant probe or product-suite rerun claimed."
+    },
+    "design_review": {
+      "paths": [
+        "DESIGN.md",
+        "cascade/DESIGN.md",
+        "cascade/feature/DESIGN.md"
+      ],
+      "interfaces": "Reviewed shared completed external action versus invocation boundary and Feature persistent graph, admitted repair and independent postcheck. Normal fresh publication retains mutable authority/head checks; completed historical replay must preserve owner/kind checks while avoiding those mutable checks. Actual merged function still refuses the replay path.",
+      "diagram_impact": "Existing all-level inventory remains applicable to this evidence-only parent diff: no actors or dependencies change at context level; no runtime/store/isolation changes at container level; no component ownership or relationship changes; no source/model edits or renamed symbols at Code level. Existing cascade-teams-code publication node covers the function. Behavior reconciliation remains Feature-owned against the correction, including closed-review corrective scope versus open-review admission. No model/design edit or render/browser rerun is justified by recording this observation.",
+      "limits": "No final aggregate merged-source architecture acceptance. The new merge requires final exact-revision source/design/model reconciliation and navigation evidence; source AST comparison alone does not cover that aggregate."
+    },
+    "recovery_disposition": "Merge changes the recovery prerequisite: runtime/lifecycle owner must refresh canonical accepted-review observation and admit supported corrective scope against current target with normal approval, preserving original acceptance/history and cumulative budget. Prior open-review action cannot be presumed valid after merge. No automatic re-open, replacement review, direct board/action write, or retry of previously refused dispatch restoration.",
+    "scope": "Existing success criteria and dec_006 cover the remaining gap; Epic plan, sequencing and sign-offs unchanged. No new architecture publication tuple or duplicate operation.",
+    "handoff": {
+      "recipient": "feat_054_003",
+      "request_id": "epic_054:epic_054:architect:pr287-merged-263b8706-replay-gap",
+      "status": "enqueued"
+    },
+    "verification": "Eight pinned reference SHA-256 digests verified; exact merged publication function AST compared; evidence JSON parsed; git diff --check passed. Child C4 14/14 remains attributed evidence. Exact-merge CI is pending/unavailable, not a failing product assertion or a passing suite.",
+    "remaining_gates": [
+      "Supported lifecycle correction and completed replay fix",
+      "Clean-Git-configuration bounded Recovery and focused publication safeguards; cause-backed failure classification",
+      "Independent current exact source/target and accepted-merge CI, board/history and sync proof",
+      "Final repaired-source design/model/Code/navigation/source-opening review and acceptance",
+      "Completed-Task primary Acceptance corrections",
+      "Predecessor exploratory failure classification",
+      "Supported recovery of original failed Epic architecture publication"
+    ]
+  }
 }
