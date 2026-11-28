@@ -2,7 +2,7 @@
 id: feat_054_003
 title: Verify merged revision CI and converge trunk through accountable recovery
 tier: feature
-status: active
+status: completed
 parent: epic_054
 children:
 - task_054_003_001
