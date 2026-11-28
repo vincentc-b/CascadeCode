@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import fcntl
 import json
+import hashlib
 import logging
 import os
 import re
 import subprocess
 import tempfile
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Mapping
@@ -89,6 +90,8 @@ class EpicCloseBlocker:
     code: str
     message: str
     retryable: bool
+    owner: str | None = None
+    prerequisite: str | None = None
 
     def __post_init__(self) -> None:
         if not self.code.strip() or any(char.isspace() for char in self.code):
@@ -101,6 +104,16 @@ class EpicCloseBlocker:
             )
         if not isinstance(self.retryable, bool):
             raise ValueError("epic close blocker retryable must be boolean")
+        for label, value in (
+            ("owner", self.owner),
+            ("prerequisite", self.prerequisite),
+        ):
+            if value is not None and (
+                not value.strip() or "\n" in value or "\r" in value
+            ):
+                raise ValueError(
+                    f"epic close blocker {label} must be a non-blank single line"
+                )
 
 
 @dataclass(frozen=True)
@@ -113,6 +126,14 @@ class EpicReviewSnapshot:
     target_branch: str | None = None
     forge_state: ForgeReviewState = "unknown"
     blocker: EpicCloseBlocker | None = None
+    generation: int = 0
+    observation_identity: str | None = None
+    accepted_merge_sha: str | None = None
+    observed_target_sha: str | None = None
+    post_merge_ci: dict[str, object] = field(default_factory=dict)
+    board_fingerprint: str | None = None
+    sync_receipt: dict[str, object] = field(default_factory=dict)
+    verified_closure: bool = False
 
     def __post_init__(self) -> None:
         if self.stage not in {"implementation_review_pending", "completed", "blocked"}:
@@ -140,6 +161,93 @@ class EpicReviewSnapshot:
             raise ValueError("blocked epic close requires actionable blocker details")
         if self.stage != "blocked" and self.blocker is not None:
             raise ValueError("epic close blocker is only valid for the blocked stage")
+        if isinstance(self.generation, bool) or self.generation < 0:
+            raise ValueError("epic review generation must be nonnegative")
+        if (
+            self.verified_closure
+            and not epic_verified_closure_evidence_complete(self)
+        ):
+            raise ValueError(
+                "verified epic closure requires matching independent evidence"
+            )
+
+
+def epic_post_merge_ci_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
+    """Return whether green CI is complete and bound to the accepted merge."""
+
+    merge_sha = snapshot.accepted_merge_sha
+    target_sha = snapshot.observed_target_sha
+    post_merge = snapshot.post_merge_ci
+    policy = post_merge.get("required_check_policy")
+    results = post_merge.get("required_check_results")
+    if (
+        not isinstance(merge_sha, str)
+        or re.fullmatch(r"[0-9a-f]{40}", merge_sha) is None
+        or not isinstance(target_sha, str)
+        or re.fullmatch(r"[0-9a-f]{40}", target_sha) is None
+        or post_merge.get("state") != "green"
+        or post_merge.get("merge_sha") != merge_sha
+        or post_merge.get("observed_target_sha") != target_sha
+        or not isinstance(policy, Mapping)
+        or policy.get("available") is not True
+        or policy.get("source_head") != merge_sha
+        or policy.get("target_head") != target_sha
+        or not isinstance(results, Mapping)
+        or results.get("available") is not True
+        or results.get("source_head") != merge_sha
+        or results.get("target_head") != target_sha
+    ):
+        return False
+    required = policy.get("required")
+    statuses = results.get("statuses")
+    checks = results.get("checks")
+    if (
+        not isinstance(required, list)
+        or not all(isinstance(name, str) and name for name in required)
+        or not isinstance(statuses, Mapping)
+        or not isinstance(checks, Mapping)
+    ):
+        return False
+    return all(
+        statuses.get(name) == "success"
+        and isinstance(checks.get(name), Mapping)
+        and checks[name].get("status") == "success"
+        and checks[name].get("source_head") == merge_sha
+        and checks[name].get("generation") not in (None, "")
+        and not isinstance(checks[name].get("generation"), bool)
+        for name in required
+    )
+
+
+def epic_sync_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
+    """Return whether sync proves equal local, remote, and observed target heads."""
+
+    target_sha = snapshot.observed_target_sha
+    sync = snapshot.sync_receipt
+    return bool(
+        isinstance(target_sha, str)
+        and re.fullmatch(r"[0-9a-f]{40}", target_sha) is not None
+        and snapshot.board_fingerprint
+        and sync.get("ok") is True
+        and sync.get("local_sha") == target_sha
+        and sync.get("remote_sha") == target_sha
+        and sync.get("board_fingerprint")
+    )
+
+
+def epic_verified_closure_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
+    """Return whether every exact Epic closure dimension is present and matching."""
+
+    return bool(
+        snapshot.forge_state == "merged"
+        and snapshot.generation > 0
+        and snapshot.observation_identity
+        and snapshot.review_url
+        and snapshot.source_branch
+        and snapshot.target_branch
+        and epic_post_merge_ci_evidence_complete(snapshot)
+        and epic_sync_evidence_complete(snapshot)
+    )
 
 
 def validate_review_url(url: str) -> None:
@@ -179,15 +287,59 @@ def epic_review_snapshot(epic_id: str, *, root: Path) -> EpicReviewSnapshot | No
             code=str(blocker_raw.get("code") or ""),
             message=str(blocker_raw.get("message") or ""),
             retryable=blocker_raw.get("retryable"),  # type: ignore[arg-type]
+            owner=str(blocker_raw.get("owner") or "") or None,
+            prerequisite=str(blocker_raw.get("prerequisite") or "") or None,
         )
-    return EpicReviewSnapshot(
+    snapshot = EpicReviewSnapshot(
         stage=stage,  # type: ignore[arg-type]
         review_url=str(record.get("review_url") or record.get("url") or "") or None,
         source_branch=str(record.get("source_branch") or "") or None,
         target_branch=str(record.get("target_branch") or "") or None,
         forge_state=forge_state,  # type: ignore[arg-type]
         blocker=blocker,
+        generation=(
+            int(record.get("current_generation") or 0)
+            if not isinstance(record.get("current_generation"), bool)
+            else 0
+        ),
+        observation_identity=(
+            str(record.get("observation_identity"))
+            if record.get("observation_identity")
+            else None
+        ),
+        accepted_merge_sha=(
+            str(record.get("accepted_merge_sha"))
+            if record.get("accepted_merge_sha")
+            else None
+        ),
+        observed_target_sha=(
+            str(record.get("observed_target_sha"))
+            if record.get("observed_target_sha")
+            else None
+        ),
+        post_merge_ci=(
+            dict(record.get("post_merge_ci"))
+            if isinstance(record.get("post_merge_ci"), Mapping)
+            else {}
+        ),
+        board_fingerprint=(
+            str(record.get("board_fingerprint"))
+            if record.get("board_fingerprint")
+            else None
+        ),
+        sync_receipt=(
+            dict(record.get("sync_receipt"))
+            if isinstance(record.get("sync_receipt"), Mapping)
+            else {}
+        ),
+        verified_closure=False,
     )
+    if (
+        record.get("verified_closure") is True
+        and epic_verified_closure_evidence_complete(snapshot)
+    ):
+        return replace(snapshot, verified_closure=True)
+    return snapshot
 
 
 def epic_close_document_staged(meta: WorkMeta, *, root: Path) -> bool:
@@ -232,9 +384,19 @@ def epic_close_documents_staged(
 
 
 def persist_epic_review_snapshot(
-    epic_id: str, snapshot: EpicReviewSnapshot, *, root: Path
-) -> None:
-    """Atomically persist the validated epic close snapshot in the review registry."""
+    epic_id: str,
+    snapshot: EpicReviewSnapshot,
+    *,
+    root: Path,
+    expected: EpicReviewSnapshot | None = None,
+) -> bool:
+    """Atomically persist an epic snapshot, optionally fencing a stale writer.
+
+    Long-running closeout checks pass the snapshot they observed before doing
+    forge, Git, board, and synchronization work.  The registry update then
+    succeeds only while that exact review generation, route, and observation
+    remain current.
+    """
 
     blocker = snapshot.blocker
     record: dict[str, object] = {
@@ -246,6 +408,14 @@ def persist_epic_review_snapshot(
         "source_branch": snapshot.source_branch,
         "target_branch": snapshot.target_branch,
         "forge_state": snapshot.forge_state,
+        "current_generation": snapshot.generation,
+        "observation_identity": snapshot.observation_identity,
+        "accepted_merge_sha": snapshot.accepted_merge_sha,
+        "observed_target_sha": snapshot.observed_target_sha,
+        "post_merge_ci": snapshot.post_merge_ci,
+        "board_fingerprint": snapshot.board_fingerprint,
+        "sync_receipt": snapshot.sync_receipt,
+        "verified_closure": snapshot.verified_closure,
         "closed": snapshot.stage == "completed",
         # Explicitly clear a prior lookup blocker when a later refresh works.
         "blocker": None,
@@ -255,8 +425,33 @@ def persist_epic_review_snapshot(
             "code": blocker.code,
             "message": blocker.message,
             "retryable": blocker.retryable,
+            "owner": blocker.owner,
+            "prerequisite": blocker.prerequisite,
         }
-    _update_record(locate_trunk(root), epic_id, record, create=True)
+    expected_identity = None
+    expected_generation = None
+    expected_url = None
+    if expected is not None:
+        expected_generation = expected.generation
+        expected_url = expected.review_url
+        expected_identity = {
+            "kind": "epic_close",
+            "source_branch": expected.source_branch,
+            "target_branch": expected.target_branch,
+            "observation_identity": expected.observation_identity,
+        }
+    return (
+        _update_record(
+            locate_trunk(root),
+            epic_id,
+            record,
+            create=expected is None,
+            expected_generation=expected_generation,
+            expected_url=expected_url,
+            expected_identity=expected_identity,
+        )
+        is not None
+    )
 
 
 def refresh_epic_review_snapshot(
@@ -325,6 +520,7 @@ def refresh_epic_review_snapshot(
     forge_state: ForgeReviewState = (
         raw_state if raw_state in {"open", "merged", "closed"} else "unknown"
     )  # type: ignore[assignment]
+    evidence = _epic_merge_observation(current, live)
     if forge_state == "open":
         refreshed = EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -332,6 +528,7 @@ def refresh_epic_review_snapshot(
             source_branch=current.source_branch,
             target_branch=current.target_branch,
             forge_state=forge_state,
+            **evidence,
         )
     elif forge_state == "merged":
         # The forge merge is necessary but not sufficient for terminal epic
@@ -342,6 +539,7 @@ def refresh_epic_review_snapshot(
             source_branch=current.source_branch,
             target_branch=current.target_branch,
             forge_state=forge_state,
+            **evidence,
         )
     else:
         code = "review_closed" if forge_state == "closed" else "review_state_unknown"
@@ -361,6 +559,7 @@ def refresh_epic_review_snapshot(
                 message=message,
                 retryable=forge_state == "unknown",
             ),
+            **evidence,
         )
     persist_epic_review_snapshot(epic_id, refreshed, root=trunk)
     return refreshed
@@ -382,9 +581,58 @@ def _persist_epic_review_blocker(
         target_branch=current.target_branch,
         forge_state="unknown",
         blocker=EpicCloseBlocker(code=code, message=message, retryable=retryable),
+        generation=current.generation,
+        observation_identity=current.observation_identity,
+        accepted_merge_sha=current.accepted_merge_sha,
+        observed_target_sha=current.observed_target_sha,
+        post_merge_ci=dict(current.post_merge_ci),
+        board_fingerprint=current.board_fingerprint,
+        sync_receipt=dict(current.sync_receipt),
     )
     persist_epic_review_snapshot(epic_id, blocked, root=root)
     return blocked
+
+
+def _epic_merge_observation(
+    current: EpicReviewSnapshot, live: Mapping[str, object]
+) -> dict[str, object]:
+    """Retain exact accepted-merge dimensions without promoting them to closure."""
+
+    accepted = live.get("accepted_merge_identity")
+    accepted = accepted if isinstance(accepted, Mapping) else {}
+    post_merge = live.get("post_merge_ci")
+    post_merge = dict(post_merge) if isinstance(post_merge, Mapping) else {}
+    merge_sha = accepted.get("merge_sha") or live.get("merge_sha")
+    observed_target = (
+        accepted.get("observed_target_head")
+        or post_merge.get("observed_target_sha")
+        or live.get("target_revision")
+    )
+    # Old forge adapters and tests have no accepted-merge dimensions. Preserve
+    # their generation-zero compatibility without treating them as evidence.
+    if not merge_sha and not post_merge and not observed_target:
+        return {}
+    material = {
+        "merge_sha": merge_sha,
+        "observed_target_sha": observed_target,
+        "post_merge_ci": post_merge,
+        "review_url": live.get("url") or current.review_url,
+        "source_branch": live.get("source_branch") or current.source_branch,
+        "target_branch": live.get("target_branch") or current.target_branch,
+    }
+    identity = hashlib.sha256(
+        json.dumps(
+            material, sort_keys=True, separators=(",", ":"), default=str
+        ).encode()
+    ).hexdigest()
+    generation = current.generation + (identity != current.observation_identity)
+    return {
+        "generation": generation,
+        "observation_identity": identity,
+        "accepted_merge_sha": str(merge_sha) if merge_sha else None,
+        "observed_target_sha": str(observed_target) if observed_target else None,
+        "post_merge_ci": post_merge,
+    }
 
 
 def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenReview]:
@@ -458,11 +706,25 @@ def _review_evidence_name(value: object) -> str:
     return value
 
 
-def _review_evidence_generation(value: object) -> str | int | None:
-    """Keep an authoritative generation losslessly within its scalar bound."""
+def _review_evidence_generation(
+    value: object,
+) -> str | int | dict[str, str | int | None] | None:
+    """Keep an authoritative scalar or compound generation within strict bounds."""
 
     if value is None:
         return None
+    if isinstance(value, Mapping):
+        if len(value) > 4:
+            raise ValueError("compound check generation has too many fields")
+        normalized: dict[str, str | int | None] = {}
+        for key, item in value.items():
+            name = _review_evidence_name(key)
+            normalized[name] = _review_evidence_generation_scalar(item)
+        return normalized
+    return _review_evidence_generation_scalar(value)
+
+
+def _review_evidence_generation_scalar(value: object) -> str | int | None:
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         raise ValueError("check generation must be a string or integer")
     if isinstance(value, str):
@@ -472,6 +734,27 @@ def _review_evidence_generation(value: object) -> str | int | None:
     if len(str(abs(value))) > _REVIEW_EVIDENCE_MAX_INTEGER_DIGITS:
         raise ValueError("integer check generation exceeds the decimal-digit limit")
     return value
+
+
+def _review_evidence_identity(value: object, *, fallback: str) -> dict[str, object]:
+    raw = value if isinstance(value, Mapping) else {"name": fallback}
+    if len(raw) > 6:
+        raise ValueError("check identity has too many fields")
+    identity: dict[str, object] = {}
+    for key, item in raw.items():
+        name = _review_evidence_name(key)
+        if item is None:
+            identity[name] = None
+        elif isinstance(item, bool) or not isinstance(item, (str, int)):
+            raise ValueError("check identity value must be a string or integer")
+        elif isinstance(item, str):
+            identity[name] = _review_evidence_name(item)
+        elif len(str(abs(item))) > _REVIEW_EVIDENCE_MAX_INTEGER_DIGITS:
+            raise ValueError("check identity integer exceeds the digit limit")
+        else:
+            identity[name] = item
+    identity.setdefault("name", fallback)
+    return identity
 
 
 def _review_evidence_unavailable_marker(observed_at: str) -> dict[str, object]:
@@ -506,6 +789,24 @@ def _review_evidence_unavailable_marker(observed_at: str) -> dict[str, object]:
             "actionable": False,
             "actionable_count": 0,
         },
+        "prospective_result": {
+            "state": "unavailable",
+            "source_sha": None,
+            "observed_target_sha": None,
+        },
+        "accepted_merge_identity": {
+            "available": False,
+            "reason": _REVIEW_EVIDENCE_UNAVAILABLE,
+        },
+        "post_merge_ci": {
+            "state": "unknown",
+            "reason": _REVIEW_EVIDENCE_UNAVAILABLE,
+            "merge_sha": None,
+            "observed_target_sha": None,
+            "required_check_policy": {"available": False},
+            "required_check_results": {"available": False},
+        },
+        "observed_target_sha": None,
         "review_observed_at": observed_at,
     }
 
@@ -539,6 +840,23 @@ def record_feature_review_evidence(
 
     observed_at = datetime.now(timezone.utc).isoformat()
     trunk = locate_trunk(root)
+    expected = _load(trunk).get(feature_id)
+    if not isinstance(expected, dict):
+        return False
+    expected_generation = int(expected.get("current_generation") or 0)
+    expected_evidence_revision = int(expected.get("review_evidence_revision") or 0)
+    expected_route = {
+        "url": expected.get("url"),
+        "source_branch": expected.get("source_branch"),
+        "target_branch": expected.get("target_branch"),
+        "source_revision": expected.get("source_head"),
+    }
+    if any(
+        snapshot.get(field) is not None and snapshot.get(field) != value
+        for field, value in expected_route.items()
+        if isinstance(value, str) and value
+    ):
+        return False
     try:
         health_raw = snapshot.get("review_health")
         health_raw = health_raw if isinstance(health_raw, Mapping) else {}
@@ -587,21 +905,23 @@ def record_feature_review_evidence(
             raise ValueError("check statuses must be a mapping")
         statuses_raw = statuses_raw if isinstance(statuses_raw, Mapping) else {}
         check_results_raw = results_raw.get("checks")
-        if check_results_raw is not None and not isinstance(
-            check_results_raw, Mapping
-        ):
+        if check_results_raw is not None and not isinstance(check_results_raw, Mapping):
             raise ValueError("check results must be a mapping")
         check_results_raw = (
             check_results_raw if isinstance(check_results_raw, Mapping) else {}
         )
         status_names = [_review_evidence_name(name) for name in statuses_raw]
         check_names = [_review_evidence_name(name) for name in check_results_raw]
-        normalized_generations: dict[str, str | int | None] = {}
+        normalized_generations: dict[str, object] = {}
+        normalized_identities: dict[str, dict[str, object]] = {}
         for name, raw_check in check_results_raw.items():
             if not isinstance(raw_check, Mapping):
                 raise ValueError("check result must be a mapping")
             normalized_generations[name] = _review_evidence_generation(
                 raw_check.get("generation")
+            )
+            normalized_identities[name] = _review_evidence_identity(
+                raw_check.get("identity"), fallback=name
             )
         all_names = sorted(set(status_names) | set(check_names))
         names = all_names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]
@@ -620,6 +940,7 @@ def record_feature_review_evidence(
             checks[name] = {
                 "status": status or "unknown",
                 "generation": normalized_generations.get(name),
+                "identity": normalized_identities.get(name, {"name": name}),
                 "source_head": text(check.get("source_head"), 80),
                 "observed_at": text(check.get("observed_at"), 64),
             }
@@ -645,12 +966,123 @@ def record_feature_review_evidence(
             if isinstance(actionable_raw, list)
             else 0,
         }
+        post_raw = snapshot.get("post_merge_ci")
+        post_raw = post_raw if isinstance(post_raw, Mapping) else {}
+        post_policy_raw = post_raw.get("required_check_policy")
+        post_policy_raw = (
+            post_policy_raw if isinstance(post_policy_raw, Mapping) else {}
+        )
+        post_required_raw = post_policy_raw.get("required")
+        if post_required_raw is not None and not isinstance(post_required_raw, list):
+            raise ValueError("post-merge required checks must be a list")
+        post_required = (
+            [_review_evidence_name(name) for name in post_required_raw]
+            if isinstance(post_required_raw, list)
+            else []
+        )
+        post_policy = {
+            "available": post_policy_raw.get("available") is True,
+            "reason": text(
+                post_policy_raw.get("reason") or post_policy_raw.get("error")
+            ),
+            "source_head": text(post_policy_raw.get("source_head"), 80),
+            "target_head": text(post_policy_raw.get("target_head"), 80),
+            "required": post_required[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS],
+            "required_omitted": max(
+                0, len(post_required) - _REVIEW_EVIDENCE_MAX_CHECK_ROWS
+            ),
+        }
+        post_results_raw = post_raw.get("required_check_results")
+        post_results_raw = (
+            post_results_raw if isinstance(post_results_raw, Mapping) else {}
+        )
+        post_statuses_raw = post_results_raw.get("statuses")
+        post_statuses_raw = (
+            post_statuses_raw if isinstance(post_statuses_raw, Mapping) else {}
+        )
+        post_checks_raw = post_results_raw.get("checks")
+        if post_checks_raw is not None and not isinstance(post_checks_raw, Mapping):
+            raise ValueError("post-merge check results must be a mapping")
+        post_checks_raw = (
+            post_checks_raw if isinstance(post_checks_raw, Mapping) else {}
+        )
+        post_names = sorted(
+            {
+                *(_review_evidence_name(name) for name in post_statuses_raw),
+                *(_review_evidence_name(name) for name in post_checks_raw),
+            }
+        )
+        post_statuses: dict[str, object] = {}
+        post_checks: dict[str, object] = {}
+        for name in post_names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]:
+            raw_check = post_checks_raw.get(name)
+            raw_check = raw_check if isinstance(raw_check, Mapping) else {}
+            status = text(
+                post_statuses_raw.get(name)
+                or raw_check.get("status")
+                or raw_check.get("conclusion"),
+                40,
+            )
+            post_statuses[name] = status or "unknown"
+            post_checks[name] = {
+                "status": status or "unknown",
+                "generation": _review_evidence_generation(raw_check.get("generation")),
+                "identity": _review_evidence_identity(
+                    raw_check.get("identity"), fallback=name
+                ),
+                "source_head": text(raw_check.get("source_head"), 80),
+                "observed_at": text(raw_check.get("observed_at"), 64),
+            }
+        post_results = {
+            "available": post_results_raw.get("available") is True,
+            "reason": text(
+                post_results_raw.get("reason") or post_results_raw.get("error")
+            ),
+            "source_head": text(post_results_raw.get("source_head"), 80),
+            "target_head": text(post_results_raw.get("target_head"), 80),
+            "statuses": post_statuses,
+            "checks": post_checks,
+            "checks_omitted": max(0, len(post_names) - _REVIEW_EVIDENCE_MAX_CHECK_ROWS),
+        }
+        merge_identity_raw = snapshot.get("accepted_merge_identity")
+        merge_identity_raw = (
+            merge_identity_raw if isinstance(merge_identity_raw, Mapping) else {}
+        )
+        accepted_identity = {
+            "available": merge_identity_raw.get("available") is True,
+            "reason": text(merge_identity_raw.get("reason")),
+            "review_url": text(merge_identity_raw.get("review_url"), 512),
+            "source_branch": text(merge_identity_raw.get("source_branch"), 256),
+            "target_branch": text(merge_identity_raw.get("target_branch"), 256),
+            "source_revision": text(merge_identity_raw.get("source_revision"), 80),
+            "merge_sha": text(merge_identity_raw.get("merge_sha"), 80),
+            "observed_target_head": text(
+                merge_identity_raw.get("observed_target_head"), 80
+            ),
+        }
+        post_merge_ci = {
+            "state": text(post_raw.get("state"), 20) or "unknown",
+            "reason": text(post_raw.get("reason")),
+            "merge_sha": text(post_raw.get("merge_sha"), 80),
+            "observed_target_sha": text(post_raw.get("observed_target_sha"), 80),
+            "required_check_policy": post_policy,
+            "required_check_results": post_results,
+        }
         observation = {
             "review_health": health,
             "required_check_policy": policy,
             "required_check_results": results,
+            "prospective_result": {
+                "state": health["state"],
+                "source_sha": text(snapshot.get("source_revision"), 80),
+                "observed_target_sha": text(snapshot.get("target_revision"), 80),
+            },
+            "accepted_merge_identity": accepted_identity,
+            "post_merge_ci": post_merge_ci,
+            "observed_target_sha": text(snapshot.get("target_revision"), 80),
             "review_feedback": feedback,
             "review_observed_at": observed_at,
+            "review_evidence_revision": expected_evidence_revision + 1,
         }
         serialized = json.dumps(
             observation, ensure_ascii=False, separators=(",", ":"), sort_keys=True
@@ -661,10 +1093,26 @@ def record_feature_review_evidence(
         _update_record(
             trunk,
             feature_id,
-            _review_evidence_unavailable_marker(observed_at),
+            {
+                **_review_evidence_unavailable_marker(observed_at),
+                "review_evidence_revision": expected_evidence_revision + 1,
+            },
+            expected_generation=expected_generation,
+            expected_url=expected.get("url"),
+            expected_evidence_revision=expected_evidence_revision,
         )
         return False
-    return _update_record(trunk, feature_id, observation) is not None
+    return (
+        _update_record(
+            trunk,
+            feature_id,
+            observation,
+            expected_generation=expected_generation,
+            expected_url=expected.get("url"),
+            expected_evidence_revision=expected_evidence_revision,
+        )
+        is not None
+    )
 
 
 def _load(root: Path) -> dict[str, dict[str, object]]:
@@ -880,10 +1328,9 @@ def matching_exact_result_receipt(
         )
     ):
         return None
-    if (
-        candidate.get("source_sha") != snapshot.get("source_revision")
-        or candidate.get("target_sha") != record.get("target_head")
-    ):
+    if candidate.get("source_sha") != snapshot.get("source_revision") or candidate.get(
+        "target_sha"
+    ) != record.get("target_head"):
         return None
     state, receipt = match_review_validation_receipt(
         incident_id,
@@ -968,11 +1415,20 @@ def _accept_current_review_generation(
         return False
     accepted_identity = _actual_accepted_merge_identity(record, snapshot)
     exact_proof = matching_exact_result_receipt(record, snapshot, root=root)
-    if accepted_identity is None or exact_proof is None:
+    post_merge_ci = snapshot.get("post_merge_ci")
+    if (
+        accepted_identity is None
+        or exact_proof is None
+        or not isinstance(post_merge_ci, Mapping)
+        or post_merge_ci.get("state") != "green"
+        or post_merge_ci.get("merge_sha") != accepted_identity.get("merge_sha")
+        or post_merge_ci.get("observed_target_sha")
+        != accepted_identity.get("observed_target_head")
+    ):
         return False
     merge_sha = accepted_identity["merge_sha"]
     source_revision = snapshot.get("source_revision")
-    _update_record(
+    updated = _update_record(
         root,
         feature_id,
         {
@@ -986,6 +1442,8 @@ def _accept_current_review_generation(
             "accepted_target_head": record.get("target_head"),
             "accepted_merge_identity": accepted_identity,
             "accepted_candidate_proof": exact_proof or None,
+            "post_merge_ci": dict(post_merge_ci),
+            "observed_target_sha": accepted_identity.get("observed_target_head"),
             "reconciliation_status": "accepted",
             **(
                 {
@@ -996,8 +1454,20 @@ def _accept_current_review_generation(
                 else {}
             ),
         },
+        expected_generation=int(record.get("current_generation") or 0),
+        expected_url=record.get("url"),
+        expected_evidence_revision=int(record.get("review_evidence_revision") or 0),
+        expected_identity={
+            field: record.get(field)
+            for field in (
+                "source_branch",
+                "target_branch",
+                "source_head",
+                "target_head",
+            )
+        },
     )
-    return True
+    return updated is not None
 
 
 def _save(root: Path, state: dict[str, dict[str, object]]) -> None:
@@ -1046,6 +1516,10 @@ def _update_record(
     *,
     create: bool = False,
     only_if_absent: bool = False,
+    expected_generation: int | None = None,
+    expected_url: object = None,
+    expected_evidence_revision: int | None = None,
+    expected_identity: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     """Merge one feature's fields into the latest registry without losing peers."""
 
@@ -1058,6 +1532,22 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
+        if expected_generation is not None and (
+            int(existing.get("current_generation") or 0) != expected_generation
+            or existing.get("url") != expected_url
+        ):
+            return None
+        if (
+            expected_evidence_revision is not None
+            and int(existing.get("review_evidence_revision") or 0)
+            != expected_evidence_revision
+        ):
+            return None
+        if expected_identity is not None and any(
+            existing.get(field) != value
+            for field, value in expected_identity.items()
+        ):
+            return None
         updated = dict(existing)
         updated.update(changes)
         if "seen_comments" in changes:
@@ -1136,6 +1626,10 @@ def _store_review_generation(
             "exact_candidate_proof",
             "accepted_merge_identity",
             "accepted_candidate_proof",
+            "prospective_result",
+            "post_merge_ci",
+            "observed_target_sha",
+            "review_evidence_revision",
         ):
             if field not in generation_row:
                 updated.pop(field, None)
@@ -1195,7 +1689,16 @@ def _record_forge_acceptance(
 ) -> None:
     accepted_identity = _actual_accepted_merge_identity(record, snapshot)
     exact_proof = matching_exact_result_receipt(record, snapshot, root=root)
-    if accepted_identity is None or exact_proof is None:
+    post_merge_ci = snapshot.get("post_merge_ci")
+    if (
+        accepted_identity is None
+        or exact_proof is None
+        or not isinstance(post_merge_ci, Mapping)
+        or post_merge_ci.get("state") != "green"
+        or post_merge_ci.get("merge_sha") != accepted_identity.get("merge_sha")
+        or post_merge_ci.get("observed_target_sha")
+        != accepted_identity.get("observed_target_head")
+    ):
         return
     merge_sha = accepted_identity["merge_sha"]
     source = accepted_identity["source_revision"]
@@ -1209,6 +1712,8 @@ def _record_forge_acceptance(
         "source_revision": source,
         "accepted_merge_identity": accepted_identity,
         "accepted_candidate_proof": exact_proof or None,
+        "post_merge_ci": dict(post_merge_ci),
+        "observed_target_sha": accepted_identity.get("observed_target_head"),
     }
     if _forge_acceptance(record) != receipt:
         _update_record(root, feature_id, {"forge_acceptance": receipt})
@@ -1590,6 +2095,223 @@ def _bounded_text(value: object, *, limit: int = 160) -> str | None:
     return normalized[:limit] if normalized else None
 
 
+def _delivery_identity(value: object, *, limit: int = 80) -> str | None:
+    """Return one exact bounded identity or reject it without truncation."""
+
+    if value is None:
+        return None
+    if (
+        not isinstance(value, str)
+        or not value
+        or "\n" in value
+        or "\r" in value
+        or len(value.encode("utf-8")) > limit
+    ):
+        raise ValueError("delivery identity is malformed or exceeds its bound")
+    return value
+
+
+def _delivery_sha(value: object) -> str | None:
+    sha = _delivery_identity(value, limit=80)
+    if sha is not None and re.fullmatch(r"[0-9a-f]{40}", sha) is None:
+        raise ValueError("delivery revision must be a full lowercase Git SHA")
+    return sha
+
+
+def _post_merge_delivery_projection(
+    record: Mapping[str, object],
+    repair: Mapping[str, object] | None,
+    delivery: Mapping[str, object],
+) -> dict[str, object]:
+    """Project bounded persisted delivery evidence without observing Git or forge."""
+
+    raw = {
+        "prospective_result": record.get("prospective_result"),
+        "exact_candidate_proof": record.get("exact_candidate_proof"),
+        "accepted_merge_identity": record.get("accepted_merge_identity"),
+        "post_merge_ci": record.get("post_merge_ci"),
+        "observed_target_sha": record.get("observed_target_sha"),
+    }
+    unavailable = False
+    try:
+        if not _review_evidence_payload_within_bound(raw):
+            raise ValueError("delivery evidence exceeds the normalized byte limit")
+        generation = record.get("current_generation", 0)
+        if type(generation) is not int or generation < 0:
+            raise ValueError("review generation must be a non-negative integer")
+        repair_generation = repair.get("generation", 0) if repair else 0
+        if type(repair_generation) is not int or repair_generation < 0:
+            raise ValueError("repair generation must be a non-negative integer")
+
+        prospective_raw = record.get("prospective_result")
+        prospective_raw = (
+            prospective_raw if isinstance(prospective_raw, Mapping) else {}
+        )
+        proof_raw = record.get("exact_candidate_proof")
+        proof_raw = proof_raw if isinstance(proof_raw, Mapping) else {}
+        proof_identity = proof_raw.get("identity")
+        proof_identity = proof_identity if isinstance(proof_identity, Mapping) else {}
+        candidate = proof_identity.get("candidate")
+        candidate = candidate if isinstance(candidate, Mapping) else {}
+        prospective_state = _bounded_text(prospective_raw.get("state"), limit=40)
+        prospective = {
+            "state": prospective_state or "pending",
+            "source_sha": _delivery_sha(
+                prospective_raw.get("source_sha") or candidate.get("source_sha")
+            ),
+            "target_sha": _delivery_sha(
+                prospective_raw.get("observed_target_sha")
+                or candidate.get("target_sha")
+            ),
+            "result_sha": _delivery_sha(
+                candidate.get("result_commit") or candidate.get("result_sha")
+            ),
+            "result_tree": _delivery_sha(
+                candidate.get("result_tree") or candidate.get("tree_sha")
+            ),
+            "validation_fingerprint": _delivery_identity(
+                proof_raw.get("fingerprint"), limit=128
+            ),
+        }
+        if proof_raw and not all(
+            prospective.get(field)
+            for field in (
+                "source_sha",
+                "target_sha",
+                "result_sha",
+                "result_tree",
+                "validation_fingerprint",
+            )
+        ):
+            prospective["state"] = "unavailable"
+        elif not prospective_state and proof_raw:
+            prospective["state"] = "green"
+
+        accepted_raw = record.get("accepted_merge_identity")
+        accepted_raw = accepted_raw if isinstance(accepted_raw, Mapping) else {}
+        accepted_generation = accepted_raw.get("review_generation")
+        if accepted_generation is not None and (
+            type(accepted_generation) is not int or accepted_generation < 0
+        ):
+            raise ValueError("accepted generation must be a non-negative integer")
+        accepted_sha = _delivery_sha(
+            accepted_raw.get("merge_sha") or record.get("accepted_merge_sha")
+        )
+        stale = (bool(accepted_sha) and repair_generation > generation) or (
+            accepted_generation is not None and accepted_generation != generation
+        )
+        accepted_state = (
+            "stale"
+            if stale
+            else "unavailable"
+            if accepted_sha and generation > 0 and accepted_generation is None
+            else "accepted"
+            if accepted_sha
+            else "unavailable"
+            if record.get("closed") is True
+            else "pending"
+        )
+        accepted = {
+            "state": (
+                accepted_state
+            ),
+            "merge_sha": accepted_sha,
+            "observed_target_sha": _delivery_sha(
+                accepted_raw.get("observed_target_head")
+                or record.get("observed_target_sha")
+            ),
+            "generation": accepted_generation,
+        }
+
+        ci_raw = record.get("post_merge_ci")
+        if ci_raw is not None and not isinstance(ci_raw, Mapping):
+            raise ValueError("post-merge CI must be a mapping")
+        ci_raw = ci_raw if isinstance(ci_raw, Mapping) else {}
+        ci_state = _bounded_text(ci_raw.get("state"), limit=40) or "unavailable"
+        if ci_state == "unknown" and "unavailable" in str(ci_raw.get("reason") or ""):
+            ci_state = "unavailable"
+        ci_merge_sha = _delivery_sha(ci_raw.get("merge_sha"))
+        if accepted_sha and ci_merge_sha and ci_merge_sha != accepted_sha:
+            stale = True
+            ci_state = "stale"
+        merge_ci = {
+            "state": ci_state,
+            "reason": _bounded_text(ci_raw.get("reason"), limit=160),
+            "merge_sha": ci_merge_sha,
+            "observed_target_sha": _delivery_sha(ci_raw.get("observed_target_sha")),
+        }
+    except (TypeError, ValueError, UnicodeError):
+        unavailable = True
+        generation = 0
+        stale = False
+        prospective = {
+            "state": "unavailable",
+            "source_sha": None,
+            "target_sha": None,
+            "result_sha": None,
+            "result_tree": None,
+            "validation_fingerprint": None,
+        }
+        accepted = {
+            "state": "unavailable",
+            "merge_sha": None,
+            "observed_target_sha": None,
+            "generation": None,
+        }
+        merge_ci = {
+            "state": "unavailable",
+            "reason": "delivery_evidence_out_of_bounds",
+            "merge_sha": None,
+            "observed_target_sha": None,
+        }
+
+    phase = str(delivery.get("phase") or "")
+    closure_state = (
+        "unavailable"
+        if unavailable
+        else "stale"
+        if stale
+        else "verified"
+        if phase == "verified_integrated"
+        and accepted.get("state") == "accepted"
+        and merge_ci.get("state") == "green"
+        and merge_ci.get("merge_sha") == accepted.get("merge_sha")
+        else "pending"
+    )
+    prerequisite = (
+        "refresh_review_observation"
+        if unavailable or stale
+        else "authorize_supported_corrective_scope_on_current_target"
+        if merge_ci["state"] == "red"
+        else _bounded_text(delivery.get("next_prerequisite"), limit=160)
+    )
+    return {
+        "generation": generation,
+        "freshness": "unavailable" if unavailable else "stale" if stale else "current",
+        "prospective_validation": prospective,
+        "accepted_merge": accepted,
+        "merge_ci": merge_ci,
+        # Feature delivery is integrated into its Epic target. Product-trunk
+        # convergence and physical-board proof belong to the Epic close receipt.
+        "trunk_sync": {
+            "state": "unavailable",
+            "local_sha": None,
+            "remote_sha": accepted.get("observed_target_sha"),
+            "result": None,
+        },
+        "physical_board": {"state": "unavailable", "fingerprint": None},
+        "repair": {
+            "owner": _bounded_text(delivery.get("accountable_owner"), limit=160),
+            "prerequisite": prerequisite,
+        },
+        "verified_closure": {
+            "state": closure_state,
+            "verified": closure_state == "verified",
+        },
+        "next_prerequisite": prerequisite,
+    }
+
+
 def _review_evidence_projection(
     record: Mapping[str, object], repair: Mapping[str, object] | None
 ) -> dict[str, object]:
@@ -1733,8 +2455,7 @@ def _review_evidence_projection(
                 raise ValueError("omitted check count must be a non-negative integer")
             omitted = max(omitted, normalized_omitted)
         if health_state == "green" and (
-            policy.get("available") is not True
-            or results.get("available") is not True
+            policy.get("available") is not True or results.get("available") is not True
         ):
             raise ValueError("green evidence requires available policy and results")
     except (TypeError, ValueError, UnicodeError):
@@ -1858,9 +2579,13 @@ def _accountable_review_projection(
     projection = _feature_review_projection(record, state)
     repair_view = _repair_projection(repair)
     evidence = _review_evidence_projection(record, repair)
-    epic_id = _review_target_epic(record) or (str(meta.parent) if meta and meta.parent else None)
+    post_merge_delivery = _post_merge_delivery_projection(record, repair, delivery)
+    epic_id = _review_target_epic(record) or (
+        str(meta.parent) if meta and meta.parent else None
+    )
     next_prerequisite = (
         evidence.get("next_prerequisite")
+        or post_merge_delivery.get("next_prerequisite")
         or repair_view.get("next_prerequisite")
         or delivery.get("next_prerequisite")
     )
@@ -1887,6 +2612,7 @@ def _accountable_review_projection(
             "work_status": meta.status if meta is not None else "unknown",
             "delivery_status": delivery.get("phase"),
             "delivery": delivery,
+            "post_merge_delivery": post_merge_delivery,
             "evidence": evidence,
             "repair": repair_view,
             "repair_identity": {
@@ -1938,7 +2664,10 @@ def feature_delivery_views(
 
     trunk = locate_trunk(root)
     state = _load(trunk)
-    from cascade.feature.repair import current_feature_repair_record, current_feature_repair_records
+    from cascade.feature.repair import (
+        current_feature_repair_record,
+        current_feature_repair_records,
+    )
     from cascade.workspace.integration_worktree import merged_board_readonly
 
     ids = set(feature_ids)
@@ -2789,6 +3518,18 @@ def _finalize_merged_review_record(
 ) -> bool:
     from cascade.boss.rollup import try_complete_feature
 
+    if snapshot is not None:
+        accepted_identity = _actual_accepted_merge_identity(record, snapshot)
+        post_merge_ci = snapshot.get("post_merge_ci")
+        if (
+            accepted_identity is None
+            or not isinstance(post_merge_ci, Mapping)
+            or post_merge_ci.get("state") != "green"
+            or post_merge_ci.get("merge_sha") != accepted_identity.get("merge_sha")
+            or post_merge_ci.get("observed_target_sha")
+            != accepted_identity.get("observed_target_head")
+        ):
+            return False
     try:
         _sync_merged_target(trunk, mr)
         epic_root = _close_merged_feature_on_target(feature_id, record, trunk=trunk)
