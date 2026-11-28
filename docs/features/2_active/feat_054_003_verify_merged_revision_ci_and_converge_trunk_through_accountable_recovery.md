@@ -10,6 +10,7 @@ children:
 - task_054_003_003
 - task_054_003_004
 - task_054_003_005
+- task_054_003_006
 depends_on:
 - feat_054_002
 owners:
@@ -113,9 +114,10 @@ The normal path keeps candidate, acceptance, checks, board, sync and closure rec
 2. `task_054_003_002` — fetched physical-board proof and safe clean-trunk synchronization; no Task dependency, can run alongside 001.
 3. `task_054_003_003` — closure gate and actionable post-merge repair; depends on 001 and 002.
 4. `task_054_003_004` — bounded read-only War Room status; depends on 003.
-5. `task_054_003_005` — three incident journeys, edge cases and final architecture reconciliation; depends on 004.
+5. `task_054_003_005` — three incident journeys, edge cases and integrated architecture reconciliation; depends on 004.
+6. `task_054_003_006` — resolve the admitted PR 287 exact-pair publication conflict while preserving the original review and target history; depends on 005.
 
-Each Task carries its affected design, C4 and Code-view updates plus focused verification. The final Task reconciles the complete diff; an unchanged level needs a concrete final-diff reason.
+Each Task carries its affected design, C4 and Code-view updates plus focused verification. Task 006 reconciles any architecture impact of the conflict repair against the integrated source; an unchanged level needs a concrete final-diff reason.
 
 ## Planning design review
 
@@ -141,3 +143,5 @@ None yet.
 ## Closeout
 
 Completed child work: `task_054_003_001` (Verify exact accepted merge CI and persist independent evidence), `task_054_003_002` (Guard physical remote board and synchronize a clean operator trunk), `task_054_003_003` (Gate verified closure and route actionable post-merge repair), `task_054_003_004` (Expose bounded post-merge delivery status in read-only War Room views), `task_054_003_005` (Prove incident recovery and reconcile architecture against final code).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_054_003:7643141aa0fc73bde3c08541 generation=3 -->
