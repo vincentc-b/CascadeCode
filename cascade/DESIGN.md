@@ -127,27 +127,54 @@ the [producer benchmark](../tests/watchdog/benchmark_audit_producer.py) and
 
 ## Review publication safeguards
 
-`REQ-REVIEW-PUBLISH-001`: a Git conflict resolution is not publishable until its
-physical checkout contains valid lifecycle documents with unique IDs, repository
-checks succeed within a finite budget, and the admitted remote heads and source
-lease still match. `review_validation.validate_publication_board` scans the actual
-source checkout, including in split-repository sessions; it does not redirect to a
-tracking root or silently omit malformed drafts as a normal board projection may.
-Duplicate backlog/completed copies are rejected without choosing or deleting one.
+`REQ-REVIEW-PUBLISH-001`: a Git conflict resolution is not publishable until Git
+can materialize the freshly observed source and target commits into one prospective
+result commit/tree in a private checkout, that candidate contains valid lifecycle
+documents with unique IDs and coherent physical identity, repository checks
+succeed within a finite budget, and
+the admitted remote heads and source lease still match.
+`review_validation.validate_publication_board` scans the physical candidate,
+including in split-repository sessions; it does not redirect to a tracking root or
+silently omit malformed drafts as a normal board projection may.
+Board's exhaustive scanner reports malformed files, symlinks, duplicate IDs,
+tier/filename/status/column mismatches and invalid immediate-parent identity with
+exact paths. Duplicate backlog/completed copies are rejected without choosing or
+deleting one.
+`review_validation.prove_accepted_terminal_history` independently scans that
+candidate and one full pinned accepted revision. It requires every accepted work
+ID and declared child to remain present, prevents completed or cancelled records
+from reopening, and preserves cancellation reason, timestamp, cleanup outcome,
+and exact parent feedback/disposition. Valid lifecycle path and frontmatter
+transitions, including managed Epic activation pointers, do not require byte
+equality. Unrelated accepted specifications remain retained.
+`inspect_exact_validation_material` binds the fresh history-proof fingerprint,
+accepted revision and retained/terminal IDs into the immutable publication
+material before budget reservation. Post-check refresh recomputes the proof; a
+changed target, repaired tree or unavailable split-root inventory requires new
+materialization and admission, so a prior green receipt cannot cross revisions.
 This check establishes document consistency, not full Epic acceptance. It
-runs on the guarded review-publication source worktree; it is not a universal
+runs against an owned exact-pair candidate; it is not a universal
 precondition on every forge merge of a changed target. Successful source
 publication or forge merge alone does not prove that the actual merged target
 has unique board IDs or passes its own configured CI. An independent target
 check and local/remote trunk convergence remain separate evidence.
 
-`DEC-REVIEW-PUBLISH-001`: `review_rebase.check_and_publish_review_rebase` checks the
-board before spawning validation. Review publication uses changed Python test files,
-direct tests for changed modules, and the review publication safeguard tests.
+`DEC-REVIEW-PUBLISH-001`: `review_rebase.check_and_publish_review_rebase` delegates
+to a Teams-owned exact-candidate adapter before publication. The adapter creates a
+non-local private clone, checks out the exact target, invokes Git's merge machinery
+for the exact source, and returns deterministic prospective commit/tree identity or
+a typed missing, unknown, or conflict refusal. It removes only its owned temporary
+checkout; operator and team worktrees, refs, indexes and caches are read-only inputs.
+Review publication uses changed Python test files, direct tests for changed modules,
+and the review publication safeguard tests.
 An explicit repository-owned `validation.command` takes precedence; Task validation
 keeps its existing command. `validation.review_timeout_seconds` defaults to 300
-seconds and accepts 1–3600 seconds. Validation runs without a shell in its own
-process group, with file-backed output and bounded 64 KiB diagnostic tails. Timeout or cancellation
+seconds and accepts 1–3600 seconds. Before spawn the adapter scans candidate board
+files and removes candidate bytecode. The child receives the candidate as its sole
+`PYTHONPATH`, a fresh private bytecode prefix, disabled user-site imports, and hashes
+of the prospective tree and candidate dependency declarations. Validation runs
+without a shell in its own process group, with file-backed output and bounded,
+path-sanitized 64 KiB diagnostic tails. Timeout or cancellation
 kills the check group and reaps its leader. Failure preserves the checkout and
 returns a typed blocker; it never falls back to weaker checks or publishes anyway.
 A hard kill of the hosting process can still orphan validator children; the owning
@@ -170,10 +197,23 @@ lease, remote-target revalidation, authorization and approval gates remain in fo
 The supervisor may report publication completed only from actual publication or
 verified reconciliation evidence, never merely from an enqueued investigation.
 
+`REQ-REVIEW-PUBLISH-003`: Terminal-history evidence binds the exact candidate
+source, target, result commit/tree and the pinned accepted revision. An optional
+target-ref observation is checked before and after comparison; movement refuses
+the proof and requires a fresh candidate. Split product/tracking sessions require
+the physical candidate tracking root rather than inferred projection data.
+Refusals carry every affected ID, accepted/candidate paths, exact revisions,
+canonical owners when resolvable, and the owner-scoped repair prerequisite.
+Validation performs no repair, and a repaired result is rescanned and reproved
+independently.
+
 Validation: `tests/test_review_publication_safeguards.py`,
 `tests/test_review_rebase.py`, and `tests/task/test_action_recovery.py` cover invalid
 boards, unchanged remotes on refusal, bounded checks, descendant cleanup, abrupt
-owner exit, PID reuse, live/unknown owners and durable exactly-once handoff.
+owner exit, PID reuse, live/unknown owners and durable exactly-once handoff. The
+publication safeguard fixture also covers real Git candidate red/green behavior,
+equal-size same-second Python corrections, stale tracked bytecode removal,
+deterministic identity, private cleanup, typed refusals and pre-spawn board failure.
 
 These safeguards remain inside the existing supervisor, lifecycle-recovery and
 review-publication components; they add no C4 container or external service.
@@ -199,34 +239,47 @@ shell, child processes and remote provider work are not isolated by this local
 ledger or by C4 component boundaries.
 
 Every production validator is admitted separately from its material publication
-generation. `publish_team_review_resolution` binds the canonical incident and
-policy-bearing generation, then resolves a named validation profile and reserves
-the approved worst-case validator runtime
+generation. `publish_team_review_resolution` refreshes the durable review and
+remote heads, resolves a named validation profile, materializes the prospective
+result, and scans its physical board before it binds the canonical incident and
+reserves the approved worst-case validator runtime
 under one top-level claim and one unique operation receipt. A changed source,
 target, validation profile, policy version, or interpreter environment can make a
 generation materially eligible, but only remaining incident-wide allowance grants
-a permit. The profile binds exact argv, coverage class, policy owner, approval
-revision and finite timeout/attempt budget; executable and working-directory
-feasibility is checked before spawn. Clocks and diagnostic reports are absent
-from the generation. Unknown classification fails closed. A deterministic
-`review_rebase` validator failure fences the settled receipt's validation
-material (source tree, command, timeout, policy and runtime identity), not the
-remaining incident allowance. Previously failed material stays fenced across
-restart and A–B–A changes. Legacy receipts without verified material remain
-conservative. Validators linked to a different original action retain the
-incident-wide deterministic failure gate. Transient failure retains persisted
-bounded backoff and at most three operations.
+a permit. The immutable material contains exact source and target SHAs,
+prospective commit/tree, review URL/identity/generation, exact argv and coverage,
+policy owner and approval revision, finite timeout/attempt budget, incident policy,
+and effective interpreter digest, dependency bytes and import roots. Clocks,
+temporary checkout paths and diagnostics are absent. Only a settled green receipt
+with every field and fingerprint equal is reusable. Deterministic red fences that
+exact material across restart and A–B–A changes; legacy or incomplete receipts
+fail closed. Transient failure retains persisted bounded backoff and at most three
+operations.
 The legacy action attempt bound is never enlarged by generation admission.
 
 `run_review_validation` verifies the live receipt before `Popen`, starts a local
 process group, and settles known runtime on green, red, launch failure and timeout.
 Timeout or interruption stops the complete local group; interruption retains the
-worst-case reservation conservatively. Provider work is metered separately at
+worst-case reservation conservatively. `validate_exact_merge_candidate` classifies
+evidence as product assertion, fixture/environment, timeout or unavailable and
+supplies a finite owner action; fixture repair never changes the approved argv or
+coverage. Provider work is metered separately at
 the shared Agent adapter boundary, which reserves a paid turn and worst-case model
 runtime before dispatch and settles one normalized invocation receipt. A green check
 is still insufficient to publish after source, target, validation policy,
 authorization, credentials or remote lease drift. Remote ancestry reconciliation
 is the authoritative completion check after an interrupted push.
+
+After a successful leased publication, `record_exact_candidate_proof` attaches
+the receipt's immutable candidate/review/profile/runtime identity to the matching
+current review generation. Forge acceptance remains a different fact:
+`merge_request_snapshot` reports the actual accepted commit, observed target head,
+URL and source/target route, and review reconciliation stores those fields with
+the local review generation. `matching_exact_result_receipt` reuses the Teams
+matcher before acceptance and again during the independent repair postcheck. A
+changed generation, route, source, original target, prospective result, profile
+or runtime makes the proof unusable. Missing actual merge or target identity
+fails closed. The candidate commit/tree is not merged-revision CI proof.
 
 ### Publication implementation and recovery
 
@@ -245,23 +298,47 @@ publication pipeline. `element.component.teams` owns that pipeline;
 | [admit_provider_turn / settle_provider_turn](agent/provider_metering.py) | Consume the Task-owned allowance immediately around an incident-related provider dispatch and retain normalized invocation evidence plus the validated launch route without granting route-specific allowance. |
 | [extend_incident_budget / record_incident_budget_exhaustion](task/incident_budget.py) | Retain one exhaustion escalation and accept only independently authenticated finite additions within trusted maxima. |
 | [reserve_budgeted_operation / settle_budgeted_operation](watchdog/reservations.py) | Consume the Task gate after a distinct Watchdog capability claim without owning another allowance. |
-| [check_and_publish_review_rebase](review_rebase.py) | Check the immutable local source, validate, recheck policy/remote authority and push that SHA under the source lease. |
+| [check_and_publish_review_rebase](review_rebase.py) | Validate the exact source/target candidate, recheck policy/remote authority and push the admitted source SHA under its lease. |
 | [reserve_review_validation / run_review_validation](review_validation.py) | Reserve worst-case runtime before spawn, optionally bind the receipt to its live provider parent, verify the receipt, stop the process group, bound diagnostics and settle every exit. |
+| [inspect_exact_validation_material / match_review_validation_receipt](review_validation.py) | Establish the complete candidate/review/profile/runtime identity and physical board before reservation; reuse only an exact settled green or fence exact deterministic red. |
+| [record_exact_candidate_proof / matching_exact_result_receipt](review.py) | Bind the settled candidate proof to one review generation and make publication, acceptance and independent postcheck consume the same exact receipt comparison. |
+| [_actual_accepted_merge_identity](review.py) / [merge_request_snapshot](tracking.py) | Keep actual forge merge SHA, observed target head, route and local generation separate from the prospective candidate proof; incomplete identity fails closed. |
+| [_paged_rows / _post_merge_ci](tracking.py) | Read every result page for the exact accepted merge SHA and classify its required checks independently from source-head validation; incomplete pagination or identity remains unknown. |
+| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. |
+| [materialize_exact_merge_candidate](review_validation.py) | Use a private Git clone and real merge path to produce deterministic prospective commit/tree identity or a typed refusal without mutating shared worktrees, refs, indexes or caches. |
+| [validate_exact_merge_candidate](review_validation.py) | Scan candidate lifecycle documents, establish fresh source/bytecode and dependency identity, run the approved argv, and return classified bounded evidence. |
+| [validate_publication_board](review_validation.py) | Request Board's exhaustive read-only identity scan for the exact publication checkout before validation. Board owns physical schema and hierarchy invariants; Teams owns this publication gate. |
+| [prove_accepted_terminal_history / TerminalHistoryRefusal](review_validation.py) | Compare fresh candidate and pinned accepted physical inventories, preserve terminal/cancellation history, bind exact revisions, and return owner-routed refusal evidence. |
+
+The `cascade-teams-code` node `element.code.teams.board-scan` links this gate
+to Board's `element.code.board.physical-scan`, whose `cascade-board-code` path
+reaches the parser and immediate-parent validator. It reads the prospective Git
+merge candidate but does not prove terminal-history preservation or supply an
+unobserved split root. Its failure prevents validator execution and push;
+it does not repair or select among conflicting records.
 
 ```mermaid
 flowchart TD
-    Owner[Owner publication request] --> Generation[Recheck exact generation and durable claim]
-    Generation -->|eligible| Budget[Reserve cumulative allowance under live claim]
-    Budget -->|permit| Checks[Validate immutable source and board]
+    Owner[Owner publication request] --> Generation[Refresh review, source, target and profile]
+    Generation --> Candidate[Materialize exact source and target in private Git checkout]
+    Candidate -->|missing / unknown / conflict| Preserve[Preserve shared state and return finite owner action]
+    Candidate -->|commit and tree| Board[Parse physical candidate lifecycle documents]
+    Board -->|malformed / duplicate| Preserve
+    Board -->|valid| Receipt{Exact durable receipt?}
+    Receipt -->|matching green| Recheck[Refresh every material and authority field]
+    Receipt -->|deterministic red| Preserve
+    Receipt -->|absent or changed| Budget[Reserve cumulative allowance under live claim]
+    Budget -->|permit| Checks[Run approved argv with fresh imports and dependency identity]
     Budget -->|pending / exhausted / owner decision| Pending[Retain pending or refusal]
-    Generation -->|not material / live / gated| Pending[Retain pending or refusal]
     Checks --> Settle[Settle exact receipt]
-    Settle -->|red / timeout / interrupted| Preserve[Preserve checkout and conservative charge]
-    Settle -->|green| Recheck[Recheck source, policy, remote heads and authority]
+    Settle -->|red / timeout / interrupted| Preserve
+    Settle -->|green| Recheck
     Recheck -->|match| Push[Lease-publish tested SHA]
     Recheck -->|drift| Preserve
-    Push --> Receipt[Record publication evidence]
-    Receipt --> Verify[Independent obligation-specific postcheck]
+    Push --> Proof[Bind exact candidate proof to review generation]
+    Proof --> Accept{Fresh actual forge merge identity?}
+    Accept -->|missing / changed| Preserve
+    Accept -->|complete| Verify[Re-match receipt in independent postcheck]
 ```
 
 The action ledger and review registry survive restart. A reserved operation whose
@@ -506,6 +583,44 @@ Runner boundary in `cascade.tracking`. Fixed `gh api` and `glab api` argument
 vectors make production adapters replaceable by deterministic tests without a
 second forge client, credential store, scheduler or persistence boundary.
 
+`REQ-REVIEW-EVIDENCE-003`: A merged review retains four independent facts:
+prospective source validation, the exact forge-accepted merge identity,
+post-merge CI for that merge SHA, and the freshly observed target SHA. GitHub
+check runs/statuses and GitLab pipelines/jobs are read through every result page.
+Each check retains its forge identity and newest generation. Source-head or a
+later target-head green result cannot satisfy post-merge CI. Unknown policy,
+offline transport, incomplete pagination, missing merge identity or a changed
+review route remains `unknown`; only all required results bound to the exact
+accepted SHA produce `green`.
+
+`REQ-REVIEW-EVIDENCE-004`: The review registry normalizes these dimensions to
+bounded rows and text, writes them atomically into the current generation, and
+increments an evidence revision under the registry lock. The generation, URL,
+route, source and target-head fence is rechecked under that same lock for the
+final acceptance write. A proof resolved for an older generation or evidence
+revision returns a rejected update instead of closing the current row. Advancing
+a generation clears its compatibility projection without rewriting the retained
+historical row.
+
+`REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
+accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
+sync receipt. Boss persists their matching observation generation and grants
+verified Epic closure only when the merge and observed target agree across all
+four dimensions. A typed verified snapshot additionally requires the complete
+required-check policy and newest generation-bearing results, equal local and
+remote trunk heads, both physical-board proofs, and the exact review observation
+identity. Persisted incomplete legacy flags are downgraded rather than promoted
+after restart. Its verified, blocker and terminal snapshot writes compare the
+generation, URL, source/target route and observation identity again under the
+registry lock; a rejected write leaves the intervening observation unverified
+and makes the caller retry from fresh evidence. Watchdog keeps accepted red,
+pending and unavailable work in
+its bounded producer lane. Open work uses its current Feature repair owner;
+closed work retains its accepted lineage and reports the human-approved
+corrective-scope capability gate instead of reopening or enqueueing an action
+that Feature cannot execute. Read-only projections do not gain mutation
+authority from these receipts.
+
 ```mermaid
 flowchart LR
     Review[Original review identity] --> Snapshot[merge_request_snapshot]
@@ -521,11 +636,31 @@ flowchart LR
     Results -. missing or stale .-> Blocked[Typed non-green evidence]
 ```
 
+```mermaid
+flowchart TD
+    Accepted[Fresh accepted merge identity] --> Pages[Read every exact-SHA result page]
+    Pages -->|complete| Latest[Select newest generation per check identity]
+    Pages -->|offline / incomplete| Unknown[Persist post-merge CI unknown]
+    Latest --> Policy{Current target policy known?}
+    Policy -->|no| Unknown
+    Policy -->|yes, red or pending| NonGreen[Persist exact red or pending]
+    Policy -->|all required exact-SHA green| Green[Persist exact green]
+    Green --> Fence{Generation, URL, route and source still current?}
+    NonGreen --> Fence
+    Unknown --> Fence
+    Fence -->|yes| Registry[Atomic bounded generation receipt]
+    Fence -->|no| Preserve[Preserve newer evidence]
+    Registry --> Closeout{Board proof and trunk sync match target?}
+    Closeout -->|yes| Verified[Persist independently verified closure]
+    Closeout -->|no| Actionable[Retain owner and exact prerequisite]
+```
+
 Normal evidence flow is exercised by the GitHub and GitLab scripted transport
 cases in [tracking adapter tests](../tests/test_tracking_find.py), including a
-confirmed empty target policy and newest-generation selection. The same tests
+confirmed empty target policy, exact-merge pagination and newest-generation selection. The same tests
 cover unavailable policy, a missing required result, stale source evidence and a
-newer failure after an older success. The integrated Watchdog Code view is
+newer failure after an older success; review-generation tests cover compound
+forge identity, atomic persistence and stale-generation replay. The integrated Watchdog Code view is
 [`cascade-watchdog-code`](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 and its source contract pins both normalization and classification symbols.
 The [Watchdog open-review contract](watchdog/DESIGN.md#open-review-observation)

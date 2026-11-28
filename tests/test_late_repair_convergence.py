@@ -229,6 +229,28 @@ class DeterministicForge:
             snapshot["required_check_policy"] = self.required_check_policy
         if current and self.required_check_results is not None:
             snapshot["required_check_results"] = self.required_check_results
+        if (
+            current
+            and self.current_state == "merged"
+            and self.current_merge_sha is not None
+            and self.current_target_head is not None
+        ):
+            snapshot["accepted_merge_identity"] = {
+                "available": True,
+                "review_url": mr.url,
+                "source_branch": mr.source_branch,
+                "target_branch": mr.target_branch,
+                "source_revision": snapshot["source_revision"],
+                "merge_sha": self.current_merge_sha,
+                "observed_target_head": self.current_target_head,
+            }
+            snapshot["post_merge_ci"] = {
+                "state": "green",
+                "merge_sha": self.current_merge_sha,
+                "observed_target_sha": self.current_target_head,
+                "policy": self.required_check_policy,
+                "results": self.required_check_results,
+            }
         return snapshot
 
     def find(self, *_args, **_kwargs) -> MergeRequest | None:
@@ -764,7 +786,9 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         assert dispatch_task(task_id, "human", root=root).ok
         run = get_task_run(task_id)
         assert run is not None and run.state != "booting"
-    assert wait_for_background_kickoffs(10)
+    # This journey performs two real pytest subprocesses in the background;
+    # allow scheduler contention without turning the wait into a latency SLA.
+    assert wait_for_background_kickoffs(30)
     assert physical_turns == [task_id]
     assert [result["exit_code"] for result in task_validations] == [1, 0]
     red_target = task_validations[0]["final_validation"]
@@ -1217,9 +1241,20 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     assert retry_pending_task_merges(root) == []
     assert len(forge.created) == 1
     assert physical_turns == [task_id]
-    refs = [line.split()[2] for line in push_log.read_text(encoding="utf-8").splitlines()]
+    pushed = [line.split() for line in push_log.read_text(encoding="utf-8").splitlines()]
+    refs = [entry[2] for entry in pushed]
     assert refs.count("refs/heads/feat/feat_001") == 1
-    assert refs.count("refs/heads/epic/epic_001") == (1 if split_roots else 3)
+    if split_roots:
+        # The guarded checkout retains a distinct product target even though
+        # the tracking checkout owns lifecycle writes. Count the initial target
+        # publication and the accepted merge, not a spurious retry or closeout.
+        epic_updates = [entry[:2] for entry in pushed if entry[2] == "refs/heads/epic/epic_001"]
+        assert epic_updates == [
+            ["0" * 40, forge.current_target_head],
+            [forge.current_target_head, forge.current_merge_sha],
+        ]
+    else:
+        assert refs.count("refs/heads/epic/epic_001") == 3
     review_messages = [
         event
         for event in read_events("war_room", 0, root=root)[0]

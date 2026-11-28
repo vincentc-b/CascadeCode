@@ -12,6 +12,10 @@ import pytest
 from cascade.board.store import read_doc, write_doc
 from cascade.board.types import CancellationFeedback
 from cascade.tracking import MergeRequest
+from cascade.review_validation import (
+    ExactValidationMaterial,
+    exact_material_fingerprint,
+)
 from cascade.watchdog.events import append_event
 from cascade.watchdog.types import Event
 from tests.support import add_doc, make_repo
@@ -101,6 +105,280 @@ def test_legacy_closed_record_is_generation_zero_without_inferred_heads(
     assert versioned["current_generation"] == 0
     assert generation.get("accepted_merge_sha") is None
     assert generation["reconciliation_status"] == "legacy_unverified"
+
+
+def test_exact_candidate_receipt_is_shared_by_acceptance_and_fenced_on_drift(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = make_repo(tmp_path)
+    source_sha, target_sha = "a" * 40, "b" * 40
+    merge_sha, observed_target = "c" * 40, "d" * 40
+    current = _projection("https://example.test/pulls/12")
+    current.update(source_head=source_sha, target_head=target_sha)
+    current = review._store_review_generation(
+        root,
+        "feat_001",
+        current,
+        generation=2,
+        action_id="feature_repair:feat_001:two",
+    )
+    identity = {
+        "candidate": {
+            "source_sha": source_sha,
+            "target_sha": target_sha,
+            "result_commit": "e" * 40,
+            "result_tree": "f" * 40,
+        },
+        "review": {
+            "action_id": "review:12",
+            "review_id": "12",
+            "review_url": current["url"],
+            "source_ref": current["source_branch"],
+            "target_ref": current["target_branch"],
+            "generation": "review-generation-12",
+        },
+        "profile": {"id": "approved"},
+        "runtime": {"python": "3.12"},
+    }
+    material = ExactValidationMaterial(identity, exact_material_fingerprint(identity))
+    receipt = {
+        "state": "settled",
+        "operation_id": "validator:12",
+        "exact_validation_material": identity,
+        "material_fingerprint": material.fingerprint,
+        "observation": {"outcome": "success", "validation_status": "passed"},
+    }
+    monkeypatch.setattr(
+        "cascade.review_validation.match_review_validation_receipt",
+        lambda incident_id, candidate, **_kwargs: (
+            (
+                "matching_green",
+                receipt,
+            )
+            if incident_id == "review:12" and candidate == material
+            else ("admission_required", None)
+        ),
+    )
+    assert review.record_exact_candidate_proof(
+        "feat_001", "review:12", "validator:12", material, root=root
+    )
+    current = review.review_record_for_feature("feat_001", root=root)
+    assert current is not None
+    snapshot = {
+        "state": "merged",
+        "url": current["url"],
+        "source_branch": current["source_branch"],
+        "target_branch": current["target_branch"],
+        "source_revision": source_sha,
+        "target_revision": observed_target,
+        "merge_sha": merge_sha,
+        "post_merge_ci": {
+            "state": "green",
+            "merge_sha": merge_sha,
+            "observed_target_sha": observed_target,
+        },
+    }
+
+    assert review._accept_current_review_generation(
+        "feat_001", current, snapshot, root=root
+    )
+    accepted = review.review_record_for_feature("feat_001", root=root)
+    assert accepted is not None
+    assert accepted["accepted_merge_identity"]["merge_sha"] == merge_sha
+    assert accepted["accepted_merge_identity"]["review_generation"] == 2
+    assert accepted["accepted_candidate_proof"]["fingerprint"] == material.fingerprint
+
+    drifted = {**snapshot, "target_branch": "epic/epic_002"}
+    assert review.matching_exact_result_receipt(current, drifted, root=root) is None
+
+
+def test_acceptance_rejects_generation_advanced_during_proof_resolution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = make_repo(tmp_path)
+    source_sha, target_sha = "a" * 40, "b" * 40
+    merge_sha, observed_target = "c" * 40, "d" * 40
+    first = _projection("https://example.test/pulls/12")
+    first.update(source_head=source_sha, target_head=target_sha)
+    first = review._store_review_generation(
+        root,
+        "feat_001",
+        first,
+        generation=1,
+        action_id="feature_repair:feat_001:one",
+    )
+    second = {
+        **first,
+        "url": "https://example.test/pulls/13",
+        "source_head": "e" * 40,
+    }
+
+    def advance_generation(*_args, **_kwargs):
+        review._store_review_generation(
+            root,
+            "feat_001",
+            second,
+            generation=2,
+            action_id="feature_repair:feat_001:two",
+        )
+        return {}
+
+    monkeypatch.setattr(review, "matching_exact_result_receipt", advance_generation)
+    snapshot = {
+        "state": "merged",
+        "url": first["url"],
+        "source_branch": first["source_branch"],
+        "target_branch": first["target_branch"],
+        "source_revision": source_sha,
+        "target_revision": observed_target,
+        "merge_sha": merge_sha,
+        "post_merge_ci": {
+            "state": "green",
+            "merge_sha": merge_sha,
+            "observed_target_sha": observed_target,
+        },
+    }
+
+    assert not review._accept_current_review_generation(
+        "feat_001", first, snapshot, root=root
+    )
+    current = review.review_record_for_feature("feat_001", root=root)
+    assert current is not None
+    assert current["current_generation"] == 2
+    assert current["url"] == second["url"]
+    assert current["closed"] is False
+    assert current["reconciliation_status"] == "pending"
+
+
+def test_new_generation_drops_prior_exact_candidate_proof(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    projection = _projection("https://example.test/pulls/20")
+    first = review._store_review_generation(
+        root, "feat_001", projection, generation=1, action_id="repair:one"
+    )
+    review._update_record(
+        root,
+        "feat_001",
+        {
+            "candidate_proof_required": True,
+            "exact_candidate_proof": {"fingerprint": "old"},
+        },
+    )
+
+    second = review._store_review_generation(
+        root,
+        "feat_001",
+        {**projection, "url": "https://example.test/pulls/21"},
+        generation=2,
+        action_id="repair:two",
+    )
+
+    assert first["generation"] == 1
+    assert "candidate_proof_required" not in second
+    assert "exact_candidate_proof" not in second
+
+
+def test_post_merge_evidence_is_independent_bounded_and_generation_fenced(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    source_sha, target_sha = "a" * 40, "b" * 40
+    merge_sha, observed_target = "c" * 40, "d" * 40
+    current = _projection("https://example.test/pulls/30")
+    current.update(source_head=source_sha, target_head=target_sha)
+    review._store_review_generation(
+        root, "feat_001", current, generation=1, action_id="repair:one"
+    )
+    snapshot = {
+        "state": "merged",
+        "url": current["url"],
+        "source_branch": current["source_branch"],
+        "target_branch": current["target_branch"],
+        "source_revision": source_sha,
+        "target_revision": observed_target,
+        "merge_sha": merge_sha,
+        "review_health": {"state": "terminal", "reason": "merged"},
+        "required_check_policy": {
+            "available": True,
+            "source_head": source_sha,
+            "target_head": observed_target,
+            "required": ["tests"],
+        },
+        "required_check_results": {
+            "available": True,
+            "source_head": source_sha,
+            "statuses": {"tests": "success"},
+            "checks": {
+                "tests": {
+                    "status": "success",
+                    "generation": 1,
+                    "source_head": source_sha,
+                }
+            },
+        },
+        "accepted_merge_identity": {
+            "available": True,
+            "review_url": current["url"],
+            "source_branch": current["source_branch"],
+            "target_branch": current["target_branch"],
+            "source_revision": source_sha,
+            "merge_sha": merge_sha,
+            "observed_target_head": observed_target,
+        },
+        "post_merge_ci": {
+            "state": "red",
+            "merge_sha": merge_sha,
+            "observed_target_sha": observed_target,
+            "required_check_policy": {
+                "available": True,
+                "target_head": observed_target,
+                "required": ["tests"],
+            },
+            "required_check_results": {
+                "available": True,
+                "source_head": merge_sha,
+                "target_head": observed_target,
+                "statuses": {"tests": "failure"},
+                "checks": {
+                    "tests": {
+                        "status": "failure",
+                        "generation": {"pipeline_id": 9, "job_id": 12},
+                        "identity": {"name": "tests", "app_id": 7},
+                        "source_head": merge_sha,
+                    }
+                },
+            },
+        },
+        "review_feedback": {"available": True, "actionable": False},
+    }
+
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    persisted = review.review_record_for_feature("feat_001", root=root)
+    assert persisted is not None
+    assert persisted["prospective_result"]["source_sha"] == source_sha
+    assert persisted["accepted_merge_identity"]["merge_sha"] == merge_sha
+    assert persisted["post_merge_ci"]["state"] == "red"
+    exact = persisted["post_merge_ci"]["required_check_results"]["checks"]["tests"]
+    assert exact["generation"] == {"pipeline_id": 9, "job_id": 12}
+    assert exact["identity"] == {"name": "tests", "app_id": 7}
+    assert persisted["observed_target_sha"] == observed_target
+
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    duplicate = review.review_record_for_feature("feat_001", root=root)
+    assert duplicate is not None
+    assert duplicate["review_evidence_revision"] == 2
+    assert duplicate["post_merge_ci"] == persisted["post_merge_ci"]
+
+    newer = {**current, "url": "https://example.test/pulls/31"}
+    review._store_review_generation(
+        root, "feat_001", newer, generation=2, action_id="repair:two"
+    )
+    assert not review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    latest = review.review_record_for_feature("feat_001", root=root)
+    assert latest is not None
+    assert latest["current_generation"] == 2
+    assert latest["url"] == newer["url"]
+    assert "post_merge_ci" not in latest
 
 
 def test_generation_save_failure_replays_without_overwriting_acceptance(
@@ -311,7 +589,9 @@ def test_changed_review_target_head_is_refused_before_repair_publication(
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
     current = _projection("https://example.test/pulls/1")
-    review._store_review_generation(root, "feat_001", current, generation=0, action_id=None)
+    review._store_review_generation(
+        root, "feat_001", current, generation=0, action_id=None
+    )
     monkeypatch.setattr(
         review,
         "merge_request_snapshot",
@@ -372,9 +652,7 @@ def test_merged_original_review_refuses_scoped_repair_without_creating_follow_up
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
     old = _projection("https://example.test/pulls/1")
-    review._store_review_generation(
-        root, "feat_001", old, generation=0, action_id=None
-    )
+    review._store_review_generation(root, "feat_001", old, generation=0, action_id=None)
     old_mr = review._record_to_mr(old)
     monkeypatch.setattr(
         review,
