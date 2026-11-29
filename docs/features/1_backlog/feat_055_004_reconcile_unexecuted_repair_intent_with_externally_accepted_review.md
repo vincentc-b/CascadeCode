@@ -5,10 +5,7 @@ tier: feature
 status: backlog
 parent: epic_055
 children: []
-depends_on:
-- feat_055_001
-- feat_055_002
-- feat_055_003
+depends_on: []
 owners:
 - feature_lead
 - feature_architect
