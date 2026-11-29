@@ -235,6 +235,11 @@ Design review for this planning turn inspected Feature late-repair, Epic parent-
   Chose In reply to: cmt_001. Proceed with corrective feature feat_055_004 under impact decision eid_1a2c6e4cc2c0d0fe7f79. Retain successful prepared-package activation in Epic acceptance and stop pursuing the unapproved deferral proposal..
   Rationale: The delivered human handoff now enables the supported corrective-feature route and explicitly requires package acceptance. The saved corrective plan preserves original repair provenance while requiring separate external-merge acceptance, architecture promotion, restart/refusal tests and owning DESIGN/C4 updates.
   Honors: Original package-success scope; current authority boundaries; distinct superseded intent and executed repairs; revision-bound corrective approval; no CI bypass, installation, credential issuance or fabricated provenance..
+
+- `dec_008` · 2026-11-29 · Epic Architect · **Corrective plan manager review and validation**
+  Chose Sign off the saved corrective plan e4d2cd5483296019ff4274099d75cee0e5c9cb5cab500fcc9fc8991e231ea8f1 for feat_055_004 as Epic Manager; hand off to Epic Architect for independent review and exact-plan sign-off before the supported human approval step..
+  Rationale: Read back the saved plan and idempotently reapplied the same disposition: one corrective feature and the same revision returned. Existing handoff/impact/disposition regression tests passed (11 tests in 5.13s); C4 source-contract validation passed using the architecture workspace directory; git diff --check passed. The first validator invocation used the repository root and failed to find workspace.contract.json; corrected invocation passed. Reviewed current Feature/Epic/Watchdog/Boss design contracts and Workspace ownership constraints against the plan; required implementation/design/Code-view changes, restart/refusal coverage and final navigation/render evidence remain assigned to the corrective team, not claimed complete.
+  Honors: In reply to: cmt_001. Preserve package acceptance, original action/review provenance and separate source/accepted-merge CI. No lifecycle repair or closure is claimed; no accepted architecture snapshot is modified..
 ## Amendment log
 
 _(none)_
