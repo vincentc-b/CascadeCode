@@ -83,10 +83,12 @@ closeout gate and inform the Epic Team.
 
 A completed-path Feature can still have an open review, so its Feature ID,
 original review, checkout, branch, queue and checkpoint remain registered.
-The board keeps staged Feature documents in Active while their review is open
-or merged only into a stacked predecessor. An accepted Epic-target review does
-not project a canonically completed Feature back into Active: outstanding
-verification remains a separate delivery status and never grants closure authority.
+On the next successful forge poll and board refresh, a Feature staged in
+Completed appears there when its review has merged into the Epic target. The
+board can show “Merged · verification pending” even when the forge reports a
+different source head from the one recorded at publication. Open reviews,
+reviews closed without merge, and merges awaiting upstream integration keep
+the staged Feature in Active. Only verified delivery releases dependent work.
 Ordinary and startup queue delivery use the same read-only delivery projection:
 idle polls and generic messages advance the durable cursor without a role turn,
 while an admitted repair or interrupted checkpoint resumes the same graph under

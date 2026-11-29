@@ -291,6 +291,8 @@ cancelled, or illegal lifecycle evidence refuses or remains unavailable. Its
 explanation and affected IDs do not erase execution blockers. The Watchdog
 passes actual receipt state before admission; callers must not treat the
 timestamp-only `feature_approved` helper as that proof.
+Feature readiness treats a review closed without merge as pending for
+integration. A reopened review returns to the ordinary awaiting-review state.
 The existing dispatch path rechecks provider and lifecycle review gates.
 
 ```mermaid

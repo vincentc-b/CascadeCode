@@ -1080,7 +1080,7 @@ diagnostics_to_repository = diagnostics -> repository "Examines repository and l
 
 // Board — implementation.
 
-code_board_list = element "list_board" "Function" "Scans lifecycle directories and builds the work index." {
+code_board_list = element "list_board" "Function" "Scans lifecycle directories and reuses unchanged frontmatter from a bounded 32,768-path metadata cache across worktrees." {
     properties {
         "cascade.semanticId" "element.code.board.list"
         "cascade.parent" "element.component.board"
@@ -1766,7 +1766,7 @@ code_dashboard_reader = element "read_audit_projection" "Function" "Reads a boun
     }
 }
 
-code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Returns accountable open-review rows from persisted registry, delivery, and repair evidence without consulting forge or provider authority." {
+code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Reads accountable review rows from persisted evidence and excludes observed merged and closed reviews, including merges pending delivery verification." {
     properties {
         "cascade.semanticId" "element.code.dashboard.open-reviews"
         "cascade.parent" "element.component.dashboard"
@@ -1775,7 +1775,7 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Retu
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Preserve canonical completed Feature columns after an Epic-target merge; show outstanding verification independently, while open and stacked-predecessor reviews remain in flight." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Places a staged Feature in Completed after an observed Epic-target merge, with delivery verification shown separately. Open, closed-unmerged and stacked-predecessor reviews keep staged Features in Active." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"
@@ -1874,7 +1874,7 @@ code_dashboard_lifecycle_ui = element "lifecycleActionButton" "Function" "Shows 
     }
 }
 
-code_dashboard_board_refresh = element "loadBoardView" "Function" "Shares bounded board reads, fetches after writes, and defers row replacement during a button press." {
+code_dashboard_board_refresh = element "loadBoardView" "Function" "Shares bounded board reads, fetches after writes, defers row replacement during a button press and refreshes Open Reviews when awaiting-review ID and URL pairs change." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-refresh"
         "cascade.parent" "element.component.dashboard"
@@ -1913,6 +1913,12 @@ code_dashboard_post = element "WarRoomRequestHandler.do_POST" "Method" "Routes o
 dashboard_router_to_open_reviews = code_dashboard_router -> code_dashboard_open_reviews "Dispatches the open-review read route" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-router-to-open-reviews"
+    }
+}
+
+dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> code_epic_return_snapshot "Reads return eligibility for each active Epic" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-board-columns-to-return-snapshot"
     }
 }
 
@@ -1973,6 +1979,12 @@ dashboard_lifecycle_to_post = code_dashboard_lifecycle_ui -> code_dashboard_post
 dashboard_lifecycle_to_board_refresh = code_dashboard_lifecycle_ui -> code_dashboard_board_refresh "Reconciles result with canonical board without waiting for optional panels" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-lifecycle-to-board-refresh"
+    }
+}
+
+dashboard_board_refresh_to_review_ui = code_dashboard_board_refresh -> code_dashboard_review_ui "Refreshes Open Reviews when awaiting-review membership changes" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-board-refresh-to-review-ui"
     }
 }
 
@@ -2271,6 +2283,15 @@ code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks huma
     }
 }
 
+code_epic_return_snapshot = element "load_snapshot" "Function" "Builds Epic return eligibility from member provenance and quiescence, batching Task execution views in one ledger read." {
+    properties {
+        "cascade.semanticId" "element.code.epic.return-snapshot"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/return_graph.py"
+        "cascade.sourceSymbol" "load_snapshot"
+    }
+}
+
 code_epic_prepare_checkout = element "prepare_epic_checkout" "Function" "Scrubs inherited child documents from single-repository Epic checkouts before they are exposed to the merged board." {
     properties {
         "cascade.semanticId" "element.code.epic.prepare-checkout"
@@ -2451,6 +2472,15 @@ code_boss_open_review_identity = element "_require_open_review_repair_identity" 
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "_require_open_review_repair_identity"
+    }
+}
+
+code_boss_observe_review_state = element "_observe_review_state" "Function" "Records merged or closed disposition for the polled review and clears it on reopen. Compares review generation and route before writing." {
+    properties {
+        "cascade.semanticId" "element.code.boss.observe-review-state"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_observe_review_state"
     }
 }
 
@@ -3036,6 +3066,12 @@ code_boss_reconcile_to_exact_result = code_boss_reconcile -> code_boss_exact_res
 code_boss_reconcile_to_accepted_identity = code_boss_reconcile -> code_boss_accepted_identity "Separates actual forge acceptance from prospective proof" {
     properties {
         "cascade.semanticId" "relationship.code-boss-reconcile-to-accepted-identity"
+    }
+}
+
+boss_reconcile_to_observed_state = code_boss_reconcile -> code_boss_observe_review_state "Persists the observed review disposition before testing exact acceptance" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-reconcile-to-observed-state"
     }
 }
 
@@ -4822,7 +4858,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classify bounded open and accepted review evidence; compare-and-set native retargets, route open failures through one Feature owner, and retain accepted post-merge waits without reopening lineage." {
+code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and tracks accepted post-merge CI." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
         "cascade.parent" "element.component.watchdog"
@@ -5155,7 +5191,7 @@ code_feature_revision = element "_revision" "Function" "Hashes exact or delegate
     }
 }
 
-code_feature_readiness = element "compute_feature_readiness" "Function" "Projects receipt-backed approval state, approval-only predecessor eligibility and typed execution blockers without dispatching." {
+code_feature_readiness = element "compute_feature_readiness" "Function" "Projects receipt-backed approval, predecessor eligibility and execution blockers. Closed-unmerged reviews remain pending for integration." {
     properties {
         "cascade.semanticId" "element.code.feature.readiness"
         "cascade.parent" "element.component.feature-team"

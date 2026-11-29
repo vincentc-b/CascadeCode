@@ -56,14 +56,19 @@ An accepted review whose scoped repair generation is still unverified projects
 merge verification pending (including an explicit generation mismatch), not
 successful closure. Epic closeout reports the affected child IDs for
 `child_repair_verification_pending` rather than requesting another approval.
-[`board_view_from_index`](serialize.py) preserves the canonical lifecycle column
-for an Epic-target merge awaiting verification. A completed Feature remains in
-Completed with the merged-review link and verification blocker visible. Only
-prospective reviews and merged stacked predecessors awaiting Epic integration
-project staged completed documents into Active. A genuinely active document
-remains active until its lifecycle owner completes it. Board placement is a
-read-only presentation decision and does not alter review, repair, approval,
-dependency or retirement authority.
+For a Feature whose document is staged in Completed, the board and Open
+Reviews pane read the same persisted review disposition.
+
+| Polled disposition | Feature column and label | In Open Reviews |
+| --- | --- | --- |
+| Open or reopened | Active · Awaiting review | Yes |
+| Closed without merge | Active · Review closed without merge | No |
+| Merged into a stacked predecessor | Active · Merged · awaiting upstream integration | No |
+| Merged into the Epic target, verification pending | Completed · Merged · verification pending | No |
+
+Preparing a review also keeps the staged Feature in Active. A document still
+in Active stays there until its lifecycle owner completes it. The merged-review
+link is available while exact-generation acceptance and closeout checks run.
 
 `DEC-WARROOM-REVIEW-001`: [`feature_review_views`](../review.py) joins the durable
 review registry and Feature delivery projection with
@@ -532,7 +537,12 @@ flight, boss, chat, audit or provider panels. The board and pending-brief
 cancellation lookup run concurrently, but both must finish before board actions
 are enabled; cancellation safety is not traded for responsiveness. Optional panel
 requests do not delay startup polling. Existing forced post-action freshness and
-single-flight board reads remain intact.
+single-flight board reads remain intact. After each successful board load, the
+browser compares the sorted Feature ID and URL pairs awaiting review with the
+previous load. A change triggers a background refresh of Open Reviews. Plan
+approval and Epic closure use the fresh board read after their lifecycle action.
+Forge changes become visible after the worker observes them and the browser
+loads the updated board.
 
 `DEC-WARROOM-REFRESH-001`: serialize Epic readiness from the same request-scoped
 board snapshot used for the rest of the response. `project_epic_plan_readiness`
