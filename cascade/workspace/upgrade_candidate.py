@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from cascade.workspace.launcher_protocol import (
     ProtocolPrerequisite,
@@ -50,12 +50,15 @@ class PreparedCandidate(TypedDict):
     import_closure_digest: str | None
     authority_reference: str | None
     activation_target: str | None
+    recovery_target: NotRequired[str | None]
     candidate_offer: dict[str, object]
     candidate_digest: str
     preflight: dict[str, object]
     compatibility: dict[str, object]
     prepared_at: str
     deployment_verified: bool
+    recipe_reference: NotRequired[str]
+    recipe_digest: NotRequired[str]
 
 
 _COMMON = {
@@ -66,6 +69,7 @@ _SOURCE = _COMMON | {"source_root", "authority_reference"}
 _PACKAGE = _COMMON | {
     "environment_root", "receipt", "authority_key", "activation_target"
 }
+_PACKAGE_WITH_RECOVERY = _PACKAGE | {"recovery_target"}
 
 
 def _prerequisite(code: str, message: str) -> ProtocolPrerequisite:
@@ -134,8 +138,14 @@ def _read_recipe(path: Path) -> dict[str, object]:
                 _check_depth(child, depth + 1)
     _check_depth(value)
     kind = value.get("kind")
-    expected = _SOURCE if kind == "source" else _PACKAGE if kind == "package" else set()
-    if not expected or set(value) != expected or value.get("version") != 1:
+    expected_shapes = (
+        (_SOURCE,)
+        if kind == "source"
+        else (_PACKAGE, _PACKAGE_WITH_RECOVERY)
+        if kind == "package"
+        else ()
+    )
+    if not expected_shapes or set(value) not in expected_shapes or value.get("version") != 1:
         raise _prerequisite("malformed_recipe", "candidate recipe has an invalid shape")
     if not isinstance(value.get("entry_points"), list) or any(
         not isinstance(row, str) or not row for row in value["entry_points"]
@@ -227,14 +237,25 @@ def _live_launcher_offer(host: str, port: int):
         return None
 
 
-def _package_receipt(recipe: dict[str, object], environment: Path, executable: Path) -> dict[str, object]:
+def _package_receipt(
+    recipe: dict[str, object], environment: Path, executable: Path, *, recovery: bool
+) -> dict[str, object]:
     from cascade.workspace.runtime_identity import verify_external_package_receipt
 
     receipt = _resolve_existing(recipe["receipt"])
     key = _resolve_existing(recipe["authority_key"])
+    target = str(recipe["activation_target"])
+    recovery_value = recipe.get("recovery_target")
+    if recovery and (not isinstance(recovery_value, str) or not recovery_value):
+        raise _prerequisite(
+            "rollback_authority_required",
+            "package recovery requires an explicit signed recovery target",
+        )
     evidence = verify_external_package_receipt(
         receipt, authority_key=key, environment_root=environment,
-        executable=executable, activation_target=str(recipe["activation_target"]),
+        executable=executable,
+        activation_target=target,
+        recovery_target=str(recovery_value) if recovery else None,
     )
     if evidence.get("dependencies") != recipe["dependencies"] or evidence.get("entry_point") not in recipe["entry_points"]:
         raise _prerequisite(
@@ -243,11 +264,15 @@ def _package_receipt(recipe: dict[str, object], environment: Path, executable: P
     return evidence
 
 
-def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> PreparedCandidate:
+def prepare_candidate(
+    root: Path, *, request_id: str, recipe_path: Path, recovery: bool = False
+) -> PreparedCandidate:
     if not request_id or len(request_id) > 256:
         raise _prerequisite("request_id_invalid", "candidate request ID is invalid")
     ws = prepare_up(root)
-    recipe = _read_recipe(recipe_path)
+    recipe_reference = Path(recipe_path).resolve(strict=True)
+    recipe_digest = _sha256(recipe_reference)
+    recipe = _read_recipe(recipe_reference)
     executable = _resolve_existing(recipe["executable"])
     config_digest = _config_digest(ws.config)
     if recipe["configuration_digest"] != config_digest:
@@ -258,7 +283,7 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
 
     kind = str(recipe["kind"])
     revision = source_digest = environment_digest = artifact_digest = closure_digest = None
-    authority_reference = activation_target = None
+    authority_reference = activation_target = recovery_target = None
     source_root: Path | None = None
     if kind == "source":
         source_root = _resolve_existing(recipe["source_root"], directory=True)
@@ -276,7 +301,9 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
     else:
         environment = _resolve_existing(recipe["environment_root"], directory=True)
         try:
-            evidence = _package_receipt(recipe, environment, executable)
+            evidence = _package_receipt(recipe, environment, executable, recovery=recovery)
+        except ProtocolPrerequisite:
+            raise
         except Exception as exc:
             raise _prerequisite(
                 "package_authority_invalid", "external package authority is invalid"
@@ -287,6 +314,7 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
         closure_digest = str(evidence["import_closure_digest"])
         authority_reference = str(evidence["receipt_id"])
         activation_target = str(recipe["activation_target"])
+        recovery_target = recipe.get("recovery_target")
         import_root = environment
 
     preflight = _run_preflight(
@@ -322,10 +350,12 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
         "environment_root": environment_root, "environment_digest": environment_digest,
         "artifact_digest": artifact_digest, "import_closure_digest": closure_digest,
         "authority_reference": authority_reference, "activation_target": activation_target,
+        "recovery_target": recovery_target if kind == "package" else None,
         "candidate_offer": offer, "candidate_digest": candidate_digest,
         "preflight": preflight, "compatibility": compatibility,
         "prepared_at": datetime.now(timezone.utc).isoformat(),
         "deployment_verified": False,
+        "recipe_reference": str(recipe_reference), "recipe_digest": recipe_digest,
     }
 
 

@@ -247,6 +247,7 @@ def validate_loaded_runtime_identity(
     expected_workspace_root: Path,
     expected_capability_generation: str,
     observed_at: str,
+    expected_installed_source_root: Path | None = None,
 ) -> LoadedRuntimeIdentity:
     """Independently inspect the live child and bind its imported-source report."""
 
@@ -274,7 +275,11 @@ def validate_loaded_runtime_identity(
     if identity.get("capability_generation") != expected_capability_generation:
         raise WorkspaceError("worker capability generation conflicts with launcher evidence")
 
-    root = installed_source_root()
+    root = (
+        Path(expected_installed_source_root).resolve()
+        if expected_installed_source_root is not None
+        else installed_source_root()
+    )
     if identity.get("installed_source_root") != str(root):
         raise WorkspaceError("worker imported Cascade from an unexpected root")
     if process["import_root"] != str(root.parent):
@@ -320,6 +325,7 @@ def verify_loaded_runtime_identity(
     expected_workspace_root: Path,
     expected_capability_generation: str,
     observed_at: str,
+    expected_installed_source_root: Path | None = None,
 ) -> RuntimeVerificationResult:
     """Return a typed host verdict without turning refusal into success state."""
 
@@ -331,6 +337,7 @@ def verify_loaded_runtime_identity(
             expected_workspace_root=expected_workspace_root,
             expected_capability_generation=expected_capability_generation,
             observed_at=observed_at,
+            expected_installed_source_root=expected_installed_source_root,
         )
     except WorkspaceError as exc:
         return {"state": "refused", "reason": str(exc), "identity": None}
@@ -534,7 +541,8 @@ def _load_signed_deployment_receipt(path: Path, key: bytes) -> dict[str, object]
 
 def verify_external_package_receipt(
     path: Path, *, authority_key: Path, environment_root: Path,
-    executable: Path, activation_target: str,
+    executable: Path, activation_target: str | None = None,
+    recovery_target: str | None = None,
 ) -> dict[str, object]:
     """Authenticate exact externally prepared package bytes without installing them."""
 
@@ -547,13 +555,17 @@ def verify_external_package_receipt(
         "version", "kind", "receipt_id", "signature", "environment_root",
         "interpreter", "entry_point", "installed_files", "dependencies",
         "artifact_path", "artifact_sha256", "import_closure_sha256",
-        "activation_target",
+        "accepted_review_url", "reviewed_repository", "reviewed_revision",
+        "integrated_repository", "integrated_revision", "activation_target",
+        "recovery_target",
     }
-    if not isinstance(value, dict) or set(value) != fields or value.get("version") != 2 or value.get("kind") != "package":
+    if not isinstance(value, dict) or set(value) != fields or value.get("version") != 3 or value.get("kind") != "package":
         raise WorkspaceError("authorized package receipt has an invalid shape")
     for name in (
         "environment_root", "interpreter", "entry_point", "artifact_path",
-        "artifact_sha256", "import_closure_sha256", "activation_target",
+        "artifact_sha256", "import_closure_sha256", "accepted_review_url",
+        "reviewed_repository", "reviewed_revision", "integrated_repository",
+        "integrated_revision", "activation_target", "recovery_target",
     ):
         if not isinstance(value.get(name), str) or not value[name]:
             raise WorkspaceError("authorized package receipt identity is invalid")
@@ -569,8 +581,21 @@ def verify_external_package_receipt(
         raise WorkspaceError("authorized package receipt names another environment")
     if Path(str(value["interpreter"])).resolve() != Path(executable).resolve():
         raise WorkspaceError("authorized package receipt names another interpreter")
-    if value["activation_target"] != activation_target:
+    if activation_target is not None and value["activation_target"] != activation_target:
         raise WorkspaceError("authorized package receipt names another activation target")
+    if recovery_target is not None and value["recovery_target"] != recovery_target:
+        raise WorkspaceError("authorized package receipt names another recovery target")
+    if activation_target is None and recovery_target is None:
+        raise WorkspaceError("package authority requires an explicit activation or recovery target")
+    _require_revision(str(value["reviewed_revision"]), "reviewed revision")
+    _require_revision(str(value["integrated_revision"]), "integrated revision")
+    reviewed = Path(str(value["reviewed_repository"])).resolve()
+    integrated = Path(str(value["integrated_repository"])).resolve()
+    _require_clean_exact_checkout(reviewed, str(value["reviewed_revision"]), "reviewed")
+    _require_clean_exact_checkout(integrated, str(value["integrated_revision"]), "integrated")
+    _require_commit(integrated, str(value["reviewed_revision"]), "accepted review revision")
+    if not _is_ancestor(integrated, str(value["reviewed_revision"]), str(value["integrated_revision"])):
+        raise WorkspaceError("accepted review revision is not integrated into the guarded target")
     files = value["installed_files"]
     dependencies = value["dependencies"]
     if (
@@ -610,6 +635,11 @@ def verify_external_package_receipt(
         "installed_files": measured_files,
         "dependencies": dict(dependencies),
         "entry_point": value["entry_point"],
+        "accepted_review_url": value["accepted_review_url"],
+        "reviewed_revision": value["reviewed_revision"],
+        "integrated_revision": value["integrated_revision"],
+        "activation_target": value["activation_target"],
+        "recovery_target": value["recovery_target"],
     }
 
 

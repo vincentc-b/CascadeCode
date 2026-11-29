@@ -68,6 +68,22 @@ def main(argv: list[str] | None = None) -> None:
     prepare_parser.add_argument("--root", type=Path, required=True)
     prepare_parser.add_argument("--request-id", required=True)
     prepare_parser.add_argument("--recipe", type=Path, required=True)
+    activate_parser = upgrade_subparsers.add_parser(
+        "activate", help="Deliver an exact prepared candidate to the running launcher"
+    )
+    activate_parser.add_argument("--root", type=Path, required=True)
+    activate_parser.add_argument("--candidate", type=Path, required=True)
+    activate_parser.add_argument("--authority", type=Path, required=True)
+    resume_parser = upgrade_subparsers.add_parser(
+        "resume", help="Explicitly resume one persisted supervisor transition"
+    )
+    resume_parser.add_argument("--root", type=Path, required=True)
+    resume_parser.add_argument("--request-id", required=True)
+    recover_parser = upgrade_subparsers.add_parser(
+        "recover", help="Explicitly activate the retained verified working recipe"
+    )
+    recover_parser.add_argument("--root", type=Path, required=True)
+    recover_parser.add_argument("--request-id", required=True)
 
     cancel_parser = subparsers.add_parser(
         "cancel", help="Cancel an epic, feature, or task"
@@ -143,6 +159,33 @@ def main(argv: list[str] | None = None) -> None:
             print(json.dumps(payload, sort_keys=True, separators=(",", ":")))
             raise SystemExit(1) from exc
         print(json.dumps(candidate, sort_keys=True, separators=(",", ":")))
+        return
+
+    if args.command == "upgrade" and args.upgrade_command in {"activate", "resume", "recover"}:
+        from cascade.workspace.transition_control import submit_launcher_transition
+
+        try:
+            if args.upgrade_command == "activate":
+                candidate = json.loads(args.candidate.read_text(encoding="utf-8"))
+                authority = json.loads(args.authority.read_text(encoding="utf-8"))
+                request = {
+                    "version": 1,
+                    "action": "activate",
+                    "prepared_candidate": candidate,
+                    "authority": authority,
+                    "authority_reference": str(args.authority.resolve()),
+                }
+            else:
+                request = {
+                    "version": 1,
+                    "action": args.upgrade_command,
+                    "request_id": args.request_id,
+                }
+            submit_launcher_transition(args.root, request)
+        except (OSError, ValueError, json.JSONDecodeError, ProtocolPrerequisite) as exc:
+            print(getattr(exc, "safe_message", str(exc)), file=sys.stderr)
+            raise SystemExit(1) from exc
+        print(json.dumps({"accepted": True, "version": 1}, sort_keys=True))
         return
 
     if args.command == "probe":

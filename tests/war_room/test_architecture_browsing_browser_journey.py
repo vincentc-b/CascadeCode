@@ -64,7 +64,7 @@ custom "cascade-workspace-commands-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace-commands"
     }
-    include code_cli_protocol_compatibility
+    include code_cli_protocol_compatibility code_cli_full_pair_adoption
     autoLayout lr
 }
 
@@ -203,6 +203,15 @@ code_cli_protocol_compatibility = element "assess_protocol_compatibility" "Funct
     }
 }
 
+code_cli_full_pair_adoption = element "adopt_full_pair_handoff" "Function" "Validate the post-exec descriptor handoff." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-adoption"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "adopt_full_pair_handoff"
+    }
+}
+
 operator_uses_war_room = operator -> war_room "Uses" {
     properties {
         "cascade.semanticId" "relationship.operator-uses-war-room"
@@ -305,6 +314,12 @@ def _install_model(root: Path, *, system_name: str | None = None) -> ProjectCont
         "    \"\"\"Require positive protocol compatibility.\"\"\"\n",
         encoding="utf-8",
     )
+    full_pair = root / "cascade" / "workspace" / "full_pair_activation.py"
+    full_pair.write_text(
+        "def adopt_full_pair_handoff():\n"
+        "    \"\"\"Validate the post-exec descriptor handoff.\"\"\"\n",
+        encoding="utf-8",
+    )
     if system_name is not None:
         model = project.editable_architecture_root / "model.dsl"
         model.write_text(
@@ -340,6 +355,7 @@ def _limit_model_views(architecture: Path) -> None:
         "element.code.workspace.checkout-history",
         "element.code.boss.merged-epic",
         "element.code.cli.protocol-compatibility",
+        "element.code.cli.full-pair-adoption",
     }
     relationship_ids = {
         "relationship.operator-uses-war-room",
@@ -759,22 +775,22 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         source_preview.filter(has_text="reviewed remote doc").wait_for()
         assert "def _merged_epic_review_landed" in source_preview.inner_text()
 
-        # The launcher/worker compatibility node is reachable through the
-        # Operator CLI component, deep-link restorable, and source-bound.
+        # The fenced full-pair adoption node is reachable through the Operator
+        # CLI component, deep-link restorable, and source-bound.
         protocol_link = boss_link.replace(
             "view=cascade-boss-code", "view=cascade-workspace-commands-code"
         ).replace(
             "target=element.code.boss.merged-epic",
-            "target=element.code.cli.protocol-compatibility",
+            "target=element.code.cli.full-pair-adoption",
         )
         page.goto(protocol_link, wait_until="domcontentloaded")
         _wait_for_snapshot(page, timeout=30_000)
         assert page.locator(
-            '[aria-label="element element.code.cli.protocol-compatibility"]'
+            '[aria-label="element element.code.cli.full-pair-adoption"]'
         ).get_attribute("aria-pressed") == "true"
         page.locator("#architecture-target-detail button", has_text="Open pinned source").click()
-        source_preview.filter(has_text="positive protocol compatibility").wait_for()
-        assert "def assess_protocol_compatibility" in source_preview.inner_text()
+        source_preview.filter(has_text="post-exec descriptor").wait_for()
+        assert "def adopt_full_pair_handoff" in source_preview.inner_text()
 
         # Level up traverses Code → Components → Containers → Context.
         page.locator("#architecture-back").click()

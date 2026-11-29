@@ -65,6 +65,9 @@ ENV_LOCK_TOKEN = "CASCADE_SUPERVISOR_LOCK_TOKEN"
 ENV_LOCK_FD = "CASCADE_SUPERVISOR_LOCK_FD"
 ENV_LOG_STDERR_FD = "CASCADE_SUPERVISOR_LOG_STDERR_FD"
 ENV_DESCRIPTOR_ENVELOPE = "CASCADE_SUPERVISOR_DESCRIPTOR"
+ENV_ACTIVATION_REQUEST_ID = "CASCADE_SUPERVISOR_ACTIVATION_REQUEST_ID"
+ENV_ACTIVATION_CANDIDATE_DIGEST = "CASCADE_SUPERVISOR_ACTIVATION_CANDIDATE_DIGEST"
+ENV_ACTIVATION_EXEC_CHALLENGE = "CASCADE_SUPERVISOR_ACTIVATION_EXEC_CHALLENGE"
 
 READINESS_MESSAGE = b"ready\n"
 EXIT_UPDATE = 75
@@ -524,9 +527,19 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
     )
     admission_gate = AdmissionGate()
     worker_generation = candidate_identity_digest(candidate_offer)
+    activation_request_id = os.environ.get(ENV_ACTIVATION_REQUEST_ID)
+    activation_candidate_digest = os.environ.get(ENV_ACTIVATION_CANDIDATE_DIGEST)
+    activation_exec_challenge = os.environ.get(ENV_ACTIVATION_EXEC_CHALLENGE)
+    activation_values = (
+        activation_request_id, activation_candidate_digest, activation_exec_challenge
+    )
+    if any(value is not None for value in activation_values) and not all(
+        isinstance(value, str) and value for value in activation_values
+    ):
+        _fail("launcher_protocol:activation_identity_incomplete: activation identity is incomplete")
     admission_request = make_admission_request(
-        request_id=f"local-{uuid.uuid4().hex}",
-        candidate_digest=worker_generation,
+        request_id=activation_request_id or f"local-{uuid.uuid4().hex}",
+        candidate_digest=activation_candidate_digest or worker_generation,
         worker_generation=worker_generation,
         worker_pid=os.getpid(),
         process_identity=runtime_identity["process_start_id"],
