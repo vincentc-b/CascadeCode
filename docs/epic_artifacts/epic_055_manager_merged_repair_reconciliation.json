@@ -1,16 +1,23 @@
 {
   "latest_manager_recheck": {
-    "trigger": "HumanAttached after architect review 9964c29d",
-    "forge": "Fresh gh api reads confirm PR 291 merged as ce11e7c514bce8de318dd1c44d3a8ee28e85d26e from 41c57759e295f9dbc18efe6d3c9df04caca3525f; Recovery contract run 46311707690 completed successfully on that source.",
-    "canonical_repair": "Generation 1 remains waiting/stale_target_head with no authority event, introduction commit, claim or incident budget. Original registry source adb46c49 and target cf270e48 remain pending and unclosed, without an accepted merge.",
-    "historical_evidence": "Fresh Cascade read_historical_evidence still reports reconciliation_receipt_missing and staged architecture publication without acceptance or promotion; package success evidence remains absent.",
-    "supported_closeout": "Cascade reconcile_completion_rollup refused: Epic recovery action is no longer admitted.",
-    "audit_generation": "sha256:975b7e991055dda7989161639a1f9a5adde5375d214d61187b134e12980494cd",
-    "audit_gate": "await_approval / gated / plan_approval; errors empty. Historical approval must be reconciled by its owner, not synthesized or silently requested again.",
-    "next_action": "Feature 3 must return a supported owner-fenced reconciliation result or a formal corrective impact/amendment handoff with a real handoff ID. Epic can then route accepted-work corrective scope using record_impact_decision/apply_impact_disposition. No invented handoff, verification or approval provenance is permitted.",
-    "handoff": "epic_055:epic055-closeout-formal-corrective-route-20261129; Cascade message_team confirmed enqueued to feat_055_003.",
-    "validation": "Evidence-only amendment to this work record; JSON parsing and git diff --check. Existing design review and diagram-impact inventory below still apply because no runtime, source symbol, interface, model or design changed.",
-    "outcome": "Closure and package acceptance remain open. Yield to child/lifecycle owner; no repeat recovery dispatch, new feature, plan change or direct lifecycle-store mutation."
+    "trigger": "Feature Team merged-pr291-repair-disposition-package-amendment-20261129",
+    "forge": "Fresh gh API: original PR 291 merged 2026-11-29T21:24:20Z as ce11e7c514bce8de318dd1c44d3a8ee28e85d26e from 41c57759e295f9dbc18efe6d3c9df04caca3525f. Run 46311707690 completed/success on that source. No accepted-merge CI claim.",
+    "canonical_repair": "Fresh read-only load_action: generation 1, waiting, stale_target_head, next_action refresh_review_observation; original adb46c49/cf270e48 pins retained. Claim and incident budget null; authority event and introduction fields absent. An attempts entry exists, but is not evidence of authorized execution.",
+    "historical_evidence": "Cascade read_historical_evidence: reconciliation_receipt_missing; architecture review 73a0db2a3d956b51184bb2e74c317ca86414ab9a854e94162e38f20be1ba6f4c staged, no acceptance/promotion. supervise_child reports completed with no incidents; that status does not establish acceptance.",
+    "formal_route": "Read-only canonical read_change_request_handoffs found no handoff for feat_055_003 or receiving Epic; list_pending_for_epic found no pending amendment. Architecture amendments tool also returned empty. The announced package amendment has not been observed as a persisted proposal.",
+    "available_authority": "Epic MCP has no superseded/unexecuted request disposition or original-review rebind adapter. record_impact_decision requires a real delivered Epic change-request handoff; apply_impact_disposition requires that recorded decision. message_team is restricted to direct parent/child; no separate lifecycle-owner recipient can be inferred.",
+    "next_action": "Feature 3 returns the real delivered corrective handoff ID and originating comment, or the exact routing refusal if no eligible thread exists. Separately return the persisted package amendment ID and concrete deferred row/owner/evidence/approval gate. Epic then triages corrective work through record_impact_decision/apply_impact_disposition. Never use the TeamMessage request ID as a handoff ID.",
+    "corrective_acceptance": [
+      "Owner-fenced proof that the waiting request never gained execution authority; retain original generation, pins and history with a distinct unexecuted disposition, never verified repair execution.",
+      "Reconcile original review with actual accepted merge and first parent, preserve source CI separately from exact accepted-merge proof, and restore original approval and architecture provenance through guarded owners.",
+      "Refuse admitted/claimed/executed repairs, moved owners/revisions, and missing or red verification. Repeated application and interrupted restart retain one auditable outcome.",
+      "Independent postcheck and Boss close/retirement gates must still run; no acceptance inferred from merge or an empty required-check list."
+    ],
+    "package_amendment_review": "No deferral accepted. A reviewable proposal must name the outstanding public-process package success row, accountable follow-up work/owner, exact pre-existing environment/artifact/interpreter/import closure/dependency inventory, external signed activation/recovery authority, and operator approval/completion gates. Current package success remains open.",
+    "handoff": "epic_055:epic055-disposition-and-package-formal-inputs-20261129; Cascade message_team confirmed enqueued to feat_055_003.",
+    "design_review": "Evidence-only change; existing design review and corrective impact inventory below remain applicable. No runtime source, interface, persistence boundary, source symbol, C4 model/contract, or current-state design changed. No new diagram/render/runtime test warranted; corrective implementation retains all-level design and verification requirements.",
+    "validation": "JSON parse and git diff --check; fresh forge, lifecycle and route-source inspection. No repeated recovery or close API mutation against unchanged blockers.",
+    "outcome": "Closure remains blocked; package acceptance remains open; approved plan unchanged. No lifecycle receipts, generation fields, approval or architecture lineage mutated. Yield for child execution and formal persisted input."
   },
   "work_id": "epic_055",
   "role": "epic_manager",
