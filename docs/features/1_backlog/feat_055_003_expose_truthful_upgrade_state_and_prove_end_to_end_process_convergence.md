@@ -24,6 +24,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-29T07:14:44.425992+00:00'
 ---
 # Expose truthful upgrade state and prove end-to-end process convergence
 
