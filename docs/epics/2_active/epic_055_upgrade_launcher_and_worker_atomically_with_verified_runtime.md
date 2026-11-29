@@ -221,6 +221,11 @@ Design review: this record changes no runtime, interface, persistence boundary, 
   Chose Require in-place exec preserving validated lock/listener descriptors after worker termination, a bounded independent observer from retained pinned code, generation-fenced lifecycle writes and explicit admission acknowledgement. Package activation and recovery require an extended external signed environment binding..
   Rationale: Current worker readiness precedes work admission acceptance, both processes retain the flock, PID/start identity survives exec, and the existing worker/source receipt cannot prove launcher code or a complete package environment. These are explicit implementation gates assigned to the sequential features, not verified current capabilities.
   Honors: All five success criteria; one lifecycle owner; ordinary unverified local startup; no dependency installation or credential creation; finite replay budgets and independent incident postchecks..
+
+- `dec_004` · 2026-11-29 · Epic Manager · **Pending package scope proposal and lifecycle routing**
+  Chose Persist Feature 3's concrete package-success deferral proposal for explicit operator review without accepting the deferral. Retain every existing acceptance gate and require a real delivered corrective change-request handoff before impact disposition..
+  Rationale: The completed Feature amendment tool refused before creating an amendment, and canonical handoffs are empty. An Epic-owned pending proposal makes the scope choice reviewable while preserving completed Feature provenance. Fresh merge checks remain absent although source Recovery contract passed; lifecycle and architecture reconciliation are still incomplete.
+  Honors: Approved package authority and real-process success requirements; no inferred approval, fabricated repair verification, installation, credential issuance or accepted-snapshot changes. Epic Manager owns follow-up work/acceptance-owner assignment if deferral is explicitly approved..
 ## Amendment log
 
 _(none)_
