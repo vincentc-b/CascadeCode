@@ -113,14 +113,22 @@ def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
 
 def approve_delivered_feature_revision(
     feature_id: str, *, original_approval_commit: str, delivery_commit: str,
-    expected_revision: str, root: Path,
+    expected_revision: str, source_commit: str, review_url: str, root: Path,
 ) -> dict[str, str]:
     """Record explicit operator acceptance of the completed plan at a Git revision."""
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     if not all(re.fullmatch(r"[0-9a-f]{40}", sha)
-               for sha in (original_approval_commit, delivery_commit)):
+               for sha in (original_approval_commit, delivery_commit, source_commit)):
         raise ValueError("approval and delivery require full commit IDs")
+    if not isinstance(review_url, str) or not review_url.startswith(("https://", "http://")):
+        raise ValueError("expected the original review URL")
+    parents = subprocess.check_output(
+        ["git", "show", "-s", "--format=%P", delivery_commit], cwd=root,
+        text=True, timeout=5,
+    ).split()
+    if len(parents) != 2 or parents[1] != source_commit:
+        raise ValueError("delivery commit does not merge the reviewed source")
     with task_lifecycle_lock(root=root):
         current = read_doc(feature_id, root=root)
         delivered = read_doc(feature_id, delivery_commit, root=root)
@@ -154,11 +162,14 @@ def approve_delivered_feature_revision(
             if delivery_commit in receipts:
                 prior = receipts[delivery_commit]
                 if (isinstance(prior, dict) and prior.get("revision") == expected_revision
-                    and prior.get("original_approval_commit") == original_approval_commit):
+                    and prior.get("original_approval_commit") == original_approval_commit
+                    and prior.get("review_url") == review_url and prior.get("source_commit") == source_commit):
                     return dict(prior)
                 raise ValueError("conflicting delivery approval receipt")
             receipt = {
                 "delivery_commit": delivery_commit,
+                "source_commit": source_commit,
+                "review_url": review_url,
                 "original_approval_commit": original_approval_commit,
                 "revision": expected_revision,
                 "approved_at": datetime.now(timezone.utc).isoformat(),
@@ -166,6 +177,25 @@ def approve_delivered_feature_revision(
             receipts[delivery_commit] = receipt
             _atomic_json(path, payload)
             return dict(receipt)
+
+
+def delivered_revision_approved(
+    feature_id: str, *, merge_sha: str, source_sha: str, review_url: str, root: Path,
+) -> bool:
+    """Read the exact operator decision for a merged review with its owning plan."""
+    doc = read_doc(feature_id, root=root)
+    if doc.meta.status != "completed" or doc.meta.approved_at is None:
+        return False
+    payload = _read_json(_state_dir(root) / "feature_approvals.json", {})
+    record = payload.get("features", {}).get(feature_id)
+    if not isinstance(record, dict) or record.get("approved_at") != _approval_timestamp(doc.meta):
+        return False
+    receipts = record.get("delivery_approvals")
+    receipt = receipts.get(merge_sha) if isinstance(receipts, dict) else None
+    return isinstance(receipt, dict) and (
+        receipt.get("source_commit") == source_sha and receipt.get("delivery_commit") == merge_sha
+        and receipt.get("review_url") == review_url and receipt.get("revision") == _revision(doc)
+    )
 
 
 def approval_evidence(

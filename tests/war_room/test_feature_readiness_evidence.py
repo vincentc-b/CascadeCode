@@ -227,18 +227,28 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     original = current_head()
     path = root / ".cascade/feature_approvals.json"
     prior = json.loads(path.read_text())["features"]["feat_001"]
+    subprocess.run(["git", "switch", "-qc", "delivery"], cwd=root, check=True)
     move_doc("feat_001", "active", root=root)
     move_doc("feat_001", "completed", root=root)
     delivered = read_doc("feat_001", root=root)
     delivered.body += "\n## Final requirements\nUpdated requirements.\n"
     write_doc(delivered, root=root)
+    source = current_head()
+    subprocess.run(["git", "switch", "-q", "main"], cwd=root, check=True)
+    subprocess.run(["git", "merge", "--no-ff", "-qm", "merge delivery", "delivery"], cwd=root, check=True)
     final = current_head()
     assert approval_evidence(delivered.meta, root=root)[0] == "stale"
     args = dict(root=root, original_approval_commit=original, delivery_commit=final,
+                source_commit=source, review_url="https://example.test/pulls/1",
                 expected_revision=_revision(read_doc("feat_001", root=root)))
     with pytest.raises(ValueError):
         approve_delivered_feature_revision("feat_001", **{**args, "expected_revision": "changed"})
+    from cascade.feature.readiness_evidence import delivered_revision_approved
     receipt = approve_delivered_feature_revision("feat_001", **args)
+    identity = dict(root=root, merge_sha=final, source_sha=source, review_url=args["review_url"])
+    assert delivered_revision_approved("feat_001", **identity)
+    assert not delivered_revision_approved("feat_001", **{**identity, "source_sha": original})
+    assert not delivered_revision_approved("feat_001", **{**identity, "review_url": "another review"})
     assert approve_delivered_feature_revision("feat_001", **args) == receipt
     assert approval_evidence(delivered.meta, root=root)[0] == "current"
     updated = json.loads(path.read_text())["features"]["feat_001"]

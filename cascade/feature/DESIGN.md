@@ -352,7 +352,7 @@ state remains outside the receipt.
 
 For a completed Feature whose delivered plan differs from the dispatch receipt,
 an operator can call `approve_delivered_feature_revision` with the original
-approval commit, delivered commit and reviewed full revision digest. Both Git
+approval commit, review URL, exact source, native merge commit and reviewed full revision digest. Both Git
 documents must match the stored approval timestamp. The original approved
 document must reproduce the dispatch digest from tracking history, and the
 delivered document must exactly match the current completed revision.
