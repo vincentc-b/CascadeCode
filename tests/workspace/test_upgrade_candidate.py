@@ -90,26 +90,45 @@ def test_prepare_source_candidate_in_separate_process_and_recheck(tmp_path: Path
 def test_external_package_receipt_binds_existing_bytes_and_target(tmp_path: Path) -> None:
     environment = tmp_path / "environment"
     environment.mkdir()
-    installed = environment / "cascade.py"
-    installed.write_text("VERSION = 1\n", encoding="utf-8")
+    shutil.copytree(Path(__file__).resolve().parents[2] / "cascade", environment / "cascade")
+    installed = environment / "cascade" / "__init__.py"
     artifact = tmp_path / "candidate.whl"
     artifact.write_bytes(b"externally prepared artifact")
     key = b"k" * 32
     key_path = tmp_path / "authority.key"
     key_path.write_bytes(key)
-    files = {"cascade.py": hashlib.sha256(installed.read_bytes()).hexdigest()}
+    lineage = tmp_path / "lineage"
+    lineage.mkdir()
+    (lineage / "reviewed.txt").write_text("accepted\n", encoding="utf-8")
+    _git(lineage, "init")
+    _git(lineage, "config", "user.email", "test@example.com")
+    _git(lineage, "config", "user.name", "Test")
+    _git(lineage, "add", "reviewed.txt")
+    _git(lineage, "commit", "-m", "accepted")
+    revision = _git(lineage, "rev-parse", "HEAD")
+    files = {
+        path.relative_to(environment).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted((environment / "cascade").rglob("*.py"))
+    }
     dependencies: dict[str, str] = {}
     closure = hashlib.sha256(json.dumps({
-        "entry_point": "cascade", "files": files, "dependencies": dependencies,
+        "entry_point": "cascade.cli", "files": files, "dependencies": dependencies,
     }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     unsigned = {
-        "version": 2, "kind": "package",
+        "version": 3, "kind": "package",
         "environment_root": str(environment.resolve()),
         "interpreter": str(Path(sys.executable).resolve()),
-        "entry_point": "cascade", "installed_files": files,
+        "entry_point": "cascade.cli", "installed_files": files,
         "dependencies": dependencies, "artifact_path": str(artifact.resolve()),
         "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
-        "import_closure_sha256": closure, "activation_target": "local-worker",
+        "import_closure_sha256": closure,
+        "accepted_review_url": "https://example.test/reviews/1",
+        "reviewed_repository": str(lineage.resolve()),
+        "reviewed_revision": revision,
+        "integrated_repository": str(lineage.resolve()),
+        "integrated_revision": revision,
+        "activation_target": "local-worker",
+        "recovery_target": "local-worker-rollback",
     }
     receipt_id = hashlib.sha256(
         json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode()
@@ -128,9 +147,49 @@ def test_external_package_receipt_binds_existing_bytes_and_target(tmp_path: Path
         executable=Path(sys.executable), activation_target="local-worker",
     )
     assert evidence["receipt_id"] == receipt_id
+    assert evidence["reviewed_revision"] == revision
+    assert evidence["recovery_target"] == "local-worker-rollback"
 
-    installed.write_text("VERSION = 2\n", encoding="utf-8")
+    product_parent = tmp_path / "product"
+    product_parent.mkdir()
+    product = prepare_drain_test_repo(product_parent)
+    recipe = tmp_path / "package-recipe.json"
+    recipe.write_text(json.dumps({
+        "version": 1,
+        "kind": "package",
+        "executable": sys.executable,
+        "entry_points": ["cascade.cli"],
+        "dependencies": {},
+        "host": "127.0.0.1",
+        "port": 0,
+        "configuration_digest": hashlib.sha256((product / "cascade.toml").read_bytes()).hexdigest(),
+        "environment_root": str(environment),
+        "receipt": str(receipt),
+        "authority_key": str(key_path),
+        "activation_target": "local-worker",
+    }), encoding="utf-8")
+    prepared = prepare_candidate(product, request_id="package-upgrade-1", recipe_path=recipe)
+    assert prepared["kind"] == "package"
+    assert prepared["authority_reference"] == receipt_id
+    assert prepared["deployment_verified"] is False
+    recheck_prepared_candidate(prepared)
+
+    with pytest.raises(WorkspaceError, match="another recovery target"):
+        verify_external_package_receipt(
+            receipt, authority_key=key_path, environment_root=environment,
+            executable=Path(sys.executable), recovery_target="different-rollback",
+        )
+
+    installed.write_text("# changed package bytes\n", encoding="utf-8")
     with pytest.raises(WorkspaceError, match="installed package bytes"):
+        verify_external_package_receipt(
+            receipt, authority_key=key_path, environment_root=environment,
+            executable=Path(sys.executable), activation_target="local-worker",
+        )
+
+    shutil.copy2(Path(__file__).resolve().parents[2] / "cascade" / "__init__.py", installed)
+    (lineage / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+    with pytest.raises(WorkspaceError, match="reviewed checkout is dirty"):
         verify_external_package_receipt(
             receipt, authority_key=key_path, environment_root=environment,
             executable=Path(sys.executable), activation_target="local-worker",

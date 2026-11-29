@@ -185,7 +185,8 @@ These are collaborating implementation responsibilities, not extra deployments.
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
 | [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. |
 | [SupervisorTransitionWriter](supervisor_transition.py) | Serialize one exact prepared activation request under `SupervisorLock`, atomically publish and read back the checksummed 64 KiB journal, persist ordered stage receipts and activation charges, and adopt it only through explicit evidence-rechecking resume. |
-| [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt without creating credentials or installing or copying content. |
+| [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt, exact package/import bytes, reviewed/integrated Git lineage and distinct activation/recovery targets without creating credentials or installing or copying content. |
+| [run_retained_observer / observe_runtime_pair](upgrade_observer.py) | Run a digest-pinned, 64 KiB/30-second one-use observer process with closed inherited descriptors; bind a fresh exec challenge to independently re-read launcher and worker `/proc` identities, executable, import roots and reported closure bytes. |
 | [build_protocol_offer / assess_protocol_compatibility](launcher_protocol.py) | Measure import/source identity and require supported schema, range, capability and protocol-generation intersections. Results explicitly leave deployment verification and work admission false. |
 | [parse_descriptor_envelope / parse_readiness_envelope](launcher_protocol.py) | Strictly decode duplicate-free UTF-8 JSON under the shared size/depth bounds and reject missing or unknown critical fields with typed safe prerequisites. |
 | [parse_admission_ack](launcher_protocol.py), [AdmissionGate](admission.py) | Validate one current-owner acknowledgement and open only the exact process-local generation. |
@@ -234,9 +235,12 @@ Host inspection currently verifies the worker; it does not establish the loaded
 launcher's code or an exec generation. Linux PID/boot/start identity survives
 an in-place exec and cannot alone distinguish launcher code generations.
 The source runtime authority binds reviewed/integrated Git checkouts and
-installed Cascade Python source bytes. It cannot authorize package activation or
-rollback. The separate package receipt parser binds an already present exact
-environment and permitted activation target; it performs no installation.
+installed Cascade Python source bytes. The separate schema-3 package receipt
+binds an already present exact environment, artifact and import closure to clean
+reviewed/integrated lineage plus distinct explicit activation and recovery
+targets; it performs no installation. A recovery caller must present the target
+named by current signed evidence rather than promote a saved recipe into
+authority.
 
 Durable queues, graph checkpoints, action claims and registered worktrees belong to their existing
 owners; restart does not reset delivery or grant authority. Drain cancellation
@@ -390,11 +394,12 @@ receipts and sixteen retained terminal request identities, plus one current
 transition and last-working recipe; queue/checkpoint, work claim, review, incident and
 installation authority remain with their existing owners.
 
-The versioned schema fixes exact size bounds, persisted stage replay and authority
-prerequisites. `cascade-workspace-commands-code` contains the real transition
-writer and request/resume entry points alongside protocol, candidate,
-lock/listener, drain, admission and worker-inspection code. No exec-verifier
-symbol exists yet. `cascade-workspace-code` remains the unchanged queue/checkpoint
+The versioned schema fixes exact size/time bounds, persisted stage replay and
+authority prerequisites. `cascade-workspace-commands-code` contains the real
+transition writer and request/resume entry points, package-authority and retained-
+observer functions alongside protocol, candidate, lock/listener, drain,
+admission and worker-inspection code. Observer wiring and exec-adoption symbols
+do not exist yet. `cascade-workspace-code` remains the unchanged queue/checkpoint
 and repository-lifecycle owner.
 
 ## Graph invocation and transcript handoff

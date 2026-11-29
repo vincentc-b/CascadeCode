@@ -500,7 +500,9 @@ license to recompute evidence on the GET path.
 This is a reviewed consumer proposal. The current Watchdog source has no
 coordinated-activation postcheck entry point, so the existing
 `cascade-watchdog-code` view remains unchanged until a real symbol implements
-the contract.
+the contract. Workspace's retained pair observer supplies a bounded live-fact
+verdict but does not call Watchdog, close an incident or satisfy a product
+postcheck; therefore no Watchdog Code node or relationship is present.
 
 `REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: Given a bounded independently verified launcher
 and worker pair receipt, Watchdog freshly evaluates the request's named

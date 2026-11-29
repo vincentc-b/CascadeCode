@@ -3926,12 +3926,30 @@ code_cli_transition_projection = element "read_supervisor_transition_projection"
     }
 }
 
-code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate an external environment receipt and verify interpreter, artifact, installed files, dependency closure and activation target." {
+code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate exact package bytes, import closure, reviewed/integrated lineage and explicit activation or recovery target." {
     properties {
         "cascade.semanticId" "element.code.cli.package-receipt"
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/runtime_identity.py"
         "cascade.sourceSymbol" "verify_external_package_receipt"
+    }
+}
+
+code_cli_retained_observer = element "run_retained_observer" "Function" "Launch a source-digest-pinned observer with a 64 KiB one-use exchange, 30-second deadline and no inherited supervisor authority." {
+    properties {
+        "cascade.semanticId" "element.code.cli.retained-observer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "run_retained_observer"
+    }
+}
+
+code_cli_observe_pair = element "observe_runtime_pair" "Function" "Bind a fresh exec challenge to independently re-read both live process identities, executables, import roots and closure bytes." {
+    properties {
+        "cascade.semanticId" "element.code.cli.observe-pair"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "observe_runtime_pair"
     }
 }
 
@@ -4292,6 +4310,12 @@ code_cli_prepare_to_prepared = code_cli_prepare_candidate -> code_cli_prepared_c
 code_cli_prepare_to_package_receipt = code_cli_prepare_candidate -> code_cli_package_receipt "Verifies externally prepared package authority" {
     properties {
         "cascade.semanticId" "relationship.code-cli-prepare-to-package-receipt"
+    }
+}
+
+code_cli_retained_observer_to_observe_pair = code_cli_retained_observer -> code_cli_observe_pair "Runs one independent live inspection from retained bytes" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-retained-observer-to-observe-pair"
     }
 }
 
