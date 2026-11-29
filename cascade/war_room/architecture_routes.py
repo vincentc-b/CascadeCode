@@ -557,6 +557,20 @@ def review_projection(
     value["approval_context"] = (
         approval_context.to_dict() if approval_context is not None else None
     )
+    if payload.state == "missing_review" and work_id.startswith("feat_"):
+        from cascade.epic.change_dispositions import (
+            ImpactDispositionError, require_corrective_feature_ready_for_approval,
+        )
+
+        store = ArchitectureReviewStore(project_for(root))
+        try:
+            require_corrective_feature_ready_for_approval(work_id, root=root)
+        except ImpactDispositionError as exc:
+            value["approval_wait_reason"] = str(exc)
+        else:
+            value["approval_without_context"] = (
+                not store.gate_rollout_version() and not store.gate_policy_version(work_id)
+            )
     scope = payload.review_unit_id
     views = value.get("views") or []
     page = views[cursor:cursor + limit]

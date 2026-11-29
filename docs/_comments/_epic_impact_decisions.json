@@ -1,0 +1,62 @@
+[
+  {
+    "accepted_baseline": null,
+    "accepted_sibling_ids": [
+      "feat_055_001",
+      "feat_055_002"
+    ],
+    "affected_work_ids": [
+      "feat_055_003"
+    ],
+    "decided_at": "2026-11-29T22:28:00.371820Z",
+    "decided_by": "epic_manager",
+    "decision_log_reference": "dec_006",
+    "disposition": "corrective_feature",
+    "handoff_id": "crh_eaacf044f804209a1d41",
+    "id": "eid_1a2c6e4cc2c0d0fe7f79",
+    "impact_reasons": [
+      "accepted_work",
+      "architecture",
+      "sequencing"
+    ],
+    "materiality": "material",
+    "originating_thread_reply_reference": "cmt_002",
+    "outcome": "In reply to: cmt_001. Create separately reviewed corrective lifecycle work for the never-admitted generation-1 repair feature_repair:feat_055_003:c24a68e14c39f66ead250fe8 and externally merged original PR #291. Preserve immutable request, owner, generation and original pins; allow a distinct superseded/unexecuted disposition only after fenced proof of absent admission/authority/introduction/claim/execution. Reconcile original review acceptance, exact merge/first-parent and required CI, historical approval provenance, staged architecture acceptance/promotion and independent postcheck before Boss closeout/retirement. Require restart/refusal coverage and owning DESIGN/C4 updates. Fresh forge inspection confirms merge ce11e7c514bce8de318dd1c44d3a8ee28e85d26e from 41c57759e295f9dbc18efe6d3c9df04caca3525f, successful source run 46311707690, and zero merge-SHA check runs; source CI is not accepted-merge CI. Package acceptance stays in scope as expressly required by the human; the earlier unapproved deferral proposal is not pursued. No direct ledger edits, fabricated verification, CI bypass, competing original review, installation or credential issuance. Corrective implementation remains gated by revision-bound role sign-offs and the supported human approval boundary.",
+    "relayed": true,
+    "root_comment_id": "cmt_001",
+    "source_feature_id": "feat_055_003"
+  },
+  {
+    "accepted_baseline": null,
+    "accepted_sibling_ids": [
+      "feat_055_001",
+      "feat_055_002",
+      "feat_055_003"
+    ],
+    "affected_work_ids": [
+      "feat_055_004",
+      "feat_055_001",
+      "feat_055_002",
+      "feat_055_003"
+    ],
+    "decided_at": "2026-11-29T22:40:19.024595Z",
+    "decided_by": "epic_manager",
+    "decision_log_reference": "dec_010",
+    "disposition": "open_work_amendment",
+    "handoff_id": "crh_5822586e166b47273ade",
+    "id": "eid_ebcb17a7c45c84945fd1",
+    "impact_reasons": [
+      "feature_plan",
+      "epic_constraint",
+      "accepted_work",
+      "architecture",
+      "sequencing"
+    ],
+    "materiality": "material",
+    "originating_thread_reply_reference": "cmt_002",
+    "outcome": "In reply to: cmt_001 on feat_055_004 and epic_055/cmt_001, cmt_002, cmt_003. Revised existing backlog feat_055_004 through read_doc/write_doc (ad2991f2), without a new corrective feature. Include #289/#290/#291 through common external-source reconciliation, no repair prerequisite for Features 1/2, optional fenced unexecuted disposition for Feature 3, independent acceptance/architecture/approval/postcheck and actual retirement. Reuse existing stores, record_feature_review_evidence, exact-SHA reader and lifecycle/promotion gates. PR #292 owns future triggers; historical merge CI remains separate. Empty executable depends_on avoids a cycle while original accepted-work disposition references and prior generations/pins remain historical. Revised Task breakdown and proportional design/C4 inventory require affected relationship updates and existing navigation/render verification. Applied approved deferral only for successful prepared-package demonstration to https://github.com/vincentc-b/CascadeCode/issues/293, accountable acceptance owner Epic Manager for epic_055, explicitly deferred/unverified. Epic amendment saved at 57303482. Old corrective signatures are stale; require fresh role signatures and supported human approval before dispatch. No lifecycle repair, CI waiver, package success, retirement or closure is claimed.",
+    "relayed": true,
+    "root_comment_id": "cmt_001",
+    "source_feature_id": "feat_055_004"
+  }
+]

@@ -884,6 +884,7 @@
     marker.textContent = "New";
     marker.setAttribute("aria-label", "New feature: " + item.id);
     row.appendChild(marker);
+    if (!featureAttentionProjection.can_acknowledge) return;
 
     const feedback = document.createElement("span");
     feedback.className = "feature-attention-feedback";
@@ -893,7 +894,7 @@
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Mark seen";
+    button.textContent = "Dismiss New badge";
     button.setAttribute(
       "aria-label",
       "Mark " + item.id + " seen for everyone using this workspace"
@@ -916,7 +917,7 @@
         feedback.textContent = "Mark seen failed: " + (err.message || String(err));
         feedback.classList.add("error");
         button.disabled = false;
-        button.textContent = "Mark seen";
+        button.textContent = "Dismiss New badge";
         button.focus();
       }
     });
@@ -1249,6 +1250,8 @@
       feedback.textContent = "Loading the current reviewed scope…";
     } else if (state.phase === "pending") {
       feedback.textContent = "Approval pending for the displayed review tuple.";
+    } else if (state.phase === "scope_wait") {
+      feedback.textContent = state.waitReason;
     } else if (state.result) {
       const explanation = state.result.approval_explanation || {};
       const affected = Array.isArray(state.result.affected_work_ids) && state.result.affected_work_ids.length
@@ -1261,6 +1264,8 @@
       if (state.phase === "refused" || state.phase === "unconfirmed") {
         feedback.classList.add("error");
       }
+    } else if (state.withoutContext) {
+      feedback.textContent = "This feature can be approved from its written plan.";
     } else if (state.reviewContext) {
       feedback.textContent = "Review the tuple above before approving this Feature.";
     } else {
@@ -1278,7 +1283,8 @@
     btn.setAttribute("aria-busy", state.phase === "loading_context" || state.phase === "pending" ? "true" : "false");
     btn.textContent = state.phase === "loading_context" ? "Loading scope…" :
       state.phase === "pending" ? "Approving…" :
-      !state.reviewContext ? "Load approval scope" :
+      state.phase === "scope_wait" ? "Check again" :
+      !state.reviewContext && !state.withoutContext ? "Check approval readiness" :
       state.phase === "unconfirmed" && !state.retryAllowed ? "Checking approval state…" :
       state.phase === "refused" || state.phase === "unconfirmed" ? "Retry approval" :
       "Approve feature";
@@ -1289,14 +1295,15 @@
       ev.stopPropagation();
       if (btn.disabled || state.phase === "pending" || state.phase === "loading_context") return;
       const sequence = ++state.sequence;
-      if (!state.reviewContext) {
+      if (!state.reviewContext && !state.withoutContext) {
         state.phase = "loading_context";
         renderBoard(lastBoardView);
         apiGet("/api/architecture/reviews/" + encodeURIComponent(item.id) + "?limit=1")
           .then(function (envelope) {
             if (state.sequence !== sequence) return;
-            if (!envelope || !envelope.approval_context) {
-              const reason = envelope && (envelope.message || envelope.reason);
+            state.withoutContext = envelope && envelope.approval_without_context === true;
+            if (!state.withoutContext && (!envelope || !envelope.approval_context)) {
+              const reason = envelope && (envelope.approval_wait_reason || envelope.message || envelope.reason);
               throw new Error(reason || "No current reviewed scope is available. Open the Feature plan and complete review first.");
             }
             state.reviewContext = envelope.approval_context;
@@ -1305,17 +1312,9 @@
           })
           .catch(function (err) {
             if (state.sequence !== sequence) return;
-            state.phase = "refused";
-            state.result = {
-              approval_result: "refused",
-              approval_state: "unapproved",
-              approval_explanation: {
-                code: "review_context_unavailable",
-                message: err.message || String(err),
-              },
-              affected_work_ids: [item.id],
-              execution_state: "unknown",
-            };
+            state.phase = "scope_wait";
+            state.waitReason = err.message || String(err);
+            state.result = null;
           })
           .finally(function () {
             if (state.sequence === sequence && lastBoardView) renderBoard(lastBoardView);
@@ -1329,7 +1328,7 @@
       renderBoard(lastBoardView);
       apiPost("/api/approve_feature", {
         id: item.id,
-        review_context: state.reviewContext,
+        ...(state.reviewContext ? {review_context: state.reviewContext} : {}),
       }, LIFECYCLE_ACTION_DEADLINE_MS)
         .then(function (response) {
           if (state.sequence !== sequence) return;
