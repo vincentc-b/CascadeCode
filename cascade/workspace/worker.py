@@ -271,6 +271,12 @@ def _worker_supervisor_status(
     retained_offer = (existing or {}).get("protocol_offer")
     if retained_offer is not None:
         status["protocol_offer"] = retained_offer
+    launcher_pid = (existing or {}).get("launcher_pid")
+    if isinstance(launcher_pid, int) and not isinstance(launcher_pid, bool):
+        status["launcher_pid"] = launcher_pid
+    launcher_start = (existing or {}).get("launcher_process_start_id")
+    if isinstance(launcher_start, str):
+        status["launcher_process_start_id"] = launcher_start
     return status
 
 

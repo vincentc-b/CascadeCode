@@ -44,6 +44,7 @@ from cascade.workspace.runtime_identity import (
     ENV_RUNTIME_AUTHORITY,
     LoadedRuntimeIdentity,
     RuntimeAuthority,
+    _read_process_start,
     encode_runtime_authority,
     validate_runtime_authority,
     verify_loaded_runtime_identity,
@@ -134,6 +135,8 @@ class _LauncherStatusContext:
     runtime_identity: LoadedRuntimeIdentity | None = None
     compatibility: CompatibilityDecision | None = None
     protocol_offer: ProtocolOffer | None = None
+    launcher_pid: int = field(default_factory=os.getpid)
+    launcher_process_start_id: str | None = None
     _state: SupervisorState = "restarting"
     _since: str = field(default_factory=utc_now_iso)
 
@@ -158,6 +161,9 @@ class _LauncherStatusContext:
             status["compatibility"] = self.compatibility
         if self.protocol_offer is not None:
             status["protocol_offer"] = self.protocol_offer
+        status["launcher_pid"] = self.launcher_pid
+        if self.launcher_process_start_id is not None:
+            status["launcher_process_start_id"] = self.launcher_process_start_id
         return status
 
 
@@ -245,6 +251,9 @@ def _launcher_transition(
         status["compatibility"] = ctx.compatibility
     if ctx.protocol_offer is not None:
         status["protocol_offer"] = ctx.protocol_offer
+    status["launcher_pid"] = ctx.launcher_pid
+    if ctx.launcher_process_start_id is not None:
+        status["launcher_process_start_id"] = ctx.launcher_process_start_id
     write_supervisor_status(ctx.workspace_root, status)
 
 
@@ -692,8 +701,14 @@ def run_launcher_loop(
     stop_state = _OperatorStopState()
     installed_signal_handlers = threading.current_thread() is threading.main_thread()
     previous_handlers: dict[int, signal.Handlers] = {}
+    try:
+        launcher_process_start_id = _read_process_start(os.getpid())[1]
+    except WorkspaceError:
+        launcher_process_start_id = None
     status_ctx = _LauncherStatusContext(
-        workspace_root=workspace_root, protocol_offer=launcher_offer
+        workspace_root=workspace_root,
+        protocol_offer=launcher_offer,
+        launcher_process_start_id=launcher_process_start_id,
     )
 
     def on_operator_signal(_signum: int, _frame: object | None) -> None:

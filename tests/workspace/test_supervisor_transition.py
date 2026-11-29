@@ -115,6 +115,8 @@ def test_request_is_durable_idempotent_and_conflicts_fail_closed(tmp_path: Path)
         assert projection is not None
         assert projection["current_identity"] is None
         assert projection["candidate_identity"] == candidate["candidate_digest"]
+        assert projection["candidate_worker_identity"] == candidate["candidate_digest"]
+        assert projection["candidate_launcher_identity"] is None
         assert projection["remaining_activation_starts"] == 3
         assert "receipts" not in projection
         assert "writer_fence" not in projection

@@ -23,7 +23,7 @@ from cascade.workspace.runtime_identity import (
     verify_loaded_runtime_identity,
 )
 from cascade.workspace.source_fingerprint import source_fingerprint
-from cascade.workspace.supervisor_status import utc_now_iso
+from cascade.workspace.supervisor_status import read_supervisor_status, utc_now_iso
 from tests.harness.cascade_up_subprocess import (
     free_port,
     get_supervisor_health,
@@ -236,9 +236,12 @@ def test_real_worker_reports_host_verified_import_closure_and_restart(tmp_path: 
             assert first["host_process_start_id"] == first["process_start_id"]
             assert first["host_boot_id"] in first["process_start_id"]
             assert len(first["loaded_modules"]) == 6
-            assert all(Path(row["origin"]).is_relative_to(reviewed / "cascade") for row in first["loaded_modules"].values())
+            assert all(set(row) == {"sha256", "callables"} for row in first["loaded_modules"].values())
+            raw_status = read_supervisor_status(product)
+            assert raw_status is not None
+            first_raw = raw_status["runtime_identity"]
             current = verify_current_loaded_runtime_identity(
-                first,
+                first_raw,
                 expected_workspace_root=product,
                 expected_capability_generation=default_capability_registry().fingerprint(),
             )
@@ -250,7 +253,7 @@ def test_real_worker_reports_host_verified_import_closure_and_restart(tmp_path: 
             assert restarted["process_start_id"] != first["process_start_id"]
             assert restarted["capability_generation"] == first["capability_generation"]
             stale = verify_current_loaded_runtime_identity(
-                first,
+                first_raw,
                 expected_workspace_root=product,
                 expected_capability_generation=default_capability_registry().fingerprint(),
             )

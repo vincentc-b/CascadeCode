@@ -1647,6 +1647,24 @@ code_http_review_get = element "GET /api/open-reviews" "Function" "Returns a row
     }
 }
 
+code_http_health = element "handle_get_health" "Function" "Returns the shared bounded supervisor, upgrade and admission projection without transition or external-system mutation." {
+    properties {
+        "cascade.semanticId" "element.code.http.health"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/health_routes.py"
+        "cascade.sourceSymbol" "handle_get_health"
+    }
+}
+
+code_http_health_projection = element "supervisor_health_http_payload" "Function" "Builds the 16 KiB operator_upgrade v1 allowlist from 64 KiB inputs and fails stale or incomplete pair evidence closed." {
+    properties {
+        "cascade.semanticId" "element.code.http.health-projection"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/workspace/supervisor_readiness.py"
+        "cascade.sourceSymbol" "supervisor_health_http_payload"
+    }
+}
+
 http_serve_to_handler = code_http_serve -> code_http_handler "Installs" {
     properties {
         "cascade.semanticId" "relationship.code-http-serve-to-handler"
@@ -1668,6 +1686,12 @@ http_local_to_identity = code_http_local -> code_http_identity "Implements" {
 http_review_repair_to_identity = code_http_review_repair -> code_http_identity "Verifies request-scoped local human authority" {
     properties {
         "cascade.semanticId" "relationship.code-http-review-repair-to-identity"
+    }
+}
+
+http_health_to_projection = code_http_health -> code_http_health_projection "Requests the shared bounded read-only operator projection" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-health-to-projection"
     }
 }
 
@@ -1745,6 +1769,24 @@ code_dashboard_render = element "render_war_room_page" "Function" "Renders the m
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/views.py"
         "cascade.sourceSymbol" "render_war_room_page"
+    }
+}
+
+code_dashboard_supervisor_banner = element "supervisorBannerText" "Function" "Formats active, refused, unavailable and deployment-unverified supervisor evidence for text-only banner rendering." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.supervisor-banner"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "supervisorBannerText"
+    }
+}
+
+code_dashboard_health_poll = element "pollSupervisorHealth" "Function" "Polls health on a ten-second deadline, orders responses by token, and invalidates stale or hidden-tab evidence." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.health-poll"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "pollSupervisorHealth"
     }
 }
 
@@ -2009,6 +2051,18 @@ dashboard_feature_plan_approval_to_router = code_dashboard_feature_plan_approval
 dashboard_router_to_render = code_dashboard_router -> code_dashboard_render "Serves the dashboard page" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-router-to-render"
+    }
+}
+
+dashboard_health_poll_to_router = code_dashboard_health_poll -> code_dashboard_router "Polls the read-only bounded health route" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-health-poll-to-router"
+    }
+}
+
+dashboard_health_poll_to_banner = code_dashboard_health_poll -> code_dashboard_supervisor_banner "Supplies only the newest fresh allowlisted response" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-health-poll-to-banner"
     }
 }
 

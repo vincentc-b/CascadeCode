@@ -125,9 +125,13 @@ class TransitionRecord(TypedDict):
 
 class TransitionProjection(TypedDict):
     version: int
+    sequence: int
     request_id: str
     current_identity: str | None
     candidate_identity: str
+    candidate_launcher_identity: str | None
+    candidate_worker_identity: str
+    candidate_capability_generation: str | None
     candidate_digest: str
     stage: TransitionStage
     compatibility: dict[str, object]
@@ -508,8 +512,29 @@ def transition_projection(record: TransitionRecord) -> TransitionProjection:
     """Return the bounded, receipt-free status view of a canonical record."""
 
     compatibility = record["candidate"].get("compatibility")
-    safe_compatibility = dict(compatibility) if isinstance(compatibility, dict) else {}
+    safe_compatibility = {
+        key: compatibility[key]
+        for key in (
+            "decision",
+            "prerequisite_code",
+            "deployment_verified",
+            "work_admitted",
+        )
+        if isinstance(compatibility, dict)
+        and key in compatibility
+        and isinstance(compatibility.get(key), (str, bool, type(None)))
+    }
     stage = record["stage"]
+    candidate_offer = record["candidate"].get("candidate_offer")
+    candidate_launcher_identity = None
+    candidate_capability_generation = None
+    if isinstance(candidate_offer, dict):
+        source_generation = candidate_offer.get("source_generation")
+        protocol_generation = candidate_offer.get("protocol_generation")
+        if isinstance(source_generation, str) and len(source_generation.encode("utf-8")) <= 512:
+            candidate_launcher_identity = source_generation
+        if isinstance(protocol_generation, str) and len(protocol_generation.encode("utf-8")) <= 512:
+            candidate_capability_generation = protocol_generation
     if stage in _TERMINAL_STAGES:
         next_step = "none"
     elif record["activation_starts"] >= MAX_ACTIVATION_STARTS:
@@ -518,6 +543,7 @@ def transition_projection(record: TransitionRecord) -> TransitionProjection:
         next_step = f"resume_{stage}"
     return {
         "version": SCHEMA_VERSION,
+        "sequence": record["sequence"],
         "request_id": record["request_id"],
         # A retained recipe digest is the only bounded current-generation
         # identity the journal can safely disclose.  Its path and authority
@@ -528,6 +554,9 @@ def transition_projection(record: TransitionRecord) -> TransitionProjection:
             else None
         ),
         "candidate_identity": record["candidate_digest"],
+        "candidate_launcher_identity": candidate_launcher_identity,
+        "candidate_worker_identity": record["candidate_digest"],
+        "candidate_capability_generation": candidate_capability_generation,
         "candidate_digest": record["candidate_digest"],
         "stage": stage,
         "compatibility": safe_compatibility,
