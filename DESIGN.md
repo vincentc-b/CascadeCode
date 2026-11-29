@@ -1103,3 +1103,5 @@ for subsystem designs and the [team execution diagrams](cascade/DESIGN.md#team-e
 The C4 `cascade-team-components` view distinguishes Epic, Feature, and Task graphs;
 their owning designs link the implementation modules and explain persistence and
 recovery.
+
+Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.

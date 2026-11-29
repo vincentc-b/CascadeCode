@@ -5192,7 +5192,7 @@ code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomi
     }
 }
 
-code_feature_receipt_read = element "approval_evidence" "Function" "Returns current, stale or unknown approval evidence against the owning document." {
+code_feature_receipt_read = element "approval_evidence" "Function" "Checks the owning document against its dispatch receipt or an explicitly confirmed, exact completed revision recorded alongside the original receipt." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-read"
         "cascade.parent" "element.component.feature-team"

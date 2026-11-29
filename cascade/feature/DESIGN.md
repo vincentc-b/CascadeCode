@@ -349,3 +349,14 @@ approval service and Watchdog. Verification locations:
 [Feature tests](../../tests/feature/). Both scope and exact approval revisions
 include the sorted dependency declaration, while mutable predecessor completion
 state remains outside the receipt.
+
+For a completed Feature whose delivered plan differs from the dispatch receipt,
+an operator can call `approve_delivered_feature_revision` with the original
+approval commit, delivered commit and reviewed full revision digest. Both Git
+documents must match the stored approval timestamp. The original approved
+document must reproduce the dispatch digest from tracking history, and the
+delivered document must exactly match the current completed revision.
+The operator decision appends a dated receipt to the original approval record.
+Replays return that receipt. Dispatch keeps using its original authority, and
+CI, review identity, architecture acceptance and retirement retain their own
+checks.

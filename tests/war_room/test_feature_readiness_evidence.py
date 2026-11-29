@@ -204,3 +204,46 @@ def test_legacy_migration_uses_exact_approved_git_revision(tmp_path: Path) -> No
     doc.body = doc.body.replace("## Scope", "## Scope\n\nUnapproved expansion.")
     write_doc(doc, root=root)
     assert approval_evidence(doc.meta, root=root)[0] == "stale"
+
+
+def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(tmp_path):
+    import json
+    import subprocess
+
+    import pytest
+    from cascade.board import move_doc
+    from cascade.feature.readiness_evidence import _revision, approve_delivered_feature_revision
+
+    root = make_repo(tmp_path, git=True)
+    _board(root)
+
+    def current_head():
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+    doc = read_doc("feat_001", root=root)
+    doc.meta.approved_at = datetime.now(timezone.utc)
+    write_doc(doc, root=root)
+    write_approval_evidence(doc.meta, root=root)
+    original = current_head()
+    path = root / ".cascade/feature_approvals.json"
+    prior = json.loads(path.read_text())["features"]["feat_001"]
+    move_doc("feat_001", "active", root=root)
+    move_doc("feat_001", "completed", root=root)
+    delivered = read_doc("feat_001", root=root)
+    delivered.body += "\n## Final requirements\nUpdated requirements.\n"
+    write_doc(delivered, root=root)
+    final = current_head()
+    assert approval_evidence(delivered.meta, root=root)[0] == "stale"
+    args = dict(root=root, original_approval_commit=original, delivery_commit=final,
+                expected_revision=_revision(read_doc("feat_001", root=root)))
+    with pytest.raises(ValueError):
+        approve_delivered_feature_revision("feat_001", **{**args, "expected_revision": "changed"})
+    receipt = approve_delivered_feature_revision("feat_001", **args)
+    assert approve_delivered_feature_revision("feat_001", **args) == receipt
+    assert approval_evidence(delivered.meta, root=root)[0] == "current"
+    updated = json.loads(path.read_text())["features"]["feat_001"]
+    assert updated.pop("delivery_approvals") == {final: receipt}
+    assert updated == prior
+    delivered.body += "\nAnother requirement.\n"
+    write_doc(delivered, root=root)
+    assert approval_evidence(delivered.meta, root=root)[0] == "stale"
