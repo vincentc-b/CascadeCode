@@ -79,6 +79,28 @@ def require_lifecycle_review_gate(
     return result
 
 
+def require_published_delivery_architecture(
+    feature_id: str, epic_id: str | None, merge_sha: str, *, root: Path,
+) -> None:
+    """Bind review of a published Feature architecture to its actual delivery."""
+    from cascade.workspace.architecture_review import ArchitectureProposalError
+
+    project = get_project_context() or ProjectContext.colocated(root)
+    store = ArchitectureReviewStore(project)
+    lineage = f"epic:{epic_id}"
+    if not any(unit.owner_work_id == feature_id and unit.integration_lineage == lineage
+               for unit in store.units_affecting(feature_id)):
+        return
+    pointer = store.resolve_current(lineage, lineage_revision=merge_sha)
+    unit = store.get(pointer.accepted_review_unit_id) if pointer else None
+    decision = store.get_review(unit.review_unit_id) if unit else None
+    if not (pointer and unit and decision and unit.owner_work_id == feature_id
+            and pointer.accepted_code_head == merge_sha and unit.status == "approved"
+            and decision.decision == "reviewed" and decision.tuple_digest == unit.reviewed_tuple_digest
+            and pointer.accepted_tuple_digest == unit.reviewed_tuple_digest):
+        raise ArchitectureProposalError("review_required", "Review and accept the architecture at the delivered merge")
+
+
 def require_task_reconciliation_closeout(work_id: str, *, root: Path) -> None:
     """Apply the closeout receipt at Task's terminal merge boundary."""
 

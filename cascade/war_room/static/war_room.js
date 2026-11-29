@@ -1015,7 +1015,9 @@
       countEl.textContent = count === 1 ? "1 card" : count + " cards";
       if (tier === "features") {
         const pending = (visibleView[tier][col] || []).filter(item => item.merged_attention).length;
-        if (pending) countEl.textContent += " · " + pending + " need attention";
+        const closed = (visibleView[tier][col] || []).filter(item => item.team_close_state === "closed").length;
+        if (closed) countEl.textContent += " · " + closed + (closed === 1 ? " team closed" : " teams closed");
+        if (pending) countEl.textContent += " · " + pending + " in closeout";
         countEl.classList.toggle("error", pending > 0);
       }
       countEl.hidden = !collapsed;
@@ -1966,6 +1968,13 @@
         blocker.textContent = item.review.closeout_blocker.message;
         row.appendChild(blocker);
       }
+    }
+
+    if (tier === "features" && item.review && item.review.state === "merged" && item.team_close_state) {
+      const teamStatus = document.createElement("span");
+      teamStatus.className = "feature-review-status";
+      teamStatus.textContent = item.team_close_state === "closed" ? "Team closed" : "Merged · team closing";
+      row.appendChild(teamStatus);
     }
 
     const cancellationReview = tier === "epics" && column === "1_backlog"
@@ -3446,10 +3455,10 @@
   async function attach(graphId, kind) {
     try {
       if (attachedGraphId && attachedGraphId !== graphId) {
-        await apiPost("/api/detach", { graph_id: attachedGraphId });
+        await apiPost("/api/detach", { graph_id: attachedGraphId }, LIFECYCLE_ACTION_DEADLINE_MS);
         attachedGraphId = null;
       }
-      await apiPost("/api/attach", { graph_id: graphId });
+      await apiPost("/api/attach", { graph_id: graphId }, LIFECYCLE_ACTION_DEADLINE_MS);
     } catch (err) {
       setStatus(err.message || String(err), true);
       throw err;
@@ -3471,7 +3480,7 @@
 
   async function detach() {
     if (!attachedGraphId) return;
-    await apiPost("/api/detach", { graph_id: attachedGraphId });
+    await apiPost("/api/detach", { graph_id: attachedGraphId }, LIFECYCLE_ACTION_DEADLINE_MS);
     attachedGraphId = null;
     focusGraphId = defaultEpicId;
     updateFocusUi("epic");
@@ -4050,7 +4059,7 @@
       })
       .then(function (before) {
         const baseline = countAgentChatMessages(before);
-        return apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }).then(
+        return apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }, LIFECYCLE_ACTION_DEADLINE_MS).then(
           function () {
             pollChatSidecar();
             return waitForChatReplies(graphId, baseline);

@@ -89,6 +89,13 @@ board can show “Merged · verification pending” even when the forge reports 
 different source head from the one recorded at publication. Open reviews,
 reviews closed without merge, and merges awaiting upstream integration keep
 the staged Feature in Active. Only verified delivery releases dependent work.
+When the source advanced outside Cascade, the original generation and pins stay
+immutable while a bounded append-only observation records the actual merged
+source, merge/first-parent/tree identities and reachability evidence. This is
+neither repair execution nor accepted delivery. A never-authorized repair can
+be retained as `superseded_unexecuted` only through the parent/human lifecycle
+fence; that disposition emits no authority and keeps admission, execution and
+verification false.
 Ordinary and startup queue delivery use the same read-only delivery projection:
 idle polls and generic messages advance the durable cursor without a role turn,
 while an admitted repair or interrupted checkpoint resumes the same graph under
@@ -1096,3 +1103,7 @@ for subsystem designs and the [team execution diagrams](cascade/DESIGN.md#team-e
 The C4 `cascade-team-components` view distinguishes Epic, Feature, and Task graphs;
 their owning designs link the implementation modules and explain persistence and
 recovery.
+
+Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.
+
+External merge recovery verifies Git history and exact-merge checks. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. A published Feature architecture must also have its reviewed tuple accepted at that merge.

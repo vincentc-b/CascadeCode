@@ -1243,6 +1243,8 @@ def board_view_from_index(board, *, root: Path) -> dict:
         "features": {col: [] for col in columns},
         "tasks": {col: [] for col in columns},
     }
+    from cascade.workspace.integration_worktree import integration_worktree_path, load_registry_readonly
+    registered_features = {entry.work_id for entry in load_registry_readonly(root) if entry.kind == "feature"}
     compatibility_cache: dict[str, ProviderCompatibilityEvidence] = {}
     for meta in metas:
         feature_readiness = None
@@ -1328,7 +1330,16 @@ def board_view_from_index(board, *, root: Path) -> dict:
                 folder == "3_completed" and (team_live or delivery_pending)
             ):
                 folder = "2_active"
+            if merged:
+                closed = (
+                    review_state == "merged" and meta.status == "completed"
+                    and not team_live and feature_delivery_satisfies_integration(deliveries[meta.id])
+                    and meta.id not in registered_features
+                    and not integration_worktree_path("feature", meta.id, trunk=root).exists()
+                )
+                item["team_close_state"] = "closed" if closed else "closing"
             item["merged_attention"] = folder == "3_completed" and (
+                item.get("team_close_state") == "closing" or
                 team_live or delivery_pending or review_state in {"awaiting_integration", "awaiting_closeout"}
             )
         close_review = item.get("implementation_review")

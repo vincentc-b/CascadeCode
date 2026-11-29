@@ -1000,7 +1000,7 @@ war_room_http_to_diagram_review = war_room_http -> diagram_review "Dispatches pl
     }
 }
 
-war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal and approval readiness" {
+war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal, approval readiness and team closure from review and checkout evidence. Team actions have a separate acknowledgement deadline." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-dashboard"
     }
@@ -1458,7 +1458,7 @@ code_boss_feature = element "try_complete_feature" "Function" "Allows scoped rep
     }
 }
 
-code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require the fresh postcheck result to name the greatest scoped repair action before closeout side effects." {
+code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require a fresh receipt for the greatest active repair or the exact externally advanced original merge before closeout side effects." {
     properties {
         "cascade.semanticId" "element.code.boss.repair-postcheck-gate"
         "cascade.parent" "element.component.boss"
@@ -2189,7 +2189,7 @@ code_workspace_store = element "ArchitectureSnapshotStore" "Class" "Pins archite
     }
 }
 
-code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads local model inputs from Git at the pinned revision." {
+code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Architecture review checks freshness in the proposing work’s checkout." {
     properties {
         "cascade.semanticId" "element.code.workspace.closure"
         "cascade.parent" "element.component.workspace"
@@ -2398,7 +2398,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Requires terminal Feature delivery and verified Epic child repairs before persisting descendants and accepting canonical readback." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Freshly rechecks externally advanced Feature acceptance, terminal delivery and Epic child repairs before persisting descendants and accepting canonical readback." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -2497,7 +2497,7 @@ code_boss_exact_result = element "matching_exact_result_receipt" "Function" "Re-
     }
 }
 
-code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Function" "Require actual forge merge SHA, observed target head, URL, route, source and local review generation separately from candidate proof." {
+code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Function" "Require actual forge merge SHA, observed target head, URL, route and generation, and re-read external merge first-parent, tree and reachability separately from candidate proof." {
     properties {
         "cascade.semanticId" "element.code.boss.accepted-identity"
         "cascade.parent" "element.component.boss"
@@ -2506,7 +2506,7 @@ code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Functio
     }
 }
 
-code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve matching candidate, merge and exact-SHA CI evidence, then atomically compare generation, URL, evidence revision, route and heads before closing the current row." {
+code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve matching candidate, merge, exact-SHA CI, current approval and accepted architecture evidence, then atomically compare generation, URL, evidence revision, route and heads before closing the current row." {
     properties {
         "cascade.semanticId" "element.code.boss.accept-generation"
         "cascade.parent" "element.component.boss"
@@ -2740,12 +2740,21 @@ code_watchdog_postcheck = element "reconcile_parent_lifecycle_incident" "Functio
     }
 }
 
-code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh the original review, target, source checks and accepted merge-SHA checks, then fence exact current-generation verification before every closeout." {
+code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh the original review, target, exact merge-SHA CI, approval and architecture gates, routing active repairs and externally advanced originals independently before closeout." {
     properties {
         "cascade.semanticId" "element.code.watchdog.repair-postcheck"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
         "cascade.sourceSymbol" "reconcile_open_review_repair"
+    }
+}
+
+code_watchdog_original_acceptance = element "_recheck_original_review_acceptance" "Function" "Re-prove an externally advanced original review's merge object, exact validation receipt, merge CI, target reachability, approval and architecture without changing its disposition." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.original-acceptance"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "_recheck_original_review_acceptance"
     }
 }
 
@@ -2839,6 +2848,15 @@ code_feature_inspect_open_review_repair = element "inspect_open_review_repair" "
     }
 }
 
+code_feature_unexecuted_disposition = element "supersede_unexecuted_feature_repair" "Function" "Fence owner, request, review generation and absence of authority or execution before appending a terminal unexecuted disposition without granting acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.feature.unexecuted-disposition"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "supersede_unexecuted_feature_repair"
+    }
+}
+
 code_feature_reserve = element "reserve_repair_child" "Function" "Persist one Task identity, mint-request digest and rendered-spec digest before child and parent writes; changed replay refuses." {
     properties {
         "cascade.semanticId" "element.code.feature.reserve-repair-child"
@@ -2872,6 +2890,15 @@ code_epic_review_repair_request = element "request_feature_review_repair" "Funct
         "cascade.parent" "element.component.epic-team"
         "cascade.sourcePath" "cascade/team_supervision.py"
         "cascade.sourceSymbol" "request_feature_review_repair"
+    }
+}
+
+code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Authorize a direct parent or authenticated human to request the Feature-owned never-executed disposition without scheduling repair authority." {
+    properties {
+        "cascade.semanticId" "element.code.epic.unexecuted-disposition"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/team_supervision.py"
+        "cascade.sourceSymbol" "dispose_unexecuted_feature_review_repair"
     }
 }
 
@@ -3353,6 +3380,12 @@ code_feature_open_review_to_repair = code_feature_open_review_repair -> code_fea
     }
 }
 
+code_epic_unexecuted_disposition_to_feature = code_epic_unexecuted_disposition -> code_feature_unexecuted_disposition "Delegates the exact action and bounded absence evidence without queue authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-unexecuted-disposition-to-feature"
+    }
+}
+
 code_epic_registry_to_recover = code_epic_registry -> code_epic_recover "Uses" {
     properties {
         "cascade.semanticId" "relationship.code-epic-registry-to-recover"
@@ -3536,6 +3569,12 @@ code_boss_feature_to_repair_postcheck_gate = code_boss_feature -> code_boss_repa
 code_watchdog_repair_postcheck_to_required_checks = code_watchdog_repair_postcheck -> code_watchdog_required_checks "Validates current policy and check generations" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-repair-postcheck-to-required-checks"
+    }
+}
+
+code_watchdog_repair_postcheck_to_original_acceptance = code_watchdog_repair_postcheck -> code_watchdog_original_acceptance "Rechecks the original review when no active repair generation remains" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-repair-postcheck-to-original-acceptance"
     }
 }
 
@@ -5477,7 +5516,7 @@ code_watchdog_review_evidence_health = element "_review_health" "Function" "Clas
     }
 }
 
-code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Atomically persists bounded prospective, accepted-identity, post-merge CI, native retarget and observed-target facts in the fenced current review generation; unchanged evidence remains producer-deduplicated and passive GET consumers cannot invoke it." {
+code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Records bounded forge facts. For an advanced source, polling verifies both Git parents, source ancestry, tree and target reachability before appending evidence to the original generation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-evidence-record"
         "cascade.parent" "element.component.watchdog"
@@ -5729,7 +5768,7 @@ code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomi
     }
 }
 
-code_feature_receipt_read = element "approval_evidence" "Function" "Returns current, stale or unknown approval evidence against the owning document." {
+code_feature_receipt_read = element "approval_evidence" "Function" "Checks the owning plan against its dispatch receipt or an operator decision bound to the exact source, merge and review URL." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-read"
         "cascade.parent" "element.component.feature-team"

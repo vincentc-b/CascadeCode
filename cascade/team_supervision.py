@@ -314,6 +314,63 @@ def request_feature_review_repair(
     }
 
 
+def dispose_unexecuted_feature_review_repair(
+    feature_id: str,
+    action_id: str,
+    generation: int,
+    *,
+    expected_action: dict[str, Any],
+    evidence_references: dict[str, str],
+    root: Path,
+    requesting_parent_id: str | None = None,
+    authenticated_human: AuthenticatedHuman | None = None,
+) -> dict[str, Any]:
+    """Parent/human adapter for a terminal never-authorized repair request.
+
+    The Feature repair store owns all absence proofs and mutation.  This
+    boundary contributes caller authority only; it never schedules a queue
+    event or claims that the original review was accepted.
+    """
+
+    from cascade.feature.repair import supersede_unexecuted_feature_repair
+    from cascade.workspace.integration_worktree import locate_trunk, merged_board
+
+    trunk = locate_trunk(Path(root).resolve())
+    board = merged_board(trunk)
+    feature = board.by_id.get(feature_id)
+    if feature is None or feature.tier != "feature":
+        raise PermissionError("unexecuted repair disposition is scoped to a Feature")
+    if authenticated_human is not None and not isinstance(
+        authenticated_human, AuthenticatedHuman
+    ):
+        raise PermissionError("unexecuted repair disposition requires an authenticated human")
+    if requesting_parent_id is not None and feature.parent != requesting_parent_id:
+        raise PermissionError("unexecuted repair disposition is scoped to the direct Epic parent")
+    if bool(requesting_parent_id) == bool(authenticated_human):
+        raise PermissionError(
+            "unexecuted repair disposition requires exactly one direct parent or authenticated human"
+        )
+    result = supersede_unexecuted_feature_repair(
+        feature_id,
+        action_id,
+        generation,
+        expected_action=expected_action,
+        evidence_references=evidence_references,
+        root=trunk,
+        requesting_parent_id=requesting_parent_id,
+        authenticated_human=authenticated_human,
+    )
+    return {
+        **result,
+        "feature_id": feature_id,
+        "selected_operation": "feature_repair.supersede_unexecuted",
+        "accountable_owner": f"feature_team:{feature_id}",
+        "admitted_or_requested": False,
+        "wakeup_acknowledged": False,
+        "owner_live": False,
+    }
+
+
 def _recover_feature_lifecycle_mismatch(
     feature_id: str,
     *,

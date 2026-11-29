@@ -322,7 +322,7 @@ publication pipeline. `element.component.teams` owns that pipeline;
 | [record_exact_candidate_proof / matching_exact_result_receipt](review.py) | Bind the settled candidate proof to one review generation and make publication, acceptance and independent postcheck consume the same exact receipt comparison. |
 | [_actual_accepted_merge_identity](review.py) / [merge_request_snapshot](tracking.py) | Keep actual forge merge SHA, observed target head, route and local generation separate from the prospective candidate proof; incomplete identity fails closed. |
 | [_paged_rows / _post_merge_ci](tracking.py) | Read every result page for the exact accepted merge SHA and classify its required checks independently from source-head validation; incomplete pagination or identity remains unknown. |
-| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. |
+| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. An explicitly proven externally advanced source appends a generation-bound observation without replacing the original pin. |
 | [materialize_exact_merge_candidate](review_validation.py) | Use a private Git clone and real merge path to produce deterministic prospective commit/tree identity or a typed refusal without mutating shared worktrees, refs, indexes or caches. |
 | [validate_exact_merge_candidate](review_validation.py) | Scan candidate lifecycle documents, establish fresh source/bytecode and dependency identity, run the approved argv, and return classified bounded evidence. |
 | [validate_publication_board](review_validation.py) | Request Board's exhaustive read-only identity scan for the exact publication checkout before validation. Board owns physical schema and hierarchy invariants; Teams owns this publication gate. |
@@ -334,6 +334,29 @@ reaches the parser and immediate-parent validator. It reads the prospective Git
 merge candidate but does not prove terminal-history preservation or supply an
 unobserved split root. Its failure prevents validator execution and push;
 it does not repair or select among conflicting records.
+
+`REQ-REVIEW-EXTERNAL-SOURCE-001`: An externally merged original review may
+retain a publication source pin that differs from the forge's merged source.
+The evidence producer captures forge and Git facts before registry locking and
+passes an explicit `external_source` object to
+`record_feature_review_evidence`. Under the registry fence the writer rechecks
+the original URL, forge, source/target route, generation and source pin plus the
+observed merged source and merge SHA. The append-only row contains those fields,
+the actual first-parent and tree SHAs, positive source-lineage and target-
+reachability proofs, up to twenty 512-byte evidence references, observation
+time, and a SHA-256 digest. All five Git identities are lowercase full 40-hex
+SHAs and the normalized row is at most 32 KiB. Identical concurrent replay
+coalesces by digest; a moved owner identity, route, generation, pin, lineage,
+merge identity or content refuses without rewriting historical rows. This
+observation permits evidence persistence only: exact merge CI, approval,
+architecture promotion and accepted-delivery gates remain independent.
+Acceptance resolves the observed source only through the matching append-only
+row, then re-reads the actual merge object's first parent and tree and proves the
+merge reachable from the freshly observed target. The exact-candidate receipt,
+green merge-SHA CI, current revision-bound approval and accepted architecture
+tuple are separate prerequisites. The original source pin and review generation
+remain unchanged; a missing or changed prerequisite leaves both the observation
+and any unexecuted disposition intact.
 
 ```mermaid
 flowchart TD

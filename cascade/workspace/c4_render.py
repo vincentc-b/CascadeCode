@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import json
 import os
@@ -438,7 +439,9 @@ class C4ArtifactRenderer:
             published = True
             try:
                 os.rename(temporary, destination)
-            except FileExistsError:
+            except OSError as exc:
+                if exc.errno not in (errno.EEXIST, errno.ENOTEMPTY):
+                    raise
                 published = False
             return _load_artifact(
                 destination, closure, cache_key, cache_hit=not published

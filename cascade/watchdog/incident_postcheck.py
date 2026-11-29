@@ -40,10 +40,12 @@ def reconcile_open_review_repair(
         action
         for action in actions
         if action.get("repair_route") == "open_review"
-        and action.get("phase") not in {"blocked", "refused", "superseded"}
+        and not str(action.get("phase") or "").startswith(
+            ("blocked", "refused", "superseded")
+        )
     ]
     if not candidates:
-        return _pending("repair_generation_missing", "restore_repair_generation")
+        return _recheck_original_review_acceptance(feature_id, repo)
     action = max(candidates, key=lambda row: int(row.get("generation") or 0))
     record = review_record_for_feature(feature_id, root=repo)
     if not isinstance(record, Mapping):
@@ -60,7 +62,9 @@ def reconcile_open_review_repair(
                 row
                 for row in current_actions
                 if row.get("repair_route") == "open_review"
-                and row.get("phase") not in {"blocked", "refused", "superseded"}
+                and not str(row.get("phase") or "").startswith(
+                    ("blocked", "refused", "superseded")
+                )
             ),
             key=lambda row: int(row.get("generation") or 0),
             default=None,
@@ -285,6 +289,139 @@ def _observe_repair_review(
         "post_merge_ci": dict(post_merge),
         "forge_state": snapshot.get("state"),
     }
+
+
+def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str, Any]:
+    """Freshly prove an externally advanced original review without a repair."""
+
+    from cascade.review import (
+        _actual_accepted_merge_identity,
+        _external_review_approval_is_exact,
+        matching_exact_result_receipt,
+        review_record_for_feature,
+    )
+    from cascade.board.errors import GitError
+    from cascade.tracking import MergeRequest, merge_request_snapshot
+
+    record = review_record_for_feature(feature_id, root=repo)
+    observations = (
+        record.get("external_source_observations")
+        if isinstance(record, Mapping)
+        else None
+    )
+    if not isinstance(record, Mapping) or not isinstance(observations, list) or not observations:
+        return _pending("repair_generation_missing", "restore_repair_generation")
+    try:
+        snapshot = merge_request_snapshot(
+            repo,
+            MergeRequest(
+                url=str(record.get("url") or ""),
+                number=str(record.get("number") or "") or None,
+                forge=str(record.get("forge") or ""),
+                source_branch=str(record.get("source_branch") or ""),
+                target_branch=str(record.get("target_branch") or ""),
+                draft=bool(record.get("draft", False)),
+            ),
+        )
+    except (GitError, OSError, ValueError):
+        return _pending("forge_evidence_unavailable", "retry_forge_observation")
+    accepted = _actual_accepted_merge_identity(record, snapshot, root=repo)
+    if accepted is None:
+        return _pending("external_merge_history_changed", "refresh_external_merge_evidence")
+    if not _external_review_approval_is_exact(record, snapshot, accepted, feature_id, repo):
+        return _pending(
+            "approval_revision_stale", "restore_exact_revision_review_approval"
+        )
+    proof = matching_exact_result_receipt(record, snapshot, root=repo)
+    if proof is None:
+        return _pending("exact_candidate_proof_unavailable", "restore_exact_validation_receipt")
+    merge_sha = accepted.get("merge_sha")
+    post_merge = snapshot.get("post_merge_ci")
+    if (
+        not isinstance(post_merge, Mapping)
+        or post_merge.get("merge_sha") != merge_sha
+        or post_merge.get("observed_target_sha") != accepted.get("observed_target_head")
+    ):
+        return _pending("post_merge_evidence_stale", "refresh_exact_merge_checks")
+    if post_merge.get("state") == "red":
+        return _pending("post_merge_checks_red", "authorize_corrective_scope_on_current_target")
+    if post_merge.get("state") != "green":
+        return _pending(
+            f"post_merge_checks_{post_merge.get('state') or 'unknown'}",
+            "wait_for_exact_merge_checks",
+        )
+    if (
+        record.get("closed") is not True
+        or record.get("reconciliation_status") != "accepted"
+        or record.get("accepted_source_head") != accepted.get("source_revision")
+        or record.get("accepted_merge_sha") != merge_sha
+    ):
+        return _pending("accepted_generation_missing", "reconcile_review_acceptance")
+    target_head = accepted.get("observed_target_head")
+    integrated = _intended_target_contains(
+        repo,
+        str(record.get("target_branch") or ""),
+        str(target_head or ""),
+        str(merge_sha or ""),
+    )
+    if integrated is not True:
+        return _pending(
+            "intended_target_not_integrated" if integrated is False else "target_integration_evidence_unavailable",
+            "integrate_review_into_epic_target" if integrated is False else "retry_epic_target_observation",
+        )
+    prerequisite = _acceptance_policy_prerequisite(feature_id, repo, accepted)
+    if prerequisite is not None:
+        return prerequisite
+    return {
+        "verified": True,
+        "verified_at": datetime.now(timezone.utc).isoformat(),
+        "reason": "accepted_original_review_proven",
+        "feature_id": feature_id,
+        "repair_action_id": None,
+        "repair_generation": int(record.get("current_generation") or 0),
+        "source_head": accepted.get("source_revision"),
+        "target_head": target_head,
+        "accepted_merge_sha": merge_sha,
+        "first_parent_sha": accepted.get("first_parent_sha"),
+        "tree_sha": accepted.get("tree_sha"),
+        "post_merge_ci": dict(post_merge),
+        "external_source_evidence_digest": accepted.get(
+            "external_source_evidence_digest"
+        ),
+    }
+
+
+def _acceptance_policy_prerequisite(
+    feature_id: str, repo: Path, accepted: Mapping[str, object]
+) -> dict[str, Any] | None:
+    """Keep exact approval and accepted architecture independent of forge state."""
+
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.lifecycle_review_gate import require_lifecycle_review_gate
+    from cascade.board.errors import NotFound
+    from cascade.workspace.architecture_review import ArchitectureProposalError
+    from cascade.workspace.doc_root import read_doc_resolved
+
+    try:
+        feature = read_doc_resolved(feature_id, root=repo).meta
+        approval_state, _ = approval_evidence(feature, root=repo)
+        if feature.approved_at is None:
+            approval_state = "unapproved"
+    except (NotFound, OSError, ValueError, KeyError):
+        return _pending("approval_evidence_unknown", "restore_exact_revision_approval")
+    if approval_state != "current":
+        return _pending(
+            f"approval_evidence_{approval_state}", "refresh_exact_revision_approval"
+        )
+    try:
+        require_lifecycle_review_gate(feature_id, "closeout", root=repo)
+        from cascade.lifecycle_review_gate import require_published_delivery_architecture
+        require_published_delivery_architecture(
+            feature_id, feature.parent, str(accepted["merge_sha"]), root=repo
+        )
+    except ArchitectureProposalError as exc:
+        return _pending(exc.code, "accept_current_architecture_tuple")
+    return None
 
 
 def _intended_target_contains(

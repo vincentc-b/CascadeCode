@@ -144,6 +144,21 @@ def test_board_read_can_finish_after_generic_request_deadline(dispatch_board, mo
         assert json.load(response) == {"ok": True}
 
 
+@pytest.mark.parametrize("route", ["/api/attach", "/api/detach", "/api/chat/epic_001"])
+def test_team_actions_can_acknowledge_after_default_deadline(dispatch_board, monkeypatch, route):
+    base, _root = dispatch_board
+    from cascade.war_room.server import WarRoomRequestHandler
+
+    def slow_post(handler):
+        time.sleep(0.1)
+        handler._json_response(HTTPStatus.OK, {"ok": True})
+
+    monkeypatch.setattr("cascade.war_room.server.REQUEST_DEADLINE_S", 0.05)
+    monkeypatch.setattr("cascade.war_room.server.TEAM_ACTION_DEADLINE_S", 0.5)
+    monkeypatch.setattr(WarRoomRequestHandler, "do_POST", slow_post)
+    assert _post(base + route, {}) == (HTTPStatus.OK, {"ok": True})
+
+
 def test_activation_api_can_finish_after_generic_request_deadline(dispatch_board, monkeypatch):
     from cascade.watchdog.types import DispatchResult
 

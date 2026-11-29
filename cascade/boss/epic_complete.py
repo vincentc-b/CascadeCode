@@ -154,7 +154,7 @@ def _unverified_child_repair_blocker(epic_id: WorkId, *, repo: Path, board) -> E
     pending = sorted(
         feature_id for feature_id, record in records.items()
         if record.get("repair_route") == "open_review"
-        and record.get("phase") not in {"verified", "refused", "blocked", "superseded"}
+        and record.get("phase") not in {"verified", "refused", "blocked", "superseded", "superseded_unexecuted"}
         and board.by_id.get(feature_id) is not None
         and board.by_id[feature_id].status != "cancelled"
     )
