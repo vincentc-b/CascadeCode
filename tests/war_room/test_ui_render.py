@@ -445,11 +445,24 @@ def test_supervisor_health_banner_polls_api_health():
     )
     source = js_path.read_text(encoding="utf-8")
 
-    assert 'apiGet("/api/health")' in source
+    assert 'apiGet("/api/health", 10000)' in source
     assert "pollSupervisorHealth()" in source
     assert 'state !== "serving"' in source
     assert "trunk_lock_warning" in source
     assert "updateSupervisorBanner" in source
+    assert 'upgrade.stage !== "admission_acknowledged"' in source
+    assert "Starts remaining:" in source
+    assert "transitionKnown && (transitionActive || evidenceUnavailable)" in source
+    assert source.index('parts.push("Upgrade: "') < source.index(
+        'parts.push("Upgrade evidence unavailable: "'
+    )
+    assert "deployment " in source
+    assert "textContent = text" in source
+    assert "supervisorHealthPollToken" in source
+    assert "browser_observation_stale" in source
+    assert "health_poll_failed" in source
+    assert "tab_hidden" in source
+    assert "awaiting_health_refresh" in source
 
 
 def test_task_execution_controls_and_board_polling_are_load_safe():

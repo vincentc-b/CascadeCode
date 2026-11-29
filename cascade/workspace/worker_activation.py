@@ -9,6 +9,7 @@ behind its process-local admission gate until the verified receipt is durable.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
 import signal
@@ -18,7 +19,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Mapping
 
 from cascade.workspace.errors import WorkspaceError
 from cascade.workspace.launcher import _spawn_worker, _wait_readiness
@@ -38,7 +39,7 @@ from cascade.workspace.runtime_identity import (
     RuntimeAuthority,
     verify_loaded_runtime_identity,
 )
-from cascade.workspace.supervisor_status import utc_now_iso
+from cascade.workspace.supervisor_status import UpgradeProcessObservation, utc_now_iso
 from cascade.workspace.supervisor_transition import (
     SupervisorTransitionWriter,
     TransitionProjection,
@@ -50,6 +51,7 @@ from cascade.workspace.upgrade_candidate import PreparedCandidate, recheck_prepa
 _DRAIN_WINDOW_SECONDS = 300.0
 _CANCELLATION_GRACE_SECONDS = 5.0
 _PROCESS_GROUP_ESCALATION_SECONDS = 30.0
+_NO_IMPORT_ROOT = "pythonpath:absent"
 
 
 @dataclass(frozen=True)
@@ -62,9 +64,138 @@ class ActivatedWorker:
     identity: LoadedRuntimeIdentity
     compatibility: CompatibilityDecision
     transition: TransitionProjection
+    process_observation: UpgradeProcessObservation
 
 
 PairObserver = Callable[[dict[str, object]], dict[str, object]]
+
+
+def _live_launcher_exec_evidence(pid: int) -> tuple[str, str]:
+    try:
+        argv = [
+            item.decode("utf-8")
+            for item in Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+            if item
+        ]
+        environ = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+        pythonpath = next(
+            (row.split(b"=", 1)[1] for row in environ if row.startswith(b"PYTHONPATH=")),
+            b"",
+        )
+        import_root = pythonpath.decode("utf-8").split(os.pathsep, 1)[0]
+    except (OSError, UnicodeDecodeError) as exc:
+        raise WorkspaceError("launcher exec evidence is unavailable") from exc
+    if not argv:
+        raise WorkspaceError("launcher exec evidence is unavailable")
+    argv_sha256 = hashlib.sha256(
+        json.dumps(argv, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return (
+        argv_sha256,
+        str(Path(import_root).resolve()) if import_root else _NO_IMPORT_ROOT,
+    )
+
+
+def refresh_upgrade_process_observation(
+    *,
+    workspace_root: Path,
+    observation: UpgradeProcessObservation,
+    launcher_offer: ProtocolOffer,
+    worker_identity: LoadedRuntimeIdentity,
+    observer: PairObserver | None = None,
+) -> UpgradeProcessObservation:
+    """Reinspect an admitted pair without advancing its durable transition."""
+
+    record = read_supervisor_transition(workspace_root)
+    fence = record.get("writer_fence") if isinstance(record, Mapping) else None
+    if (
+        record is None
+        or record.get("stage") != "admission_acknowledged"
+        or not isinstance(fence, Mapping)
+        or observation.get("request_id") != record.get("request_id")
+        or observation.get("candidate_digest") != record.get("candidate_digest")
+        or observation.get("sequence") != record.get("sequence")
+        or observation.get("writer_generation") != fence.get("generation")
+        or observation.get("launcher_incarnation")
+        != fence.get("launcher_incarnation")
+        or observation.get("exec_challenge") != fence.get("exec_challenge")
+    ):
+        raise WorkspaceError("upgrade process observation no longer owns the transition")
+    launcher = observation["launcher"]
+    worker = observation["worker"]
+    if (
+        launcher_offer.get("source_generation") != launcher.get("source_digest")
+        or launcher_offer.get("protocol_generation")
+        != launcher.get("protocol_generation")
+        or worker_identity.get("worker_pid") != worker.get("pid")
+        or worker_identity.get("process_start_id") != worker.get("process_start_id")
+        or worker_identity.get("installed_source_sha256")
+        != worker.get("source_digest")
+        or worker_identity.get("capability_generation")
+        != worker.get("capability_generation")
+    ):
+        raise WorkspaceError("upgrade process observation conflicts with live status")
+
+    modules = worker_identity.get("loaded_modules")
+    if not isinstance(modules, dict) or not modules:
+        raise WorkspaceError("worker verification omitted its loaded import closure")
+    closure = {
+        name: {"origin": row["origin"], "sha256": row["sha256"]}
+        for name, row in modules.items()
+        if isinstance(row, dict)
+        and isinstance(row.get("origin"), str)
+        and isinstance(row.get("sha256"), str)
+    }
+    if len(closure) != len(modules):
+        raise WorkspaceError("worker verification returned an invalid import closure")
+    request = {
+        "version": 1,
+        "observer_nonce": secrets.token_hex(16),
+        "request_id": observation["request_id"],
+        "candidate_digest": observation["candidate_digest"],
+        "authority_digest": record["authority_digest"],
+        "workspace_root": str(workspace_root.resolve()),
+        "launcher_pid": launcher["pid"],
+        "launcher_process_start_id": launcher["process_start_id"],
+        "launcher_executable": str(Path(sys.executable).resolve()),
+        "launcher_import_root": observation["launcher_import_root"],
+        "launcher_source_root": str(Path(launcher_offer["import_root"]).resolve()),
+        "launcher_source_generation": launcher["source_digest"],
+        "launcher_protocol_generation": launcher["protocol_generation"],
+        "launcher_offer_digest": candidate_identity_digest(launcher_offer),
+        "launcher_expected_argv_sha256": observation["launcher_argv_sha256"],
+        "worker_pid": worker["pid"],
+        "worker_process_start_id": worker["process_start_id"],
+        "worker_executable": worker_identity["python_executable"],
+        "worker_import_root": str(
+            Path(worker_identity["installed_source_root"]).resolve().parent
+        ),
+        "worker_capability_generation": worker["capability_generation"],
+        "worker_generation": worker["capability_generation"],
+        "worker_modules": closure,
+    }
+    verdict = (observer or _default_observer)(request)
+    if (
+        verdict.get("verdict") != "current"
+        or verdict.get("observer_nonce") != request["observer_nonce"]
+        or verdict.get("request_id") != observation["request_id"]
+        or verdict.get("candidate_digest") != observation["candidate_digest"]
+        or verdict.get("launcher_offer_digest") != request["launcher_offer_digest"]
+        or verdict.get("worker_generation") != request["worker_generation"]
+        or verdict.get("launcher_process_start_id")
+        != launcher["process_start_id"]
+        or verdict.get("launcher_argv_sha256")
+        != observation["launcher_argv_sha256"]
+        or verdict.get("launcher_import_root")
+        != observation["launcher_import_root"]
+        or verdict.get("worker_process_start_id") != worker["process_start_id"]
+    ):
+        raise WorkspaceError("independent observer refused the admitted process pair")
+    return {
+        **observation,
+        "observed_at": utc_now_iso(),
+        "live_fact_digest": str(verdict["live_fact_digest"]),
+    }
 
 
 def _group_exists(pgid: int) -> bool:
@@ -127,14 +258,10 @@ def _default_observer(request: dict[str, object]) -> dict[str, object]:
     """Run the retained independent observer without inheriting supervisor FDs."""
 
     from cascade.workspace.upgrade_observer import (
-        observe_worker_activation,
         run_worker_activation_observer,
     )
 
     source = Path(run_worker_activation_observer.__code__.co_filename).read_bytes()
-    # Validate the request before launching the retained copy so a local shape
-    # error remains actionable.  Only the separate process verdict is consumed.
-    observe_worker_activation(request)
     return run_worker_activation_observer(
         request, trusted_source_sha256=hashlib.sha256(source).hexdigest()
     )
@@ -163,6 +290,7 @@ def _observer_request(
     record = read_supervisor_transition(Path(candidate["workspace_root"]))
     if record is None or record["writer_fence"] != writer.fence:
         raise WorkspaceError("activation transition ownership changed")
+    launcher_argv_sha256, launcher_import_root = _live_launcher_exec_evidence(os.getpid())
     return {
         "version": 1,
         "observer_nonce": secrets.token_hex(16),
@@ -175,11 +303,12 @@ def _observer_request(
             writer.fence["process_start_identity"]
         ),
         "launcher_executable": str(Path(sys.executable).resolve()),
-        "launcher_import_root": str(Path(launcher_offer["import_root"]).resolve().parent),
+        "launcher_import_root": launcher_import_root,
         "launcher_source_root": str(Path(launcher_offer["import_root"]).resolve()),
         "launcher_source_generation": launcher_offer["source_generation"],
         "launcher_protocol_generation": launcher_offer["protocol_generation"],
         "launcher_offer_digest": candidate_identity_digest(launcher_offer),
+        "launcher_expected_argv_sha256": launcher_argv_sha256,
         "worker_pid": worker_identity["worker_pid"],
         "worker_process_start_id": worker_identity["process_start_id"],
         "worker_executable": worker_identity["python_executable"],
@@ -211,9 +340,12 @@ def activate_worker_only(
 
     if not lock.held:
         raise ProtocolPrerequisite("transition_stale_owner", "supervisor lock is not held")
-    # This includes a fresh live HTTP observation of the still-serving pair.  A
-    # refusal happens before drain intent, leaving the old worker untouched.
-    recheck_prepared_candidate(prepared_candidate)
+    # The lock owner supplies its measured launcher offer because public health
+    # deliberately clears host-observed evidence once a transition is active.
+    # A refusal still happens before drain intent, leaving the old worker untouched.
+    recheck_prepared_candidate(
+        prepared_candidate, current_launcher_offer=launcher_offer
+    )
     compatibility = assess_protocol_compatibility(
         launcher_offer, prepared_candidate["candidate_offer"]  # type: ignore[arg-type]
     )
@@ -225,9 +357,18 @@ def activate_worker_only(
 
     writer = SupervisorTransitionWriter(workspace_root, lock)
     record = (
-        writer.adopt_for_resume(prepared_candidate["request_id"])
+        writer.adopt_for_resume(
+            prepared_candidate["request_id"],
+            authority=authority,
+            current_launcher_offer=launcher_offer,
+        )
         if resume
-        else writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+        else writer.request(
+            prepared_candidate["request_id"],
+            prepared_candidate,
+            authority,
+            authority_reference=recovery_authority_reference,
+        )
     )
     if record["stage"] == "admission_acknowledged":
         raise ProtocolPrerequisite(
@@ -338,6 +479,10 @@ def activate_worker_only(
             or verdict.get("launcher_offer_digest")
             != observer_request["launcher_offer_digest"]
             or verdict.get("worker_generation") != request["worker_generation"]
+            or verdict.get("launcher_argv_sha256")
+            != observer_request["launcher_expected_argv_sha256"]
+            or verdict.get("launcher_import_root")
+            != observer_request["launcher_import_root"]
             or verdict.get("worker_process_start_id") != identity["process_start_id"]
         ):
             raise ProtocolPrerequisite(
@@ -370,6 +515,33 @@ def activate_worker_only(
             control_fd=control_fd,
             observer=observer,
         )
+        process_observation: UpgradeProcessObservation = {
+            "version": 1,
+            "observed_at": utc_now_iso(),
+            "request_id": prepared_candidate["request_id"],
+            "candidate_digest": prepared_candidate["candidate_digest"],
+            "sequence": final["sequence"],
+            "writer_generation": writer.fence["generation"],
+            "launcher_incarnation": writer.fence["launcher_incarnation"],
+            "exec_challenge": writer.fence["exec_challenge"],
+            "launcher_argv_sha256": str(verdict["launcher_argv_sha256"]),
+            "launcher_import_root": str(verdict["launcher_import_root"]),
+            "live_fact_digest": str(verdict["live_fact_digest"]),
+            "launcher": {
+                "pid": writer.fence["pid"],
+                "boot_id": writer.fence["boot_id"],
+                "process_start_id": writer.fence["process_start_identity"],
+                "source_digest": launcher_offer["source_generation"],
+                "protocol_generation": launcher_offer["protocol_generation"],
+            },
+            "worker": {
+                "pid": identity["worker_pid"],
+                "boot_id": identity["host_boot_id"],
+                "process_start_id": identity["process_start_id"],
+                "source_digest": identity["installed_source_sha256"],
+                "capability_generation": identity["capability_generation"],
+            },
+        }
         return ActivatedWorker(
             process=process,
             process_group=pgid,
@@ -377,6 +549,7 @@ def activate_worker_only(
             identity=identity,
             compatibility=fresh_compatibility,
             transition=transition_projection(final),
+            process_observation=process_observation,
         )
     except BaseException:
         if control_fd >= 0:

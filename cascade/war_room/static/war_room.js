@@ -283,13 +283,43 @@
     reportChatLoadFailure(err);
   }
 
+  let supervisorHealthPollToken = 0;
+  let supervisorHealthFreshnessTimer = null;
+
+  function unavailableSupervisorHealth(reason) {
+    return {
+      state: "unavailable",
+      admission: {
+        transport_ready: false,
+        host_observed: false,
+        deployment_verified: false,
+        work_admitted: false
+      },
+      operator_upgrade: {
+        version: 1,
+        state: "unavailable",
+        reason: reason,
+        stage: "unavailable",
+        expected_outage: "unknown",
+        safe_next_step: "refresh_health"
+      }
+    };
+  }
+
   function supervisorBannerText(health) {
     if (!health || typeof health !== "object") return "";
     const state = health.state;
     const trunkLock = health.trunk_lock_warning;
+    const upgrade = health.operator_upgrade && typeof health.operator_upgrade === "object" ? health.operator_upgrade : {};
+    const admission = health.admission && typeof health.admission === "object" ? health.admission : {};
+    const transitionKnown = upgrade.stage && upgrade.stage !== "unavailable";
+    const transitionActive = transitionKnown && upgrade.stage !== "admission_acknowledged";
+    const evidenceUnavailable = upgrade.state === "unavailable";
+    const deploymentUnverified = admission.deployment_verified !== true;
     const show =
       (typeof trunkLock === "string" && trunkLock.length > 0) ||
-      (typeof state === "string" && state.length > 0 && state !== "serving");
+      (typeof state === "string" && state.length > 0 && state !== "serving") ||
+      transitionActive || evidenceUnavailable || deploymentUnverified;
     if (!show) return "";
     const parts = [];
     if (state) parts.push("Supervisor: " + state);
@@ -298,7 +328,30 @@
       const message = lastError.message || lastError.stderr_tail;
       if (message) parts.push(String(message));
     }
-    if (health.next_action) parts.push(String(health.next_action));
+    if (transitionKnown && (transitionActive || evidenceUnavailable)) {
+      parts.push("Upgrade: " + String(upgrade.stage));
+      if (upgrade.expected_outage) parts.push("Outage: " + String(upgrade.expected_outage));
+      if (Number.isInteger(upgrade.remaining_activation_starts)) {
+        parts.push("Starts remaining: " + String(upgrade.remaining_activation_starts));
+      }
+    }
+    if (evidenceUnavailable) {
+      parts.push("Upgrade evidence unavailable: " + String(upgrade.reason || "unknown"));
+    }
+    if (upgrade.compatibility) {
+      parts.push("Compatibility: " + String(upgrade.compatibility));
+    }
+    parts.push(
+      "Readiness: transport " + (admission.transport_ready === true ? "ready" : "not ready") +
+      ", host " + (admission.host_observed === true ? "observed" : "unobserved") +
+      ", deployment " + (admission.deployment_verified === true ? "verified" : "unverified") +
+      ", work " + (admission.work_admitted === true ? "admitted" : "not admitted")
+    );
+    if (upgrade.safe_next_step && upgrade.safe_next_step !== "none") {
+      parts.push("Next: " + String(upgrade.safe_next_step));
+    } else if (health.next_action) {
+      parts.push("Next: " + String(health.next_action));
+    }
     if (trunkLock) parts.push("Trunk lock: " + trunkLock);
     return parts.join(" — ");
   }
@@ -316,11 +369,19 @@
   }
 
   async function pollSupervisorHealth() {
+    const pollToken = ++supervisorHealthPollToken;
     try {
-      const health = await apiGet("/api/health");
+      const health = await apiGet("/api/health", 10000);
+      if (pollToken !== supervisorHealthPollToken || document.hidden) return;
       updateSupervisorBanner(health);
+      if (supervisorHealthFreshnessTimer !== null) clearTimeout(supervisorHealthFreshnessTimer);
+      supervisorHealthFreshnessTimer = setTimeout(function () {
+        if (document.hidden) return;
+        updateSupervisorBanner(unavailableSupervisorHealth("browser_observation_stale"));
+      }, 10000);
     } catch (_err) {
-      /* ignore transient health poll errors */
+      if (pollToken !== supervisorHealthPollToken || document.hidden) return;
+      updateSupervisorBanner(unavailableSupervisorHealth("health_poll_failed"));
     }
   }
 
@@ -3539,12 +3600,18 @@
 
   function handleVisibilityChange() {
     if (document.hidden) {
+      supervisorHealthPollToken += 1;
+      if (supervisorHealthFreshnessTimer !== null) clearTimeout(supervisorHealthFreshnessTimer);
+      supervisorHealthFreshnessTimer = null;
+      updateSupervisorBanner(unavailableSupervisorHealth("tab_hidden"));
       if (boardPollTimer !== null) clearTimeout(boardPollTimer);
       boardPollTimer = null;
       return;
     }
     boardPollDelayMs = BOARD_POLL_BASE_MS;
     scheduleBoardPoll(0);
+    updateSupervisorBanner(unavailableSupervisorHealth("awaiting_health_refresh"));
+    pollSupervisorHealth();
   }
 
   function epicIdForFlightLens() {

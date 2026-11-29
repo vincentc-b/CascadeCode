@@ -43,7 +43,9 @@ def test_live_launcher_routes_supported_request_or_resume_to_compatible_coordina
     )
     monkeypatch.setattr(
         "cascade.workspace.supervisor_transition.resume_supervisor_transition",
-        lambda request_id, **kwargs: calls.append(("resume", request_id)),
+        lambda request_id, **kwargs: calls.append(
+            ("resume", (request_id, kwargs["authority"]))
+        ),
     )
     monkeypatch.setattr(
         "cascade.workspace.launcher.assess_protocol_compatibility",
@@ -82,7 +84,11 @@ def test_live_launcher_routes_supported_request_or_resume_to_compatible_coordina
     )
 
     assert result is sentinel
-    assert calls[0] == ("resume" if resume else "request", "route-1")
+    assert calls[0] == (
+        ("resume", ("route-1", request.authority))
+        if resume
+        else ("request", "route-1")
+    )
     assert calls[1][0] == ("worker" if decision == "worker_only" else "full")
     assert calls[1][1] == (candidate, resume)
 

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Literal, NotRequired, TypedDict
 
 from cascade.workspace.launcher_protocol import (
+    ProtocolOffer,
     ProtocolPrerequisite,
     assess_protocol_compatibility,
     build_protocol_offer,
@@ -232,7 +233,14 @@ def _live_launcher_offer(host: str, port: int):
         admission = health.get("admission")
         if not isinstance(admission, dict) or admission.get("host_observed") is not True:
             return None
-        return parse_protocol_offer(health.get("protocol_offer"))
+        offer = health.get("protocol_offer")
+        if not isinstance(offer, dict):
+            return None
+        # Health intentionally omits the launcher's filesystem import root.  It is
+        # irrelevant to compatibility, but the internal envelope parser requires
+        # the field, so bind a non-path sentinel only after the live health and
+        # host-observation checks above.
+        return parse_protocol_offer({**offer, "import_root": "health-observation"})
     except (json.JSONDecodeError, ProtocolPrerequisite):
         return None
 
@@ -359,7 +367,11 @@ def prepare_candidate(
     }
 
 
-def recheck_prepared_candidate(candidate: PreparedCandidate) -> None:
+def recheck_prepared_candidate(
+    candidate: PreparedCandidate,
+    *,
+    current_launcher_offer: ProtocolOffer | None = None,
+) -> None:
     """Fail unless exact bytes, configuration, roots and authority still match."""
 
     if candidate.get("version") != 1:
@@ -376,7 +388,8 @@ def recheck_prepared_candidate(candidate: PreparedCandidate) -> None:
     compatibility = candidate.get("compatibility")
     if isinstance(compatibility, dict) and compatibility.get("decision") == "worker_only":
         current = assess_protocol_compatibility(
-            _live_launcher_offer(candidate["host"], candidate["port"]),
+            current_launcher_offer
+            or _live_launcher_offer(candidate["host"], candidate["port"]),
             candidate["candidate_offer"],  # type: ignore[arg-type]
         )
         if (

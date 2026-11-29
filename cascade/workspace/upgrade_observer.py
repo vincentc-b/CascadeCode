@@ -18,6 +18,7 @@ from typing import TypedDict
 
 MAX_OBSERVER_MESSAGE_BYTES = 64 * 1024
 OBSERVER_TIMEOUT_SECONDS = 30.0
+_NO_IMPORT_ROOT = "pythonpath:absent"
 
 
 class ObserverError(RuntimeError):
@@ -29,6 +30,8 @@ class ObserverVerdict(TypedDict):
     verdict: str
     nonce: str
     exec_challenge: str
+    launcher_argv_sha256: str
+    launcher_import_root: str
     launcher_process_start_id: str
     worker_process_start_id: str
     live_fact_digest: str
@@ -40,6 +43,7 @@ _ACTIVATION_FIELDS = {
     "launcher_process_start_id", "launcher_executable", "launcher_import_root",
     "launcher_source_root", "launcher_source_generation",
     "launcher_protocol_generation", "launcher_offer_digest", "worker_pid",
+    "launcher_expected_argv_sha256",
     "worker_process_start_id", "worker_executable", "worker_import_root",
     "worker_capability_generation", "worker_generation", "worker_modules",
 }
@@ -96,6 +100,8 @@ def observe_runtime_pair(request: object) -> ObserverVerdict:
         "verdict": "current",
         "nonce": str(request["nonce"]),
         "exec_challenge": str(request["exec_challenge"]),
+        "launcher_argv_sha256": str(launcher["argv_sha256"]),
+        "launcher_import_root": str(launcher["import_root"]),
         "launcher_process_start_id": str(launcher["process_start_id"]),
         "worker_process_start_id": str(worker["process_start_id"]),
         "live_fact_digest": digest,
@@ -183,12 +189,19 @@ def observe_worker_activation(request: object) -> dict[str, object]:
             raise ObserverError(f"{role} process identity is stale")
         if process["executable"] != str(Path(str(request[f"{prefix}_executable"])).resolve()):
             raise ObserverError(f"{role} executable conflicts with host evidence")
-        if (
-            role == "worker"
-            and process["import_root"]
-            != str(Path(str(request[f"{prefix}_import_root"])).resolve())
-        ):
+        expected_import_root = request[f"{prefix}_import_root"]
+        observed_import_root = process["import_root"]
+        import_root_matches = (
+            observed_import_root == ""
+            if role == "launcher" and expected_import_root == _NO_IMPORT_ROOT
+            else observed_import_root
+            == str(Path(str(expected_import_root)).resolve())
+        )
+        if not import_root_matches:
             raise ObserverError(f"{role} import root conflicts with host evidence")
+    launcher_argv_sha256 = hashlib.sha256(_canonical(launcher["argv"])).hexdigest()
+    if launcher_argv_sha256 != request["launcher_expected_argv_sha256"]:
+        raise ObserverError("launcher argv generation conflicts with approved evidence")
     launcher_source = Path(str(request["launcher_source_root"])).resolve()
     if _source_tree_digest(launcher_source) != request["launcher_source_generation"]:
         raise ObserverError("launcher source bytes changed")
@@ -206,6 +219,7 @@ def observe_worker_activation(request: object) -> dict[str, object]:
         "worker_capability_generation": request["worker_capability_generation"],
         "worker_generation": request["worker_generation"],
         "launcher": launcher,
+        "launcher_argv_sha256": launcher_argv_sha256,
         "worker": worker,
         "worker_closure": worker_closure,
     }
@@ -218,6 +232,8 @@ def observe_worker_activation(request: object) -> dict[str, object]:
         "launcher_offer_digest": request["launcher_offer_digest"],
         "worker_generation": request["worker_generation"],
         "launcher_process_start_id": launcher["process_start_id"],
+        "launcher_argv_sha256": launcher_argv_sha256,
+        "launcher_import_root": launcher["import_root"] or _NO_IMPORT_ROOT,
         "worker_process_start_id": worker["process_start_id"],
         "live_fact_digest": hashlib.sha256(_canonical(facts)).hexdigest(),
     }

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import cascade.workspace.upgrade_candidate as candidates
 from cascade.workspace.launcher_protocol import ProtocolPrerequisite
 from cascade.workspace.upgrade_candidate import prepare_candidate, recheck_prepared_candidate
 from cascade.workspace.runtime_identity import verify_external_package_receipt
@@ -28,7 +29,9 @@ def _git(root: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def test_prepare_source_candidate_in_separate_process_and_recheck(tmp_path: Path) -> None:
+def test_prepare_source_candidate_in_separate_process_and_recheck(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     product_parent = tmp_path / "product"
     product_parent.mkdir()
     product = prepare_drain_test_repo(product_parent)
@@ -77,6 +80,10 @@ def test_prepare_source_candidate_in_separate_process_and_recheck(tmp_path: Path
         assert live["compatibility"]["decision"] == "worker_only"
         assert live["compatibility"]["work_admitted"] is False
         recheck_prepared_candidate(live)
+        launcher_offer = candidates._live_launcher_offer("127.0.0.1", proc.port)
+        assert launcher_offer is not None
+        monkeypatch.setattr(candidates, "_live_launcher_offer", lambda *_args: None)
+        recheck_prepared_candidate(live, current_launcher_offer=launcher_offer)
     finally:
         stderr = proc.stop()
     assert proc.launcher.returncode == 0, stderr

@@ -17,6 +17,22 @@ SupervisorState = Literal[
 ]
 
 _STATUS_FILENAME = "supervisor_status.json"
+MAX_STATUS_BYTES = 64 * 1024
+MAX_STATUS_NESTING = 8
+
+
+def _within_nesting_limit(value: object, *, depth: int = 1) -> bool:
+    if isinstance(value, dict):
+        if depth > MAX_STATUS_NESTING:
+            return False
+        return all(
+            _within_nesting_limit(item, depth=depth + 1) for item in value.values()
+        )
+    if isinstance(value, list):
+        if depth > MAX_STATUS_NESTING:
+            return False
+        return all(_within_nesting_limit(item, depth=depth + 1) for item in value)
+    return True
 
 
 class LastError(TypedDict, total=False):
@@ -24,6 +40,33 @@ class LastError(TypedDict, total=False):
     exit_code: int | None
     stderr_tail: str | None
     message: str | None
+
+
+class UpgradeProcessSlot(TypedDict):
+    pid: int
+    boot_id: str
+    process_start_id: str
+    source_digest: str
+    protocol_generation: NotRequired[str]
+    capability_generation: NotRequired[str]
+
+
+class UpgradeProcessObservation(TypedDict):
+    """Fresh pair evidence already checked by the independent observer."""
+
+    version: int
+    observed_at: str
+    request_id: str
+    candidate_digest: str
+    sequence: int
+    writer_generation: int
+    launcher_incarnation: str
+    exec_challenge: str
+    launcher_argv_sha256: str
+    launcher_import_root: str
+    live_fact_digest: str
+    launcher: UpgradeProcessSlot
+    worker: UpgradeProcessSlot
 
 
 class SupervisorStatus(TypedDict):
@@ -38,6 +81,9 @@ class SupervisorStatus(TypedDict):
     runtime_identity: NotRequired[LoadedRuntimeIdentity]
     compatibility: NotRequired[CompatibilityDecision]
     protocol_offer: NotRequired[ProtocolOffer]
+    launcher_pid: NotRequired[int]
+    launcher_process_start_id: NotRequired[str]
+    upgrade_process_observation: NotRequired[UpgradeProcessObservation]
 
 
 def status_path(workspace_root: Path) -> Path:
@@ -47,14 +93,17 @@ def status_path(workspace_root: Path) -> Path:
 def read_supervisor_status(workspace_root: Path) -> SupervisorStatus | None:
     path = status_path(workspace_root)
     try:
-        raw = path.read_text(encoding="utf-8")
+        with path.open("rb") as handle:
+            raw = handle.read(MAX_STATUS_BYTES + 1)
     except OSError:
         return None
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError:
+    if len(raw) > MAX_STATUS_BYTES:
         return None
-    if not isinstance(parsed, dict):
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(parsed, dict) or not _within_nesting_limit(parsed):
         return None
     return parsed  # type: ignore[return-value]
 

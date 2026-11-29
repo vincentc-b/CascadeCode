@@ -1,0 +1,73 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "ec2a6b576ae7bb7246dfa7b08258c3785eb3ff3c",
+  "proposal": {
+    "owner_work_id": "feat_055_003",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/war_room",
+    "design_owner_directory": "cascade/war_room",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_055",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_055_003_expose_truthful_upgrade_state_and_prove_end_to_end_process_convergence.md",
+      "revision": "ec2a6b576ae7bb7246dfa7b08258c3785eb3ff3c",
+      "content_digest": "4fb41f984927bd5590c284ba7b579deb2e045dbe9df869959e8e4620d52de0a5"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/war_room",
+        "design_owner_directory": "cascade/war_room",
+        "owning_work": "feat_055_003",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/war_room/DESIGN.md",
+        "revision": "25ab34988b9d01a0ffffc6172b728070a0c8d5b3"
+      },
+      "content_digest": "fe9873e389cad7e71a64f4ebbfe10473701d8fc948d8aa7fb38c18fac5cba609"
+    },
+    "proposed_model": null,
+    "requirement_citations": [
+      "REQ-WARROOM-001",
+      "REQ-WORKSPACE-RUNTIME-001",
+      "REQ-WORKSPACE-C4-001"
+    ],
+    "decision_citations": [
+      "DEC-WARROOM-001",
+      "DEC-WORKSPACE-RUNTIME-001",
+      "DEC-WORKSPACE-C4-001"
+    ],
+    "view_citations": [
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-war-room-components",
+      "cascade-war-room-http-code",
+      "cascade-dashboard-code",
+      "cascade-workspace-commands-code",
+      "cascade-workspace-code",
+      "cascade-watchdog-code"
+    ],
+    "affected_work_ids": [
+      "feat_055_003"
+    ],
+    "architecture_impact": "no_diagram_change",
+    "impact_reason": "The exact committed Feature plan changes only the Feature work record. It assigns a bounded health and War Room projection to Task 1 and real-process, durable-ownership and final architecture acceptance to Tasks 2\u20134; those behaviors are not yet implemented. Current root, package, War Room, Workspace and Watchdog designs and the C4 source were reviewed against health and transition entry points. Context actors and external installation authority, container runtime/data boundaries and existing component ownership remain current for this planning revision. The War Room HTTP/dashboard native Code views lack the proposed projection and banner symbols, so Task 1 owns their update with source contract and actual navigation checks; Tasks 2\u20134 review predecessor Workspace and Watchdog Code views against their delivered diff. The current source-contract tests pass 14/14. Pinned render/navigation, process and package acceptance remain open and are not claimed by this review. No accepted snapshot was changed; detailed reviewed paths, verification and gaps are in docs/feature_artifacts/feat_055_003_architecture_planning_review.md."
+  }
+}
