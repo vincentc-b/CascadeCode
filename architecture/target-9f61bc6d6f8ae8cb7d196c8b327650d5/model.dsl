@@ -2785,6 +2785,15 @@ code_feature_inspect_open_review_repair = element "inspect_open_review_repair" "
     }
 }
 
+code_feature_unexecuted_disposition = element "supersede_unexecuted_feature_repair" "Function" "Fence owner, request, review generation and absence of authority or execution before appending a terminal unexecuted disposition without granting acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.feature.unexecuted-disposition"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "supersede_unexecuted_feature_repair"
+    }
+}
+
 code_feature_reserve = element "reserve_repair_child" "Function" "Persist one Task identity, mint-request digest and rendered-spec digest before child and parent writes; changed replay refuses." {
     properties {
         "cascade.semanticId" "element.code.feature.reserve-repair-child"
@@ -2818,6 +2827,15 @@ code_epic_review_repair_request = element "request_feature_review_repair" "Funct
         "cascade.parent" "element.component.epic-team"
         "cascade.sourcePath" "cascade/team_supervision.py"
         "cascade.sourceSymbol" "request_feature_review_repair"
+    }
+}
+
+code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Authorize a direct parent or authenticated human to request the Feature-owned never-executed disposition without scheduling repair authority." {
+    properties {
+        "cascade.semanticId" "element.code.epic.unexecuted-disposition"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/team_supervision.py"
+        "cascade.sourceSymbol" "dispose_unexecuted_feature_review_repair"
     }
 }
 
@@ -3296,6 +3314,12 @@ code_feature_registry_to_repair = code_feature_registry -> code_feature_repair "
 code_feature_open_review_to_repair = code_feature_open_review_repair -> code_feature_repair "Uses the shared durable admission and introduction state machine" {
     properties {
         "cascade.semanticId" "relationship.code-feature-open-review-to-repair"
+    }
+}
+
+code_epic_unexecuted_disposition_to_feature = code_epic_unexecuted_disposition -> code_feature_unexecuted_disposition "Delegates the exact action and bounded absence evidence without queue authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-unexecuted-disposition-to-feature"
     }
 }
 
@@ -4916,7 +4940,7 @@ code_watchdog_review_evidence_health = element "_review_health" "Function" "Clas
     }
 }
 
-code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Atomically persists bounded prospective, accepted-identity, post-merge CI, native retarget and observed-target facts in the fenced current review generation; unchanged evidence remains producer-deduplicated and passive GET consumers cannot invoke it." {
+code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Atomically persists bounded review facts and append-only generation-bound external-source observations while preserving original pins; unchanged evidence coalesces and passive GET consumers cannot invoke it." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-evidence-record"
         "cascade.parent" "element.component.watchdog"

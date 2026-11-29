@@ -89,6 +89,13 @@ board can show “Merged · verification pending” even when the forge reports 
 different source head from the one recorded at publication. Open reviews,
 reviews closed without merge, and merges awaiting upstream integration keep
 the staged Feature in Active. Only verified delivery releases dependent work.
+When the source advanced outside Cascade, the original generation and pins stay
+immutable while a bounded append-only observation records the actual merged
+source, merge/first-parent/tree identities and reachability evidence. This is
+neither repair execution nor accepted delivery. A never-authorized repair can
+be retained as `superseded_unexecuted` only through the parent/human lifecycle
+fence; that disposition emits no authority and keeps admission, execution and
+verification false.
 Ordinary and startup queue delivery use the same read-only delivery projection:
 idle polls and generic messages advance the durable cursor without a role turn,
 while an admitted repair or interrupted checkpoint resumes the same graph under
