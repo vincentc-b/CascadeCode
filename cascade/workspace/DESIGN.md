@@ -124,6 +124,7 @@ These are collaborating implementation responsibilities, not extra deployments.
 
 | Source entry | Current behavior |
 |---|---|
+| [up](up.py), [SupervisorLock](lock.py) | Acquire the workspace flock and bind the listener before entering the launcher loop. The worker inherits the same open lock description and retains it until exit, preventing another supervisor from taking ownership while an orphan worker drains. |
 | [run_launcher_loop](launcher.py) | Own the listen socket, spawn workers with a readiness handshake and Python safe-path mode, classify exits and bound startup retries/backoff. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
 | [run_worker](worker.py) | Start HTTP, watchdog and recovery lanes; exit for stop, update or crash. |
 | [drain_and_shutdown](worker.py) | Stop admitting work, join handlers and wait for/cancel live agent turns before shutdown. |
@@ -133,6 +134,7 @@ These are collaborating implementation responsibilities, not extra deployments.
 | [verify_loaded_runtime_identity](runtime_identity.py) | Independently inspect the live child through Linux `/proc`, re-read module/package bytes and compare the launcher generation, returning `current`, `pending` or `refused`; only `current` sets `verified`. |
 | [verify_current_loaded_runtime_identity](runtime_identity.py) | Reinspect a launcher-verified receipt before incident closeout, including the live PID/start identity, import root, module bytes, clean reviewed/integrated checkouts, ancestry and capability generation. |
 | [_worker_supervisor_status](worker.py) | Publish lifecycle state and the worker receipt through the existing health projection. Missing authority is explicitly unverified. |
+| [read_supervisor_status / write_supervisor_status](supervisor_status.py) | Read the existing JSON status or atomically replace it after flushing file contents. Both launcher and worker publish status; this projection is not a serialized upgrade journal. |
 
 ```mermaid
 stateDiagram-v2
@@ -155,6 +157,21 @@ worker receipt. A protocol-changing update therefore requires stopping and
 restarting the full launcher with the intended environment. Startup retry and
 backoff are bounded; coordinated compatibility admission and automatic rollback
 of launcher upgrades are not implemented.
+
+The worker starts HTTP before writing readiness and then starts recovery and
+Watchdog lanes without waiting for a launcher acceptance acknowledgement.
+Readiness observation therefore does not gate all work admission. The readiness
+reader has a deadline but no total input-byte cap. Status replacement fsyncs the
+file, but does not fsync its containing directory or compare a writer generation.
+These interfaces do not provide durable upgrade replay or a single transition
+writer.
+
+Host inspection currently verifies the worker; it does not establish the loaded
+launcher's code or an exec generation. Linux PID/boot/start identity survives
+an in-place exec and cannot alone distinguish launcher code generations.
+The signed authority binds reviewed/integrated Git checkouts and installed
+Cascade Python source bytes. It does not bind an entire packaged environment,
+its dependency inventory or a rollback permission.
 
 Durable queues, graph checkpoints, action claims and registered worktrees belong to their existing
 owners; restart does not reset delivery or grant authority. Drain cancellation
