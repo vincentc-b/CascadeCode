@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 
+from cascade.workspace.launcher_protocol import CompatibilityDecision, ProtocolOffer
 from cascade.workspace.runtime_identity import LoadedRuntimeIdentity
 
 SupervisorState = Literal[
@@ -19,6 +20,7 @@ _STATUS_FILENAME = "supervisor_status.json"
 
 
 class LastError(TypedDict, total=False):
+    code: str | None
     exit_code: int | None
     stderr_tail: str | None
     message: str | None
@@ -34,6 +36,8 @@ class SupervisorStatus(TypedDict):
     since: str
     updated_at: str
     runtime_identity: NotRequired[LoadedRuntimeIdentity]
+    compatibility: NotRequired[CompatibilityDecision]
+    protocol_offer: NotRequired[ProtocolOffer]
 
 
 def status_path(workspace_root: Path) -> Path:

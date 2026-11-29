@@ -115,6 +115,25 @@ path. This prevents the adapter under repair, a healthy endpoint, or a
 caller-supplied revision from attesting its own deployment, while avoiding a
 second runtime or recovery ledger.
 
+`REQ-WORKSPACE-PROTOCOL-001`: Launcher/worker startup uses versioned descriptor
+and readiness envelopes bounded to 64 KiB and one absolute startup deadline.
+The launcher captures its protocol offer, import root and source generation
+before watching mutable source. Worker-only compatibility requires a positive
+intersection of startup, readiness, health and descriptor schema versions, the
+worker protocol range, required capabilities and protocol generation. Malformed,
+oversized, unsupported or unknown critical fields return stable sanitized
+prerequisites; deterministic incompatibility is attempted once rather than as a
+worker crash retry. An unknown boot offer requires a full launcher restart.
+
+`DEC-WORKSPACE-PROTOCOL-001`: Keep envelope encoding, strict parsing and
+compatibility assessment in the stdlib-only
+[`launcher_protocol`](launcher_protocol.py) module shared by launcher and worker.
+The inherited descriptor envelope binds listener, readiness and lock descriptor
+numbers, the lock token, workspace, optional authority manifest reference and
+the launcher's boot offer. Compatibility is a transport decision: it never marks
+deployment verified or admits work. Legacy plain or identity-only readiness is
+accepted only without deployment authority and is reported as local-unverified.
+
 The [package index](../DESIGN.md#architecture-navigation) and authoritative
 [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 connect `cascade-cli-components` → `cascade-workspace-commands-code`.
@@ -125,8 +144,10 @@ These are collaborating implementation responsibilities, not extra deployments.
 | Source entry | Current behavior |
 |---|---|
 | [up](up.py), [SupervisorLock](lock.py) | Acquire the workspace flock and bind the listener before entering the launcher loop. The worker inherits the same open lock description and retains it until exit, preventing another supervisor from taking ownership while an orphan worker drains. |
-| [run_launcher_loop](launcher.py) | Own the listen socket, spawn workers with a readiness handshake and Python safe-path mode, classify exits and bound startup retries/backoff. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
-| [run_worker](worker.py) | Start HTTP, watchdog and recovery lanes; exit for stop, update or crash. |
+| [run_launcher_loop](launcher.py) | Capture the boot offer, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, independently verify readiness compatibility, and classify deterministic refusal separately from bounded crash retries. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
+| [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
+| [build_protocol_offer / assess_protocol_compatibility](launcher_protocol.py) | Measure import/source identity and require supported schema, range, capability and protocol-generation intersections. Results explicitly leave deployment verification and work admission false. |
+| [parse_descriptor_envelope / parse_readiness_envelope](launcher_protocol.py) | Strictly decode duplicate-free UTF-8 JSON under the shared size/depth bounds and reject missing or unknown critical fields with typed safe prerequisites. |
 | [drain_and_shutdown](worker.py) | Stop admitting work, join handlers and wait for/cancel live agent turns before shutdown. |
 | [create_runtime_authority](runtime_identity.py) | Authenticate an installation actor's signed receipt, then bind its accepted review and guarded integration lineage to two clean exact checkouts and installed Python bytes. It does not issue approval or install software. |
 | [validate_runtime_authority](runtime_identity.py) | Reauthenticate the manifest and reject moved, dirty, stale, unintegrated or byte-mismatched evidence before each spawn. |
@@ -151,20 +172,20 @@ stateDiagram-v2
 
 The launcher retains process supervision while a worker restarts. The
 editable-source fingerprint update path replaces the worker process, not the
-in-memory launcher. The current launcher accepts the plain readiness line and
-the structured readiness identity; an older launcher may not accept a newer
-worker receipt. A protocol-changing update therefore requires stopping and
-restarting the full launcher with the intended environment. Startup retry and
-backoff are bounded; coordinated compatibility admission and automatic rollback
-of launcher upgrades are not implemented.
+in-memory launcher. A compatible candidate may therefore replace only the
+worker; a protocol-changing candidate or a launcher without a measured boot
+offer requires stopping and restarting the full launcher. The worker performs
+the first compatibility check before HTTP startup, and the launcher independently
+recomputes it from the returned candidate offer. The health summary exposes the
+bounded decision and prerequisite without exposing descriptor tokens or raw
+input. Ordinary authority-free local startup remains available; compatibility
+does not turn its `runtime_authority_missing` receipt into deployment proof.
 
-The worker starts HTTP before writing readiness and then starts recovery and
-Watchdog lanes without waiting for a launcher acceptance acknowledgement.
-Readiness observation therefore does not gate all work admission. The readiness
-reader has a deadline but no total input-byte cap. Status replacement fsyncs the
-file, but does not fsync its containing directory or compare a writer generation.
-These interfaces do not provide durable upgrade replay or a single transition
-writer.
+The worker still starts HTTP before writing readiness and there is no launcher
+acceptance acknowledgement, so readiness and compatibility do not gate all work
+admission. Status replacement fsyncs the file, but does not fsync its containing
+directory or compare a writer generation. These interfaces do not provide
+durable upgrade replay, activation, rollback, or a single transition writer.
 
 Host inspection currently verifies the worker; it does not establish the loaded
 launcher's code or an exec generation. Linux PID/boot/start identity survives
@@ -216,11 +237,14 @@ sequenceDiagram
     Bootstrap->>Bootstrap: authenticate; prove clean lineage and installed digest
     Operator->>Launcher: up --runtime-authority manifest + trust key
     Launcher->>Launcher: reauthenticate receipt binding before spawn
-    Launcher->>Worker: immutable authority snapshot + inherited descriptors
+    Launcher->>Launcher: capture boot offer + import/source generation
+    Launcher->>Worker: versioned descriptor + immutable authority snapshot
+    Worker->>Worker: validate descriptors and positive offer intersection
     Worker->>Worker: import registered callables and report origins/digests
-    Worker-->>Launcher: readiness + unverified process-local report
+    Worker-->>Launcher: versioned readiness + candidate offer + process-local report
+    Launcher->>Launcher: independently recompute compatibility
     Launcher->>Launcher: inspect /proc, import root, bytes and capability generation
-    Launcher-->>Health: publish serving status and receipt
+    Launcher-->>Health: publish compatibility, serving status and receipt
 ```
 
 Ordinary local startup without a manifest remains available and is host-observed,

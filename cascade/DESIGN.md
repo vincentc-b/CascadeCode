@@ -12,7 +12,10 @@ decision IDs. `cascade.board` is the filesystem lifecycle authority; Epic, Featu
 Task, Watchdog, Boss, comments, and War Room consumers use that authority rather
 than maintaining another status store. `cascade.workspace` resolves repository and
 architecture destinations and supplies revision-pinned context, bounded replay,
-owned proposal staging, and closeout receipts. Agent/provider execution consumes
+owned proposal staging, closeout receipts, and the bounded version-negotiated
+launcher/worker startup contract documented by
+[`REQ-WORKSPACE-PROTOCOL-001`](workspace/DESIGN.md#worker-lifecycle-and-runtime-identity).
+Agent/provider execution consumes
 those scoped contexts but cannot accept an architecture proposal or bypass its
 owner review.
 

@@ -114,7 +114,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             "cascade.semanticId" "element.container.cli"
         }
 
-            workspace_commands = component "Workspace commands" "Dispatches operator commands for initialization, supervised startup and cancellation." "cascade.cli / cascade.workspace" {
+            workspace_commands = component "Workspace commands" "Dispatches operator commands and owns bounded, version-negotiated launcher/worker startup." "cascade.cli / cascade.workspace" {
                 properties {
                     "cascade.designPath" "cascade/workspace/DESIGN.md"
                     "cascade.semanticId" "element.component.workspace-commands"
@@ -3746,12 +3746,57 @@ code_task_generation = element "admit_review_publication_generation" "Function" 
     }
 }
 
-code_cli_launcher = element "run_launcher_loop" "Function" "Supervise safe-path worker startup, handshake, bounded retries and restart." {
+code_cli_launcher = element "run_launcher_loop" "Function" "Capture the boot offer, supervise safe-path worker startup, and separate deterministic protocol refusal from crash retry." {
     properties {
         "cascade.semanticId" "element.code.cli.launcher"
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/launcher.py"
         "cascade.sourceSymbol" "run_launcher_loop"
+    }
+}
+
+code_cli_protocol_offer = element "ProtocolOffer" "TypedDict" "Declare supported startup, readiness, health and descriptor schemas plus capability and measured source generations." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-offer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "ProtocolOffer"
+    }
+}
+
+code_cli_protocol_build = element "build_protocol_offer" "Function" "Measure the importing process and construct its bounded protocol offer before candidate startup." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-build"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "build_protocol_offer"
+    }
+}
+
+code_cli_protocol_compatibility = element "assess_protocol_compatibility" "Function" "Require positive schema, version, capability and protocol-generation intersection without granting deployment or work admission." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-compatibility"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "assess_protocol_compatibility"
+    }
+}
+
+code_cli_descriptor_parser = element "parse_descriptor_envelope" "Function" "Decode and validate the bounded inherited descriptor, workspace and authority binding envelope." {
+    properties {
+        "cascade.semanticId" "element.code.cli.descriptor-parser"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "parse_descriptor_envelope"
+    }
+}
+
+code_cli_readiness_parser = element "parse_readiness_envelope" "Function" "Decode and validate one bounded versioned worker readiness envelope." {
+    properties {
+        "cascade.semanticId" "element.code.cli.readiness-parser"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "parse_readiness_envelope"
     }
 }
 
@@ -4067,6 +4112,48 @@ code_cli_up_to_code_cli_launcher = code_cli_up -> code_cli_launcher "Starts supe
 code_cli_launcher_to_code_cli_worker = code_cli_launcher -> code_cli_worker "Spawns and restarts worker" {
     properties {
         "cascade.semanticId" "relationship.code-cli-launcher-to-code-cli-worker"
+    }
+}
+
+code_cli_launcher_to_protocol_build = code_cli_launcher -> code_cli_protocol_build "Captures its boot-measured offer before watching source" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-protocol-build"
+    }
+}
+
+code_cli_worker_to_protocol_build = code_cli_worker -> code_cli_protocol_build "Measures the loaded candidate offer" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-protocol-build"
+    }
+}
+
+code_cli_protocol_build_to_offer = code_cli_protocol_build -> code_cli_protocol_offer "Returns version and generation identity" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-protocol-build-to-offer"
+    }
+}
+
+code_cli_worker_to_descriptor_parser = code_cli_worker -> code_cli_descriptor_parser "Validates inherited descriptors and bindings before startup" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-descriptor-parser"
+    }
+}
+
+code_cli_launcher_to_readiness_parser = code_cli_launcher -> code_cli_readiness_parser "Reads one bounded envelope by the absolute deadline" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-readiness-parser"
+    }
+}
+
+code_cli_launcher_to_protocol_compatibility = code_cli_launcher -> code_cli_protocol_compatibility "Independently verifies positive compatibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-protocol-compatibility"
+    }
+}
+
+code_cli_worker_to_protocol_compatibility = code_cli_worker -> code_cli_protocol_compatibility "Refuses an incompatible launcher offer before HTTP startup" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-protocol-compatibility"
     }
 }
 

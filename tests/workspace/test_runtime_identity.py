@@ -278,8 +278,16 @@ def test_worker_without_authority_is_host_observed_but_not_deployment_proof(tmp_
         status, health = observed
         assert status == 200 and health is not None
         identity = health["runtime_identity"]
+        compatibility = health["compatibility"]
+        protocol_offer = health["protocol_offer"]
         assert identity["verified"] is False
         assert identity["reason"] == "runtime_authority_missing"
+        assert compatibility["decision"] == "worker_only"
+        assert compatibility["deployment_verified"] is False
+        assert compatibility["work_admitted"] is False
+        assert protocol_offer["version"] == 1
+        assert protocol_offer["startup_versions"] == [1]
+        assert protocol_offer["source_generation"]
         assert identity["host_process_start_id"] == identity["process_start_id"]
         assert len(identity["loaded_modules"]) == 6
     finally:
