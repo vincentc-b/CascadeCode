@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fcntl
+import os
 from pathlib import Path
 
 from cascade.board.context import resolve_root
@@ -18,10 +19,17 @@ class SupervisorLock:
         self._root = resolve_root(root)
         self._path = self._root / ".cascade" / _LOCK_NAME
         self._handle = None
+        self._owner_pid: int | None = None
 
     @property
     def path(self) -> Path:
         return self._path
+
+    @property
+    def held(self) -> bool:
+        """Whether this object still owns an open locked file description."""
+
+        return self._handle is not None and self._owner_pid == os.getpid()
 
     def acquire(self, *, blocking: bool = True) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -42,6 +50,7 @@ class SupervisorLock:
         handle.write(f"pid={__import__('os').getpid()}\n")
         handle.flush()
         self._handle = handle
+        self._owner_pid = os.getpid()
 
     def fileno(self) -> int:
         if self._handle is None:
@@ -53,6 +62,7 @@ class SupervisorLock:
             return
         self._handle.close()
         self._handle = None
+        self._owner_pid = None
 
     def __enter__(self) -> SupervisorLock:
         self.acquire()

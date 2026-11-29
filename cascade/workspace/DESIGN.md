@@ -90,6 +90,10 @@ flowchart TD
     FF -->|Git refusal| Refuse
 ```
 
+The diagram defines the journal's allowed sequence. Drain, live-process
+inspection, independent verification and acknowledgement are obligations of the
+later activation callers; this writer does not perform or infer those effects.
+
 These functions are source-linked in `cascade-workspace-code` in the
 [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl) and
 [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
@@ -180,6 +184,7 @@ These are collaborating implementation responsibilities, not extra deployments.
 | [run_launcher_loop](launcher.py) | Capture the boot offer, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, independently verify readiness compatibility, and classify deterministic refusal separately from bounded crash retries. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
 | [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. |
+| [SupervisorTransitionWriter](supervisor_transition.py) | Serialize one exact prepared activation request under `SupervisorLock`, atomically publish and read back the checksummed 64 KiB journal, persist ordered stage receipts and activation charges, and adopt it only through explicit evidence-rechecking resume. |
 | [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt without creating credentials or installing or copying content. |
 | [build_protocol_offer / assess_protocol_compatibility](launcher_protocol.py) | Measure import/source identity and require supported schema, range, capability and protocol-generation intersections. Results explicitly leave deployment verification and work admission false. |
 | [parse_descriptor_envelope / parse_readiness_envelope](launcher_protocol.py) | Strictly decode duplicate-free UTF-8 JSON under the shared size/depth bounds and reject missing or unknown critical fields with typed safe prerequisites. |
@@ -302,25 +307,55 @@ Verification references: [candidate preparation and package evidence](../../test
 [startup recovery](../../tests/workspace/test_worker_startup_recovery.py), and
 [real-process runtime identity and admission](../../tests/workspace/test_runtime_identity.py).
 
-### Coordinated activation proposal
-
-The following requirements are a reviewed proposal, not a claim about the
-current implementation described above. The current source still lacks an apply
-operation, durable transition record, launcher verifier, rollback authority and
-full-pair replay. Implementation must reconcile this section with real symbols
-before removing that limitation statement.
+### Coordinated activation journal
 
 `REQ-WORKSPACE-ACTIVATION-001`: One process holding `SupervisorLock` owns a
 versioned, bounded transition for an exact prepared candidate. The durable
 record binds request/candidate identity, workspace and repository roots,
 configuration, lock inode, a random launcher incarnation, transition and
 launcher generations, a fixed three-start budget shared by activation and
-authorized recovery, at most sixteen ordered stage receipts, bounded terminal
+authorized recovery, at most sixteen ordered stage receipts, sixteen terminal
 request identities and one retained independently verified working recipe.
 Same-directory file and directory `fsync`, atomic
 replacement and exact readback precede each external effect. Unknown, corrupt,
 oversized, stale or conflicting evidence refuses; health/status projection
 cannot advance the record or open admission.
+
+[`request_supervisor_transition`](supervisor_transition.py) rechecks the complete
+prepared candidate before publishing `prepared`. The request ID is 1–128
+ASCII bytes; its canonical candidate/authority content digest makes
+same-content calls idempotent and rejects reuse with different content. A new
+request cannot replace an unresolved transition, and terminal identities are
+never evicted to make room. [`resume_supervisor_transition`](supervisor_transition.py)
+is the only restart adoption interface: it rechecks candidate evidence, installs
+a fresh lock/process/incarnation/exec-generation fence and invalidates all saved
+live observations without advancing the saved stage. Status reads and daemon
+startup do not resume a transition. `charge_activation_start` commits each of
+three starts before a later spawn or exec; a repeat request or writer restart
+cannot replenish the budget. `read_supervisor_transition_projection` exposes
+only request/candidate identity, stage, compatibility, remaining starts, outage
+state and a safe next step; receipts, fences, authority and recipe evidence stay
+internal to the canonical journal.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Prepared: exact request persisted and read back
+    Prepared --> Draining: drain intent persisted
+    Draining --> Drained: live worker exit inspected
+    Drained --> Activating: start charged before spawn or exec
+    Activating --> Ready: bounded readiness inspected
+    Ready --> Verified: independent live inspection persisted
+    Verified --> AdmissionAcknowledged: exact acknowledgement completed
+    Prepared --> Refused: typed preflight refusal
+    Draining --> Refused: stale or mixed evidence
+    Activating --> Refused: failed start or exhausted budget
+    Refused --> [*]
+    AdmissionAcknowledged --> [*]
+```
+
+The journal and explicit replay boundary are implemented. The following
+activation, verifier and handoff requirements remain reviewed proposals until
+their source entry points exist.
 
 `REQ-WORKSPACE-ACTIVATION-002`: Worker-only activation retains the current
 launcher, lock and listener after positive compatibility and the existing
@@ -355,14 +390,12 @@ receipts and sixteen retained terminal request identities, plus one current
 transition and last-working recipe; queue/checkpoint, work claim, review, incident and
 installation authority remain with their existing owners.
 
-The versioned schema fixes exact size/time bounds, persisted stage replay and
-authority prerequisites. The authoritative C4 source is intentionally unchanged
-at proposal time: `cascade-workspace-commands-code` contains the real protocol, candidate,
-lock/listener, drain, admission and worker-inspection precursors, while no real
-transition/exec-verifier symbol exists to model. Implementation adds those
-nodes under `element.component.workspace-commands`; `cascade-workspace-code`
-remains the queue/checkpoint and repository-lifecycle owner unless source
-interfaces actually change.
+The versioned schema fixes exact size bounds, persisted stage replay and authority
+prerequisites. `cascade-workspace-commands-code` contains the real transition
+writer and request/resume entry points alongside protocol, candidate,
+lock/listener, drain, admission and worker-inspection code. No exec-verifier
+symbol exists yet. `cascade-workspace-code` remains the unchanged queue/checkpoint
+and repository-lifecycle owner.
 
 ## Graph invocation and transcript handoff
 

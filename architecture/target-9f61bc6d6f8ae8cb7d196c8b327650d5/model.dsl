@@ -3890,6 +3890,42 @@ code_cli_recheck_candidate = element "recheck_prepared_candidate" "Function" "Re
     }
 }
 
+code_cli_transition_writer = element "SupervisorTransitionWriter" "Class" "Own the checksummed 64 KiB activation journal under SupervisorLock, with atomic readback, ordered receipts and a persisted three-start budget." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-writer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "SupervisorTransitionWriter"
+    }
+}
+
+code_cli_transition_request = element "request_supervisor_transition" "Function" "Recheck and persist or idempotently rejoin one exact request while refusing conflicting identity or an unresolved competitor." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-request"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "request_supervisor_transition"
+    }
+}
+
+code_cli_transition_resume = element "resume_supervisor_transition" "Function" "Explicitly recheck persisted candidate evidence, adopt a fresh writer fence and invalidate saved live observations without advancing stage." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-resume"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "resume_supervisor_transition"
+    }
+}
+
+code_cli_transition_projection = element "read_supervisor_transition_projection" "Function" "Project request identity, stage, compatibility, remaining starts, outage and safe next step without receipts, fences or authority evidence." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-projection"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "read_supervisor_transition_projection"
+    }
+}
+
 code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate an external environment receipt and verify interpreter, artifact, installed files, dependency closure and activation target." {
     properties {
         "cascade.semanticId" "element.code.cli.package-receipt"
@@ -4262,6 +4298,24 @@ code_cli_prepare_to_package_receipt = code_cli_prepare_candidate -> code_cli_pac
 code_cli_recheck_to_prepared = code_cli_recheck_candidate -> code_cli_prepared_candidate "Consumes exact prepared evidence" {
     properties {
         "cascade.semanticId" "relationship.code-cli-recheck-to-prepared"
+    }
+}
+
+code_cli_transition_request_to_writer = code_cli_transition_request -> code_cli_transition_writer "Persists one serialized activation request" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-request-to-writer"
+    }
+}
+
+code_cli_transition_resume_to_writer = code_cli_transition_resume -> code_cli_transition_writer "Adopts the durable journal under a fresh lock-bound fence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-resume-to-writer"
+    }
+}
+
+code_cli_transition_writer_to_recheck = code_cli_transition_writer -> code_cli_recheck_candidate "Re-reads exact candidate evidence before request publication or resume adoption" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-writer-to-recheck"
     }
 }
 
