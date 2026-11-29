@@ -159,5 +159,25 @@
     "verification": "Fresh forge and lifecycle reads; JSON parsing and git diff --check. Prior focused tests and C4 validation remain prior evidence, not rerun results; no redundant runtime tests for this evidence-only change.",
     "handoff": "Cascade message_team confirmed enqueued request epic_055:epic_055:architect-closure-pinned-publication-followup-20261129 to feat_055_003. Requested supported reconciliation result or formal corrective handoff ID, preserving original request, pinned architecture tuple and approval provenance.",
     "outcome": "Closure unverified; package prerequisites below remain open. Yield for child/lifecycle owner execution without another recovery dispatch or lifecycle-store mutation."
+  },
+  "root_comment_routing_review": {
+    "plan_revision": "86c394c8021e0f20c80ae0a684c6a6750ddb9f9b",
+    "source": "cascade/comments/handoffs.py:route_feature_comment and escalate_feature_comment",
+    "finding": "Explicit escalation requires an active Feature. A new root comment on a completed Feature routes to its active parent Epic; replay retains the original handoff and event identity. Epic MCP exposes no root-comment creation action. No comment or handoff was fabricated.",
+    "next_action": "Operator/lifecycle owner posts the exact corrective root request saved in the Epic pending-review section on feat_055_003. Epic Manager consumes the delivered handoff through record_impact_decision/apply_impact_disposition. Do not retry completed-Feature escalation.",
+    "forge": "Fresh gh API reads confirm PR 291 merged as ce11e7c514bce8de318dd1c44d3a8ee28e85d26e from 41c57759e295f9dbc18efe6d3c9df04caca3525f. Recovery contract run 46311707690 succeeded on source. Exact merge check-runs total_count is zero; no accepted-merge verification inferred.",
+    "architecture": "Canonical historical evidence retains staged tuple 73a0db2a3d956b51184bb2e74c317ca86414ab9a854e94162e38f20be1ba6f4c, plan ec2a6b576ae7bb7246dfa7b08258c3785eb3ff3c, design 25ab34988b9d01a0ffffc6172b728070a0c8d5b3, absent acceptance/promotion and reconciliation_receipt_missing.",
+    "design_review": {
+      "paths": [
+        "cascade/comments/DESIGN.md",
+        "cascade/epic/DESIGN.md"
+      ],
+      "diff": "Since 244868e1 only Epic proposal/decision text and manager evidence changed. No runtime, source symbols, model or designs changed. Existing context/container/component/Code/behavior no-change inventory remains applicable to this review artifact.",
+      "gap": "Comments DESIGN is a brief inventory and does not explain durable root-comment routing or replay. Route this implementation-depth gap to corrective planning alongside Feature/Epic/Watchdog/Boss/Workspace ownership and native Code-view reconciliation. No claim of complete architecture acceptance."
+    },
+    "verification": "/opt/conda/bin/python3.12 -m pytest -q tests/comments/test_handoffs.py: 3 passed in 0.68s. Existing tests cover active and backlog routing/replay, not a dedicated completed-Feature scenario; completed routing conclusion also relies on the explicit source branch. JSON parse and git diff --check passed.",
+    "package": "Proposal remains unapproved; exact prepared environment/artifact, external signed activation/recovery authority and public real-process independent pair verification remain required. No installation authority or acceptance inferred.",
+    "handoff": "Cascade message_team enqueued epic_055:epic_055:architect-root-comment-routing-review-86c394c8 to feat_055_003.",
+    "outcome": "Closure remains blocked. No sign-off, replacement publication, lifecycle mutation or scope waiver. Yield for supported root-comment delivery."
   }
 }
