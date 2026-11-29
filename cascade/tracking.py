@@ -826,6 +826,13 @@ def _github_feedback(raw: Mapping[str, object], comments: object) -> dict[str, o
         for login in changes
     ]
     decision = str(raw.get("reviewDecision") or "").lower() or "unknown"
+    approval_heads = {
+        head
+        for review in latest.values()
+        if str(review.get("state") or "").upper() == "APPROVED"
+        for head in [_review_commit_sha(review)]
+        if head is not None
+    }
     return {
         "available": True,
         "approval_state": "approved"
@@ -835,10 +842,35 @@ def _github_feedback(raw: Mapping[str, object], comments: object) -> dict[str, o
         else "waiting",
         "decision": decision,
         "approvals": approvals,
+        "approval_source_head": (
+            next(iter(approval_heads)) if len(approval_heads) == 1 else None
+        ),
         "actionable": bool(changes),
         "actionable_reviewers": changes,
         "actionable_feedback": actionable_feedback,
     }
+
+
+def _review_commit_sha(review: Mapping[str, object]) -> str | None:
+    """Read a forge-supplied approval revision without inventing a binding."""
+
+    commit = review.get("commit")
+    candidates = [
+        commit.get("oid") if isinstance(commit, Mapping) else None,
+        commit.get("sha") if isinstance(commit, Mapping) else None,
+        review.get("commit_id"),
+        review.get("commitId"),
+        review.get("head_sha"),
+    ]
+    return next(
+        (
+            value
+            for value in candidates
+            if isinstance(value, str)
+            and re.fullmatch(r"[0-9a-f]{40}", value) is not None
+        ),
+        None,
+    )
 
 
 def _add_github_review_evidence(
@@ -1319,6 +1351,11 @@ def _add_gitlab_review_evidence(
         out["review_feedback"] = {
             "available": True,
             "approval_state": "approved" if approved else "waiting",
+            "approval_source_head": (
+                approvals.get("sha")
+                if isinstance(approvals.get("sha"), str)
+                else approvals.get("head_sha")
+            ),
             "actionable": bool(actionable),
             "actionable_feedback": actionable,
             "rules": rules,

@@ -325,16 +325,44 @@ def _current_open_review_postcheck_matches(
         action
         for action in feature_repair_actions(feature_id, root=root)
         if action.get("repair_route") == "open_review"
-        and action.get("phase") not in {"blocked", "refused", "superseded"}
+        and not str(action.get("phase") or "").startswith(
+            ("blocked", "refused", "superseded")
+        )
     ]
-    if not candidates:
+    from cascade.review import review_record_for_feature
+
+    record = review_record_for_feature(feature_id, root=root)
+    external = (
+        record.get("external_source_observations")
+        if isinstance(record, dict)
+        else None
+    )
+    if not candidates and not external:
         return True
-    current = max(candidates, key=lambda row: int(row.get("generation") or 0))
+    current = (
+        max(candidates, key=lambda row: int(row.get("generation") or 0))
+        if candidates
+        else None
+    )
     return bool(
         isinstance(postcheck, dict)
         and postcheck.get("verified") is True
-        and postcheck.get("repair_action_id") == current.get("action_id")
-        and postcheck.get("repair_generation") == current.get("generation")
+        and (
+            (
+                current is not None
+                and postcheck.get("repair_action_id") == current.get("action_id")
+                and postcheck.get("repair_generation") == current.get("generation")
+            )
+            or (
+                current is None
+                and postcheck.get("repair_action_id") is None
+                and isinstance(record, dict)
+                and postcheck.get("accepted_merge_sha")
+                == record.get("accepted_merge_sha")
+                and postcheck.get("source_head")
+                == record.get("accepted_source_head")
+            )
+        )
     )
 
 

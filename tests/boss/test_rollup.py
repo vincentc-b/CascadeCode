@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import cascade.review as review
+import pytest
 from cascade.board.store import move_doc, read_doc, write_doc
 from cascade.boss.rollup import (
     current_feature_obligation,
@@ -555,3 +556,43 @@ def test_write_closeout_preserves_later_sections(tmp_path: Path) -> None:
     assert "Original closeout." not in feature.body
     assert "## Follow-up" in feature.body
     assert "Keep this section." in feature.body
+
+
+def test_superseded_unexecuted_is_not_a_repair_obligation_but_external_acceptance_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.boss.rollup as subject
+
+    action = {
+        "repair_route": "open_review",
+        "action_id": "repair:never-admitted",
+        "generation": 1,
+        "phase": "superseded_unexecuted",
+    }
+    record = {
+        "accepted_merge_sha": "merge",
+        "accepted_source_head": "external-source",
+        "external_source_observations": [{"evidence_digest": "proof"}],
+    }
+    monkeypatch.setattr(
+        "cascade.feature.repair.feature_repair_actions",
+        lambda *_args, **_kwargs: [action],
+    )
+    monkeypatch.setattr(
+        "cascade.review.review_record_for_feature",
+        lambda *_args, **_kwargs: record,
+    )
+
+    assert not subject._current_open_review_postcheck_matches(
+        "feat_001", {"verified": False}, root=tmp_path
+    )
+    assert subject._current_open_review_postcheck_matches(
+        "feat_001",
+        {
+            "verified": True,
+            "repair_action_id": None,
+            "accepted_merge_sha": "merge",
+            "source_head": "external-source",
+        },
+        root=tmp_path,
+    )

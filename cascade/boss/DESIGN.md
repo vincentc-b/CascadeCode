@@ -64,6 +64,14 @@ retirement ledger. Workspace independently rereads the same shared Feature
 delivery projection before it persists descendants, so a stale callback or an
 unsynchronized intended Epic target cannot exploit time between Boss closeout
 and checkout retirement.
+Boss obtains the Watchdog postcheck before the lifecycle lock on every normal or
+already-terminal Feature path. `_current_open_review_postcheck_matches` accepts
+only the greatest active repair identity, or—when no repair authority remains—a
+fresh receipt matching the externally accepted original source and merge. A
+`superseded_unexecuted` action therefore clears only its execution obligation;
+it cannot satisfy delivery, emit completion or bypass the exact CI, approval and
+architecture gates. Restart repeats the observation and emits the completion
+event at most once.
 
 `REQ-BOSS-MERGE-001`: Boss Task, Feature and Epic acceptance delegates to
 Workspace's exact lifecycle merge gate while retaining the lifecycle lock,

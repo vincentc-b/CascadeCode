@@ -540,7 +540,82 @@ def test_required_checks_accept_pipeline_generation_and_confirmed_empty_policy()
         },
     }
     assert _required_checks(pipeline, "source", "target")["verified"] is True
-
     pipeline["required_check_policy"].update(required=[], confirmed_empty=True)
     pipeline["required_check_results"].update(statuses={}, checks={})
     assert _required_checks(pipeline, "source", "target")["verified"] is True
+
+
+def test_original_external_review_postcheck_rechecks_exact_merge_ci(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.watchdog.incident_postcheck as subject
+
+    record = {
+        "url": "https://example.test/pulls/7",
+        "number": "7",
+        "forge": "github",
+        "source_branch": "feat/feat_001",
+        "target_branch": "epic/epic_001",
+        "current_generation": 0,
+        "closed": True,
+        "reconciliation_status": "accepted",
+        "accepted_source_head": "external-source",
+        "accepted_merge_sha": "merge",
+        "external_source_observations": [{"evidence_digest": "proof"}],
+    }
+    snapshot = {
+        "state": "merged",
+        "review_feedback": {
+            "available": True,
+            "approval_state": "approved",
+            "approval_source_head": "external-source",
+        },
+        "post_merge_ci": {
+            "state": "green",
+            "merge_sha": "merge",
+            "observed_target_sha": "target",
+        },
+    }
+    monkeypatch.setattr(
+        "cascade.review.review_record_for_feature",
+        lambda *_args, **_kwargs: record,
+    )
+    monkeypatch.setattr(
+        "cascade.tracking.merge_request_snapshot",
+        lambda *_args, **_kwargs: snapshot,
+    )
+    monkeypatch.setattr(
+        "cascade.review._actual_accepted_merge_identity",
+        lambda *_args, **_kwargs: {
+            "review_url": record["url"],
+            "source_revision": "external-source",
+            "merge_sha": "merge",
+            "observed_target_head": "target",
+            "first_parent_sha": "parent",
+            "tree_sha": "tree",
+            "external_source_evidence_digest": "proof",
+        },
+    )
+    monkeypatch.setattr(
+        "cascade.review.matching_exact_result_receipt",
+        lambda *_args, **_kwargs: {},
+    )
+    monkeypatch.setattr(subject, "_intended_target_contains", lambda *_args: True)
+    monkeypatch.setattr(subject, "_acceptance_policy_prerequisite", lambda *_args: None)
+
+    verified = subject._recheck_original_review_acceptance("feat_001", tmp_path)
+    assert verified["verified"] is True
+    assert verified["reason"] == "accepted_original_review_proven"
+
+    snapshot["review_feedback"]["approval_source_head"] = "stale-source"
+    stale = subject._recheck_original_review_acceptance("feat_001", tmp_path)
+    assert stale["verified"] is False
+    assert stale["reason"] == "approval_revision_stale"
+    snapshot["review_feedback"]["approval_source_head"] = "external-source"
+    snapshot["post_merge_ci"] = {
+        **snapshot["post_merge_ci"],
+        "state": "red",
+    }
+    refused = subject._recheck_original_review_acceptance("feat_001", tmp_path)
+    assert refused["verified"] is False
+    assert refused["reason"] == "post_merge_checks_red"

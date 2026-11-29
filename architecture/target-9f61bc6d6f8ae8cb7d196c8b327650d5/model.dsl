@@ -1458,7 +1458,7 @@ code_boss_feature = element "try_complete_feature" "Function" "Allows scoped rep
     }
 }
 
-code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require the fresh postcheck result to name the greatest scoped repair action before closeout side effects." {
+code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require a fresh receipt for the greatest active repair or the exact externally advanced original merge before closeout side effects." {
     properties {
         "cascade.semanticId" "element.code.boss.repair-postcheck-gate"
         "cascade.parent" "element.component.boss"
@@ -2344,7 +2344,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Requires terminal Feature delivery and verified Epic child repairs before persisting descendants and accepting canonical readback." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Freshly rechecks externally advanced Feature acceptance, terminal delivery and Epic child repairs before persisting descendants and accepting canonical readback." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -2443,7 +2443,7 @@ code_boss_exact_result = element "matching_exact_result_receipt" "Function" "Re-
     }
 }
 
-code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Function" "Require actual forge merge SHA, observed target head, URL, route, source and local review generation separately from candidate proof." {
+code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Function" "Require actual forge merge SHA, observed target head, URL, route and generation, and re-read external merge first-parent, tree and reachability separately from candidate proof." {
     properties {
         "cascade.semanticId" "element.code.boss.accepted-identity"
         "cascade.parent" "element.component.boss"
@@ -2452,7 +2452,7 @@ code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Functio
     }
 }
 
-code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve matching candidate, merge and exact-SHA CI evidence, then atomically compare generation, URL, evidence revision, route and heads before closing the current row." {
+code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve matching candidate, merge, exact-SHA CI, current approval and accepted architecture evidence, then atomically compare generation, URL, evidence revision, route and heads before closing the current row." {
     properties {
         "cascade.semanticId" "element.code.boss.accept-generation"
         "cascade.parent" "element.component.boss"
@@ -2686,12 +2686,21 @@ code_watchdog_postcheck = element "reconcile_parent_lifecycle_incident" "Functio
     }
 }
 
-code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh the original review, target, source checks and accepted merge-SHA checks, then fence exact current-generation verification before every closeout." {
+code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh the original review, target, exact merge-SHA CI, approval and architecture gates, routing active repairs and externally advanced originals independently before closeout." {
     properties {
         "cascade.semanticId" "element.code.watchdog.repair-postcheck"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
         "cascade.sourceSymbol" "reconcile_open_review_repair"
+    }
+}
+
+code_watchdog_original_acceptance = element "_recheck_original_review_acceptance" "Function" "Re-prove an externally advanced original review's merge object, exact validation receipt, merge CI, target reachability, approval and architecture without changing its disposition." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.original-acceptance"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "_recheck_original_review_acceptance"
     }
 }
 
@@ -3506,6 +3515,12 @@ code_boss_feature_to_repair_postcheck_gate = code_boss_feature -> code_boss_repa
 code_watchdog_repair_postcheck_to_required_checks = code_watchdog_repair_postcheck -> code_watchdog_required_checks "Validates current policy and check generations" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-repair-postcheck-to-required-checks"
+    }
+}
+
+code_watchdog_repair_postcheck_to_original_acceptance = code_watchdog_repair_postcheck -> code_watchdog_original_acceptance "Rechecks the original review when no active repair generation remains" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-repair-postcheck-to-original-acceptance"
     }
 }
 

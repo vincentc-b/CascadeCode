@@ -341,6 +341,13 @@ coalesces by digest; a moved owner identity, route, generation, pin, lineage,
 merge identity or content refuses without rewriting historical rows. This
 observation permits evidence persistence only: exact merge CI, approval,
 architecture promotion and accepted-delivery gates remain independent.
+Acceptance resolves the observed source only through the matching append-only
+row, then re-reads the actual merge object's first parent and tree and proves the
+merge reachable from the freshly observed target. The exact-candidate receipt,
+green merge-SHA CI, current revision-bound approval and accepted architecture
+tuple are separate prerequisites. The original source pin and review generation
+remain unchanged; a missing or changed prerequisite leaves both the observation
+and any unexecuted disposition intact.
 
 ```mermaid
 flowchart TD
