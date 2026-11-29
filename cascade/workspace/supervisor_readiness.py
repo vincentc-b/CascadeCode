@@ -479,8 +479,8 @@ def _operator_processes(
                 "exec_generation": None,
                 "capability_generation": capability,
                 "transport_ready": admission.get("transport_ready") is True,
-                "host_observed": admission.get("host_observed") is True,
-                "deployment_verified": admission.get("deployment_verified") is True,
+                "host_observed": False,
+                "deployment_verified": False,
                 "work_admitted": admission.get("work_admitted") is True,
             }
     reason = (
@@ -500,6 +500,7 @@ def _operator_upgrade_projection(
 ) -> dict[str, object]:
     from cascade.workspace.supervisor_transition import (
         TransitionRefusal,
+        read_supervisor_transition,
         read_supervisor_transition_projection,
     )
 
@@ -568,10 +569,159 @@ def _operator_upgrade_projection(
     if request_id is None or candidate_digest is None:
         base["reason"] = "transition_identity_invalid"
         return base
-    # The existing status producer has no complete request/sequence/exec-challenge
-    # observation tuple.  Never promote a retained journal stage or receipt to live proof.
-    base["reason"] = process_reason or "process_observation_unavailable"
+    observation = status.get("upgrade_process_observation") if status is not None else None
+    try:
+        record = (
+            read_supervisor_transition(workspace_root)
+            if isinstance(observation, Mapping)
+            else None
+        )
+    except TransitionRefusal as exc:
+        base["reason"] = _exact_text(exc.code) or "transition_unavailable"
+        return base
+    if record is not None and any(
+        transition.get(name) != record.get(name)
+        for name in ("request_id", "candidate_digest", "sequence")
+    ):
+        base["reason"] = "transition_generation_changed"
+        base["safe_next_step"] = "refresh_health"
+        return base
+    joined, join_reason, joined_at = _join_upgrade_process_observation(
+        observation,
+        status=status,
+        record=record,
+        admission=admission,
+    )
+    if joined is None:
+        base["reason"] = join_reason or process_reason or "process_observation_unavailable"
+        return base
+    base.update(
+        {
+            "state": "available",
+            "reason": None,
+            "observed_at": joined_at,
+            "safe_next_step": "none",
+            "current": joined,
+            "candidate": joined,
+        }
+    )
     return base
+
+
+def _join_upgrade_process_observation(
+    observation: object,
+    *,
+    status: SupervisorStatus | None,
+    record: Mapping[str, object] | None,
+    admission: Mapping[str, object],
+) -> tuple[dict[str, object] | None, str | None, str | None]:
+    """Fail closed unless one fresh observer tuple matches journal and live gate."""
+
+    if not isinstance(observation, Mapping):
+        return None, "process_observation_unavailable", None
+    observed_at = _fresh_observation(observation.get("observed_at"))
+    if observed_at is None:
+        return None, "process_observation_stale", None
+    if status is None or record is None:
+        return None, "process_observation_unavailable", observed_at
+    fence = record.get("writer_fence")
+    if not isinstance(fence, Mapping):
+        return None, "process_observation_mismatch", observed_at
+    exact_pairs = (
+        (observation.get("request_id"), record.get("request_id")),
+        (observation.get("candidate_digest"), record.get("candidate_digest")),
+        (observation.get("sequence"), record.get("sequence")),
+        (observation.get("writer_generation"), fence.get("generation")),
+        (observation.get("launcher_incarnation"), fence.get("launcher_incarnation")),
+        (observation.get("exec_challenge"), fence.get("exec_challenge")),
+    )
+    if observation.get("version") != 1 or any(left != right for left, right in exact_pairs):
+        return None, "process_observation_mismatch", observed_at
+    if record.get("stage") != "admission_acknowledged":
+        return None, "admission_generation_unconfirmed", observed_at
+    live_fact_digest = _exact_digest(observation.get("live_fact_digest"))
+    launcher = observation.get("launcher")
+    worker = observation.get("worker")
+    if live_fact_digest is None or not isinstance(launcher, Mapping) or not isinstance(worker, Mapping):
+        return None, "process_observation_invalid", observed_at
+
+    def positive_pid(value: object) -> int | None:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+    launcher_pid = positive_pid(launcher.get("pid"))
+    worker_pid = positive_pid(worker.get("pid"))
+    launcher_start = _exact_text(launcher.get("process_start_id"))
+    worker_start = _exact_text(worker.get("process_start_id"))
+    launcher_boot = _exact_text(launcher.get("boot_id"))
+    worker_boot = _exact_text(worker.get("boot_id"))
+    launcher_source = _exact_digest(launcher.get("source_digest"))
+    worker_source = _exact_digest(worker.get("source_digest"))
+    protocol_generation = _exact_text(launcher.get("protocol_generation"))
+    capability_generation = _exact_text(worker.get("capability_generation"))
+    exec_generation = _exact_text(observation.get("exec_challenge"))
+    offer = status.get("protocol_offer")
+    runtime = status.get("runtime_identity")
+    if (
+        launcher_pid is None
+        or worker_pid is None
+        or launcher_pid == worker_pid
+        or None in (
+            launcher_start, worker_start, launcher_boot, worker_boot,
+            launcher_source, worker_source, protocol_generation,
+            capability_generation, exec_generation,
+        )
+        or status.get("launcher_pid") != launcher_pid
+        or status.get("launcher_process_start_id") != launcher_start
+        or status.get("worker_pid") != worker_pid
+        or not isinstance(offer, Mapping)
+        or offer.get("source_generation") != launcher_source
+        or offer.get("protocol_generation") != protocol_generation
+        or not isinstance(runtime, Mapping)
+        or runtime.get("worker_pid") != worker_pid
+        or runtime.get("process_start_id") != worker_start
+        or runtime.get("host_boot_id") != worker_boot
+        or runtime.get("installed_source_sha256") != worker_source
+        or runtime.get("capability_generation") != capability_generation
+    ):
+        return None, "process_observation_mismatch", observed_at
+    if not (
+        admission.get("transport_ready") is True
+        and admission.get("host_observed") is True
+        and admission.get("deployment_verified") is True
+        and admission.get("work_admitted") is True
+    ):
+        return None, "admission_generation_unconfirmed", observed_at
+
+    common = {
+        "transport_ready": True,
+        "host_observed": True,
+        "deployment_verified": True,
+        "work_admitted": True,
+    }
+    return (
+        {
+            "launcher": {
+                "source_digest": launcher_source,
+                "pid": launcher_pid,
+                "boot_id": launcher_boot,
+                "process_start_id": launcher_start,
+                "exec_generation": exec_generation,
+                "protocol_generation": protocol_generation,
+                **common,
+            },
+            "worker": {
+                "source_digest": worker_source,
+                "pid": worker_pid,
+                "boot_id": worker_boot,
+                "process_start_id": worker_start,
+                "exec_generation": exec_generation,
+                "capability_generation": capability_generation,
+                **common,
+            },
+        },
+        None,
+        observed_at,
+    )
 
 
 @dataclass
@@ -1008,21 +1158,29 @@ def supervisor_health_http_payload(
                 else 0,
                 "failures": safe_failures,
             }
+        if status is not None:
+            worker_pid = payload.get("worker_pid")
+            safe_runtime, _ = _safe_runtime_identity(
+                status.get("runtime_identity"),
+                expected_worker_pid=(
+                    worker_pid
+                    if isinstance(worker_pid, int) and not isinstance(worker_pid, bool)
+                    else None
+                ),
+            )
+            if safe_runtime is not None:
+                payload["runtime_identity"] = safe_runtime
+            safe_compatibility = _safe_compatibility(status.get("compatibility"))
+            if safe_compatibility:
+                payload["compatibility"] = safe_compatibility
+            safe_offer = _safe_protocol_offer(status.get("protocol_offer"))
+            if safe_offer:
+                payload["protocol_offer"] = safe_offer
     if admission is None:
-        runtime = status.get("runtime_identity") if status is not None else None
-        host_observed = bool(
-            isinstance(runtime, Mapping)
-            and runtime.get("host_verified_at")
-            and runtime.get("host_process_start_id") == runtime.get("process_start_id")
-        )
         admission_payload: dict[str, object] = {
-            "transport_ready": http_serving,
-            "host_observed": host_observed,
-            "deployment_verified": bool(
-                isinstance(runtime, Mapping)
-                and runtime.get("verified") is True
-                and host_observed
-            ),
+            "transport_ready": http_serving and error is None,
+            "host_observed": False,
+            "deployment_verified": False,
             "work_admitted": False,
             "prerequisite_code": "work_admission_unavailable",
         }
@@ -1041,6 +1199,19 @@ def supervisor_health_http_payload(
         admission_payload,
         started_at=started_at,
     )
+    upgrade = payload["operator_upgrade"]
+    if (
+        isinstance(upgrade, Mapping)
+        and upgrade.get("stage") != "unavailable"
+        and upgrade.get("state") != "available"
+    ):
+        admission_payload["host_observed"] = False
+        admission_payload["deployment_verified"] = False
+        runtime = payload.get("runtime_identity")
+        if isinstance(runtime, dict):
+            runtime["host_observed"] = False
+            runtime["deployment_verified"] = False
+            runtime["verified"] = False
     if (
         len(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
         > _MAX_HEALTH_BYTES

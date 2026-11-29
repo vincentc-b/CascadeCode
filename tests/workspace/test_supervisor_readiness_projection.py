@@ -215,6 +215,110 @@ def test_active_transition_does_not_promote_saved_stage_without_fresh_pair_tuple
     }
 
 
+def test_fresh_generation_bound_pair_observation_projects_available(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.workspace.supervisor_transition as transitions
+
+    digest = "a" * 64
+    worker_digest = "b" * 64
+    challenge = "c" * 32
+    incarnation = "d" * 32
+    launcher_start = "linux:boot-1:101:11"
+    worker_start = "linux:boot-1:202:22"
+    projection = {
+        "version": 1,
+        "sequence": 6,
+        "request_id": "upgrade-6",
+        "candidate_identity": digest,
+        "candidate_digest": digest,
+        "stage": "admission_acknowledged",
+        "compatibility": {"decision": "worker_only"},
+        "remaining_activation_starts": 2,
+        "outage_state": None,
+        "safe_next_step": "none",
+    }
+    record = {
+        **projection,
+        "writer_fence": {
+            "generation": 4,
+            "launcher_incarnation": incarnation,
+            "exec_challenge": challenge,
+        },
+    }
+    monkeypatch.setattr(
+        transitions, "read_supervisor_transition_projection", lambda _root: projection
+    )
+    monkeypatch.setattr(transitions, "read_supervisor_transition", lambda _root: record)
+    now = utc_now_iso()
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        admission={
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": True,
+            "work_admitted": True,
+            "prerequisite_code": None,
+        },
+        status={
+            "state": "serving",
+            "worker_pid": 202,
+            "restart_count": 0,
+            "last_error": None,
+            "next_action": None,
+            "trunk_lock_warning": None,
+            "since": now,
+            "updated_at": now,
+            "launcher_pid": 101,
+            "launcher_process_start_id": launcher_start,
+            "protocol_offer": {
+                "source_generation": digest,
+                "protocol_generation": "protocol-1",
+            },
+            "runtime_identity": {
+                "worker_pid": 202,
+                "process_start_id": worker_start,
+                "host_boot_id": "boot-1",
+                "installed_source_sha256": worker_digest,
+                "capability_generation": "capability-1",
+            },
+            "upgrade_process_observation": {
+                "version": 1,
+                "observed_at": now,
+                "request_id": "upgrade-6",
+                "candidate_digest": digest,
+                "sequence": 6,
+                "writer_generation": 4,
+                "launcher_incarnation": incarnation,
+                "exec_challenge": challenge,
+                "live_fact_digest": "e" * 64,
+                "launcher": {
+                    "pid": 101,
+                    "boot_id": "boot-1",
+                    "process_start_id": launcher_start,
+                    "source_digest": digest,
+                    "protocol_generation": "protocol-1",
+                },
+                "worker": {
+                    "pid": 202,
+                    "boot_id": "boot-1",
+                    "process_start_id": worker_start,
+                    "source_digest": worker_digest,
+                    "capability_generation": "capability-1",
+                },
+            },
+        },
+    )
+    upgrade = payload["operator_upgrade"]
+    assert upgrade["state"] == "available"
+    assert upgrade["reason"] is None
+    assert upgrade["stage"] == "admission_acknowledged"
+    assert upgrade["candidate"] == upgrade["current"]
+    assert upgrade["current"]["launcher"]["exec_generation"] == challenge
+    assert upgrade["current"]["worker"]["work_admitted"] is True
+
+
 def test_stale_process_observation_is_unavailable(tmp_path: Path) -> None:
     payload = supervisor_health_http_payload(
         tmp_path,
@@ -234,6 +338,205 @@ def test_stale_process_observation_is_unavailable(tmp_path: Path) -> None:
     assert upgrade["state"] == "unavailable"
     assert upgrade["observed_at"] is None
     assert upgrade["current"] == {"launcher": None, "worker": None}
+
+
+def test_stale_pair_observation_downgrades_saved_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.workspace.supervisor_transition as transitions
+
+    digest = "a" * 64
+    worker_digest = "b" * 64
+    now = utc_now_iso()
+    projection = {
+        "version": 1,
+        "sequence": 6,
+        "request_id": "upgrade-6",
+        "candidate_digest": digest,
+        "stage": "admission_acknowledged",
+        "compatibility": {"decision": "worker_only"},
+        "remaining_activation_starts": 2,
+        "outage_state": None,
+        "safe_next_step": "none",
+    }
+    record = {
+        **projection,
+        "writer_fence": {
+            "generation": 4,
+            "launcher_incarnation": "d" * 32,
+            "exec_challenge": "c" * 32,
+        },
+    }
+    monkeypatch.setattr(
+        transitions, "read_supervisor_transition_projection", lambda _root: projection
+    )
+    monkeypatch.setattr(transitions, "read_supervisor_transition", lambda _root: record)
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        admission={
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": True,
+            "work_admitted": True,
+        },
+        status={
+            "state": "serving",
+            "worker_pid": 202,
+            "restart_count": 0,
+            "last_error": None,
+            "next_action": None,
+            "trunk_lock_warning": None,
+            "since": now,
+            "updated_at": now,
+            "launcher_pid": 101,
+            "launcher_process_start_id": "linux:boot-1:101:11",
+            "protocol_offer": {
+                "source_generation": digest,
+                "protocol_generation": "protocol-1",
+            },
+            "runtime_identity": {
+                "worker_pid": 202,
+                "process_start_id": "linux:boot-1:202:22",
+                "host_process_start_id": "linux:boot-1:202:22",
+                "host_verified_at": now,
+                "host_boot_id": "boot-1",
+                "installed_source_sha256": worker_digest,
+                "capability_generation": "capability-1",
+                "verified": True,
+            },
+            "upgrade_process_observation": {
+                "version": 1,
+                "observed_at": "2020-01-01T00:00:00+00:00",
+                "request_id": "upgrade-6",
+                "candidate_digest": digest,
+                "sequence": 6,
+                "writer_generation": 4,
+                "launcher_incarnation": "d" * 32,
+                "exec_challenge": "c" * 32,
+                "live_fact_digest": "e" * 64,
+                "launcher": {},
+                "worker": {},
+            },
+        },
+    )
+
+    upgrade = payload["operator_upgrade"]
+    assert upgrade["reason"] == "process_observation_stale"
+    assert upgrade["current"]["worker"]["work_admitted"] is True
+    assert upgrade["current"]["worker"]["deployment_verified"] is False
+    assert payload["admission"]["work_admitted"] is True
+    assert payload["admission"]["deployment_verified"] is False
+    assert payload["runtime_identity"]["deployment_verified"] is False
+    assert payload["runtime_identity"]["verified"] is False
+
+
+def test_degraded_health_does_not_trust_saved_verified_receipt(tmp_path: Path) -> None:
+    now = utc_now_iso()
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        error="degraded",
+        status={
+            "state": "degraded",
+            "worker_pid": 42,
+            "restart_count": 1,
+            "last_error": None,
+            "next_action": "inspect worker",
+            "trunk_lock_warning": None,
+            "since": now,
+            "updated_at": now,
+            "runtime_identity": {
+                "worker_pid": 42,
+                "process_start_id": "old-start",
+                "host_process_start_id": "old-start",
+                "host_verified_at": now,
+                "verified": True,
+            },
+        },
+    )
+
+    assert payload["admission"] == {
+        "transport_ready": False,
+        "host_observed": False,
+        "deployment_verified": False,
+        "work_admitted": False,
+        "prerequisite_code": "work_admission_unavailable",
+    }
+
+
+def test_changed_transition_generation_rejects_observed_pair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.workspace.supervisor_transition as transitions
+
+    digest = "a" * 64
+    projection = {
+        "version": 1,
+        "sequence": 6,
+        "request_id": "upgrade-old",
+        "candidate_digest": digest,
+        "stage": "admission_acknowledged",
+        "compatibility": {"decision": "worker_only"},
+        "remaining_activation_starts": 2,
+        "outage_state": None,
+        "safe_next_step": "none",
+    }
+    monkeypatch.setattr(
+        transitions, "read_supervisor_transition_projection", lambda _root: projection
+    )
+    monkeypatch.setattr(
+        transitions,
+        "read_supervisor_transition",
+        lambda _root: {
+            **projection,
+            "sequence": 7,
+            "request_id": "upgrade-new",
+            "writer_fence": {
+                "generation": 4,
+                "launcher_incarnation": "d" * 32,
+                "exec_challenge": "c" * 32,
+            },
+        },
+    )
+    now = utc_now_iso()
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        admission={
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": True,
+            "work_admitted": True,
+        },
+        status={
+            "state": "serving",
+            "worker_pid": 202,
+            "restart_count": 0,
+            "last_error": None,
+            "next_action": None,
+            "trunk_lock_warning": None,
+            "since": now,
+            "updated_at": now,
+            "upgrade_process_observation": {
+                "version": 1,
+                "observed_at": now,
+                "request_id": "upgrade-new",
+                "candidate_digest": digest,
+                "sequence": 7,
+                "writer_generation": 4,
+                "launcher_incarnation": "d" * 32,
+                "exec_challenge": "c" * 32,
+                "live_fact_digest": "e" * 64,
+                "launcher": {},
+                "worker": {},
+            },
+        },
+    )
+
+    assert payload["operator_upgrade"]["state"] == "unavailable"
+    assert payload["operator_upgrade"]["reason"] == "transition_generation_changed"
+    assert payload["operator_upgrade"]["safe_next_step"] == "refresh_health"
 
 
 def test_recovery_failure_surfaces_in_projection() -> None:

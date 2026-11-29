@@ -588,11 +588,21 @@ install software, or create authority.
 `REQ-WARROOM-UPGRADE-003`: A candidate process slot remains absent until live
 evidence binds the journal request, candidate digest, sequence/writer generation,
 launcher incarnation and exec challenge, boot identity, launcher and worker
-PID/start identities, and protocol/capability generations. The current producer
-does not publish that complete tuple, so an active retained transition is
-`process_observation_unavailable`; a saved verified stage never substitutes for
-fresh pair evidence. Serving health remains HTTP 200 and degraded launcher health
-HTTP 503. Browser polling uses a ten-second request deadline and three-second
+PID/start identities, and protocol/capability generations. Successful activation
+publishes that observer-backed tuple only after the exact generation is admitted;
+the live launcher renews it with another independent pair inspection about every
+three seconds without advancing the transition or admission gate. Health
+independently joins it to the current journal, status processes and
+process-local gate. Missing, stale, partial or changed evidence remains typed
+unavailable, stale or mismatched, and a saved verified stage never substitutes
+for fresh pair evidence. While an active transition lacks that join, preliminary
+process slots, admission snapshot and compatible runtime-identity projection
+retain supported transport/work-admission facts but fail closed on host-observed
+and deployment-verified claims. Serving health remains HTTP 200 and degraded launcher health
+HTTP 503 with all transport, host, deployment and admission flags false. Browser
+presentation retains bounded known stage, outage and remaining-start facts beside
+an unavailable-evidence warning without promoting pair verification. Browser
+polling uses a ten-second request deadline and three-second
 visible cadence, rejects older response tokens, expires local success after ten
 seconds even while a newer request remains in flight, and invalidates it while
 hidden. Failure and visibility restoration show unavailable until a newer poll
@@ -617,11 +627,11 @@ sequenceDiagram
     participant G as Admission gate
     participant B as Text-only banner
     J-->>H: Receipt-free stage, candidate and budget
-    S-->>H: Capped, fresh, allowlisted launcher/worker evidence
+    S-->>H: Fresh observer-backed launcher/worker generation tuple
     alt Worker serves GET
         G-->>H: Ready, observed, verified and admitted flags
     else Launcher serves degraded GET
-        H->>H: Admission unavailable; preserve degraded state
+        H->>H: Transport, observation, verification and admission unavailable
     end
     alt Schema, stage, freshness or exact pair evidence invalid
         H-->>B: Typed unavailable and safe inspection step

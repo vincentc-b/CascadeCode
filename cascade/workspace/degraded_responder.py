@@ -68,7 +68,7 @@ def _json_body(
 
     payload = supervisor_health_http_payload(
         workspace_root,
-        http_serving=True,
+        http_serving=False,
         status=status,
         error=error,
     )
@@ -82,7 +82,7 @@ def _html_body(workspace_root: Path, status: SupervisorStatus | None) -> bytes:
     from cascade.workspace.supervisor_readiness import supervisor_health_http_payload
 
     projection = supervisor_health_http_payload(
-        workspace_root, http_serving=True, status=status, error="degraded"
+        workspace_root, http_serving=False, status=status, error="degraded"
     )
     last = projection.get("last_error") or {}
     exit_code = last.get("exit_code")

@@ -452,6 +452,10 @@ def test_supervisor_health_banner_polls_api_health():
     assert "updateSupervisorBanner" in source
     assert 'upgrade.stage !== "admission_acknowledged"' in source
     assert "Starts remaining:" in source
+    assert "transitionKnown && (transitionActive || evidenceUnavailable)" in source
+    assert source.index('parts.push("Upgrade: "') < source.index(
+        'parts.push("Upgrade evidence unavailable: "'
+    )
     assert "deployment " in source
     assert "textContent = text" in source
     assert "supervisorHealthPollToken" in source

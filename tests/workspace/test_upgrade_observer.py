@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
 from cascade.workspace.upgrade_observer import (
     ObserverError,
+    _source_tree_digest,
+    observe_worker_activation,
     observe_runtime_pair,
     run_retained_observer,
 )
@@ -163,3 +167,95 @@ def test_observer_rejects_pid_only_old_exec_and_mixed_roots(tmp_path: Path) -> N
 def test_observer_refuses_changed_retained_bytes() -> None:
     with pytest.raises(ObserverError, match="bytes"):
         run_retained_observer({}, trusted_source_sha256="0" * 64)
+
+
+def test_worker_activation_observer_rejects_same_pid_exec_generation(
+    tmp_path: Path,
+) -> None:
+    root = Path(__file__).resolve().parents[2]
+    trigger = tmp_path / "exec-now"
+    launcher_env = dict(os.environ)
+    launcher_env.pop("PYTHONPATH", None)
+    launcher = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import os, pathlib, sys, time; "
+                "p=pathlib.Path(sys.argv[1]); "
+                "\nwhile not p.exists(): time.sleep(.01); "
+                "\nos.execv(sys.executable, [sys.executable, '-c', "
+                "'import time; time.sleep(30)', '--after-exec'])"
+            ),
+            str(trigger),
+        ],
+        env=launcher_env,
+        text=True,
+    )
+    worker = _start_process(root, "worker-generation")
+    try:
+        module = root / "cascade" / "__init__.py"
+        closure = {
+            "cascade": {
+                "origin": str(module.resolve()),
+                "sha256": hashlib.sha256(module.read_bytes()).hexdigest(),
+            }
+        }
+        original_argv = [
+            item.decode("utf-8")
+            for item in Path(f"/proc/{launcher.pid}/cmdline").read_bytes().split(b"\0")
+            if item
+        ]
+        request = {
+            "version": 1,
+            "observer_nonce": "nonce-1",
+            "request_id": "upgrade-1",
+            "candidate_digest": "candidate-1",
+            "authority_digest": "authority-1",
+            "workspace_root": "/workspace",
+            "launcher_pid": launcher.pid,
+            "launcher_process_start_id": _start_id(launcher.pid),
+            "launcher_executable": str(Path(sys.executable).resolve()),
+            "launcher_import_root": "pythonpath:absent",
+            "launcher_source_root": str((root / "cascade").resolve()),
+            "launcher_source_generation": _source_tree_digest(root / "cascade"),
+            "launcher_protocol_generation": "protocol-1",
+            "launcher_offer_digest": "offer-1",
+            "launcher_expected_argv_sha256": hashlib.sha256(
+                json.dumps(
+                    original_argv, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")
+            ).hexdigest(),
+            "worker_pid": worker.pid,
+            "worker_process_start_id": _start_id(worker.pid),
+            "worker_executable": str(Path(sys.executable).resolve()),
+            "worker_import_root": str(root.resolve()),
+            "worker_capability_generation": "capability-1",
+            "worker_generation": "worker-1",
+            "worker_modules": closure,
+        }
+        original_start = _start_id(launcher.pid)
+        trigger.touch()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            argv = [
+                item
+                for item in Path(f"/proc/{launcher.pid}/cmdline")
+                .read_bytes()
+                .split(b"\0")
+                if item
+            ]
+            if argv and argv[-1] == b"--after-exec":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("launcher did not exec in place")
+
+        assert _start_id(launcher.pid) == original_start
+        with pytest.raises(ObserverError, match="argv generation"):
+            observe_worker_activation(request)
+    finally:
+        launcher.terminate()
+        worker.terminate()
+        launcher.wait(timeout=10)
+        worker.wait(timeout=10)

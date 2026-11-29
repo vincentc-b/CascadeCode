@@ -232,7 +232,14 @@ def _live_launcher_offer(host: str, port: int):
         admission = health.get("admission")
         if not isinstance(admission, dict) or admission.get("host_observed") is not True:
             return None
-        return parse_protocol_offer(health.get("protocol_offer"))
+        offer = health.get("protocol_offer")
+        if not isinstance(offer, dict):
+            return None
+        # Health intentionally omits the launcher's filesystem import root.  It is
+        # irrelevant to compatibility, but the internal envelope parser requires
+        # the field, so bind a non-path sentinel only after the live health and
+        # host-observation checks above.
+        return parse_protocol_offer({**offer, "import_root": "health-observation"})
     except (json.JSONDecodeError, ProtocolPrerequisite):
         return None
 

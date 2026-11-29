@@ -42,6 +42,33 @@ class LastError(TypedDict, total=False):
     message: str | None
 
 
+class UpgradeProcessSlot(TypedDict):
+    pid: int
+    boot_id: str
+    process_start_id: str
+    source_digest: str
+    protocol_generation: NotRequired[str]
+    capability_generation: NotRequired[str]
+
+
+class UpgradeProcessObservation(TypedDict):
+    """Fresh pair evidence already checked by the independent observer."""
+
+    version: int
+    observed_at: str
+    request_id: str
+    candidate_digest: str
+    sequence: int
+    writer_generation: int
+    launcher_incarnation: str
+    exec_challenge: str
+    launcher_argv_sha256: str
+    launcher_import_root: str
+    live_fact_digest: str
+    launcher: UpgradeProcessSlot
+    worker: UpgradeProcessSlot
+
+
 class SupervisorStatus(TypedDict):
     state: SupervisorState
     worker_pid: int | None
@@ -56,6 +83,7 @@ class SupervisorStatus(TypedDict):
     protocol_offer: NotRequired[ProtocolOffer]
     launcher_pid: NotRequired[int]
     launcher_process_start_id: NotRequired[str]
+    upgrade_process_observation: NotRequired[UpgradeProcessObservation]
 
 
 def status_path(workspace_root: Path) -> Path:

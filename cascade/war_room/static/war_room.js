@@ -312,9 +312,8 @@
     const trunkLock = health.trunk_lock_warning;
     const upgrade = health.operator_upgrade && typeof health.operator_upgrade === "object" ? health.operator_upgrade : {};
     const admission = health.admission && typeof health.admission === "object" ? health.admission : {};
-    const transitionActive =
-      upgrade.state === "available" &&
-      upgrade.stage && upgrade.stage !== "admission_acknowledged";
+    const transitionKnown = upgrade.stage && upgrade.stage !== "unavailable";
+    const transitionActive = transitionKnown && upgrade.stage !== "admission_acknowledged";
     const evidenceUnavailable = upgrade.state === "unavailable";
     const deploymentUnverified = admission.deployment_verified !== true;
     const show =
@@ -329,13 +328,14 @@
       const message = lastError.message || lastError.stderr_tail;
       if (message) parts.push(String(message));
     }
-    if (transitionActive) {
+    if (transitionKnown && (transitionActive || evidenceUnavailable)) {
       parts.push("Upgrade: " + String(upgrade.stage));
       if (upgrade.expected_outage) parts.push("Outage: " + String(upgrade.expected_outage));
       if (Number.isInteger(upgrade.remaining_activation_starts)) {
         parts.push("Starts remaining: " + String(upgrade.remaining_activation_starts));
       }
-    } else if (evidenceUnavailable) {
+    }
+    if (evidenceUnavailable) {
       parts.push("Upgrade evidence unavailable: " + String(upgrade.reason || "unknown"));
     }
     if (upgrade.compatibility) {

@@ -4043,6 +4043,24 @@ code_cli_full_pair_completion = element "complete_full_pair_activation" "Functio
     }
 }
 
+code_cli_successor_status = element "_publish_successor_status" "Function" "Publish the observer-backed successor launcher/worker tuple only after the exact full-pair generation is admitted." {
+    properties {
+        "cascade.semanticId" "element.code.cli.successor-status"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "_publish_successor_status"
+    }
+}
+
+code_cli_refresh_process_observation = element "refresh_upgrade_process_observation" "Function" "Re-read the exact terminal transition fence and run a fresh independent host/source/import inspection of the admitted launcher and worker without changing admission or journal state." {
+    properties {
+        "cascade.semanticId" "element.code.cli.refresh-process-observation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/worker_activation.py"
+        "cascade.sourceSymbol" "refresh_upgrade_process_observation"
+    }
+}
+
 code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate exact package bytes, import closure, reviewed/integrated lineage and explicit activation or recovery target." {
     properties {
         "cascade.semanticId" "element.code.cli.package-receipt"
@@ -4529,6 +4547,18 @@ code_cli_observe_worker_activation_to_retained_observer = code_cli_observe_worke
     }
 }
 
+code_cli_launcher_to_refresh_process_observation = code_cli_launcher -> code_cli_refresh_process_observation "Renews admitted pair evidence on the bounded serving loop" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-refresh-process-observation"
+    }
+}
+
+code_cli_refresh_process_observation_to_observer = code_cli_refresh_process_observation -> code_cli_observe_worker_activation "Runs a fresh descriptor-isolated host and byte inspection" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-refresh-process-observation-to-observer"
+    }
+}
+
 code_cli_worker_activation_to_ack = code_cli_worker_activation -> code_cli_admission_ack "Emits the exact acknowledgement only after verified persistence" {
     properties {
         "cascade.semanticId" "relationship.code-cli-worker-activation-to-ack"
@@ -4568,6 +4598,12 @@ code_cli_full_pair_completion_to_writer = code_cli_full_pair_completion -> code_
 code_cli_full_pair_completion_to_ack = code_cli_full_pair_completion -> code_cli_admission_ack "Acknowledges only the generation-bound verified worker" {
     properties {
         "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-ack"
+    }
+}
+
+code_cli_full_pair_completion_to_successor_status = code_cli_full_pair_completion -> code_cli_successor_status "Publishes the admitted pair generation for bounded health joining" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-successor-status"
     }
 }
 

@@ -53,6 +53,7 @@ from cascade.workspace.supervisor_status import (
     LastError,
     SupervisorState,
     SupervisorStatus,
+    UpgradeProcessObservation,
     read_supervisor_status,
     utc_now_iso,
     write_supervisor_status,
@@ -68,6 +69,7 @@ BACKOFF_INITIAL_S = 1.0
 BACKOFF_MAX_S = 30.0
 MAX_PRE_READY_ATTEMPTS = 5
 READY_RESET_S = 60.0
+UPGRADE_OBSERVATION_REFRESH_S = 3.0
 STDERR_TAIL_MAX_BYTES = 8192
 LISTEN_BACKLOG = 64
 READINESS_TIMEOUT_S = 300.0
@@ -137,6 +139,7 @@ class _LauncherStatusContext:
     protocol_offer: ProtocolOffer | None = None
     launcher_pid: int = field(default_factory=os.getpid)
     launcher_process_start_id: str | None = None
+    upgrade_process_observation: UpgradeProcessObservation | None = None
     _state: SupervisorState = "restarting"
     _since: str = field(default_factory=utc_now_iso)
 
@@ -164,6 +167,8 @@ class _LauncherStatusContext:
         status["launcher_pid"] = self.launcher_pid
         if self.launcher_process_start_id is not None:
             status["launcher_process_start_id"] = self.launcher_process_start_id
+        if self.upgrade_process_observation is not None:
+            status["upgrade_process_observation"] = self.upgrade_process_observation
         return status
 
 
@@ -254,6 +259,8 @@ def _launcher_transition(
     status["launcher_pid"] = ctx.launcher_pid
     if ctx.launcher_process_start_id is not None:
         status["launcher_process_start_id"] = ctx.launcher_process_start_id
+    if ctx.upgrade_process_observation is not None:
+        status["upgrade_process_observation"] = ctx.upgrade_process_observation
     write_supervisor_status(ctx.workspace_root, status)
 
 
@@ -431,6 +438,7 @@ def _run_degraded_responder(
             status_ctx.restart_count = 0
             # A stopped worker's receipt must never survive into a new spawn.
             status_ctx.runtime_identity = None
+            status_ctx.upgrade_process_observation = None
             status_ctx.compatibility = None
             _launcher_transition(
                 status_ctx,
@@ -571,7 +579,10 @@ def activate_launcher_transition(
     return.  Both paths use the same listener and flock description.
     """
 
-    from cascade.workspace.full_pair_activation import activate_full_pair
+    from cascade.workspace.full_pair_activation import (
+        _validate_candidate_runtime_authority,
+        activate_full_pair,
+    )
     from cascade.workspace.supervisor_transition import (
         recover_supervisor_transition,
         request_supervisor_transition,
@@ -595,16 +606,11 @@ def activate_launcher_transition(
             raise ProtocolPrerequisite(
                 "deployment_authority_required", "candidate runtime authority is invalid"
             )
-        try:
-            validate_runtime_authority(
-                request.authority,  # type: ignore[arg-type]
-                authority_key=runtime_authority_key,
-            )
-        except WorkspaceError as exc:
-            raise ProtocolPrerequisite(
-                "deployment_authority_required",
-                "current signed candidate runtime authority is required",
-            ) from exc
+        _validate_candidate_runtime_authority(
+            candidate,
+            request.authority,  # type: ignore[arg-type]
+            runtime_authority_key,
+        )
         candidate_runtime_authority = request.authority  # type: ignore[assignment]
     coordinator_resume = request.resume
     candidate_authority_reference = request.authority_reference or runtime_authority_reference
@@ -745,6 +751,7 @@ def run_launcher_loop(
 
             # A stopped worker's receipt must never survive into a new spawn.
             status_ctx.runtime_identity = None
+            status_ctx.upgrade_process_observation = None
             _launcher_transition(
                 status_ctx,
                 state="restarting",
@@ -945,6 +952,7 @@ def run_launcher_loop(
             )
             ready_since = time.monotonic()
             restart_count_reset = False
+            next_upgrade_observation = ready_since + UPGRADE_OBSERVATION_REFRESH_S
 
             while True:
                 raise_if_escalated(pgid, proc=proc)
@@ -1008,6 +1016,7 @@ def run_launcher_loop(
                         stderr_forwarder.start(proc.stderr)
                     status_ctx.runtime_identity = activated.identity
                     status_ctx.compatibility = activated.compatibility
+                    status_ctx.upgrade_process_observation = activated.process_observation
                     if isinstance(requested.authority, dict):
                         runtime_authority = requested.authority  # type: ignore[assignment]
                     if requested.authority_reference is not None:
@@ -1021,8 +1030,39 @@ def run_launcher_loop(
                         next_action=None,
                     )
                     ready_since = time.monotonic()
+                    next_upgrade_observation = (
+                        ready_since + UPGRADE_OBSERVATION_REFRESH_S
+                    )
                     restart_count_reset = status_ctx.restart_count == 0
                     continue
+                if (
+                    status_ctx.upgrade_process_observation is not None
+                    and status_ctx.runtime_identity is not None
+                    and time.monotonic() >= next_upgrade_observation
+                ):
+                    from cascade.workspace.worker_activation import (
+                        refresh_upgrade_process_observation,
+                    )
+
+                    next_upgrade_observation = (
+                        time.monotonic() + UPGRADE_OBSERVATION_REFRESH_S
+                    )
+                    try:
+                        status_ctx.upgrade_process_observation = (
+                            refresh_upgrade_process_observation(
+                                workspace_root=workspace_root,
+                                observation=status_ctx.upgrade_process_observation,
+                                launcher_offer=launcher_offer,
+                                worker_identity=status_ctx.runtime_identity,
+                            )
+                        )
+                    except (OSError, RuntimeError, WorkspaceError):
+                        # The previous tuple expires naturally after ten seconds;
+                        # a failed refresh never manufactures a newer timestamp.
+                        pass
+                    write_supervisor_status(
+                        status_ctx.workspace_root, status_ctx.snapshot_status()
+                    )
                 if (
                     not restart_count_reset
                     and status_ctx.restart_count > 0

@@ -277,6 +277,9 @@ def _worker_supervisor_status(
     launcher_start = (existing or {}).get("launcher_process_start_id")
     if isinstance(launcher_start, str):
         status["launcher_process_start_id"] = launcher_start
+    upgrade_observation = (existing or {}).get("upgrade_process_observation")
+    if isinstance(upgrade_observation, dict):
+        status["upgrade_process_observation"] = upgrade_observation  # type: ignore[typeddict-item]
     return status
 
 
