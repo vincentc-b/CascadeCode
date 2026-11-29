@@ -73,3 +73,36 @@ def test_stale_review_poll_preserves_parallel_close_retarget_and_new_review(
     assert state["feat_001"]["target_branch"] == "epic/epic_002"
     assert state["feat_001"]["seen_comments"] == ["comment-1"]
     assert "feat_002" in state
+
+
+def test_poll_projects_forge_disposition_when_review_head_changed(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    feature_id = "feat_001"
+    record = {**_record(feature_id), "source_head": "a" * 40, "closed": False}
+    state_path = root / ".cascade" / "reviews.json"
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps({feature_id: record}), encoding="utf-8")
+    snapshot = {
+        **{k: record[k] for k in ("url", "source_branch", "target_branch")},
+        "source_revision": "b" * 40,
+        "merge_sha": "c" * 40,
+        "state": "merged",
+    }
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: snapshot)
+    monkeypatch.setattr(review, "get_integration_worktree", lambda *_: None)
+    review.poll_feature_reviews(root)
+    view = review.feature_review_view(feature_id, root=root)
+    assert view["state"] == "awaiting_closeout"
+    assert view["delivery_status"] == "merge_verification_pending"
+    assert not review.feature_delivery_satisfies_integration(view["delivery"])
+    assert review.list_open_reviews(root=root) == []
+    stored = review.review_record_for_feature(feature_id, root=root)
+    assert stored["source_head"] == record["source_head"]
+    assert not stored["closed"]
+    assert not stored.get("forge_acceptance")
+
+    for remote_state, expected_view in (("closed", "closed_unmerged"), ("open", "awaiting_review")):
+        snapshot["state"] = remote_state
+        review.poll_feature_reviews(root)
+        assert review.feature_review_view(feature_id, root=root)["state"] == expected_view
+        assert bool(review.list_open_reviews(root=root)) == (remote_state == "open")

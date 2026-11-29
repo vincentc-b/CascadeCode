@@ -1313,7 +1313,7 @@ def board_view_from_index(board, *, root: Path) -> dict:
         if (
             meta.tier == "feature"
             and isinstance(review, dict)
-            and review.get("state") in {"preparing_review", "awaiting_review", "awaiting_integration"}
+            and review.get("state") in {"preparing_review", "awaiting_review", "awaiting_integration", "closed_unmerged"}
         ):
             # The source plan is already in completed so the MR contains its
             # final location, but the review has not landed on its intended

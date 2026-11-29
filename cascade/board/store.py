@@ -41,7 +41,9 @@ from cascade.board.work_ids import allocate_hierarchical_id
 
 _COLUMNS = ("1_backlog", "2_active", "3_completed")
 _TIER_DIRS = (("epic", "epics"), ("feature", "features"), ("task", "tasks"))
-_SCAN_META_CACHE_LIMIT = 8192
+# A full scan includes historical copies in every registered checkout. Keep
+# several large boards warm while bounding process memory.
+_SCAN_META_CACHE_LIMIT = 32768
 _scan_meta_cache: OrderedDict[Path, tuple[tuple[int, ...], WorkMeta]] = OrderedDict()
 _scan_meta_cache_lock = RLock()
 _board_scan_snapshot: ContextVar[dict[Path, BoardIndex] | None] = ContextVar(

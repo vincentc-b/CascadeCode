@@ -1880,7 +1880,7 @@
     if (
       tier === "features" &&
       item.review &&
-      (item.review.state === "awaiting_review" || item.review.state === "preparing_review" || item.review.state === "awaiting_integration" || item.review.state === "awaiting_closeout")
+      (item.review.state === "awaiting_review" || item.review.state === "closed_unmerged" || item.review.state === "preparing_review" || item.review.state === "awaiting_integration" || item.review.state === "awaiting_closeout")
     ) {
       row.classList.add("board-row-awaiting-review");
       const reviewStatus = document.createElement("span");
@@ -1889,6 +1889,7 @@
         item.review.state === "awaiting_integration" ? "Merged · awaiting upstream integration" :
         item.review.state === "awaiting_closeout" ?
           (item.review.delivery_status === "merge_verification_pending" ? "Merged · verification pending" : "Merged · awaiting closeout") :
+        item.review.state === "closed_unmerged" ? "Review closed without merge" :
         item.review.state === "awaiting_review" ? "Awaiting review" : "Preparing review";
       reviewStatus.setAttribute("aria-label", "Feature review status: " + reviewStatus.textContent);
       row.appendChild(reviewStatus);
@@ -2080,7 +2081,10 @@
         }));
       }
       if (item.review && item.review.url) {
-        actions.appendChild(actionLink((item.review.state === "awaiting_integration" || item.review.state === "awaiting_closeout" || item.review.state === "merged") ? "View merged review" : "Open review", item.review.url));
+        const merged = ["awaiting_integration", "awaiting_closeout", "merged"].includes(item.review.state);
+        const label = merged ? "View merged review" :
+          item.review.state === "closed_unmerged" ? "View closed review" : "Open review";
+        actions.appendChild(actionLink(label, item.review.url));
         if (item.review.state === "awaiting_integration" && item.review.integration_review_url) {
           actions.appendChild(actionLink("Upstream review", item.review.integration_review_url));
         }
@@ -3460,6 +3464,7 @@
     }, 0);
   }
 
+  let openReviewMembership = null;
   let boardRefreshInFlight = null;
   let relatedRefreshInFlight = null;
 
@@ -3482,6 +3487,15 @@
       .then(function (results) {
         const view = results[0];
         renderLoadedBoard(view);
+        const membership = Object.values(view.features || {}).flat()
+          .filter(function (row) { return row.review && row.review.state === "awaiting_review"; })
+          .map(function (row) { return [row.id, row.review.url]; })
+          .sort();
+        const signature = JSON.stringify(membership);
+        if (openReviewMembership !== null && signature !== openReviewMembership) {
+          refreshOpenReviews({ userInitiated: false });
+        }
+        openReviewMembership = signature;
         return view;
       })
       .finally(function () {

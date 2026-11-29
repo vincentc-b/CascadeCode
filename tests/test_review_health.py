@@ -895,3 +895,24 @@ def test_accepted_red_review_reports_human_corrective_scope_without_reopening(
         == "authorize_supported_corrective_scope_on_current_target"
     )
     assert result["original_lineage_preserved"] is True
+
+
+def test_poll_rotates_completed_epic_history_after_live_reviews(tmp_path):
+    from types import SimpleNamespace
+    from cascade.review_health import _poll_order
+
+    records = {
+        "epic_old": {"stage": "completed"},
+        "feat_old": {"closed": True, "accepted_merge_sha": "abc"},
+        "feat_live": {},
+        "feat_verifying": {"closed": True, "accepted_merge_sha": "def"},
+    }
+    board = SimpleNamespace(by_id={
+        "feat_old": SimpleNamespace(parent="epic_old"),
+        "feat_live": SimpleNamespace(parent="epic_live"),
+        "feat_verifying": SimpleNamespace(parent="epic_live"),
+    })
+    for historical in ("epic_old", "feat_old", "epic_old"):
+        assert _poll_order(tmp_path, records, board) == [
+            "feat_live", "feat_verifying", historical
+        ]
