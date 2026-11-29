@@ -2,7 +2,7 @@
 id: feat_055_003
 title: Expose truthful upgrade state and prove end-to-end process convergence
 tier: feature
-status: active
+status: completed
 parent: epic_055
 children:
 - task_055_003_001
