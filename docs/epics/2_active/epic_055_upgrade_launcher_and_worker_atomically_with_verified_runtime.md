@@ -196,6 +196,11 @@ No unresolved epic architecture choice remains. Descriptor/lock handoff, indepen
   Chose Use verified existing local software from dependency manifest revision 2 for development checks. Consume externally prepared candidates; no installation, credential issuance, source reset or live deployment is authorized. Rollback requires exact retained bytes and explicit current authority..
   Rationale: The observed executor is a known local validation target, not evidence of an intended production deployment. Existing-installation verification needs no approval, while installation and rollback authority remain independent of compatibility/readiness.
   Honors: Dependency declaration before planning, exact runtime identity and signed authority contracts, ordinary unverified local startup, and separate human installation authority..
+
+- `dec_003` · 2026-11-29 · Epic Architect · **Launcher handoff, verification and package authority**
+  Chose Require in-place exec preserving validated lock/listener descriptors after worker termination, a bounded independent observer from retained pinned code, generation-fenced lifecycle writes and explicit admission acknowledgement. Package activation and recovery require an extended external signed environment binding..
+  Rationale: Current worker readiness precedes work admission acceptance, both processes retain the flock, PID/start identity survives exec, and the existing worker/source receipt cannot prove launcher code or a complete package environment. These are explicit implementation gates assigned to the sequential features, not verified current capabilities.
+  Honors: All five success criteria; one lifecycle owner; ordinary unverified local startup; no dependency installation or credential creation; finite replay budgets and independent incident postchecks..
 ## Amendment log
 
 _(none)_
