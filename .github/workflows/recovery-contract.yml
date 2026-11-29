@@ -3,7 +3,7 @@ name: Recovery contract
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "epic/**"]
 
 permissions:
   contents: read

@@ -4969,7 +4969,7 @@ code_watchdog_snapshot_to_forge_pages = code_watchdog_review_snapshot -> code_wa
     }
 }
 
-code_watchdog_forge_pages_to_post_merge_ci = code_watchdog_forge_pages -> code_watchdog_post_merge_ci "Provides complete newest-generation exact-SHA results or unavailable evidence" {
+code_watchdog_forge_pages_to_post_merge_ci = code_watchdog_forge_pages -> code_watchdog_post_merge_ci "Provides exact-merge check results from main and epic branch pushes, or unavailable evidence" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-forge-pages-to-post-merge-ci"
     }
