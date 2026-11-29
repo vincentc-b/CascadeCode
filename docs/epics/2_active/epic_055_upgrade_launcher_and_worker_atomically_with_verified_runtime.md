@@ -229,7 +229,7 @@ Design review: this record changes no runtime, interface, persistence boundary, 
   Rationale: The completed Feature amendment tool refused before creating an amendment, and canonical handoffs are empty. An Epic-owned pending proposal makes the scope choice reviewable while preserving completed Feature provenance. Fresh merge checks remain absent although source Recovery contract passed; lifecycle and architecture reconciliation are still incomplete.
   Honors: Approved package authority and real-process success requirements; no inferred approval, fabricated repair verification, installation, credential issuance or accepted-snapshot changes. Epic Manager owns follow-up work/acceptance-owner assignment if deferral is explicitly approved..
 
-- `dec_005` · 2026-11-29 · Epic Architect · **Completed Feature corrective handoff routing**
+- `dec_005` · 2026-11-29 · Epic Manager · **Completed Feature corrective handoff routing**
   Chose Route the corrective request through a new root comment on completed feat_055_003, which the supported comments router delivers directly to the active Epic. Stop requesting explicit Feature escalation, which requires an active Feature..
   Rationale: Canonical handoffs and Epic comments are empty. Source inspection confirms escalate_feature_comment refuses completed Features, while route_feature_comment supports direct parent delivery. The Epic MCP offers no root-comment creation adapter; a real operator/lifecycle-owner comment is required before impact disposition.
   Honors: Preserve original repair generations and accepted-work provenance; no direct store mutations, fabricated handoff, scope waiver, installation or inferred approval. Package deferral remains a separate pending operator proposal..
