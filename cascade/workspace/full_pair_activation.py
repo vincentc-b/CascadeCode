@@ -309,9 +309,14 @@ def activate_full_pair(
     )
     writer = SupervisorTransitionWriter(workspace_root, lock)
     record = (
-        writer.adopt_for_resume(prepared_candidate["request_id"])
+        writer.adopt_for_resume(prepared_candidate["request_id"], authority=authority)
         if resume
-        else writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+        else writer.request(
+            prepared_candidate["request_id"],
+            prepared_candidate,
+            authority,
+            authority_reference=recovery_authority_reference,
+        )
     )
     if not resume and record["stage"] != "prepared":
         raise ProtocolPrerequisite(

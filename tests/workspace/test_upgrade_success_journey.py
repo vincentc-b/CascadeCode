@@ -25,6 +25,11 @@ from tests.harness.cascade_up_subprocess import (
     start_cascade_up_on_root,
 )
 from tests.workspace.test_runtime_identity import _bootstrap, _prepared_sources
+from tests.workspace.test_activation_lifecycle_matrix import (
+    configure_split_tracking,
+    durable_upgrade_ownership_snapshot,
+    seed_durable_upgrade_ownership,
+)
 
 
 def _git(root: Path, *args: str) -> str:
@@ -186,6 +191,7 @@ def _activate_and_observe(
 
     stages: set[str] = set()
     board_while_closed = False
+    resume_attempted = False
     health: dict | None = None
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
@@ -200,6 +206,25 @@ def _activate_and_observe(
                     board_status, _, _ = http_get(f"{base}/api/board")
                     board_while_closed = board_status == 200
                 upgrade = candidate_health["operator_upgrade"]
+                if (
+                    not resume_attempted
+                    and record is not None
+                    and record["stage"] == "prepared"
+                    and (candidate_health.get("last_error") or {}).get("code")
+                    == "candidate_recheck_failed"
+                ):
+                    resumed = _run_cli(
+                        cli_root,
+                        "upgrade",
+                        "resume",
+                        "--root",
+                        str(product),
+                        "--request-id",
+                        str(record["request_id"]),
+                    )
+                    assert resumed.returncode == 0, resumed.stderr
+                    assert json.loads(resumed.stdout)["accepted"] is True
+                    resume_attempted = True
                 if (
                     upgrade["state"] == "available"
                     and upgrade["stage"] == "admission_acknowledged"
@@ -218,8 +243,19 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
     product_parent = tmp_path / "product"
     product_parent.mkdir()
     product = prepare_drain_test_repo(product_parent)
+    tracking_parent = tmp_path / "tracking"
+    tracking_parent.mkdir()
+    tracking = prepare_drain_test_repo(tracking_parent)
+    configure_split_tracking(product, tracking)
+    durable_before = seed_durable_upgrade_ownership(tracking)
+    _git(tracking, "add", "-A")
+    _git(tracking, "commit", "-m", "track split repository configuration")
+    _git(product, "add", "cascade.toml")
+    _git(product, "commit", "-m", "configure split tracking repository")
     original_tree = _git(product, "rev-parse", "HEAD^{tree}")
-    original_status = _git(product, "status", "--porcelain=v1")
+    original_status = _git(
+        product, "status", "--porcelain=v1", "--untracked-files=no"
+    )
 
     local_root = tmp_path / "local-start"
     local_root.mkdir()
@@ -299,8 +335,11 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
         poll_until(_authorized_admitted)
         assert before_status == 200 and before_health is not None
         assert before_health["admission"]["deployment_verified"] is True
-        assert http_get(f"{proc.base}/api/board")[0] == 200
+        board_status, _, board_raw = http_get(f"{proc.base}/api/board")
+        assert board_status == 200
+        assert "task_001" in board_raw.decode("utf-8")
         assert _live_launcher_offer("127.0.0.1", proc.port) is not None
+        assert durable_upgrade_ownership_snapshot(tracking) == durable_before
 
         editable_prepared_path = tmp_path / "editable-prepared.json"
         editable_prepared = _prepare(
@@ -330,6 +369,7 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
         assert worker_slot["deployment_verified"] is True
         assert worker_stages & {"draining", "drained", "activating", "ready", "verified"}
         assert worker_board_closed
+        assert durable_upgrade_ownership_snapshot(tracking) == durable_before
 
         protocol_prepared_path = tmp_path / "protocol-prepared.json"
         protocol_prepared = _prepare(
@@ -367,6 +407,7 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
         assert pair_stages & {"draining", "drained", "activating", "ready", "verified"}
         assert pair_board_closed
         assert http_get(f"{proc.base}/api/board")[0] == 200
+        assert durable_upgrade_ownership_snapshot(tracking) == durable_before
 
         first_observed_at = pair_health["operator_upgrade"]["observed_at"]
         time.sleep(10.5)
@@ -383,7 +424,11 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
         assert str(key) not in serialized
         assert str(protocol_manifest) not in serialized
         assert _git(product, "rev-parse", "HEAD^{tree}") == original_tree
-        assert _git(product, "status", "--porcelain=v1") == original_status
+        assert (
+            _git(product, "status", "--porcelain=v1", "--untracked-files=no")
+            == original_status
+        )
+        assert durable_upgrade_ownership_snapshot(tracking) == durable_before
 
         contender = _run_cli(
             protocol,
@@ -411,4 +456,5 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
             proc.launcher.wait(timeout=10)
         proc.stderr_stream.close()
         stderr = proc.stderr_path.read_text(encoding="utf-8")
+    assert durable_upgrade_ownership_snapshot(tracking) == durable_before
     assert "worker drain (stop)" in stderr

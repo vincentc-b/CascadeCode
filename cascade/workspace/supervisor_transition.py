@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 
 from cascade.board.context import resolve_root
-from cascade.workspace.launcher_protocol import ProtocolPrerequisite
+from cascade.workspace.launcher_protocol import ProtocolOffer, ProtocolPrerequisite
 from cascade.workspace.lock import SupervisorLock
 from cascade.workspace.runtime_identity import _read_process_start
 from cascade.workspace.upgrade_candidate import PreparedCandidate, recheck_prepared_candidate
@@ -66,6 +66,7 @@ _ALLOWED_STAGE_CHANGES: dict[str, set[str]] = {
     "refused": set(),
 }
 _TERMINAL_STAGES = {"admission_acknowledged", "refused"}
+_MISSING_AUTHORITY = object()
 
 
 class WriterFence(TypedDict):
@@ -700,13 +701,25 @@ class SupervisorTransitionWriter:
         return receipt
 
     def request(
-        self, request_id: str, candidate: PreparedCandidate, authority: object
+        self,
+        request_id: str,
+        candidate: PreparedCandidate,
+        authority: object,
+        *,
+        authority_reference: str | Path | None = None,
     ) -> TransitionRecord:
         self._assert_current()
         identity = _request_id(request_id)
         if candidate.get("request_id") != identity:
             raise _refuse("request_identity_conflict", "candidate request identity differs")
-        authority_reference, authority_digest = _authority_reference(authority)
+        retained_reference, authority_digest = _authority_reference(authority)
+        if authority_reference is not None:
+            retained_reference = str(Path(authority_reference).resolve())
+            if len(retained_reference.encode("utf-8")) > 1024:
+                raise _refuse(
+                    "deployment_authority_required",
+                    "activation authority reference is required",
+                )
         content_digest = _digest({
             "candidate": candidate,
             "authority_digest": authority_digest,
@@ -757,7 +770,7 @@ class SupervisorTransitionWriter:
             "candidate_digest": candidate_digest,
             "evidence_fingerprint": evidence,
             "candidate": candidate,
-            "authority_reference": authority_reference,
+            "authority_reference": retained_reference,
             "authority_digest": authority_digest,
             "stage": "prepared",
             "sequence": -1,
@@ -773,14 +786,36 @@ class SupervisorTransitionWriter:
         initial["sequence"] = 0
         return self._write(initial)
 
-    def adopt_for_resume(self, request_id: str) -> TransitionRecord:
+    def adopt_for_resume(
+        self,
+        request_id: str,
+        *,
+        authority: object = _MISSING_AUTHORITY,
+        current_launcher_offer: ProtocolOffer | None = None,
+    ) -> TransitionRecord:
         self._assert_current()
         record = read_supervisor_transition(self.workspace_root)
         if record is None:
             raise _refuse("transition_corrupt", "no persisted transition exists")
         if record["request_id"] != _request_id(request_id):
             raise _refuse("request_identity_conflict", "resume request identity differs")
-        recheck_prepared_candidate(record["candidate"])
+        if authority is not _MISSING_AUTHORITY:
+            _, authority_digest = _authority_reference(authority)
+            content_digest = _digest({
+                "candidate": record["candidate"],
+                "authority_digest": authority_digest,
+            })
+            if (
+                authority_digest != record["authority_digest"]
+                or content_digest != record["content_digest"]
+            ):
+                raise _refuse(
+                    "deployment_authority_required",
+                    "signed activation authority changed",
+                )
+        recheck_prepared_candidate(
+            record["candidate"], current_launcher_offer=current_launcher_offer
+        )
         if _candidate_evidence(record["candidate"]) != record["evidence_fingerprint"]:
             raise _refuse("candidate_evidence_changed", "prepared candidate evidence changed")
         _reread_working_recipe(record["last_working_recipe"])
@@ -905,6 +940,7 @@ def request_supervisor_transition(
     authority: object,
     *,
     lock: SupervisorLock | None = None,
+    authority_reference: str | Path | None = None,
 ) -> TransitionProjection:
     """Persist or rejoin one exact activation request under ``SupervisorLock``."""
 
@@ -915,7 +951,10 @@ def request_supervisor_transition(
         active_lock.acquire(blocking=False)
     try:
         record = SupervisorTransitionWriter(root, active_lock).request(
-            request_id, prepared_candidate, authority
+            request_id,
+            prepared_candidate,
+            authority,
+            authority_reference=authority_reference,
         )
         return transition_projection(record)
     finally:
@@ -926,8 +965,10 @@ def request_supervisor_transition(
 def resume_supervisor_transition(
     request_id: str,
     *,
+    authority: object,
     workspace_root: Path | None = None,
     lock: SupervisorLock | None = None,
+    current_launcher_offer: ProtocolOffer | None = None,
 ) -> TransitionProjection:
     """Explicitly adopt a persisted request after exact evidence reinspection."""
 
@@ -937,7 +978,11 @@ def resume_supervisor_transition(
     if owned_lock:
         active_lock.acquire(blocking=False)
     try:
-        record = SupervisorTransitionWriter(root, active_lock).adopt_for_resume(request_id)
+        record = SupervisorTransitionWriter(root, active_lock).adopt_for_resume(
+            request_id,
+            authority=authority,
+            current_launcher_offer=current_launcher_offer,
+        )
         return transition_projection(record)
     finally:
         if owned_lock:

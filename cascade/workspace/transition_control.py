@@ -96,6 +96,34 @@ def _refusal_response(exc: ProtocolPrerequisite) -> bytes:
     })
 
 
+def _read_bounded_json(path: Path, *, unavailable_code: str, unavailable_message: str) -> object:
+    """Read one regular JSON authority without following a replaced final path."""
+
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > MAX_CONTROL_BYTES:
+                raise OSError("authority is not a bounded regular file")
+            chunks: list[bytes] = []
+            remaining = MAX_CONTROL_BYTES + 1
+            while remaining:
+                chunk = os.read(descriptor, remaining)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            payload = b"".join(chunks)
+            if len(payload) > MAX_CONTROL_BYTES:
+                raise OSError("authority exceeds 64 KiB")
+        finally:
+            os.close(descriptor)
+        return json.loads(payload)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise ProtocolPrerequisite(unavailable_code, unavailable_message) from exc
+
+
 class LauncherTransitionServer:
     """One nonblocking Unix socket owned by the lock-holding launcher."""
 
@@ -145,15 +173,12 @@ class LauncherTransitionServer:
                 raise ProtocolPrerequisite(
                     "deployment_authority_required", "candidate authority reference is invalid"
                 )
-            try:
-                authority_path = Path(authority_reference)
-                if authority_path.stat().st_size > MAX_CONTROL_BYTES:
-                    raise OSError("candidate authority exceeds 64 KiB")
-                on_disk_authority = json.loads(authority_path.read_bytes())
-            except (OSError, json.JSONDecodeError) as exc:
-                raise ProtocolPrerequisite(
-                    "deployment_authority_required", "candidate authority is unavailable"
-                ) from exc
+            authority_path = Path(authority_reference)
+            on_disk_authority = _read_bounded_json(
+                authority_path,
+                unavailable_code="deployment_authority_required",
+                unavailable_message="candidate authority is unavailable",
+            )
             if on_disk_authority != value["authority"]:
                 raise ProtocolPrerequisite(
                     "deployment_authority_required", "candidate authority changed before delivery"
@@ -169,9 +194,16 @@ class LauncherTransitionServer:
                 raise ProtocolPrerequisite(
                     "request_identity_conflict", "persisted transition request is unavailable"
                 )
+            authority_path = Path(record["authority_reference"])
+            authority = _read_bounded_json(
+                authority_path,
+                unavailable_code="deployment_authority_required",
+                unavailable_message="current signed activation authority is required",
+            )
             return LauncherTransitionRequest(
                 record["candidate"],
-                authority={"authority_reference": record["authority_reference"]},
+                authority=authority,
+                authority_reference=authority_path.resolve(),
                 resume=True,
             )
         if action == "recover" and set(value) == {"version", "action", "request_id"}:
@@ -185,15 +217,11 @@ class LauncherTransitionServer:
                 raise ProtocolPrerequisite(
                     "rollback_authority_required", "no verified working recipe is retained"
                 )
-            try:
-                authority_raw = Path(recipe["authority_reference"]).read_bytes()
-                if len(authority_raw) > MAX_CONTROL_BYTES:
-                    raise ValueError("oversized authority")
-                authority = json.loads(authority_raw)
-            except (OSError, ValueError, json.JSONDecodeError) as exc:
-                raise ProtocolPrerequisite(
-                    "rollback_authority_required", "current recovery authority is unavailable"
-                ) from exc
+            authority = _read_bounded_json(
+                Path(recipe["authority_reference"]),
+                unavailable_code="rollback_authority_required",
+                unavailable_message="current recovery authority is unavailable",
+            )
             recovery_id = "recovery-" + hashlib.sha256(
                 record["request_id"].encode("ascii")
             ).hexdigest()[:24]

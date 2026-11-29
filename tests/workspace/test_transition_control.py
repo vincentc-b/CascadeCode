@@ -12,6 +12,7 @@ import pytest
 from cascade.workspace.launcher_protocol import ProtocolPrerequisite
 from cascade.workspace.supervisor_transition import TransitionRecord
 from cascade.workspace.transition_control import (
+    MAX_CONTROL_BYTES,
     LauncherTransitionServer,
     submit_launcher_transition,
 )
@@ -89,6 +90,8 @@ def test_running_launcher_receives_exact_activation_request(tmp_path: Path) -> N
 def test_running_launcher_reconstructs_explicit_resume_from_journal(
     tmp_path: Path, monkeypatch,
 ) -> None:
+    authority = tmp_path / "authority.json"
+    authority.write_text('{"manifest_id":"authority-2"}', encoding="utf-8")
     candidate = cast(dict, {
         "request_id": "control-2", "workspace_root": str(tmp_path.resolve())
     })
@@ -97,7 +100,7 @@ def test_running_launcher_reconstructs_explicit_resume_from_journal(
         lambda _root: cast(TransitionRecord, {
             "request_id": "control-2",
             "candidate": candidate,
-            "authority_reference": "authority-2",
+            "authority_reference": str(authority),
         }),
     )
     server = LauncherTransitionServer(tmp_path)
@@ -108,8 +111,73 @@ def test_running_launcher_reconstructs_explicit_resume_from_journal(
     finally:
         server.close()
     assert request.prepared_candidate == candidate
-    assert request.authority == {"authority_reference": "authority-2"}
+    assert request.authority == {"manifest_id": "authority-2"}
+    assert request.authority_reference == authority.resolve()
     assert request.resume is True
+
+
+def test_running_launcher_resume_refuses_missing_retained_authority(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    candidate = cast(dict, {
+        "request_id": "control-missing-authority",
+        "workspace_root": str(tmp_path.resolve()),
+    })
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.read_supervisor_transition",
+        lambda _root: cast(TransitionRecord, {
+            "request_id": "control-missing-authority",
+            "candidate": candidate,
+            "authority_reference": str(tmp_path / "missing-authority.json"),
+        }),
+    )
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        refusal = _refused_exchange(server, {
+            "version": 1,
+            "action": "resume",
+            "request_id": "control-missing-authority",
+        })
+    finally:
+        server.close()
+    assert refusal.code == "deployment_authority_required"
+    assert refusal.safe_message == "current signed activation authority is required"
+
+
+@pytest.mark.parametrize("authority_kind", ["oversized", "symlink"])
+def test_running_launcher_resume_refuses_unsafe_retained_authority(
+    tmp_path: Path, monkeypatch, authority_kind: str,
+) -> None:
+    authority = tmp_path / "authority.json"
+    if authority_kind == "oversized":
+        authority.write_bytes(b" " * (MAX_CONTROL_BYTES + 1))
+    else:
+        target = tmp_path / "authority-target.json"
+        target.write_text('{"manifest_id":"authority-2"}', encoding="utf-8")
+        authority.symlink_to(target)
+    candidate = cast(dict, {
+        "request_id": "control-unsafe-authority",
+        "workspace_root": str(tmp_path.resolve()),
+    })
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.read_supervisor_transition",
+        lambda _root: cast(TransitionRecord, {
+            "request_id": "control-unsafe-authority",
+            "candidate": candidate,
+            "authority_reference": str(authority),
+        }),
+    )
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        refusal = _refused_exchange(server, {
+            "version": 1,
+            "action": "resume",
+            "request_id": "control-unsafe-authority",
+        })
+    finally:
+        server.close()
+    assert refusal.code == "deployment_authority_required"
+    assert refusal.safe_message == "current signed activation authority is required"
 
 
 def test_running_launcher_requires_retained_authority_for_explicit_recovery(

@@ -18,8 +18,14 @@ from tests.harness.cascade_up_subprocess import (
     start_cascade_up_on_root,
 )
 from tests.workspace.test_runtime_identity import _bootstrap, _prepared_sources
+from tests.workspace.test_activation_lifecycle_matrix import (
+    configure_split_tracking,
+    durable_upgrade_ownership_snapshot,
+    seed_durable_upgrade_ownership,
+)
 from tests.workspace.test_upgrade_success_journey import (
     _candidate_source,
+    _git,
     _prepare,
     _signed_authority,
 )
@@ -97,6 +103,19 @@ def test_public_activation_recheck_refusal_keeps_old_pair_and_safe_prerequisite(
     product_parent = tmp_path / "product"
     product_parent.mkdir()
     product = prepare_drain_test_repo(product_parent)
+    tracking_parent = tmp_path / "tracking"
+    tracking_parent.mkdir()
+    tracking = prepare_drain_test_repo(tracking_parent)
+    configure_split_tracking(product, tracking)
+    durable_before = seed_durable_upgrade_ownership(tracking)
+    _git(tracking, "add", "-A")
+    _git(tracking, "commit", "-m", "track split repository configuration")
+    _git(product, "add", "cascade.toml")
+    _git(product, "commit", "-m", "configure split tracking repository")
+    original_tree = _git(product, "rev-parse", "HEAD^{tree}")
+    original_status = _git(
+        product, "status", "--porcelain=v1", "--untracked-files=no"
+    )
     authority_root = tmp_path / "authority"
     authority_root.mkdir()
     reviewed, _, integrated, _, key, receipt = _prepared_sources(authority_root)
@@ -183,8 +202,16 @@ def test_public_activation_recheck_refusal_keeps_old_pair_and_safe_prerequisite(
         assert health["worker_pid"] == old_worker
         assert process_exists(launcher_pid)
         assert process_exists(old_worker)
-        assert http_get(f"{proc.base}/api/board")[0] == 200
+        board_status, _, board_raw = http_get(f"{proc.base}/api/board")
+        assert board_status == 200
+        assert "task_001" in board_raw.decode("utf-8")
         assert not (product / ".cascade" / "supervisor_transition.json").exists()
+        assert durable_upgrade_ownership_snapshot(tracking) == durable_before
+        assert _git(product, "rev-parse", "HEAD^{tree}") == original_tree
+        assert (
+            _git(product, "status", "--porcelain=v1", "--untracked-files=no")
+            == original_status
+        )
         public = json.dumps(health, sort_keys=True)
         for private in (
             str(candidate),
@@ -196,4 +223,5 @@ def test_public_activation_recheck_refusal_keeps_old_pair_and_safe_prerequisite(
             assert private not in public
     finally:
         proc.stop()
+    assert durable_upgrade_ownership_snapshot(tracking) == durable_before
 

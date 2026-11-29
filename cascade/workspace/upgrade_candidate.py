@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Literal, NotRequired, TypedDict
 
 from cascade.workspace.launcher_protocol import (
+    ProtocolOffer,
     ProtocolPrerequisite,
     assess_protocol_compatibility,
     build_protocol_offer,
@@ -366,7 +367,11 @@ def prepare_candidate(
     }
 
 
-def recheck_prepared_candidate(candidate: PreparedCandidate) -> None:
+def recheck_prepared_candidate(
+    candidate: PreparedCandidate,
+    *,
+    current_launcher_offer: ProtocolOffer | None = None,
+) -> None:
     """Fail unless exact bytes, configuration, roots and authority still match."""
 
     if candidate.get("version") != 1:
@@ -383,7 +388,8 @@ def recheck_prepared_candidate(candidate: PreparedCandidate) -> None:
     compatibility = candidate.get("compatibility")
     if isinstance(compatibility, dict) and compatibility.get("decision") == "worker_only":
         current = assess_protocol_compatibility(
-            _live_launcher_offer(candidate["host"], candidate["port"]),
+            current_launcher_offer
+            or _live_launcher_offer(candidate["host"], candidate["port"]),
             candidate["candidate_offer"],  # type: ignore[arg-type]
         )
         if (

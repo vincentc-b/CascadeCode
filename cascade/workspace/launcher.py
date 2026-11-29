@@ -627,11 +627,19 @@ def activate_launcher_transition(
         # The selected coordinator then adopts the same record into its writer
         # fence and performs stage-specific live reconciliation.
         resume_supervisor_transition(
-            candidate["request_id"], workspace_root=workspace_root, lock=lock
+            candidate["request_id"],
+            authority=request.authority,
+            workspace_root=workspace_root,
+            lock=lock,
+            current_launcher_offer=launcher_offer,
         )
     else:
         request_supervisor_transition(
-            candidate["request_id"], candidate, request.authority, lock=lock
+            candidate["request_id"],
+            candidate,
+            request.authority,
+            lock=lock,
+            authority_reference=candidate_authority_reference,
         )
 
     compatibility = assess_protocol_compatibility(

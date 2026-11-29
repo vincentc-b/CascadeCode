@@ -340,9 +340,12 @@ def activate_worker_only(
 
     if not lock.held:
         raise ProtocolPrerequisite("transition_stale_owner", "supervisor lock is not held")
-    # This includes a fresh live HTTP observation of the still-serving pair.  A
-    # refusal happens before drain intent, leaving the old worker untouched.
-    recheck_prepared_candidate(prepared_candidate)
+    # The lock owner supplies its measured launcher offer because public health
+    # deliberately clears host-observed evidence once a transition is active.
+    # A refusal still happens before drain intent, leaving the old worker untouched.
+    recheck_prepared_candidate(
+        prepared_candidate, current_launcher_offer=launcher_offer
+    )
     compatibility = assess_protocol_compatibility(
         launcher_offer, prepared_candidate["candidate_offer"]  # type: ignore[arg-type]
     )
@@ -354,9 +357,18 @@ def activate_worker_only(
 
     writer = SupervisorTransitionWriter(workspace_root, lock)
     record = (
-        writer.adopt_for_resume(prepared_candidate["request_id"])
+        writer.adopt_for_resume(
+            prepared_candidate["request_id"],
+            authority=authority,
+            current_launcher_offer=launcher_offer,
+        )
         if resume
-        else writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+        else writer.request(
+            prepared_candidate["request_id"],
+            prepared_candidate,
+            authority,
+            authority_reference=recovery_authority_reference,
+        )
     )
     if record["stage"] == "admission_acknowledged":
         raise ProtocolPrerequisite(
