@@ -24,6 +24,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-29T07:14:44.042996+00:00'
 ---
 # Coordinate launcher-worker activation with durable replay and authorized recovery
 
