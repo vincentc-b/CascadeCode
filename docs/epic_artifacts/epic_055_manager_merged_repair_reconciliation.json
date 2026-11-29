@@ -1,0 +1,128 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_manager",
+  "trigger": "HumanAttached: resolve close blocker after feature PRs merged",
+  "approved_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "observed_on": "2026-11-29",
+  "forge": {
+    "method": "Independent gh api pull, commit, workflow run and job reads; read-only merge_request_snapshot",
+    "merged_reviews": {
+      "289": "513403b2571a3509f900aba5123e7ba42ef5ff09",
+      "290": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+      "291": "ce11e7c514bce8de318dd1c44d3a8ee28e85d26e"
+    },
+    "review_url": "https://github.com/vincentc-b/CascadeCode/pull/291",
+    "source": "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+    "merged_at": "2026-11-29T21:24:20Z",
+    "accepted_merge_first_parent": "8b452657e0a3ec9265401223424c00032a8fc753",
+    "accepted_merge_second_parent": "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+    "accepted_merge_tree": "2bcdf271527f58f8f478afaff74d9b6c17d42f1b",
+    "pull_api_base_sha": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "recovery_contract": {
+      "url": "https://github.com/vincentc-b/CascadeCode/actions/runs/46311707690",
+      "head_sha": "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+      "conclusion": "success",
+      "contract_job_and_step": "success",
+      "check_run_id": 141499342243
+    },
+    "post_merge_limit": "Snapshot reports green because required-check policy is confirmed empty; merge-commit statuses/checks are empty. This is not evidence that Recovery contract ran on ce11e7c. Source CI success and merge acceptance remain distinct.",
+    "exact_proof_limit": "matching_exact_result_receipt returns an empty mapping through the legacy optional-proof path. No exact candidate validation receipt was found in this review record; an empty mapping is not a newly executed check."
+  },
+  "canonical_state": {
+    "epic_checkout_head": "8b452657e0a3ec9265401223424c00032a8fc753",
+    "epic_remote_head": "ce11e7c514bce8de318dd1c44d3a8ee28e85d26e",
+    "repair_action": "feature_repair:feat_055_003:c24a68e14c39f66ead250fe8",
+    "repair_generation": 1,
+    "repair_phase": "waiting",
+    "repair_blocker": "stale_target_head",
+    "repair_authority_event": null,
+    "repair_introduction_commit": null,
+    "registry_generation": 0,
+    "registry_source": "adb46c49a401708b3d18daa0a5fe1860d6020ac0",
+    "registry_target": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "registry_closed": false,
+    "registry_reconciliation": "pending",
+    "registry_accepted_merge": null,
+    "feature_record_revision": "59ebfd7dbf86166506ae607deff7bfacb5329bbd",
+    "historical_evidence_unavailable": "git: reconciliation_receipt_missing"
+  },
+  "supported_actions": [
+    {
+      "tool": "supervise_child",
+      "action": "inspect",
+      "result": "completed; incidents empty"
+    },
+    {
+      "tool": "recover_feature",
+      "feature_id": "feat_055_003",
+      "result": "pending_feature_result; durable_result false; recovery handoff queued"
+    },
+    {
+      "tool": "reconcile_completion_rollup",
+      "result": "refused: Epic recovery action is no longer admitted"
+    }
+  ],
+  "additional_gate": {
+    "method": "read-only project_audit_observation with 30-second budget",
+    "generation": "sha256:b30cbc34f8496b8a675e0282a211c44217bb5ec394eceab92253c9af2737d5d3",
+    "parent_action": "await_approval",
+    "state": "gated",
+    "reason": "plan_approval",
+    "errors": [],
+    "interpretation": "Canonical admission disagrees with the supplied historical approval. Lifecycle owner must reconcile original approval evidence; this finding does not authorize fabrication or request another approval by inference."
+  },
+  "source_findings": [
+    "feature/repair.py:_recheck_action checks the immutable old target before open-review gates can detect accepted review state. Replaying the original request cannot refresh its pins; changing its content is refused.",
+    "boss/epic_complete.py:_unverified_child_repair_blocker includes the latest waiting generation. feature/repair.py:current_feature_repair_record and _mark_feature_repair_verified_locked select active phases, excluding waiting.",
+    "watchdog/incident_postcheck.py:_observe_repair_review requires registry generation/action/publication IDs to match before forge verification. Retagging generation 0 as generation 1 would invent publication provenance.",
+    "review.py:_sync_merged_target can synchronize accepted history during normal finalization; that is not a disposition for this never-admitted request. No owned integration_branch_update action was found for the available retry adapter.",
+    "The final source commit changes only tests/test_late_repair_convergence.py. Its public digest/callables assertions and private live runtime verification agree with the previously reviewed correction."
+  ],
+  "next_action": {
+    "accountable_owners": "Feature 3 for retained delivery/publication evidence and corrective proposal; lifecycle owner for supported mutation admission and independent reconciliation",
+    "handoff_requests": [
+      "epic_055:epic055-pr291-merged-reconciliation-20261129",
+      "epic_055:epic055-pr291-lifecycle-corrective-handoff-20261129"
+    ],
+    "status": "Both Cascade message_team handoffs enqueued; execution and result are not claimed.",
+    "required_path": "Use or implement a supported owner-fenced reconciliation for a never-admitted waiting request whose original review advanced and merged externally. Retain its request/history and distinguish disposition from verified execution. Prove the accepted merge using its actual first parent 8b452657 and corrected source 41c57759, preserve real Recovery contract evidence, synchronize accepted target history, reconcile the original review and approval provenance, then run independent postcheck and close/retirement gates.",
+    "corrective_regressions": [
+      "Waiting request without authority event plus externally advanced and merged original review",
+      "Admitted or authority-bearing repair cannot be discarded or bypassed",
+      "Moved source/target, changed owner/generation and stale or red/missing checks refuse",
+      "Repeated reconciliation and restart retain one auditable disposition",
+      "Epic close and retirement remain blocked until the appropriate proof/disposition exists"
+    ]
+  },
+  "package_acceptance": {
+    "state": "open",
+    "evidence": "Canonical Feature 3 work record retains explicit package prerequisite and decision dec_003; historical evidence read supplied no replacement success evidence.",
+    "needed": [
+      "Exact pre-existing prepared package environment and interpreter/launch entry",
+      "Artifact digest plus installed import closure and dependency inventory",
+      "Current external signed package receipt and trust-key reference binding reviewed/integrated lineage and explicit activation/recovery targets",
+      "Public-interface real-process activation and independent fresh launcher/worker verification"
+    ],
+    "constraint": "No install, extraction, copying, credential issuance or acceptance waiver is authorized or performed. Source fixtures, RECORD metadata, merged PRs and green source CI do not satisfy this success row."
+  },
+  "design_review": {
+    "reviewed": [
+      "cascade/epic/DESIGN.md",
+      "cascade/feature/DESIGN.md",
+      "cascade/watchdog/DESIGN.md",
+      "cascade/workspace/DESIGN.md (supplied pinned contract)",
+      "cascade/boss/epic_complete.py",
+      "cascade/review.py",
+      "cascade/feature/repair.py",
+      "cascade/watchdog/incident_postcheck.py"
+    ],
+    "current_diff": "Evidence-only artifact. No current design, runtime symbol, model, source contract or architecture publication changes.",
+    "corrective_impact_inventory": {
+      "context_containers": "Existing actors, installation authority, processes and stores should remain; corrective owner must verify final diff.",
+      "components_code": "Corrective lifecycle owner must reconcile cascade-feature-code, cascade-watchdog-code, cascade-epic-code and affected Boss/Workspace views with any new disposition, verification and integration entry points; update model and source contract together.",
+      "behavior": "Feature/Watchdog owning designs must explain waiting-request disposition, external merge, restart replay, owner fencing and refusal; no speculative implementation is inserted into current designs."
+    },
+    "verification": "Independent forge and canonical read-only observations, source-flow inspection, one scoped recovery request and one refused closeout action. JSON parsing and git diff --check validate this artifact. No local runtime suite or C4 render was rerun for an evidence-only change."
+  },
+  "outcome": "Unresolved lifecycle blocker with a concrete corrective handoff. No receipt fabricated, no registry/ledger fields edited, no generation waived, no new review, no product-trunk or other-team worktree modification. Approved scope and package acceptance remain unchanged. Yield for owning Feature/lifecycle work."
+}
