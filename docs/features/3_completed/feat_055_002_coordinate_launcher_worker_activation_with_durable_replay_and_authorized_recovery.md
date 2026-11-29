@@ -2,7 +2,7 @@
 id: feat_055_002
 title: Coordinate launcher-worker activation with durable replay and authorized recovery
 tier: feature
-status: active
+status: completed
 parent: epic_055
 children:
 - task_055_002_001
