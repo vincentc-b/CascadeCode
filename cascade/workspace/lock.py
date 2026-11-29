@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import fcntl
 import os
+import stat
 from pathlib import Path
+from typing import TextIO
 
 from cascade.board.context import resolve_root
 from cascade.workspace.errors import WorkspaceError
@@ -51,6 +53,45 @@ class SupervisorLock:
         handle.flush()
         self._handle = handle
         self._owner_pid = os.getpid()
+
+    @classmethod
+    def adopt_inherited(
+        cls,
+        root: Path,
+        fd: int,
+        *,
+        expected_device: int,
+        expected_inode: int,
+    ) -> SupervisorLock:
+        """Adopt the exact locked open description received across ``execve``.
+
+        This deliberately does not open the lock path or call ``flock``.  The
+        descriptor and its on-disk name must identify the same regular file as
+        the pre-exec fence; otherwise the successor refuses the handoff.
+        """
+
+        lock = cls(root)
+        try:
+            descriptor = os.fstat(fd)
+            named = lock.path.stat()
+            fcntl.fcntl(fd, fcntl.F_GETFD)
+        except OSError as exc:
+            raise WorkspaceError("inherited supervisor lock is unavailable") from exc
+        identity = (descriptor.st_dev, descriptor.st_ino)
+        if (
+            not stat.S_ISREG(descriptor.st_mode)
+            or identity != (expected_device, expected_inode)
+            or identity != (named.st_dev, named.st_ino)
+        ):
+            raise WorkspaceError("inherited supervisor lock identity changed")
+        try:
+            handle: TextIO = os.fdopen(fd, "a+", encoding="utf-8", closefd=True)
+        except OSError as exc:
+            raise WorkspaceError("inherited supervisor lock cannot be adopted") from exc
+        lock._handle = handle
+        lock._owner_pid = os.getpid()
+        os.set_inheritable(fd, False)
+        return lock
 
     def fileno(self) -> int:
         if self._handle is None:

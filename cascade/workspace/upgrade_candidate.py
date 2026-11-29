@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from cascade.workspace.launcher_protocol import (
     ProtocolPrerequisite,
@@ -56,6 +56,8 @@ class PreparedCandidate(TypedDict):
     compatibility: dict[str, object]
     prepared_at: str
     deployment_verified: bool
+    recipe_reference: NotRequired[str]
+    recipe_digest: NotRequired[str]
 
 
 _COMMON = {
@@ -227,14 +229,19 @@ def _live_launcher_offer(host: str, port: int):
         return None
 
 
-def _package_receipt(recipe: dict[str, object], environment: Path, executable: Path) -> dict[str, object]:
+def _package_receipt(
+    recipe: dict[str, object], environment: Path, executable: Path, *, recovery: bool
+) -> dict[str, object]:
     from cascade.workspace.runtime_identity import verify_external_package_receipt
 
     receipt = _resolve_existing(recipe["receipt"])
     key = _resolve_existing(recipe["authority_key"])
+    target = str(recipe["activation_target"])
     evidence = verify_external_package_receipt(
         receipt, authority_key=key, environment_root=environment,
-        executable=executable, activation_target=str(recipe["activation_target"]),
+        executable=executable,
+        activation_target=None if recovery else target,
+        recovery_target=target if recovery else None,
     )
     if evidence.get("dependencies") != recipe["dependencies"] or evidence.get("entry_point") not in recipe["entry_points"]:
         raise _prerequisite(
@@ -243,11 +250,15 @@ def _package_receipt(recipe: dict[str, object], environment: Path, executable: P
     return evidence
 
 
-def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> PreparedCandidate:
+def prepare_candidate(
+    root: Path, *, request_id: str, recipe_path: Path, recovery: bool = False
+) -> PreparedCandidate:
     if not request_id or len(request_id) > 256:
         raise _prerequisite("request_id_invalid", "candidate request ID is invalid")
     ws = prepare_up(root)
-    recipe = _read_recipe(recipe_path)
+    recipe_reference = Path(recipe_path).resolve(strict=True)
+    recipe_digest = _sha256(recipe_reference)
+    recipe = _read_recipe(recipe_reference)
     executable = _resolve_existing(recipe["executable"])
     config_digest = _config_digest(ws.config)
     if recipe["configuration_digest"] != config_digest:
@@ -276,7 +287,7 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
     else:
         environment = _resolve_existing(recipe["environment_root"], directory=True)
         try:
-            evidence = _package_receipt(recipe, environment, executable)
+            evidence = _package_receipt(recipe, environment, executable, recovery=recovery)
         except Exception as exc:
             raise _prerequisite(
                 "package_authority_invalid", "external package authority is invalid"
@@ -326,6 +337,7 @@ def prepare_candidate(root: Path, *, request_id: str, recipe_path: Path) -> Prep
         "preflight": preflight, "compatibility": compatibility,
         "prepared_at": datetime.now(timezone.utc).isoformat(),
         "deployment_verified": False,
+        "recipe_reference": str(recipe_reference), "recipe_digest": recipe_digest,
     }
 
 

@@ -58,7 +58,10 @@ _ALLOWED_STAGE_CHANGES: dict[str, set[str]] = {
     "drained": {"activating", "refused"},
     "activating": {"activating", "ready", "refused"},
     "ready": {"activating", "verified", "refused"},
-    "verified": {"verified", "admission_acknowledged", "refused"},
+    # A verified receipt is not authority after its live processes disappear.
+    # Explicit replay may spend another persisted start and reconstruct the
+    # candidate pair before obtaining a new independent verdict.
+    "verified": {"activating", "verified", "admission_acknowledged", "refused"},
     "admission_acknowledged": set(),
     "refused": set(),
 }
@@ -222,6 +225,7 @@ def _candidate_evidence(candidate: PreparedCandidate) -> str:
             "tracking_root",
             "host",
             "port",
+            "recipe_digest",
         )
     }
     return _digest(fields)
@@ -246,6 +250,22 @@ def _reread_working_recipe(recipe: WorkingRecipe | None) -> None:
         raise _refuse("candidate_evidence_changed", "retained working recipe bytes changed")
     if not authority.is_file():
         raise _refuse("rollback_authority_required", "recovery authority is unavailable")
+
+
+def _require_current_recovery_authority(recipe: WorkingRecipe, authority: object) -> None:
+    try:
+        raw = Path(recipe["authority_reference"]).read_bytes()
+        if len(raw) > MAX_WORKING_RECIPE_BYTES:
+            raise ValueError("oversized recovery authority")
+        current = json.loads(raw)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise _refuse(
+            "rollback_authority_required", "current recovery authority is unavailable"
+        ) from exc
+    if _digest(current) != _digest(authority):
+        raise _refuse(
+            "rollback_authority_required", "recovery authority changed before activation"
+        )
 
 
 def _parse_json(raw: bytes) -> dict[str, object]:
@@ -776,7 +796,7 @@ class SupervisorTransitionWriter:
             raise _refuse("transition_corrupt", "no persisted transition exists")
         if record["writer_fence"] != self.fence:
             raise _refuse("transition_stale_owner", "transition belongs to another writer generation")
-        if record["stage"] not in {"drained", "activating", "ready"}:
+        if record["stage"] not in {"drained", "activating", "ready", "verified"}:
             raise _refuse("transition_corrupt", "activation cannot be charged at this stage")
         if record["activation_starts"] >= MAX_ACTIVATION_STARTS:
             raise _refuse("activation_budget_exhausted", "activation start budget is exhausted")
@@ -806,6 +826,37 @@ class SupervisorTransitionWriter:
             "authority_reference": authority_reference,
         }
         return self._write(record)
+
+    def begin_authorized_recovery(
+        self,
+        source_request_id: str,
+        candidate: PreparedCandidate,
+        authority: object,
+    ) -> TransitionRecord:
+        """Replace a failed request with its exact retained working recipe.
+
+        The old transition is made terminal, while its consumed start count is
+        copied into the recovery transition.  Recovery therefore cannot reset
+        the shared three-start budget.
+        """
+
+        source = self.adopt_for_resume(source_request_id)
+        recipe = source["last_working_recipe"]
+        if recipe is None:
+            raise _refuse("rollback_authority_required", "no verified working recipe is retained")
+        _reread_working_recipe(recipe)
+        _require_current_recovery_authority(recipe, authority)
+        if (
+            candidate.get("recipe_reference") != str(Path(recipe["reference"]).resolve())
+            or candidate.get("recipe_digest") != recipe["content_digest"]
+        ):
+            raise _refuse("candidate_evidence_changed", "recovery candidate differs from retained recipe")
+        consumed = source["activation_starts"]
+        if source["stage"] not in _TERMINAL_STAGES:
+            self.persist_stage("refused", refusal_code="authorized_recovery_requested")
+        recovered = self.request(candidate["request_id"], candidate, authority)
+        recovered["activation_starts"] = consumed
+        return self._write(recovered)
 
 
 def request_supervisor_transition(
@@ -847,6 +898,30 @@ def resume_supervisor_transition(
         active_lock.acquire(blocking=False)
     try:
         record = SupervisorTransitionWriter(root, active_lock).adopt_for_resume(request_id)
+        return transition_projection(record)
+    finally:
+        if owned_lock:
+            active_lock.release()
+
+
+def recover_supervisor_transition(
+    source_request_id: str,
+    prepared_candidate: PreparedCandidate,
+    authority: object,
+    *,
+    lock: SupervisorLock | None = None,
+) -> TransitionProjection:
+    """Start an explicit retained-recipe recovery without resetting budget."""
+
+    root = Path(prepared_candidate["workspace_root"])
+    owned_lock = lock is None
+    active_lock = lock or SupervisorLock(root)
+    if owned_lock:
+        active_lock.acquire(blocking=False)
+    try:
+        record = SupervisorTransitionWriter(root, active_lock).begin_authorized_recovery(
+            source_request_id, prepared_candidate, authority
+        )
         return transition_projection(record)
     finally:
         if owned_lock:

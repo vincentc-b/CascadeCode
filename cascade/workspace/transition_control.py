@@ -1,0 +1,241 @@
+"""Bounded local control channel for launcher-owned supervisor transitions."""
+
+from __future__ import annotations
+
+import json
+import hashlib
+import os
+import socket
+import stat
+import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+from cascade.workspace.launcher_protocol import ProtocolPrerequisite
+from cascade.workspace.supervisor_transition import read_supervisor_transition
+from cascade.workspace.upgrade_candidate import PreparedCandidate, prepare_candidate
+
+if TYPE_CHECKING:
+    from cascade.workspace.launcher import LauncherTransitionRequest
+
+MAX_CONTROL_BYTES = 64 * 1024
+_SOCKET_NAME = "supervisor_transition.sock"
+
+
+def transition_control_path(workspace_root: Path) -> Path:
+    # sockaddr_un is limited to roughly 108 bytes on Linux, while managed
+    # worktree paths can be much longer.  Bind a deterministic, per-user short
+    # path and keep the canonical workspace identity in its digest.
+    identity = hashlib.sha256(str(Path(workspace_root).resolve()).encode()).hexdigest()[:24]
+    return Path(tempfile.gettempdir()) / f"cascade-{os.getuid()}-{identity}-{_SOCKET_NAME}"
+
+
+def _canonical(value: object) -> bytes:
+    try:
+        payload = json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+        ).encode("ascii")
+    except (TypeError, ValueError, UnicodeEncodeError) as exc:
+        raise ProtocolPrerequisite("transition_corrupt", "transition control request is invalid") from exc
+    if len(payload) > MAX_CONTROL_BYTES:
+        raise ProtocolPrerequisite("transition_corrupt", "transition control request exceeds 64 KiB")
+    return payload
+
+
+def _decode(payload: bytes) -> object:
+    def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        value: dict[str, object] = {}
+        for key, item in pairs:
+            if key in value:
+                raise ProtocolPrerequisite(
+                    "transition_corrupt", "transition control request has duplicate fields"
+                )
+            value[key] = item
+        return value
+
+    try:
+        value = json.loads(payload, object_pairs_hook=unique)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProtocolPrerequisite(
+            "transition_corrupt", "transition control request is malformed"
+        ) from exc
+
+    def check_depth(item: object, depth: int = 0) -> None:
+        if depth > 16:
+            raise ProtocolPrerequisite(
+                "transition_corrupt", "transition control request exceeds depth 16"
+            )
+        if isinstance(item, dict):
+            for nested in item.values():
+                check_depth(nested, depth + 1)
+        elif isinstance(item, list):
+            for nested in item:
+                check_depth(nested, depth + 1)
+
+    check_depth(value)
+    return value
+
+
+class LauncherTransitionServer:
+    """One nonblocking Unix socket owned by the lock-holding launcher."""
+
+    def __init__(self, workspace_root: Path) -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        self.path = transition_control_path(self.workspace_root)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            existing = self.path.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            if not stat.S_ISSOCK(existing.st_mode) or existing.st_uid != os.getuid():
+                raise ProtocolPrerequisite(
+                    "transition_stale_owner", "transition control path is not a stale owner socket"
+                )
+            self.path.unlink()
+        self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            self.socket.bind(str(self.path))
+            os.chmod(self.path, 0o600)
+            self.socket.listen(4)
+            self.socket.setblocking(False)
+        except BaseException:
+            self.socket.close()
+            self.path.unlink(missing_ok=True)
+            raise
+
+    def poll(self) -> "LauncherTransitionRequest | None":
+        try:
+            connection, _ = self.socket.accept()
+        except BlockingIOError:
+            return None
+        with connection:
+            connection.settimeout(5.0)
+            chunks: list[bytes] = []
+            total = 0
+            while True:
+                chunk = connection.recv(min(65536, MAX_CONTROL_BYTES + 1 - total))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+                if total > MAX_CONTROL_BYTES:
+                    raise ProtocolPrerequisite(
+                        "transition_corrupt", "transition control request exceeds 64 KiB"
+                    )
+            value = _decode(b"".join(chunks))
+            if not isinstance(value, dict) or value.get("version") != 1:
+                raise ProtocolPrerequisite("transition_corrupt", "transition control request is invalid")
+            action = value.get("action")
+            from cascade.workspace.launcher import LauncherTransitionRequest
+
+            if action == "activate" and set(value) == {
+                "version", "action", "prepared_candidate", "authority", "authority_reference"
+            }:
+                candidate = value["prepared_candidate"]
+                if not isinstance(candidate, dict):
+                    raise ProtocolPrerequisite(
+                        "transition_corrupt", "prepared transition candidate is invalid"
+                    )
+                authority_reference = value["authority_reference"]
+                if not isinstance(authority_reference, str) or not authority_reference:
+                    raise ProtocolPrerequisite(
+                        "deployment_authority_required", "candidate authority reference is invalid"
+                    )
+                try:
+                    authority_path = Path(authority_reference)
+                    if authority_path.stat().st_size > MAX_CONTROL_BYTES:
+                        raise OSError("candidate authority exceeds 64 KiB")
+                    on_disk_authority = json.loads(authority_path.read_bytes())
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise ProtocolPrerequisite(
+                        "deployment_authority_required", "candidate authority is unavailable"
+                    ) from exc
+                if on_disk_authority != value["authority"]:
+                    raise ProtocolPrerequisite(
+                        "deployment_authority_required", "candidate authority changed before delivery"
+                    )
+                request = LauncherTransitionRequest(
+                    cast(PreparedCandidate, candidate), authority=value["authority"],
+                    authority_reference=Path(authority_reference).resolve(),
+                )
+            elif action == "resume" and set(value) == {"version", "action", "request_id"}:
+                record = read_supervisor_transition(self.workspace_root)
+                if record is None or record["request_id"] != value["request_id"]:
+                    raise ProtocolPrerequisite(
+                        "request_identity_conflict", "persisted transition request is unavailable"
+                    )
+                request = LauncherTransitionRequest(
+                    record["candidate"],
+                    authority={"authority_reference": record["authority_reference"]},
+                    resume=True,
+                )
+            elif action == "recover" and set(value) == {"version", "action", "request_id"}:
+                record = read_supervisor_transition(self.workspace_root)
+                if record is None or record["request_id"] != value["request_id"]:
+                    raise ProtocolPrerequisite(
+                        "request_identity_conflict", "persisted transition request is unavailable"
+                    )
+                recipe = record["last_working_recipe"]
+                if recipe is None:
+                    raise ProtocolPrerequisite(
+                        "rollback_authority_required", "no verified working recipe is retained"
+                    )
+                try:
+                    authority_raw = Path(recipe["authority_reference"]).read_bytes()
+                    if len(authority_raw) > MAX_CONTROL_BYTES:
+                        raise ValueError("oversized authority")
+                    authority = json.loads(authority_raw)
+                except (OSError, ValueError, json.JSONDecodeError) as exc:
+                    raise ProtocolPrerequisite(
+                        "rollback_authority_required", "current recovery authority is unavailable"
+                    ) from exc
+                recovery_id = "recovery-" + hashlib.sha256(
+                    record["request_id"].encode("ascii")
+                ).hexdigest()[:24]
+                candidate = prepare_candidate(
+                    self.workspace_root,
+                    request_id=recovery_id,
+                    recipe_path=Path(recipe["reference"]),
+                    recovery=True,
+                )
+                request = LauncherTransitionRequest(
+                    candidate,
+                    authority=authority,
+                    recovery_from_request_id=record["request_id"],
+                    authority_reference=Path(recipe["authority_reference"]).resolve(),
+                )
+            else:
+                raise ProtocolPrerequisite("transition_corrupt", "transition control action is invalid")
+            connection.sendall(b'{"accepted":true,"version":1}')
+            return request
+
+    def close(self) -> None:
+        self.socket.close()
+        self.path.unlink(missing_ok=True)
+
+
+def submit_launcher_transition(workspace_root: Path, request: dict[str, object]) -> None:
+    """Deliver one exact request to the running launcher; completion is journaled."""
+
+    payload = _canonical(request)
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.settimeout(30.0)
+        client.connect(str(transition_control_path(workspace_root)))
+        client.sendall(payload)
+        client.shutdown(socket.SHUT_WR)
+        response = client.recv(1024)
+    except (OSError, TimeoutError) as exc:
+        raise ProtocolPrerequisite(
+            "transition_stale_owner", "running launcher transition control is unavailable"
+        ) from exc
+    finally:
+        client.close()
+    if response != b'{"accepted":true,"version":1}':
+        raise ProtocolPrerequisite("transition_stale_owner", "launcher refused transition control")
+
+
+__all__ = [
+    "LauncherTransitionServer", "submit_launcher_transition", "transition_control_path"
+]

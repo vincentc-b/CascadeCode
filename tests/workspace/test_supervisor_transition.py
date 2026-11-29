@@ -156,6 +156,32 @@ def test_resume_adopts_fresh_fence_invalidates_observation_and_keeps_budget(tmp_
         second_lock.release()
 
 
+@pytest.mark.parametrize("interrupted_stage", ["activating", "ready", "verified"])
+def test_post_drain_resume_can_charge_reconstruction(
+    tmp_path: Path, interrupted_stage: str,
+) -> None:
+    first_lock, first = _writer(tmp_path, incarnation="1" * 32)
+    try:
+        first.request("request-1", _candidate(tmp_path), "authority-1")
+        stages = ["draining", "drained", "activating", "ready", "verified"]
+        for stage in stages[: stages.index(interrupted_stage) + 1]:
+            first.persist_stage(stage)  # type: ignore[arg-type]
+        first.charge_activation_start()
+    finally:
+        first_lock.release()
+
+    second_lock, second = _writer(tmp_path, incarnation="2" * 32)
+    try:
+        second.adopt_for_resume("request-1")
+        charged = second.charge_activation_start()
+        assert charged["activation_starts"] == 2
+        replaying = second.persist_stage("activating")
+        assert replaying["stage"] == "activating"
+        assert replaying["receipts"][-1]["live_observations_valid"] is False
+    finally:
+        second_lock.release()
+
+
 def test_terminal_identity_is_retained_and_reuse_cannot_change_content(tmp_path: Path) -> None:
     lock, writer = _writer(tmp_path)
     try:
@@ -235,6 +261,47 @@ def test_resume_rereads_retained_recipe_and_authority(tmp_path: Path) -> None:
         assert changed.value.code == "candidate_evidence_changed"
     finally:
         second_lock.release()
+
+
+def test_authorized_recovery_uses_retained_recipe_and_preserves_budget(tmp_path: Path) -> None:
+    recipe = tmp_path / "working-recipe.json"
+    recipe.write_bytes(b'{"version":1}')
+    authority = tmp_path / "recovery-authority.json"
+    authority_value = {"manifest_id": "recovery-authority"}
+    authority.write_text(json.dumps(authority_value), encoding="utf-8")
+    lock, writer = _writer(tmp_path)
+    try:
+        working = _candidate(tmp_path, "working-1")
+        writer.request("working-1", working, "authority-1")
+        for stage in ("draining", "drained", "activating", "ready", "verified"):
+            writer.persist_stage(stage)  # type: ignore[arg-type]
+        writer.retain_working_recipe(
+            reference=str(recipe),
+            content_digest=hashlib.sha256(recipe.read_bytes()).hexdigest(),
+            authority_reference=str(authority),
+        )
+        writer.persist_stage("admission_acknowledged")
+
+        failed = _candidate(tmp_path, "failed-1", marker="b")
+        writer.request("failed-1", failed, "authority-2")
+        writer.persist_stage("draining")
+        writer.persist_stage("drained")
+        writer.charge_activation_start()
+        writer.persist_stage("activating")
+        writer.charge_activation_start()
+
+        recovery = _candidate(tmp_path, "recovery-1", marker="c")
+        recovery["recipe_reference"] = str(recipe.resolve())
+        recovery["recipe_digest"] = hashlib.sha256(recipe.read_bytes()).hexdigest()
+        recovered = writer.begin_authorized_recovery(
+            "failed-1", recovery, authority_value
+        )
+        assert recovered["request_id"] == "recovery-1"
+        assert recovered["stage"] == "prepared"
+        assert recovered["activation_starts"] == 2
+        assert recovered["last_working_recipe"]["reference"] == str(recipe)
+    finally:
+        lock.release()
 
 
 def test_only_lock_holder_can_construct_writer(tmp_path: Path) -> None:

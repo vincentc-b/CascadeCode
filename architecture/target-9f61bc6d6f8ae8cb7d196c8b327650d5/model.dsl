@@ -3917,6 +3917,15 @@ code_cli_transition_resume = element "resume_supervisor_transition" "Function" "
     }
 }
 
+code_cli_transition_recovery = element "recover_supervisor_transition" "Function" "Re-read the retained verified recipe and current recovery authority, terminal the failed request, and start recovery without resetting consumed attempts." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-recovery"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "recover_supervisor_transition"
+    }
+}
+
 code_cli_transition_projection = element "read_supervisor_transition_projection" "Function" "Project request identity, stage, compatibility, remaining starts, outage and safe next step without receipts, fences or authority evidence." {
     properties {
         "cascade.semanticId" "element.code.cli.transition-projection"
@@ -3926,12 +3935,57 @@ code_cli_transition_projection = element "read_supervisor_transition_projection"
     }
 }
 
+code_cli_transition_control = element "LauncherTransitionServer" "Class" "Accept one bounded exact activation or explicit resume over a launcher-owned local Unix socket and reconstruct resume input from the canonical journal." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-control"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/transition_control.py"
+        "cascade.sourceSymbol" "LauncherTransitionServer"
+    }
+}
+
+code_cli_launcher_activation = element "activate_launcher_transition" "Function" "Route an exact request or explicit resume from the live lock-owning launcher to compatible worker replacement or PID-preserving full-pair exec." {
+    properties {
+        "cascade.semanticId" "element.code.cli.launcher-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher.py"
+        "cascade.sourceSymbol" "activate_launcher_transition"
+    }
+}
+
 code_cli_worker_activation = element "activate_worker_only" "Function" "Order compatible worker drain, proven group exit, charged candidate spawn, independent pair verification, durable completion and exact admission on retained supervisor descriptors." {
     properties {
         "cascade.semanticId" "element.code.cli.worker-activation"
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/worker_activation.py"
         "cascade.sourceSymbol" "activate_worker_only"
+    }
+}
+
+code_cli_full_pair_activation = element "activate_full_pair" "Function" "Persist and charge an incompatible replacement, drain the old worker group, retain a descriptor-isolated observer, and exec the candidate launcher with the exact lock and listener allowlist." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "activate_full_pair"
+    }
+}
+
+code_cli_full_pair_adoption = element "adopt_full_pair_handoff" "Function" "Require a fresh argv challenge and exact journal fence, reject extra inherited descriptors, and adopt the same flock and listening socket without reopening or rebinding." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-adoption"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "adopt_full_pair_handoff"
+    }
+}
+
+code_cli_full_pair_completion = element "complete_full_pair_activation" "Function" "Spawn the gated successor worker, require versioned readiness and host proof, consume the retained observer verdict for both exec generations, persist verification, then acknowledge admission." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-completion"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "complete_full_pair_activation"
     }
 }
 
@@ -4355,9 +4409,45 @@ code_cli_transition_resume_to_writer = code_cli_transition_resume -> code_cli_tr
     }
 }
 
+code_cli_transition_recovery_to_writer = code_cli_transition_recovery -> code_cli_transition_writer "Carries the failed transition budget into an explicitly authorized retained-recipe recovery" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-recovery-to-writer"
+    }
+}
+
 code_cli_transition_writer_to_recheck = code_cli_transition_writer -> code_cli_recheck_candidate "Re-reads exact candidate evidence before request publication or resume adoption" {
     properties {
         "cascade.semanticId" "relationship.code-cli-transition-writer-to-recheck"
+    }
+}
+
+code_cli_transition_control_to_launcher_activation = code_cli_transition_control -> code_cli_launcher_activation "Delivers one bounded exact request to the lock-owning launcher" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-control-to-launcher-activation"
+    }
+}
+
+code_cli_launcher_to_launcher_activation = code_cli_launcher -> code_cli_launcher_activation "Routes a locally delivered request while retaining the live worker, listener and flock" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-launcher-activation"
+    }
+}
+
+code_cli_launcher_activation_to_transition_request = code_cli_launcher_activation -> code_cli_transition_request "Persists a new exact request or explicitly adopts its existing journal" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-transition-request"
+    }
+}
+
+code_cli_launcher_activation_to_worker_activation = code_cli_launcher_activation -> code_cli_worker_activation "Selects retained-launcher replacement only after fresh positive compatibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-worker-activation"
+    }
+}
+
+code_cli_launcher_activation_to_full_pair_activation = code_cli_launcher_activation -> code_cli_full_pair_activation "Selects PID-preserving exec when launcher compatibility requires replacement" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-full-pair-activation"
     }
 }
 
@@ -4388,6 +4478,42 @@ code_cli_observe_worker_activation_to_retained_observer = code_cli_observe_worke
 code_cli_worker_activation_to_ack = code_cli_worker_activation -> code_cli_admission_ack "Emits the exact acknowledgement only after verified persistence" {
     properties {
         "cascade.semanticId" "relationship.code-cli-worker-activation-to-ack"
+    }
+}
+
+code_cli_full_pair_activation_to_writer = code_cli_full_pair_activation -> code_cli_transition_writer "Persists drain intent and charges the exec before replacement" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-activation-to-writer"
+    }
+}
+
+code_cli_full_pair_activation_to_drain = code_cli_full_pair_activation -> code_cli_drain "Proves the old worker group exited before exec" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-activation-to-drain"
+    }
+}
+
+code_cli_full_pair_adoption_to_writer = code_cli_full_pair_adoption -> code_cli_transition_writer "Adopts the journal under the PID-preserving successor generation fence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-adoption-to-writer"
+    }
+}
+
+code_cli_full_pair_completion_to_observer = code_cli_full_pair_completion -> code_cli_observe_pair "Consumes the retained observer's independent launcher and worker verdict" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-observer"
+    }
+}
+
+code_cli_full_pair_completion_to_writer = code_cli_full_pair_completion -> code_cli_transition_writer "Persists ready and verified receipts before admission completion" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-writer"
+    }
+}
+
+code_cli_full_pair_completion_to_ack = code_cli_full_pair_completion -> code_cli_admission_ack "Acknowledges only the generation-bound verified worker" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-ack"
     }
 }
 

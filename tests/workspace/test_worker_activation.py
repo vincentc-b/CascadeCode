@@ -42,7 +42,8 @@ def test_configured_worker_drain_is_capped_at_five_minutes(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize(
-    "admission_proof_defect", [None, "stale_nonce", "missing_nonce", "changed_generation"]
+    "admission_proof_defect",
+    [None, "default_observer", "stale_nonce", "missing_nonce", "changed_generation"],
 )
 def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
     tmp_path: Path, admission_proof_defect: str | None,
@@ -154,10 +155,10 @@ def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
                 authority=authority,
                 runtime_authority=authority,
                 expected_capability_generation=default_capability_registry().fingerprint(),
-                observer=observer,
+                observer=None if admission_proof_defect == "default_observer" else observer,
             )
 
-        if admission_proof_defect is not None:
+        if admission_proof_defect not in {None, "default_observer"}:
             with pytest.raises(ProtocolPrerequisite, match="fresh admission observer"):
                 activate()
             assert old.poll() == 0
@@ -174,14 +175,17 @@ def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
         assert old.poll() == 0
         assert new.pid != old_pid
         assert result.transition["stage"] == "admission_acknowledged"
-        assert len(observer_requests) == 2
-        assert observer_requests[0]["observer_nonce"] != observer_requests[1]["observer_nonce"]
-        for request in observer_requests:
-            assert "exec_challenge" not in request
-            assert request["launcher_offer_digest"] == candidate_identity_digest(offer)
-            assert request["worker_generation"] == candidate_identity_digest(
-                candidate["candidate_offer"]
-            )
+        if admission_proof_defect == "default_observer":
+            assert observer_requests == []
+        else:
+            assert len(observer_requests) == 2
+            assert observer_requests[0]["observer_nonce"] != observer_requests[1]["observer_nonce"]
+            for request in observer_requests:
+                assert "exec_challenge" not in request
+                assert request["launcher_offer_digest"] == candidate_identity_digest(offer)
+                assert request["worker_generation"] == candidate_identity_digest(
+                    candidate["candidate_offer"]
+                )
         record = read_supervisor_transition(product)
         assert record is not None
         assert record["activation_starts"] == 1

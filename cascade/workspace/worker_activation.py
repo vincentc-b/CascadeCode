@@ -196,14 +196,16 @@ def activate_worker_only(
     listen_fd: int,
     lock: SupervisorLock,
     lock_token: str,
-    old_worker: subprocess.Popen[bytes],
-    old_process_group: int,
+    old_worker: subprocess.Popen[bytes] | None,
+    old_process_group: int | None,
     launcher_offer: ProtocolOffer,
     prepared_candidate: PreparedCandidate,
     authority: object,
     runtime_authority: RuntimeAuthority,
     expected_capability_generation: str,
     observer: PairObserver | None = None,
+    resume: bool = False,
+    recovery_authority_reference: Path | None = None,
 ) -> ActivatedWorker:
     """Activate one positively compatible worker on the retained descriptors."""
 
@@ -222,20 +224,41 @@ def activate_worker_only(
         )
 
     writer = SupervisorTransitionWriter(workspace_root, lock)
-    record = writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+    record = (
+        writer.adopt_for_resume(prepared_candidate["request_id"])
+        if resume
+        else writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+    )
     if record["stage"] == "admission_acknowledged":
         raise ProtocolPrerequisite(
             "request_already_completed", "the activation request is already complete"
         )
-    if record["stage"] != "prepared":
+    if not resume and record["stage"] != "prepared":
         raise ProtocolPrerequisite(
             "transition_in_progress", "the activation request requires explicit resume"
         )
-    writer.persist_stage(
-        "draining", process_identities={"old_worker": str(old_worker.pid)}
-    )
-    _drain_worker(old_worker, old_process_group)
-    writer.persist_stage("drained", process_identities={"old_worker": str(old_worker.pid)})
+    stage = record["stage"]
+    old_pid = str(old_worker.pid) if old_worker is not None else "none"
+    if stage == "prepared":
+        writer.persist_stage(
+            "draining", process_identities={"old_worker": old_pid}
+        )
+        stage = "draining"
+    if stage == "draining":
+        if old_worker is not None and old_process_group is not None:
+            _drain_worker(old_worker, old_process_group)
+        writer.persist_stage("drained", process_identities={"old_worker": old_pid})
+        stage = "drained"
+    elif stage in {"drained", "activating", "ready", "verified"}:
+        # A launcher restart may have brought up a provisional worker before the
+        # explicit resume arrived.  Saved PIDs are never trusted: drain the live
+        # group supplied by the lock owner and reconstruct a gated candidate.
+        if old_worker is not None and old_process_group is not None:
+            _drain_worker(old_worker, old_process_group)
+    else:
+        raise ProtocolPrerequisite(
+            "transition_in_progress", "the persisted activation stage cannot be resumed"
+        )
     writer.charge_activation_start()
     writer.persist_stage("activating")
 
@@ -326,6 +349,18 @@ def activate_worker_only(
                 "observer": str(verdict.get("live_fact_digest")),
             }
         )
+        recipe_reference = prepared_candidate.get("recipe_reference")
+        recipe_digest = prepared_candidate.get("recipe_digest")
+        if (
+            isinstance(recipe_reference, str)
+            and isinstance(recipe_digest, str)
+            and recovery_authority_reference is not None
+        ):
+            writer.retain_working_recipe(
+                reference=recipe_reference,
+                content_digest=recipe_digest,
+                authority_reference=str(Path(recovery_authority_reference).resolve()),
+            )
         final = acknowledge_verified_worker(
             writer=writer,
             prepared_candidate=prepared_candidate,
