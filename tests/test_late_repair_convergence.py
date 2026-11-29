@@ -652,7 +652,10 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     from cascade.review import reconcile_feature_review_completions
     from cascade.task.action_recovery import load_action
     from cascade.watchdog.audit_recovery import dispatch_audit_recovery
+    from cascade.watchdog.capabilities import default_capability_registry
     from cascade.watchdog.incident_postcheck import reconcile_parent_lifecycle_incident
+    from cascade.workspace.runtime_identity import verify_current_loaded_runtime_identity
+    from cascade.workspace.supervisor_status import read_supervisor_status
 
     root = make_repo(tmp_path / "product", role_skills=True)
     tracking = make_repo(tmp_path / "tracking") if split_roots else root
@@ -1184,11 +1187,34 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         assert restarted["reviewed_revision"] == record["source_head"]
         assert restarted["integrated_revision"] == forge.current_merge_sha
         assert restarted["accepted_review_url"] == accepted["url"]
-        assert restarted["capability_generation"]
+        assert restarted["capability_generation"] == default_capability_registry().fingerprint()
         loaded_recovery = restarted["loaded_modules"]["cascade.feature.recovery"]
-        assert Path(loaded_recovery["origin"]).resolve() == (
+        assert set(loaded_recovery) == {"sha256", "callables"}
+        assert loaded_recovery["sha256"] == hashlib.sha256(
+            (reviewed / "cascade" / "feature" / "recovery.py").read_bytes()
+        ).hexdigest()
+        assert loaded_recovery["callables"] == ["recover_task"]
+
+        # The full provenance stays in the private launcher status. Reinspect
+        # the live worker before trusting that status after its restart.
+        private_status = read_supervisor_status(root)
+        assert private_status is not None
+        private_identity = private_status["runtime_identity"]
+        checked = verify_current_loaded_runtime_identity(
+            private_identity,
+            expected_workspace_root=root,
+            expected_capability_generation=default_capability_registry().fingerprint(),
+        )
+        assert checked["state"] == "current", checked["reason"]
+        assert checked["identity"] is not None
+        assert checked["identity"]["worker_pid"] == restarted["worker_pid"]
+        assert checked["identity"]["process_start_id"] == restarted["process_start_id"]
+        private_recovery = checked["identity"]["loaded_modules"]["cascade.feature.recovery"]
+        assert Path(private_recovery["origin"]).resolve() == (
             reviewed / "cascade" / "feature" / "recovery.py"
         ).resolve()
+        assert private_recovery["sha256"] == loaded_recovery["sha256"]
+        assert private_recovery["callables"] == loaded_recovery["callables"]
         restarted_budget = read_incident_budget(original_incident_id, root=root)
         assert restarted_budget is not None
         _assert_same_incident_budget(bootstrap_budget, restarted_budget)
