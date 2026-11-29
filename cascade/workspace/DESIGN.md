@@ -302,6 +302,68 @@ Verification references: [candidate preparation and package evidence](../../test
 [startup recovery](../../tests/workspace/test_worker_startup_recovery.py), and
 [real-process runtime identity and admission](../../tests/workspace/test_runtime_identity.py).
 
+### Coordinated activation proposal
+
+The following requirements are a reviewed proposal, not a claim about the
+current implementation described above. The current source still lacks an apply
+operation, durable transition record, launcher verifier, rollback authority and
+full-pair replay. Implementation must reconcile this section with real symbols
+before removing that limitation statement.
+
+`REQ-WORKSPACE-ACTIVATION-001`: One process holding `SupervisorLock` owns a
+versioned, bounded transition for an exact prepared candidate. The durable
+record binds request/candidate identity, workspace and repository roots,
+configuration, lock inode, a random launcher incarnation, transition and
+launcher generations, a fixed three-start budget shared by activation and
+authorized recovery, at most sixteen ordered stage receipts, bounded terminal
+request identities and one retained independently verified working recipe.
+Same-directory file and directory `fsync`, atomic
+replacement and exact readback precede each external effect. Unknown, corrupt,
+oversized, stale or conflicting evidence refuses; health/status projection
+cannot advance the record or open admission.
+
+`REQ-WORKSPACE-ACTIVATION-002`: Worker-only activation retains the current
+launcher, lock and listener after positive compatibility and the existing
+bounded worker drain. Full-pair activation drains the old worker and performs a
+PID-preserving `execve` from the lock-holding launcher, retaining only the
+allowlisted lock, War Room listener and verifier-control file descriptions. The
+new image validates their inode, socket address, listening state,
+workspace/configuration and owner fence before use.
+PID, boot and process-start identity do not prove an
+exec generation; a fresh exec nonce and a verifier running from the retained
+working recipe independently establish loaded launcher bytes. The launcher
+continues to inspect the worker's live import closure and capability generation.
+
+`REQ-WORKSPACE-ACTIVATION-003`: Readiness, independently verified pair
+completion, worker admission and later Watchdog product/incident postchecks are
+distinct gates. Only a fresh acknowledgement bound to the exact request,
+candidate, owner/transition/exec and verified pair generations may open the
+process-local worker gate. Watchdog postcheck cannot substitute for pair
+verification or retroactively attest admission. Restart inspects live facts at
+every persisted stage and never infers success or replenishes starts from
+elapsed time. Activating the retained recipe uses the remaining shared start
+budget and requires unchanged bytes plus current external signed recovery
+authority for that exact transition; Cascade does not issue the authority,
+install packages or reset source.
+
+`DEC-WORKSPACE-ACTIVATION-001`: Preserve the existing supervisor as the only
+lifecycle owner and use in-place exec for full-pair replacement. This keeps the
+same open flock and listening socket across the code-generation boundary, so a
+second supervisor or same-port handoff race is unnecessary. Keep the transition
+record separate from status while bounding it to 64 KiB, sixteen ordered
+receipts and sixteen retained terminal request identities, plus one current
+transition and last-working recipe; queue/checkpoint, work claim, review, incident and
+installation authority remain with their existing owners.
+
+The versioned schema fixes exact size/time bounds, persisted stage replay and
+authority prerequisites. The authoritative C4 source is intentionally unchanged
+at proposal time: `cascade-workspace-commands-code` contains the real protocol, candidate,
+lock/listener, drain, admission and worker-inspection precursors, while no real
+transition/exec-verifier symbol exists to model. Implementation adds those
+nodes under `element.component.workspace-commands`; `cascade-workspace-code`
+remains the queue/checkpoint and repository-lifecycle owner unless source
+interfaces actually change.
+
 ## Graph invocation and transcript handoff
 
 ### Queue eligibility and restart

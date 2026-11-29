@@ -495,6 +495,37 @@ same accepted evidence. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
 
+## Coordinated activation postcheck proposal
+
+This is a reviewed consumer proposal. The current Watchdog source has no
+coordinated-activation postcheck entry point, so the existing
+`cascade-watchdog-code` view remains unchanged until a real symbol implements
+the contract.
+
+`REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: Given a bounded independently verified launcher
+and worker pair receipt, Watchdog freshly evaluates the request's named
+incident/product obligation against the exact request, candidate, owner,
+transition, launcher-exec, worker and capability generations. Its result is
+`satisfied`, `not_required`, `pending` or `refused` with a typed prerequisite
+and evidence digest. `not_required` must be an explicit policy decision.
+Missing, stale, dead, changed, dirty, mixed-root, unintegrated or
+capability-mismatched evidence never becomes success.
+
+`DEC-WATCHDOG-RUNTIME-ACTIVATION-001`: Keep Watchdog a read-only postcheck authority for
+coordinated activation. It neither writes the supervisor transition record nor
+owns activation attempts, lock/listener handoff, software installation,
+recovery authority or worker admission. The lock-holding supervisor independently
+verifies and admits the exact pair first; Watchdog later consumes that bounded
+receipt while deciding the named incident/product obligation. This reuses the
+existing independent-postcheck boundary without creating a recovery ledger or
+supervisor, and it cannot substitute a later postcheck for pair verification.
+
+Implementation must add the actual postcheck Function and relationship to
+`cascade-watchdog-code`, synchronize the model/source contract and extend this
+section with source/test links. Context and container boundaries remain
+unchanged unless the implementation introduces a real external dependency or
+persistent runtime boundary.
+
 ## Recovery admission and active-path authority
 
 `REQ-WATCHDOG-REPAIR-001`: Audit repair requires a fresh canonical incident,
