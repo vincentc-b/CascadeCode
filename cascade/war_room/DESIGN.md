@@ -673,7 +673,7 @@ fail-closed gates, not alternate authorization paths.
 
 `REQ-WARROOM-ATTENTION-001`: New-feature markers and collapsed-epic counts remain
 separate from lifecycle and activation summaries. Viewing or rendering a feature
-never acknowledges it. Workspace-shared **Mark seen** requires the request-scoped
+never acknowledges it. The board offers **Dismiss New badge** only to authenticated sessions. This workspace-shared acknowledgement requires the request-scoped
 human verifier, records actor/time, and does not approve, dispatch, edit plans or
 clear blockers. Keyboard navigation, contrast and screen-reader labels support
 both markers and actions.
@@ -954,3 +954,5 @@ The board is a larger bounded read than ordinary sidecar GETs: allow 45 seconds
 server-side and 50 seconds in the browser, retaining single-flight polling. A
 cold scan under startup recovery can exceed the generic ten-second read limit.
 Other request deadlines and lifecycle admission remain unchanged.
+
+A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.

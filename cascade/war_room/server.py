@@ -1564,6 +1564,13 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     payload["feature_attention"] = attention_projection(
                         read_feature_attention(self.server.root), board
                     )
+                    verifier = self.server.human_identity_verifier
+                    payload["feature_attention"]["can_acknowledge"] = bool(
+                        verifier and verifier.verify_request(
+                            method=self.command, path=self.path.split("?", 1)[0],
+                            headers=self.headers, client_address=self.client_address,
+                        )
+                    )
                     epic_rows = payload["epics"]["1_backlog"]
                     by_id = {row["id"]: row for row in epic_rows}
                     ranked_ids = set(epic_priority.epic_ids)
