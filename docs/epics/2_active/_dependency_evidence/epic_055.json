@@ -588,6 +588,43 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_35d084e260f1dcb25370fc3ee32dbffc5b1a1aa4fcb566544d286088042d6633",
+      "dependency_id": "dep_python",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:35a13a29237be3fe3477005e8a9d30cae4811e74e59c1bb99e854b10eef683e6",
+      "recipe_revision": "sha256:cc45c857a512fd4ac465dcb43ba5a96e1c401a052ed97dded956f2351b9d2204",
+      "exact_operation": "printf '%s\\n' '0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612  /opt/conda/bin/python3.12' | sha256sum -c - && /opt/conda/bin/python3.12 --version",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:35:46.664344+00:00",
+      "completed_at": "2026-11-29T06:35:54.680505+00:00",
+      "result": "succeeded",
+      "redacted_output": "/opt/conda/bin/python3.12: OK\nPython 3.12.8\n",
+      "selected_version": "3.12.8",
+      "integrity_reference": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
