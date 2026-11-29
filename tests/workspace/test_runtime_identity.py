@@ -10,6 +10,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -285,6 +286,13 @@ def test_worker_without_authority_is_host_observed_but_not_deployment_proof(tmp_
         assert compatibility["decision"] == "worker_only"
         assert compatibility["deployment_verified"] is False
         assert compatibility["work_admitted"] is False
+        assert health["admission"] == {
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": False,
+            "work_admitted": True,
+            "prerequisite_code": None,
+        }
         assert protocol_offer["version"] == 1
         assert protocol_offer["startup_versions"] == [1]
         assert protocol_offer["source_generation"]
@@ -292,6 +300,50 @@ def test_worker_without_authority_is_host_observed_but_not_deployment_proof(tmp_
         assert len(identity["loaded_modules"]) == 6
     finally:
         proc.stop()
+
+
+def test_real_old_launcher_refuses_new_worker_protocol_once(tmp_path: Path) -> None:
+    """A disk-new worker cannot cross the running launcher's boot offer."""
+
+    from tests.harness.cascade_up_subprocess import process_exists, start_cascade_up
+
+    proc = start_cascade_up(tmp_path)
+    original_pid = proc.worker_pid
+    assert original_pid is not None
+    protocol = proc.install_root / "cascade" / "workspace" / "launcher_protocol.py"
+    text = protocol.read_text(encoding="utf-8")
+    protocol.write_text(
+        text.replace(
+            '"bounded_envelopes", "positive_compatibility", "generation_bound_admission"',
+            '"bounded_envelopes", "positive_compatibility", "generation_bound_admission", "future_protocol"',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    try:
+        observed: dict | None = None
+
+        def _refused() -> bool:
+            nonlocal observed
+            _status, observed = get_supervisor_health(proc.base)
+            error = (observed or {}).get("last_error") or {}
+            return error.get("code") == "protocol_change_requires_launcher_restart"
+
+        poll_until(_refused, timeout=60)
+        assert observed is not None
+        assert observed["state"] == "degraded"
+        assert observed["compatibility"]["decision"] == "full_launcher_required"
+        assert observed["compatibility"]["work_admitted"] is False
+        assert not process_exists(original_pid)
+        restart_count = observed["restart_count"]
+        time.sleep(0.5)
+        _status, unchanged = get_supervisor_health(proc.base)
+        assert unchanged is not None
+        assert unchanged["restart_count"] == restart_count
+        assert proc.worker_pid is None
+    finally:
+        stderr = proc.stop()
+    assert proc.launcher.returncode == 0, stderr
 
 
 def test_host_verifier_rejects_stale_process_and_mixed_module_evidence(tmp_path: Path) -> None:

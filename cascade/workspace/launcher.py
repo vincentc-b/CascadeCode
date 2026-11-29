@@ -18,6 +18,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from cascade.workspace.degraded_responder import serve_one_degraded_request
@@ -31,6 +32,8 @@ from cascade.workspace.launcher_protocol import (
     ReadinessEnvelope,
     assess_protocol_compatibility,
     build_protocol_offer,
+    candidate_identity_digest,
+    make_admission_ack,
     make_descriptor_envelope,
     parse_readiness_envelope,
 )
@@ -422,7 +425,9 @@ def _spawn_worker(
     runtime_authority: RuntimeAuthority | None,
     launcher_offer: ProtocolOffer,
 ) -> tuple[subprocess.Popen[bytes], int, int]:
-    readiness_r, readiness_w = os.pipe()
+    readiness_parent, readiness_child = socket.socketpair()
+    readiness_r = readiness_parent.detach()
+    readiness_w = readiness_child.detach()
     env = os.environ.copy()
     env[ENV_LISTEN_FD] = str(listen_fd)
     env[ENV_READINESS_FD] = str(readiness_w)
@@ -635,9 +640,11 @@ def run_launcher_loop(
                     proc=proc,
                     stop_requested=stop_requested,
                 )
+                admission_request = None
                 if isinstance(readiness_identity, ReadinessEnvelope):
+                    envelope = readiness_identity
                     decision = assess_protocol_compatibility(
-                        launcher_offer, readiness_identity.candidate_offer
+                        launcher_offer, envelope.candidate_offer
                     )
                     status_ctx.compatibility = decision
                     if decision["decision"] != "worker_only":
@@ -645,7 +652,8 @@ def run_launcher_loop(
                             decision["prerequisite_code"] or "protocol_incompatible",
                             decision["message"],
                         )
-                    readiness_identity = readiness_identity.runtime_identity
+                    admission_request = envelope.admission_request
+                    readiness_identity = envelope.runtime_identity
                 elif runtime_authority is not None:
                     raise ProtocolPrerequisite(
                         "versioned_readiness_required",
@@ -678,6 +686,34 @@ def run_launcher_loop(
                         verification["reason"] or "loaded runtime evidence refused"
                     )
                 status_ctx.runtime_identity = verification["identity"]
+                if admission_request is None:
+                    raise ProtocolPrerequisite(
+                        "versioned_admission_required",
+                        "Worker admission requires a versioned control exchange.",
+                    )
+                identity = verification["identity"] or {}
+                if (
+                    admission_request["worker_pid"] != proc.pid
+                    or admission_request["process_identity"] != identity.get("process_start_id")
+                    or admission_request["candidate_digest"]
+                    != candidate_identity_digest(envelope.candidate_offer)
+                ):
+                    raise ProtocolPrerequisite(
+                        "admission_identity_mismatch",
+                        "Admission request conflicts with host-observed worker evidence.",
+                    )
+                deployment_verified = verification["state"] == "current"
+                os.write(
+                    readiness_fd,
+                    make_admission_ack(
+                        admission_request,
+                        launcher_generation=launcher_offer["source_generation"],
+                        verdict="admitted",
+                        prerequisite_code=None,
+                        expires_at=(datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
+                        deployment_verified=deployment_verified,
+                    ),
+                )
             except _EscalatedStop:
                 _finalize_worker()
                 return

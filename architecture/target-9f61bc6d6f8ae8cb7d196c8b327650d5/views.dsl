@@ -186,6 +186,8 @@ custom "cascade-workspace-commands-code" {
     include code_cli_main code_cli_up code_cli_worker
     include code_cli_launcher code_cli_drain code_cli_status code_cli_protocol_offer code_cli_protocol_build code_cli_protocol_compatibility code_cli_descriptor_parser code_cli_readiness_parser
     include code_cli_runtime_authority code_cli_loaded_runtime code_cli_validate_runtime code_cli_host_verify_runtime code_cli_current_runtime
+    include code_cli_prepared_candidate code_cli_prepare_candidate code_cli_recheck_candidate code_cli_package_receipt
+    include code_cli_admission_request code_cli_admission_ack code_cli_admission_parser code_cli_admission_gate
     autoLayout lr
 }
 

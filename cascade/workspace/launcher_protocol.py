@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Mapping, TypedDict
 
@@ -14,7 +15,9 @@ MAX_ENVELOPE_BYTES = 64 * 1024
 ENVELOPE_VERSION = 1
 PROTOCOL_VERSION = 1
 _MAX_JSON_DEPTH = 16
-_CAPABILITIES = ("bounded_envelopes", "positive_compatibility")
+_CAPABILITIES = (
+    "bounded_envelopes", "positive_compatibility", "generation_bound_admission"
+)
 
 
 class ProtocolOffer(TypedDict):
@@ -43,6 +46,33 @@ class CompatibilityDecision(TypedDict):
     work_admitted: bool
 
 
+class AdmissionRequest(TypedDict):
+    version: int
+    kind: Literal["admission_request"]
+    request_id: str
+    candidate_digest: str
+    worker_generation: str
+    worker_pid: int
+    process_identity: str
+    protocol_version: int
+
+
+class AdmissionAck(TypedDict):
+    version: int
+    kind: Literal["admission_ack"]
+    request_id: str
+    candidate_digest: str
+    worker_generation: str
+    worker_pid: int
+    process_identity: str
+    launcher_generation: str
+    protocol_version: int
+    verdict: Literal["admitted", "refused"]
+    prerequisite_code: str | None
+    expires_at: str
+    deployment_verified: bool
+
+
 class ProtocolPrerequisite(Exception):
     """A safe, typed startup refusal whose message contains no received bytes."""
 
@@ -69,6 +99,115 @@ class ReadinessEnvelope:
     runtime_identity: object
     candidate_offer: ProtocolOffer
     compatibility: CompatibilityDecision
+    admission_request: AdmissionRequest | None = None
+
+
+def candidate_identity_digest(offer: ProtocolOffer) -> str:
+    """Return the exact stable identity carried by admission messages."""
+
+    parsed = parse_protocol_offer(offer)
+    return hashlib.sha256(encode_envelope(parsed)).hexdigest()
+
+
+def make_admission_request(
+    *, request_id: str, candidate_digest: str, worker_generation: str,
+    worker_pid: int, process_identity: str,
+) -> AdmissionRequest:
+    return parse_admission_request({
+        "version": ENVELOPE_VERSION,
+        "kind": "admission_request",
+        "request_id": request_id,
+        "candidate_digest": candidate_digest,
+        "worker_generation": worker_generation,
+        "worker_pid": worker_pid,
+        "process_identity": process_identity,
+        "protocol_version": PROTOCOL_VERSION,
+    })
+
+
+_ADMISSION_REQUEST_FIELDS = {
+    "version", "kind", "request_id", "candidate_digest", "worker_generation",
+    "worker_pid", "process_identity", "protocol_version",
+}
+
+
+def parse_admission_request(value: object) -> AdmissionRequest:
+    row = _require_fields(value, _ADMISSION_REQUEST_FIELDS, "admission request")
+    if (row["version"], row["kind"], row["protocol_version"]) != (
+        ENVELOPE_VERSION, "admission_request", PROTOCOL_VERSION
+    ):
+        raise ProtocolPrerequisite(
+            "unsupported_admission_protocol", "admission request protocol is unsupported"
+        )
+    for name in (
+        "request_id", "candidate_digest", "worker_generation", "process_identity"
+    ):
+        if not isinstance(row[name], str) or not row[name] or len(row[name]) > 512:
+            raise ProtocolPrerequisite("malformed_envelope", "admission identity is invalid")
+    if not isinstance(row["worker_pid"], int) or isinstance(row["worker_pid"], bool) or row["worker_pid"] < 1:
+        raise ProtocolPrerequisite("malformed_envelope", "admission process identity is invalid")
+    return dict(row)  # type: ignore[return-value]
+
+
+def make_admission_ack(
+    request: AdmissionRequest, *, launcher_generation: str,
+    verdict: Literal["admitted", "refused"], prerequisite_code: str | None,
+    expires_at: str, deployment_verified: bool,
+) -> bytes:
+    return encode_envelope({
+        **request,
+        "kind": "admission_ack",
+        "launcher_generation": launcher_generation,
+        "verdict": verdict,
+        "prerequisite_code": prerequisite_code,
+        "expires_at": expires_at,
+        "deployment_verified": deployment_verified,
+    }) + b"\n"
+
+
+def parse_admission_ack(
+    raw: bytes, *, expected: AdmissionRequest, launcher_generation: str,
+    observed_at: datetime | None = None,
+) -> AdmissionAck:
+    row = _require_fields(
+        decode_envelope(raw.rstrip(b"\n")),
+        _ADMISSION_REQUEST_FIELDS | {
+            "launcher_generation", "verdict", "prerequisite_code", "expires_at",
+            "deployment_verified",
+        },
+        "admission acknowledgement",
+    )
+    if row["kind"] != "admission_ack":
+        raise ProtocolPrerequisite("malformed_envelope", "admission acknowledgement kind is invalid")
+    request_part = {name: row[name] for name in _ADMISSION_REQUEST_FIELDS}
+    request_part["kind"] = "admission_request"
+    parsed_request = parse_admission_request(request_part)
+    if any(parsed_request[name] != expected[name] for name in _ADMISSION_REQUEST_FIELDS):
+        raise ProtocolPrerequisite(
+            "admission_identity_mismatch", "acknowledgement names another worker generation"
+        )
+    if row["launcher_generation"] != launcher_generation:
+        raise ProtocolPrerequisite(
+            "launcher_generation_mismatch", "acknowledgement names another launcher generation"
+        )
+    if row["verdict"] not in {"admitted", "refused"}:
+        raise ProtocolPrerequisite("malformed_envelope", "admission verdict is invalid")
+    if row["prerequisite_code"] is not None and not isinstance(row["prerequisite_code"], str):
+        raise ProtocolPrerequisite("malformed_envelope", "admission prerequisite is invalid")
+    if not isinstance(row["deployment_verified"], bool):
+        raise ProtocolPrerequisite("malformed_envelope", "deployment verdict is invalid")
+    try:
+        expiry = datetime.fromisoformat(str(row["expires_at"]))
+    except ValueError as exc:
+        raise ProtocolPrerequisite("malformed_envelope", "admission expiry is invalid") from exc
+    if expiry.tzinfo is None or expiry <= (observed_at or datetime.now(timezone.utc)):
+        raise ProtocolPrerequisite("admission_ack_expired", "admission acknowledgement expired")
+    if row["verdict"] != "admitted":
+        raise ProtocolPrerequisite(
+            str(row["prerequisite_code"] or "admission_refused"),
+            "current launcher owner refused work admission",
+        )
+    return dict(row)  # type: ignore[return-value]
 
 
 def _protocol_generation() -> str:
@@ -336,22 +475,28 @@ def parse_descriptor_envelope(raw: bytes) -> DescriptorEnvelope:
 def make_readiness_envelope(
     *, runtime_identity: object, candidate_offer: ProtocolOffer,
     compatibility: CompatibilityDecision,
+    admission_request: AdmissionRequest | None = None,
 ) -> bytes:
-    return encode_envelope({
+    value: dict[str, object] = {
         "version": ENVELOPE_VERSION,
         "kind": "worker_readiness",
         "runtime_identity": runtime_identity,
         "candidate_offer": candidate_offer,
         "compatibility": compatibility,
-    })
+    }
+    if admission_request is not None:
+        value["admission_request"] = admission_request
+    return encode_envelope(value)
 
 
 def parse_readiness_envelope(raw: bytes) -> ReadinessEnvelope:
-    row = _require_fields(
-        decode_envelope(raw),
-        {"version", "kind", "runtime_identity", "candidate_offer", "compatibility"},
-        "readiness envelope",
-    )
+    decoded = decode_envelope(raw)
+    if not isinstance(decoded, dict):
+        raise ProtocolPrerequisite("malformed_envelope", "readiness envelope must be an object")
+    fields = {"version", "kind", "runtime_identity", "candidate_offer", "compatibility"}
+    if "admission_request" in decoded:
+        fields.add("admission_request")
+    row = _require_fields(decoded, fields, "readiness envelope")
     if row["version"] != ENVELOPE_VERSION or row["kind"] != "worker_readiness":
         raise ProtocolPrerequisite(
             "unsupported_envelope_version", "readiness envelope is unsupported"
@@ -384,4 +529,8 @@ def parse_readiness_envelope(raw: bytes) -> ReadinessEnvelope:
     return ReadinessEnvelope(
         runtime_identity=row["runtime_identity"], candidate_offer=offer,
         compatibility=dict(decision),  # type: ignore[arg-type]
+        admission_request=(
+            parse_admission_request(row["admission_request"])
+            if "admission_request" in row else None
+        ),
     )

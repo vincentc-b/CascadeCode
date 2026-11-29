@@ -125,14 +125,47 @@ oversized, unsupported or unknown critical fields return stable sanitized
 prerequisites; deterministic incompatibility is attempted once rather than as a
 worker crash retry. An unknown boot offer requires a full launcher restart.
 
+`REQ-WORKSPACE-UPGRADE-001`: `cascade upgrade prepare` reads at most 256 KiB,
+binds canonical workspace, target and tracking roots, approved configuration,
+host/port, exact executable and either a clean Git source revision or an already
+prepared externally authorized package environment. Syntax, entry imports,
+declared dependencies and the protocol offer are checked in a separate process
+with no inherited listener or lock and a 30-second deadline. Preparation never
+installs, copies, drains, activates or grants work admission. Activation owners
+must call `recheck_prepared_candidate` against the exact bytes and configuration.
+A `worker_only` classification requires a live health observation of the
+host-observed serving pair; an unavailable offer yields a full-restart
+prerequisite and a later activation rechecks the observed launcher generation.
+
+`REQ-WORKSPACE-ADMISSION-001`: Every worker generation starts with a process-local
+closed gate. Its bounded request binds request and candidate identities, PID,
+process-start identity and worker generation. The launcher emits one short-lived
+acknowledgement only after host inspection, bound to its boot source generation.
+Missing, refused, expired, replayed or mismatched input keeps the gate closed.
+HTTP mutation, startup reconciliation, graph recovery, audit recovery and
+Watchdog start only after admission; health and board reads remain available.
+A status file never restores admission after restart.
+
+```mermaid
+flowchart LR
+    Recipe[Bounded source or package recipe] --> Evidence{Exact evidence current?}
+    Evidence -->|no| Refuse[Typed prerequisite; serving pair untouched]
+    Evidence -->|yes| Preflight[Separate process: syntax, imports, dependencies, offer]
+    Preflight -->|failure or timeout| Refuse
+    Preflight --> Prepared[PreparedCandidate: exact bytes, roots, config and authority]
+    Prepared --> Recheck[Successor calls exact activation recheck]
+    Recheck -->|moved or dirty| Refuse
+    Recheck --> Future[Coordinated activation owner]
+```
+
 `DEC-WORKSPACE-PROTOCOL-001`: Keep envelope encoding, strict parsing and
 compatibility assessment in the stdlib-only
 [`launcher_protocol`](launcher_protocol.py) module shared by launcher and worker.
-The inherited descriptor envelope binds listener, readiness and lock descriptor
+The inherited descriptor envelope binds listener, bidirectional control and lock descriptor
 numbers, the lock token, workspace, optional authority manifest reference and
 the launcher's boot offer. Compatibility is a transport decision: it never marks
-deployment verified or admits work. Legacy plain or identity-only readiness is
-accepted only without deployment authority and is reported as local-unverified.
+deployment verified or admits work. The separate acknowledgement may open the
+exact host-observed local generation while deployment remains unverified.
 
 The [package index](../DESIGN.md#architecture-navigation) and authoritative
 [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
@@ -146,8 +179,11 @@ These are collaborating implementation responsibilities, not extra deployments.
 | [up](up.py), [SupervisorLock](lock.py) | Acquire the workspace flock and bind the listener before entering the launcher loop. The worker inherits the same open lock description and retains it until exit, preventing another supervisor from taking ownership while an orphan worker drains. |
 | [run_launcher_loop](launcher.py) | Capture the boot offer, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, independently verify readiness compatibility, and classify deterministic refusal separately from bounded crash retries. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
+| [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. |
+| [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt without creating credentials or installing or copying content. |
 | [build_protocol_offer / assess_protocol_compatibility](launcher_protocol.py) | Measure import/source identity and require supported schema, range, capability and protocol-generation intersections. Results explicitly leave deployment verification and work admission false. |
 | [parse_descriptor_envelope / parse_readiness_envelope](launcher_protocol.py) | Strictly decode duplicate-free UTF-8 JSON under the shared size/depth bounds and reject missing or unknown critical fields with typed safe prerequisites. |
+| [parse_admission_ack](launcher_protocol.py), [AdmissionGate](admission.py) | Validate one current-owner acknowledgement and open only the exact process-local generation. |
 | [drain_and_shutdown](worker.py) | Stop admitting work, join handlers and wait for/cancel live agent turns before shutdown. |
 | [create_runtime_authority](runtime_identity.py) | Authenticate an installation actor's signed receipt, then bind its accepted review and guarded integration lineage to two clean exact checkouts and installed Python bytes. It does not issue approval or install software. |
 | [validate_runtime_authority](runtime_identity.py) | Reauthenticate the manifest and reject moved, dirty, stale, unintegrated or byte-mismatched evidence before each spawn. |
@@ -160,7 +196,9 @@ These are collaborating implementation responsibilities, not extra deployments.
 ```mermaid
 stateDiagram-v2
     [*] --> Starting: launcher spawns worker
-    Starting --> Running: readiness; host verification when authority supplied
+    Starting --> Observed: readiness and host verification
+    Observed --> Running: exact owner acknowledgement
+    Observed --> Degraded: refusal, EOF, timeout or mismatch
     Starting --> Backoff: startup failure
     Backoff --> Starting: bounded retry
     Backoff --> Degraded: startup allowance exhausted
@@ -181,18 +219,19 @@ bounded decision and prerequisite without exposing descriptor tokens or raw
 input. Ordinary authority-free local startup remains available; compatibility
 does not turn its `runtime_authority_missing` receipt into deployment proof.
 
-The worker still starts HTTP before writing readiness and there is no launcher
-acceptance acknowledgement, so readiness and compatibility do not gate all work
-admission. Status replacement fsyncs the file, but does not fsync its containing
-directory or compare a writer generation. These interfaces do not provide
-durable upgrade replay, activation, rollback, or a single transition writer.
+The worker starts read-only HTTP with a closed gate, sends readiness and its
+admission request, and starts mutating startup and background lanes only after
+accepting the current launcher's exact acknowledgement. Status replacement is a
+projection and cannot reopen the gate. These interfaces do not provide drain,
+activation, rollback, durable transition replay or coordinated pair release.
 
 Host inspection currently verifies the worker; it does not establish the loaded
 launcher's code or an exec generation. Linux PID/boot/start identity survives
 an in-place exec and cannot alone distinguish launcher code generations.
-The signed authority binds reviewed/integrated Git checkouts and installed
-Cascade Python source bytes. It does not bind an entire packaged environment,
-its dependency inventory or a rollback permission.
+The source runtime authority binds reviewed/integrated Git checkouts and
+installed Cascade Python source bytes. It cannot authorize package activation or
+rollback. The separate package receipt parser binds an already present exact
+environment and permitted activation target; it performs no installation.
 
 Durable queues, graph checkpoints, action claims and registered worktrees belong to their existing
 owners; restart does not reset delivery or grant authority. Drain cancellation
@@ -244,6 +283,8 @@ sequenceDiagram
     Worker-->>Launcher: versioned readiness + candidate offer + process-local report
     Launcher->>Launcher: independently recompute compatibility
     Launcher->>Launcher: inspect /proc, import root, bytes and capability generation
+    Launcher-->>Worker: expiring request/candidate/worker/launcher-bound acknowledgement
+    Worker->>Worker: open process-local gate; enable startup and background work
     Launcher-->>Health: publish compatibility, serving status and receipt
 ```
 
@@ -255,8 +296,11 @@ integration, pending delivery or product postchecks, and the manifest is not an
 installation credential. The worker and launcher share an OS process tree and
 environment; the evidence does not claim container or credential isolation.
 
-Verification references: [startup recovery](../../tests/workspace/test_worker_startup_recovery.py)
-and [runtime identity integration](../../tests/workspace/test_runtime_identity.py).
+Verification references: [candidate preparation and package evidence](../../tests/workspace/test_upgrade_candidate.py),
+[bounded protocol and admission](../../tests/workspace/test_launcher_protocol.py),
+[real refused worker admission](../../tests/workspace/test_worker_admission_process.py),
+[startup recovery](../../tests/workspace/test_worker_startup_recovery.py), and
+[real-process runtime identity and admission](../../tests/workspace/test_runtime_identity.py).
 
 ## Graph invocation and transcript handoff
 

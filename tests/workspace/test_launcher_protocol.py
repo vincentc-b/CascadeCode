@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -17,9 +18,13 @@ from cascade.workspace.launcher_protocol import (
     decode_envelope,
     encode_envelope,
     make_descriptor_envelope,
+    make_admission_ack,
+    make_admission_request,
     make_readiness_envelope,
     parse_descriptor_envelope,
+    parse_admission_ack,
 )
+from cascade.workspace.admission import AdmissionGate
 from cascade.workspace.worker import parse_launcher_handshake
 
 
@@ -48,6 +53,62 @@ def test_positive_offer_intersection_allows_worker_only_without_authority() -> N
     assert decision["prerequisite_code"] is None
     assert decision["deployment_verified"] is False
     assert decision["work_admitted"] is False
+
+
+def test_generation_bound_ack_opens_only_one_process_local_gate() -> None:
+    request = make_admission_request(
+        request_id="request-1", candidate_digest="candidate-1",
+        worker_generation="generation-1", worker_pid=os.getpid(),
+        process_identity="process-1",
+    )
+    raw = make_admission_ack(
+        request, launcher_generation="launcher-1", verdict="admitted",
+        prerequisite_code=None,
+        expires_at=(datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
+        deployment_verified=False,
+    )
+    ack = parse_admission_ack(
+        raw, expected=request, launcher_generation="launcher-1"
+    )
+    gate = AdmissionGate()
+    with pytest.raises(ProtocolPrerequisite) as closed:
+        gate.require()
+    assert closed.value.code == "host_observation_required"
+    gate.admit(ack)
+    gate.require()
+    assert gate.snapshot().host_observed is True
+    assert gate.snapshot().work_admitted is True
+    assert gate.snapshot().deployment_verified is False
+    with pytest.raises(ProtocolPrerequisite) as replay:
+        gate.admit(ack)
+    assert replay.value.code == "admission_ack_replayed"
+
+
+def test_ack_refusal_expiry_and_wrong_generation_stay_closed() -> None:
+    request = make_admission_request(
+        request_id="request-2", candidate_digest="candidate-2",
+        worker_generation="generation-2", worker_pid=os.getpid(),
+        process_identity="process-2",
+    )
+    expired = make_admission_ack(
+        request, launcher_generation="launcher-2", verdict="admitted",
+        prerequisite_code=None,
+        expires_at=(datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(),
+        deployment_verified=True,
+    )
+    with pytest.raises(ProtocolPrerequisite) as stale:
+        parse_admission_ack(expired, expected=request, launcher_generation="launcher-2")
+    assert stale.value.code == "admission_ack_expired"
+
+    current = make_admission_ack(
+        request, launcher_generation="launcher-2", verdict="refused",
+        prerequisite_code="pair_verification_required",
+        expires_at=(datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
+        deployment_verified=False,
+    )
+    with pytest.raises(ProtocolPrerequisite) as refused:
+        parse_admission_ack(current, expected=request, launcher_generation="wrong")
+    assert refused.value.code == "launcher_generation_mismatch"
 
 
 def test_unknown_legacy_offer_and_protocol_change_require_full_restart() -> None:

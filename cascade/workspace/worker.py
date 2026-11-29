@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,9 +29,13 @@ from cascade.workspace.launcher_protocol import (
     ProtocolPrerequisite,
     assess_protocol_compatibility,
     build_protocol_offer,
+    candidate_identity_digest,
+    make_admission_request,
     make_readiness_envelope,
+    parse_admission_ack,
     parse_descriptor_envelope,
 )
+from cascade.workspace.admission import AdmissionGate
 from cascade.workspace.supervisor_status import (
     LastError,
     SupervisorState,
@@ -169,6 +174,7 @@ def _write_readiness(
     *,
     candidate_offer: ProtocolOffer | None = None,
     compatibility: CompatibilityDecision | None = None,
+    admission_request: object | None = None,
 ) -> None:
     try:
         if candidate_offer is not None and compatibility is not None:
@@ -176,6 +182,7 @@ def _write_readiness(
                 runtime_identity=runtime_identity,
                 candidate_offer=candidate_offer,
                 compatibility=compatibility,
+                admission_request=admission_request,  # type: ignore[arg-type]
             )
         else:
             body = json.dumps(
@@ -191,6 +198,43 @@ def _write_readiness(
         _fail(f"launcher_protocol:{exc.code}: {exc.safe_message}")
     except OSError as exc:
         _fail(f"failed to write readiness to launcher pipe: {exc}")
+
+
+def _await_admission(
+    control_fd: int, *, request, launcher_generation: str, timeout: float = 30.0,
+):
+    import selectors
+
+    deadline = time.monotonic() + timeout
+    body = b""
+    while b"\n" not in body:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProtocolPrerequisite(
+                "admission_ack_timeout", "launcher acknowledgement deadline expired"
+            )
+        with selectors.DefaultSelector() as poller:
+            poller.register(control_fd, selectors.EVENT_READ)
+            if not poller.select(remaining):
+                continue
+        chunk = os.read(control_fd, min(4096, MAX_ENVELOPE_BYTES + 1 - len(body)))
+        if not chunk:
+            raise ProtocolPrerequisite(
+                "admission_ack_eof", "launcher closed the admission channel"
+            )
+        body += chunk
+        if len(body) > MAX_ENVELOPE_BYTES:
+            raise ProtocolPrerequisite(
+                "envelope_oversized", "admission acknowledgement exceeds 64 KiB"
+            )
+    line, trailing = body.split(b"\n", 1)
+    if trailing:
+        raise ProtocolPrerequisite(
+            "malformed_envelope", "admission channel contains trailing data"
+        )
+    return parse_admission_ack(
+        line, expected=request, launcher_generation=launcher_generation
+    )
 
 
 def _worker_supervisor_status(
@@ -478,6 +522,15 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
         capability_generation=default_capability_registry().fingerprint(),
         started_at=utc_now_iso(),
     )
+    admission_gate = AdmissionGate()
+    worker_generation = candidate_identity_digest(candidate_offer)
+    admission_request = make_admission_request(
+        request_id=f"local-{uuid.uuid4().hex}",
+        candidate_digest=worker_generation,
+        worker_generation=worker_generation,
+        worker_pid=os.getpid(),
+        process_identity=runtime_identity["process_start_id"],
+    )
 
     human_verifier = load_or_create_local_human_verifier(ws.path)
     server = serve(
@@ -486,6 +539,7 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
         draining=draining_event(),
         human_identity_verifier=human_verifier,
         dependency_executor=LocalBoundedDependencyExecutor(ws.path),
+        admission_gate=admission_gate,
     )
     print(
         "War Room authorized actions: "
@@ -505,7 +559,19 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
         runtime_identity,
         candidate_offer=candidate_offer if handshake.launcher_offer is not None else None,
         compatibility=compatibility if handshake.launcher_offer is not None else None,
+        admission_request=admission_request if handshake.launcher_offer is not None else None,
     )
+    try:
+        ack = _await_admission(
+            handshake.readiness_fd,
+            request=admission_request,
+            launcher_generation=handshake.launcher_offer["source_generation"] if handshake.launcher_offer else "legacy",
+        )
+        admission_gate.admit(ack)
+        server.enable_work()
+    except ProtocolPrerequisite as exc:
+        admission_gate.refuse(exc.code)
+        _fail(f"launcher_protocol:{exc.code}: {exc.safe_message}")
     observe_startup_phase("recovery")
 
     # This supervisor-owned lane must be live before any startup maintenance

@@ -2,6 +2,12 @@
 
 Purpose: expose the Python package and CLI composition root for repository-local delivery. Interfaces are `cascade.cli` and the domain packages below. Owns `REQ-CASCADE-001` (one local composition root) and `DEC-CASCADE-001` (domain packages remain independently testable).
 
+The CLI's Workspace boundary includes `cascade upgrade prepare --root ROOT
+--request-id ID --recipe FILE`. It returns a machine-readable exact prepared
+candidate or typed prerequisite and performs no installation, drain, activation
+or admission. Workspace owns the source/package evidence, separate-process
+preflight, activation recheck and launcher/worker acknowledgement contracts.
+
 Known gaps: authoritative recovery source ledgers remain monolithic, so source
 write and replay cost is measured rather than claimed to be byte-bounded.
 
