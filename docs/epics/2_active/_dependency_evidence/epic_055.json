@@ -625,6 +625,27 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_7aa84e7f43e6ff50dfcc0d20e39953a8e4833c6c5ab0a09036f89c2db436bf73",
+      "dependency_id": "dep_git",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:c923ecda4dae05535b80cc5c296fe2c81ec5b558e967d7545f461318fa37cad9",
+      "recipe_revision": "sha256:7fe983b828a12155c2a9d57a0ea048f4a3b6d71efeafd8a9c7c0c28b8341f388",
+      "exact_operation": "printf '%s\\n' '07997209f4513fdee3e1eb151b1c37d56cfe37f9915d331ec37d688c6b9d3ce9  /usr/bin/git' | sha256sum -c - && /usr/bin/git --version",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:36:03.157966+00:00",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:07997209f4513fdee3e1eb151b1c37d56cfe37f9915d331ec37d688c6b9d3ce9",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
