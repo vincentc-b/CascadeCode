@@ -929,6 +929,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_1ebbb3b9c39c1ac3bc233ce2a36a606569c6efa3b32d3126ec674ce5d0e0ff4b",
+      "dependency_id": "dep_langgraph_checkpoint_sqlite",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:9375251c86f5d063d46545d85802637dc600d6491c1cfbe0d129ddcad1edc0b2",
+      "recipe_revision": "sha256:9bae10e65a8d76bda0151bcd65643ba04d89b333eb3774684c43d880c53d218d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"langgraph-checkpoint-sqlite\"); assert d.version==\"3.1.1\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"88a8374363fe78f3752927f8127dc3e2c7d5a43ea1e9d75577941a35a895e6e9\"; importlib.import_module(\"langgraph.checkpoint.sqlite\"); print(\"langgraph-checkpoint-sqlite 3.1.1 RECORD verified; import passed\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:37:20.956177+00:00",
+      "completed_at": "2026-11-29T06:37:29.476802+00:00",
+      "result": "succeeded",
+      "redacted_output": "langgraph-checkpoint-sqlite 3.1.1 RECORD verified; import passed\n",
+      "selected_version": "3.1.1",
+      "integrity_reference": "sha256:88a8374363fe78f3752927f8127dc3e2c7d5a43ea1e9d75577941a35a895e6e9",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
