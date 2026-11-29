@@ -50,6 +50,16 @@ def test_startup_crash_bounded_retries_then_degraded_recovers(tmp_path: Path) ->
         assert health.get("last_error", {}).get("exit_code") == 42
         assert health.get("next_action")
         assert health.get("restart_count", 0) >= 5
+        assert health["operator_upgrade"]["state"] == "unavailable"
+        assert health["operator_upgrade"]["reason"] == "no_transition"
+        assert health["operator_upgrade"]["safe_next_step"] == "prepare_candidate"
+        assert health["admission"] == {
+            "transport_ready": False,
+            "host_observed": False,
+            "deployment_verified": False,
+            "work_admitted": False,
+            "prerequisite_code": "work_admission_unavailable",
+        }
 
         board_status, board_raw = _http_get_allow_503(f"{proc.base}/api/board")
         assert board_status == 503
@@ -61,7 +71,11 @@ def test_startup_crash_bounded_retries_then_degraded_recovers(tmp_path: Path) ->
 
         def _serving() -> bool:
             code, payload = get_supervisor_health(proc.base)
-            return code == 200 and payload is not None and payload.get("state") == "serving"
+            return (
+                code == 200
+                and payload is not None
+                and payload.get("state") == "serving"
+            )
 
         poll_until(_serving, timeout=60.0)
         wait_for_http(f"{proc.base}/api/board")

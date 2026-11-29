@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from cascade.workspace.launcher import LauncherTransitionRequest
 
 MAX_CONTROL_BYTES = 64 * 1024
+MAX_REFUSAL_CODE_BYTES = 128
+MAX_REFUSAL_MESSAGE_BYTES = 256
 _SOCKET_NAME = "supervisor_transition.sock"
 
 
@@ -76,6 +78,52 @@ def _decode(payload: bytes) -> object:
     return value
 
 
+def _refusal_response(exc: ProtocolPrerequisite) -> bytes:
+    try:
+        code = exc.code.encode("ascii")
+    except UnicodeEncodeError:
+        code = b""
+    message = exc.safe_message.encode("utf-8", errors="replace")
+    if not 1 <= len(code) <= MAX_REFUSAL_CODE_BYTES:
+        code = b"transition_corrupt"
+    if not 1 <= len(message) <= MAX_REFUSAL_MESSAGE_BYTES:
+        message = b"transition control request was refused"
+    return _canonical({
+        "accepted": False,
+        "prerequisite_code": code.decode("ascii"),
+        "message": message.decode("utf-8"),
+        "version": 1,
+    })
+
+
+def _read_bounded_json(path: Path, *, unavailable_code: str, unavailable_message: str) -> object:
+    """Read one regular JSON authority without following a replaced final path."""
+
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > MAX_CONTROL_BYTES:
+                raise OSError("authority is not a bounded regular file")
+            chunks: list[bytes] = []
+            remaining = MAX_CONTROL_BYTES + 1
+            while remaining:
+                chunk = os.read(descriptor, remaining)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            payload = b"".join(chunks)
+            if len(payload) > MAX_CONTROL_BYTES:
+                raise OSError("authority exceeds 64 KiB")
+        finally:
+            os.close(descriptor)
+        return json.loads(payload)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise ProtocolPrerequisite(unavailable_code, unavailable_message) from exc
+
+
 class LauncherTransitionServer:
     """One nonblocking Unix socket owned by the lock-holding launcher."""
 
@@ -104,6 +152,95 @@ class LauncherTransitionServer:
             self.path.unlink(missing_ok=True)
             raise
 
+    def _request(self, value: object) -> "LauncherTransitionRequest":
+        if not isinstance(value, dict) or value.get("version") != 1:
+            raise ProtocolPrerequisite(
+                "transition_corrupt", "transition control request is invalid"
+            )
+        action = value.get("action")
+        from cascade.workspace.launcher import LauncherTransitionRequest
+
+        if action == "activate" and set(value) == {
+            "version", "action", "prepared_candidate", "authority", "authority_reference"
+        }:
+            candidate = value["prepared_candidate"]
+            if not isinstance(candidate, dict):
+                raise ProtocolPrerequisite(
+                    "transition_corrupt", "prepared transition candidate is invalid"
+                )
+            authority_reference = value["authority_reference"]
+            if not isinstance(authority_reference, str) or not authority_reference:
+                raise ProtocolPrerequisite(
+                    "deployment_authority_required", "candidate authority reference is invalid"
+                )
+            authority_path = Path(authority_reference)
+            on_disk_authority = _read_bounded_json(
+                authority_path,
+                unavailable_code="deployment_authority_required",
+                unavailable_message="candidate authority is unavailable",
+            )
+            if on_disk_authority != value["authority"]:
+                raise ProtocolPrerequisite(
+                    "deployment_authority_required", "candidate authority changed before delivery"
+                )
+            return LauncherTransitionRequest(
+                cast(PreparedCandidate, candidate),
+                authority=value["authority"],
+                authority_reference=Path(authority_reference).resolve(),
+            )
+        if action == "resume" and set(value) == {"version", "action", "request_id"}:
+            record = read_supervisor_transition(self.workspace_root)
+            if record is None or record["request_id"] != value["request_id"]:
+                raise ProtocolPrerequisite(
+                    "request_identity_conflict", "persisted transition request is unavailable"
+                )
+            authority_path = Path(record["authority_reference"])
+            authority = _read_bounded_json(
+                authority_path,
+                unavailable_code="deployment_authority_required",
+                unavailable_message="current signed activation authority is required",
+            )
+            return LauncherTransitionRequest(
+                record["candidate"],
+                authority=authority,
+                authority_reference=authority_path.resolve(),
+                resume=True,
+            )
+        if action == "recover" and set(value) == {"version", "action", "request_id"}:
+            record = read_supervisor_transition(self.workspace_root)
+            if record is None or record["request_id"] != value["request_id"]:
+                raise ProtocolPrerequisite(
+                    "request_identity_conflict", "persisted transition request is unavailable"
+                )
+            recipe = record["last_working_recipe"]
+            if recipe is None:
+                raise ProtocolPrerequisite(
+                    "rollback_authority_required", "no verified working recipe is retained"
+                )
+            authority = _read_bounded_json(
+                Path(recipe["authority_reference"]),
+                unavailable_code="rollback_authority_required",
+                unavailable_message="current recovery authority is unavailable",
+            )
+            recovery_id = "recovery-" + hashlib.sha256(
+                record["request_id"].encode("ascii")
+            ).hexdigest()[:24]
+            candidate = prepare_candidate(
+                self.workspace_root,
+                request_id=recovery_id,
+                recipe_path=Path(recipe["reference"]),
+                recovery=True,
+            )
+            return LauncherTransitionRequest(
+                candidate,
+                authority=authority,
+                recovery_from_request_id=record["request_id"],
+                authority_reference=Path(recipe["authority_reference"]).resolve(),
+            )
+        raise ProtocolPrerequisite(
+            "transition_corrupt", "transition control action is invalid"
+        )
+
     def poll(self) -> "LauncherTransitionRequest | None":
         try:
             connection, _ = self.socket.accept()
@@ -111,102 +248,24 @@ class LauncherTransitionServer:
             return None
         with connection:
             connection.settimeout(5.0)
-            chunks: list[bytes] = []
-            total = 0
-            while True:
-                chunk = connection.recv(min(65536, MAX_CONTROL_BYTES + 1 - total))
-                if not chunk:
-                    break
-                chunks.append(chunk)
-                total += len(chunk)
-                if total > MAX_CONTROL_BYTES:
-                    raise ProtocolPrerequisite(
-                        "transition_corrupt", "transition control request exceeds 64 KiB"
-                    )
-            value = _decode(b"".join(chunks))
-            if not isinstance(value, dict) or value.get("version") != 1:
-                raise ProtocolPrerequisite("transition_corrupt", "transition control request is invalid")
-            action = value.get("action")
-            from cascade.workspace.launcher import LauncherTransitionRequest
-
-            if action == "activate" and set(value) == {
-                "version", "action", "prepared_candidate", "authority", "authority_reference"
-            }:
-                candidate = value["prepared_candidate"]
-                if not isinstance(candidate, dict):
-                    raise ProtocolPrerequisite(
-                        "transition_corrupt", "prepared transition candidate is invalid"
-                    )
-                authority_reference = value["authority_reference"]
-                if not isinstance(authority_reference, str) or not authority_reference:
-                    raise ProtocolPrerequisite(
-                        "deployment_authority_required", "candidate authority reference is invalid"
-                    )
-                try:
-                    authority_path = Path(authority_reference)
-                    if authority_path.stat().st_size > MAX_CONTROL_BYTES:
-                        raise OSError("candidate authority exceeds 64 KiB")
-                    on_disk_authority = json.loads(authority_path.read_bytes())
-                except (OSError, json.JSONDecodeError) as exc:
-                    raise ProtocolPrerequisite(
-                        "deployment_authority_required", "candidate authority is unavailable"
-                    ) from exc
-                if on_disk_authority != value["authority"]:
-                    raise ProtocolPrerequisite(
-                        "deployment_authority_required", "candidate authority changed before delivery"
-                    )
-                request = LauncherTransitionRequest(
-                    cast(PreparedCandidate, candidate), authority=value["authority"],
-                    authority_reference=Path(authority_reference).resolve(),
-                )
-            elif action == "resume" and set(value) == {"version", "action", "request_id"}:
-                record = read_supervisor_transition(self.workspace_root)
-                if record is None or record["request_id"] != value["request_id"]:
-                    raise ProtocolPrerequisite(
-                        "request_identity_conflict", "persisted transition request is unavailable"
-                    )
-                request = LauncherTransitionRequest(
-                    record["candidate"],
-                    authority={"authority_reference": record["authority_reference"]},
-                    resume=True,
-                )
-            elif action == "recover" and set(value) == {"version", "action", "request_id"}:
-                record = read_supervisor_transition(self.workspace_root)
-                if record is None or record["request_id"] != value["request_id"]:
-                    raise ProtocolPrerequisite(
-                        "request_identity_conflict", "persisted transition request is unavailable"
-                    )
-                recipe = record["last_working_recipe"]
-                if recipe is None:
-                    raise ProtocolPrerequisite(
-                        "rollback_authority_required", "no verified working recipe is retained"
-                    )
-                try:
-                    authority_raw = Path(recipe["authority_reference"]).read_bytes()
-                    if len(authority_raw) > MAX_CONTROL_BYTES:
-                        raise ValueError("oversized authority")
-                    authority = json.loads(authority_raw)
-                except (OSError, ValueError, json.JSONDecodeError) as exc:
-                    raise ProtocolPrerequisite(
-                        "rollback_authority_required", "current recovery authority is unavailable"
-                    ) from exc
-                recovery_id = "recovery-" + hashlib.sha256(
-                    record["request_id"].encode("ascii")
-                ).hexdigest()[:24]
-                candidate = prepare_candidate(
-                    self.workspace_root,
-                    request_id=recovery_id,
-                    recipe_path=Path(recipe["reference"]),
-                    recovery=True,
-                )
-                request = LauncherTransitionRequest(
-                    candidate,
-                    authority=authority,
-                    recovery_from_request_id=record["request_id"],
-                    authority_reference=Path(recipe["authority_reference"]).resolve(),
-                )
-            else:
-                raise ProtocolPrerequisite("transition_corrupt", "transition control action is invalid")
+            try:
+                chunks: list[bytes] = []
+                total = 0
+                while True:
+                    chunk = connection.recv(min(65536, MAX_CONTROL_BYTES + 1 - total))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    total += len(chunk)
+                    if total > MAX_CONTROL_BYTES:
+                        raise ProtocolPrerequisite(
+                            "transition_corrupt",
+                            "transition control request exceeds 64 KiB",
+                        )
+                request = self._request(_decode(b"".join(chunks)))
+            except ProtocolPrerequisite as exc:
+                connection.sendall(_refusal_response(exc))
+                return None
             connection.sendall(b'{"accepted":true,"version":1}')
             return request
 
@@ -232,8 +291,35 @@ def submit_launcher_transition(workspace_root: Path, request: dict[str, object])
         ) from exc
     finally:
         client.close()
-    if response != b'{"accepted":true,"version":1}':
-        raise ProtocolPrerequisite("transition_stale_owner", "launcher refused transition control")
+    try:
+        result = _decode(response)
+    except ProtocolPrerequisite as exc:
+        raise ProtocolPrerequisite(
+            "transition_stale_owner", "launcher returned an invalid transition response"
+        ) from exc
+    if not isinstance(result, dict) or result.get("version") != 1:
+        raise ProtocolPrerequisite(
+            "transition_stale_owner", "launcher returned an invalid transition response"
+        )
+    if result.get("accepted") is True and set(result) == {"accepted", "version"}:
+        return
+    if (
+        result.get("accepted") is False
+        and set(result) == {"accepted", "prerequisite_code", "message", "version"}
+        and isinstance(result.get("prerequisite_code"), str)
+        and isinstance(result.get("message"), str)
+        and 1 <= len(result["prerequisite_code"].encode("ascii", errors="ignore"))
+        <= MAX_REFUSAL_CODE_BYTES
+        and result["prerequisite_code"].isascii()
+        and 1 <= len(result["message"].encode("utf-8"))
+        <= MAX_REFUSAL_MESSAGE_BYTES
+    ):
+        raise ProtocolPrerequisite(
+            result["prerequisite_code"], result["message"]  # type: ignore[arg-type]
+        )
+    raise ProtocolPrerequisite(
+        "transition_stale_owner", "launcher refused transition control"
+    )
 
 
 __all__ = [

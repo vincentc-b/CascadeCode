@@ -583,6 +583,101 @@ request rereads the registries, and existing locks and standalone action-boundar
 reads remain unchanged. `tests/war_room/test_projection_batching.py` verifies the
 read count, empty snapshots, and refresh across requests.
 
+## Supervisor upgrade health and banner
+
+`REQ-WARROOM-UPGRADE-001`: Serving and launcher-degraded `GET /api/health`
+share one version-1 `operator_upgrade` allowlist. It exposes current and
+candidate launcher/worker generation identifiers, available PID/process-start
+evidence, capability or protocol generation, compatibility, transition stage,
+outage state, remaining starts and the next safe action. Transport readiness,
+host observation, deployment verification and work admission remain separate
+booleans. A listener, host observation or ordinary local startup cannot imply
+deployment verification or admission.
+
+`REQ-WARROOM-UPGRADE-002`: Journal and supervisor-status reads are each capped at
+64 KiB, status JSON nesting at eight levels, the complete compact health response
+at 16 KiB and local projection work at 100 ms. Request identity is at most 128
+ASCII bytes, digests are exactly 64 lowercase hexadecimal characters, process and
+generation identities are at most 128 ASCII bytes, display text is at most 256
+UTF-8 bytes, and at most eight diagnostics are retained. Identity is rejected
+rather than truncated. The response exposes no recipe or authority path, raw
+receipt, writer fence, module path, environment, secret or stderr. Unsupported
+schema or stage, corrupt or oversized input, an observation older than ten
+seconds, and partial or changed process evidence become typed unavailable state
+with an inspection prerequisite. GET and browser polling do not write the journal
+or status, start an observer, inspect Git or a forge, call a provider, repair or
+install software, or create authority.
+
+`REQ-WARROOM-UPGRADE-003`: A candidate process slot remains absent until live
+evidence binds the journal request, candidate digest, sequence/writer generation,
+launcher incarnation and exec challenge, boot identity, launcher and worker
+PID/start identities, and protocol/capability generations. Successful activation
+publishes that observer-backed tuple only after the exact generation is admitted;
+the live launcher renews it with another independent pair inspection about every
+three seconds without advancing the transition or admission gate. Health
+independently joins it to the current journal, status processes and
+process-local gate. Missing, stale, partial or changed evidence remains typed
+unavailable, stale or mismatched, and a saved verified stage never substitutes
+for fresh pair evidence. While an active transition lacks that join, preliminary
+process slots, admission snapshot and compatible runtime-identity projection
+retain supported transport/work-admission facts but fail closed on host-observed
+and deployment-verified claims. Serving health remains HTTP 200 and degraded launcher health
+HTTP 503 with all transport, host, deployment and admission flags false. Browser
+presentation retains bounded known stage, outage and remaining-start facts beside
+an unavailable-evidence warning without promoting pair verification. Browser
+polling uses a ten-second request deadline and three-second
+visible cadence, rejects older response tokens, expires local success after ten
+seconds even while a newer request remains in flight, and invalidates it while
+hidden. Failure and visibility restoration show unavailable until a newer poll
+succeeds.
+
+`DEC-WARROOM-UPGRADE-001`: [`supervisor_health_http_payload`](../workspace/supervisor_readiness.py)
+allowlists the expendable supervisor status and joins the receipt-free
+[`read_supervisor_transition_projection`](../workspace/supervisor_transition.py).
+[`handle_get_health`](health_routes.py) adds the process-local admission-gate
+snapshot when the worker serves the request. The
+[`degraded responder`](../workspace/degraded_responder.py) calls the same
+projection with work admission unavailable. [`supervisorBannerText`](static/war_room.js)
+renders active, refused, unavailable and deployment-unverified states solely via
+`textContent`. [`pollSupervisorHealth`](static/war_room.js) owns the deadline,
+freshness and response ordering; neither function initiates an upgrade action.
+
+```mermaid
+sequenceDiagram
+    participant J as Bounded transition journal
+    participant S as Supervisor status
+    participant H as Shared health projection
+    participant G as Admission gate
+    participant B as Text-only banner
+    J-->>H: Receipt-free stage, candidate and budget
+    S-->>H: Fresh observer-backed launcher/worker generation tuple
+    alt Worker serves GET
+        G-->>H: Ready, observed, verified and admitted flags
+    else Launcher serves degraded GET
+        H->>H: Transport, observation, verification and admission unavailable
+    end
+    alt Schema, stage, freshness or exact pair evidence invalid
+        H-->>B: Typed unavailable and safe inspection step
+    else Current bounded evidence
+        H-->>B: Transition, compatibility, outage and next step
+    end
+    Note over H,B: Read-only; no Git, forge, provider, repair, install or authority write
+```
+
+The War Room HTTP component owns the route and shared payload call. The Dashboard
+component owns the poll and text-only banner consumer. The workspace transition
+journal remains the sole lifecycle authority, and Watchdog consumes health but
+does not gain transition-write authority. Root and package boundaries are
+unchanged: the loopback War Room remains inside the supervised worker, while the
+launcher can answer the same health contract during worker outage.
+
+Verification locations: [health projection tests](../../tests/workspace/test_supervisor_readiness_projection.py)
+cover bounded private/stale/corrupt evidence; [transition tests](../../tests/workspace/test_supervisor_transition.py)
+cover receipt-free candidate and budget fields; [HTTP tests](../../tests/war_room/test_http_read.py)
+cover the serving contract; [degraded process tests](../../tests/workspace/test_feat_018_003_backoff_degraded_integration.py)
+cover the launcher response; and [UI tests](../../tests/war_room/test_ui_render.py)
+cover polling and text-only transition/readiness presentation.
+
 ## Health-audit HTTP consumer
 
 `REQ-WARROOM-AUDIT-002`: `GET /api/health/audit` exposes verified current incidents,

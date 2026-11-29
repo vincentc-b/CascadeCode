@@ -60,7 +60,7 @@ def _candidate(root: Path, request_id: str = "request-1", marker: str = "a") -> 
 def _accept_candidate_recheck(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "cascade.workspace.supervisor_transition.recheck_prepared_candidate",
-        lambda _candidate: None,
+        lambda _candidate, **_kwargs: None,
     )
 
 
@@ -104,9 +104,22 @@ def test_request_is_durable_idempotent_and_conflicts_fail_closed(tmp_path: Path)
     lock, writer = _writer(tmp_path)
     try:
         candidate = _candidate(tmp_path)
-        created = writer.request("request-1", candidate, "authority-1")
-        same = writer.request("request-1", candidate, "authority-1")
+        authority_path = tmp_path / "authority.json"
+        authority_path.write_text('{"manifest_id":"authority-1"}', encoding="utf-8")
+        created = writer.request(
+            "request-1",
+            candidate,
+            "authority-1",
+            authority_reference=authority_path,
+        )
+        same = writer.request(
+            "request-1",
+            candidate,
+            "authority-1",
+            authority_reference=authority_path,
+        )
         assert same == created
+        assert created["authority_reference"] == str(authority_path.resolve())
         assert created["stage"] == "prepared"
         assert created["sequence"] == 0
         assert created["receipts"][0]["live_observations_valid"] is False
@@ -115,6 +128,8 @@ def test_request_is_durable_idempotent_and_conflicts_fail_closed(tmp_path: Path)
         assert projection is not None
         assert projection["current_identity"] is None
         assert projection["candidate_identity"] == candidate["candidate_digest"]
+        assert projection["candidate_worker_identity"] == candidate["candidate_digest"]
+        assert projection["candidate_launcher_identity"] is None
         assert projection["remaining_activation_starts"] == 3
         assert "receipts" not in projection
         assert "writer_fence" not in projection
@@ -146,7 +161,7 @@ def test_resume_adopts_fresh_fence_invalidates_observation_and_keeps_budget(tmp_
 
     second_lock, second = _writer(tmp_path, incarnation="2" * 32)
     try:
-        resumed = second.adopt_for_resume("request-1")
+        resumed = second.adopt_for_resume("request-1", authority="authority-1")
         assert resumed["stage"] == "drained"
         assert resumed["activation_starts"] == MAX_ACTIVATION_STARTS
         assert resumed["writer_fence"]["launcher_incarnation"] == "2" * 32
@@ -154,6 +169,37 @@ def test_resume_adopts_fresh_fence_invalidates_observation_and_keeps_budget(tmp_
         with pytest.raises(TransitionRefusal) as still_exhausted:
             second.charge_activation_start()
         assert still_exhausted.value.code == "activation_budget_exhausted"
+    finally:
+        second_lock.release()
+
+
+def test_public_resume_refuses_changed_valid_authority_before_adoption(tmp_path: Path) -> None:
+    first_lock, first = _writer(tmp_path, incarnation="1" * 32)
+    try:
+        original = {"manifest_id": "authority-1", "signature": "valid-1"}
+        before = first.request("request-1", _candidate(tmp_path), original)
+    finally:
+        first_lock.release()
+
+    second_lock = SupervisorLock(tmp_path)
+    second_lock.acquire(blocking=False)
+    try:
+        from cascade.workspace.supervisor_transition import resume_supervisor_transition
+
+        with pytest.raises(TransitionRefusal) as changed:
+            resume_supervisor_transition(
+                "request-1",
+                authority={"manifest_id": "authority-2", "signature": "valid-2"},
+                workspace_root=tmp_path,
+                lock=second_lock,
+            )
+        assert changed.value.code == "deployment_authority_required"
+        assert changed.value.safe_message == "signed activation authority changed"
+        retained = read_supervisor_transition(tmp_path)
+        assert retained is not None
+        assert retained["writer_fence"] == before["writer_fence"]
+        assert retained["sequence"] == before["sequence"]
+        assert retained["stage"] == "prepared"
     finally:
         second_lock.release()
 

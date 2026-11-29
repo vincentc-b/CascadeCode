@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Never, TypedDict
 
+from cascade.workspace.errors import WorkspaceError
 from cascade.workspace.launcher_protocol import (
     ReadinessEnvelope,
     ProtocolOffer,
@@ -33,7 +34,11 @@ from cascade.workspace.launcher_protocol import (
     candidate_identity_digest,
     make_admission_ack,
 )
-from cascade.workspace.launcher import _spawn_worker, _wait_readiness
+from cascade.workspace.launcher import (
+    UPGRADE_OBSERVATION_REFRESH_S,
+    _spawn_worker,
+    _wait_readiness,
+)
 from cascade.workspace.lock import SupervisorLock
 from cascade.workspace.runtime_identity import (
     RuntimeAuthority,
@@ -42,7 +47,12 @@ from cascade.workspace.runtime_identity import (
     validate_runtime_authority,
     verify_loaded_runtime_identity,
 )
-from cascade.workspace.supervisor_status import utc_now_iso
+from cascade.workspace.supervisor_status import (
+    SupervisorStatus,
+    UpgradeProcessObservation,
+    utc_now_iso,
+    write_supervisor_status,
+)
 from cascade.workspace.supervisor_transition import (
     SupervisorTransitionWriter,
     read_supervisor_transition,
@@ -299,9 +309,14 @@ def activate_full_pair(
     )
     writer = SupervisorTransitionWriter(workspace_root, lock)
     record = (
-        writer.adopt_for_resume(prepared_candidate["request_id"])
+        writer.adopt_for_resume(prepared_candidate["request_id"], authority=authority)
         if resume
-        else writer.request(prepared_candidate["request_id"], prepared_candidate, authority)
+        else writer.request(
+            prepared_candidate["request_id"],
+            prepared_candidate,
+            authority,
+            authority_reference=recovery_authority_reference,
+        )
     )
     if not resume and record["stage"] != "prepared":
         raise ProtocolPrerequisite(
@@ -766,6 +781,33 @@ def complete_full_pair_activation(
             "admission_acknowledged",
             process_identities={"worker": identity["process_start_id"]},
         )
+        process_observation: UpgradeProcessObservation = {
+            "version": 1,
+            "observed_at": utc_now_iso(),
+            "request_id": candidate["request_id"],
+            "candidate_digest": candidate["candidate_digest"],
+            "sequence": final["sequence"],
+            "writer_generation": adopted.writer.fence["generation"],
+            "launcher_incarnation": adopted.writer.fence["launcher_incarnation"],
+            "exec_challenge": adopted.writer.fence["exec_challenge"],
+            "launcher_argv_sha256": str(verdict["launcher_argv_sha256"]),
+            "launcher_import_root": str(verdict["launcher_import_root"]),
+            "live_fact_digest": str(verdict["live_fact_digest"]),
+            "launcher": {
+                "pid": adopted.writer.fence["pid"],
+                "boot_id": adopted.writer.fence["boot_id"],
+                "process_start_id": adopted.writer.fence["process_start_identity"],
+                "source_digest": offer["source_generation"],
+                "protocol_generation": offer["protocol_generation"],
+            },
+            "worker": {
+                "pid": identity["worker_pid"],
+                "boot_id": identity["host_boot_id"],
+                "process_start_id": identity["process_start_id"],
+                "source_digest": identity["installed_source_sha256"],
+                "capability_generation": identity["capability_generation"],
+            },
+        }
         from cascade.workspace.supervisor_transition import transition_projection
 
         result = ActivatedWorker(
@@ -775,6 +817,7 @@ def complete_full_pair_activation(
             identity=identity,
             compatibility=compatibility,
             transition=transition_projection(final),
+            process_observation=process_observation,
         )
         completed = True
         return result
@@ -803,6 +846,47 @@ def complete_full_pair_activation(
             adopted.observer_path.unlink(missing_ok=True)
 
 
+def _publish_successor_status(root: Path, activated: ActivatedWorker) -> None:
+    """Publish the newly exec'd pair only after its generation gate admitted work."""
+
+    now = utc_now_iso()
+    observation = activated.process_observation
+    status: SupervisorStatus = {
+        "state": "serving",
+        "worker_pid": activated.process.pid,
+        "restart_count": 0,
+        "last_error": None,
+        "next_action": None,
+        "trunk_lock_warning": None,
+        "since": now,
+        "updated_at": now,
+        "runtime_identity": activated.identity,
+        "compatibility": activated.compatibility,
+        "protocol_offer": build_protocol_offer(),
+        "launcher_pid": observation["launcher"]["pid"],
+        "launcher_process_start_id": observation["launcher"]["process_start_id"],
+        "upgrade_process_observation": observation,
+    }
+    write_supervisor_status(root, status)
+
+
+def _refresh_successor_status(root: Path, activated: ActivatedWorker) -> ActivatedWorker:
+    """Refresh the admitted successor pair through the independent observer."""
+
+    from dataclasses import replace
+    from cascade.workspace.worker_activation import refresh_upgrade_process_observation
+
+    observation = refresh_upgrade_process_observation(
+        workspace_root=root,
+        observation=activated.process_observation,
+        launcher_offer=build_protocol_offer(),
+        worker_identity=activated.identity,
+    )
+    refreshed = replace(activated, process_observation=observation)
+    _publish_successor_status(root, refreshed)
+    return refreshed
+
+
 if __name__ == "__main__" and "--successor" in sys.argv:
     adopted = adopt_full_pair_handoff()
     authority = authority_from_environment()
@@ -829,6 +913,7 @@ if __name__ == "__main__" and "--successor" in sys.argv:
                 adopted, runtime_authority=authority,
                 expected_capability_generation=capability_generation,
             )
+            _publish_successor_status(Path(adopted.candidate["workspace_root"]), activated)
         except (OSError, RuntimeError, TimeoutError, ProtocolPrerequisite):
             # The successor still owns the exact inherited listener and flock.
             # It remains a bounded, admission-closed control process until the
@@ -855,14 +940,30 @@ if __name__ == "__main__" and "--successor" in sys.argv:
                     retained_observer_sha256=adopted.observer_sha256,
                     expected_capability_generation=capability_generation,
                 )
+                _publish_successor_status(
+                    Path(adopted.candidate["workspace_root"]), activated
+                )
                 if isinstance(requested.authority, dict):
                     authority = requested.authority  # type: ignore[assignment]
                 if requested.authority_reference is not None:
                     authority_reference = requested.authority_reference
 
+        next_observation_refresh = (
+            time.monotonic() + UPGRADE_OBSERVATION_REFRESH_S
+        )
         while activated.process.poll() is None:
             requested = transition_server.poll()
             if requested is None:
+                if time.monotonic() >= next_observation_refresh:
+                    next_observation_refresh = (
+                        time.monotonic() + UPGRADE_OBSERVATION_REFRESH_S
+                    )
+                    try:
+                        activated = _refresh_successor_status(
+                            Path(adopted.candidate["workspace_root"]), activated
+                        )
+                    except (OSError, RuntimeError, WorkspaceError):
+                        pass
                 time.sleep(0.05)
                 continue
             previous = activated
@@ -879,6 +980,10 @@ if __name__ == "__main__" and "--successor" in sys.argv:
                 runtime_authority_key=adopted.runtime_authority_key,
                 runtime_authority_reference=authority_reference,
                 expected_capability_generation=capability_generation,
+            )
+            _publish_successor_status(Path(adopted.candidate["workspace_root"]), activated)
+            next_observation_refresh = (
+                time.monotonic() + UPGRADE_OBSERVATION_REFRESH_S
             )
             if isinstance(requested.authority, dict):
                 authority = requested.authority  # type: ignore[assignment]

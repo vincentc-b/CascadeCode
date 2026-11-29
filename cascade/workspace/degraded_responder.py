@@ -68,32 +68,39 @@ def _json_body(
 
     payload = supervisor_health_http_payload(
         workspace_root,
-        http_serving=True,
+        http_serving=False,
         status=status,
         error=error,
     )
-    return json.dumps(payload, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+    return (
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        + b"\n"
+    )
 
 
-def _html_body(status: SupervisorStatus | None) -> bytes:
-    last = (status or {}).get("last_error") or {}
+def _html_body(workspace_root: Path, status: SupervisorStatus | None) -> bytes:
+    from cascade.workspace.supervisor_readiness import supervisor_health_http_payload
+
+    projection = supervisor_health_http_payload(
+        workspace_root, http_serving=False, status=status, error="degraded"
+    )
+    last = projection.get("last_error") or {}
     exit_code = last.get("exit_code")
-    stderr_tail = last.get("stderr_tail") or ""
-    next_action = (status or {}).get("next_action") or "Fix the worker and save source."
+    upgrade = projection.get("operator_upgrade") or {}
+    next_action = (
+        (upgrade.get("safe_next_step") if isinstance(upgrade, dict) else None)
+        or projection.get("next_action")
+        or "Fix the worker and save source."
+    )
     message = last.get("message") or "Cascade worker is unavailable."
     parts = [
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">",
+        '<!DOCTYPE html><html><head><meta charset="utf-8">',
         "<title>Cascade unavailable</title></head><body>",
         "<h1>Service unavailable (503)</h1>",
         f"<p>{html.escape(str(message))}</p>",
     ]
     if exit_code is not None:
         parts.append(f"<p>Last exit code: {html.escape(str(exit_code))}</p>")
-    if stderr_tail:
-        parts.append(
-            "<h2>Recent worker stderr</h2>"
-            f"<pre>{html.escape(stderr_tail)}</pre>"
-        )
     parts.append(f"<p><strong>Next:</strong> {html.escape(str(next_action))}</p>")
     parts.append("</body></html>")
     return "".join(parts).encode("utf-8")
@@ -130,7 +137,7 @@ def serve_one_degraded_request(
             body=body,
         )
         return
-    body = _html_body(status)
+    body = _html_body(workspace_root, status)
     _write_response(
         conn,
         status=HTTPStatus.SERVICE_UNAVAILABLE,
