@@ -23,6 +23,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-29T07:14:43.655041+00:00'
 ---
 # Version launcher-worker compatibility and preflight exact upgrade candidates
 
