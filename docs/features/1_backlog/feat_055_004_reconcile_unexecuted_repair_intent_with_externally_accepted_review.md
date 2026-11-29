@@ -23,6 +23,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-29T23:00:23.806045+00:00'
 ---
 # Reconcile externally merged reviews without fabricating repair execution
 
