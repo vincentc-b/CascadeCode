@@ -184,8 +184,10 @@ custom "cascade-workspace-commands-code" {
         "cascade.codeComponent" "element.component.workspace-commands"
     }
     include code_cli_main code_cli_up code_cli_worker
-    include code_cli_launcher code_cli_drain code_cli_status
+    include code_cli_launcher code_cli_drain code_cli_status code_cli_protocol_offer code_cli_protocol_build code_cli_protocol_compatibility code_cli_descriptor_parser code_cli_readiness_parser
     include code_cli_runtime_authority code_cli_loaded_runtime code_cli_validate_runtime code_cli_host_verify_runtime code_cli_current_runtime
+    include code_cli_prepared_candidate code_cli_prepare_candidate code_cli_recheck_candidate code_cli_package_receipt code_cli_transition_writer code_cli_transition_request code_cli_transition_resume code_cli_transition_recovery code_cli_transition_projection code_cli_transition_control code_cli_launcher_activation code_cli_worker_activation code_cli_full_pair_activation code_cli_full_pair_adoption code_cli_full_pair_completion code_cli_retained_observer code_cli_observe_pair code_cli_observe_worker_activation
+    include code_cli_admission_request code_cli_admission_ack code_cli_admission_parser code_cli_admission_gate
     autoLayout lr
 }
 

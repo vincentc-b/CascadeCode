@@ -1,0 +1,121 @@
+"""Real local control exchange with the lock-owning launcher endpoint."""
+
+from __future__ import annotations
+
+import threading
+import time
+from pathlib import Path
+from typing import cast
+
+from cascade.workspace.supervisor_transition import TransitionRecord
+from cascade.workspace.transition_control import (
+    LauncherTransitionServer,
+    submit_launcher_transition,
+)
+
+
+def _exchange(server: LauncherTransitionServer, request: dict[str, object]):
+    result = []
+    def poll_until_received() -> None:
+        while not result:
+            received = server.poll()
+            if received is not None:
+                result.append(received)
+                return
+            time.sleep(0.01)
+
+    thread = threading.Thread(target=poll_until_received)
+    thread.start()
+    submit_launcher_transition(server.workspace_root, request)
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert result and result[0] is not None
+    return result[0]
+
+
+def test_running_launcher_receives_exact_activation_request(tmp_path: Path) -> None:
+    server = LauncherTransitionServer(tmp_path)
+    candidate = {
+        "request_id": "control-1",
+        "workspace_root": str(tmp_path.resolve()),
+        "candidate_digest": "d" * 64,
+    }
+    authority = {"manifest_id": "authority-1"}
+    authority_path = tmp_path / "authority.json"
+    authority_path.write_text('{"manifest_id":"authority-1"}', encoding="utf-8")
+    try:
+        request = _exchange(server, {
+            "version": 1,
+            "action": "activate",
+            "prepared_candidate": candidate,
+            "authority": authority,
+            "authority_reference": str(authority_path),
+        })
+    finally:
+        server.close()
+    assert request.prepared_candidate == candidate
+    assert request.authority == authority
+    assert request.authority_reference == authority_path.resolve()
+    assert request.resume is False
+
+
+def test_running_launcher_reconstructs_explicit_resume_from_journal(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    candidate = cast(dict, {
+        "request_id": "control-2", "workspace_root": str(tmp_path.resolve())
+    })
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.read_supervisor_transition",
+        lambda _root: cast(TransitionRecord, {
+            "request_id": "control-2",
+            "candidate": candidate,
+            "authority_reference": "authority-2",
+        }),
+    )
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        request = _exchange(server, {
+            "version": 1, "action": "resume", "request_id": "control-2"
+        })
+    finally:
+        server.close()
+    assert request.prepared_candidate == candidate
+    assert request.authority == {"authority_reference": "authority-2"}
+    assert request.resume is True
+
+
+def test_running_launcher_requires_retained_authority_for_explicit_recovery(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    recipe = tmp_path / "working.json"
+    recipe.write_text('{"version":1}', encoding="utf-8")
+    authority = tmp_path / "authority.json"
+    authority.write_text('{"manifest_id":"recovery-authority"}', encoding="utf-8")
+    record = cast(TransitionRecord, {
+        "request_id": "failed-1",
+        "last_working_recipe": {
+            "reference": str(recipe),
+            "content_digest": "d" * 64,
+            "authority_reference": str(authority),
+        },
+    })
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.read_supervisor_transition", lambda _root: record
+    )
+    prepared = cast(dict, {
+        "request_id": "recovery-placeholder", "workspace_root": str(tmp_path.resolve())
+    })
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.prepare_candidate",
+        lambda *args, **kwargs: {**prepared, "request_id": kwargs["request_id"]},
+    )
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        request = _exchange(server, {
+            "version": 1, "action": "recover", "request_id": "failed-1"
+        })
+    finally:
+        server.close()
+    assert request.recovery_from_request_id == "failed-1"
+    assert request.authority == {"manifest_id": "recovery-authority"}

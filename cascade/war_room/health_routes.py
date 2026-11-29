@@ -28,6 +28,16 @@ def register_health_routes(handler_cls: type[WarRoomRequestHandler]) -> None:
 
 def handle_get_health(handler: WarRoomRequestHandler) -> None:
     payload = supervisor_health_http_payload(handler.server.root, http_serving=True)
+    gate = handler.server.admission_gate
+    if gate is not None:
+        snapshot = gate.snapshot()
+        payload["admission"] = {
+            "transport_ready": snapshot.transport_ready,
+            "host_observed": snapshot.host_observed,
+            "deployment_verified": snapshot.deployment_verified,
+            "work_admitted": snapshot.work_admitted,
+            "prerequisite_code": snapshot.prerequisite_code,
+        }
     handler._json_response(HTTPStatus.OK, payload)
 
 

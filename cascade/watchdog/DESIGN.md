@@ -495,6 +495,30 @@ same accepted evidence. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
 
+## Coordinated activation and incident postchecks
+
+`REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: A supervisor transition does not resolve
+an incident or satisfy a product postcheck. Watchdog independently rereads the
+current incident, review and runtime evidence through its existing postcheck
+paths. Missing, stale, dead, dirty, mixed-root, unintegrated or
+capability-mismatched evidence remains pending or refused.
+
+`DEC-WATCHDOG-RUNTIME-ACTIVATION-001`: Keep Watchdog separate from the launcher
+transition writer and worker admission gate. Workspace's retained observer
+verifies the live pair before admission; Watchdog's later incident/product
+postchecks retain their own authority and generation checks. Watchdog does not
+own activation attempts, lock/listener handoff, software installation or
+recovery authority, so these responsibilities introduce no second supervisor
+or recovery ledger.
+
+[`reconcile_parent_lifecycle_incident`](incident_postcheck.py) reinspects the
+live reviewed worker receipt and capability generation before incident closure;
+[`reconcile_open_review_repair`](incident_postcheck.py) rechecks the current
+review and action generation. Their existing Function nodes remain in
+`cascade-watchdog-code`. There is no dedicated coordinated-activation postcheck
+entry point or new Code relationship. The retained observer's verdict is a
+Workspace activation gate, not a Watchdog postcheck result.
+
 ## Recovery admission and active-path authority
 
 `REQ-WATCHDOG-REPAIR-001`: Audit repair requires a fresh canonical incident,

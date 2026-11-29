@@ -83,6 +83,8 @@ class SupervisorHealthProjection(TypedDict, total=False):
     loops: LoopBundle
     recovery: RecoveryProgress
     runtime_identity: dict[str, object]
+    compatibility: dict[str, object]
+    protocol_offer: dict[str, object]
 
 
 @dataclass
