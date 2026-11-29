@@ -2,7 +2,7 @@
 id: feat_055_001
 title: Version launcher-worker compatibility and preflight exact upgrade candidates
 tier: feature
-status: active
+status: completed
 parent: epic_055
 children:
 - task_055_001_001
