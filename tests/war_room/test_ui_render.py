@@ -137,7 +137,7 @@ def test_completed_feature_awaiting_review_remains_in_active_lane(ui_server):
     assert "feat_001" not in completed
 
 
-def test_completed_feature_with_merged_review_and_unverified_repair_stays_completed(ui_server):
+def test_completed_feature_with_merged_review_and_unverified_repair_is_merged(ui_server):
     base, root = ui_server
     move_doc("feat_001", "completed", root=root)
     state = root / ".cascade"
@@ -159,9 +159,10 @@ def test_completed_feature_with_merged_review_and_unverified_repair_stays_comple
     status, raw, _headers = _get_html(f"{base}/api/board")
     assert status == HTTPStatus.OK
     board = json.loads(raw)["features"]
-    completed = {item["id"]: item for item in board["3_completed"]}
+    merged = {item["id"]: item for item in board["3_completed"]}
     assert "feat_001" not in {item["id"] for item in board["2_active"]}
-    item = completed["feat_001"]
+    item = merged["feat_001"]
+    assert item["merged_attention"]
     assert item["status"] == "completed"
     review = item["review"]
     assert review["state"] == "awaiting_closeout"
@@ -172,7 +173,8 @@ def test_completed_feature_with_merged_review_and_unverified_repair_stays_comple
     assert review["next_prerequisite"] == "refresh_current_review_generation"
 
 
-def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_stays_completed(ui_server):
+@pytest.mark.parametrize("accepted", [True, False])
+def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_is_merged(ui_server, accepted):
     base, root = ui_server
     move_doc("feat_001", "completed", root=root)
     state = root / ".cascade/reviews.json"
@@ -182,20 +184,43 @@ def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_stays_comp
         "url": url, "number": "4", "forge": "github",
         "source_branch": "feat/feat_001", "target_branch": "epic/epic_002",
         "closed": False, "current_generation": 0,
-        "forge_acceptance": {"url": url, "target_branch": "epic/epic_002",
-                             "generation": 0, "merge_sha": "c" * 40},
+        "observed_review_state": "merged",
+        **({"forge_acceptance": {"url": url, "target_branch": "epic/epic_002",
+                                 "generation": 0, "merge_sha": "c" * 40}} if accepted else {}),
         "closeout_blocker": {"code": "closeout_pending", "message": "Merged; lifecycle closeout pending"},
     }}), encoding="utf-8")
     status, raw, _headers = _get_html(f"{base}/api/board")
     assert status == HTTPStatus.OK
     board = json.loads(raw)["features"]
-    completed = {item["id"]: item for item in board["3_completed"]}
+    merged = {item["id"]: item for item in board["3_completed"]}
     assert "feat_001" not in {item["id"] for item in board["2_active"]}
-    assert completed["feat_001"]["review"]["state"] == "awaiting_closeout"
-    assert completed["feat_001"]["review"]["closeout_blocker"]["code"] == "closeout_pending"
+    assert merged["feat_001"]["merged_attention"]
+    assert merged["feat_001"]["review"]["state"] == "awaiting_closeout"
+    assert merged["feat_001"]["review"]["closeout_blocker"]["code"] == "closeout_pending"
 
 
-def test_completed_feature_merged_into_stack_predecessor_remains_active(ui_server):
+def test_completed_feature_remains_active_while_team_turn_is_live(ui_server, monkeypatch):
+    base, root = ui_server
+    move_doc("feat_001", "completed", root=root)
+    live = True
+    monkeypatch.setattr(
+        "cascade.workspace.kickoff.graph_turn_owner_is_live",
+        lambda work_id: live and work_id == "feat_001",
+    )
+    _, raw, _ = _get_html(f"{base}/api/board")
+    board = json.loads(raw)["features"]
+    assert {row["id"]: row for row in board["2_active"]}["feat_001"]["team_turn_live"]
+    assert "feat_001" not in {row["id"] for row in board["3_completed"]}
+
+    live = False
+    _, raw, _ = _get_html(f"{base}/api/board")
+    board = json.loads(raw)["features"]
+    assert not {row["id"]: row for row in board["3_completed"]}["feat_001"]["team_turn_live"]
+    assert not {row["id"]: row for row in board["3_completed"]}["feat_001"]["merged_attention"]
+    assert "feat_001" not in {row["id"] for row in board["2_active"]}
+
+
+def test_completed_feature_merged_into_stack_predecessor_is_merged(ui_server):
     base, root = ui_server
     move_doc("feat_001", "completed", root=root)
     state = root / ".cascade/reviews.json"
@@ -211,9 +236,9 @@ def test_completed_feature_merged_into_stack_predecessor_remains_active(ui_serve
     status, raw, _headers = _get_html(f"{base}/api/board")
     assert status == HTTPStatus.OK
     board = json.loads(raw)["features"]
-    active = {item["id"]: item for item in board["2_active"]}
-    assert active["feat_001"]["review"]["state"] == "awaiting_integration"
-    assert "feat_001" not in {item["id"] for item in board["3_completed"]}
+    merged = {item["id"]: item for item in board["3_completed"]}
+    assert merged["feat_001"]["review"]["state"] == "awaiting_integration"
+    assert "feat_001" not in {item["id"] for item in board["2_active"]}
 
 
 def test_tasks_lens_empty_marker_in_html(ui_server):
@@ -232,6 +257,9 @@ def test_completed_column_collapse_controls_in_html(ui_server):
     assert html.count("board-completed-collapse") >= 3
     for tier in ("epics", "features", "tasks"):
         assert f'data-board-tier="{tier}"' in html
+    features_tier = html.split('data-tier="features"')[1].split('data-tier="tasks"')[0]
+    assert '>Merged</span>' in features_tier
+    assert 'aria-expanded="false"' in features_tier
     epics_tier = html.split('data-tier="epics"')[1].split('data-tier="features"')[0]
     assert "data-board-completed-history" in epics_tier
     assert 'aria-expanded="false"' in epics_tier
@@ -277,7 +305,7 @@ def test_war_room_js_renders_toast_body():
     assert '"View merged review"' in source
     assert '"View closed review"' in source
     assert "EPIC_CLOSE_DEADLINE_MS = 60000" in source
-    assert 'setStatus("Closing epic " + epicId + "…", false)' in source
+    assert 'setCloseStatus("Closing epic " + epicId + "…", false)' in source
     assert '"Epic close timed out after 60s"' in source
 
 
@@ -438,6 +466,15 @@ def test_war_room_loads_durable_epic_close_review_ui():
     assert "item.implementation_review" in source
     assert 'actionButton("Close epic"' in source
     assert "await refreshBoard();" in source[source.index("async function confirmEpicComplete") :]
+
+
+def test_epic_close_refusal_is_visible_on_board():
+    if shutil.which("node") is None:
+        pytest.skip("node is required for browser-side UI contract tests")
+    root = Path(__file__).resolve().parents[2]
+    html = (root / "cascade/war_room/templates/war_room.html").read_text(encoding="utf-8")
+    assert html.index('id="war-room-board"') < html.index('id="epic-close-status"') < html.index('class="board-columns"')
+    subprocess.run(["node", str(Path(__file__).with_name("epic_close_status_cases.mjs"))], check=True)
 
 
 def test_supervisor_health_banner_polls_api_health():

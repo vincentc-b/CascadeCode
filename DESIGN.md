@@ -501,7 +501,7 @@ The Epic Manager mints Feature files into `/docs/features/1_backlog/`. The watch
 
 | | |
 |---|---|
-| **Lifecycle** | Booted when a Feature is `ready_to_plan` (then moved to `2_active`). Completed-source staging can retain an idle, wakeable team while delivery is nonterminal. Retirement requires the [shared delivery proof](cascade/DESIGN.md#delivery-and-review-boundaries) and descendant cleanup gates. |
+| **Lifecycle** | Booted when a Feature is `ready_to_plan` (then moved to `2_active`). Completed-source staging can retain an idle, wakeable team while delivery is nonterminal. The War Room Feature Merged section keeps that work inspectable independently of the plan folder; merged Features with pending closeout or live turns retain team access (see [War Room design](cascade/war_room/DESIGN.md)). Retirement requires the [shared delivery proof](cascade/DESIGN.md#delivery-and-review-boundaries) and descendant cleanup gates. |
 | **Roster** | Feature Lead, Feature Architect. |
 | **Reads** | Parent Epic at `parent_rev` (git SHA) plus that commit's decision log, own Feature doc, own decision log, own comment threads, own Task list. |
 | **Does not read** | Other Features' planning transcripts or comments, Task implementation chats, unrelated Epics, the Epic War Room transcript. |

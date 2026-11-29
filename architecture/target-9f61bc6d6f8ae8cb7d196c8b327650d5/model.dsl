@@ -1739,7 +1739,7 @@ code_dashboard_router = element "WarRoomRequestHandler.do_GET" "Method" "Routes 
     }
 }
 
-code_dashboard_render = element "render_war_room_page" "Function" "Renders the main work dashboard shell." {
+code_dashboard_render = element "render_war_room_page" "Function" "Renders the main work dashboard shell, including the collapsed Feature Merged section." {
     properties {
         "cascade.semanticId" "element.code.dashboard.render"
         "cascade.parent" "element.component.dashboard"
@@ -1775,7 +1775,7 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Read
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Places a staged Feature in Completed after an observed Epic-target merge, with delivery verification shown separately. Open, closed-unmerged and stacked-predecessor reviews keep staged Features in Active." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Projects observed merged Features into the collapsed Merged section, with outstanding delivery and live-team attention separate from canonical lifecycle status. Open or closed-unmerged reviews remain Active." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"
@@ -1922,7 +1922,7 @@ dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> cod
     }
 }
 
-dashboard_board_columns_to_review_projection = code_dashboard_board_columns -> code_dashboard_review_projection "Consumes separate review and verification state without altering the canonical lifecycle column after merge" {
+dashboard_board_columns_to_review_projection = code_dashboard_board_columns -> code_dashboard_review_projection "Consumes review disposition and verification state for the Merged presentation without changing canonical lifecycle or granting closeout authority" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-board-columns-to-review-projection"
     }

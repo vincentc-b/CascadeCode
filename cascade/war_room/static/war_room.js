@@ -48,6 +48,7 @@
     chatBody: document.getElementById("chat-body"),
     chatSend: document.getElementById("chat-send"),
     chatStatus: document.getElementById("chat-status"),
+    epicCloseStatus: document.getElementById("epic-close-status"),
     chatPollDebug: document.getElementById("chat-poll-debug"),
     chatPollDebugBody: document.getElementById("chat-poll-debug-body"),
     toastList: document.getElementById("toast-list"),
@@ -950,6 +951,11 @@
     columnWrap.classList.toggle("board-column-completed-collapsed", collapsed);
     if (countEl) {
       countEl.textContent = count === 1 ? "1 card" : count + " cards";
+      if (tier === "features") {
+        const pending = (visibleView[tier][col] || []).filter(item => item.merged_attention).length;
+        if (pending) countEl.textContent += " · " + pending + " need attention";
+        countEl.classList.toggle("error", pending > 0);
+      }
       countEl.hidden = !collapsed;
     }
     if (collapseBtn) {
@@ -2075,7 +2081,13 @@
         appendFeatureAttention(row, actions, item);
       }
       appendFeatureReadinessUi(row, actions, item);
-      if (column === "2_active") {
+      if (item.team_turn_live) {
+        const live = document.createElement("span");
+        live.className = "feature-review-status";
+        live.textContent = "Team working";
+        row.appendChild(live);
+      }
+      if (column === "2_active" || item.merged_attention) {
         actions.appendChild(actionButton("Open team", function () {
           return attach(item.id, "feature");
         }));
@@ -2828,7 +2840,11 @@
   }
 
   async function confirmEpicComplete(epicId) {
-    setStatus("Closing epic " + epicId + "…", false);
+    function setCloseStatus(message, isError) {
+      el.epicCloseStatus.textContent = message;
+      el.epicCloseStatus.classList.toggle("error", !!isError);
+    }
+    setCloseStatus("Closing epic " + epicId + "…", false);
     try {
       const { body } = await apiPost(
         "/api/confirm_epic_complete",
@@ -2837,30 +2853,30 @@
       );
       if (body.ok) {
         dispatchBanner = "";
-        setStatus("Epic " + epicId + " closed.", false);
+        setCloseStatus("Epic " + epicId + " closed.", false);
       } else {
         const blockers = (body.blocker_ids || []).join(", ");
         if (body.reason === "open_human_comments") {
-          setStatus(
+          setCloseStatus(
             "Epic close refused: resolve open human comments " + blockers +
               " in " + (body.plan_url || ("/plan/" + epicId + "#plan-comments")),
             true
           );
         } else if (body.reason === "child_features_incomplete") {
-          setStatus("Epic close refused: child features incomplete: " + blockers, true);
+          setCloseStatus("Epic close refused: child features incomplete: " + blockers, true);
         } else if (body.reason === "child_repair_verification_pending") {
-          setStatus("Epic close refused: independent child repair verification pending: " + blockers, true);
+          setCloseStatus("Epic close refused: independent child repair verification pending: " + blockers, true);
         } else if (body.reason === "no_child_features") {
-          setStatus("Epic close refused: this epic has no child features.", true);
+          setCloseStatus("Epic close refused: this epic has no child features.", true);
         } else if (body.reason === "pending_feature_review") {
-          setStatus("Epic close refused: a child feature review is still pending.", true);
+          setCloseStatus("Epic close refused: a child feature review is still pending.", true);
         } else if (body.reason === "pending_epic_review") {
-          setStatus("Epic implementation review is pending: " + (body.review_url || "open the review and retry after merge"), false);
+          setCloseStatus("Epic implementation review is pending: " + (body.review_url || "open the review and retry after merge"), false);
         } else if (body.reason === "pending_close_review") {
-          setStatus("Epic closeout review is ready: " + (body.review_url || "open the review and retry after merge"), false);
+          setCloseStatus("Epic closeout review is ready: " + (body.review_url || "open the review and retry after merge"), false);
         } else {
           const syncMsg = epicCloseFailureMessage(body);
-          setStatus(
+          setCloseStatus(
             syncMsg || ("Epic close refused: " + (body.reason || "not_ready")),
             true
           );
@@ -2871,7 +2887,7 @@
       await refreshBoard();
     } catch (err) {
       const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
-      setStatus(timedOut ? "Epic close timed out after 60s" : err.message || "Epic close failed", true);
+      setCloseStatus(timedOut ? "Epic close timed out after 60s" : err.message || "Epic close failed", true);
     }
   }
 
