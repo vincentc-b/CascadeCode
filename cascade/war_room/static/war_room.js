@@ -3385,10 +3385,10 @@
   async function attach(graphId, kind) {
     try {
       if (attachedGraphId && attachedGraphId !== graphId) {
-        await apiPost("/api/detach", { graph_id: attachedGraphId });
+        await apiPost("/api/detach", { graph_id: attachedGraphId }, LIFECYCLE_ACTION_DEADLINE_MS);
         attachedGraphId = null;
       }
-      await apiPost("/api/attach", { graph_id: graphId });
+      await apiPost("/api/attach", { graph_id: graphId }, LIFECYCLE_ACTION_DEADLINE_MS);
     } catch (err) {
       setStatus(err.message || String(err), true);
       throw err;
@@ -3410,7 +3410,7 @@
 
   async function detach() {
     if (!attachedGraphId) return;
-    await apiPost("/api/detach", { graph_id: attachedGraphId });
+    await apiPost("/api/detach", { graph_id: attachedGraphId }, LIFECYCLE_ACTION_DEADLINE_MS);
     attachedGraphId = null;
     focusGraphId = defaultEpicId;
     updateFocusUi("epic");
@@ -3983,7 +3983,7 @@
       })
       .then(function (before) {
         const baseline = countAgentChatMessages(before);
-        return apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }).then(
+        return apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }, LIFECYCLE_ACTION_DEADLINE_MS).then(
           function () {
             pollChatSidecar();
             return waitForChatReplies(graphId, baseline);

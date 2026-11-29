@@ -1000,7 +1000,7 @@ war_room_http_to_diagram_review = war_room_http -> diagram_review "Dispatches pl
     }
 }
 
-war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal and approval readiness" {
+war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal and approval readiness. Team actions have a separate acknowledgement deadline." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-dashboard"
     }
