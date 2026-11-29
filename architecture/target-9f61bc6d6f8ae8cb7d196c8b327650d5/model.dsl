@@ -1916,11 +1916,6 @@ dashboard_router_to_open_reviews = code_dashboard_router -> code_dashboard_open_
     }
 }
 
-dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> code_epic_return_snapshot "Reads return eligibility for each active Epic" {
-    properties {
-        "cascade.semanticId" "relationship.code-dashboard-board-columns-to-return-snapshot"
-    }
-}
 
 dashboard_board_columns_to_review_projection = code_dashboard_board_columns -> code_dashboard_review_projection "Consumes review disposition and verification state for the Merged presentation without changing canonical lifecycle or granting closeout authority" {
     properties {
@@ -5665,5 +5660,11 @@ code_boss_landed_to_epic_snapshot_write = code_boss_merged_epic -> code_boss_epi
 code_boss_epic_to_epic_snapshot_write = code_boss_epic -> code_boss_epic_snapshot_write "Advances only an already verified current generation to terminal closeout" {
     properties {
         "cascade.semanticId" "relationship.code.boss.epic-epic-snapshot-write"
+    }
+}
+
+dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> code_epic_return_snapshot "Reads return eligibility for each active Epic" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-board-columns-to-return-snapshot"
     }
 }
