@@ -3926,6 +3926,15 @@ code_cli_transition_projection = element "read_supervisor_transition_projection"
     }
 }
 
+code_cli_worker_activation = element "activate_worker_only" "Function" "Order compatible worker drain, proven group exit, charged candidate spawn, independent pair verification, durable completion and exact admission on retained supervisor descriptors." {
+    properties {
+        "cascade.semanticId" "element.code.cli.worker-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/worker_activation.py"
+        "cascade.sourceSymbol" "activate_worker_only"
+    }
+}
+
 code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate exact package bytes, import closure, reviewed/integrated lineage and explicit activation or recovery target." {
     properties {
         "cascade.semanticId" "element.code.cli.package-receipt"
@@ -3950,6 +3959,15 @@ code_cli_observe_pair = element "observe_runtime_pair" "Function" "Bind a fresh 
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
         "cascade.sourceSymbol" "observe_runtime_pair"
+    }
+}
+
+code_cli_observe_worker_activation = element "observe_worker_activation" "Function" "Bind a one-use observer nonce, retained launcher boot offer and new worker generation to current host, source and import-closure evidence without requiring a launcher exec marker." {
+    properties {
+        "cascade.semanticId" "element.code.cli.observe-worker-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "observe_worker_activation"
     }
 }
 
@@ -4340,6 +4358,36 @@ code_cli_transition_resume_to_writer = code_cli_transition_resume -> code_cli_tr
 code_cli_transition_writer_to_recheck = code_cli_transition_writer -> code_cli_recheck_candidate "Re-reads exact candidate evidence before request publication or resume adoption" {
     properties {
         "cascade.semanticId" "relationship.code-cli-transition-writer-to-recheck"
+    }
+}
+
+code_cli_worker_activation_to_writer = code_cli_worker_activation -> code_cli_transition_writer "Persists intent, exit proof, start charge and verified admission stages" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-writer"
+    }
+}
+
+code_cli_worker_activation_to_drain = code_cli_worker_activation -> code_cli_drain "Signals the existing bounded worker drain before proving group exit" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-drain"
+    }
+}
+
+code_cli_worker_activation_to_observer = code_cli_worker_activation -> code_cli_observe_worker_activation "Consumes a fresh worker-only live-process verdict before admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-observer"
+    }
+}
+
+code_cli_observe_worker_activation_to_retained_observer = code_cli_observe_worker_activation -> code_cli_retained_observer "Runs from source-digest-pinned retained bytes without supervisor descriptors" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-observe-worker-activation-to-retained-observer"
+    }
+}
+
+code_cli_worker_activation_to_ack = code_cli_worker_activation -> code_cli_admission_ack "Emits the exact acknowledgement only after verified persistence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-ack"
     }
 }
 

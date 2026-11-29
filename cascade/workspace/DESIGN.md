@@ -185,8 +185,10 @@ These are collaborating implementation responsibilities, not extra deployments.
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
 | [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. |
 | [SupervisorTransitionWriter](supervisor_transition.py) | Serialize one exact prepared activation request under `SupervisorLock`, atomically publish and read back the checksummed 64 KiB journal, persist ordered stage receipts and activation charges, and adopt it only through explicit evidence-rechecking resume. |
+| [activate_worker_only](worker_activation.py) | Recheck positive live compatibility before disruption, persist drain intent, prove the old process group exited, charge the start, spawn on the retained lock/listener, and admit only after host and retained-observer verification are durably recorded. |
 | [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt, exact package/import bytes, reviewed/integrated Git lineage and distinct activation/recovery targets without creating credentials or installing or copying content. |
-| [run_retained_observer / observe_runtime_pair](upgrade_observer.py) | Run a digest-pinned, 64 KiB/30-second one-use observer process with closed inherited descriptors; bind a fresh exec challenge to independently re-read launcher and worker `/proc` identities, executable, import roots and reported closure bytes. |
+| [run_retained_observer / observe_runtime_pair](upgrade_observer.py) | Run a digest-pinned, 64 KiB/30-second one-use observer process with closed inherited descriptors; for full-pair exec, bind the fresh exec challenge to independently re-read launcher and worker `/proc` identities, executable, import roots and reported closure bytes. |
+| [observe_worker_activation](upgrade_observer.py) | For worker-only reload, bind a fresh one-use observer nonce, the retained launcher's measured boot offer and current source/process facts, and the new worker generation and import closure. The retained launcher does not need an exec marker. |
 | [build_protocol_offer / assess_protocol_compatibility](launcher_protocol.py) | Measure import/source identity and require supported schema, range, capability and protocol-generation intersections. Results explicitly leave deployment verification and work admission false. |
 | [parse_descriptor_envelope / parse_readiness_envelope](launcher_protocol.py) | Strictly decode duplicate-free UTF-8 JSON under the shared size/depth bounds and reject missing or unknown critical fields with typed safe prerequisites. |
 | [parse_admission_ack](launcher_protocol.py), [AdmissionGate](admission.py) | Validate one current-owner acknowledgement and open only the exact process-local generation. |
@@ -357,13 +359,18 @@ stateDiagram-v2
     AdmissionAcknowledged --> [*]
 ```
 
-The journal and explicit replay boundary are implemented. The following
-activation, verifier and handoff requirements remain reviewed proposals until
-their source entry points exist.
+The journal, explicit replay boundary, and worker-only activation path are
+implemented. Full-pair exec adoption and authorized recovery remain reviewed
+proposals until their source entry points exist.
 
-`REQ-WORKSPACE-ACTIVATION-002`: Worker-only activation retains the current
-launcher, lock and listener after positive compatibility and the existing
-bounded worker drain. Full-pair activation drains the old worker and performs a
+`REQ-WORKSPACE-ACTIVATION-002`: [`activate_worker_only`](worker_activation.py)
+retains the current launcher, lock and listener after a fresh positive
+compatibility observation. It persists drain intent before signalling the old
+worker, whose existing HTTP joins, live-turn cancellation and five-second grace
+run inside a turn-drain window capped at 300 seconds. The launcher proves the
+old process group exited, persists `drained`, charges one of three starts, and
+only then spawns the exact candidate on the retained descriptors. Full-pair
+activation drains the old worker and performs a
 PID-preserving `execve` from the lock-holding launcher, retaining only the
 allowlisted lock, War Room listener and verifier-control file descriptions. The
 new image validates their inode, socket address, listening state,
@@ -375,7 +382,12 @@ continues to inspect the worker's live import closure and capability generation.
 
 `REQ-WORKSPACE-ACTIVATION-003`: Readiness, independently verified pair
 completion, worker admission and later Watchdog product/incident postchecks are
-distinct gates. Only a fresh acknowledgement bound to the exact request,
+distinct gates. The worker-only coordinator matches readiness to the persisted
+request, candidate digest, process identity and fresh generation, independently
+re-reads the retained launcher against its measured boot offer and the gated
+worker against its spawn generation and closure in a digest-pinned observer
+process. Each inspection has a new one-use nonce; the coordinator persists
+`verified` and obtains another inspection before acknowledgement. Only a fresh acknowledgement bound to the exact request,
 candidate, owner/transition/exec and verified pair generations may open the
 process-local worker gate. Watchdog postcheck cannot substitute for pair
 verification or retroactively attest admission. Restart inspects live facts at
@@ -397,9 +409,9 @@ installation authority remain with their existing owners.
 The versioned schema fixes exact size/time bounds, persisted stage replay and
 authority prerequisites. `cascade-workspace-commands-code` contains the real
 transition writer and request/resume entry points, package-authority and retained-
-observer functions alongside protocol, candidate, lock/listener, drain,
-admission and worker-inspection code. Observer wiring and exec-adoption symbols
-do not exist yet. `cascade-workspace-code` remains the unchanged queue/checkpoint
+observer and worker-activation functions alongside protocol, candidate,
+lock/listener, drain, admission and worker-inspection code. Full-pair
+exec-adoption symbols do not exist yet. `cascade-workspace-code` remains the unchanged queue/checkpoint
 and repository-lifecycle owner.
 
 ## Graph invocation and transcript handoff

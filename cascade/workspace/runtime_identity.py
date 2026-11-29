@@ -247,6 +247,7 @@ def validate_loaded_runtime_identity(
     expected_workspace_root: Path,
     expected_capability_generation: str,
     observed_at: str,
+    expected_installed_source_root: Path | None = None,
 ) -> LoadedRuntimeIdentity:
     """Independently inspect the live child and bind its imported-source report."""
 
@@ -274,7 +275,11 @@ def validate_loaded_runtime_identity(
     if identity.get("capability_generation") != expected_capability_generation:
         raise WorkspaceError("worker capability generation conflicts with launcher evidence")
 
-    root = installed_source_root()
+    root = (
+        Path(expected_installed_source_root).resolve()
+        if expected_installed_source_root is not None
+        else installed_source_root()
+    )
     if identity.get("installed_source_root") != str(root):
         raise WorkspaceError("worker imported Cascade from an unexpected root")
     if process["import_root"] != str(root.parent):
@@ -320,6 +325,7 @@ def verify_loaded_runtime_identity(
     expected_workspace_root: Path,
     expected_capability_generation: str,
     observed_at: str,
+    expected_installed_source_root: Path | None = None,
 ) -> RuntimeVerificationResult:
     """Return a typed host verdict without turning refusal into success state."""
 
@@ -331,6 +337,7 @@ def verify_loaded_runtime_identity(
             expected_workspace_root=expected_workspace_root,
             expected_capability_generation=expected_capability_generation,
             observed_at=observed_at,
+            expected_installed_source_root=expected_installed_source_root,
         )
     except WorkspaceError as exc:
         return {"state": "refused", "reason": str(exc), "identity": None}

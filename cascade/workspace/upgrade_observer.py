@@ -34,6 +34,17 @@ class ObserverVerdict(TypedDict):
     live_fact_digest: str
 
 
+_ACTIVATION_FIELDS = {
+    "version", "observer_nonce", "request_id", "candidate_digest",
+    "authority_digest", "workspace_root", "launcher_pid",
+    "launcher_process_start_id", "launcher_executable", "launcher_import_root",
+    "launcher_source_root", "launcher_source_generation",
+    "launcher_protocol_generation", "launcher_offer_digest", "worker_pid",
+    "worker_process_start_id", "worker_executable", "worker_import_root",
+    "worker_capability_generation", "worker_generation", "worker_modules",
+}
+
+
 _REQUEST_FIELDS = {
     "version", "nonce", "exec_challenge", "candidate_digest",
     "authority_digest", "recipe_digest", "workspace_root", "target_root",
@@ -137,6 +148,141 @@ def run_retained_observer(
     return value  # type: ignore[return-value]
 
 
+def observe_worker_activation(request: object) -> dict[str, object]:
+    """Independently re-read a retained launcher and one gated candidate worker."""
+
+    if (
+        not isinstance(request, dict)
+        or set(request) != _ACTIVATION_FIELDS
+        or request.get("version") != 1
+    ):
+        raise ObserverError("worker activation request has an invalid shape")
+    for name in _ACTIVATION_FIELDS - {
+        "version", "launcher_pid", "worker_pid", "worker_modules"
+    }:
+        if not isinstance(request.get(name), str) or not request[name]:
+            raise ObserverError(f"worker activation request {name} is invalid")
+    launcher_pid = request.get("launcher_pid")
+    worker_pid = request.get("worker_pid")
+    if (
+        type(launcher_pid) is not int
+        or launcher_pid <= 0
+        or type(worker_pid) is not int
+        or worker_pid <= 0
+        or launcher_pid == worker_pid
+    ):
+        raise ObserverError("worker activation process identities conflict")
+
+    launcher = _inspect_process(launcher_pid, require_import_root=False)
+    worker = _inspect_process(worker_pid)
+    for role, process, prefix in (
+        ("launcher", launcher, "launcher"),
+        ("worker", worker, "worker"),
+    ):
+        if process["process_start_id"] != request[f"{prefix}_process_start_id"]:
+            raise ObserverError(f"{role} process identity is stale")
+        if process["executable"] != str(Path(str(request[f"{prefix}_executable"])).resolve()):
+            raise ObserverError(f"{role} executable conflicts with host evidence")
+        if (
+            role == "worker"
+            and process["import_root"]
+            != str(Path(str(request[f"{prefix}_import_root"])).resolve())
+        ):
+            raise ObserverError(f"{role} import root conflicts with host evidence")
+    launcher_source = Path(str(request["launcher_source_root"])).resolve()
+    if _source_tree_digest(launcher_source) != request["launcher_source_generation"]:
+        raise ObserverError("launcher source bytes changed")
+    worker_closure = _inspect_closure(
+        request["worker_modules"], Path(str(request["worker_import_root"])), "worker"
+    )
+    facts = {
+        "observer_nonce": request["observer_nonce"],
+        "request_id": request["request_id"],
+        "candidate_digest": request["candidate_digest"],
+        "authority_digest": request["authority_digest"],
+        "workspace_root": request["workspace_root"],
+        "launcher_protocol_generation": request["launcher_protocol_generation"],
+        "launcher_offer_digest": request["launcher_offer_digest"],
+        "worker_capability_generation": request["worker_capability_generation"],
+        "worker_generation": request["worker_generation"],
+        "launcher": launcher,
+        "worker": worker,
+        "worker_closure": worker_closure,
+    }
+    return {
+        "version": 1,
+        "verdict": "current",
+        "observer_nonce": request["observer_nonce"],
+        "request_id": request["request_id"],
+        "candidate_digest": request["candidate_digest"],
+        "launcher_offer_digest": request["launcher_offer_digest"],
+        "worker_generation": request["worker_generation"],
+        "launcher_process_start_id": launcher["process_start_id"],
+        "worker_process_start_id": worker["process_start_id"],
+        "live_fact_digest": hashlib.sha256(_canonical(facts)).hexdigest(),
+    }
+
+
+def run_worker_activation_observer(
+    request: object,
+    *,
+    trusted_source_sha256: str,
+    python_executable: Path | None = None,
+) -> dict[str, object]:
+    """Run the worker-only inspection from an exact retained observer copy."""
+
+    return _run_observer_process(
+        request,
+        trusted_source_sha256=trusted_source_sha256,
+        python_executable=python_executable,
+    )
+
+
+def _run_observer_process(
+    request: object,
+    *,
+    trusted_source_sha256: str,
+    python_executable: Path | None,
+) -> dict[str, object]:
+    encoded = _canonical(request)
+    if len(encoded) > MAX_OBSERVER_MESSAGE_BYTES:
+        raise ObserverError("observer request exceeds 64 KiB")
+    source = Path(__file__).read_bytes()
+    if hashlib.sha256(source).hexdigest() != trusted_source_sha256:
+        raise ObserverError("retained observer bytes are unavailable or changed")
+    retained_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            prefix="cascade-upgrade-observer-", suffix=".py", delete=False
+        ) as retained:
+            retained.write(source)
+            retained.flush()
+            os.fsync(retained.fileno())
+            retained_path = retained.name
+        completed = subprocess.run(
+            [str(python_executable or Path(sys.executable)), "-P", retained_path],
+            input=encoded,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            cwd="/",
+            env={"PATH": os.environ.get("PATH", ""), "PYTHONNOUSERSITE": "1"},
+            timeout=OBSERVER_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ObserverError("retained observer was unavailable or exceeded 30 seconds") from exc
+    finally:
+        if retained_path is not None:
+            Path(retained_path).unlink(missing_ok=True)
+    if completed.returncode != 0 or len(completed.stdout) > MAX_OBSERVER_MESSAGE_BYTES:
+        raise ObserverError("retained observer refused the live process evidence")
+    value = _decode_message(completed.stdout)
+    if not isinstance(value, dict) or value.get("verdict") != "current":
+        raise ObserverError("retained observer returned an invalid verdict")
+    return value
+
+
 def _inspect_report(report: object, role: str, request: dict[str, object]) -> dict[str, object]:
     if not isinstance(report, dict) or set(report) != _REPORT_FIELDS or report.get("version") != 1:
         raise ObserverError(f"{role} report has an invalid shape")
@@ -180,7 +326,7 @@ def _inspect_report(report: object, role: str, request: dict[str, object]) -> di
     }
 
 
-def _inspect_process(pid: int) -> dict[str, object]:
+def _inspect_process(pid: int, *, require_import_root: bool = True) -> dict[str, object]:
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
         start_ticks = stat[stat.rfind(")") + 2 :].split()[19]
@@ -195,12 +341,12 @@ def _inspect_process(pid: int) -> dict[str, object]:
         import_root = pythonpath.decode("utf-8").split(os.pathsep, 1)[0]
     except UnicodeDecodeError as exc:
         raise ObserverError("live process import root is invalid") from exc
-    if not import_root or not argv:
+    if (require_import_root and not import_root) or not argv:
         raise ObserverError("live process import or argv evidence is unavailable")
     return {
         "process_start_id": f"linux:{boot_id}:{pid}:{start_ticks}",
         "executable": executable,
-        "import_root": str(Path(import_root).resolve()),
+        "import_root": str(Path(import_root).resolve()) if import_root else "",
         "argv": argv,
     }
 
@@ -223,6 +369,22 @@ def _inspect_closure(value: object, root: Path, role: str) -> dict[str, str]:
             raise ObserverError(f"{role} loaded import bytes changed")
         measured[name] = digest
     return measured
+
+
+def _source_tree_digest(root: Path) -> str:
+    digest = hashlib.sha256()
+    try:
+        paths = sorted(root.rglob("*.py"), key=lambda path: path.relative_to(root).as_posix())
+        for path in paths:
+            relative = path.relative_to(root).as_posix().encode()
+            body = path.read_bytes()
+            digest.update(len(relative).to_bytes(4, "big"))
+            digest.update(relative)
+            digest.update(len(body).to_bytes(8, "big"))
+            digest.update(body)
+    except OSError as exc:
+        raise ObserverError("launcher source bytes are unavailable") from exc
+    return digest.hexdigest()
 
 
 def _canonical(value: object) -> bytes:
@@ -259,7 +421,12 @@ def _decode_message(raw: bytes) -> object:
 def _main() -> int:
     try:
         raw = sys.stdin.buffer.read(MAX_OBSERVER_MESSAGE_BYTES + 1)
-        verdict = observe_runtime_pair(_decode_message(raw))
+        request = _decode_message(raw)
+        verdict = (
+            observe_worker_activation(request)
+            if isinstance(request, dict) and set(request) == _ACTIVATION_FIELDS
+            else observe_runtime_pair(request)
+        )
         encoded = _canonical(verdict)
         if len(encoded) > MAX_OBSERVER_MESSAGE_BYTES:
             raise ObserverError("observer verdict exceeds 64 KiB")

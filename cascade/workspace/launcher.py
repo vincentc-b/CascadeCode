@@ -72,6 +72,9 @@ ENV_LOCK_TOKEN = "CASCADE_SUPERVISOR_LOCK_TOKEN"
 ENV_LOCK_FD = "CASCADE_SUPERVISOR_LOCK_FD"
 ENV_LOG_STDERR_FD = "CASCADE_SUPERVISOR_LOG_STDERR_FD"
 ENV_DESCRIPTOR_ENVELOPE = "CASCADE_SUPERVISOR_DESCRIPTOR"
+ENV_ACTIVATION_REQUEST_ID = "CASCADE_SUPERVISOR_ACTIVATION_REQUEST_ID"
+ENV_ACTIVATION_CANDIDATE_DIGEST = "CASCADE_SUPERVISOR_ACTIVATION_CANDIDATE_DIGEST"
+ENV_ACTIVATION_EXEC_CHALLENGE = "CASCADE_SUPERVISOR_ACTIVATION_EXEC_CHALLENGE"
 
 _WORKER_MODULE = "cascade.workspace.worker"
 _CASCADE_SOURCE_PARENT = str(Path(__file__).resolve().parents[2])
@@ -424,7 +427,17 @@ def _spawn_worker(
     lock_token: str,
     runtime_authority: RuntimeAuthority | None,
     launcher_offer: ProtocolOffer,
+    executable: str | None = None,
+    import_root: str | None = None,
+    activation_request_id: str | None = None,
+    activation_candidate_digest: str | None = None,
+    exec_challenge: str | None = None,
 ) -> tuple[subprocess.Popen[bytes], int, int]:
+    activation_values = (activation_request_id, activation_candidate_digest, exec_challenge)
+    if any(value is not None for value in activation_values) and not all(
+        isinstance(value, str) and value for value in activation_values
+    ):
+        raise ValueError("activation worker identity must be complete")
     readiness_parent, readiness_child = socket.socketpair()
     readiness_r = readiness_parent.detach()
     readiness_w = readiness_child.detach()
@@ -450,21 +463,34 @@ def _spawn_worker(
         env[ENV_RUNTIME_AUTHORITY] = encode_runtime_authority(runtime_authority)
     else:
         env.pop(ENV_RUNTIME_AUTHORITY, None)
+    if any(value is not None for value in activation_values):
+        env[ENV_ACTIVATION_REQUEST_ID] = activation_request_id or ""
+        env[ENV_ACTIVATION_CANDIDATE_DIGEST] = activation_candidate_digest or ""
+        env[ENV_ACTIVATION_EXEC_CHALLENGE] = exec_challenge or ""
+    else:
+        env.pop(ENV_ACTIVATION_REQUEST_ID, None)
+        env.pop(ENV_ACTIVATION_CANDIDATE_DIGEST, None)
+        env.pop(ENV_ACTIVATION_EXEC_CHALLENGE, None)
     log_stderr_fd = os.dup(2)
     env[ENV_LOG_STDERR_FD] = str(log_stderr_fd)
+    selected_import_root = import_root or _CASCADE_SOURCE_PARENT
     current_pythonpath = env.get("PYTHONPATH")
     env["PYTHONPATH"] = (
-        _CASCADE_SOURCE_PARENT
+        selected_import_root
         if not current_pythonpath
-        else os.pathsep.join((_CASCADE_SOURCE_PARENT, current_pythonpath))
+        else os.pathsep.join((selected_import_root, current_pythonpath))
     )
+
+    argv = [executable or sys.executable, "-P", "-m", _WORKER_MODULE]
+    if exec_challenge is not None:
+        argv.append(f"--cascade-exec-challenge={exec_challenge}")
 
     try:
         proc = subprocess.Popen(
             # The workspace may itself contain a Cascade repair.  Safe-path
             # mode prevents that cwd copy from preceding the launcher's
             # reviewed source parent on sys.path.
-            [sys.executable, "-P", "-m", _WORKER_MODULE],
+            argv,
             cwd=workspace_root,
             env=env,
             pass_fds=(listen_fd, readiness_w, lock_fd, log_stderr_fd),
