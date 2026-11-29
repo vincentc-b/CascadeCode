@@ -159,6 +159,40 @@ an older active generation as current. An unavailable ledger yields no repair
 projection; the review and delivery projections remain explicit rather than
 manufacturing an action from browser state.
 
+### Never-authorized repair disposition
+
+`REQ-FEATURE-REPAIR-003`: A direct Epic parent or authenticated human may call
+[supersede_unexecuted_feature_repair](repair.py) only for the original
+open-review action and generation. The lifecycle transaction rechecks the
+canonical Feature owner, request digest and immutable review URL, forge, route,
+generation and stored source/target pins. It also proves that no newer repair
+generation, `FeatureRepairAuthorized` event, introduction commit/blob, reserved
+child, claim, incident budget, lease-bearing child, final validation, execution
+result or verification receipt exists. Unreadable evidence, changed content or
+any positive authority/execution fact returns a typed refusal without mutation.
+
+The action remains in the existing `executions.json` action map. Its original
+request and pins are unchanged; only `phase = superseded_unexecuted`,
+`next_action = reconcile_original_review_acceptance`, and one
+`unexecuted_disposition` object are appended. That object contains status,
+original action ID and generation, at most twenty normalized evidence-reference
+key/value pairs (128-byte keys and 512-byte values), a SHA-256 digest over the
+immutable action binding and references, disposition time, and explicit false
+`admitted`, `executed`, and `verified` flags. The normalized disposition is at
+most 32 KiB. Identical replay returns the stored row; changed replay evidence
+refuses. This terminal state grants no queue authority and does not establish
+review acceptance, delivery verification, or closeout.
+
+```mermaid
+flowchart LR
+    Observe[Capture action and absence references] --> Fence[Lifecycle lock and owner/request/review fence]
+    Fence --> Absent{Authority, child, claim, budget, lease or result exists?}
+    Absent -->|yes or unknown| Refuse[Typed refusal; preserve action]
+    Absent -->|no| Persist[Append superseded_unexecuted disposition]
+    Persist --> Review[Reconcile original review independently]
+    Persist -. no event .-> Queue[Feature queue]
+```
+
 The two roles run sequentially within each invocation. Their durable context survives child work turnover; the graph does not spawn a parallel role process for each node.
 
 In a split project, Feature and Task lifecycle documents remain in the tracking
@@ -315,3 +349,18 @@ approval service and Watchdog. Verification locations:
 [Feature tests](../../tests/feature/). Both scope and exact approval revisions
 include the sorted dependency declaration, while mutable predecessor completion
 state remains outside the receipt.
+
+For a completed Feature whose delivered plan differs from the dispatch receipt,
+an operator can call `approve_delivered_feature_revision` with the original
+approval commit, review URL, exact source, native merge commit and reviewed full revision digest. Both Git
+documents must match the stored approval timestamp. The original approved
+document must reproduce the dispatch digest from tracking history, and the
+delivered document must exactly match the current completed revision.
+The operator decision appends a dated receipt to the original approval record.
+Replays return that receipt. Dispatch keeps using its original authority, and
+CI, review identity, architecture acceptance and retirement retain their own
+checks.
+
+Routine forge polling can recover an externally advanced native merge. It checks the original source is an ancestor of the final source, the final source is the second merge parent, and the merge is reachable from the observed target. The original review pins stay available for audit.
+
+A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.

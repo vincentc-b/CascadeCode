@@ -480,11 +480,30 @@ late post-merge CI stays observable as the archive grows. An explicit check
 for one owner goes directly to that review.
 
 The independent `reconcile_open_review_repair` postcheck also requires green
-post-merge CI bound to the accepted merge and observed target. A source-head
-green result does not mark the repair verified when the merged object is
-red, pending or unavailable. Polling and GET projections remain read-only; only
-the existing producer lane persists observations or changes an exact repair
-generation.
+post-merge CI bound to the accepted merge and observed target, current exact
+approval and the accepted architecture tuple. With an active repair it retains
+the generation and owner fence before verification. With an externally advanced
+original review and no active repair, `_recheck_original_review_acceptance`
+re-reads the merge first parent, tree and target reachability through the saved
+external-source row and re-matches the exact validation receipt. A
+`superseded_unexecuted` action is not active repair authority and is never marked
+verified; its existence neither satisfies nor replaces this original-review
+postcheck. A source-head green result does not verify delivery when the merged
+object is red, pending or unavailable. Polling and GET projections remain
+read-only; only the existing producer lane persists observations or changes an
+exact repair generation.
+
+```mermaid
+flowchart TD
+    Start[Closeout or retirement replay] --> Active{Active repair generation?}
+    Active -->|yes| Repair[Recheck review, action owner and exact generation]
+    Active -->|no; external observation| Original[Re-read merge parent, tree and target reachability]
+    Repair --> Gates[Exact candidate, merge CI, approval and architecture]
+    Original --> Gates
+    Gates -->|current| Verified[Return fresh matching postcheck]
+    Gates -->|missing or changed| Refuse[Typed prerequisite; preserve records]
+    Active -->|no external evidence| Refuse
+```
 
 An accepted review with a still-unverified scoped repair remains a distinct
 delivery prerequisite. The poller cannot push repaired source under the prior
@@ -501,6 +520,31 @@ trunk sync, physical-board and verified-closure receipts separately after the
 same accepted evidence. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
+
+## Coordinated activation and incident postchecks
+
+`REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: A supervisor transition does not resolve
+an incident or satisfy a product postcheck. Watchdog independently rereads the
+current incident, review and runtime evidence through its existing postcheck
+paths. Missing, stale, dead, dirty, mixed-root, unintegrated or
+capability-mismatched evidence remains pending or refused.
+
+`DEC-WATCHDOG-RUNTIME-ACTIVATION-001`: Keep Watchdog separate from the launcher
+transition writer and worker admission gate. Workspace's retained observer
+verifies the live pair before admission; Watchdog's later incident/product
+postchecks retain their own authority and generation checks. Watchdog does not
+own activation attempts, lock/listener handoff, software installation or
+recovery authority, so these responsibilities introduce no second supervisor
+or recovery ledger.
+
+[`reconcile_parent_lifecycle_incident`](incident_postcheck.py) reinspects the
+live reviewed worker receipt and capability generation before incident closure;
+[`reconcile_open_review_repair`](incident_postcheck.py) rechecks the current
+review and action generation or routes an externally advanced original review
+to `_recheck_original_review_acceptance`. Both are Function nodes in
+`cascade-watchdog-code`. There is no dedicated coordinated-activation postcheck
+entry point or new Code relationship. The retained observer's verdict is a
+Workspace activation gate, not a Watchdog postcheck result.
 
 ## Recovery admission and active-path authority
 
@@ -660,3 +704,12 @@ Verification: [authorization](../../tests/watchdog/test_watchdog.py),
 [parent lifecycle recovery](../../tests/watchdog/test_parent_lifecycle_recovery.py), and
 [parent lifecycle postcheck](../../tests/watchdog/test_parent_lifecycle_postcheck.py), and
 [reservations](../../tests/watchdog/test_reservations.py).
+
+For an externally advanced native merge, the Watchdog and review callback check
+the original source ancestry, the second merge parent, resulting tree and
+reachability from the observed target. An unprotected GitHub target with no
+required review decision or outstanding feedback permits the operator’s explicit
+decision for the exact original review URL, merged source and merge commit.
+A protected target continues to require its forge approval. If the Feature
+published architecture on its Epic lineage, the accepted pointer at the merge
+must identify its approved tuple and matching review decision.

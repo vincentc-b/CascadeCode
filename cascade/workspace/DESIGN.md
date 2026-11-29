@@ -441,6 +441,10 @@ the registered parent's declared and reverse-linked descendant closure. Feature
 retirement first requires the shared delivery phase to be `verified_integrated`,
 `terminal_cancelled`, or `terminal_closed`; open, unknown, closed-unmerged, stale,
 or locally unsynchronized review evidence refuses before descendant persistence.
+When that delivery used an externally advanced original review, retirement first
+invokes the same independent Watchdog postcheck and requires fresh merge-object,
+exact-SHA CI, approval, architecture and target evidence. A saved terminal phase
+or `superseded_unexecuted` disposition cannot replace that proof.
 Epic retirement additionally refuses any current unverified child repair, even
 if both terminal documents and forge merge evidence already exist. The same
 Boss child-repair gate protects Epic closeout and its terminal fast path.
@@ -451,6 +455,10 @@ re-read before removal, while nonterminal, conflicting, ambiguous, unmerged, or
 unresolved-review state returns a reason and owner action without changing the
 branch, checkout, or registry. Repeated proof after an interrupted commit reuses
 the terminal rows already present and never creates a second registry or ledger.
+The transcript move journals its destination before checkout removal. Successful
+retirement then verifies the path, Git worktree registration and registry entry
+are all absent while retaining the branch; replay with an absent registry owner
+resumes the existing transcript journal and does not recreate the checkout.
 
 The integrated `cascade-workspace-code` view belongs to
 `element.component.workspace` in the [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl).
@@ -474,9 +482,9 @@ their own design artifact and owner rather than inheriting the package document.
 | [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
 | [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → read-only synchronization check or typed refusal, including `not_active` and `checkout_missing`; repair remains a separate authorized action. |
 | [merge_exact_lifecycle_candidate](branch_synchronization.py) | Exact source/target refs → private physical scan and accepted-history proof → fenced matching-tree commit or actionable refusal. |
-| [prove_terminal_retirement / TerminalRetirementProof](integration_worktree.py) | Registered parent, shared Feature delivery phase, exact destination, descendant closure, Git/event/review evidence → canonical terminal readback or an actionable refusal. |
+| [prove_terminal_retirement / TerminalRetirementProof](integration_worktree.py) | Registered parent, fresh external acceptance when applicable, shared Feature delivery phase, exact destination, descendant closure, Git/event/review evidence → canonical terminal readback or an actionable refusal. |
 | [terminal_doc_persisted_outside_worktree](integration_worktree.py) | Compatibility Boolean backed by the same descendant-aware proof. |
-| [retire_integration_worktree](integration_worktree.py) | Registered identity and merge evidence → removal Boolean; refusal preserves registry and checkout. |
+| [retire_integration_worktree](integration_worktree.py) | Registered identity and merge evidence → removal Boolean after checkout, Git registration and registry absence are observed; refusal preserves registry and checkout. |
 
 ```mermaid
 flowchart TD
@@ -485,7 +493,9 @@ flowchart TD
     Preview --> Owner
     Owner --> Registry[Canonical tracking role + registered path and branch]
     ID --> Projection[Merged board read projection]
-    Registry --> Delivery{Shared Feature delivery terminal?}
+    Registry --> Fresh{External acceptance current, if required?}
+    Fresh -->|no| Retain
+    Fresh -->|yes| Delivery{Shared Feature delivery terminal?}
     Delivery -->|no| Retain
     Delivery -->|yes or non-Feature| Terminal[Enumerate terminal descendant closure]
     Terminal --> Evidence{Descendant delivery and completion evidence current?}
@@ -494,7 +504,10 @@ flowchart TD
     Persist --> Readback{Canonical readback complete?}
     Readback -->|no or interrupted| Retain
     Readback -->|yes| Gates[Canonical path, merge evidence, clean, unlocked, unoccupied]
-    Gates -->|pass| Remove[Remove checkout then registry entry; retain branch]
+    Gates -->|pass| Remove[Journal transcript move; remove checkout and registry; retain branch]
+    Remove --> Observe{Path, Git registration and registry absent?}
+    Observe -->|no| Retain
+    Observe -->|yes| Done[Surviving transcript owner is canonical]
     Gates -->|refusal| Retain[Retain checkout for recovery]
 ```
 
@@ -620,3 +633,7 @@ registered checkout for each completed Feature. Multi-row delivery also selects
 the current live repair generations from one atomic recovery-ledger read; board
 serialization reuses its already-selected board snapshot. This is advisory selection only;
 the locked delivery path independently rechecks the exact owner before any turn.
+
+Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
+
+Concurrent renders for the same snapshot publish a single cache directory. A second publisher verifies and serves the winning manifest when the destination already contains the finished export.

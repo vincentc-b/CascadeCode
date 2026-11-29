@@ -2395,9 +2395,10 @@ def _validate_current_artifacts(
             reference.destination_repository_role,
             reference.destination_repository_key,
         )
-        registered_artifact = _registered_owner_checkout(
-            repository, reference.owning_work
-        )
+        # A C4 closure is one snapshot of the proposing work's checkout.
+        # Fragment ownership in its source contract can predate that branch.
+        checkout_owner = reference.owning_work if artifact is unit.design else unit.owner_work_id
+        registered_artifact = _registered_owner_checkout(repository, checkout_owner)
         if registered_artifact is not None:
             current_head, checkout = registered_artifact
         else:

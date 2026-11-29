@@ -954,7 +954,9 @@
       countEl.textContent = count === 1 ? "1 card" : count + " cards";
       if (tier === "features") {
         const pending = (visibleView[tier][col] || []).filter(item => item.merged_attention).length;
-        if (pending) countEl.textContent += " · " + pending + " need attention";
+        const closed = (visibleView[tier][col] || []).filter(item => item.team_close_state === "closed").length;
+        if (closed) countEl.textContent += " · " + closed + (closed === 1 ? " team closed" : " teams closed");
+        if (pending) countEl.textContent += " · " + pending + " in closeout";
         countEl.classList.toggle("error", pending > 0);
       }
       countEl.hidden = !collapsed;
@@ -1905,6 +1907,13 @@
         blocker.textContent = item.review.closeout_blocker.message;
         row.appendChild(blocker);
       }
+    }
+
+    if (tier === "features" && item.review && item.review.state === "merged" && item.team_close_state) {
+      const teamStatus = document.createElement("span");
+      teamStatus.className = "feature-review-status";
+      teamStatus.textContent = item.team_close_state === "closed" ? "Team closed" : "Merged · team closing";
+      row.appendChild(teamStatus);
     }
 
     const cancellationReview = tier === "epics" && column === "1_backlog"

@@ -111,6 +111,93 @@ def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
         _atomic_json(path, payload)
 
 
+def approve_delivered_feature_revision(
+    feature_id: str, *, original_approval_commit: str, delivery_commit: str,
+    expected_revision: str, source_commit: str, review_url: str, root: Path,
+) -> dict[str, str]:
+    """Record explicit operator acceptance of the completed plan at a Git revision."""
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha)
+               for sha in (original_approval_commit, delivery_commit, source_commit)):
+        raise ValueError("approval and delivery require full commit IDs")
+    if not isinstance(review_url, str) or not review_url.startswith(("https://", "http://")):
+        raise ValueError("expected the original review URL")
+    parents = subprocess.check_output(
+        ["git", "show", "-s", "--format=%P", delivery_commit], cwd=root,
+        text=True, timeout=5,
+    ).split()
+    if len(parents) != 2 or parents[1] != source_commit:
+        raise ValueError("delivery commit does not merge the reviewed source")
+    with task_lifecycle_lock(root=root):
+        current = read_doc(feature_id, root=root)
+        delivered = read_doc(feature_id, delivery_commit, root=root)
+        approved = read_doc(feature_id, original_approval_commit, root=root)
+        if (
+            current.meta.tier != "feature" or current.meta.status != "completed"
+            or delivered.meta.status != "completed" or current.meta.approved_at is None
+            or expected_revision != _revision(current) or expected_revision != _revision(delivered)
+            or _approval_timestamp(approved.meta) != _approval_timestamp(current.meta)
+            or _approval_timestamp(delivered.meta) != _approval_timestamp(current.meta)
+        ):
+            raise ValueError("completed feature revision or approval timestamp changed")
+        if subprocess.run(
+            ["git", "merge-base", "--is-ancestor", original_approval_commit, "HEAD"],
+            cwd=root, timeout=10, check=False, capture_output=True,
+        ).returncode:
+            raise ValueError("original approval is outside the tracking history")
+        path = _state_dir(root) / "feature_approvals.json"
+        with _locked(path):
+            payload = _read_json(path, {})
+            original = payload.get("features", {}).get(feature_id)
+            if not isinstance(original, dict) or (
+                original.get("approval_mode") != "scope"
+                or original.get("approved_at") != _approval_timestamp(approved.meta)
+                or original.get("revision") != _revision(approved)
+            ):
+                raise ValueError("original feature approval receipt could not be verified")
+            receipts = original.setdefault("delivery_approvals", {})
+            if not isinstance(receipts, dict):
+                raise ValueError("invalid delivery approval history")
+            if delivery_commit in receipts:
+                prior = receipts[delivery_commit]
+                if (isinstance(prior, dict) and prior.get("revision") == expected_revision
+                    and prior.get("original_approval_commit") == original_approval_commit
+                    and prior.get("review_url") == review_url and prior.get("source_commit") == source_commit):
+                    return dict(prior)
+                raise ValueError("conflicting delivery approval receipt")
+            receipt = {
+                "delivery_commit": delivery_commit,
+                "source_commit": source_commit,
+                "review_url": review_url,
+                "original_approval_commit": original_approval_commit,
+                "revision": expected_revision,
+                "approved_at": datetime.now(timezone.utc).isoformat(),
+            }
+            receipts[delivery_commit] = receipt
+            _atomic_json(path, payload)
+            return dict(receipt)
+
+
+def delivered_revision_approved(
+    feature_id: str, *, merge_sha: str, source_sha: str, review_url: str, root: Path,
+) -> bool:
+    """Read the exact operator decision for a merged review with its owning plan."""
+    doc = read_doc(feature_id, root=root)
+    if doc.meta.status != "completed" or doc.meta.approved_at is None:
+        return False
+    payload = _read_json(_state_dir(root) / "feature_approvals.json", {})
+    record = payload.get("features", {}).get(feature_id)
+    if not isinstance(record, dict) or record.get("approved_at") != _approval_timestamp(doc.meta):
+        return False
+    receipts = record.get("delivery_approvals")
+    receipt = receipts.get(merge_sha) if isinstance(receipts, dict) else None
+    return isinstance(receipt, dict) and (
+        receipt.get("source_commit") == source_sha and receipt.get("delivery_commit") == merge_sha
+        and receipt.get("review_url") == review_url and receipt.get("revision") == _revision(doc)
+    )
+
+
 def approval_evidence(
     meta: WorkMeta, *, root: Path
 ) -> tuple[Literal["current", "stale", "unknown"], str | None]:
@@ -132,6 +219,14 @@ def approval_evidence(
         or record.get("approved_at") != _approval_timestamp(doc.meta)
     ):
         return "unknown", current
+    if doc.meta.status == "completed":
+        receipts = record.get("delivery_approvals")
+        if isinstance(receipts, dict) and any(
+            isinstance(row, dict) and row.get("delivery_commit") == commit
+            and row.get("revision") == current and row.get("approved_at")
+            for commit, row in receipts.items()
+        ):
+            return "current", current
     if record.get("approval_mode") == "scope":
         current = _revision(doc, scope=True)
         accepted = record.get("scope_revision")

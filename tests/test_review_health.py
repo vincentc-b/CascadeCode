@@ -916,3 +916,19 @@ def test_poll_rotates_completed_epic_history_after_live_reviews(tmp_path):
         assert _poll_order(tmp_path, records, board) == [
             "feat_live", "feat_verifying", historical
         ]
+
+
+def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, monkeypatch):
+    from cascade.workspace import integration_worktree
+
+    record = {"closed": False, "closeout_blocker": {"code": "approval_evidence_stale"}}
+    monkeypatch.setattr(review_health, "review_record_for_feature", lambda *a, **kw: record)
+    monkeypatch.setattr(review_health, "_reconcile_completed_review", lambda *a: None)
+    monkeypatch.setattr(integration_worktree, "get_integration_worktree", lambda *a: object())
+    pending = review_health._merged_health_outcome("feat_001", tmp_path)
+    assert pending["outcome"] == "waiting"
+    assert pending["reason"] == "approval_evidence_stale"
+    record.update(closed=True, closeout_blocker=None)
+    assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "waiting"
+    monkeypatch.setattr(integration_worktree, "get_integration_worktree", lambda *a: None)
+    assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
