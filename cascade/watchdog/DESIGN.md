@@ -472,6 +472,13 @@ owner, accepted URL, merge SHA and target and reports
 accepted lineage and makes the missing human approval/capability explicit
 without reopening unchanged work or enqueueing an unprocessable action.
 
+Each untargeted review-health pass visits live work first, then one historical
+review. Historical work comprises completed Epic reviews and closed Feature
+reviews with an accepted merge SHA whose parent Epic review has completed.
+The worker advances through those IDs in sorted order and wraps around, so
+late post-merge CI stays observable as the archive grows. An explicit check
+for one owner goes directly to that review.
+
 The independent `reconcile_open_review_repair` postcheck also requires green
 post-merge CI bound to the accepted merge and observed target. A source-head
 green result does not mark the repair verified when the merged object is

@@ -652,6 +652,7 @@ def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenRevie
         if isinstance(state[feature_id], dict)
         and not state[feature_id].get("closed")
         and state[feature_id].get("kind") != "epic_close"
+        and state[feature_id].get("observed_review_state") not in {"closed", "merged"}
         and _stacked_acceptance(state[feature_id]) is None
         and _forge_acceptance(state[feature_id]) is None
         and str(state[feature_id].get("url") or "").strip()
@@ -1622,6 +1623,11 @@ def _update_record(
             for field, value in expected_identity.items()
         ):
             return None
+        if existing.get("observed_review_state") and any(
+            field in changes and changes[field] != existing.get(field)
+            for field in ("url", "source_branch", "target_branch")
+        ):
+            changes = {"observed_review_state": None, **changes}
         updated = dict(existing)
         updated.update(changes)
         if "seen_comments" in changes:
@@ -1712,6 +1718,7 @@ def _store_review_generation(
         updated.update(generation_row)
         for field in (
             "forge_acceptance",
+            "observed_review_state",
             "stacked_acceptance",
             "integration_target_branch",
             "stack_integration_sha",
@@ -1839,18 +1846,52 @@ def _stacked_acceptance(record: dict[str, object]) -> dict[str, object] | None:
     return None
 
 
+def _observe_review_state(
+    feature_id: str, record: dict[str, object], snapshot: dict[str, object], *, root: Path
+) -> None:
+    """Record the remote review disposition independently of delivery verification."""
+    # The poll queried this exact review URL. A deleted source branch can be
+    # absent from the reply. Require the target and reject conflicting identity.
+    if (
+        not record.get("url")
+        or not record.get("target_branch")
+        or snapshot.get("target_branch") != record["target_branch"]
+        or any(snapshot.get(key) not in (None, record.get(key)) for key in ("url", "source_branch"))
+    ):
+        return
+    state = snapshot.get("state")
+    if state not in {"open", "opened", "merged", "closed"}:
+        return
+    disposition = state if state in {"merged", "closed"} else None
+    if disposition == record.get("observed_review_state"):
+        return
+    _update_record(
+        root, feature_id, {"observed_review_state": disposition},
+        expected_generation=int(record.get("current_generation") or 0),
+        expected_url=record.get("url"),
+        expected_identity={key: record.get(key) for key in (
+            "source_branch", "target_branch", "source_head", "closed", "observed_review_state"
+        )},
+    )
+
+
 def _feature_review_projection(
     record: dict[str, object], state: dict[str, dict[str, object]]
 ) -> dict[str, object]:
     receipt = _stacked_acceptance(record)
+    observed = record.get("observed_review_state")
+    if record.get("closed"):
+        review_state = "merged"
+    elif receipt or (observed == "merged" and not _review_target_epic(record)):
+        review_state = "awaiting_integration"
+    elif _forge_acceptance(record) or observed == "merged":
+        review_state = "awaiting_closeout"
+    elif observed == "closed":
+        review_state = "closed_unmerged"
+    else:
+        review_state = "awaiting_review"
     result = {
-        "state": "merged"
-        if record.get("closed")
-        else "awaiting_integration"
-        if receipt
-        else "awaiting_closeout"
-        if _forge_acceptance(record)
-        else "awaiting_review",
+        "state": review_state,
         "url": str(record.get("url") or ""),
         "number": record.get("number"),
         "draft": bool(record.get("draft", False)),
@@ -2118,12 +2159,22 @@ def _delivery_projection(
                 if target_integrated
                 else "verify_intended_target_integration"
             )
+        elif record and record.get("observed_review_state") == "merged":
+            phase = "merge_verification_pending"
+            evidence_status = "forge_merge_observed"
+            blocker = "accepted_current_generation_missing"
+            next_prerequisite = "verify_intended_target_integration"
         elif record is not None and (
-            record.get("closed") is True
+            record.get("observed_review_state") == "closed"
+            or record.get("closed") is True
             or str(record.get("state") or "").lower() in {"closed", "merged"}
         ):
             phase = "merge_verification_pending"
-            if record_generation == 0 and not record.get("accepted_merge_sha"):
+            if (
+                record_generation == 0
+                and not record.get("accepted_merge_sha")
+                and record.get("observed_review_state") != "closed"
+            ):
                 evidence_status = "legacy_unverified"
             else:
                 evidence_status = "closed_unmerged"
@@ -3561,6 +3612,7 @@ def reconcile_feature_review_completions(root: Path) -> list[str]:
             snapshot = merge_request_snapshot(trunk, mr)
         except (GitError, ValueError, KeyError):
             continue
+        _observe_review_state(feature_id, record, snapshot, root=trunk)
         if snapshot.get("state") != "merged":
             continue
         if not review_callback_is_current(
@@ -3654,7 +3706,14 @@ def _merged_review_record(
         and feature.parent is not None
         and live_target == integration_branch("epic", feature.parent)
     ):
-        _update_record(trunk, feature_id, {"target_branch": live_target})
+        current = _update_record(
+            trunk, feature_id, {"target_branch": live_target},
+            expected_generation=int(record.get("current_generation") or 0),
+            expected_url=record.get("url"),
+            expected_identity={"target_branch": record.get("target_branch")},
+        )
+        if current is not None:
+            _observe_review_state(feature_id, current, snapshot, root=trunk)
     return updated
 
 
@@ -3895,6 +3954,7 @@ def poll_feature_reviews(root: Path) -> None:
             snapshot = merge_request_snapshot(trunk, mr)
         except (GitError, ValueError):
             continue
+        _observe_review_state(feature_id, record, snapshot, root=trunk)
         seen = {str(item) for item in record.get("seen_comments", [])}
         for row in snapshot.get("comments", []):
             if not isinstance(row, dict):
@@ -3954,7 +4014,7 @@ def poll_feature_reviews(root: Path) -> None:
                 # Do not acknowledge completion until the local epic worktree
                 # contains the exact tree accepted by the forge.
                 continue
-        else:
+        elif snapshot.get("state") in {"open", "opened"}:
             current = review_record_for_feature(feature_id, root=trunk)
             if current is None or current.get("closed"):
                 continue
@@ -4106,6 +4166,7 @@ def persist_stacked_reconciliation_review(
             "seen_comments": [],
             "toast_notified": False,
             "stacked_reconciliation": reconciliation,
+            "observed_review_state": None,
             "forge_acceptance": None,
             "stacked_acceptance": None,
             "integration_target_branch": None,

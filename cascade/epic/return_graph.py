@@ -113,7 +113,7 @@ def load_snapshot(
 ) -> ReturnEligibilityInput:
     from cascade.epic.lifecycle_gate import lifecycle_gate
     from cascade.workspace.kickoff import graph_turn_owner_is_live
-    from cascade.task.execution import execution_view
+    from cascade.task.execution import execution_views
 
     root = locate_trunk(resolve_tracking_root(root))
     board = board if board is not None else merged_board(root)
@@ -121,6 +121,8 @@ def load_snapshot(
     members, complete = _members(board, epic_id)
     facts = []
     registry = {w.work_id: w for w in load_registry_readonly(root)}
+    task_ids = [m.id for m in members if m.tier == "task"]
+    executions = execution_views(task_ids, root=root) if task_ids else {}
     for m in members:
         contents = m.path.read_bytes()
         digest = hashlib.sha256(contents).hexdigest()
@@ -130,7 +132,7 @@ def load_snapshot(
         provenance = (
             f"{wt.branch}@{wt.base_sha}" if wt else f"plan:{m.parent or m.id}:{digest}"
         )
-        execution = execution_view(m.id, root=root) if m.tier == "task" else None
+        execution = executions.get(m.id)
         busy_task = bool(execution and execution.get("phase") in {"queued", "running"})
         facts.append(
             ReturnGraphMember(

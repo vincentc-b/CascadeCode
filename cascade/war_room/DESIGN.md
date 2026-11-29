@@ -56,14 +56,32 @@ An accepted review whose scoped repair generation is still unverified projects
 merge verification pending (including an explicit generation mismatch), not
 successful closure. Epic closeout reports the affected child IDs for
 `child_repair_verification_pending` rather than requesting another approval.
-[`board_view_from_index`](serialize.py) preserves the canonical lifecycle column
-for an Epic-target merge awaiting verification. A completed Feature remains in
-Completed with the merged-review link and verification blocker visible. Only
-prospective reviews and merged stacked predecessors awaiting Epic integration
-project staged completed documents into Active. A genuinely active document
-remains active until its lifecycle owner completes it. Board placement is a
-read-only presentation decision and does not alter review, repair, approval,
-dependency or retirement authority.
+`REQ-WARROOM-REVIEW-005`: The Feature board has Backlog, Active and Merged
+sections. Merged is collapsed by default and shows the row count and the number
+that still need attention. The board and Open Reviews pane consume the same
+persisted review disposition; the display does not change the owning plan status.
+
+| Polled disposition | Feature column and label | In Open Reviews |
+| --- | --- | --- |
+| Open or reopened | Active · Awaiting review | Yes |
+| Closed without merge | Active · Review closed without merge | No |
+| Merged into a stacked predecessor | Merged · awaiting upstream integration | No |
+| Merged into the Epic target, verification pending | Merged · verification pending | No |
+| Merged and delivery verified | Merged | No |
+
+Preparing a review keeps the staged Feature in Active. A live team without a
+merged review also remains Active. Review-disabled and historical completed
+Features retain their existing completed-document placement. A merged Feature
+with pending delivery or a live team turn displays attention in the collapsed
+count and retains Open team when expanded. The row identifies a live turn
+separately from review verification. Feature retirement remains independently
+controlled by the delivery and cleanup gates; Epic completion is not required.
+
+`DEC-WARROOM-REVIEW-005`: Reuse the existing completed projection key and collapse
+control for the Merged section, without introducing another physical lifecycle
+folder or changing any delivery, approval or Epic close gate. The serializer
+uses the existing review projection and process-local live-turn observation;
+GET does not create a team or refresh forge evidence.
 
 `DEC-WARROOM-REVIEW-001`: [`feature_review_views`](../review.py) joins the durable
 review registry and Feature delivery projection with
@@ -170,7 +188,7 @@ cover current repair evidence, missing evidence, completed/open legacy rows,
 split product/tracking roots, shared board/room shapes, and read-only lifecycle
 files, authenticated delegation, malformed and unauthenticated refusal.
 [Board UI coverage](../../tests/war_room/test_ui_render.py) preserves the active
-awaiting-review lane for a completed Feature and drives a real Chromium action
+awaiting-review lane and the merged attention section for a completed Feature and drives a real Chromium action
 through pending, failed, admitted, executing, approval-wait and verified
 presentation while refreshes remain GET-only.
 
@@ -532,7 +550,12 @@ flight, boss, chat, audit or provider panels. The board and pending-brief
 cancellation lookup run concurrently, but both must finish before board actions
 are enabled; cancellation safety is not traded for responsiveness. Optional panel
 requests do not delay startup polling. Existing forced post-action freshness and
-single-flight board reads remain intact.
+single-flight board reads remain intact. After each successful board load, the
+browser compares the sorted Feature ID and URL pairs awaiting review with the
+previous load. A change triggers a background refresh of Open Reviews. Plan
+approval and Epic closure use the fresh board read after their lifecycle action.
+Forge changes become visible after the worker observes them and the browser
+loads the updated board.
 
 `DEC-WARROOM-REFRESH-001`: serialize Epic readiness from the same request-scoped
 board snapshot used for the rest of the response. `project_epic_plan_readiness`

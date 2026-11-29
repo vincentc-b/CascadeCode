@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import hashlib
 import subprocess
+from bisect import bisect_right
 from pathlib import Path
 from typing import Any, Mapping
 
 from cascade.board.errors import GitError
+from cascade.board.types import BoardIndex
 from cascade.resolution_actions import (
     admit_resolution_action,
     normalize_epic_031_recovery_request,
@@ -92,6 +94,34 @@ def _fetch_review_heads(
     return (source_sha, target_sha) if source_sha and target_sha else None
 
 
+# One historical forge read per watchdog pass leaves the poll interval available
+# to live work while continuing to observe late post-merge CI on closed Epics.
+_last_historical_review: dict[Path, str] = {}
+
+
+def _poll_order(
+    trunk: Path, records: dict[str, dict[str, object]], board: BoardIndex
+) -> list[str]:
+    live = []
+    historical = []
+    for work_id, record in sorted(records.items()):
+        owner = board.by_id.get(work_id)
+        parent = records.get(owner.parent, {}) if owner and owner.parent else {}
+        if record.get("stage") == "completed" or (
+            record.get("closed") and record.get("accepted_merge_sha")
+            and parent.get("stage") == "completed"
+        ):
+            historical.append(work_id)
+        else:
+            live.append(work_id)
+    if historical:
+        index = bisect_right(historical, _last_historical_review.get(trunk, ""))
+        selected = historical[index % len(historical)]
+        _last_historical_review[trunk] = selected
+        live.append(selected)
+    return live
+
+
 def reconcile_open_review_health(
     root: Path, *, owner_id: str | None = None
 ) -> list[dict[str, object]]:
@@ -104,9 +134,12 @@ def reconcile_open_review_health(
     board = merged_board(trunk)
     results: list[dict[str, object]] = []
     records = _review_records(trunk)
-    if owner_id is not None:
-        records = {owner_id: records[owner_id]} if owner_id in records else {}
-    for owner_id, record in sorted(records.items()):
+    if owner_id is None:
+        owners = _poll_order(trunk, records, board)
+    else:
+        owners = [owner_id] if owner_id in records else []
+    for owner_id in owners:
+        record = records[owner_id]
         owner = board.by_id.get(owner_id)
         if (
             record.get("stage") == "completed"

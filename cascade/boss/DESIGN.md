@@ -6,6 +6,11 @@ Purpose: coordinate cross-tier rollups, Task merges, completion gates, and opera
 
 ## Delivery and closeout
 
+During Feature completion reconciliation, Boss records the observed disposition
+of the polled review before checking its acceptance evidence. This lets the
+War Room show an Epic-target merge while exact-generation verification is still
+pending. Only the closeout checks below can emit Feature completion.
+
 `REQ-BOSS-CLOSEOUT-001`: Normal Feature closeout checks child completion,
 comments and review gates under the canonical lifecycle lock. A completed-path
 Feature can still have an open review; document position alone is not forge

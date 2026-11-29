@@ -1172,6 +1172,7 @@ def board_view_from_index(board, *, root: Path) -> dict:
         feature_review_views,
     )
     from cascade.task.execution import execution_views
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
     from cascade.war_room.branch_sync import branch_sync_views
     from cascade.war_room.recovery_progress import (
         board_recovery_projection,
@@ -1310,16 +1311,26 @@ def board_view_from_index(board, *, root: Path) -> dict:
             compatibility_cache=compatibility_cache,
         )
         review = item.get("review")
-        if (
-            meta.tier == "feature"
-            and isinstance(review, dict)
-            and review.get("state") in {"preparing_review", "awaiting_review", "awaiting_integration"}
-        ):
-            # The source plan is already in completed so the MR contains its
-            # final location, but the review has not landed on its intended
-            # Epic target. Once accepted there, preserve the canonical column;
-            # awaiting_closeout is a separate verification obligation.
-            folder = "2_active"
+        if meta.tier == "feature":
+            team_live = graph_turn_owner_is_live(meta.id)
+            item["team_turn_live"] = team_live
+            review_state = review.get("state") if isinstance(review, dict) else None
+            merged = review_state in {"awaiting_integration", "awaiting_closeout", "merged"}
+            delivery_pending = deliveries[meta.id].get("phase") in {
+                "review_pending", "repair_requested", "repair_in_progress",
+                "merge_verification_pending",
+            }
+            # This is a presentation column, independent of the owning document
+            # and the verification gates. Retain access to unresolved merged work.
+            if merged and folder != "1_backlog":
+                folder = "3_completed"
+            elif review_state in {"preparing_review", "awaiting_review", "closed_unmerged"} or (
+                folder == "3_completed" and (team_live or delivery_pending)
+            ):
+                folder = "2_active"
+            item["merged_attention"] = folder == "3_completed" and (
+                team_live or delivery_pending or review_state in {"awaiting_integration", "awaiting_closeout"}
+            )
         close_review = item.get("implementation_review")
         if (
             meta.tier == "epic"

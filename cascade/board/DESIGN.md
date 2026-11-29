@@ -65,6 +65,9 @@ validation grants lifecycle mutation authority.
 Worktree board scans may read thousands of records during a cold War Room request.
 Use the available libyaml `CSafeLoader`, falling back to Python `SafeLoader`, with
 unchanged schema parsing and safe-constructor restrictions. No loader may construct
-Python objects from a work document. Existing file identity/mtime caches remain
-unchanged, and mutations still validate current authoritative state. Tests exercise
+Python objects from a work document. The process caches parsed metadata for up to
+32,768 document paths across registered worktrees, evicting the least recently used entry at capacity. Each
+scan checks device, inode, size, modification time and change time before
+reusing a copy. A changed document is parsed again on the next scan. Mutations
+still validate current authoritative state. Tests exercise
 both loaders, round trips and rejection of unsafe tags.

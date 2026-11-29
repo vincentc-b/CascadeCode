@@ -314,6 +314,10 @@ body {
   margin: 0 0 0.35rem;
 }
 
+.board-completed-count.error {
+  color: #fecaca;
+}
+
 .board-column-completed-collapsed .board-column-body {
   display: none;
 }

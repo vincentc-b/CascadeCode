@@ -605,7 +605,9 @@ second forge client, credential store, scheduler or persistence boundary.
 prospective source validation, the exact forge-accepted merge identity,
 post-merge CI for that merge SHA, and the freshly observed target SHA. GitHub
 check runs/statuses and GitLab pipelines/jobs are read through every result page.
-Each check retains its forge identity and newest generation. Source-head or a
+Each check retains its forge identity and newest generation.
+The Recovery contract workflow runs on pushes to both main and epic branches so
+feature and epic merge commits each receive a check on the integration target. Source-head or a
 later target-head green result cannot satisfy post-merge CI. Unknown policy,
 offline transport, incomplete pagination, missing merge identity or a changed
 review route remains `unknown`; only all required results bound to the exact
@@ -738,6 +740,16 @@ Independent repair verification obtains policy and check results from the same
 fresh normalized snapshot as the observed original review. Registry-cached check
 facts and a prior verified phase cannot satisfy Boss closeout; the accepted merge
 remains on the fresh intended Epic target.
+Both Feature review polling and completion reconciliation persist
+`observed_review_state` when the forge reports a merge or closure. The writer
+checks the queried review URL and target, rejects conflicting source identity,
+and compares the generation, route, recorded source head, closure flag and
+previous disposition before updating the registry. A reopened review clears
+its disposition. A replacement review or a change of route starts with a fresh
+observation. A matching route can establish that the review merged even when
+the recorded source head differs from the merged source. Acceptance still
+requires the exact current generation, revisions and CI evidence.
+
 `REQ-REVIEW-DELIVERY-001`: [feature_delivery_view](review.py) and its bulk form
 derive a Feature's delivery phase from the canonical board row, current immutable
 review generation, admitted repair action, completion event, and local

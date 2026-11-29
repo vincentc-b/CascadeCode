@@ -28,6 +28,11 @@ refresh dependencies and do not trust that UI snapshot, even when a caller suppl
 a cached board. Both paths share the same readiness calculation and explanations;
 only their evidence acquisition differs.
 
+For the return-to-backlog control, `return_graph.load_snapshot` reads execution
+views for all Task members in one batch. Each member’s quiescence check uses
+that snapshot to identify queued or running Tasks alongside live graph turns.
+An Epic with no Task members skips the execution-ledger read.
+
 
 ## Implementation and navigation
 
