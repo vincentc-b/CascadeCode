@@ -355,6 +355,360 @@
           "integrity_reference": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c; sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c"
         }
       ]
+    },
+    {
+      "revision": 2,
+      "recorded_at": "2026-11-29T06:35:30.694391+00:00",
+      "target_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "none_required": false,
+      "dependencies": [
+        {
+          "dependency_id": "dep_python",
+          "version": "3.12.8",
+          "source": "Pre-existing binary /opt/conda/bin/python3.12",
+          "digest": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "printf '%s\\n' '0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612  /opt/conda/bin/python3.12' | sha256sum -c - && /opt/conda/bin/python3.12 --version",
+          "requested_range": ">=3.12",
+          "resolved_version": "3.12.8",
+          "expected_verification_result": "Python 3.12.8",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/bin/python3.12",
+          "lock_references": [
+            "pyproject.toml",
+            "README.md"
+          ],
+          "integrity_reference": "Pre-existing binary /opt/conda/bin/python3.12; sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612"
+        },
+        {
+          "dependency_id": "dep_git",
+          "version": "2.34.1",
+          "source": "Pre-existing binary /usr/bin/git",
+          "digest": "sha256:07997209f4513fdee3e1eb151b1c37d56cfe37f9915d331ec37d688c6b9d3ce9",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "printf '%s\\n' '07997209f4513fdee3e1eb151b1c37d56cfe37f9915d331ec37d688c6b9d3ce9  /usr/bin/git' | sha256sum -c - && /usr/bin/git --version",
+          "requested_range": "2.34.1",
+          "resolved_version": "2.34.1",
+          "expected_verification_result": "git version 2.34.1",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/usr/bin/git",
+          "lock_references": [
+            "pyproject.toml",
+            "README.md"
+          ],
+          "integrity_reference": "Pre-existing binary /usr/bin/git; sha256:07997209f4513fdee3e1eb151b1c37d56cfe37f9915d331ec37d688c6b9d3ce9"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "version": "28.0.0",
+          "source": "Pre-existing binary /usr/bin/docker",
+          "digest": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "printf '%s\\n' 'acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49  /usr/bin/docker' | sha256sum -c - && /usr/bin/docker --version",
+          "requested_range": "28.0.0",
+          "resolved_version": "28.0.0",
+          "expected_verification_result": "Docker version 28.0.0",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/usr/bin/docker",
+          "lock_references": [
+            "cascade/workspace/c4_render.py",
+            "README.md"
+          ],
+          "integrity_reference": "Pre-existing binary /usr/bin/docker; sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49"
+        },
+        {
+          "dependency_id": "dep_pyyaml",
+          "version": "6.0.3",
+          "source": "Pre-existing Python distribution metadata: PyYAML (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:05fc51f58555b5e19e3e6a7d32627cd54fb3384fa9fd8c98f3402e178235b6df",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"PyYAML\"); assert d.version==\"6.0.3\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"05fc51f58555b5e19e3e6a7d32627cd54fb3384fa9fd8c98f3402e178235b6df\"; importlib.import_module(\"yaml\"); print(\"PyYAML 6.0.3 RECORD verified; import passed\")'",
+          "requested_range": ">=6",
+          "resolved_version": "6.0.3",
+          "expected_verification_result": "PyYAML 6.0.3 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: PyYAML (RECORD digest; not a downloaded wheel digest); sha256:05fc51f58555b5e19e3e6a7d32627cd54fb3384fa9fd8c98f3402e178235b6df"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "version": "1.0.37",
+          "source": "Pre-existing Python distribution metadata: cursor-sdk (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:c36152aec37a5f13849c2736d9e64bd284959701ad57b6f2f4b787646f4ff638",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"cursor-sdk\"); assert d.version==\"1.0.37\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"c36152aec37a5f13849c2736d9e64bd284959701ad57b6f2f4b787646f4ff638\"; importlib.import_module(\"cursor_sdk\"); print(\"cursor-sdk 1.0.37 RECORD verified; import passed\")'",
+          "requested_range": ">=0.1",
+          "resolved_version": "1.0.37",
+          "expected_verification_result": "cursor-sdk 1.0.37 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: cursor-sdk (RECORD digest; not a downloaded wheel digest); sha256:c36152aec37a5f13849c2736d9e64bd284959701ad57b6f2f4b787646f4ff638"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "version": "1.2.14",
+          "source": "Pre-existing Python distribution metadata: langgraph (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:31ef6968b565d5e5698fd30c5f8a118c1674a6054bce35fc460d7d5e5ef43b0d",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"langgraph\"); assert d.version==\"1.2.14\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"31ef6968b565d5e5698fd30c5f8a118c1674a6054bce35fc460d7d5e5ef43b0d\"; importlib.import_module(\"langgraph\"); print(\"langgraph 1.2.14 RECORD verified; import passed\")'",
+          "requested_range": ">=0.2",
+          "resolved_version": "1.2.14",
+          "expected_verification_result": "langgraph 1.2.14 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: langgraph (RECORD digest; not a downloaded wheel digest); sha256:31ef6968b565d5e5698fd30c5f8a118c1674a6054bce35fc460d7d5e5ef43b0d"
+        },
+        {
+          "dependency_id": "dep_langgraph_checkpoint_sqlite",
+          "version": "3.1.1",
+          "source": "Pre-existing Python distribution metadata: langgraph-checkpoint-sqlite (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:88a8374363fe78f3752927f8127dc3e2c7d5a43ea1e9d75577941a35a895e6e9",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"langgraph-checkpoint-sqlite\"); assert d.version==\"3.1.1\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"88a8374363fe78f3752927f8127dc3e2c7d5a43ea1e9d75577941a35a895e6e9\"; importlib.import_module(\"langgraph.checkpoint.sqlite\"); print(\"langgraph-checkpoint-sqlite 3.1.1 RECORD verified; import passed\")'",
+          "requested_range": ">=2",
+          "resolved_version": "3.1.1",
+          "expected_verification_result": "langgraph-checkpoint-sqlite 3.1.1 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: langgraph-checkpoint-sqlite (RECORD digest; not a downloaded wheel digest); sha256:88a8374363fe78f3752927f8127dc3e2c7d5a43ea1e9d75577941a35a895e6e9"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "version": "9.0.3",
+          "source": "Pre-existing Python distribution metadata: pytest (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:3b2b7387af81730d2e8fbd192ca14649674553f245c4eec91e0f6a08553f17b2",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"pytest\"); assert d.version==\"9.0.3\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"3b2b7387af81730d2e8fbd192ca14649674553f245c4eec91e0f6a08553f17b2\"; importlib.import_module(\"pytest\"); print(\"pytest 9.0.3 RECORD verified; import passed\")'",
+          "requested_range": ">=8",
+          "resolved_version": "9.0.3",
+          "expected_verification_result": "pytest 9.0.3 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: pytest (RECORD digest; not a downloaded wheel digest); sha256:3b2b7387af81730d2e8fbd192ca14649674553f245c4eec91e0f6a08553f17b2"
+        },
+        {
+          "dependency_id": "dep_setuptools",
+          "version": "80.9.0",
+          "source": "Pre-existing Python distribution metadata: setuptools (RECORD digest; not a downloaded wheel digest)",
+          "digest": "sha256:5fd679751e707eb42d322f0eb7eeb7cfd322549f1863442f97290507e0e888de",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"setuptools\"); assert d.version==\"80.9.0\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"5fd679751e707eb42d322f0eb7eeb7cfd322549f1863442f97290507e0e888de\"; importlib.import_module(\"setuptools\"); print(\"setuptools 80.9.0 RECORD verified; import passed\")'",
+          "requested_range": ">=68",
+          "resolved_version": "80.9.0",
+          "expected_verification_result": "setuptools 80.9.0 RECORD verified; import passed",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "/opt/conda/lib/python3.12/site-packages",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "Pre-existing Python distribution metadata: setuptools (RECORD digest; not a downloaded wheel digest); sha256:5fd679751e707eb42d322f0eb7eeb7cfd322549f1863442f97290507e0e888de"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "version": "2026.09.19-playwright@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+          "source": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+          "digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Existing local development/check executor installation only; no production deployment",
+          "operation": "true # verification-only declaration; no installation or upgrade authorized",
+          "cleanup_plan": "Preserve pre-existing installation; remove only test-owned temporary checkouts/processes/artifacts after checks.",
+          "verification_recipe": "docker image inspect structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c --format '{{json .RepoDigests}}' | /opt/conda/bin/python3.12 -c 'import json,sys; assert \"structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c\" in json.load(sys.stdin); print(\"Pinned Structurizr image verified\")'",
+          "requested_range": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+          "resolved_version": "2026.09.19-playwright@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+          "expected_verification_result": "Pinned Structurizr image verified",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [],
+          "install_destination": "Existing local Docker image store",
+          "lock_references": [
+            "cascade/workspace/c4_render.py:STRUCTURIZR_IMAGE_DIGEST"
+          ],
+          "integrity_reference": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c; sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c"
+        }
+      ]
     }
   ]
 }
