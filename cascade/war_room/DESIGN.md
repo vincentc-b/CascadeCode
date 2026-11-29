@@ -958,3 +958,5 @@ Other request deadlines and lifecycle admission remain unchanged.
 A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.
 
 Draft C4 preview creation has a 60-second server deadline and a 65-second browser deadline to allow project integration and snapshot preparation before returning render state.
+
+Team attachment and chat submission allow 90 seconds for the server to persist the action and synchronize transcripts. The browser waits up to 120 seconds for acknowledgement.

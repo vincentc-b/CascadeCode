@@ -139,6 +139,7 @@ _SKILLS_INVALID = object()
 REQUEST_DEADLINE_S = 10.0
 BOARD_READ_DEADLINE_S = 45.0
 PLAN_PREVIEW_DEADLINE_S = 60.0
+TEAM_ACTION_DEADLINE_S = 90.0
 EPIC_CLOSE_DEADLINE_S = 60.0
 APPROVAL_DEADLINE_S = 60.0
 ACTIVATION_DEADLINE_S = 60.0
@@ -538,6 +539,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     deadline = PLAN_PREVIEW_DEADLINE_S
                 elif path == "/api/activate_epic":
                     deadline = ACTIVATION_DEADLINE_S
+                elif path in {"/api/attach", "/api/detach"} or path.startswith("/api/chat/"):
+                    deadline = TEAM_ACTION_DEADLINE_S
                 elif path in _APPROVAL_POST_PATHS:
                     deadline = APPROVAL_DEADLINE_S
             if deadline > REQUEST_DEADLINE_S and finished.wait(
