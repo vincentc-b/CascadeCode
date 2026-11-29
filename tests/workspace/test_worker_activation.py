@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import signal
+import shutil
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,7 +30,7 @@ from cascade.workspace.supervisor_status import utc_now_iso, write_supervisor_st
 from cascade.workspace.supervisor_transition import read_supervisor_transition
 from cascade.workspace.upgrade_candidate import prepare_candidate
 from cascade.workspace.upgrade_observer import observe_worker_activation
-from cascade.workspace.worker_activation import activate_worker_only
+from cascade.workspace.worker_activation import _drain_worker, activate_worker_only
 from tests.harness.cascade_up_subprocess import (
     get_supervisor_health,
     prepare_drain_test_repo,
@@ -36,19 +39,180 @@ from tests.harness.cascade_up_subprocess import (
 from tests.workspace.test_runtime_identity import _bootstrap, _prepared_sources
 
 
+def _package_candidate(
+    tmp_path: Path,
+    *,
+    product: Path,
+    reviewed: Path,
+    reviewed_revision: str,
+    integrated: Path,
+    integrated_revision: str,
+    key: Path,
+    deployment_receipt: Path,
+    port: int,
+) -> tuple[dict[str, object], dict[str, object]]:
+    """Prepare externally installed bytes plus both signed authority layers."""
+
+    environment = tmp_path / "package-environment"
+    environment.mkdir()
+    shutil.copytree(reviewed / "cascade", environment / "cascade")
+    manifest = tmp_path / "package-runtime-authority.json"
+    bootstrap = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "cascade.cli",
+            "runtime-bootstrap",
+            "--reviewed-source",
+            str(reviewed),
+            "--integrated-source",
+            str(integrated),
+            "--deployment-receipt",
+            str(deployment_receipt),
+            "--authority-key",
+            str(key),
+            "--output",
+            str(manifest),
+        ],
+        cwd=environment,
+        env={**os.environ, "PYTHONPATH": str(environment)},
+        capture_output=True,
+        text=True,
+    )
+    assert bootstrap.returncode == 0, bootstrap.stderr
+    runtime_authority = json.loads(manifest.read_text(encoding="utf-8"))
+    assert runtime_authority["installed_source_root"] == str((environment / "cascade").resolve())
+
+    artifact = tmp_path / "candidate.whl"
+    artifact.write_bytes(b"externally prepared activation artifact")
+    files = {
+        path.relative_to(environment).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted((environment / "cascade").rglob("*.py"))
+    }
+    dependencies: dict[str, str] = {}
+    closure = hashlib.sha256(
+        json.dumps(
+            {
+                "entry_point": "cascade.workspace.worker",
+                "files": files,
+                "dependencies": dependencies,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
+    unsigned: dict[str, object] = {
+        "version": 3,
+        "kind": "package",
+        "environment_root": str(environment.resolve()),
+        "interpreter": str(Path(sys.executable).resolve()),
+        "entry_point": "cascade.workspace.worker",
+        "installed_files": files,
+        "dependencies": dependencies,
+        "artifact_path": str(artifact.resolve()),
+        "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+        "import_closure_sha256": closure,
+        "accepted_review_url": "https://forge.example/reviews/package-activation",
+        "reviewed_repository": str(reviewed.resolve()),
+        "reviewed_revision": reviewed_revision,
+        "integrated_repository": str(integrated.resolve()),
+        "integrated_revision": integrated_revision,
+        "activation_target": "local-worker",
+        "recovery_target": "local-worker-rollback",
+    }
+    encoded = json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode()
+    receipt_id = hashlib.sha256(encoded).hexdigest()
+    signed = {**unsigned, "receipt_id": receipt_id}
+    signed["signature"] = hmac.new(
+        key.read_bytes(),
+        json.dumps(signed, sort_keys=True, separators=(",", ":")).encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    receipt = tmp_path / "package-receipt.json"
+    receipt.write_text(json.dumps(signed), encoding="utf-8")
+    recipe = tmp_path / "package-candidate.json"
+    recipe.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "kind": "package",
+                "executable": str(Path(sys.executable).resolve()),
+                "entry_points": ["cascade.workspace.worker"],
+                "dependencies": dependencies,
+                "host": "127.0.0.1",
+                "port": port,
+                "configuration_digest": hashlib.sha256(
+                    (product / "cascade.toml").read_bytes()
+                ).hexdigest(),
+                "environment_root": str(environment.resolve()),
+                "receipt": str(receipt.resolve()),
+                "authority_key": str(key.resolve()),
+                "activation_target": "local-worker",
+                "recovery_target": "local-worker-rollback",
+            },
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
+    candidate = prepare_candidate(
+        product, request_id="package-worker-reload-1", recipe_path=recipe
+    )
+    assert candidate["kind"] == "package"
+    assert candidate["environment_digest"] == hashlib.sha256(
+        json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return candidate, runtime_authority
+
+
 def test_configured_worker_drain_is_capped_at_five_minutes(tmp_path: Path) -> None:
     (tmp_path / "cascade.toml").write_text("[worker]\ndrain_seconds = 900\n", encoding="utf-8")
     assert worker_drain_seconds(tmp_path) == 300.0
 
 
+def test_real_uncooperative_process_group_is_escalated_and_reaped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)",
+        ],
+        start_new_session=True,
+    )
+    monkeypatch.setattr("cascade.workspace.worker_activation._DRAIN_WINDOW_SECONDS", 0.1)
+    monkeypatch.setattr("cascade.workspace.worker_activation._CANCELLATION_GRACE_SECONDS", 0.1)
+    monkeypatch.setattr(
+        "cascade.workspace.worker_activation._PROCESS_GROUP_ESCALATION_SECONDS", 0.1
+    )
+    try:
+        # Give the child time to install SIG_IGN before the graceful request.
+        import time
+
+        time.sleep(0.1)
+        _drain_worker(process, process.pid)
+        assert process.returncode == -signal.SIGKILL
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=5)
+
+
 @pytest.mark.parametrize(
-    "admission_proof_defect",
-    [None, "default_observer", "stale_nonce", "missing_nonce", "changed_generation"],
+    ("candidate_kind", "admission_proof_defect"),
+    [
+        ("source", None),
+        ("source", "default_observer"),
+        ("source", "stale_nonce"),
+        ("source", "missing_nonce"),
+        ("source", "changed_generation"),
+        ("package", None),
+    ],
 )
 def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
-    tmp_path: Path, admission_proof_defect: str | None,
+    tmp_path: Path, candidate_kind: str, admission_proof_defect: str | None,
 ) -> None:
-    reviewed, _, integrated, _, key, receipt = _prepared_sources(tmp_path)
+    reviewed, reviewed_revision, integrated, integrated_revision, key, receipt = _prepared_sources(tmp_path)
     manifest = tmp_path / "runtime-authority.json"
     bootstrap = _bootstrap(reviewed, integrated, key, receipt, manifest)
     assert bootstrap.returncode == 0, bootstrap.stderr
@@ -121,27 +285,43 @@ def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
         wait_for_http(f"{base}/api/health")
         old_pid = old.pid
 
-        config = product / "cascade.toml"
-        recipe = tmp_path / "candidate.json"
-        recipe.write_text(
-            json.dumps(
-                {
-                    "version": 1,
-                    "kind": "source",
-                    "executable": str(Path(sys.executable).resolve()),
-                    "entry_points": ["cascade.workspace.worker"],
-                    "dependencies": {},
-                    "host": "127.0.0.1",
-                    "port": port,
-                    "configuration_digest": hashlib.sha256(config.read_bytes()).hexdigest(),
-                    "source_root": str(reviewed),
-                    "authority_reference": authority["manifest_id"],
-                },
-                sort_keys=True,
-            ),
-            encoding="utf-8",
-        )
-        candidate = prepare_candidate(product, request_id="worker-reload-1", recipe_path=recipe)
+        if candidate_kind == "package":
+            candidate, candidate_authority = _package_candidate(
+                tmp_path,
+                product=product,
+                reviewed=reviewed,
+                reviewed_revision=reviewed_revision,
+                integrated=integrated,
+                integrated_revision=integrated_revision,
+                key=key,
+                deployment_receipt=receipt,
+                port=port,
+            )
+        else:
+            config = product / "cascade.toml"
+            recipe = tmp_path / "candidate.json"
+            recipe.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "kind": "source",
+                        "executable": str(Path(sys.executable).resolve()),
+                        "entry_points": ["cascade.workspace.worker"],
+                        "dependencies": {},
+                        "host": "127.0.0.1",
+                        "port": port,
+                        "configuration_digest": hashlib.sha256(config.read_bytes()).hexdigest(),
+                        "source_root": str(reviewed),
+                        "authority_reference": authority["manifest_id"],
+                    },
+                    sort_keys=True,
+                ),
+                encoding="utf-8",
+            )
+            candidate = prepare_candidate(
+                product, request_id="worker-reload-1", recipe_path=recipe
+            )
+            candidate_authority = authority
         def activate():
             return activate_worker_only(
                 workspace_root=product,
@@ -152,8 +332,8 @@ def test_real_worker_only_activation_requires_fresh_proof_on_retained_listener(
                 old_process_group=old_pgid,
                 launcher_offer=offer,
                 prepared_candidate=candidate,
-                authority=authority,
-                runtime_authority=authority,
+                authority=candidate_authority,
+                runtime_authority=candidate_authority,
                 expected_capability_generation=default_capability_registry().fingerprint(),
                 observer=None if admission_proof_defect == "default_observer" else observer,
             )

@@ -181,12 +181,12 @@ These are collaborating implementation responsibilities, not extra deployments.
 | Source entry | Current behavior |
 |---|---|
 | [up](up.py), [SupervisorLock](lock.py) | Acquire the workspace flock and bind the listener before entering the launcher loop. The worker inherits the same open lock description and retains it until exit, preventing another supervisor from taking ownership while an orphan worker drains. |
-| [run_launcher_loop / activate_launcher_transition](launcher.py), [LauncherTransitionServer](transition_control.py) | Capture the boot offer, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, and accept a bounded exact request or explicit resume over the launcher-owned local Unix control socket before routing it through the durable transition API. A preflight refusal leaves the serving worker intact; a post-drain failure remains closed for explicit resume. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
+| [run_launcher_loop / activate_launcher_transition](launcher.py), [LauncherTransitionServer](transition_control.py) | Capture the boot offer and retained-observer source digest before watching mutable source, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, and accept a bounded exact request or explicit resume over the launcher-owned local Unix control socket before routing it through the durable transition API. A preflight refusal leaves the serving worker intact; a post-drain failure remains closed for explicit resume. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
-| [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. |
+| [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. A package recipe may carry the receipt's distinct recovery target; explicit recovery reauthenticates both its activation and recovery targets. |
 | [SupervisorTransitionWriter / recover_supervisor_transition](supervisor_transition.py) | Serialize one exact prepared activation request under `SupervisorLock`, atomically publish and read back the checksummed 64 KiB journal, persist ordered stage receipts and activation charges, and adopt it only through explicit evidence-rechecking resume. Explicit recovery re-reads the retained recipe and authority, terminals the failed request, and starts the recovery candidate without resetting the consumed budget. |
 | [activate_worker_only](worker_activation.py) | Recheck positive live compatibility before disruption, persist drain intent, prove the old process group exited, charge the start, spawn on the retained lock/listener, and admit only after host and retained-observer verification are durably recorded. |
-| [activate_full_pair / adopt_full_pair_handoff / complete_full_pair_activation](full_pair_activation.py) | Drain and charge an incompatible replacement before PID-preserving exec, retain only the exact lock/listener/observer allowlist, validate the retained observer digest and adopt those descriptions under a fresh challenge, then keep the successor worker gated through readiness, independent pair inspection, verified persistence and acknowledgement. An exec syscall failure stays in the old image with admission closed; explicit replay of `drained`, `activating`, `ready`, or `verified` spends another persisted start and reconstructs live proof. |
+| [activate_full_pair / adopt_full_pair_handoff / complete_full_pair_activation](full_pair_activation.py) | Require the retained observer to match the launcher's boot-time source digest before drain, then drain and charge an incompatible replacement before PID-preserving exec. Retain only the exact lock/listener/observer allowlist, revalidate the digest while adopting those descriptions under a fresh challenge, and keep the successor worker gated through readiness, independent pair inspection, verified persistence and acknowledgement. An exec syscall failure stays in the old image with admission closed; explicit replay of `drained`, `activating`, `ready`, or `verified` spends another persisted start and reconstructs live proof. |
 | [verify_external_package_receipt](runtime_identity.py) | Authenticate an external prepared-environment receipt, exact package/import bytes, reviewed/integrated Git lineage and distinct activation/recovery targets without creating credentials or installing or copying content. |
 | [run_retained_observer / observe_runtime_pair](upgrade_observer.py) | Run a digest-pinned, 64 KiB/30-second one-use observer process with closed inherited descriptors; for full-pair exec, bind the fresh exec challenge to independently re-read launcher and worker `/proc` identities, executable, import roots and reported closure bytes. |
 | [observe_worker_activation](upgrade_observer.py) | For worker-only reload, bind a fresh one-use observer nonce, the retained launcher's measured boot offer and current source/process facts, and the new worker generation and import closure. The retained launcher does not need an exec marker. |
@@ -325,6 +325,10 @@ Verification references: [candidate preparation and package evidence](../../test
 [real refused worker admission](../../tests/workspace/test_worker_admission_process.py),
 [startup recovery](../../tests/workspace/test_worker_startup_recovery.py), and
 [real-process runtime identity and admission](../../tests/workspace/test_runtime_identity.py).
+The [worker activation matrix](../../tests/workspace/test_worker_activation.py)
+also activates an externally prepared package environment on the retained
+listener and verifies its signed package evidence, independently bootstrapped
+runtime identity, observer verdict and closed-to-open admission sequence.
 
 ### Coordinated activation journal
 
@@ -352,9 +356,14 @@ live observations without advancing the saved stage. Status reads and daemon
 startup do not resume a transition. `charge_activation_start` commits each of
 three starts before a later spawn or exec; a repeat request or writer restart
 cannot replenish the budget. `read_supervisor_transition_projection` exposes
-only request/candidate identity, stage, compatibility, remaining starts, outage
-state and a safe next step; receipts, fences, authority and recipe evidence stay
-internal to the canonical journal.
+only the request and candidate digest, the retained working-recipe content digest
+when one exists, stage, compatibility, remaining starts, outage state and a safe
+next step. Recipe paths, receipts, fences and authority evidence stay internal to
+the canonical journal. The cross-cutting
+[activation lifecycle matrix](../../tests/workspace/test_activation_lifecycle_matrix.py)
+interrupts a real writer process at every nonterminal persisted stage and proves
+split roots, listener configuration and unrelated queue, checkpoint, claim and
+incident bytes survive explicit adoption.
 
 ```mermaid
 stateDiagram-v2
@@ -398,7 +407,10 @@ worker, whose existing HTTP joins, live-turn cancellation and five-second grace
 run inside a turn-drain window capped at 300 seconds. The launcher proves the
 old process group exited, persists `drained`, charges one of three starts, and
 only then spawns the exact candidate on the retained descriptors. Full-pair
-activation drains the old worker and performs a
+activation first requires the retained observer bytes to match the digest measured
+by the launcher before it watched mutable source; changed or unavailable bytes
+refuse while the serving worker remains admitted. It executes a private fsynced
+copy of those bytes, then drains the old worker and performs a
 PID-preserving `execve` from the lock-holding launcher, retaining only the
 allowlisted lock, War Room listener and verifier-control file descriptions. The
 new image validates their inode, socket address, listening state,

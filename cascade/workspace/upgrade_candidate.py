@@ -50,6 +50,7 @@ class PreparedCandidate(TypedDict):
     import_closure_digest: str | None
     authority_reference: str | None
     activation_target: str | None
+    recovery_target: NotRequired[str | None]
     candidate_offer: dict[str, object]
     candidate_digest: str
     preflight: dict[str, object]
@@ -68,6 +69,7 @@ _SOURCE = _COMMON | {"source_root", "authority_reference"}
 _PACKAGE = _COMMON | {
     "environment_root", "receipt", "authority_key", "activation_target"
 }
+_PACKAGE_WITH_RECOVERY = _PACKAGE | {"recovery_target"}
 
 
 def _prerequisite(code: str, message: str) -> ProtocolPrerequisite:
@@ -136,8 +138,14 @@ def _read_recipe(path: Path) -> dict[str, object]:
                 _check_depth(child, depth + 1)
     _check_depth(value)
     kind = value.get("kind")
-    expected = _SOURCE if kind == "source" else _PACKAGE if kind == "package" else set()
-    if not expected or set(value) != expected or value.get("version") != 1:
+    expected_shapes = (
+        (_SOURCE,)
+        if kind == "source"
+        else (_PACKAGE, _PACKAGE_WITH_RECOVERY)
+        if kind == "package"
+        else ()
+    )
+    if not expected_shapes or set(value) not in expected_shapes or value.get("version") != 1:
         raise _prerequisite("malformed_recipe", "candidate recipe has an invalid shape")
     if not isinstance(value.get("entry_points"), list) or any(
         not isinstance(row, str) or not row for row in value["entry_points"]
@@ -237,11 +245,17 @@ def _package_receipt(
     receipt = _resolve_existing(recipe["receipt"])
     key = _resolve_existing(recipe["authority_key"])
     target = str(recipe["activation_target"])
+    recovery_value = recipe.get("recovery_target")
+    if recovery and (not isinstance(recovery_value, str) or not recovery_value):
+        raise _prerequisite(
+            "rollback_authority_required",
+            "package recovery requires an explicit signed recovery target",
+        )
     evidence = verify_external_package_receipt(
         receipt, authority_key=key, environment_root=environment,
         executable=executable,
-        activation_target=None if recovery else target,
-        recovery_target=target if recovery else None,
+        activation_target=target,
+        recovery_target=str(recovery_value) if recovery else None,
     )
     if evidence.get("dependencies") != recipe["dependencies"] or evidence.get("entry_point") not in recipe["entry_points"]:
         raise _prerequisite(
@@ -269,7 +283,7 @@ def prepare_candidate(
 
     kind = str(recipe["kind"])
     revision = source_digest = environment_digest = artifact_digest = closure_digest = None
-    authority_reference = activation_target = None
+    authority_reference = activation_target = recovery_target = None
     source_root: Path | None = None
     if kind == "source":
         source_root = _resolve_existing(recipe["source_root"], directory=True)
@@ -288,6 +302,8 @@ def prepare_candidate(
         environment = _resolve_existing(recipe["environment_root"], directory=True)
         try:
             evidence = _package_receipt(recipe, environment, executable, recovery=recovery)
+        except ProtocolPrerequisite:
+            raise
         except Exception as exc:
             raise _prerequisite(
                 "package_authority_invalid", "external package authority is invalid"
@@ -298,6 +314,7 @@ def prepare_candidate(
         closure_digest = str(evidence["import_closure_digest"])
         authority_reference = str(evidence["receipt_id"])
         activation_target = str(recipe["activation_target"])
+        recovery_target = recipe.get("recovery_target")
         import_root = environment
 
     preflight = _run_preflight(
@@ -333,6 +350,7 @@ def prepare_candidate(
         "environment_root": environment_root, "environment_digest": environment_digest,
         "artifact_digest": artifact_digest, "import_closure_digest": closure_digest,
         "authority_reference": authority_reference, "activation_target": activation_target,
+        "recovery_target": recovery_target if kind == "package" else None,
         "candidate_offer": offer, "candidate_digest": candidate_digest,
         "preflight": preflight, "compatibility": compatibility,
         "prepared_at": datetime.now(timezone.utc).isoformat(),

@@ -167,12 +167,35 @@ def test_external_package_receipt_binds_existing_bytes_and_target(tmp_path: Path
         "receipt": str(receipt),
         "authority_key": str(key_path),
         "activation_target": "local-worker",
+        "recovery_target": "local-worker-rollback",
     }), encoding="utf-8")
     prepared = prepare_candidate(product, request_id="package-upgrade-1", recipe_path=recipe)
     assert prepared["kind"] == "package"
     assert prepared["authority_reference"] == receipt_id
     assert prepared["deployment_verified"] is False
     recheck_prepared_candidate(prepared)
+    recovery = prepare_candidate(
+        product,
+        request_id="package-recovery-1",
+        recipe_path=recipe,
+        recovery=True,
+    )
+    assert recovery["recovery_target"] == "local-worker-rollback"
+    assert recovery["environment_digest"] == prepared["environment_digest"]
+
+    legacy_recipe = json.loads(recipe.read_text(encoding="utf-8"))
+    legacy_recipe.pop("recovery_target")
+    recipe.write_text(json.dumps(legacy_recipe), encoding="utf-8")
+    with pytest.raises(ProtocolPrerequisite) as absent_recovery:
+        prepare_candidate(
+            product,
+            request_id="package-recovery-without-authority",
+            recipe_path=recipe,
+            recovery=True,
+        )
+    assert absent_recovery.value.code == "rollback_authority_required"
+    legacy_recipe["recovery_target"] = "local-worker-rollback"
+    recipe.write_text(json.dumps(legacy_recipe), encoding="utf-8")
 
     with pytest.raises(WorkspaceError, match="another recovery target"):
         verify_external_package_receipt(

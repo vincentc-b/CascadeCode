@@ -3926,7 +3926,7 @@ code_cli_transition_recovery = element "recover_supervisor_transition" "Function
     }
 }
 
-code_cli_transition_projection = element "read_supervisor_transition_projection" "Function" "Project request identity, stage, compatibility, remaining starts, outage and safe next step without receipts, fences or authority evidence." {
+code_cli_transition_projection = element "read_supervisor_transition_projection" "Function" "Project request/candidate identity, retained working-content identity, stage, compatibility, remaining starts, outage and safe next step without paths, receipts, fences or authority evidence." {
     properties {
         "cascade.semanticId" "element.code.cli.transition-projection"
         "cascade.parent" "element.component.workspace-commands"
@@ -3962,7 +3962,7 @@ code_cli_worker_activation = element "activate_worker_only" "Function" "Order co
     }
 }
 
-code_cli_full_pair_activation = element "activate_full_pair" "Function" "Persist and charge an incompatible replacement, drain the old worker group, retain a descriptor-isolated observer, and exec the candidate launcher with the exact lock and listener allowlist." {
+code_cli_full_pair_activation = element "activate_full_pair" "Function" "Require the boot-pinned observer bytes, persist and charge an incompatible replacement, drain the old worker group, retain a descriptor-isolated observer, and exec the candidate launcher with the exact lock and listener allowlist." {
     properties {
         "cascade.semanticId" "element.code.cli.full-pair-activation"
         "cascade.parent" "element.component.workspace-commands"

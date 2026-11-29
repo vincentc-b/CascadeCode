@@ -80,6 +80,8 @@ def test_exec_failure_is_charged_and_keeps_same_lock_and_listener_for_explicit_r
         start_new_session=True,
     )
     candidate = _candidate(tmp_path, port)
+    observer_source = Path(__file__).resolve().parents[2] / "cascade/workspace/upgrade_observer.py"
+    observer_sha256 = hashlib.sha256(observer_source.read_bytes()).hexdigest()
     offer = cast(ProtocolOffer, {"version": 1})
     monkeypatch.setattr(
         "cascade.workspace.full_pair_activation.recheck_prepared_candidate", lambda _row: None
@@ -123,6 +125,8 @@ def test_exec_failure_is_charged_and_keeps_same_lock_and_listener_for_explicit_r
                 authority="authority-1",
                 runtime_authority=cast(RuntimeAuthority, {"manifest_id": "authority-1"}),
                 runtime_authority_key=tmp_path / "authority.key",
+                retained_observer_source=observer_source,
+                retained_observer_sha256=observer_sha256,
                 execve=fail_exec,
             )
         assert refused.value.code == "exec_failed"
@@ -194,6 +198,66 @@ def test_retained_observer_digest_is_rechecked_before_replay() -> None:
         Path(path).unlink(missing_ok=True)
 
 
+@pytest.mark.parametrize("mutation", ["changed", "unavailable"])
+def test_boot_pinned_observer_refuses_before_real_worker_drain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mutation: str
+) -> None:
+    listener = bind_listen_socket(host="127.0.0.1", port=0)
+    lock = SupervisorLock(tmp_path)
+    lock.acquire(blocking=False)
+    old = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        start_new_session=True,
+    )
+    observer_source = tmp_path / "retained-observer.py"
+    observer_source.write_text("raise SystemExit(0)\n", encoding="utf-8")
+    observer_sha256 = hashlib.sha256(observer_source.read_bytes()).hexdigest()
+    if mutation == "changed":
+        observer_source.write_text("raise SystemExit(1)\n", encoding="utf-8")
+    else:
+        observer_source.unlink()
+    monkeypatch.setattr(
+        "cascade.workspace.full_pair_activation.recheck_prepared_candidate", lambda _row: None
+    )
+    monkeypatch.setattr(
+        "cascade.workspace.full_pair_activation._validate_candidate_runtime_authority",
+        lambda _candidate, _authority, _authority_key: None,
+    )
+    monkeypatch.setattr(
+        "cascade.workspace.full_pair_activation.assess_protocol_compatibility",
+        lambda _launcher, _candidate: {
+            "decision": "full_launcher_required",
+            "prerequisite_code": None,
+            "message": "full pair",
+        },
+    )
+    try:
+        with pytest.raises(ProtocolPrerequisite) as refused:
+            activate_full_pair(
+                workspace_root=tmp_path,
+                listen_fd=listener.fileno(),
+                lock=lock,
+                old_worker=old,
+                old_process_group=old.pid,
+                launcher_offer=cast(ProtocolOffer, {"version": 1}),
+                prepared_candidate=_candidate(tmp_path, listener.getsockname()[1]),
+                authority="authority-1",
+                runtime_authority=cast(RuntimeAuthority, {"manifest_id": "authority-1"}),
+                runtime_authority_key=tmp_path / "authority.key",
+                retained_observer_source=observer_source,
+                retained_observer_sha256=observer_sha256,
+            )
+        assert refused.value.code == "observer_unavailable"
+        assert old.poll() is None
+        assert read_supervisor_transition(tmp_path) is None
+        assert lock.held
+    finally:
+        old.terminate()
+        old.wait(timeout=10)
+        listener.close()
+        lock.release()
+
+
 def _full_pair_child(
     product: str,
     port: int,
@@ -231,6 +295,7 @@ def _full_pair_child(
             deployment_verified=True,
         ),
     )
+    observer_source = Path(__file__).resolve().parents[2] / "cascade/workspace/upgrade_observer.py"
     activate_full_pair(
         workspace_root=root,
         listen_fd=listener.fileno(),
@@ -243,6 +308,8 @@ def _full_pair_child(
         runtime_authority=authority,
         runtime_authority_key=Path(authority_key),
         old_control_fd=control_fd,
+        retained_observer_source=observer_source,
+        retained_observer_sha256=hashlib.sha256(observer_source.read_bytes()).hexdigest(),
     )
 
 

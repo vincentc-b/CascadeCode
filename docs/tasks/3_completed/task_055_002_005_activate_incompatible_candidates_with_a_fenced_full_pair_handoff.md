@@ -2,7 +2,7 @@
 id: task_055_002_005
 title: Activate incompatible candidates with a fenced full-pair handoff
 tier: task
-status: active
+status: completed
 parent: feat_055_002
 children: []
 depends_on:

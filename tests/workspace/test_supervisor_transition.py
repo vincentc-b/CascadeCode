@@ -113,6 +113,8 @@ def test_request_is_durable_idempotent_and_conflicts_fail_closed(tmp_path: Path)
         assert transition_path(tmp_path).stat().st_size <= 64 * 1024
         projection = read_supervisor_transition_projection(tmp_path)
         assert projection is not None
+        assert projection["current_identity"] is None
+        assert projection["candidate_identity"] == candidate["candidate_digest"]
         assert projection["remaining_activation_starts"] == 3
         assert "receipts" not in projection
         assert "writer_fence" not in projection
@@ -280,6 +282,11 @@ def test_authorized_recovery_uses_retained_recipe_and_preserves_budget(tmp_path:
             content_digest=hashlib.sha256(recipe.read_bytes()).hexdigest(),
             authority_reference=str(authority),
         )
+        projection = read_supervisor_transition_projection(tmp_path)
+        assert projection is not None
+        assert projection["current_identity"] == hashlib.sha256(recipe.read_bytes()).hexdigest()
+        assert str(recipe) not in json.dumps(projection)
+        assert str(authority) not in json.dumps(projection)
         writer.persist_stage("admission_acknowledged")
 
         failed = _candidate(tmp_path, "failed-1", marker="b")

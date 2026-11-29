@@ -126,6 +126,8 @@ class TransitionRecord(TypedDict):
 class TransitionProjection(TypedDict):
     version: int
     request_id: str
+    current_identity: str | None
+    candidate_identity: str
     candidate_digest: str
     stage: TransitionStage
     compatibility: dict[str, object]
@@ -517,6 +519,15 @@ def transition_projection(record: TransitionRecord) -> TransitionProjection:
     return {
         "version": SCHEMA_VERSION,
         "request_id": record["request_id"],
+        # A retained recipe digest is the only bounded current-generation
+        # identity the journal can safely disclose.  Its path and authority
+        # reference remain private transition evidence.
+        "current_identity": (
+            record["last_working_recipe"]["content_digest"]
+            if record["last_working_recipe"] is not None
+            else None
+        ),
+        "candidate_identity": record["candidate_digest"],
         "candidate_digest": record["candidate_digest"],
         "stage": stage,
         "compatibility": safe_compatibility,

@@ -147,16 +147,13 @@ def _start_retained_observer(
     path: str | None = None
     parent, child = socket.socketpair()
     try:
-        if source_path is None:
-            with tempfile.NamedTemporaryFile(
-                prefix="cascade-retained-observer-", suffix=".py", delete=False
-            ) as handle:
-                handle.write(source)
-                handle.flush()
-                os.fsync(handle.fileno())
-                path = handle.name
-        else:
-            path = str(retained_source)
+        with tempfile.NamedTemporaryFile(
+            prefix="cascade-retained-observer-", suffix=".py", delete=False
+        ) as handle:
+            handle.write(source)
+            handle.flush()
+            os.fsync(handle.fileno())
+            path = handle.name
         # Fence the executable copy against movement between the retained
         # import read and process creation.  The successor verifies it again
         # before consuming the observer verdict.
@@ -175,7 +172,7 @@ def _start_retained_observer(
         )
     except BaseException:
         parent.close()
-        if path is not None and source_path is None:
+        if path is not None:
             Path(path).unlink(missing_ok=True)
         raise
     finally:
@@ -183,6 +180,27 @@ def _start_retained_observer(
     fd = parent.detach()
     os.set_inheritable(fd, True)
     return fd, process.pid, path, trusted_digest
+
+
+def _verify_retained_observer_pin(
+    source_path: Path | None, trusted_source_sha256: str | None
+) -> None:
+    """Fail before drain unless observer bytes match the launcher's boot pin."""
+
+    if source_path is None or trusted_source_sha256 is None:
+        raise ProtocolPrerequisite(
+            "observer_unavailable", "retained observer boot measurement is unavailable"
+        )
+    try:
+        source = Path(source_path).resolve(strict=True).read_bytes()
+    except OSError as exc:
+        raise ProtocolPrerequisite(
+            "observer_unavailable", "retained observer source is unavailable"
+        ) from exc
+    if hashlib.sha256(source).hexdigest() != trusted_source_sha256:
+        raise ProtocolPrerequisite(
+            "observer_unavailable", "retained observer source changed after launcher boot"
+        )
 
 
 def _listener_identity(listen_fd: int) -> tuple[int, int, str, int]:
@@ -276,6 +294,9 @@ def activate_full_pair(
             compatibility["prerequisite_code"] or "protocol_incompatible",
             "candidate does not require a full launcher replacement",
         )
+    _verify_retained_observer_pin(
+        retained_observer_source, retained_observer_sha256
+    )
     writer = SupervisorTransitionWriter(workspace_root, lock)
     record = (
         writer.adopt_for_resume(prepared_candidate["request_id"])
@@ -391,7 +412,7 @@ def activate_full_pair(
                 os.kill(observer_pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
-        if observer_path and retained_observer_source is None:
+        if observer_path:
             Path(observer_path).unlink(missing_ok=True)
         writer.persist_stage("activating", process_identities={"exec_failure": type(exc).__name__})
         raise ProtocolPrerequisite("exec_failed", "candidate launcher exec failed") from exc
@@ -406,7 +427,7 @@ def activate_full_pair(
                 os.kill(observer_pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
-        if observer_path and retained_observer_source is None:
+        if observer_path:
             Path(observer_path).unlink(missing_ok=True)
         raise
 

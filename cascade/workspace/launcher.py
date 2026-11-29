@@ -7,6 +7,7 @@ and relaunch. It must not import changing Cascade packages.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import selectors
@@ -83,6 +84,17 @@ ENV_ACTIVATION_EXEC_CHALLENGE = "CASCADE_SUPERVISOR_ACTIVATION_EXEC_CHALLENGE"
 
 _WORKER_MODULE = "cascade.workspace.worker"
 _CASCADE_SOURCE_PARENT = str(Path(__file__).resolve().parents[2])
+
+
+def _retained_observer_boot_measurement() -> tuple[Path, str | None]:
+    """Measure the retained observer before mutable source is watched."""
+
+    source_path = Path(__file__).with_name("upgrade_observer.py").resolve()
+    try:
+        digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
+    except OSError:
+        digest = None
+    return source_path, digest
 
 
 class _StopRequested(Exception):
@@ -668,6 +680,9 @@ def run_launcher_loop(
     # This offer and import/source identity are measured once, before mutable
     # source is watched or any candidate worker is spawned.
     launcher_offer = build_protocol_offer()
+    retained_observer_source, retained_observer_sha256 = (
+        _retained_observer_boot_measurement()
+    )
     if runtime_authority is not None:
         if runtime_authority_key is None:
             raise WorkspaceError("runtime authority key is required")
@@ -938,6 +953,8 @@ def run_launcher_loop(
                             runtime_authority=runtime_authority,
                             runtime_authority_key=runtime_authority_key,
                             runtime_authority_reference=runtime_authority_reference,
+                            retained_observer_source=retained_observer_source,
+                            retained_observer_sha256=retained_observer_sha256,
                             expected_capability_generation=expected_capability_generation,
                         )
                     except ProtocolPrerequisite as exc:
