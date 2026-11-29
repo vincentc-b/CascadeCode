@@ -1101,3 +1101,39 @@ def test_delivery_view_requires_exact_supported_cancellation_disposition(
     assert view["phase"] == "terminal_cancelled"
     assert view["evidence_status"] == "explicit_terminal_disposition"
     assert view["blocker"] is None
+
+
+def test_routine_forge_poll_recovers_a_verified_advanced_merge(tmp_path):
+    import subprocess
+
+    root = make_repo(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    git("commit", "--allow-empty", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-qb", "feature")
+    git("commit", "--allow-empty", "-qm", "initial review")
+    original = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-qm", "advanced review")
+    source = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-")
+    git("merge", "--no-ff", "-qm", "accept review", "feature")
+    merge = git("rev-parse", "HEAD")
+    row = _projection("https://example.test/pulls/1")
+    row.update(source_head=original, target_head=base)
+    review._store_review_generation(root, "feat_001", row, generation=0, action_id=None)
+    identity = dict(available=True, review_url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    observed_target_head=merge)
+    snapshot = dict(state="merged", url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    target_revision=merge, accepted_merge_identity=identity)
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    stored = review.review_record_for_feature("feat_001", root=root)
+    assert stored["source_head"] == original
+    assert stored["external_source_observations"][0]["first_parent_sha"] == base
+    assert not review.record_feature_review_evidence(
+        "feat_001", dict(snapshot, source_revision=base), root=root
+    )

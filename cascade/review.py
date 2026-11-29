@@ -824,6 +824,44 @@ def _review_evidence_payload_within_bound(value: object) -> bool:
     return len(serialized) <= _REVIEW_EVIDENCE_MAX_BYTES
 
 
+def _observe_external_merge(
+    record: Mapping[str, object], snapshot: Mapping[str, object], root: Path,
+) -> dict[str, object] | None:
+    """Recover native merge evidence from local objects and a fresh forge observation."""
+    original, source = record.get("source_head"), snapshot.get("source_revision")
+    merge = snapshot.get("merge_sha")
+    accepted = snapshot.get("accepted_merge_identity")
+    if snapshot.get("state") != "merged" or source == original or not isinstance(accepted, Mapping):
+        return None
+    target = accepted.get("observed_target_head")
+    if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
+               for sha in (original, source, merge, target)):
+        return None
+    try:
+        row = subprocess.check_output(
+            ["git", "show", "-s", "--format=%P %T", merge], cwd=root,
+            stderr=subprocess.DEVNULL, text=True, timeout=5,
+        ).split()
+        if len(row) != 3 or row[1] != source:
+            return None
+        for ancestor, descendant in ((original, source), (merge, target)):
+            if subprocess.run(
+                ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+                cwd=root, capture_output=True, timeout=5,
+            ).returncode:
+                return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {
+        "review_url": record.get("url"), "review_forge": record.get("forge"),
+        "source_ref": record.get("source_branch"), "target_ref": record.get("target_branch"),
+        "original_source_sha": original, "observed_source_sha": source,
+        "merge_sha": merge, "first_parent_sha": row[0], "tree_sha": row[2],
+        "source_lineage": True, "target_reachable": True,
+        "evidence_references": [record["url"]],
+    }
+
+
 def _external_source_observation(
     record: Mapping[str, object],
     snapshot: Mapping[str, object],
@@ -959,6 +997,8 @@ def record_feature_review_evidence(
         and isinstance(live_head, str) and re.fullmatch(r"[0-9a-f]{40}", live_head)
     )
     external_observation: dict[str, object] | None = None
+    if external_source is None:
+        external_source = _observe_external_merge(expected, snapshot, trunk)
     if external_source is not None:
         try:
             external_observation = _external_source_observation(
