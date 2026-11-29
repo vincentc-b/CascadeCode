@@ -2135,7 +2135,7 @@ code_workspace_store = element "ArchitectureSnapshotStore" "Class" "Pins archite
     }
 }
 
-code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads local model inputs from Git at the pinned revision." {
+code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Architecture review checks freshness in the proposing work’s checkout." {
     properties {
         "cascade.semanticId" "element.code.workspace.closure"
         "cascade.parent" "element.component.workspace"

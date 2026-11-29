@@ -620,3 +620,5 @@ registered checkout for each completed Feature. Multi-row delivery also selects
 the current live repair generations from one atomic recovery-ledger read; board
 serialization reuses its already-selected board snapshot. This is advisory selection only;
 the locked delivery path independently rechecks the exact owner before any turn.
+
+Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
