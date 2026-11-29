@@ -144,6 +144,11 @@ Planning review inspected `DESIGN.md`, `cascade/DESIGN.md`, `cascade/workspace/D
   Chose Deliver feat_055_001 compatibility/preflight, then feat_055_002 coordinated activation/replay/recovery, then feat_055_003 bounded visibility and integrated process acceptance. Atomic means one serialized generation transition with bounded outage, not zero downtime..
   Rationale: Resolve protocol and authority admission before process replacement, keep core lifecycle ownership in the existing supervisor, and verify the integrated journey without duplicating schedulers or ledgers.
   Honors: All five brief success criteria; pragmatic testing and one owner per durable requirement. Each feature carries affected design/C4 Code-view and real-process verification criteria..
+
+- `dec_002` · 2026-11-29 · Epic Manager · **Prerequisites and deployment authority**
+  Chose Use verified existing local software from dependency manifest revision 2 for development checks. Consume externally prepared candidates; no installation, credential issuance, source reset or live deployment is authorized. Rollback requires exact retained bytes and explicit current authority..
+  Rationale: The observed executor is a known local validation target, not evidence of an intended production deployment. Existing-installation verification needs no approval, while installation and rollback authority remain independent of compatibility/readiness.
+  Honors: Dependency declaration before planning, exact runtime identity and signed authority contracts, ordinary unverified local startup, and separate human installation authority..
 ## Amendment log
 
 _(none)_
