@@ -12,7 +12,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-11-25'
-updated: '2026-11-25'
+updated: '2026-11-29'
 provider: codex
 flex_mode: false
 models:
@@ -27,6 +27,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+plan_approved_at: '2026-11-29T07:14:44.804125+00:00'
 ---
 # Upgrade launcher and worker atomically with verified runtime readiness
 
