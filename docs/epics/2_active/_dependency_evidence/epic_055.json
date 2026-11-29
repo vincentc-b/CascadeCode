@@ -287,6 +287,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_614bb682796c4cdf12ec64b171d6ef5375a3ccc067d4cbb0e9e0eeeccb28a6ed",
+      "dependency_id": "dep_langgraph",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:d36662989a0639e8067b680f8108373b2451dcc0393f03121bfd89dcc6719697",
+      "recipe_revision": "sha256:a98d411c0b9832a80a8cd1355e761e43de4878eb6595231c55e51fbffe7c97aa",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"langgraph\"); assert d.version==\"1.2.14\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"31ef6968b565d5e5698fd30c5f8a118c1674a6054bce35fc460d7d5e5ef43b0d\"; importlib.import_module(\"langgraph\"); print(\"langgraph 1.2.14 RECORD verified; import passed\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:32:30.451772+00:00",
+      "selected_version": "1.2.14",
+      "integrity_reference": "sha256:31ef6968b565d5e5698fd30c5f8a118c1674a6054bce35fc460d7d5e5ef43b0d",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
