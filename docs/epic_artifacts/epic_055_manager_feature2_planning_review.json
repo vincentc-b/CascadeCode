@@ -1,0 +1,44 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_manager",
+  "reviewed_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "reviewed_feature_id": "feat_055_002",
+  "reviewed_feature_revision": "0a1dd685e28fc0ba9afcd48a80115a662e5479ed",
+  "prerequisite_record": {
+    "work_id": "feat_055_001",
+    "revision": "827f4b328dbb9368bd9557852d87a8874faa43a4",
+    "status": "completed"
+  },
+  "outcome": "Existing approved epic contract unchanged; planning guidance queued for Feature 2 to reconcile into its owned spec and Task criteria.",
+  "findings": [
+    "Reviewed Feature 2 stub leaves concrete schema, API, flow and task breakdown to the Feature Team; this review does not sign off those details.",
+    "Feature 1 dec_002 explicitly owns the prepared/admit exchange and worker gate; Feature 2 owns independent pair verification and coordinated release.",
+    "Later list_children shows task_055_002_001 minted while this review was running. That Task was not reviewed; guidance is pinned to the earlier Feature stub.",
+    "Identify exact authorized prepared-package test evidence during planning; current dependency readiness does not authorize candidate installation.",
+    "Feature 3 remains backlog dependent on Feature 2; lifecycle acceptance and design reconciliation belong in Feature 2 Tasks."
+  ],
+  "design_review": {
+    "basis": "Reviewed approved epic diagram-impact inventory and supplied revision-pinned cascade/workspace/DESIGN.md; consulted existing manager/architect review records. No implementation or design diff has arrived in this owned checkout, and no new design edit or architecture publication is proposed.",
+    "paths": [
+      "cascade/workspace/DESIGN.md"
+    ],
+    "context": "Existing actor/authority boundary unchanged by this guidance; Feature 2 must reconcile cascade-context and cascade-containers against its implementation.",
+    "components_code": "Guidance assigns concrete handoff, replay, observer and admission collaboration to cascade-cli-components, cascade-supervisor-components and cascade-workspace-commands-code, with watchdog and workspace consumers reviewed.",
+    "behavior": "Feature Team must trace normal activation, interrupted replay, authority refusal and admission release against actual source in the owning workspace/watchdog designs.",
+    "remaining_evidence": "Concrete Task criteria, source/model/contract reconciliation, process acceptance, pinned rendering, actual Code navigation, source links and measured warm reuse remain unverified obligations; no new success claim."
+  },
+  "verification": [
+    "Canonical epic, Feature 1 and Feature 2 specs read.",
+    "read_architecture_amendments returned no amendments.",
+    "list_children confirms Feature 1 completed, Feature 2 active and Feature 3 backlog.",
+    "Owned branch was clean and at 05edbb01 before this review artifact; no runtime code or designs changed by this turn.",
+    "No runtime tests rerun for a planning-guidance-only artifact."
+  ],
+  "handoff": {
+    "recipient": "feat_055_002",
+    "request_id": "epic_055:epic055-manager-feature2-planning-0a1dd685",
+    "status": "enqueued",
+    "required_action": "Reconcile concrete spec and Task criteria using canonical board tools; propose an epic amendment only for a material contract deviation."
+  },
+  "guidance": "Planning guidance for feat_055_002 under approved epic plan 6bcbbb27b2e4160f214d16ffd6ef583aa68d1557. Reviewed your active stub 0a1dd685e28fc0ba9afcd48a80115a662e5479ed and completed prerequisite record feat_055_001 at 827f4b328dbb9368bd9557852d87a8874faa43a4. This applies the existing contract; it does not amend scope or authorize installation.\n\nPlease persist the concrete plan and Task acceptance through read_doc/write_doc and record_decision before sign-off:\n1. Consume Feature 1's implemented prepared/admit API and boot-measured candidate contract. Its dec_002 assigns the acknowledgement parser/emitter and closed worker gate to Feature 1; you own coordinated verification and the release decision. Confirm actual delivered symbols/limits in your baseline. A prepared worker_only classification is not evidence of a completed reload. Keep transport-ready, host-observed, deployment-verified and admitted distinct; ordinary local startup remains explicitly deployment-unverified.\n2. Specify supported request/resume interfaces, bounded transition schema, exact byte/time/attempt/history limits and stage-to-side-effect ordering. The launcher is the only journal writer; worker serving/draining writes preserve the versioned transition. Persist intent/attempt use before irreversible actions with writer-generation fencing, file fsync, atomic replace and directory fsync. Same request/same content rejoins; reused IDs with different content refuse; unchanged evidence never resets budget across restart.\n3. Make descriptor transfer concrete: terminate/drain the old worker process group before in-place launcher exec; adopt the SAME open flock description and listen socket without unlock/relock or rebind. Validate type, file/socket identity, address, roots/configuration and explicit inherited-FD allowlist; clear inheritance after adoption. Use a fresh exec challenge, since PID/boot/start can survive exec. Cover exec syscall failure separately from successor death; the latter uses explicit bounded resume, not a new daemon.\n4. Specify a bounded observer from retained pinned trusted bytes, separate from candidate pair, without listener/work/journal authority. Bind its verdict to fresh generation reports, live host observations, measured import closure, approved recipe, authority and both launcher/worker identities. Missing observer/bytes, stale receipt or unverifiable closure keeps admission closed. Replay must invalidate live observations and inspect again. Persist/acknowledge completion without a crash window allowing unverified work; independently preserve Watchdog incident/product postchecks.\n5. Package activation must consume an exact already-prepared environment and Feature 1's discriminated authority schema: interpreter/entry, actual installed bytes/import closure, artifact and dependency inventory plus reviewed/integrated lineage and explicit activation/recovery targets. Version/RECORD alone or source-only authority cannot authorize package activation or rollback. Identify existing authorized package acceptance evidence during planning; if unavailable, surface the exact unmet test prerequisite rather than drop coverage, fabricate verification or prepare/install an environment without current authorization.\n6. Assign focused real-process tests to implementation Tasks: coordinated protocol upgrade, compatible reload, same-port/flock exclusion, closed admission, graceful drain/escalation, stage interruptions and explicit resume, duplicate/conflicting requests, stale/mixed authority, unavailable observer, failed import/readiness and absent recovery authority. Verify finite retries across launcher restart. Seed and compare existing queue/checkpoint/review/action/incident ownership with split target/tracking roots; no second work/recovery ledger. Feature 3 owns integrated UI journeys, not deferred proof of your lifecycle.\n7. Carry the epic diagram-impact inventory into Tasks: context/containers and CLI/supervisor components; cascade-workspace-commands-code handoff/replay/observer symbols; cascade-watchdog-code postcheck; cascade-workspace-code queue consumers. Reconcile workspace/watchdog and parent designs against final source, including normal and failure/resume sequence, with no delivery history in DESIGN.md. Synchronize model/source contract and real declaration kinds. Require bounded pinned rendering and actual context-to-Code, Level up, deep-link and pinned-source navigation; check stale symbols/ownership and measured warm reuse. Record concrete reasons for unchanged levels.\n8. Hand Feature 3 a stable bounded read-only projection (current/candidate identity, stage, compatibility, budget, outage and safe next step) and lifecycle fixtures, excluding secrets/raw receipts. If any required boundary cannot be met, propose an epic amendment before implementation.\n\nThe epic plan/sign-offs remain unchanged. This is planning input, not Feature or Task sign-off; no concrete Feature 2 Tasks existed in the reviewed stub."
+}
