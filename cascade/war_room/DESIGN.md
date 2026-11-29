@@ -1051,3 +1051,5 @@ cold scan under startup recovery can exceed the generic ten-second read limit.
 Other request deadlines and lifecycle admission remain unchanged.
 
 A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.
+
+Draft C4 preview creation has a 60-second server deadline and a 65-second browser deadline to allow project integration and snapshot preparation before returning render state.

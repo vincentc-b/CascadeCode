@@ -4515,7 +4515,7 @@
     function loadDraftForWork() {
       var request = { work_id: workId };
       if (draftSnapshots) request.snapshot_ids = draftSnapshots;
-      return postJson("/api/architecture/plan-preview", request).then(function (value) {
+      return postJson("/api/architecture/plan-preview", request, 65000).then(function (value) {
         if (value.snapshot_ids) draftSnapshots = value.snapshot_ids;
         return value;
       });

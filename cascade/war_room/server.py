@@ -139,6 +139,7 @@ _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _SKILLS_INVALID = object()
 REQUEST_DEADLINE_S = 10.0
 BOARD_READ_DEADLINE_S = 45.0
+PLAN_PREVIEW_DEADLINE_S = 60.0
 EPIC_CLOSE_DEADLINE_S = 60.0
 APPROVAL_DEADLINE_S = 60.0
 ACTIVATION_DEADLINE_S = 60.0
@@ -545,6 +546,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             elif getattr(self, "command", "") == "POST":
                 if path == "/api/confirm_epic_complete":
                     deadline = EPIC_CLOSE_DEADLINE_S
+                elif path == "/api/architecture/plan-preview":
+                    deadline = PLAN_PREVIEW_DEADLINE_S
                 elif path == "/api/activate_epic":
                     deadline = ACTIVATION_DEADLINE_S
                 elif path in _APPROVAL_POST_PATHS:
