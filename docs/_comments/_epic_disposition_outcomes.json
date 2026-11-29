@@ -1,0 +1,37 @@
+{
+  "outcomes": [
+    {
+      "accepted_dependency_ids": [
+        "feat_055_001",
+        "feat_055_002",
+        "feat_055_003"
+      ],
+      "affected_work_ids": [
+        "feat_055_003"
+      ],
+      "applied_at": "2026-11-29T22:29:40.739057Z",
+      "applied_by": "epic_manager",
+      "corrective_feature_id": "feat_055_004",
+      "decision_id": "eid_1a2c6e4cc2c0d0fe7f79",
+      "disposition": "corrective_feature",
+      "handoff_id": "crh_eaacf044f804209a1d41",
+      "originating_thread_reply_reference": "cmt_003",
+      "requested_human_action": null,
+      "root_comment_id": "cmt_001",
+      "sign_offs": [
+        {
+          "plan_revision": "e4d2cd5483296019ff4274099d75cee0e5c9cb5cab500fcc9fc8991e231ea8f1",
+          "role": "epic_manager",
+          "signed_at": "2026-11-29T22:31:31.806471Z"
+        },
+        {
+          "plan_revision": "e4d2cd5483296019ff4274099d75cee0e5c9cb5cab500fcc9fc8991e231ea8f1",
+          "role": "epic_architect",
+          "signed_at": "2026-11-29T22:33:49.868327Z"
+        }
+      ],
+      "source_feature_id": "feat_055_003"
+    }
+  ],
+  "version": 1
+}
