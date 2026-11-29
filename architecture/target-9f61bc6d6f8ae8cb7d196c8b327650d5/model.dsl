@@ -809,7 +809,7 @@ review_svg_pair = code_review_svg -> code_review_pair "Emits semantic selection 
     }
 }
 
-code_review_preview = element "Project comparison projection" "Function" "Pins source snapshots and requests a combined presentation artifact." {
+code_review_preview = element "Project comparison projection" "Function" "Pins source snapshots and requests a combined presentation artifact. The HTTP preview has a 60-second preparation deadline." {
     properties {
         "cascade.semanticId" "element.code.code-review-preview"
         "cascade.parent" "element.component.diagram-review"
