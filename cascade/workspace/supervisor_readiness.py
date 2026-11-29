@@ -537,8 +537,12 @@ def _operator_upgrade_projection(
         base["reason"] = "projection_budget_exceeded"
         return base
     if transition is None:
-        base["reason"] = "no_transition"
-        base["safe_next_step"] = "prepare_candidate"
+        if status is not None and "upgrade_process_observation" in status:
+            base["reason"] = "transition_missing"
+            base["safe_next_step"] = "inspect_transition_evidence"
+        else:
+            base["reason"] = "no_transition"
+            base["safe_next_step"] = "prepare_candidate"
         return base
     request_id = _exact_text(transition.get("request_id"))
     candidate_digest = _exact_digest(transition.get("candidate_digest"))
@@ -1202,8 +1206,11 @@ def supervisor_health_http_payload(
     upgrade = payload["operator_upgrade"]
     if (
         isinstance(upgrade, Mapping)
-        and upgrade.get("stage") != "unavailable"
         and upgrade.get("state") != "available"
+        and (
+            upgrade.get("stage") != "unavailable"
+            or upgrade.get("reason") != "no_transition"
+        )
     ):
         admission_payload["host_observed"] = False
         admission_payload["deployment_verified"] = False

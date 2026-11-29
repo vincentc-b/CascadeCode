@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
+import socket
 
 import pytest
 
@@ -148,6 +149,128 @@ def test_http_projection_bounds_and_hides_private_runtime_evidence(
     assert payload["operator_upgrade"]["current"]["worker"] is None
     assert payload["admission"]["deployment_verified"] is False
     assert len(json.dumps(payload, separators=(",", ":")).encode("utf-8")) <= 16 * 1024
+
+
+def _verified_serving_status() -> dict[str, object]:
+    now = utc_now_iso()
+    return {
+        "state": "serving",
+        "worker_pid": 22,
+        "restart_count": 0,
+        "last_error": None,
+        "next_action": None,
+        "trunk_lock_warning": None,
+        "since": now,
+        "updated_at": now,
+        "runtime_identity": {
+            "worker_pid": 22,
+            "process_start_id": "linux:boot-1:22:1",
+            "host_process_start_id": "linux:boot-1:22:1",
+            "host_verified_at": now,
+            "capability_generation": "capability-1",
+            "verified": True,
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    ("journal_bytes", "active_observation", "expected_reason"),
+    [
+        pytest.param(b"{", False, "transition_corrupt", id="malformed"),
+        pytest.param(
+            b'{"version":99}', False, "transition_corrupt", id="unsupported-schema"
+        ),
+        pytest.param(None, True, "transition_missing", id="missing-active-transition"),
+    ],
+)
+def test_invalid_active_transition_downgrades_verification_without_mutating_evidence(
+    tmp_path: Path,
+    journal_bytes: bytes | None,
+    active_observation: bool,
+    expected_reason: str,
+) -> None:
+    from cascade.workspace.degraded_responder import serve_one_degraded_request
+    from cascade.workspace.supervisor_transition import transition_path
+
+    path = transition_path(tmp_path)
+    if journal_bytes is not None:
+        path.parent.mkdir(parents=True)
+        path.write_bytes(journal_bytes)
+    status = _verified_serving_status()
+    if active_observation:
+        status["upgrade_process_observation"] = {"version": 1}
+    before_files = sorted(
+        candidate.relative_to(tmp_path)
+        for candidate in tmp_path.rglob("*")
+        if candidate.is_file()
+    )
+    before_journal = path.read_bytes() if path.exists() else None
+
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        status=status,  # type: ignore[arg-type]
+        admission={
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": True,
+            "work_admitted": True,
+        },
+    )
+
+    assert payload["operator_upgrade"]["state"] == "unavailable"
+    assert payload["operator_upgrade"]["reason"] == expected_reason
+    assert (
+        payload["operator_upgrade"]["safe_next_step"]
+        == "inspect_transition_evidence"
+    )
+    assert payload["admission"]["deployment_verified"] is False
+    assert payload["runtime_identity"]["deployment_verified"] is False
+    assert payload["runtime_identity"]["verified"] is False
+
+    client, server = socket.socketpair()
+    try:
+        client.sendall(b"GET /api/health HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        serve_one_degraded_request(server, workspace_root=tmp_path, status=status)  # type: ignore[arg-type]
+        response = client.recv(64 * 1024)
+    finally:
+        client.close()
+        server.close()
+    head, body = response.split(b"\r\n\r\n", 1)
+    assert head.startswith(b"HTTP/1.1 503 Service Unavailable")
+    degraded = json.loads(body)
+    assert degraded["operator_upgrade"]["state"] == "unavailable"
+    assert degraded["operator_upgrade"]["reason"] == expected_reason
+    assert (
+        degraded["operator_upgrade"]["safe_next_step"]
+        == "inspect_transition_evidence"
+    )
+    assert degraded["admission"]["deployment_verified"] is False
+    assert degraded["runtime_identity"]["deployment_verified"] is False
+    assert (path.read_bytes() if path.exists() else None) == before_journal
+    assert sorted(
+        candidate.relative_to(tmp_path)
+        for candidate in tmp_path.rglob("*")
+        if candidate.is_file()
+    ) == before_files
+
+
+def test_no_transition_preserves_independently_verified_local_start(tmp_path: Path) -> None:
+    payload = supervisor_health_http_payload(
+        tmp_path,
+        http_serving=True,
+        status=_verified_serving_status(),  # type: ignore[arg-type]
+        admission={
+            "transport_ready": True,
+            "host_observed": True,
+            "deployment_verified": True,
+            "work_admitted": True,
+        },
+    )
+
+    assert payload["operator_upgrade"]["reason"] == "no_transition"
+    assert payload["admission"]["deployment_verified"] is True
+    assert payload["runtime_identity"]["deployment_verified"] is True
 
 
 def test_status_read_rejects_oversize_and_excessive_nesting(tmp_path: Path) -> None:

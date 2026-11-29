@@ -982,6 +982,22 @@ def run_launcher_loop(
                         )
                     except ProtocolPrerequisite as exc:
                         worker_alive = proc.poll() is None
+                        from cascade.workspace.supervisor_transition import (
+                            read_supervisor_transition,
+                        )
+
+                        try:
+                            retained_transition = read_supervisor_transition(workspace_root)
+                        except ProtocolPrerequisite:
+                            next_action = (
+                                "inspect the persisted supervisor transition before retry"
+                            )
+                        else:
+                            next_action = (
+                                "explicitly resume the persisted supervisor transition"
+                                if retained_transition is not None
+                                else "prepare a fresh exact candidate and retry activation"
+                            )
                         _launcher_transition(
                             status_ctx,
                             state="serving" if worker_alive else "degraded",
@@ -993,7 +1009,7 @@ def run_launcher_loop(
                                 "stderr_tail": old_forwarder.tail() or None,
                                 "message": exc.safe_message,
                             },
-                            next_action="explicitly resume the persisted supervisor transition",
+                            next_action=next_action,
                         )
                         if worker_alive:
                             continue

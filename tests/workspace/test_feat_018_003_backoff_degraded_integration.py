@@ -54,7 +54,7 @@ def test_startup_crash_bounded_retries_then_degraded_recovers(tmp_path: Path) ->
         assert health["operator_upgrade"]["reason"] == "no_transition"
         assert health["operator_upgrade"]["safe_next_step"] == "prepare_candidate"
         assert health["admission"] == {
-            "transport_ready": True,
+            "transport_ready": False,
             "host_observed": False,
             "deployment_verified": False,
             "work_admitted": False,

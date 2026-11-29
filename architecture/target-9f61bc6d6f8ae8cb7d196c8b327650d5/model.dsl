@@ -2080,7 +2080,7 @@ dashboard_audit_to_reader = code_dashboard_audit -> code_dashboard_reader "Reads
 
 // Workspace commands — implementation.
 
-code_cli_main = element "main" "Function" "Parses and dispatches init, up, cancel and probe commands." {
+code_cli_main = element "main" "Function" "Parses and dispatches workspace, runtime, upgrade, cancellation and probe commands with bounded typed upgrade refusals." {
     properties {
         "cascade.semanticId" "element.code.cli.main"
         "cascade.parent" "element.component.workspace-commands"
@@ -3989,7 +3989,7 @@ code_cli_transition_projection = element "read_supervisor_transition_projection"
     }
 }
 
-code_cli_transition_control = element "LauncherTransitionServer" "Class" "Accept one bounded exact activation or explicit resume over a launcher-owned local Unix socket and reconstruct resume input from the canonical journal." {
+code_cli_transition_control = element "LauncherTransitionServer" "Class" "Accept one bounded exact activation or explicit resume over a launcher-owned local Unix socket, reconstruct input from the canonical journal, and return typed safe prerequisites before routing invalid requests." {
     properties {
         "cascade.semanticId" "element.code.cli.transition-control"
         "cascade.parent" "element.component.workspace-commands"
@@ -4442,6 +4442,12 @@ code_cli_worker_to_code_cli_status = code_cli_worker -> code_cli_status "Publish
 code_cli_main_to_prepare_candidate = code_cli_main -> code_cli_prepare_candidate "Dispatches bounded upgrade preparation" {
     properties {
         "cascade.semanticId" "relationship.code-cli-main-to-prepare-candidate"
+    }
+}
+
+code_cli_main_to_transition_control = code_cli_main -> code_cli_transition_control "Submits activation, resume or recovery and preserves typed safe refusal" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-main-to-transition-control"
     }
 }
 

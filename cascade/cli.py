@@ -183,7 +183,22 @@ def main(argv: list[str] | None = None) -> None:
                 }
             submit_launcher_transition(args.root, request)
         except (OSError, ValueError, json.JSONDecodeError, ProtocolPrerequisite) as exc:
-            print(getattr(exc, "safe_message", str(exc)), file=sys.stderr)
+            payload = {
+                "version": 1,
+                "ok": False,
+                "prerequisite_code": getattr(
+                    exc, "code", "transition_control_failed"
+                ),
+                "message": getattr(
+                    exc,
+                    "safe_message",
+                    "transition control request is invalid or unavailable",
+                ),
+            }
+            print(
+                json.dumps(payload, sort_keys=True, separators=(",", ":")),
+                file=sys.stderr,
+            )
             raise SystemExit(1) from exc
         print(json.dumps({"accepted": True, "version": 1}, sort_keys=True))
         return

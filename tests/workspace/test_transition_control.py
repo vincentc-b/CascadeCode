@@ -7,6 +7,9 @@ import time
 from pathlib import Path
 from typing import cast
 
+import pytest
+
+from cascade.workspace.launcher_protocol import ProtocolPrerequisite
 from cascade.workspace.supervisor_transition import TransitionRecord
 from cascade.workspace.transition_control import (
     LauncherTransitionServer,
@@ -31,6 +34,30 @@ def _exchange(server: LauncherTransitionServer, request: dict[str, object]):
     assert not thread.is_alive()
     assert result and result[0] is not None
     return result[0]
+
+
+def _refused_exchange(
+    server: LauncherTransitionServer, request: dict[str, object]
+) -> ProtocolPrerequisite:
+    handled = threading.Event()
+
+    def poll_until_handled() -> None:
+        while not handled.is_set():
+            if server.poll() is None:
+                time.sleep(0.01)
+            else:
+                raise AssertionError("refused request was delivered")
+
+    thread = threading.Thread(target=poll_until_handled)
+    thread.start()
+    try:
+        with pytest.raises(ProtocolPrerequisite) as raised:
+            submit_launcher_transition(server.workspace_root, request)
+        return raised.value
+    finally:
+        handled.set()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
 
 
 def test_running_launcher_receives_exact_activation_request(tmp_path: Path) -> None:
@@ -119,3 +146,40 @@ def test_running_launcher_requires_retained_authority_for_explicit_recovery(
         server.close()
     assert request.recovery_from_request_id == "failed-1"
     assert request.authority == {"manifest_id": "recovery-authority"}
+
+
+@pytest.mark.parametrize("action", ["resume", "recover"])
+def test_running_launcher_returns_typed_bounded_refusal_for_missing_request(
+    tmp_path: Path, action: str,
+) -> None:
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        refusal = _refused_exchange(server, {
+            "version": 1, "action": action, "request_id": "missing-request"
+        })
+    finally:
+        server.close()
+    assert refusal.code == "request_identity_conflict"
+    assert refusal.safe_message == "persisted transition request is unavailable"
+
+
+def test_running_launcher_returns_missing_rollback_authority_without_receipt(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        "cascade.workspace.transition_control.read_supervisor_transition",
+        lambda _root: cast(TransitionRecord, {
+            "request_id": "failed-without-recipe", "last_working_recipe": None
+        }),
+    )
+    server = LauncherTransitionServer(tmp_path)
+    try:
+        refusal = _refused_exchange(server, {
+            "version": 1,
+            "action": "recover",
+            "request_id": "failed-without-recipe",
+        })
+    finally:
+        server.close()
+    assert refusal.code == "rollback_authority_required"
+    assert refusal.safe_message == "no verified working recipe is retained"

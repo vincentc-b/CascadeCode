@@ -181,7 +181,7 @@ These are collaborating implementation responsibilities, not extra deployments.
 | Source entry | Current behavior |
 |---|---|
 | [up](up.py), [SupervisorLock](lock.py) | Acquire the workspace flock and bind the listener before entering the launcher loop. The worker inherits the same open lock description and retains it until exit, preventing another supervisor from taking ownership while an orphan worker drains. |
-| [run_launcher_loop / activate_launcher_transition](launcher.py), [LauncherTransitionServer](transition_control.py) | Capture the boot offer and retained-observer source digest before watching mutable source, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, and accept a bounded exact request or explicit resume over the launcher-owned local Unix control socket before routing it through the durable transition API. A preflight refusal leaves the serving worker intact; a post-drain failure remains closed for explicit resume. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
+| [run_launcher_loop / activate_launcher_transition](launcher.py), [LauncherTransitionServer](transition_control.py) | Capture the boot offer and retained-observer source digest before watching mutable source, own the listen socket, spawn workers with a bounded descriptor envelope and Python safe-path mode, and accept a bounded exact request or explicit resume over the launcher-owned local Unix control socket before routing it through the durable transition API. Invalid request identity and missing recovery authority return a bounded typed prerequisite on the same exchange without reaching activation or disturbing the serving pair. A preflight refusal leaves the serving worker intact; a post-drain failure remains closed for explicit resume. Safe-path mode prevents an unreviewed `cascade/` in the product root from shadowing the reviewed import root. |
 | [run_worker](worker.py) | Validate inherited descriptor/workspace/authority bindings, require positive compatibility before starting HTTP, then start watchdog and recovery lanes; exit for stop, update or crash. |
 | [prepare_candidate / recheck_prepared_candidate](upgrade_candidate.py) | Produce the exact source/package candidate contract in a bounded read-only preflight and recheck its roots, configuration, executable and bytes for a future activation owner. A package recipe may carry the receipt's distinct recovery target; explicit recovery reauthenticates both its activation and recovery targets. |
 | [SupervisorTransitionWriter / recover_supervisor_transition](supervisor_transition.py) | Serialize one exact prepared activation request under `SupervisorLock`, atomically publish and read back the checksummed 64 KiB journal, persist ordered stage receipts and activation charges, and adopt it only through explicit evidence-rechecking resume. Explicit recovery re-reads the retained recipe and authority, terminals the failed request, and starts the recovery candidate without resetting the consumed budget. |
@@ -243,6 +243,9 @@ that candidate after rechecking the retained working recipe and its authority.
 exact retained recipe and current authority, prepares that recovery target,
 terminals the failed request and carries the already consumed starts into the
 recovery request before any new spawn or exec.
+Control-channel refusal responses contain only the stable prerequisite code and
+safe message. The CLI emits that closed versioned object and does not copy raw
+request bytes, authority or recipe references, or exception paths into output.
 
 Ordinary startup host inspection verifies the worker. During worker-only
 activation, the retained observer also inspects the live launcher against its
@@ -379,7 +382,11 @@ cannot replenish the budget. `read_supervisor_transition_projection` exposes
 only the request and candidate digest, the retained working-recipe content digest
 when one exists, stage, compatibility, remaining starts, outage state and a safe
 next step. Recipe paths, receipts, fences and authority evidence stay internal to
-the canonical journal. The cross-cutting
+the canonical journal. A malformed, unsupported or missing active journal makes
+the health projection explicitly unavailable and clears saved host/deployment
+verification claims without changing the evidence. An ordinary local start with
+no transition can retain its independently supported process verification. The
+cross-cutting
 [activation lifecycle matrix](../../tests/workspace/test_activation_lifecycle_matrix.py)
 interrupts a real writer process at every nonterminal persisted stage and proves
 split roots, listener configuration and unrelated queue, checkpoint, claim and
