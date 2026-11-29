@@ -431,7 +431,7 @@ def test_feature_approval_action_survives_rerenders_and_announces_typed_outcomes
         try:
             page.goto(base, wait_until="domcontentloaded")
             row = page.locator('.board-row[data-id="feat_001"]')
-            load = row.get_by_role("button", name="Load approval scope")
+            load = row.get_by_role("button", name="Check approval readiness")
             load.focus()
             load.press("Enter")
             approve = page.locator(
@@ -471,7 +471,7 @@ def test_feature_approval_action_survives_rerenders_and_announces_typed_outcomes
             assert posts[0][1].to_dict() == context
 
             refused = page.locator('.board-row[data-id="feat_002"]')
-            refused.get_by_role("button", name="Load approval scope").click()
+            refused.get_by_role("button", name="Check approval readiness").click()
             refused.get_by_role("button", name="Approve feature").click()
             page.wait_for_function(
                 """() => document.querySelector('.board-row[data-id="feat_002"] .feature-approval-feedback')
@@ -494,7 +494,7 @@ def test_feature_approval_action_survives_rerenders_and_announces_typed_outcomes
 
             page.route("**/api/approve_feature", abort_unknown)
             unknown = page.locator('.board-row[data-id="feat_006"]')
-            unknown.get_by_role("button", name="Load approval scope").click()
+            unknown.get_by_role("button", name="Check approval readiness").click()
             unknown.get_by_role("button", name="Approve feature").click()
             page.wait_for_function(
                 """() => document.querySelector('.board-row[data-id="feat_006"] .feature-approval-feedback')

@@ -195,6 +195,7 @@ def test_missing_initialized_ledger_is_exposed_and_write_fails_closed(
         feature_attention_paths(root).ledger.unlink()
         _, board = _get(base)
         assert board["feature_attention"] == {
+            "can_acknowledge": False,
             "schema_version": 1,
             "state": "unavailable",
             "revision": None,
@@ -296,7 +297,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                 aggregate.press("Enter")
                 assert page.evaluate("document.activeElement.textContent") == "View plan"
                 assert page.get_by_text(
-                    "New feature attention and Mark seen acknowledgements are shared by everyone using this workspace."
+                    "Dismissing a New badge clears it for everyone in this workspace. Approval is a separate action."
                 ).is_visible()
 
                 new_rows = page.locator(
@@ -309,7 +310,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                 for feature_id in ("feat_001_002", "feat_001_003"):
                     row = page.locator(f'.board-row[data-id="{feature_id}"]')
                     assert row.get_by_text("New", exact=True).is_visible()
-                    assert row.get_by_role("button", name="Approve feature").is_visible()
+                    assert row.get_by_role("button", name="Check approval readiness").is_visible()
                     assert row.get_by_role(
                         "button",
                         name=f"Mark {feature_id} seen for everyone using this workspace",

@@ -234,7 +234,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             page.goto(base, wait_until="domcontentloaded")
             row = page.locator('.board-row[data-id="feat_051_006"]')
             row.wait_for(state="visible")
-            row.get_by_role("button", name="Load approval scope").click()
+            row.get_by_role("button", name="Check approval readiness").click()
             approve = row.get_by_role("button", name="Approve feature")
             approve.wait_for()
             assert review_context["reviewed_tuple_digest"] in row.locator(
