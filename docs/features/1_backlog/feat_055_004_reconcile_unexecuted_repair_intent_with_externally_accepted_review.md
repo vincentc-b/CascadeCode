@@ -48,7 +48,7 @@ Planning evidence to re-observe before mutation:
 
 Feature 3 action feature_repair:feat_055_003:c24a68e14c39f66ead250fe8 remains generation 1 waiting/stale_target_head with no admitted authority or execution; original review registry is generation 0. Source Recovery contract run 46311707690 passed on 41c57759. All three historical merge SHAs currently lack check runs. Source success, empty checks and local tests are not accepted-merge CI. PR #292 owns future epic-push CI triggers; do not duplicate its workflow change or infer that it validates historical merges. Obtain exact historical merge evidence under current policy through the existing CI reader, or retain a typed prerequisite. Do not rewrite old commits merely to add a workflow.
 
-The intended sequencing treats the affected teams as evidence subjects, not executable prerequisites whose unresolved delivery gates block their own correction. **Canonical metadata still lists feat_055_001, feat_055_002 and feat_055_003 in depends_on.** The Epic MCP write_doc adapter reloads canonical metadata and ignores supplied metadata changes (cascade/board/serde.py:work_doc_from_dict); the attempted empty list did not persist. A supported lifecycle/plan-metadata owner must remove those executable dependencies and verify the resulting dependency projection before sign-off, approval or dispatch. Preserve the original disposition's accepted-work references as historical provenance; do not rewrite that ledger. Do not bypass this limitation by editing canonical files directly. Ordinary readiness and current corrective signatures/human approval remain required.
+The three original reviews supply historical evidence. The canonical dependency list is empty, confirmed at 6e8507f4. Preserve original accepted-work references in the disposition.
 
 ## Interfaces, persistence and refusal contract
 
@@ -96,14 +96,14 @@ The follow-up requires the named pre-existing environment/root and interpreter/e
 
 ## Approval and closeout
 
-The previous e4d2cd54 signatures do not approve this changed plan. Resolve the canonical dependency-metadata blocker above before fresh sign-off. Require fresh revision-bound Epic Manager and Epic Architect signatures and then supported human corrective approval before dispatch. Scope approval to defer the package demonstration is already granted; it is not corrective-code approval. Keep human threads open.
+The previous e4d2cd54 signatures do not approve this changed plan. Require fresh revision-bound Epic Manager and Epic Architect signatures and then supported human corrective approval before dispatch. Scope approval to defer the package demonstration is already granted; it is not corrective-code approval. Keep human threads open.
 
 ### Corrective-work authorization
 
 - Existing impact decision: eid_1a2c6e4cc2c0d0fe7f79; original handoff crh_eaacf044f804209a1d41 from feat_055_003/cmt_001.
 - Original accepted-work references: feat_055_001, feat_055_002, feat_055_003; retain historical disposition/approval evidence.
 - Expanded reconciliation subjects: those same three Features and original PRs #289–#291.
-- Required executable dependencies: none. Current canonical depends_on still lists the three affected Features; supported metadata revision and readback are a pre-sign-off blocker.
+- Required executable dependencies: none.
 - Current scope authority: epic_055/cmt_001, cmt_002, cmt_003 and feat_055_004/cmt_001.
 - No closure until remaining lifecycle, review/CI, approval, design/C4, postcheck and retirement gates pass; package success is explicitly deferred to #293.
 
@@ -135,7 +135,7 @@ flowchart TD
 
 ## Risks & upward questions
 
-The current write_doc adapter cannot persist dependency metadata changes; route that exact pre-sign-off prerequisite to the supported lifecycle/plan-metadata owner. Historical exact-merge CI, authentic approval and architecture evidence remain operational prerequisites. Unsupported runtime capability requires an authorized owner handoff, not a direct ledger edit. Package success remains unverified in #293.
+Historical exact-merge CI, authentic approval and architecture evidence remain operational prerequisites. Unsupported runtime capability requires an authorized owner handoff, not a direct ledger edit. Package success remains unverified in #293.
 
 ## Decision log
 
