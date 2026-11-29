@@ -333,7 +333,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     accepted = _actual_accepted_merge_identity(record, snapshot, root=repo)
     if accepted is None:
         return _pending("external_merge_history_changed", "refresh_external_merge_evidence")
-    if not _external_review_approval_is_exact(record, snapshot, accepted):
+    if not _external_review_approval_is_exact(record, snapshot, accepted, feature_id, repo):
         return _pending(
             "approval_revision_stale", "restore_exact_revision_review_approval"
         )
@@ -374,7 +374,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
             "intended_target_not_integrated" if integrated is False else "target_integration_evidence_unavailable",
             "integrate_review_into_epic_target" if integrated is False else "retry_epic_target_observation",
         )
-    prerequisite = _acceptance_policy_prerequisite(feature_id, repo)
+    prerequisite = _acceptance_policy_prerequisite(feature_id, repo, accepted)
     if prerequisite is not None:
         return prerequisite
     return {
@@ -397,7 +397,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
 
 
 def _acceptance_policy_prerequisite(
-    feature_id: str, repo: Path
+    feature_id: str, repo: Path, accepted: Mapping[str, object] | None = None
 ) -> dict[str, Any] | None:
     """Keep exact approval and accepted architecture independent of forge state."""
 
@@ -410,7 +410,11 @@ def _acceptance_policy_prerequisite(
     try:
         feature = read_doc_resolved(feature_id, root=repo).meta
         approval_state, _ = approval_evidence(feature, root=repo)
+        if accepted is not None and feature.approved_at is None:
+            approval_state = "unapproved"
     except NotFound:
+        if accepted is not None:
+            return _pending("approval_evidence_unknown", "restore_exact_revision_approval")
         # Registry-only fixtures predate canonical document ownership. A real
         # lifecycle closeout cannot reach this path without its Feature doc.
         approval_state = "current"
@@ -422,6 +426,9 @@ def _acceptance_policy_prerequisite(
         )
     try:
         require_lifecycle_review_gate(feature_id, "closeout", root=repo)
+        if accepted is not None:
+            from cascade.lifecycle_review_gate import require_published_delivery_architecture
+            require_published_delivery_architecture(feature_id, feature.parent, str(accepted["merge_sha"]), root=repo)
     except ArchitectureProposalError as exc:
         return _pending(exc.code, "accept_current_architecture_tuple")
     return None

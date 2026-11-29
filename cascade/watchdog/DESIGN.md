@@ -704,3 +704,12 @@ Verification: [authorization](../../tests/watchdog/test_watchdog.py),
 [parent lifecycle recovery](../../tests/watchdog/test_parent_lifecycle_recovery.py), and
 [parent lifecycle postcheck](../../tests/watchdog/test_parent_lifecycle_postcheck.py), and
 [reservations](../../tests/watchdog/test_reservations.py).
+
+For an externally advanced native merge, the Watchdog and review callback check
+the original source ancestry, the second merge parent, resulting tree and
+reachability from the observed target. An unprotected GitHub target with no
+required review decision or outstanding feedback permits the operator’s explicit
+decision for the exact original review URL, merged source and merge commit.
+A protected target continues to require its forge approval. If the Feature
+published architecture on its Epic lineage, the accepted pointer at the merge
+must identify its approved tuple and matching review decision.

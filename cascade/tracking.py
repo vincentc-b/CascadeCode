@@ -953,7 +953,16 @@ def _add_github_review_evidence(
         )
         results.update(source_head=source_head, target_head=target_head)
     out["required_check_results"] = results
-    out["review_feedback"] = _github_feedback(raw, out.get("comments"))
+    feedback = _github_feedback(raw, out.get("comments"))
+    # The local operator may confirm a delivered revision only when the forge
+    # positively reports an unprotected target and no required review decision.
+    feedback["operator_delivery_approval_allowed"] = (
+        isinstance(branch, Mapping) and branch.get("protected") is False
+        and "reviewDecision" in raw and raw["reviewDecision"] in (None, "")
+        and feedback.get("available") is True and feedback.get("actionable") is False
+        and not feedback.get("approvals")
+    )
+    out["review_feedback"] = feedback
     if str(out.get("state") or "") != "merged":
         return
     merge_sha = out.get("merge_sha")

@@ -1499,36 +1499,21 @@ def _external_merge_history_is_current(
         for value in (merge_sha, first_parent, tree_sha, target_head)
     ):
         return False
-    try:
-        actual_parent = subprocess.run(
-            ["git", "rev-parse", f"{merge_sha}^1"], cwd=root, capture_output=True,
-            text=True, timeout=5, check=False,
-        )
-        actual_tree = subprocess.run(
-            ["git", "rev-parse", f"{merge_sha}^{{tree}}"], cwd=root,
-            capture_output=True, text=True, timeout=5, check=False,
-        )
-        reachable = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", str(merge_sha), str(target_head)],
-            cwd=root, capture_output=True, timeout=5, check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return bool(
-        actual_parent.returncode == 0
-        and actual_parent.stdout.strip() == first_parent
-        and actual_tree.returncode == 0
-        and actual_tree.stdout.strip() == tree_sha
-        and reachable.returncode == 0
-        and observation.get("source_lineage") is True
-        and observation.get("target_reachable") is True
+    verified = _observe_external_merge(
+        {"source_head": observation.get("original_source_sha"), "url": identity.get("review_url")},
+        {"state": "merged", "source_revision": identity.get("source_revision"),
+         "merge_sha": merge_sha, "accepted_merge_identity": identity}, root,
     )
+    return bool(verified and verified["first_parent_sha"] == first_parent
+                and verified["tree_sha"] == tree_sha)
+
 
 
 def _external_review_approval_is_exact(
     record: Mapping[str, object],
     snapshot: Mapping[str, object],
     accepted: Mapping[str, object],
+    feature_id: str, root: Path,
 ) -> bool:
     """Require an authentic approval binding for an externally advanced source."""
 
@@ -1537,6 +1522,18 @@ def _external_review_approval_is_exact(
     feedback = snapshot.get("review_feedback")
     if not isinstance(feedback, Mapping):
         return False
+    if record.get("url") != accepted.get("review_url"):
+        return False
+    if feedback.get("operator_delivery_approval_allowed") is True:
+        from cascade.feature.readiness_evidence import delivered_revision_approved
+        try:
+            return delivered_revision_approved(
+                feature_id, merge_sha=str(accepted.get("merge_sha") or ""),
+                source_sha=str(accepted.get("source_revision") or ""),
+                review_url=str(accepted.get("review_url") or ""), root=root,
+            )
+        except (BoardError, OSError, ValueError):
+            return False
     approved_source = feedback.get("approval_source_head")
     return bool(
         feedback.get("available") is True
@@ -1737,29 +1734,12 @@ def _accept_current_review_generation(
         != accepted_identity.get("observed_target_head")
     ):
         return False
-    if not _external_review_approval_is_exact(record, snapshot, accepted_identity):
+    if not _external_review_approval_is_exact(record, snapshot, accepted_identity, feature_id, root):
         return False
-    from cascade.feature.readiness_evidence import approval_evidence
-    from cascade.workspace.doc_root import read_doc_resolved
-
-    try:
-        feature = read_doc_resolved(feature_id, root=root).meta
-        approval_state, _ = approval_evidence(feature, root=root)
-    except NotFound:
-        # Compatibility for registry-only reconciliation fixtures. Real
-        # lifecycle acceptance always has a canonical Feature owner.
-        approval_state = "current"
-    except (OSError, ValueError, KeyError):
-        return False
-    if approval_state != "current":
-        return False
-    from cascade.lifecycle_review_gate import require_lifecycle_review_gate
-    from cascade.workspace.architecture_review import ArchitectureProposalError
-
-    try:
-        require_lifecycle_review_gate(feature_id, "closeout", root=root)
-    except ArchitectureProposalError:
-        return False
+    if accepted_identity.get("external_source_evidence_digest") is not None:
+        from cascade.watchdog.incident_postcheck import _acceptance_policy_prerequisite
+        if _acceptance_policy_prerequisite(feature_id, root, accepted_identity) is not None:
+            return False
     merge_sha = accepted_identity["merge_sha"]
     source_revision = snapshot.get("source_revision")
     updated = _update_record(
