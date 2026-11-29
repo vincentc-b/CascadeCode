@@ -85,20 +85,20 @@ Respect split target/tracking ownership: source/environment and process evidence
 
 ## Core dependencies
 
-The canonical dependency manifest is the software prerequisite authority. Revision 2 declares existing Python 3.12.8, Git 2.34.1, Docker 28.0.0, PyYAML 6.0.3, cursor-sdk 1.0.37, langgraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1, pytest 9.0.3, setuptools 80.9.0 and the repository-pinned Structurizr image digest. Binary/RECORD/image integrity and imports are checked without installation. The executor identity is used only for local development checks, not as inferred production deployment identity. Canonical re-verification must be satisfied before child creation, approval or sign-off. No new runtime library is proposed.
+The canonical dependency manifest is the software prerequisite authority. Revision 2 declares existing Python 3.12.8, Git 2.34.1, Docker 28.0.0, PyYAML 6.0.3, cursor-sdk 1.0.37, langgraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1, pytest 9.0.3, setuptools 80.9.0 and the repository-pinned Structurizr image digest. Binary/RECORD/image integrity and imports are checked without installation. The executor identity is used only for local development checks, not as inferred production deployment identity. Canonical revision-2 verification completed successfully for all ten entries before child creation; approval and sign-off recheck readiness. No new runtime library is proposed.
 
 ## Feature breakdown
 - feat_055_003
 - feat_055_002
 - feat_055_001
 
-Create these three features in strict dependency order once prerequisites are satisfied. Each feature must include the relevant design/model reconciliation in its Task acceptance criteria; do not defer all documentation or regression tests to the last feature.
+The following features are created in strict dependency order; canonical software prerequisites are satisfied. Each feature must include the relevant design/model reconciliation in its Task acceptance criteria; do not defer all documentation or regression tests to the last feature.
 
 | Slice | Ownership and acceptance | Dependency |
 |---|---|---|
-| Compatibility and candidate admission | Versioned bounded wire/health/descriptor contracts; immutable candidate recipe and syntax/import/dependency/protocol preflight; typed incompatibility; preserve ordinary local unverified startup. Establish a real-process reproduction of the old-launcher/new-worker mismatch and positive worker-only compatibility case. Own workspace lifecycle interfaces and CLI entry contract. | None |
-| Coordinated activation, durable replay and authorized recovery | One owner, stage receipts and fixed retry budget; bounded drain; launcher/worker replacement preserving listener, lock, configuration and durable work ownership; exact independent launcher/worker verification; last-working recipe and authority-gated recovery. Cover editable sources and externally prepared installed-package environments. Own lifecycle persistence and watchdog postcheck integration. | Compatibility and candidate admission |
-| Truthful upgrade visibility and integrated process acceptance | Bounded read-only health/degraded/War Room display and operator instructions; comprehensive public-interface process journeys and ownership reconciliation; final code/design/C4 navigation and revision-pinned review evidence. Own UI/API projection and integrated acceptance, retaining preceding features' focused tests. | Coordinated activation, durable replay and authorized recovery |
+| feat_055_001 — Compatibility and candidate admission | Versioned bounded wire/health/descriptor contracts; immutable candidate recipe and syntax/import/dependency/protocol preflight; typed incompatibility; preserve ordinary local unverified startup. Establish a real-process reproduction of the old-launcher/new-worker mismatch and positive worker-only compatibility case. Own workspace lifecycle interfaces and CLI entry contract. | None |
+| feat_055_002 — Coordinated activation, durable replay and authorized recovery | One owner, stage receipts and fixed retry budget; bounded drain; launcher/worker replacement preserving listener, lock, configuration and durable work ownership; exact independent launcher/worker verification; last-working recipe and authority-gated recovery. Cover editable sources and externally prepared installed-package environments. Own lifecycle persistence and watchdog postcheck integration. | feat_055_001 |
+| feat_055_003 — Truthful upgrade visibility and integrated process acceptance | Bounded read-only health/degraded/War Room display and operator instructions; comprehensive public-interface process journeys and ownership reconciliation; final code/design/C4 navigation and revision-pinned review evidence. Own UI/API projection and integrated acceptance, retaining preceding features' focused tests. | feat_055_002 |
 
 ### Acceptance and economical verification
 
