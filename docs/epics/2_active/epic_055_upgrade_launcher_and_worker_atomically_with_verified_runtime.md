@@ -77,6 +77,47 @@ The execution/test target is the declared Linux x86_64 development host, with is
 
 Feature planning must make the concrete descriptor handoff, persisted schema, byte/time/attempt bounds and independent launcher inspection mechanism reviewable before implementation. Failure to prove these within existing authority boundaries requires an epic amendment, not a permissive fallback.
 
+### Architect-reviewed implementation gates
+
+These are proposed implementation constraints, not claims about the current runtime. Feature planners must put the applicable rows into Task acceptance criteria before execution; changes to these boundaries require an epic amendment.
+
+| Concern / owner | Required implementation and acceptance evidence |
+|---|---|
+| Compatibility and admission — feat_055_001 | Persist the launcher's startup protocol and measured import identity before it can observe source changes. Compare candidate launcher requirements against that boot identity, not files reread at mutable HEAD. Define a versioned prepared/admit exchange: a candidate can expose bounded read-only health while all mutating HTTP, startup repair, audit recovery, graph resume and Watchdog admission remain closed. Only the current owner can release the matching request/candidate generation. Unknown legacy launchers require an operator full restart; they cannot negotiate an interface they never loaded. Bound every readiness/control envelope by total bytes and an absolute deadline; sanitize parse errors. |
+| Descriptor transfer — feat_055_002 | Prefer in-place launcher exec after the old worker and its process group have terminated within the existing drain/escalation bounds. Preserve the same open flock description and listening socket across exec, adopting rather than reacquiring/rebinding them. Validate descriptor type, lock file identity, socket address and workspace/configuration binding; inherit only the explicit descriptor allowlist and clear inheritance afterward. A worker also holds the lock today, so parent death is not evidence of lock release. Keep an exec-generation challenge distinct from PID/boot/start, which can survive exec. If exec itself fails, the old owner can report refusal/recover under valid authority. If the new launcher exits before it can recover, the durable recipe supports a separately invoked bounded resume; no additional immortal restart daemon is authorized. |
+| Independent observation — feat_055_002 | Use a bounded observer process running from a retained, pinned trusted runtime, separate from the candidate launcher/worker, with no listener, admission, queue or lifecycle-writer authority. It compares fresh generation-bound startup reports with host process/executable/import-root observations, the approved launch recipe and boot-measured source closure. The launcher consumes its verdict; the worker never certifies its own parent. A saved verified flag, current disk bytes, candidate self-report or unchanged PID/start tuple alone cannot prove exec. Observer loss, missing retained verifier bytes or an unverifiable import closure leaves completion pending/refused. On restart, invalidate old live observations and perform a fresh check. This is the existing trusted local-code threat boundary, not isolation from a malicious same-user process or holder of the external signing key. |
+| Durable ownership — feat_055_002 | The launcher alone writes transition identity/stages/attempt accounting. Worker lifecycle projection must not overwrite the journal when reporting serving/draining. Use a separately versioned section in the existing supervisor-owned state, with a writer-generation fence and bounded schema; preserve it across status writes. Persist intent and attempt consumption before irreversible steps; flush contents, atomically replace and fsync the directory. Invalid or missing required evidence fails closed instead of resetting attempts. Recovery of a half-written stage reconciles real worker/process-group, lock and listener facts before acting. Retain one active transition and a bounded outcome/history; repeated same-ID requests must either rejoin that exact content or reject reuse. |
+| Package authority — feat_055_001 schema; feat_055_002 activation | Extend the external authenticated receipt with a discriminated source/package candidate binding. Package evidence must name the exact externally prepared environment, interpreter/launch entry, artifact digest, installed package/import closure and dependency inventory, together with reviewed/integrated lineage and explicit permitted activation/recovery targets. Recompute installed-byte evidence; package version or RECORD metadata alone is insufficient. Keep the existing source-only receipt usable for its existing claims, but it cannot authorize new package activation or rollback. Missing package/rollback evidence is a typed prerequisite. Test prepared package activation only when the exact environment already exists or its preparation has separate current installation authorization; do not disguise copying/extracting packages into an environment as a verification-only check. |
+| Completion and visibility — feat_055_002 and feat_055_003 | Separate transport-ready, host-observed, deployment-verified and work-admitted states. Local startup/compatible reload without deployment authority may become host-observed and admitted, but remains deployment-unverified. A verified upgrade releases admission only after independent pair verification and a generation-bound acceptance acknowledgement. Read-only board/health inspection must be possible during this gate without starting repair or graph work. Preserve the admission decision across restart without trusting a stale process receipt. |
+
+The chosen handoff avoids simultaneously active launcher owners. A forked successor that shares admission, an unfenced unlock/relock interval, and rereading mutable source to label an old process are rejected alternatives. The short-lived observer adds verification, not a deployment service. If concrete feature planning cannot establish this trust or descriptor contract, return the specific amendment before implementation.
+
+```mermaid
+sequenceDiagram
+    actor Operator
+    participant Owner as Current launcher owner
+    participant Old as Old worker
+    participant Observer as Bounded pinned observer
+    participant New as Candidate launcher and worker
+    Operator->>Owner: exact candidate and idempotent request
+    Owner->>Owner: compatibility/authority preflight; persist intent and budget
+    Owner->>Old: close admission and drain
+    Old-->>Owner: terminated; process group fenced
+    Owner->>Observer: pinned recipe and fresh exec-generation challenge
+    Owner->>New: exec; retain validated lock/listener; adopt transition
+    New-->>Observer: startup closure and prepared process receipts
+    Observer->>Observer: independent host/source/authority checks
+    Observer-->>New: generation-bound verdict
+    alt matching acceptable verdict
+        New->>New: persist completion; acknowledge worker admission
+    else refusal, timeout or interruption
+        New->>New: keep admission closed; consume fixed budget
+        New-->>Operator: authorized retained-recipe recovery or exact prerequisite
+    end
+```
+
+This proposed flow is owned by workspace lifecycle. Watchdog retains incident closure and durable work owners retain their queues/checkpoints; no new graph, task, review or incident ledger is introduced. Feature 1 must establish the candidate contract and worker-only path without claiming full launcher activation. Feature 2 implements this handoff and observer; Feature 3 proves the whole journey and operator projection.
+
 ## Cross-module constraints
 
 Build on `cascade/workspace/{launcher,worker,up,source_fingerprint,supervisor_readiness,supervisor_status,runtime_identity,lock}.py`, CLI, existing drain and incident budgets. The owning implementation teams reconcile caller and callee contracts together. The authority, recovery-progress and trunk-convergence contracts already in this checkout are the starting point; delivery IDs are coordination references, not runtime authority. No new dependency on an unread sibling spec is asserted.
@@ -88,9 +129,9 @@ Respect split target/tracking ownership: source/environment and process evidence
 The canonical dependency manifest is the software prerequisite authority. Revision 2 declares existing Python 3.12.8, Git 2.34.1, Docker 28.0.0, PyYAML 6.0.3, cursor-sdk 1.0.37, langgraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1, pytest 9.0.3, setuptools 80.9.0 and the repository-pinned Structurizr image digest. Binary/RECORD/image integrity and imports are checked without installation. The executor identity is used only for local development checks, not as inferred production deployment identity. Canonical revision-2 verification completed successfully for all ten entries before child creation; approval and sign-off recheck readiness. No new runtime library is proposed.
 
 ## Feature breakdown
-- feat_055_003
-- feat_055_002
 - feat_055_001
+- feat_055_002
+- feat_055_003
 
 The following features are created in strict dependency order; canonical software prerequisites are satisfied. Each feature must include the relevant design/model reconciliation in its Task acceptance criteria; do not defer all documentation or regression tests to the last feature.
 
@@ -127,13 +168,19 @@ Authoritative architecture remains `architecture/target-9f61bc6d6f8ae8cb7d196c8b
 
 Every affected feature's Task criteria must require source-contract validation, supported pinned local rendering, real UI context → container → component → Code navigation, Level up, deep-link restoration and representative pinned-source opening. Cover renamed/deleted symbols and changed ownership, failure/isolation behavior and warm artifact reuse. Preserve render bounds and batch rendering; record measured performance rather than a universal latency promise.
 
-Planning review inspected `DESIGN.md`, `cascade/DESIGN.md`, `cascade/workspace/DESIGN.md`, relevant Watchdog/War Room interfaces and the C4 source/model/views. The current workspace design accurately says coordinated compatibility/rollback is absent; no speculative implementation was inserted into current-state designs. Baseline `validate_c4_workspace` passes with 341 elements, 437 relationships and 25 views. Baseline `python -m pytest -q tests/workspace/test_supervisor_readiness_projection.py tests/workspace/test_runtime_identity.py --tb=short` passes: 12 tests in 75.70s. These checks do not prove the proposed upgrade or browser navigation. Epic Architect review of this inventory, concrete handoff/verification constraints and final plan revision remains required before manager sign-off. Feature closeout must record reviewed design paths, exact diff, verification and remaining gaps; remove superseded current-design prose rather than append delivery history.
+Planning review inspected `DESIGN.md`, `cascade/DESIGN.md`, `cascade/workspace/DESIGN.md`, relevant Watchdog/War Room interfaces and the C4 source/model/views. The current workspace design accurately says coordinated compatibility/rollback is absent; no speculative implementation was inserted into current-state designs. Baseline `validate_c4_workspace` passes with 341 elements, 437 relationships and 25 views. Baseline `python -m pytest -q tests/workspace/test_supervisor_readiness_projection.py tests/workspace/test_runtime_identity.py --tb=short` passes: 12 tests in 75.70s. These checks do not prove the proposed upgrade or browser navigation. Epic Architect reviewed this inventory against the current implementation and established the implementation gates above; final role sign-offs bind the saved plan revision. Feature closeout must record reviewed design paths, exact diff, verification and remaining gaps; remove superseded current-design prose rather than append delivery history.
+
+### Architect review evidence and publication scope
+
+Reviewed `DESIGN.md`, `cascade/DESIGN.md`, `cascade/workspace/DESIGN.md`, `cascade/watchdog/DESIGN.md` and `cascade/war_room/DESIGN.md`, focusing on lifecycle ownership, parent navigation and postcheck/projection consumers. Workspace design now explicitly documents current descriptor retention, readiness/admission ordering, status-writer/durability limits and worker-only/source-only verification. The other designs remain accurate at their owning boundaries; their requirements are referenced rather than copied. Reviewed current normal startup through `up` → launcher spawn → worker HTTP/readiness → host verification, and launcher-loss failure through inherited lock retention → worker drain/exit. The source contains no coordinated upgrade today.
+
+The planning diff changes the epic proposal and clarifies current-state prose only. No implementation symbol, component, container, external actor or static relationship changes in this revision: the existing `cascade-workspace-commands-code` launcher/worker/drain/authority/verifier nodes still describe the running code. Therefore this planning publication is explicitly `no_diagram_change`; it is not an exemption for the implementation. The inventory above requires the owning features to publish model/contract and Code-view changes when their new interfaces and symbols exist. The proposed sequence is recorded in this work plan, not presented as implemented behavior in DESIGN.md. The unchanged model is pinned by the publication's committed plan references to `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{workspace.dsl,model.dsl,views.dsl,workspace.contract.json}`; no accepted snapshot is rewritten.
+
+Architect reran `validate_c4_workspace`: 341 elements, 437 relationships, 25 views passed. `python -m pytest -q tests/workspace/test_feat_018_003_supervisor_lifetime_integration.py --tb=short` passed: 2 tests in 23.17s, covering launcher SIGKILL with inherited lock retention and second-signal process-group escalation. All 404 local links in the five reviewed designs resolve; `git diff --check` passed. The manager's 12-test baseline remains supporting current-state evidence. No claim is made that proposed activation, packaged deployment, integrated browser navigation or warm-render performance has been tested. Those acceptance gaps belong to the named features; exact Task schemas, time/byte bounds and verifier entry symbols must be reviewed at feature planning, not invented in the current C4 model.
 
 ## Open questions
 
-- Epic Architect must review the descriptor/lock handoff and independent launcher-verification boundary, confirm design ownership/inventory, and identify any material amendment before plan sign-off.
-- The implementation must demonstrate reversible activation for externally prepared package environments without treating the current Git-only authority path as sufficient package evidence. If existing signed authority cannot bind that environment, extend the authenticated evidence contract under the same external authority; do not create credentials or broaden install permission.
-- Child execution remains gated on canonical prerequisite readiness and human plan approval. Production installation/rollback authority is intentionally absent; any later deployment needs its own exact reviewed request.
+No unresolved epic architecture choice remains. Descriptor/lock handoff, independent observation, package authority and admission ordering are resolved by the implementation gates above. Concrete schema/budget/API choices belong to the named feature plans and must satisfy these gates before Task dispatch; material deviations require an amendment. Child execution remains gated on prerequisite readiness and human plan approval. Production installation/rollback authority is absent and needs its own exact reviewed request.
 
 
 ## Decision log
