@@ -761,6 +761,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_100493915d341d657ab4f5dfc92c3474be8057ce7ccfaf8e22a515a4afd2c610",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:23cd7538b02bdc82015ecf11b52e3a4d442ec84891c89b174c1cc3f3bca2d8a4",
+      "recipe_revision": "sha256:550df24071f8ad4b82a30f521f860e8478914f91d4b6e5cba19bfa9d47ecaa9a",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"PyYAML\"); assert d.version==\"6.0.3\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"05fc51f58555b5e19e3e6a7d32627cd54fb3384fa9fd8c98f3402e178235b6df\"; importlib.import_module(\"yaml\"); print(\"PyYAML 6.0.3 RECORD verified; import passed\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:36:35.173933+00:00",
+      "completed_at": "2026-11-29T06:36:43.272529+00:00",
+      "result": "succeeded",
+      "redacted_output": "PyYAML 6.0.3 RECORD verified; import passed\n",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:05fc51f58555b5e19e3e6a7d32627cd54fb3384fa9fd8c98f3402e178235b6df",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
