@@ -495,38 +495,29 @@ same accepted evidence. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
 
-## Coordinated activation postcheck proposal
+## Coordinated activation and incident postchecks
 
-This is a reviewed consumer proposal. The current Watchdog source has no
-coordinated-activation postcheck entry point, so the existing
-`cascade-watchdog-code` view remains unchanged until a real symbol implements
-the contract. Workspace's retained pair observer supplies a bounded live-fact
-verdict but does not call Watchdog, close an incident or satisfy a product
-postcheck; therefore no Watchdog Code node or relationship is present.
+`REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: A supervisor transition does not resolve
+an incident or satisfy a product postcheck. Watchdog independently rereads the
+current incident, review and runtime evidence through its existing postcheck
+paths. Missing, stale, dead, dirty, mixed-root, unintegrated or
+capability-mismatched evidence remains pending or refused.
 
-`REQ-WATCHDOG-RUNTIME-ACTIVATION-001`: Given a bounded independently verified launcher
-and worker pair receipt, Watchdog freshly evaluates the request's named
-incident/product obligation against the exact request, candidate, owner,
-transition, launcher-exec, worker and capability generations. Its result is
-`satisfied`, `not_required`, `pending` or `refused` with a typed prerequisite
-and evidence digest. `not_required` must be an explicit policy decision.
-Missing, stale, dead, changed, dirty, mixed-root, unintegrated or
-capability-mismatched evidence never becomes success.
+`DEC-WATCHDOG-RUNTIME-ACTIVATION-001`: Keep Watchdog separate from the launcher
+transition writer and worker admission gate. Workspace's retained observer
+verifies the live pair before admission; Watchdog's later incident/product
+postchecks retain their own authority and generation checks. Watchdog does not
+own activation attempts, lock/listener handoff, software installation or
+recovery authority, so these responsibilities introduce no second supervisor
+or recovery ledger.
 
-`DEC-WATCHDOG-RUNTIME-ACTIVATION-001`: Keep Watchdog a read-only postcheck authority for
-coordinated activation. It neither writes the supervisor transition record nor
-owns activation attempts, lock/listener handoff, software installation,
-recovery authority or worker admission. The lock-holding supervisor independently
-verifies and admits the exact pair first; Watchdog later consumes that bounded
-receipt while deciding the named incident/product obligation. This reuses the
-existing independent-postcheck boundary without creating a recovery ledger or
-supervisor, and it cannot substitute a later postcheck for pair verification.
-
-Implementation must add the actual postcheck Function and relationship to
-`cascade-watchdog-code`, synchronize the model/source contract and extend this
-section with source/test links. Context and container boundaries remain
-unchanged unless the implementation introduces a real external dependency or
-persistent runtime boundary.
+[`reconcile_parent_lifecycle_incident`](incident_postcheck.py) reinspects the
+live reviewed worker receipt and capability generation before incident closure;
+[`reconcile_open_review_repair`](incident_postcheck.py) rechecks the current
+review and action generation. Their existing Function nodes remain in
+`cascade-watchdog-code`. There is no dedicated coordinated-activation postcheck
+entry point or new Code relationship. The retained observer's verdict is a
+Workspace activation gate, not a Watchdog postcheck result.
 
 ## Recovery admission and active-path authority
 
