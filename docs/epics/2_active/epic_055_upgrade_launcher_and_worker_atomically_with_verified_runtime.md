@@ -140,6 +140,10 @@ Planning review inspected `DESIGN.md`, `cascade/DESIGN.md`, `cascade/workspace/D
 
 - 2026-11-25 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-11-29 · Epic Manager · **Scope and sequencing**
+  Chose Deliver feat_055_001 compatibility/preflight, then feat_055_002 coordinated activation/replay/recovery, then feat_055_003 bounded visibility and integrated process acceptance. Atomic means one serialized generation transition with bounded outage, not zero downtime..
+  Rationale: Resolve protocol and authority admission before process replacement, keep core lifecycle ownership in the existing supervisor, and verify the integrated journey without duplicating schedulers or ledgers.
+  Honors: All five brief success criteria; pragmatic testing and one owner per durable requirement. Each feature carries affected design/C4 Code-view and real-process verification criteria..
 ## Amendment log
 
 _(none)_
