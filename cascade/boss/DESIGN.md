@@ -286,3 +286,5 @@ accepted on the Epic, close the child only if its merge is in Epic ancestry or
 the predecessor's exact accepted source contains it and its accepted integration
 commit is reachable from the Epic. Otherwise the existing stacked-review gap
 recovery remains authoritative.
+
+A repair with a recorded `superseded_unexecuted` disposition clears the repair-verification blocker on its parent Epic. The original Feature review still has to close before the Epic can close.

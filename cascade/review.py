@@ -1953,7 +1953,7 @@ def feature_review_pending(feature_id: str, *, root: Path) -> bool:
         from cascade.feature.repair import latest_feature_repair_records
 
         repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
-        if repair and repair.get("phase") not in {"verified", "superseded", "refused", "blocked"}:
+        if repair and repair.get("phase") not in {"verified", "superseded", "superseded_unexecuted", "refused", "blocked"}:
             return True
         return not bool(record.get("closed"))
     # Closing the plan precedes publication. Treat that preparation window as
