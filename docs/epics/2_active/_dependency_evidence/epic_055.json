@@ -231,6 +231,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_0363afd0ac2a6b0afb8870b6e463d13e35306ec898622d249fb3470aa9e94d90",
+      "dependency_id": "dep_cursor_sdk",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8b93e278e6a8067d7a01424d6aeeeb492e2a62be57323785fd5ddc7a3ffad639",
+      "recipe_revision": "sha256:b09183b7135d7b5faeb7b845688497cc1ece2bc38ba24c74e4c82a16eae62b9d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as md,hashlib; d=md.distribution(\"cursor-sdk\"); assert d.version==\"1.0.37\"; assert hashlib.sha256(d.read_text(\"RECORD\").encode()).hexdigest()==\"c36152aec37a5f13849c2736d9e64bd284959701ad57b6f2f4b787646f4ff638\"; importlib.import_module(\"cursor\"); print(\"cursor-sdk 1.0.37 RECORD verified; import passed\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-11-29T06:31:49.374473+00:00",
+      "selected_version": "1.0.37",
+      "integrity_reference": "sha256:c36152aec37a5f13849c2736d9e64bd284959701ad57b6f2f4b787646f4ff638",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
