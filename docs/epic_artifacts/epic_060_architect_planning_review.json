@@ -1,0 +1,138 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_architect",
+  "phase": "planning_review",
+  "plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+  "reviewed_checkout_revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+  "supersedes": "docs/epic_artifacts/epic_060_architect_dependency_assessment.json: exact external installation identity is now supplied and canonical manifest revision 3 is ready",
+  "scope": "Independent verification of the operator-owned installed-package journey; no implementation, installation, credential issuance or live activation performed.",
+  "software": {
+    "manifest_revision": 3,
+    "status": "ready",
+    "independent_check": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/bin/python -I -B /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_verify_dependencies.py",
+    "result": "epic_060_existing_prerequisites_verified",
+    "inventory_sha256": "7aa4da8f40ba9594e1be82f7f1429af574d417321b82376ad3675dadf1e599c6",
+    "manifest_change": "None needed: the Manager completed the supported read/write declaration and canonical check; architect reread the current manifest and independently reran its exact interpreter check."
+  },
+  "designs": [
+    {
+      "path": "DESIGN.md",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "d31cd18172949b098ecadcb269b0b88be99065ff42898c9d0f446858dadefee9"
+    },
+    {
+      "path": "cascade/DESIGN.md",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "1cb9dbc01e213336e329f80fe1526ce73331043cfaddb1f19b563fd4e2d61afb"
+    },
+    {
+      "path": "cascade/workspace/DESIGN.md",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a"
+    },
+    {
+      "path": "cascade/watchdog/DESIGN.md",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "7ef866580799f7e48487a6861e548d5ad87beb8435c0b892aa7665c6f856394c"
+    }
+  ],
+  "model_references": [
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "64847c135859b01bd21a0a7af8e151b8d48cab13361cc85b9e81ffc5513213d5"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "cdff3f427ff854e4ab948120b5584287bbafb2fd07ce25997f1890bae909c8d7"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+      "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+      "sha256": "f895479d8c0874165918d79a7a9990ae51f964225c4f99520ea06bb8f34a5881"
+    }
+  ],
+  "architecture_impact": "no_diagram_change",
+  "diagram_inventory": [
+    {
+      "level": "context",
+      "views": [
+        "cascade-landscape",
+        "cascade-context"
+      ],
+      "reason": "Evidence collection changes no operator, authority or external-system boundary."
+    },
+    {
+      "level": "containers",
+      "views": [
+        "cascade-containers"
+      ],
+      "reason": "Existing host processes, listener and durable storage remain; the inherited-dependency venv is not an OS or credential sandbox."
+    },
+    {
+      "level": "components",
+      "views": [
+        "cascade-cli-components",
+        "cascade-supervisor-components"
+      ],
+      "reason": "Existing launcher, worker, transition and observer responsibilities and interfaces remain."
+    },
+    {
+      "level": "code",
+      "views": [
+        "cascade-workspace-commands-code"
+      ],
+      "reason": "No runtime implementation changes. Native custom view already includes candidate preparation, package authority, transition writer/request/resume, full-pair and worker-only activation, observer, admission and source metadata."
+    },
+    {
+      "level": "code_consumers",
+      "views": [
+        "cascade-workspace-code",
+        "cascade-watchdog-code"
+      ],
+      "reason": "Queue/checkpoint, incident and product postcheck ownership are unchanged; no verifier-owned replacement store or scheduler."
+    },
+    {
+      "level": "behavior",
+      "design": "cascade/workspace/DESIGN.md#worker-lifecycle-and-runtime-identity",
+      "reason": "Existing preparation/refusal, startup, transition and explicit resume diagrams cover observed scenarios; diagrams are not live success evidence."
+    }
+  ],
+  "verification": [
+    "validate_c4_workspace passed for complete local DSL include closure and source contract.",
+    "344 local file links in the four reviewed designs resolve; eight representative lifecycle functions/classes resolve by Python AST.",
+    "Reviewed native Code view component ownership and real source path/symbol metadata; cited requirement and decision ownership remains in Workspace.",
+    "Traced normal package receipt signature/byte/target/lineage verification, separate preflight, journal persistence before effects, observer nonce and pair evidence, verified persistence and admission.",
+    "Traced absent/mismatched authority refusal before drain; post-drain failure and explicit resume reread evidence, replace fence, invalidate old observations and retain consumed starts.",
+    "Diff from supplied integrated commit has no changes to cascade, tests, skills, root DESIGN.md, architecture or pyproject.toml. Worktree-specific board pruning is not a runtime change.",
+    "Canonical epic and child spec read; no epic comments or architecture amendments returned. Feature acceptance explicitly carries the complete diagram inventory and final operator-diff review into the future Task.",
+    "No DESIGN.md edits required; focused current-behavior sections contain no delivery attribution to remove. No model, contract or accepted snapshot changed."
+  ],
+  "limits": [
+    "No renderer or browser journey rerun for unchanged model and runtime; no new UI-navigation or performance result claimed.",
+    "Operator final diff must be reconciled by feat_060_001. Any architecture change belongs to the implementation owner and requires synchronized design/model/contract, native Code navigation, Level up, deep links, pinned-source and stale-symbol checks plus measured warm reuse before acceptance.",
+    "Source tracing and metadata measurements cannot establish live import closure, current accepted review authority, deployment, admission or recovery."
+  ],
+  "handoff": {
+    "owner": "feat_060_001 Feature Lead and Feature Architect",
+    "task_acceptance": "Carry epic diagram inventory, protected authority checks, bounded live success/interruption/resume, state preservation and cleanup into one focused verification Task when the operator handoff is concrete. Route implementation gaps to the operator. Independent reviewer examines evidence; Epic 55 Manager owns acceptance.",
+    "external_prerequisites": [
+      "Protected current receipt/key references and exact activation/recovery targets",
+      "Clean integrated checkout and accepted review evidence",
+      "Isolated roots/listener, concrete commands and cleanup ownership",
+      "Live pair, resume, cleanup evidence and independent acceptance review"
+    ],
+    "package_acceptance": "unverified"
+  },
+  "publication": {
+    "expected_generation": null,
+    "lineage": "epic:epic_060",
+    "generation_evidence": "Canonical repository ArchitectureReviewStore.resolve_current at registered owner revision returned no accepted lineage; empty baseline is explicit."
+  }
+}

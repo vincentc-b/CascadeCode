@@ -1,0 +1,75 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+  "proposal": {
+    "owner_work_id": "epic_060",
+    "authorized_owner": "epic_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/workspace",
+    "design_owner_directory": "cascade/workspace",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_060",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/epics/2_active/epic_060_verify_activation_from_an_externally_installed_cascade_packa.md",
+      "revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+      "content_digest": "f2f695c151dce7e7e40e70a2812c6326e7feedf7f16e78e4963c396bd239fc6b"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/workspace",
+        "design_owner_directory": "cascade/workspace",
+        "owning_work": "epic_060",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/workspace/DESIGN.md",
+        "revision": "a20892a2cee05200929360fe71ff159c0d3bce01"
+      },
+      "content_digest": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a"
+    },
+    "proposed_model": null,
+    "requirement_citations": [
+      "REQ-WORKSPACE-RUNTIME-001",
+      "REQ-WORKSPACE-UPGRADE-001",
+      "REQ-WORKSPACE-WORKER-ADMISSION-001",
+      "REQ-WORKSPACE-ACTIVATION-001",
+      "REQ-WORKSPACE-ACTIVATION-002",
+      "REQ-WORKSPACE-ACTIVATION-003"
+    ],
+    "decision_citations": [
+      "DEC-WORKSPACE-RUNTIME-001",
+      "DEC-WORKSPACE-ACTIVATION-001"
+    ],
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-cli-components",
+      "cascade-supervisor-components",
+      "cascade-workspace-commands-code",
+      "cascade-workspace-code",
+      "cascade-watchdog-code"
+    ],
+    "affected_work_ids": [
+      "epic_060",
+      "feat_060_001"
+    ],
+    "architecture_impact": "no_diagram_change",
+    "impact_reason": "Independent verification only: no product, design or model changes against the supplied integrated source. Context actors, host processes and persistence, component owners and all native Code symbols remain unchanged. Existing Workspace lifecycle diagrams cover authority refusal, exact candidate preparation, persisted transitions, independent pair inspection, admission and explicit resume with retained budget. Reviewed root/package/Workspace/Watchdog designs and model/contract at a20892a2cee05200929360fe71ff159c0d3bce01; exact SHA-256 references and all-level inventory are in docs/epic_artifacts/epic_060_architect_planning_review.json. Source-contract validation, 344 file links, eight source declarations and exact-venv measurement passed. No new rendering/navigation/performance or live acceptance claim. feat_060_001 must reconcile the final operator diff and route any model/design/native Code changes to its implementation owner with pinned render/navigation verification before acceptance. External receipts, live journey and independent acceptance remain pending."
+  }
+}
