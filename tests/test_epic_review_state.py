@@ -550,3 +550,10 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: None)
     assert module._finish_epic_retirement("epic_001", tmp_path, verified).ok
     assert calls == [("persist", verified), ("event", None)]
+
+    root = make_repo(tmp_path / "restart")
+    add_doc(root, id="epic_001", title="Delivered", tier="epic", status="completed")
+    monkeypatch.setattr(module, "epic_review_snapshot", lambda *_args, **_kwargs: verified)
+    calls.clear()
+    assert module.confirm_epic_complete_result("epic_001", "human", root=root).ok
+    assert calls == [("persist", verified), ("event", None)]

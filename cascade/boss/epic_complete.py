@@ -270,9 +270,9 @@ def _finish_epic_completion_result(
     if epic_meta.status == "completed" and epic_meta.path.parent.name == "3_completed":
         if _completed_on_operator_trunk(epic_id, repo):
             review_state = epic_review_snapshot(epic_id, root=repo)
-            if review_state is not None and not (
-                review_state.stage == "completed" and review_state.verified_closure
-            ):
+            # The independently verified receipt is durable before retirement.
+            # A retry after checkout removal must not require that checkout again.
+            if review_state is not None and not review_state.verified_closure:
                 review_state = refresh_epic_review_snapshot(epic_id, root=repo)
                 if (
                     review_state is None
