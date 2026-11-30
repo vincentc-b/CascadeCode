@@ -366,3 +366,5 @@ Routine forge polling can recover an externally advanced native merge. It checks
 A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
 
 After Feature retirement, exact delivery approval resolves the surviving Epic-owned plan. A stale copy in a sibling checkout cannot change the approved revision.
+
+A health poll updates observed target and CI evidence while preserving the verified generation, source, first parent and tree of an already accepted merge.

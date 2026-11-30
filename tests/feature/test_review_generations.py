@@ -357,6 +357,11 @@ def test_exact_candidate_receipt_is_shared_by_acceptance_and_fenced_on_drift(
     assert accepted is not None
     assert accepted["accepted_merge_identity"]["merge_sha"] == merge_sha
     assert accepted["accepted_merge_identity"]["review_generation"] == 2
+    accepted_identity = dict(accepted["accepted_merge_identity"])
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    refreshed = review.review_record_for_feature("feat_001", root=root)
+    assert refreshed["accepted_merge_identity"] == accepted_identity
+
     assert accepted["accepted_candidate_proof"]["fingerprint"] == material.fingerprint
 
     drifted = {**snapshot, "target_branch": "epic/epic_002"}
