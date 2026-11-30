@@ -357,6 +357,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_3f95c5d9f0ed1e1a3e6424a1fa588daa2a0bc610b87a5ece82b0676e3cbfcf3e",
+      "dependency_id": "dep_cursor_sdk",
+      "manifest_revision": 4,
+      "entry_revision": "sha256:1bfc7f990e2dc52bca1585858ab2549a3f973fa1dc164c2a9108d2ec653158b8",
+      "recipe_revision": "sha256:a7440f8da1da2dbd424d59e9b4d9eab3173742d4eefe3012ca72d7e1d656d8c5",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('cursor-sdk'))\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:56:08.669221+00:00",
+      "completed_at": "2026-11-30T23:56:10.340526+00:00",
+      "result": "succeeded",
+      "redacted_output": "1.0.37\n",
+      "selected_version": "1.0.37",
+      "integrity_reference": "existing-installation:cursor-sdk@1.0.37",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
