@@ -163,6 +163,11 @@ Child Features are sequenced behind the dependency gate and will be minted only 
   Chose Activation is a server-validated transactional boundary; no activation side effect or provider launch precedes confirmed capability admission..
   Rationale: A stale or unsupported selection must not create partial lifecycle state or invoke a provider.
   Honors: REQ-MODEL-004, REQ-MODEL-007.
+
+- `dec_003` · 2026-11-30 · Epic Architect · **Decision log**
+  Chose Legacy concrete selection fields remain readable, while new authoring emits provider-neutral preferences and activation writes the accepted concrete selection..
+  Rationale: Existing backlog documents must remain operable while new documents stop pinning volatile provider/model identifiers.
+  Honors: REQ-MODEL-005, REQ-MODEL-006.
 ## Amendment log
 
 _(none)_
