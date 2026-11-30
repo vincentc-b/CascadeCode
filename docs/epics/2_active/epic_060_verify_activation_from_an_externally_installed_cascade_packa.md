@@ -4,7 +4,8 @@ title: Verify activation from an externally installed Cascade package
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_060_001
 depends_on: []
 owners:
 - epic_manager
@@ -54,6 +55,7 @@ The external installation actor supplies separately authorized material. If prep
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_060_001
 
 The Epic Team will create and sequence feature plans here.
 
