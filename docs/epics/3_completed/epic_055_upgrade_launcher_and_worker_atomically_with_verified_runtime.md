@@ -2,7 +2,7 @@
 id: epic_055
 title: Upgrade launcher and worker atomically with verified runtime readiness
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_055_001
