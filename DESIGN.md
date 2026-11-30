@@ -520,6 +520,8 @@ The Epic Manager mints Feature files into `/docs/features/1_backlog/`. The watch
 
 If the Feature Architect discovers that the Epic's constraints cannot support a required design (e.g. a spatial acceleration hierarchy that violates a mandated memory layout), they **do not write code and they do not silently edit the Epic**. They call `propose_epic_amendment` (see §7).
 
+The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
+
 While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks.
 
 The human may attach to this graph at any time it is persisting (see §10). Attachment does not pause the team unless the human's comment or chat explicitly asks them to wait.

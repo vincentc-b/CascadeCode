@@ -261,3 +261,29 @@ def test_backlog_snapshot_transcript_uses_local_chat_store(
 
     assert read_messages("epic_001", root=root)[0]["body"] == "Planning failed."
     assert not (snapshot / "docs" / "_war_room" / "chat" / "epic_001.jsonl").exists()
+
+
+def test_sync_repairs_only_confirmed_historical_dependency_errors(tmp_path, monkeypatch):
+    from cascade.war_room.chat_store import append_transcript_message
+
+    root = make_repo(tmp_path)
+    graph_id = "epic_001"
+    add_doc(root, id=graph_id, title="Epic", tier="epic", status="active")
+    role = "epic_manager"
+    old = "Epic Manager: The agent turn failed. Check provider settings and retry."
+    rows = []
+    messages = []
+    for mid, detail in (("blocked", "Dependency declaration incomplete: private"),
+                        ("error", "private transport diagnostic")):
+        rows.append(append_transcript_message(
+            graph_id, author="system", body=old, root=root,
+            source_key=f"role_reply:{graph_id}:message:{mid}", metadata={"kind": "role_reply"},
+        ))
+        messages.append({"role": role, "id": mid, "content": f"{role}: turn failed — {detail}"})
+    monkeypatch.setattr("cascade.war_room.planning_transcript._load_graph_messages",
+                        lambda *a, **kw: (messages, {}))
+    for _ in range(2):
+        sync_planning_transcript_to_chat(graph_id, root=root)
+        first, other = read_messages(graph_id, root=root)
+        assert first == {**rows[0], "body": "Epic Manager: This turn waited for the software dependency declaration. See Dependencies for the current status."}
+        assert other == rows[1]

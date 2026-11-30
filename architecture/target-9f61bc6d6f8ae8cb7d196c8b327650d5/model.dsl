@@ -1566,7 +1566,7 @@ code_collaboration_sidecar = element "write_sidecar" "Function" "Persists the am
     }
 }
 
-code_collaboration_resolve = element "resolve_amendment" "Function" "Applies or declines the recorded amendment under the Epic scope." {
+code_collaboration_resolve = element "resolve_amendment" "Function" "Resolves the workspace amendment under the Epic scope and updates the plan and Feature status in their owning checkouts." {
     properties {
         "cascade.semanticId" "element.code.collaboration.resolve"
         "cascade.parent" "element.component.collaboration"
@@ -4944,7 +4944,7 @@ code_dashboard_transcript = element "append_planning_turn_to_chat" "Function" "M
     }
 }
 
-code_dashboard_backfill = element "sync_planning_transcript_to_chat" "Function" "Replays checkpointed role identities on explicit writer sync and labels ambiguous legacy author/body matches." {
+code_dashboard_backfill = element "sync_planning_transcript_to_chat" "Function" "Replays checkpointed role identities on explicit writer sync, repairs confirmed obsolete dependency diagnostics, and labels ambiguous legacy author/body matches." {
     properties {
         "cascade.semanticId" "element.code.dashboard.backfill"
         "cascade.parent" "element.component.dashboard"

@@ -208,3 +208,34 @@ def test_revise_requires_revised_text(board: dict[str, object]) -> None:
     amd_id = _propose(root)
     with pytest.raises(ResolveAmendmentError, match="revised_text"):
         resolve_amendment(amd_id, "revise", epic_id="epic_001", root=root)
+
+
+def test_mcp_amendment_resolution_updates_dispatched_feature(board) -> None:
+    from cascade.agent.mcp_wrappers import ToolEffectCollector, dispatch_planning_tool, mcp_tool_catalog
+    from cascade.amendments import read_amendment
+
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = board["root"]
+    create_integration_worktree("epic", "epic_001", branch="epic/epic_001", base_ref="HEAD", trunk=root)
+    entry = create_integration_worktree("feature", "feat_001", branch="feat/feat_001",
+                                        base_ref="epic/epic_001", trunk=root)
+    feature_root = entry.path
+
+    def call(tier, tool, scope, args):
+        schema = mcp_tool_catalog(tier, [tool])[0]["inputSchema"]
+        assert set(schema["required"]) <= set(args) <= set(schema["properties"])
+        return dispatch_planning_tool(tier, tool, args, scope_id=scope,
+                                      repo_root=root, collector=ToolEffectCollector())
+
+    amd = call("feature", "propose_epic_amendment", "feat_001", {
+        "target_file": "epic_001", "section": "Cross-module constraints",
+        "proposed_text": "Audit then verify.", "rationale": "Separate the verification stages.",
+    })
+    assert read_doc("feat_001", root=feature_root).meta.status == "blocked"
+    args = {"amd_id": amd, "decision": "accept"}
+    commit = call("epic", "resolve_amendment", "epic_001", args)
+    assert call("epic", "resolve_amendment", "epic_001", args) == commit
+    feature = read_doc("feat_001", root=feature_root)
+    assert feature.meta.status == "active" and feature.meta.parent_rev == commit
+    assert read_amendment(amd, root=root).state == "accepted"

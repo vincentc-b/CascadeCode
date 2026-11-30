@@ -11,6 +11,7 @@ from cascade.war_room.chat_store import (
     append_transcript_message,
     mark_message_legacy_unknown,
     read_messages,
+    repair_role_diagnostics,
 )
 
 _log = logging.getLogger(__name__)
@@ -29,13 +30,17 @@ _FAILURE_MARKERS = (
 )
 
 
+def _legacy_dependency_failure(role: str, lowered: str) -> bool:
+    return lowered.startswith(f"{role}: turn failed — dependency declaration incomplete:")
+
+
 def _presentable_message(role: str, body: str) -> tuple[str, str] | None:
     if role not in AGENT_AUTHORS or not body:
         return None
     lowered = body.lower()
-    if lowered.startswith(f"{role}: turn failed — dependency declaration incomplete:"):
+    if _legacy_dependency_failure(role, lowered):
         # Older checkpoints wrapped this prerequisite in a provider error.
-        return "system", f"{role.replace('_', ' ').title()}: Planning is waiting for the software dependency declaration. See Dependencies for the current status."
+        return "system", f"{role.replace('_', ' ').title()}: This turn waited for the software dependency declaration. See Dependencies for the current status."
     diagnostic = lowered.removeprefix(f"{role}: ")
     if diagnostic.startswith(_FAILURE_MARKERS):
         # CLI failure output often contains the entire prompt and provider
@@ -114,6 +119,8 @@ def sync_planning_transcript_to_chat(graph_id: str, *, root: Path) -> None:
             legacy_matches.setdefault((row.get("author"), row.get("body")), []).append(
                 message_id
             )
+    indexed = {row["source_key"]: row for row in existing if row.get("source_key")}
+    replacements = {}
     for message_ordinal, msg in enumerate(graph_messages):
         role = str(msg.get("role") or "")
         body = str(msg.get("content") or "").strip()
@@ -121,6 +128,18 @@ def sync_planning_transcript_to_chat(graph_id: str, *, root: Path) -> None:
         if presentable is None:
             continue
         author, text = presentable
+        source = _role_reply_source_key(
+            graph_id, msg, checkpoint_id=_checkpoint_id(checkpoint_config),
+            message_ordinal=message_ordinal,
+        )
+        if source and source in indexed and _legacy_dependency_failure(role, body.lower()):
+            label = role.replace("_", " ").title()
+            old = indexed[source].get("body")
+            if old in (
+                f"{label}: The agent turn failed. Check provider settings and retry.",
+                f"{label}: Planning is waiting for the software dependency declaration. See Dependencies for the current status.",
+            ):
+                replacements[source] = (old, text)
         legacy_ids = legacy_matches.get((author, text))
         if legacy_ids:
             mark_message_legacy_unknown(graph_id, legacy_ids.pop(0), root=root)
@@ -133,6 +152,8 @@ def sync_planning_transcript_to_chat(graph_id: str, *, root: Path) -> None:
             message_offset=message_ordinal,
             provenance="reconciled",
         )
+    if replacements:
+        repair_role_diagnostics(graph_id, replacements, root=root)
 
 
 def _checkpoint_id(config: Mapping[str, object] | None) -> str | None:
