@@ -2,7 +2,7 @@
 id: feat_060_001
 title: Independently verify the operator's installed-package journey
 tier: feature
-status: active
+status: completed
 parent: epic_060
 children:
 - task_060_001_001
