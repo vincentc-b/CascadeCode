@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-11-25'
-updated: '2026-11-29'
+updated: '2026-11-30'
 provider: codex
 flex_mode: false
 models:
@@ -226,6 +226,14 @@ In reply to: epic_055/cmt_008, cmt_010 and cmt_011; FeaturePlanningStarted. Dire
 Each check's head_sha equals the listed original merge. This supersedes earlier missing-check observations; no additional CI backfill or duplicate corrective Feature is needed. The operator reports matching original approval digests/timestamps and green merge_request_snapshot results. The Epic verified the three historical backlog documents exist at the listed commits; Feature 4 must independently consume and validate those approval anchors through the normal provenance gates before acceptance. This evidence read does not itself persist review acceptance, architecture promotion or completed repair.
 
 Sequence remains: implement/review the common external-source path and optional unexecuted disposition using existing owners/stores; independently re-observe original source/merge/first-parent/tree, exact CI and authentic approval; reconcile pinned architecture acceptance/promotion; replay postcheck/closeout; verify actual safe retirement and surviving document/transcript ownership. Preserve generation-1 unadmitted intent and original generation-0 review evidence. Fail closed on changed ownership, authority or lineage. Feature 4's owner should replace stale missing-CI, unstaffed-backlog and pending-initial-approval prose while retaining historical observations and approved scope. Package success stays deferred/unverified in #293, accountable to Epic Manager.
+
+#### Completion-event readback
+
+On the Feature 1 completion event, canonical historical evidence links #289 to source 827f4b328dbb9368bd9557852d87a8874faa43a4 and reports operator review approval of architecture tuple c1d935eef97fbb81ca9dd88747b1b626f94c5d2d76e07fcb50c1a6ff205b35c1, with plan/design revision equal to that source. The same projection still returns reconciliation_receipt_missing and null accepted/promotion records for that tuple. Approval of the tuple and a completion event do not establish promotion or complete the remaining Epic gates.
+
+Read-only filesystem, Git worktree and canonical worktree-registry checks confirm Feature 1 and Feature 2 checkouts and registrations are absent; their branches remain at 827f4b32 and 5d2ae6b5. Canonical list_children projects both completed documents from the surviving Feature 3 checkout. This is observed checkout retirement, not proof of the full transcript-owner and descendant-history handoff. Feature 4 must reconcile the remaining evidence and surviving ownership through existing gates, without recreating or retiring those checkouts again merely to repeat the operation.
+
+Feature 4 remains active with four Tasks and no executable dependencies. Its current plan 7c27184b records Task 001 integrated, Task 002 active, remaining supported-ingress wiring, and a stale exact-mode approval receipt requiring the supported approval owner's reconciliation. It also assigns distinct delivered-revision approval to PR #298. These are child-reported planning prerequisites, not independently verified forge or authority results in this turn. Preserve the existing corrective work and original dispatch provenance; consume supported current approval evidence without inferring it from approved_at or issuing duplicate work. Package demonstration remains deferred/unverified in #293 with Epic Manager accountable.
 
 This evidence-only update changes no runtime source, design statement, model symbol or relationship. Context, container, component and Code views therefore need no change for this update. The existing corrective diagram-impact inventory and owning DESIGN/Code reconciliation remain Task acceptance requirements; reuse proportional existing source-contract/render/navigation checks. No new render or runtime test is claimed for this handoff.
 
