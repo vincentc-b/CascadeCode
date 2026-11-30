@@ -28,7 +28,12 @@
     "Retain independent live pair, authority, admission, explicit resume/recovery, consumed-budget, state preservation, cleanup and independent review gates. Epic 55 Manager owns acceptance."
   ],
   "design_review": {
-    "paths": ["DESIGN.md", "cascade/DESIGN.md", "cascade/workspace/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+    "paths": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/workspace/DESIGN.md",
+      "cascade/watchdog/DESIGN.md"
+    ],
     "basis": "Current Epic and Feature inventories, supplied pinned Workspace design, parent design boundaries and prior manager/architect source reviews.",
     "check": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 8dc1ebb4. Changed-path inventory contains seven evidence/sign-off artifacts only.",
     "inventory": {
@@ -56,7 +61,12 @@
       "Feature owners: confirm every actual Task carries its applicable architecture inventory and acceptance gates; prior scoped Task reads were denied, so this review does not claim Task-content verification."
     ],
     "design_reconciliation": {
-      "paths": ["DESIGN.md", "cascade/DESIGN.md", "cascade/workspace/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+      "paths": [
+        "DESIGN.md",
+        "cascade/DESIGN.md",
+        "cascade/workspace/DESIGN.md",
+        "cascade/watchdog/DESIGN.md"
+      ],
       "basis": "Previously reviewed design/source content and supplied pinned Workspace design, reconciled against the current Epic/Feature inventories and unchanged implementation diff.",
       "verification": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 2670ffce. The full changed-path inventory contains eight evidence/sign-off artifacts only.",
       "inventory": {
@@ -80,5 +90,20 @@
     "signoff_status": "Both existing role sign-offs still match the unchanged approved Epic plan. Review and sign-off of an amended plan must follow formal resolution.",
     "software_readiness": "Supplied canonical projection remains satisfied at manifest revision 3; the amendment blocker is separate from software readiness.",
     "package_acceptance": "unverified pending protected release/recovery authority, exact corrected-build identities, independent live/resume and cleanup evidence, and acceptance review"
+  },
+  "feature_handoff_followup": {
+    "request_id": "feat_060_001:amd001-task-count-and-evidence-reconciliation-20261130",
+    "reviewed_integration_head": "0e6bdb13",
+    "feature_revision_read": "7335d3e87414e2716dda83ac31779621e6769061",
+    "feature_owner_confirmation": "Feature Lead reports inspecting both owned Task bodies, notifying the active audit Task owner of original/corrected-build and pre-drain evidence distinctions, and revising the backlog live Task through revise_task to preserve those distinctions and require separate post-drain/recovery evidence or unknown gates.",
+    "independent_review_limit": "Canonical Feature read confirms the distinctions in requirements 2 and 4. Task-body coverage is the Feature owner report, not an independent Epic Task read; prior scoped Task reads were denied.",
+    "amendment_status": "Feature remains blocked and the Epic one-Task contract is unchanged. Support for the two-Task split does not constitute formal resolution or dispatch authority.",
+    "resolver_check": "Exposed MCP schema still accepts amendment_id only; cascade/agent/mcp_wrappers.py agrees. cascade/epic/amendments.py still requires amd_id and decision. No repair is evidenced, so the identical previously failing call was not repeated and no lifecycle bypass was attempted.",
+    "next_action": "Tooling/operator owner must repair the supported resolver argument contract and canonical amendment/Feature routing. Then resolve amd_001 formally, reconcile the Feature one-Task paragraph, and review/sign off the resulting exact Epic revision.",
+    "design_diff_check": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 0e6bdb13. Existing all-level unchanged reasons and final operator-diff obligations above still apply. No new design, model, source, renderer, navigation or live-execution evidence is claimed.",
+    "software_readiness": "Canonical dependency outcome is satisfied; no changed software identity was supplied in this handoff.",
+    "package_acceptance": "unverified",
+    "epic_spec_changed": false,
+    "new_signoff": false
   }
 }
