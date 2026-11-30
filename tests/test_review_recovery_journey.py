@@ -1,5 +1,6 @@
 """Recovery must finish real checks and publication, not merely wake an owner."""
 
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -39,7 +40,16 @@ def _policy(
     )
 
 
-def _monitor_in_new_process(root):
+def _budget_clock(instant):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz)
+
+    return Clock
+
+
+def _monitor_in_new_process(root, *, budget_time=None):
     # Fake only the external forge response. Git, validator subprocesses, action
     # claims, durable decisions, leases, and the bare remote are all real.
     code = '''
@@ -47,13 +57,19 @@ import sys
 from pathlib import Path
 from cascade.board import store
 from cascade import review_health
+if len(sys.argv) > 2:
+    from datetime import datetime
+    from cascade.task import incident_budget
+    from tests.test_review_recovery_journey import _budget_clock
+    incident_budget.datetime = _budget_clock(datetime.fromisoformat(sys.argv[2]))
 review_health.detect_forge = lambda root: 'github'
 review_health.merge_request_snapshot = lambda *a: {'state':'open', 'mergeability':'conflicting', 'comments':[]}
 print(review_health.reconcile_open_review_health(Path(sys.argv[1])))
 '''
     source = Path(__file__).resolve().parents[1]
     env = dict(os.environ, PYTHONPATH=str(source))
-    return subprocess.run([sys.executable, '-c', code, str(root)], cwd=source,
+    clock_arg = [budget_time.isoformat()] if budget_time is not None else []
+    return subprocess.run([sys.executable, '-c', code, str(root), *clock_arg], cwd=source,
                           env=env, capture_output=True, text=True, check=True)
 
 
@@ -100,6 +116,9 @@ time.sleep(2)
 ''')
     command = [sys.executable, str(validator), str(root), str(calls)]
     _policy(root, command, 1)
+    from cascade.task import incident_budget
+    started = datetime.now(timezone.utc)
+    monkeypatch.setattr(incident_budget, 'datetime', _budget_clock(started))
 
     first = reconcile_open_review_health(root)
     assert first[0]['outcome'] == 'blocked'
@@ -120,7 +139,7 @@ time.sleep(2)
     assert refused['reason'] == 'validation_budget_transient_backoff'
     for _ in range(2):
         reconcile_open_review_health(root)
-    _monitor_in_new_process(root)
+    _monitor_in_new_process(root, budget_time=started)
     assert load_action(turn.action_id, root=root)['attempt_count'] == 1
     assert len(calls.read_text().splitlines()) == 1
     budget = read_incident_budget(turn.action_id, root=root)
@@ -134,7 +153,8 @@ time.sleep(2)
     # resetting failed attempts is required. The incident-wide transient
     # backoff remains authoritative across that policy correction.
     _policy(root, command, 10)
-    time.sleep(6)
+    eligible = datetime.fromisoformat(budget['next_eligible_at'])
+    monkeypatch.setattr(incident_budget, 'datetime', _budget_clock(eligible + timedelta(seconds=1)))
     result = invoke_feature_tool(
         'feat_035_001', 'publish_review_resolution',
         {'action_id': turn.action_id}, root=root,
