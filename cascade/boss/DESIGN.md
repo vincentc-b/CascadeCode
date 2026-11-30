@@ -296,3 +296,5 @@ commit is reachable from the Epic. Otherwise the existing stacked-review gap
 recovery remains authoritative.
 
 A repair with a recorded `superseded_unexecuted` disposition clears the repair-verification blocker on its parent Epic. The original Feature review still has to close before the Epic can close.
+
+Epic completion returns a retryable retirement blocker until Workspace has verified the descendants, moved the discussions and released the checkout. Repeated Close requests resume from the verified merge.

@@ -713,6 +713,12 @@ When that delivery used an externally advanced original review, retirement first
 invokes the same independent Watchdog postcheck and requires fresh merge-object,
 exact-SHA CI, approval, architecture and target evidence. A saved terminal phase
 or `superseded_unexecuted` disposition cannot replace that proof.
+A published Feature has one normalized commit per Task. If normalization makes
+the original Task branch unreachable and the parent queue has retired, Workspace
+revalidates that publication range from the closed review. The published head
+must reach the accepted source, the accepted source must be the native merge's
+second parent, and the target must contain that merge.
+
 Epic retirement additionally refuses any current unverified child repair, even
 if both terminal documents and forge merge evidence already exist. The same
 Boss child-repair gate protects Epic closeout and its terminal fast path.

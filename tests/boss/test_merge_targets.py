@@ -57,7 +57,9 @@ def test_terminal_worktree_cleanup_is_best_effort(
     )
 
     rollup_module._retire_feature_worktree("feat_001", "epic_001", root)
-    epic_complete_module._retire_epic_worktree("epic_001", root)
+    result = epic_complete_module._retire_epic_worktree("epic_001", root)
+    assert result is not None and not result.ok
+    assert result.blocker and result.blocker.code == "retirement_pending"
 
     assert "could not retire completed feature worktree feat_001" in caplog.text
     assert "could not retire completed epic worktree epic_001" in caplog.text
