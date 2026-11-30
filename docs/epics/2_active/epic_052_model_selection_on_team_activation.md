@@ -158,6 +158,11 @@ Child Features are sequenced behind the dependency gate and will be minted only 
   Chose Concrete provider/model selection moves to activation; briefs store provider-neutral role preferences..
   Rationale: Backlog briefs can outlive provider catalogs and account capabilities, so concrete IDs must be resolved at the human activation boundary.
   Honors: REQ-MODEL-001, REQ-MODEL-003.
+
+- `dec_002` · 2026-11-30 · Epic Architect · **Decision log**
+  Chose Activation is a server-validated transactional boundary; no activation side effect or provider launch precedes confirmed capability admission..
+  Rationale: A stale or unsupported selection must not create partial lifecycle state or invoke a provider.
+  Honors: REQ-MODEL-004, REQ-MODEL-007.
 ## Amendment log
 
 _(none)_
