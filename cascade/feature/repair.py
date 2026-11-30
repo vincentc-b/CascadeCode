@@ -569,7 +569,7 @@ def supersede_unexecuted_feature_repair(
             return refuse("repair_execution_evidence_present", "reconcile_executed_repair")
         attempts = action.get("attempts")
         if not isinstance(attempts, list) or any(
-            isinstance(row, Mapping) and row.get("outcome") not in {None, ""}
+            not isinstance(row, Mapping) or "outcome" not in row or row["outcome"] not in (None, "")
             for row in attempts
         ):
             return refuse("repair_execution_evidence_unknown", "inspect_repair_attempts")

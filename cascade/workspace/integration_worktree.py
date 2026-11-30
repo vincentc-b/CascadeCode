@@ -490,7 +490,12 @@ def retire_integration_worktree(
             remove_checkout_and_registration()
         except RuntimeError:
             return False
-    return True
+    registered, _locked = _listed_worktree_state(trunk, entry.path)
+    return bool(
+        not entry.path.exists()
+        and not registered
+        and get_integration_worktree(trunk, kind, work_id) is None
+    )
 
 
 def unregister_missing_integration_worktree(
@@ -597,7 +602,26 @@ def prove_terminal_retirement(
             "restore the completed document in its exact registered owner",
         )
     if kind == "feature":
-        from cascade.review import feature_delivery_view
+        from cascade.review import feature_delivery_view, review_record_for_feature
+
+        review = review_record_for_feature(work_id, root=product)
+        if isinstance(review, dict) and review.get("external_source_observations"):
+            from cascade.watchdog.incident_postcheck import (
+                reconcile_open_review_repair,
+            )
+
+            postcheck = reconcile_open_review_repair(work_id, root=product)
+            if postcheck.get("verified") is not True:
+                reason = str(postcheck.get("reason") or "external_acceptance_pending")
+                prerequisite = str(
+                    postcheck.get("next_prerequisite")
+                    or "recheck_external_review_acceptance"
+                )
+                return TerminalRetirementProof(
+                    False,
+                    f"feature acceptance evidence for {work_id} is not current: {reason}",
+                    prerequisite,
+                )
 
         delivery = feature_delivery_view(work_id, root=product)
         if delivery.get("phase") not in {

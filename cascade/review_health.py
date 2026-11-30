@@ -206,8 +206,7 @@ def reconcile_open_review_health(
         # Route against the persisted pair, not the pre-observation stack base.
         record = review_record_for_feature(owner_id, root=trunk) or record
         if snapshot.get("state") == "merged":
-            _reconcile_completed_review(owner_id, trunk)
-            results.append({"owner_id": owner_id, "outcome": "completed"})
+            results.append(_merged_health_outcome(owner_id, trunk))
             continue
         health = snapshot.get("review_health")
         if isinstance(health, Mapping):
@@ -436,13 +435,8 @@ def _reconcile_accepted_review_health(
     state = str(post_merge.get("state") or "unknown")
     reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
     if state == "green":
-        _reconcile_completed_review(owner_id, root)
-        return {
-            "owner_id": owner_id,
-            "outcome": "completed",
-            "merge_sha": merge_sha,
-            "post_merge_ci": "green",
-        }
+        return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha,
+                "post_merge_ci": "green"}
     if state in {"pending", "unknown"}:
         return _health_wait(owner_id, state, reason, post_merge)
 
@@ -871,6 +865,19 @@ def _capture_health_failure(root, owner, record, code, action_id, blocker=None):
         "outcome": "routed",
         "reason": code,
     }
+
+
+def _merged_health_outcome(work_id: str, root: Path) -> dict[str, object]:
+    if work_id.startswith("feat_"):
+        from cascade.workspace.integration_worktree import get_integration_worktree
+
+        record = review_record_for_feature(work_id, root=root) or {}
+        if not record.get("closed") or get_integration_worktree(root, "feature", work_id):
+            blocker = record.get("closeout_blocker")
+            code = blocker.get("code") if isinstance(blocker, Mapping) else None
+            return _health_wait(work_id, "closeout_pending", str(code or "feature_closeout_pending"))
+    _reconcile_completed_review(work_id, root)
+    return {"owner_id": work_id, "outcome": "completed"}
 
 
 def _reconcile_completed_review(

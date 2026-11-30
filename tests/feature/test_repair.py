@@ -386,6 +386,55 @@ def test_unexecuted_disposition_is_terminal_idempotent_and_grants_no_authority(
     assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
+def test_unexecuted_disposition_accepts_bound_epic_tool_scope(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    action = json.loads((root / ".cascade/executions.json").read_text())["actions"][
+        waiting["action_id"]
+    ]
+
+    result = dispose_unexecuted_feature_review_repair(
+        "feat_001",
+        waiting["action_id"],
+        waiting["generation"],
+        expected_action=action,
+        evidence_references={"original_review": "https://example.test/pulls/7"},
+        epic_id="epic_001",
+        root=root,
+    )
+
+    assert result["phase"] == "superseded_unexecuted"
+    assert result["selected_operation"] == "feature_repair.supersede_unexecuted"
+
+
+@pytest.mark.parametrize("attempt", ["malformed", {}, {"outcome": {"status": "unknown"}}])
+def test_unexecuted_disposition_refuses_unknown_attempt(tmp_path: Path, attempt) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    ledger_path = root / ".cascade/executions.json"
+    ledger = json.loads(ledger_path.read_text())
+    action = ledger["actions"][waiting["action_id"]]
+    action["attempts"] = [attempt]
+    ledger_path.write_text(json.dumps(ledger))
+
+    refused = dispose_unexecuted_feature_review_repair(
+        "feat_001",
+        waiting["action_id"],
+        waiting["generation"],
+        expected_action=action,
+        evidence_references={"original_review": "https://example.test/pulls/7"},
+        requesting_parent_id="epic_001",
+        root=root,
+    )
+
+    assert refused["blocker"] == "repair_execution_evidence_unknown"
+    assert json.loads(ledger_path.read_text()) == ledger
+
+
 def test_unexecuted_disposition_refuses_authority_evidence_without_mutation(
     tmp_path: Path,
 ) -> None:

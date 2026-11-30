@@ -37,6 +37,96 @@ def _projection(url: str, *, closed: bool = False) -> dict[str, object]:
     }
 
 
+def test_external_source_acceptance_rechecks_merge_parent_tree_and_reachability(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    (root / "seed.txt").write_text("seed\n", encoding="utf-8")
+    subprocess.run(["git", "add", "seed.txt"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "seed"], cwd=root, check=True)
+    target_branch = subprocess.run(
+        ["git", "branch", "--show-current"], cwd=root, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
+    original = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
+    subprocess.run(["git", "checkout", "-qb", "external-source"], cwd=root, check=True)
+    (root / "external.txt").write_text("accepted\n", encoding="utf-8")
+    subprocess.run(["git", "add", "external.txt"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "external source"], cwd=root, check=True)
+    source = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
+    subprocess.run(["git", "checkout", "-q", target_branch], cwd=root, check=True)
+    subprocess.run(
+        ["git", "merge", "--no-ff", "external-source", "-m", "merge external"],
+        cwd=root, check=True, capture_output=True,
+    )
+    merge = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
+    tree = subprocess.run(
+        ["git", "rev-parse", "HEAD^{tree}"], cwd=root, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
+    observation = {
+        "review_url": "https://example.test/pulls/12",
+        "review_forge": "github",
+        "source_ref": "feat/feat_001",
+        "target_ref": "epic/epic_001",
+        "original_source_sha": original,
+        "observed_source_sha": source,
+        "merge_sha": merge,
+        "first_parent_sha": original,
+        "tree_sha": tree,
+        "source_lineage": True,
+        "target_reachable": True,
+        "review_generation": 0,
+        "evidence_digest": "external-proof",
+    }
+    record = {
+        "url": observation["review_url"],
+        "source_branch": observation["source_ref"],
+        "target_branch": observation["target_ref"],
+        "source_head": original,
+        "current_generation": 0,
+        "external_source_observations": [observation],
+    }
+    snapshot = {
+        "state": "merged",
+        "url": record["url"],
+        "source_branch": record["source_branch"],
+        "target_branch": record["target_branch"],
+        "source_revision": source,
+        "target_revision": merge,
+        "merge_sha": merge,
+    }
+
+    accepted = review._actual_accepted_merge_identity(record, snapshot, root=root)
+
+    assert accepted is not None
+    assert accepted["source_revision"] == source
+    assert accepted["first_parent_sha"] == original
+    terminal = {
+        **record,
+        "closed": True,
+        "reconciliation_status": "accepted",
+        "accepted_merge_sha": merge,
+        "accepted_source_head": source,
+        "accepted_target_head": None,
+    }
+    assert review._accepted_current_generation(terminal)
+
+    changed = {**observation, "first_parent_sha": "0" * 40}
+    assert review._actual_accepted_merge_identity(
+        {**record, "external_source_observations": [changed]}, snapshot, root=root
+    ) is None
+
+
 def test_new_review_generation_preserves_accepted_history(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     review._update_record(
@@ -1101,3 +1191,39 @@ def test_delivery_view_requires_exact_supported_cancellation_disposition(
     assert view["phase"] == "terminal_cancelled"
     assert view["evidence_status"] == "explicit_terminal_disposition"
     assert view["blocker"] is None
+
+
+def test_routine_forge_poll_recovers_a_verified_advanced_merge(tmp_path):
+    import subprocess
+
+    root = make_repo(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    git("commit", "--allow-empty", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-qb", "feature")
+    git("commit", "--allow-empty", "-qm", "initial review")
+    original = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-qm", "advanced review")
+    source = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-")
+    git("merge", "--no-ff", "-qm", "accept review", "feature")
+    merge = git("rev-parse", "HEAD")
+    row = _projection("https://example.test/pulls/1")
+    row.update(source_head=original, target_head=base)
+    review._store_review_generation(root, "feat_001", row, generation=0, action_id=None)
+    identity = dict(available=True, review_url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    observed_target_head=merge)
+    snapshot = dict(state="merged", url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    target_revision=merge, accepted_merge_identity=identity)
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    stored = review.review_record_for_feature("feat_001", root=root)
+    assert stored["source_head"] == original
+    assert stored["external_source_observations"][0]["first_parent_sha"] == base
+    assert not review.record_feature_review_evidence(
+        "feat_001", dict(snapshot, source_revision=base), root=root
+    )

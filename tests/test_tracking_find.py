@@ -839,6 +839,25 @@ def test_github_feedback_distinguishes_approval_wait_and_actionable_change(
             ],
         ),
     )
+    approved_head = "a" * 40
+    approved = tracking.merge_request_snapshot(
+        tmp_path,
+        mr,
+        runner=_github_evidence_runner(
+            mr,
+            policy={"contexts": []},
+            checks=[],
+            review_decision="APPROVED",
+            reviews=[
+                {
+                    "id": "review-3",
+                    "author": {"login": "reviewer"},
+                    "state": "APPROVED",
+                    "commit": {"oid": approved_head},
+                }
+            ],
+        ),
+    )
 
     assert waiting["review_health"] == {
         "state": "approval_only_wait",
@@ -848,6 +867,7 @@ def test_github_feedback_distinguishes_approval_wait_and_actionable_change(
         "state": "actionable_human_feedback",
         "reason": "changes_requested",
     }
+    assert approved["review_feedback"]["approval_source_head"] == approved_head
     assert actionable["review_feedback"]["actionable_feedback"] == [
         {"id": "review-2", "reviewer": "reviewer", "submitted_at": None}
     ]

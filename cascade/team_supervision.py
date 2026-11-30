@@ -323,6 +323,7 @@ def dispose_unexecuted_feature_review_repair(
     evidence_references: dict[str, str],
     root: Path,
     requesting_parent_id: str | None = None,
+    epic_id: str | None = None,
     authenticated_human: AuthenticatedHuman | None = None,
 ) -> dict[str, Any]:
     """Parent/human adapter for a terminal never-authorized repair request.
@@ -335,6 +336,9 @@ def dispose_unexecuted_feature_review_repair(
     from cascade.feature.repair import supersede_unexecuted_feature_repair
     from cascade.workspace.integration_worktree import locate_trunk, merged_board
 
+    if requesting_parent_id is not None and epic_id is not None:
+        raise PermissionError("unexecuted repair disposition has conflicting parent scope")
+    requesting_parent_id = requesting_parent_id or epic_id
     trunk = locate_trunk(Path(root).resolve())
     board = merged_board(trunk)
     feature = board.by_id.get(feature_id)

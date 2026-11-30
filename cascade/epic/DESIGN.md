@@ -133,7 +133,10 @@ direct-parent or authenticated-human boundary, then delegates the complete
 expected-action snapshot and bounded evidence references to Feature's lifecycle
 transaction. It never calls queue kickoff and returns admission, execution and
 verification as false. A successful disposition directs the caller to reconcile
-the original review; it is not an accepted-delivery or closeout result.
+the original review; it is not an accepted-delivery or closeout result. The Epic
+tool registry exposes this adapter with the invoking Epic and repository root
+bound by the graph dispatcher; callers cannot supply a different parent, human
+authority, or root.
 
 For other Feature incidents, supervision queues a generation-keyed message and
 wakeup. [The package contract](../DESIGN.md#delivery-and-review-boundaries)

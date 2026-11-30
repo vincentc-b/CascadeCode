@@ -1103,3 +1103,7 @@ for subsystem designs and the [team execution diagrams](cascade/DESIGN.md#team-e
 The C4 `cascade-team-components` view distinguishes Epic, Feature, and Task graphs;
 their owning designs link the implementation modules and explain persistence and
 recovery.
+
+Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.
+
+External merge recovery verifies Git history and exact-merge checks. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. A published Feature architecture must also have its reviewed tuple accepted at that merge.

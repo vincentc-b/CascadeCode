@@ -824,6 +824,44 @@ def _review_evidence_payload_within_bound(value: object) -> bool:
     return len(serialized) <= _REVIEW_EVIDENCE_MAX_BYTES
 
 
+def _observe_external_merge(
+    record: Mapping[str, object], snapshot: Mapping[str, object], root: Path,
+) -> dict[str, object] | None:
+    """Recover native merge evidence from local objects and a fresh forge observation."""
+    original, source = record.get("source_head"), snapshot.get("source_revision")
+    merge = snapshot.get("merge_sha")
+    accepted = snapshot.get("accepted_merge_identity")
+    if snapshot.get("state") != "merged" or source == original or not isinstance(accepted, Mapping):
+        return None
+    target = accepted.get("observed_target_head")
+    if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
+               for sha in (original, source, merge, target)):
+        return None
+    try:
+        row = subprocess.check_output(
+            ["git", "show", "-s", "--format=%P %T", merge], cwd=root,
+            stderr=subprocess.DEVNULL, text=True, timeout=5,
+        ).split()
+        if len(row) != 3 or row[1] != source:
+            return None
+        for ancestor, descendant in ((original, source), (merge, target)):
+            if subprocess.run(
+                ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+                cwd=root, capture_output=True, timeout=5,
+            ).returncode:
+                return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {
+        "review_url": record.get("url"), "review_forge": record.get("forge"),
+        "source_ref": record.get("source_branch"), "target_ref": record.get("target_branch"),
+        "original_source_sha": original, "observed_source_sha": source,
+        "merge_sha": merge, "first_parent_sha": row[0], "tree_sha": row[2],
+        "source_lineage": True, "target_reachable": True,
+        "evidence_references": [record["url"]],
+    }
+
+
 def _external_source_observation(
     record: Mapping[str, object],
     snapshot: Mapping[str, object],
@@ -959,6 +997,8 @@ def record_feature_review_evidence(
         and isinstance(live_head, str) and re.fullmatch(r"[0-9a-f]{40}", live_head)
     )
     external_observation: dict[str, object] | None = None
+    if external_source is None:
+        external_source = _observe_external_merge(expected, snapshot, trunk)
     if external_source is not None:
         try:
             external_observation = _external_source_observation(
@@ -1086,6 +1126,9 @@ def record_feature_review_evidence(
             "available": feedback_raw.get("available") is True,
             "error": text(feedback_raw.get("error")),
             "approval_state": text(feedback_raw.get("approval_state"), 40),
+            "approval_source_head": text(
+                feedback_raw.get("approval_source_head"), 80
+            ),
             "actionable": feedback_raw.get("actionable") is True,
             "actionable_count": len(actionable_raw[:100])
             if isinstance(actionable_raw, list)
@@ -1373,7 +1416,7 @@ def review_callback_is_current(
 
 
 def _actual_accepted_merge_identity(
-    record: Mapping[str, object], snapshot: Mapping[str, object]
+    record: Mapping[str, object], snapshot: Mapping[str, object], *, root: Path
 ) -> dict[str, object] | None:
     """Return complete forge acceptance identity; never infer it from Git ancestry."""
 
@@ -1394,11 +1437,29 @@ def _actual_accepted_merge_identity(
             "merge_sha": snapshot.get("merge_sha"),
             "observed_target_head": snapshot.get("target_revision"),
         }
+    accepted_source = record.get("source_head")
+    observations = record.get("external_source_observations")
+    external: Mapping[str, object] | None = None
+    if isinstance(observations, list):
+        external = next(
+            (
+                row
+                for row in reversed(observations)
+                if isinstance(row, Mapping)
+                and row.get("observed_source_sha") == identity.get("source_revision")
+                and row.get("merge_sha") == identity.get("merge_sha")
+            ),
+            None,
+        )
+    if external is not None:
+        accepted_source = external.get("observed_source_sha")
+        if not _external_merge_history_is_current(external, identity, root=root):
+            return None
     expected = {
         "review_url": record.get("url"),
         "source_branch": record.get("source_branch"),
         "target_branch": record.get("target_branch"),
-        "source_revision": record.get("source_head"),
+        "source_revision": accepted_source,
     }
     if any(identity.get(key) != value for key, value in expected.items()):
         return None
@@ -1414,7 +1475,73 @@ def _actual_accepted_merge_identity(
     ):
         return None
     identity["review_generation"] = int(record.get("current_generation") or 0)
+    if external is not None:
+        identity["external_source_evidence_digest"] = external.get("evidence_digest")
+        identity["first_parent_sha"] = external.get("first_parent_sha")
+        identity["tree_sha"] = external.get("tree_sha")
     return identity
+
+
+def _external_merge_history_is_current(
+    observation: Mapping[str, object],
+    identity: Mapping[str, object],
+    *,
+    root: Path,
+) -> bool:
+    """Re-read the exact external merge object instead of trusting saved booleans."""
+
+    merge_sha = observation.get("merge_sha")
+    first_parent = observation.get("first_parent_sha")
+    tree_sha = observation.get("tree_sha")
+    target_head = identity.get("observed_target_head")
+    if any(
+        not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None
+        for value in (merge_sha, first_parent, tree_sha, target_head)
+    ):
+        return False
+    verified = _observe_external_merge(
+        {"source_head": observation.get("original_source_sha"), "url": identity.get("review_url")},
+        {"state": "merged", "source_revision": identity.get("source_revision"),
+         "merge_sha": merge_sha, "accepted_merge_identity": identity}, root,
+    )
+    return bool(verified and verified["first_parent_sha"] == first_parent
+                and verified["tree_sha"] == tree_sha)
+
+
+
+def _external_review_approval_is_exact(
+    record: Mapping[str, object],
+    snapshot: Mapping[str, object],
+    accepted: Mapping[str, object],
+    feature_id: str, root: Path,
+) -> bool:
+    """Require an authentic approval binding for an externally advanced source."""
+
+    if accepted.get("external_source_evidence_digest") is None:
+        return True
+    feedback = snapshot.get("review_feedback")
+    if not isinstance(feedback, Mapping):
+        return False
+    if record.get("url") != accepted.get("review_url"):
+        return False
+    if feedback.get("operator_delivery_approval_allowed") is True:
+        from cascade.feature.readiness_evidence import delivered_revision_approved
+        try:
+            return delivered_revision_approved(
+                feature_id, merge_sha=str(accepted.get("merge_sha") or ""),
+                source_sha=str(accepted.get("source_revision") or ""),
+                review_url=str(accepted.get("review_url") or ""), root=root,
+            )
+        except (BoardError, OSError, ValueError):
+            return False
+    approved_source = feedback.get("approval_source_head")
+    return bool(
+        feedback.get("available") is True
+        and feedback.get("approval_state") == "approved"
+        and isinstance(approved_source, str)
+        and approved_source == accepted.get("source_revision")
+        and record.get("url") == accepted.get("review_url")
+    )
 
 
 def matching_exact_result_receipt(
@@ -1594,7 +1721,7 @@ def _accept_current_review_generation(
 ) -> bool:
     if not review_callback_is_current(feature_id, record, root=root, snapshot=snapshot):
         return False
-    accepted_identity = _actual_accepted_merge_identity(record, snapshot)
+    accepted_identity = _actual_accepted_merge_identity(record, snapshot, root=root)
     exact_proof = matching_exact_result_receipt(record, snapshot, root=root)
     post_merge_ci = snapshot.get("post_merge_ci")
     if (
@@ -1607,6 +1734,12 @@ def _accept_current_review_generation(
         != accepted_identity.get("observed_target_head")
     ):
         return False
+    if not _external_review_approval_is_exact(record, snapshot, accepted_identity, feature_id, root):
+        return False
+    if accepted_identity.get("external_source_evidence_digest") is not None:
+        from cascade.watchdog.incident_postcheck import _acceptance_policy_prerequisite
+        if _acceptance_policy_prerequisite(feature_id, root, accepted_identity) is not None:
+            return False
     merge_sha = accepted_identity["merge_sha"]
     source_revision = snapshot.get("source_revision")
     updated = _update_record(
@@ -1913,7 +2046,7 @@ def feature_review_pending(feature_id: str, *, root: Path) -> bool:
         from cascade.feature.repair import latest_feature_repair_records
 
         repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
-        if repair and repair.get("phase") not in {"verified", "superseded", "refused", "blocked"}:
+        if repair and repair.get("phase") not in {"verified", "superseded", "superseded_unexecuted", "refused", "blocked"}:
             return True
         return not bool(record.get("closed"))
     # Closing the plan precedes publication. Treat that preparation window as
@@ -1951,7 +2084,7 @@ def _record_forge_acceptance(
     *,
     root: Path,
 ) -> None:
-    accepted_identity = _actual_accepted_merge_identity(record, snapshot)
+    accepted_identity = _actual_accepted_merge_identity(record, snapshot, root=root)
     exact_proof = matching_exact_result_receipt(record, snapshot, root=root)
     post_merge_ci = snapshot.get("post_merge_ci")
     if (
@@ -2074,11 +2207,25 @@ FeatureDeliveryPhase = Literal[
 def _accepted_current_generation(record: dict[str, object]) -> bool:
     """Require the exact accepted heads of the current compatibility row."""
 
+    accepted_source = record.get("accepted_source_head")
+    source_matches = accepted_source == record.get("source_head")
+    observations = record.get("external_source_observations")
+    if not source_matches and isinstance(observations, list):
+        source_matches = any(
+            isinstance(row, Mapping)
+            and row.get("observed_source_sha") == accepted_source
+            and row.get("merge_sha") == record.get("accepted_merge_sha")
+            and row.get("review_generation")
+            == int(record.get("current_generation") or 0)
+            and row.get("source_lineage") is True
+            and row.get("target_reachable") is True
+            for row in observations
+        )
     accepted = bool(
         record.get("closed") is True
         and record.get("reconciliation_status") == "accepted"
         and record.get("accepted_merge_sha")
-        and record.get("accepted_source_head") == record.get("source_head")
+        and source_matches
         and record.get("accepted_target_head") == record.get("target_head")
     )
     if not accepted:
@@ -4021,7 +4168,7 @@ def _finalize_merged_review_record(
     from cascade.boss.rollup import try_complete_feature
 
     if snapshot is not None:
-        accepted_identity = _actual_accepted_merge_identity(record, snapshot)
+        accepted_identity = _actual_accepted_merge_identity(record, snapshot, root=trunk)
         post_merge_ci = snapshot.get("post_merge_ci")
         if (
             accepted_identity is None
@@ -4042,7 +4189,13 @@ def _finalize_merged_review_record(
         from cascade.watchdog.incident_postcheck import reconcile_open_review_repair
 
         repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
-        if repair is not None and repair.get("phase") not in {"refused", "blocked", "superseded"}:
+        requires_postcheck = bool(record.get("external_source_observations")) or (
+            repair is not None
+            and not str(repair.get("phase") or "").startswith(
+                ("refused", "blocked", "superseded")
+            )
+        )
+        if requires_postcheck:
             postcheck = reconcile_open_review_repair(feature_id, root=trunk)
             if postcheck.get("verified") is not True:
                 _update_record(trunk, feature_id, {"closeout_blocker": {

@@ -97,6 +97,26 @@ def test_terminal_child_does_not_clear_unverified_repair(tmp_path: Path) -> None
     assert result.blocker_ids == ("feat_001",)
 
 
+def test_unexecuted_disposition_leaves_feature_review_as_epic_gate(tmp_path):
+    import json
+    from cascade.review import feature_review_pending
+
+    root = _epic_board(tmp_path)
+    state = root / ".cascade"
+    state.mkdir(exist_ok=True)
+    (state / "executions.json").write_text(json.dumps({"actions": {"repair": {
+        "kind": "feature_repair", "repair_route": "open_review",
+        "feature_id": "feat_001", "generation": 1, "phase": "superseded_unexecuted",
+    }}}))
+    for closed in (False, True):
+        (state / "reviews.json").write_text(json.dumps({"feat_001": {
+            "closed": closed, "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        }}))
+        assert feature_review_pending("feat_001", root=root) is (not closed)
+        if closed:
+            assert epic_ready_to_close("epic_001", root=root)
+
+
 def test_epic_not_ready_when_child_feature_still_active(tmp_path: Path) -> None:
     root = _epic_board(tmp_path, feat_two_completed=False)
     assert epic_ready_to_close("epic_001", root=root) is False

@@ -168,6 +168,7 @@ def test_load_epic_tools_registers_all_tools() -> None:
         "write_doc",
         "reply_comment",
         "resolve_amendment",
+        "dispose_unexecuted_feature_review_repair",
         "read_historical_evidence",
         "read_architecture_amendments",
     } <= names
@@ -178,6 +179,22 @@ def test_load_epic_tools_reregisters_after_clear() -> None:
     importlib.reload(epic_stubs)
     load_epic_tools()
     assert "mint_feature" in epic_tools()
+
+
+def test_invoke_disposition_refuses_caller_authority_override(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    load_epic_tools()
+
+    with pytest.raises(
+        PermissionError,
+        match="does not accept caller authority overrides",
+    ):
+        invoke_tool(
+            "epic_001",
+            "dispose_unexecuted_feature_review_repair",
+            {"requesting_parent_id": "epic_002"},
+            root=root,
+        )
 
 
 def test_invoke_mint_feature_after_load(tmp_path: Path) -> None:
