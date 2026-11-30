@@ -225,6 +225,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_f22eb639128a8a01137dd2ca54b5dfc95868513b901ff3f6827dab121299e573",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 3,
+      "entry_revision": "sha256:b414be67228d81562ac63df2bbe2785820acc030fbae26c5ea1748f381121970",
+      "recipe_revision": "sha256:79ac3c128bc4907a844e46d7ec39c7c9a8ff3e6bbdb7edbd8c226f18127d4bea",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('pytest'))\"",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:55:14.192117+00:00",
+      "selected_version": "9.0.3",
+      "integrity_reference": "existing-installation:pytest@9.0.3",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
