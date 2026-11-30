@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import signal
+import select
 import shutil
 import subprocess
 import sys
@@ -186,9 +187,11 @@ def test_real_uncooperative_process_group_is_escalated_and_reaped(
         [
             sys.executable,
             "-c",
-            "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)",
+            "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+            "print('ready', flush=True); time.sleep(30)",
         ],
         start_new_session=True,
+        stdout=subprocess.PIPE,
     )
     monkeypatch.setattr("cascade.workspace.worker_activation._DRAIN_WINDOW_SECONDS", 0.1)
     monkeypatch.setattr("cascade.workspace.worker_activation._CANCELLATION_GRACE_SECONDS", 0.1)
@@ -196,10 +199,9 @@ def test_real_uncooperative_process_group_is_escalated_and_reaped(
         "cascade.workspace.worker_activation._PROCESS_GROUP_ESCALATION_SECONDS", 0.1
     )
     try:
-        # Give the child time to install SIG_IGN before the graceful request.
-        import time
-
-        time.sleep(0.1)
+        assert process.stdout is not None
+        assert select.select([process.stdout], [], [], 10)[0]
+        assert process.stdout.readline() == b"ready\n"
         _drain_worker(process, process.pid)
         assert process.returncode == -signal.SIGKILL
     finally:

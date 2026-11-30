@@ -14,6 +14,7 @@ import urllib.error
 from pathlib import Path
 
 from cascade.workspace.source_fingerprint import source_fingerprint
+from cascade.workspace.supervisor_status import read_supervisor_status
 from cascade.workspace.supervisor_transition import read_supervisor_transition
 from cascade.workspace.upgrade_candidate import _live_launcher_offer
 from tests.harness.cascade_up_subprocess import (
@@ -174,18 +175,13 @@ def _activate_and_observe(
     candidate: Path,
     authority: Path,
     old_worker_pid: int,
+    resume_request_id: str | None = None,
 ) -> tuple[dict, set[str], bool]:
-    accepted = _run_cli(
-        cli_root,
-        "upgrade",
-        "activate",
-        "--root",
-        str(product),
-        "--candidate",
-        str(candidate),
-        "--authority",
-        str(authority),
-    )
+    if resume_request_id is None:
+        command = ["activate", "--candidate", str(candidate), "--authority", str(authority)]
+    else:
+        command = ["resume", "--request-id", resume_request_id]
+    accepted = _run_cli(cli_root, "upgrade", *command, "--root", str(product))
     assert accepted.returncode == 0, accepted.stderr
     assert json.loads(accepted.stdout)["accepted"] is True
 
@@ -595,6 +591,43 @@ def _exercise_installed_wheel(
         )
         prepared_path = tmp_path / "prepared.json"
         prepared_path.write_text(prepared.stdout)
+        # Interrupt before drain at the real observer-availability gate. Pause
+        # the disposable old worker so its source watcher cannot reload while
+        # the old launcher's observer file is temporarily unavailable.
+        observer = old_source / "cascade/workspace/upgrade_observer.py"
+        held_observer = tmp_path / "held-observer"
+        os.kill(old_worker, signal.SIGSTOP)
+        try:
+            observer.rename(held_observer)
+            submission = _run_cli(
+                reviewed,
+                "upgrade",
+                "activate",
+                "--root",
+                str(product),
+                "--candidate",
+                str(prepared_path),
+                "--authority",
+                str(authority),
+            )
+            assert submission.returncode == 0, submission.stderr
+
+            def refused_before_drain() -> bool:
+                status = read_supervisor_status(product) or {}
+                return (status.get("last_error") or {}).get(
+                    "code"
+                ) == "observer_unavailable"
+
+            poll_until(refused_before_drain)
+            interrupted = read_supervisor_transition(product)
+            assert (
+                interrupted["stage"] == "prepared"
+                and interrupted["activation_starts"] == 0
+            )
+        finally:
+            if held_observer.exists():
+                held_observer.rename(observer)
+            os.kill(old_worker, signal.SIGCONT)
         health, _, _ = _activate_and_observe(
             cli_root=reviewed,
             product=product,
@@ -602,6 +635,7 @@ def _exercise_installed_wheel(
             candidate=prepared_path,
             authority=authority,
             old_worker_pid=old_worker,
+            resume_request_id=request_id,
         )
         pair = health["operator_upgrade"]["current"]
         assert pair["launcher"]["pid"] == proc.launcher.pid
@@ -630,7 +664,10 @@ def _exercise_installed_wheel(
             request_id,
         )
         assert resumed.returncode == 1
-        assert json.loads(resumed.stderr)["prerequisite_code"] == "request_already_completed"
+        assert (
+            json.loads(resumed.stderr)["prerequisite_code"]
+            == "request_already_completed"
+        )
         status, after_resume = get_supervisor_health(proc.base)
         assert status == 200
         assert after_resume["operator_upgrade"]["current"] == pair

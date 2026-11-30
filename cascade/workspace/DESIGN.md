@@ -348,7 +348,7 @@ separate deployment evidence. The distribution-content test builds the wheel and
 [The public upgrade journey](../../tests/workspace/test_upgrade_success_journey.py)
 drives source preparation and worker-only and full-pair activation through the
 CLI with real processes, observes the closed gate through read-only health and
-board requests, and checks exact post-activation process generations. A second journey installs a freshly built wheel into a disposable environment, prepares and activates the full pair with test-signed receipts, checks both live executables and source digests, verifies the completed-request response to resume, and checks clean shutdown. External release acceptance requires the installation actor’s signed receipts and an independent review.
+board requests, and checks exact post-activation process generations. A second journey installs a freshly built wheel into a disposable environment, submits a full-pair activation with test-signed receipts, interrupts it before drain by withholding the old observer, restores the observer and resumes the same request, checks both live executables and source digests, verifies the completed-request response to resume, and checks clean shutdown. External release acceptance requires the installation actor’s signed receipts and an independent review.
 
 ### Coordinated activation journal
 
