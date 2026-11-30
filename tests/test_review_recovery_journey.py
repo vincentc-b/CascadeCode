@@ -61,7 +61,8 @@ if len(sys.argv) > 2:
     from datetime import datetime
     from cascade.task import incident_budget
     from tests.test_review_recovery_journey import _budget_clock
-    incident_budget.datetime = _budget_clock(datetime.fromisoformat(sys.argv[2]))
+    from cascade import team_review_recovery
+    incident_budget.datetime = team_review_recovery.datetime = _budget_clock(datetime.fromisoformat(sys.argv[2]))
 review_health.detect_forge = lambda root: 'github'
 review_health.merge_request_snapshot = lambda *a: {'state':'open', 'mergeability':'conflicting', 'comments':[]}
 print(review_health.reconcile_open_review_health(Path(sys.argv[1])))
@@ -117,8 +118,10 @@ time.sleep(2)
     command = [sys.executable, str(validator), str(root), str(calls)]
     _policy(root, command, 1)
     from cascade.task import incident_budget
+    from cascade import team_review_recovery
     started = datetime.now(timezone.utc)
-    monkeypatch.setattr(incident_budget, 'datetime', _budget_clock(started))
+    for module in (incident_budget, team_review_recovery):
+        monkeypatch.setattr(module, 'datetime', _budget_clock(started))
 
     first = reconcile_open_review_health(root)
     assert first[0]['outcome'] == 'blocked'
@@ -154,7 +157,8 @@ time.sleep(2)
     # backoff remains authoritative across that policy correction.
     _policy(root, command, 10)
     eligible = datetime.fromisoformat(budget['next_eligible_at'])
-    monkeypatch.setattr(incident_budget, 'datetime', _budget_clock(eligible + timedelta(seconds=1)))
+    for module in (incident_budget, team_review_recovery):
+        monkeypatch.setattr(module, 'datetime', _budget_clock(eligible + timedelta(seconds=1)))
     result = invoke_feature_tool(
         'feat_035_001', 'publish_review_resolution',
         {'action_id': turn.action_id}, root=root,
