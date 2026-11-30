@@ -1467,7 +1467,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Verifies the accepted trunk merge and retires the Epic team before publishing completion." {
+code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Epic PR CI checks candidate board history before merge. The Boss verifies the landed merge against its first parent and reads the pinned source after checkout retirement. Publishes completion after the Epic team retires." {
     properties {
         "cascade.semanticId" "element.code.boss.epic"
         "cascade.parent" "element.component.boss"

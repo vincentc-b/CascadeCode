@@ -146,6 +146,20 @@ class VerifiedTrunkWorkspace:
 def create_verified_trunk_workspace(
     trunk: Path, *, target: str | None = None, remote: str = "origin"
 ) -> VerifiedTrunkWorkspace:
+    """Pin the current remote trunk and verify its accepted board history."""
+
+    workspace = create_pinned_trunk_workspace(trunk, target=target, remote=remote)
+    try:
+        workspace.verify_history()
+    except Exception:
+        workspace.cleanup()
+        raise
+    return workspace
+
+
+def create_pinned_trunk_workspace(
+    trunk: Path, *, target: str | None = None, remote: str = "origin"
+) -> VerifiedTrunkWorkspace:
     """Fetch product trunk and create a detached checkout at its exact SHA.
 
     The operator checkout supplies only Git administrative metadata; its files,
@@ -167,7 +181,7 @@ def create_verified_trunk_workspace(
     if added.returncode != 0:
         shutil.rmtree(temporary_root, ignore_errors=True)
         raise GitError(added.stderr.strip() or "cannot prepare closeout checkout")
-    workspace = VerifiedTrunkWorkspace(
+    return VerifiedTrunkWorkspace(
         trunk=repo,
         target=branch,
         remote=remote,
@@ -175,13 +189,6 @@ def create_verified_trunk_workspace(
         path=path,
         _temporary_root=temporary_root,
     )
-    try:
-        workspace.verify_history()
-    except Exception:
-        workspace.cleanup()
-        raise
-    return workspace
-
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)

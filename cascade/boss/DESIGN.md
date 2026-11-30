@@ -300,3 +300,5 @@ A repair with a recorded `superseded_unexecuted` disposition clears the repair-v
 Epic completion returns a retryable retirement blocker until Workspace has verified the descendants, moved the discussions and released the checkout. Repeated Close requests resume from the verified merge.
 
 A merged Feature keeps its completion receipt for the accepted review generation when its event queue is pruned. Once all child deliveries qualify, the operator can submit the Epic for its own review. The Boss publishes Epic completion after verifying the accepted trunk merge, synchronizing trunk, and retiring the Epic worktree. A retirement failure leaves closeout retryable.
+
+If verification resumes after retirement, the verifier reads the Epic plan from the exact source commit identified by the merged review. The post-merge verifier compares the fetched board directly with the accepted merge’s first parent in one history pass. Concurrent forge refreshes must match the persisted stage and verification status before writing.
