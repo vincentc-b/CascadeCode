@@ -23,6 +23,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+approved_at: '2026-11-30T03:09:59.285520+00:00'
 ---
 # Independently verify the operator's installed-package journey
 
