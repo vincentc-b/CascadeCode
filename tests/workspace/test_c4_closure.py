@@ -58,7 +58,9 @@ def test_materializes_only_pinned_closure_with_stable_provenance(
         "model.dsl",
         "views.dsl",
     }
-    assert {item.owner for item in first.files} == {"task_034_007_002"}
+    assert {item.path.name: item.owner for item in first.files} == {
+        ref.repository_path.name: ref.owning_work for ref in (contract_ref, *source_refs)
+    }
     assert {item.revision for item in first.files} == {contract_ref.revision}
     assert first.input_directory.joinpath("workspace.dsl").read_text(encoding="utf-8").startswith(
         'workspace "Cascade"'
@@ -185,12 +187,16 @@ def _repository_with_workspace(
     revision = _git(repository, "rev-parse", "HEAD")
     root = Path("architecture") / target_key
 
+    manifest = json.loads((architecture / target_key / "workspace.contract.json").read_text())
+    owners = {fragment["path"]: fragment["owner"] for fragment in manifest["fragments"]}
+    owners[manifest["workspace"]["source"]] = owners["workspace.contract.json"] = manifest["workspace"]["owner"]
+
     def reference(name: str) -> ArchitectureArtifactRef:
         return ArchitectureArtifactRef(
             target_repository_key=target_key,
             code_directory=Path("."),
             design_owner_directory=Path("."),
-            owning_work="task_034_007_002",
+            owning_work=owners[name],
             destination_repository_key=target_key,
             destination_repository_role="target",
             repository_path=root / name,

@@ -328,7 +328,7 @@ def _closure(tmp_path: Path) -> C4SourceClosure:
         C4SourceFile(
             path=path.relative_to(root),
             repository_path=path.relative_to(root),
-            owner="task_034_007_002",
+            owner=contract.fragment_owners.get(path.relative_to(root), contract.owner),
             revision=revision,
             sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
         )
