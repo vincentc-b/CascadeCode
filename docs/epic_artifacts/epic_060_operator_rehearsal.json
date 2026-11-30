@@ -1,0 +1,38 @@
+{
+  "scope": "Operator rehearsal using isolated test authority. External deployment acceptance is pending.",
+  "original_wheel_sha256": "13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236",
+  "installed_environment": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/lib/python3.12/site-packages",
+  "reviewed_revision": "f0411d5865d5465b06ebee6488c87b7289d5d228",
+  "review": "https://github.com/vincentc-b/CascadeCode/pull/303",
+  "integrated_checkout": "/tmp/cascade-epic60-integration-base",
+  "integrated_revision": "6c7daf24d045f155671ee97fdcbd2fb4af5e8e71",
+  "isolated_workspace": "/tmp/cascade-epic60-rehearsal-u7t85ugz/product/repo",
+  "listener": "127.0.0.1:45035",
+  "request_id": "installed-wheel",
+  "activation_starts": 1,
+  "stages": [
+    "prepared",
+    "draining",
+    "drained",
+    "activating",
+    "ready",
+    "verified",
+    "admission_acknowledged"
+  ],
+  "processes": {
+    "launcher": {
+      "pid": 3901578,
+      "process_start_id": "linux:371fc0d2-4313-4f93-959a-4829310af5f0:3901578:140896642"
+    },
+    "worker": {
+      "pid": 3903906,
+      "process_start_id": "linux:371fc0d2-4313-4f93-959a-4829310af5f0:3903906:140903344"
+    }
+  },
+  "interruption": "Withheld the disposable old launcher observer before drain. Public activate recorded prepared with zero starts. Restored observer and public resume completed full-pair admission on one start.",
+  "independent_process_observation": "Built-in retained observer inspected both exec generations; operator also checked both /proc/PID/exe links and installed source digests.",
+  "corrective_review": "https://github.com/vincentc-b/CascadeCode/pull/304",
+  "reproduce_corrected_build": "python -m pytest -q tests/workspace/test_upgrade_success_journey.py::test_public_upgrade_activates_an_installed_wheel",
+  "corrected_build_result": "Passed on the corrected source. Repeated resume returned request_already_completed, the serving pair remained admitted, and explicit shutdown drained and reaped both processes.",
+  "remaining_acceptance": "Independent verifier requires separately authorized release receipts, verification-key references and permitted recovery target. Rehearsal signatures carry no release authority. Epic 55 Manager owns final acceptance."
+}

@@ -227,6 +227,20 @@ def test_prune_removes_only_terminal_work_queues(tmp_path: Path) -> None:
         assert (root / "docs" / "_queue" / f"{dest}.jsonl").is_file()
 
 
+def test_prune_keeps_child_completion_evidence_during_epic_close_review(tmp_path: Path) -> None:
+    from cascade.workspace.integration_worktree import create_integration_worktree
+    from cascade.board.store import move_doc
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Closing", tier="epic", status="active")
+    entry = create_integration_worktree("epic", "epic_001", branch="epic/epic_001",
+                                        base_ref="HEAD", trunk=root)
+    move_doc("epic_001", "completed", root=entry.path)
+    append_event("epic_001", _event("FeatureCompleted", "epic_001"), root=root)
+    assert prune_completed_work_queues(root=root) == []
+    assert read_events("epic_001", 0, root=root)[0][0].type == "FeatureCompleted"
+
+
 def test_prune_recognizes_hierarchical_work_id(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     task_id = "task_007_001_001"

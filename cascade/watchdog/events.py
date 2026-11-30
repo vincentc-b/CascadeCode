@@ -118,6 +118,13 @@ def prune_completed_work_queues(*, root: Path | None = None) -> list[str]:
             or meta.path.parent.name != "3_completed"
         ):
             continue
+        if meta.tier == "epic":
+            from cascade.workspace.integration_worktree import get_integration_worktree
+
+            if get_integration_worktree(repo, "epic", work_id) is not None:
+                # FeatureCompleted events still prove child integration until
+                # the parent close review lands and the Epic checkout retires.
+                continue
         if meta.tier == "feature":
             from cascade.review import feature_review_pending
 

@@ -325,3 +325,27 @@ def test_pruned_queue_uses_verified_epic_merge_for_terminal_feature(tmp_path: Pa
     records["epic_001"]["verified_closure"] = False
     registry.write_text(json.dumps(records))
     assert review.feature_delivery_view("feat_001", root=root)["blocker"] == "completion_event_missing"
+
+
+def test_closed_feature_receipt_survives_pruning_before_epic_review(tmp_path: Path) -> None:
+    from cascade.watchdog.events import _queue_path
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    commit_board(root)
+    _git(root, "branch", "epic/epic_001")
+    head = _closed_projection(root)
+    record = review._update_record(root, "feat_001", {
+        "accepted_merge_sha": head, "accepted_source_head": head,
+        "accepted_target_head": head, "reconciliation_status": "accepted",
+    })
+    review._record_feature_closeout("feat_001", record, root)
+    assert review.feature_delivery_view("feat_001", root=root)["blocker"] == "completion_event_missing"
+    append_event("epic_001", Event(type="FeatureCompleted", ts=datetime.now(timezone.utc),
+                                  payload={"feature_id": "feat_001"}, dest="epic_001"), root=root)
+    review._record_feature_closeout("feat_001", record, root)
+    _queue_path(root, "epic_001").unlink()
+    assert review.feature_delivery_view("feat_001", root=root)["phase"] == "verified_integrated"
+    _closed_projection(root, generation=2)
+    assert review.feature_delivery_view("feat_001", root=root)["phase"] != "verified_integrated"

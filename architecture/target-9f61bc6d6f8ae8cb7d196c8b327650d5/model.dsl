@@ -1125,7 +1125,7 @@ code_board_validate = element "validate_doc" "Function" "Checks document identit
     }
 }
 
-code_board_physical_scan = element "scan_physical_board" "Function" "Scans exactly one checkout without tracking-root redirection and reports every malformed file, symlink, duplicate and physical identity defect with its path." {
+code_board_physical_scan = element "scan_physical_board" "Function" "Scans lifecycle documents in one checkout, recognizes amendment diffs as review artifacts and reports malformed cards, symlinks, duplicate IDs and physical identity defects with their paths." {
     properties {
         "cascade.semanticId" "element.code.board.physical-scan"
         "cascade.parent" "element.component.board"
@@ -1467,7 +1467,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_epic = element "confirm_epic_complete_result" "Function" "Processes operator-confirmed Epic closeout and refuses unverified child repair generations even on terminal document paths." {
+code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Verifies the accepted trunk merge and retires the Epic team before publishing completion." {
     properties {
         "cascade.semanticId" "element.code.boss.epic"
         "cascade.parent" "element.component.boss"

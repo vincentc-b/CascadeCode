@@ -1,0 +1,44 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_architect",
+  "phase": "dependency_declaration",
+  "reviewed_plan_revision": "8eedfa9ba234a66df96ca307bf0345d00832394d",
+  "reviewed_checkout_revision": "25198aa1d382a0e9926e6671993decb1350cd6d5",
+  "canonical_manifest_revision_observed": 0,
+  "outcome": "blocked_on_exact_external_target_and_artifact_identity",
+  "manifest_written": false,
+  "none_required_assessment": false,
+  "assessment": [
+    "Canonical read_dependency_manifest and read_doc succeeded. The manifest is absent; the empty dependency status projection does not establish declaration readiness.",
+    "The brief requires an actual externally installed Cascade distribution. The inspected records supply neither its exact target environment nor its artifact source, version and SHA-256. Local executor identity and repository version 0.0.1 cannot establish those facts.",
+    "pyproject.toml requires Python >=3.12, PyYAML>=6, cursor-sdk>=0.1, langgraph>=0.2 and langgraph-checkpoint-sqlite>=2. These ranges do not identify the external installation's resolved inventory. Git is needed for the required lineage checks; pytest>=8 is the optional development prerequisite if source tests are run.",
+    "The authoring API requires complete target identities and every dependency field. No truthful complete declaration can currently be submitted; none_required=true would contradict the brief.",
+    "Existing-installation verification needs no installation approval. Missing target and artifact facts block declaration independently of installation permission. Protected signed-receipt/key references, accepted review and clean revisions, permitted activation/recovery targets and bounded execution/cleanup ownership remain separate acceptance prerequisites."
+  ],
+  "sources_reviewed": [
+    "docs/epics/2_active/epic_060_verify_activation_from_an_externally_installed_cascade_packa.md",
+    "docs/epic_artifacts/epic_060_dependency_assessment.json",
+    "docs/epic_artifacts/epic_055_manager_package_prerequisite_review.json",
+    "docs/epic_artifacts/epic_055_architect_package_prerequisite_review.json",
+    "pyproject.toml",
+    "cascade/epic/dependency_manifest_authoring.py",
+    "cascade/workspace/DESIGN.md"
+  ],
+  "design_review": {
+    "reviewed_sections": "cascade/workspace/DESIGN.md: REQ-WORKSPACE-UPGRADE-001, schema-3 package authority and external-distribution verification gap",
+    "finding": "The current design requires exact external environment and byte evidence and explicitly separates synthetic fixture coverage from externally installed distribution acceptance.",
+    "no_change_reason": "This diff adds only a prerequisite assessment. It changes no architecture, implementation, interface, state, source contract or model; no design edit is warranted by this assessment.",
+    "remaining_gate": "General planning, the all-level diagram-impact inventory, full design/source review and revision-pinned architecture publication remain outstanding after dependency declaration. No architecture decision or plan completeness is claimed."
+  },
+  "verification": [
+    "Read-only canonical dependency and brief inspection plus bounded repository prerequisite review.",
+    "JSON parsing and git diff --check passed for this evidence artifact.",
+    "No installation, package preparation, activation, credential issuance, runtime test or architecture render was performed."
+  ],
+  "handoff": {
+    "owner": "External installation actor, coordinated by the Epic Manager",
+    "required_input": "Identify the existing environment root, interpreter, launcher, host/runner, platform/architecture, repository/worktree and sandbox/container identity; provide exact artifact path/source/version/SHA-256 and resolved dependency inventory. Supply protected authority and acceptance references without credential bytes for the subsequent execution gate.",
+    "resume": "Reread the canonical manifest, write every required field at the returned expected_revision and verify the existing installation. Only then proceed to general planning. Any installation requires separate current human authority for the exact material, target and scope.",
+    "status": "No plan write, child creation, sign-off or architecture publication. Installed-package acceptance remains unverified."
+  }
+}

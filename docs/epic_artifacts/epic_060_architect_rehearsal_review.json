@@ -1,0 +1,43 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_architect",
+  "phase": "operator_evidence_review",
+  "plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+  "reviewed_revision": "313cdae5ecf4af0296a1c16a8e012f5b9d7121d4",
+  "evidence": "docs/epic_artifacts/epic_060_operator_rehearsal.json",
+  "result": "Existing plan, sign-offs and no_diagram_change decision remain applicable. Package acceptance remains unverified.",
+  "findings": [
+    "The operator reports original installed-wheel activation and explicit resume using isolated test authority. These are operator observations, not an independent release-authority or live-process verification by this review.",
+    "The reported interruption withheld the retained observer before drain, leaving prepared with zero starts. This is not evidence of a post-drain restart, retained-recipe recovery or preserved consumed budget after a charged failure.",
+    "The corrected-build test result and repeated-resume/cleanup claims refer to PR #304. They must remain separate from the original wheel, PR #303 and supplied integrated revision until exact corrected source, artifact and executed identities are established.",
+    "The named test_public_upgrade_activates_an_installed_wheel test is absent from this pinned checkout. This review did not execute it or infer its result for the original wheel.",
+    "The handoff now names an isolated workspace, loopback listener and integrated checkout. Their existence in a report does not independently establish clean lineage, current authority, live pair identity, listener/flock continuity or cleanup."
+  ],
+  "design_review": {
+    "prior_full_review": "docs/epic_artifacts/epic_060_architect_planning_review.json",
+    "paths": ["DESIGN.md", "cascade/DESIGN.md", "cascade/workspace/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+    "diff_check": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at reviewed_revision.",
+    "scope_check": "The only change since architect sign-off 1f489e07 is the operator rehearsal JSON; no design prose, source contract, runtime implementation or model changed.",
+    "source_trace": "full_pair_activation._verify_retained_observer_pin refuses missing or changed observer bytes before drain. supervisor_transition.resume_supervisor_transition delegates explicit adoption to the existing writer; recover_supervisor_transition remains a distinct authorized recovery entry point.",
+    "inventory_reconciliation": "The prior all-level inventory remains current: context actors, container/process/storage boundaries, component responsibilities, integrated Code symbols/ownership and behavioral diagrams are unchanged by this evidence-only diff. No design edit or history removal is needed.",
+    "limits": "No new dependency measurement, live activation, renderer/browser navigation or performance check was performed. Prior passing checks are retained as prior evidence, not rerun results. Final corrected implementation reconciliation remains with feat_060_001 and the operator implementation owner."
+  },
+  "architecture_publication": {
+    "action": "Repeated the exact committed proposal from epic_060_architecture_publication.json without substituting revisions or generation.",
+    "status": "no_diagram_change",
+    "operation_id": "architecture-publication-41b3c499d032e6d9cb45f4c0945c82e8abefacb2f4ad83797132d636239d7b99",
+    "review_unit_id": "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3"
+  },
+  "handoff": {
+    "owner": "feat_060_001 Feature Lead and Feature Architect",
+    "required": [
+      "Keep original-wheel and corrected-build evidence separate; identify the exact corrected source/review/artifact before relying on corrected-build behavior.",
+      "Authenticate separately authorized release receipts and protected key references, including exact activation and retained recovery targets.",
+      "Independently verify live generations, retained state, explicit resume and bounded cleanup; distinguish pre-drain refusal from post-drain interruption and explicit recovery.",
+      "Reconcile the final operator diff against the plan's full diagram-impact inventory and carry required source/model/design/navigation verification into Task acceptance.",
+      "Deliver an independent review matrix and explicit gaps to the Epic 55 Manager for the acceptance decision."
+    ],
+    "scope_change": false,
+    "package_acceptance": "unverified"
+  }
+}

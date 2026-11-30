@@ -1,0 +1,76 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_manager",
+  "phase": "feature_planning_constraints",
+  "epic_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+  "feature_plan_reviewed": "d1360bb69a2f1ea404e0ea2a5366b6fba30fce8a",
+  "reviewed_integration_head": "131d89d0",
+  "package_acceptance": "unverified",
+  "scope": "Independent verification of the operator-owned journey; no installation, credential issuance, runtime repair or duplicate journey implementation.",
+  "sequencing": [
+    "Existing read-only byte, dependency, import-origin and source checks can proceed. Missing external receipts do not undo ready software declaration revision 3.",
+    "Receipt-dependent execution waits for protected current release and recovery authority, exact clean lineage, isolated roots/listener, executable operator commands and cleanup ownership.",
+    "Keep original wheel/PR #303 evidence distinct from corrected source/PR #304 claims. Establish exact corrected source, artifact and executed identities before attributing corrected behavior; any dependency change needs canonical declaration/check reconciliation.",
+    "The reported withheld-observer interruption occurred at prepared with zero starts. It supports a pre-drain refusal/resume claim only; do not use it as post-drain restart, preserved consumed-budget or retained-target recovery evidence.",
+    "Retain independent live pair, journal fence, admission, state preservation, bounded cleanup and raw protected evidence review gates. Epic 55 Manager retains acceptance ownership."
+  ],
+  "planning_gap": {
+    "finding": "The approved Epic and Feature Task-planning paragraph specify one bounded verification Task, while the current Feature breakdown and children contain two Tasks.",
+    "owner": "feat_060_001 Feature Lead and Feature Architect",
+    "action": "Reconcile the count and sequencing through owning board tools. If retaining the audit/live Task split, propose the narrow Epic amendment before changing the one-Task contract; keep one operator journey and unchanged acceptance gates. Do not silently reinterpret or edit the approved parent plan.",
+    "task_content_review": "Both Task read_doc calls returned content_access_denied. No filesystem fallback was used; Task acceptance coverage must be confirmed by the Feature owners."
+  },
+  "design_review": {
+    "reviewed_evidence": [
+      "Epic Macro-architecture and all-level diagram-impact inventory",
+      "Feature architecture acceptance and diagram-impact inventory",
+      "docs/epic_artifacts/epic_060_manager_planning_review.json",
+      "docs/epic_artifacts/epic_060_architect_rehearsal_review.json",
+      "docs/epic_artifacts/epic_060_operator_rehearsal.json"
+    ],
+    "design_paths": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/workspace/DESIGN.md",
+      "cascade/watchdog/DESIGN.md"
+    ],
+    "diff_review": "The diff from a20892a2cee05200929360fe71ff159c0d3bce01 to the reviewed integration head contains six evidence/sign-off artifacts only. No implementation, design, model or source-contract edit requires a new architecture description.",
+    "inventory": "Context actors, runtime/storage containers, component interfaces, native Code symbols/owners and supplementary lifecycle behavior remain unchanged by these evidence artifacts. The Feature retains final operator-diff reconciliation across all levels and must carry checks into Task acceptance.",
+    "verification_limits": "Prior source-contract and design-link results remain prior evidence. No new renderer/navigation/performance check or live package journey was run. Corrected implementation reconciliation remains with the Feature and operator implementation owner."
+  },
+  "lifecycle": {
+    "pending_architecture_amendments": [],
+    "existing_role_signoffs": "Both roles match the unchanged Epic plan revision.",
+    "epic_spec_changed": false,
+    "new_signoff": false
+  },
+  "architect_review": {
+    "role": "epic_architect",
+    "epic_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+    "feature_plan_revision": "cca1bf6aaf317fb8cdf135501d8c72f106db92c2",
+    "reviewed_integration_head": "72e56ad1",
+    "finding": "The Feature carries all architecture levels and final operator-diff reconciliation into its acceptance text. Its Task-planning paragraph still specifies one Task while the breakdown lists two. No architecture amendment is pending. The existing Feature-owner reconciliation handoff remains actionable; this review does not approve a changed task count or edit either spec.",
+    "sequencing_assessment": "Separating an available read-only audit from authority-gated live verification creates no new runtime boundary. A retained two-Task split must first be reconciled through the amendment protocol, with unchanged acceptance gates and one operator-owned journey. The Feature owners must confirm actual Task acceptance coverage; the manager recorded scoped Task reads as denied.",
+    "design_reconciliation": {
+      "paths": [
+        "DESIGN.md",
+        "cascade/DESIGN.md",
+        "cascade/workspace/DESIGN.md",
+        "cascade/watchdog/DESIGN.md"
+      ],
+      "basis": "Prior full design/source review in epic_060_architect_planning_review.json and normal/refusal/resume trace in epic_060_architect_rehearsal_review.json, plus the current Epic and Feature inventories.",
+      "check": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 72e56ad1. The full changed-path inventory contains seven evidence/sign-off files only.",
+      "unchanged_reason": "Evidence records change no context actors, process/storage containers, component interfaces, native Code symbols or ownership, or lifecycle transitions. No design prose or diagram edit is required by this diff.",
+      "limits": "No new source-contract, dependency, renderer, browser navigation, performance or live-process checks were run. Prior results remain prior evidence. Corrected-build reconciliation and independent live acceptance remain assigned to the Feature and operator implementation owner."
+    },
+    "architecture_publication": {
+      "action": "Repeated the identical committed publication request without changing plan, design, baseline generation or model references.",
+      "status": "no_diagram_change",
+      "operation_id": "architecture-publication-41b3c499d032e6d9cb45f4c0945c82e8abefacb2f4ad83797132d636239d7b99",
+      "review_unit_id": "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3"
+    },
+    "package_acceptance": "unverified",
+    "epic_spec_changed": false,
+    "new_signoff": false
+  }
+}

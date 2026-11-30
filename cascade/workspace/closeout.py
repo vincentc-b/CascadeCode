@@ -12,6 +12,10 @@ from cascade.board.errors import GitError
 from cascade.workspace.trunk import resolve_product_trunk
 
 
+class CloseoutHistoryError(GitError):
+    """The proposed physical board could not prove accepted history."""
+
+
 @dataclass
 class VerifiedTrunkWorkspace:
     """A checkout owned exclusively by one closeout operation.
@@ -131,7 +135,7 @@ class VerifiedTrunkWorkspace:
             target_ref=target_ref,
         )
         if not isinstance(proof, AcceptedTerminalHistoryProof):
-            raise GitError(
+            raise CloseoutHistoryError(
                 "closeout history admission refused: "
                 f"{proof.kind}: {proof.reason}; {proof.owner_action}"
             )

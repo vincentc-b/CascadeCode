@@ -270,9 +270,9 @@ def _finish_epic_completion_result(
     if epic_meta.status == "completed" and epic_meta.path.parent.name == "3_completed":
         if _completed_on_operator_trunk(epic_id, repo):
             review_state = epic_review_snapshot(epic_id, root=repo)
-            if review_state is not None and not (
-                review_state.stage == "completed" and review_state.verified_closure
-            ):
+            # The independently verified receipt is durable before retirement.
+            # A retry after checkout removal must not require that checkout again.
+            if review_state is not None and not review_state.verified_closure:
                 review_state = refresh_epic_review_snapshot(epic_id, root=repo)
                 if (
                     review_state is None
@@ -308,31 +308,7 @@ def _finish_epic_completion_result(
                 review_state = epic_review_snapshot(epic_id, root=repo)
                 if review_state is None or not review_state.verified_closure:
                     return EpicCompleteResult(ok=False, reason="verification_pending")
-            retirement = _retire_epic_worktree(epic_id, repo)
-            if retirement is not None:
-                return retirement
-            if review_state is not None and review_state.stage != "completed":
-                if not persist_epic_review_snapshot(
-                    epic_id,
-                    _completed_epic_snapshot(review_state),
-                    root=repo,
-                    expected=review_state,
-                ):
-                    return EpicCompleteResult(
-                        ok=False, reason="verification_pending"
-                    )
-            _emit_epic_completed(epic_id, repo)
-            return EpicCompleteResult(ok=True, close_stage="completed")
-        review_state = epic_review_snapshot(epic_id, root=repo)
-        if (
-            review_state is not None
-            and review_state.stage == "completed"
-            and review_state.verified_closure
-        ):
-            _emit_epic_completed(epic_id, repo)
-            return EpicCompleteResult(
-                ok=True, close_stage="completed", forge_state="merged"
-            )
+            return _finish_epic_retirement(epic_id, repo, review_state)
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
     from cascade.workspace.architecture_review import ArchitectureProposalError
 
@@ -370,8 +346,15 @@ def _finish_epic_completion_result(
             draft=False,
         )
     else:
+        from cascade.workspace.closeout import CloseoutHistoryError
+
         try:
             review = ensure_epic_review(epic_id, root=repo)
+        except CloseoutHistoryError as exc:
+            return EpicCompleteResult(
+                ok=False, reason="review_failed", close_stage="blocked",
+                blocker=EpicCloseBlocker("physical_board_unavailable", str(exc), True),
+            )
         except GitError:
             _LOG.exception("could not open epic review for %s", epic_id)
             return EpicCompleteResult(
@@ -416,13 +399,7 @@ def _finish_epic_completion_result(
             verified = epic_review_snapshot(epic_id, root=repo)
             if verified is None or not verified.verified_closure:
                 return EpicCompleteResult(ok=False, reason="verification_pending")
-            persist_epic_review_snapshot(
-                epic_id, _completed_epic_snapshot(verified), root=repo
-            )
-            _emit_epic_completed(epic_id, repo)
-            return EpicCompleteResult(
-                ok=True, close_stage="completed", forge_state="merged"
-            )
+            return _finish_epic_retirement(epic_id, repo, verified)
         return EpicCompleteResult(
             ok=False,
             reason="pending_epic_review",
@@ -480,7 +457,7 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     from cascade.board.store import read_doc_in_worktree
     from cascade.review import merge_request_snapshot
     from cascade.workspace.branch_synchronization import synchronize_operator_trunk
-    from cascade.workspace.closeout import create_verified_trunk_workspace
+    from cascade.workspace.closeout import CloseoutHistoryError, create_verified_trunk_workspace
     from cascade.workspace.integration_worktree import (
         get_integration_worktree,
         locate_trunk,
@@ -501,6 +478,11 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
         return None
     try:
         workspace = create_verified_trunk_workspace(trunk, target=target)
+    except CloseoutHistoryError as exc:
+        _persist_epic_verification_blocker(
+            epic_id, repo, "physical_board_unavailable", str(exc), expected=observed_review,
+        )
+        return None
     except GitError:
         return None
     with workspace:
@@ -874,6 +856,22 @@ def _emit_epic_completed(epic_id: WorkId, repo: Path) -> None:
         ),
         root=repo,
     )
+
+
+def _finish_epic_retirement(
+    epic_id: WorkId, repo: Path, review: EpicReviewSnapshot | None,
+) -> EpicCompleteResult:
+    retirement = _retire_epic_worktree(epic_id, repo)
+    if retirement is not None:
+        return retirement
+    if review is not None and review.stage != "completed":
+        if not persist_epic_review_snapshot(
+            epic_id, _completed_epic_snapshot(review), root=repo, expected=review,
+        ):
+            return EpicCompleteResult(ok=False, reason="verification_pending")
+    _emit_epic_completed(epic_id, repo)
+    return EpicCompleteResult(ok=True, close_stage="completed",
+                              forge_state="merged" if review is not None else "unknown")
 
 
 def _retire_epic_worktree(epic_id: WorkId, repo: Path) -> EpicCompleteResult | None:

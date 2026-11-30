@@ -568,9 +568,12 @@ def _add_feature_approval_contract(
 
 
 def _set_epic_plan_approved(epic_id: str, *, root: Path) -> bool:
-    doc = read_doc(epic_id, root=root)
+    from cascade.workspace.integration_worktree import doc_filesystem_root
+
+    owner = doc_filesystem_root(epic_id, trunk=root)
+    doc = read_doc(epic_id, root=owner)
     if doc.meta.plan_approved_at is not None:
         return False
     doc.meta.plan_approved_at = datetime.now(timezone.utc)
-    write_doc(doc, root=root)
+    write_doc(doc, root=owner)
     return True

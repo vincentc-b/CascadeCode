@@ -522,6 +522,8 @@ If the Feature Architect discovers that the Epic's constraints cannot support a 
 
 The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
 
+Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic publishes its completion event after verified integration and worktree retirement. The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
+
 While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
 The human may attach to this graph at any time it is persisting (see §10). Attachment does not pause the team unless the human's comment or chat explicitly asks them to wait.

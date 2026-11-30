@@ -67,8 +67,15 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
         tier="feature",
         parent="epic_001",
     )
+    amendments = root / "docs/epics/2_active/_amendments"
+    amendments.mkdir()
+    (amendments / "feat_001_001_feature_breakdown.diff.md").write_text(
+        "<!-- Amendment: Feature breakdown -->\n--- before\n+++ after\n"
+    )
     assert set(scan_physical_board(root).by_id) == {"epic_001", "feat_001_001"}
 
+    invalid_amendment = amendments / "feat_001_unmarked.diff.md"
+    invalid_amendment.write_text("invalid card")
     duplicate = root / "docs/features/3_completed" / feature.meta.path.name
     duplicate.write_bytes(feature.meta.path.read_bytes())
     wrong_filename = root / "docs/epics/1_backlog/not_an_epic.md"
@@ -97,6 +104,7 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
     message = str(raised.value)
     for path in (
         duplicate,
+        invalid_amendment,
         feature.meta.path,
         wrong_filename,
         wrong_tier,

@@ -1,0 +1,81 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_manager",
+  "phase": "planning_review",
+  "supersedes_assessment": "docs/epic_artifacts/epic_060_dependency_assessment.json (historical missing-handoff finding; now supplied)",
+  "software": {
+    "manifest_revision": 3,
+    "status": "ready",
+    "canonical_attempt": "attempt_resume_52bbd2c27702cd84376b7eb8720ae39e2ed39e261cb4dfceb5ad5620e73935f7",
+    "operation_kind": "read_only",
+    "inventory": "docs/epic_artifacts/epic_060_dependency_inventory.json",
+    "inventory_sha256": "7aa4da8f40ba9594e1be82f7f1429af574d417321b82376ad3675dadf1e599c6",
+    "checker": "docs/epic_artifacts/epic_060_verify_dependencies.py",
+    "checker_sha256": "34324e56e3fd6e986a75e91e38b168fb72771f7479858603e36cba6558b46f24",
+    "observed": {
+      "wheel_sha256": "13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236",
+      "python": "3.12.8",
+      "visible_distribution_records": 344,
+      "resolved_runtime_dependencies_excluding_cascade": 42,
+      "installed_python_files": 343,
+      "source_fingerprint": "85efa9c0540737f199cec02ddafc92492a9f09f03dbfaf975b06fdabfe931cba",
+      "git": "2.34.1"
+    },
+    "notes": [
+      "The exact venv inherits host dependencies. Both host and venv Cascade metadata are visible; the selected distribution and worker module resolve to the handed-off venv.",
+      "Captured active transitive requirement closure including requested extras and measured its installed files; all declared active version constraints pass. Full visible metadata inventory is retained separately.",
+      "Manifest revisions 1 and 2 were durable but checks did not run: unsupported feasibility-artifact requirements, then an incorrectly formatted integrity reference. Corrected authoring fields through the supported tool; revision 3 passed. No installation approval was requested or used.",
+      "Canonical recheck reported ready and reused current accepted evidence. After adding a pinned-snapshot digest assertion, the final checker was also run directly with the exact target interpreter and passed."
+    ]
+  },
+  "lineage": {
+    "reviewed_checkout": "/tmp/cascade-epic55-wheel-fix",
+    "reviewed_revision": "f0411d5865d5465b06ebee6488c87b7289d5d228",
+    "reviewed_checkout_clean": true,
+    "integrated_commit": "6c7daf24d045f155671ee97fdcbd2fb4af5e8e71",
+    "reviewed_is_ancestor": true,
+    "pending": [
+      "Current accepted PR #303 authority",
+      "Exact clean integrated checkout bound by protected receipt"
+    ]
+  },
+  "plan": {
+    "feature": "feat_060_001",
+    "scope": "Independent verification only; operator owns package journey implementation/execution",
+    "decisions": [
+      "dec_001",
+      "dec_002"
+    ],
+    "live_execution": "Not performed; receipt and operator handoff gates remain",
+    "acceptance_owner": "Epic 55 Manager; Epic 60 records evidence and handoff",
+    "package_acceptance": "unverified"
+  },
+  "design_review": {
+    "reviewed_paths": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/workspace/DESIGN.md"
+    ],
+    "architecture_root": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "checks": [
+      "validate_c4_workspace passed for the complete source contract/include closure",
+      "All local file-link targets in the three reviewed designs resolve",
+      "Eight representative lifecycle entry-point declarations resolve by AST",
+      "Read normal receipt/preflight/journal/observer/admission flow and failure/explicit-resume authority and budget behavior against source",
+      "No design/model/source-contract changes; no accepted snapshot changes"
+    ],
+    "inventory": "Epic plan Macro-architecture / Diagram-impact inventory and ownership; copied into Feature Task acceptance obligations",
+    "no_change_reason": "Evidence artifacts and verification planning add no product actor, container, component, implementation symbol, persistence owner, lifecycle interface or behavior. Existing integrated native Code views and behavioral diagrams describe the exercised implementation.",
+    "limits": [
+      "No renderer/browser navigation rerun for this evidence-only diff; no new rendering, UI or performance claim",
+      "Operator implementation diff must be reconciled by verification Feature; material changes require owning model/design updates and pinned Code navigation checks before acceptance"
+    ]
+  },
+  "remaining_external_inputs": [
+    "Protected signed receipt and verification-key references, exact activation and recovery targets",
+    "Operator's isolated workspace/target/tracking roots, loopback port, concrete commands, process cleanup ownership and clean integrated checkout",
+    "Independent live pair and resume evidence, independent reviewer verdict and acceptance owner's decision"
+  ],
+  "installation_performed": false,
+  "activation_performed": false
+}
