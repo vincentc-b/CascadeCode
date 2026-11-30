@@ -382,8 +382,8 @@
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
   "fragments": [
-    {"path": "model.dsl", "owner": "feat_055_002"},
-    {"path": "views.dsl", "owner": "feat_055_002"}
+    {"path": "model.dsl", "owner": "feat_055_004"},
+    {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
     {"dsl_identifier": "code_teams_publish_to_board_scan", "semantic_id": "relationship.code.teams.publish-board-scan", "fragment": "model.dsl", "source": "code_teams_candidate_validate", "destination": "code_teams_board_scan"},
@@ -903,5 +903,5 @@
     {"key": "cascade-diagnostics-code", "fragment": "views.dsl"},
     {"key": "cascade-workspace-code", "fragment": "views.dsl"}
   ],
-  "workspace": {"source": "workspace.dsl", "owner": "feat_055_002"}
+  "workspace": {"source": "workspace.dsl", "owner": "feat_055_004"}
 }

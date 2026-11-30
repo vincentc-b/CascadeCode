@@ -2893,7 +2893,7 @@ code_epic_review_repair_request = element "request_feature_review_repair" "Funct
     }
 }
 
-code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Authorize a direct parent or authenticated human to request the Feature-owned never-executed disposition without scheduling repair authority." {
+code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Bind the invoking Epic and repository at tool dispatch, or verify authenticated human authority, before requesting a Feature-owned never-executed disposition." {
     properties {
         "cascade.semanticId" "element.code.epic.unexecuted-disposition"
         "cascade.parent" "element.component.epic-team"

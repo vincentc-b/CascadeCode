@@ -619,3 +619,60 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
     refused = subject._recheck_original_review_acceptance("feat_001", tmp_path)
     assert refused["verified"] is False
     assert refused["reason"] == "post_merge_checks_red"
+
+
+def test_original_external_review_acceptance_requires_current_plan_and_architecture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import cascade.watchdog.incident_postcheck as subject
+    from cascade.workspace.architecture_review import ArchitectureProposalError
+
+    feature = SimpleNamespace(
+        id="feat_001", parent="epic_001", approved_at=STAMP
+    )
+    monkeypatch.setattr(
+        "cascade.workspace.doc_root.read_doc_resolved",
+        lambda *_args, **_kwargs: SimpleNamespace(meta=feature),
+    )
+    monkeypatch.setattr(
+        "cascade.feature.readiness_evidence.approval_evidence",
+        lambda *_args, **_kwargs: ("stale", "old-plan"),
+    )
+
+    stale = subject._acceptance_policy_prerequisite(
+        "feat_001", tmp_path, {"merge_sha": "a" * 40}
+    )
+    assert stale == {
+        "verified": False,
+        "verified_at": None,
+        "reason": "approval_evidence_stale",
+        "next_prerequisite": "refresh_exact_revision_approval",
+    }
+
+    monkeypatch.setattr(
+        "cascade.feature.readiness_evidence.approval_evidence",
+        lambda *_args, **_kwargs: ("current", "current-plan"),
+    )
+    monkeypatch.setattr(
+        "cascade.lifecycle_review_gate.require_lifecycle_review_gate",
+        lambda *_args, **_kwargs: None,
+    )
+
+    def stale_architecture(*_args, **_kwargs) -> None:
+        raise ArchitectureProposalError(
+            "review_required", "accept the architecture at the delivered merge"
+        )
+
+    monkeypatch.setattr(
+        "cascade.lifecycle_review_gate.require_published_delivery_architecture",
+        stale_architecture,
+    )
+    pending = subject._acceptance_policy_prerequisite(
+        "feat_001", tmp_path, {"merge_sha": "a" * 40}
+    )
+    assert pending == {
+        "verified": False,
+        "verified_at": None,
+        "reason": "review_required",
+        "next_prerequisite": "accept_current_architecture_tuple",
+    }

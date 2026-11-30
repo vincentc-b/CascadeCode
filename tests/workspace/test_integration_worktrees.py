@@ -1402,6 +1402,37 @@ def test_feature_retirement_requires_exact_review_and_target_integration(
     assert feature.path.is_dir()
     assert get_integration_worktree(root, "feature", "feat_001") is not None
 
+    review._update_record(
+        root,
+        "feat_001",
+        {"external_source_observations": [{"evidence_digest": "external-proof"}]},
+    )
+    monkeypatch.setattr(
+        "cascade.watchdog.incident_postcheck.reconcile_open_review_repair",
+        lambda *_args, **_kwargs: {
+            "verified": False,
+            "reason": "review_required",
+            "next_prerequisite": "accept_current_architecture_tuple",
+        },
+    )
+    architecture_pending = prove_terminal_retirement(
+        "feature", "feat_001", trunk=root
+    )
+    assert not architecture_pending.ok
+    assert "review_required" in str(architecture_pending.reason)
+    assert architecture_pending.next_action == "accept_current_architecture_tuple"
+    assert feature.path.is_dir()
+    assert get_integration_worktree(root, "feature", "feat_001") is not None
+
+    monkeypatch.setattr(
+        "cascade.watchdog.incident_postcheck.reconcile_open_review_repair",
+        lambda *_args, **_kwargs: {
+            "verified": True,
+            "reason": "accepted_original_review_proven",
+        },
+    )
+    assert prove_terminal_retirement("feature", "feat_001", trunk=root).ok
+
 
 def test_restart_retires_terminal_review_worktree(tmp_path: Path) -> None:
     root = make_repo(tmp_path)

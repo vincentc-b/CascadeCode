@@ -386,6 +386,30 @@ def test_unexecuted_disposition_is_terminal_idempotent_and_grants_no_authority(
     assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
+def test_unexecuted_disposition_accepts_bound_epic_tool_scope(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    action = json.loads((root / ".cascade/executions.json").read_text())["actions"][
+        waiting["action_id"]
+    ]
+
+    result = dispose_unexecuted_feature_review_repair(
+        "feat_001",
+        waiting["action_id"],
+        waiting["generation"],
+        expected_action=action,
+        evidence_references={"original_review": "https://example.test/pulls/7"},
+        epic_id="epic_001",
+        root=root,
+    )
+
+    assert result["phase"] == "superseded_unexecuted"
+    assert result["selected_operation"] == "feature_repair.supersede_unexecuted"
+
+
 @pytest.mark.parametrize("attempt", ["malformed", {}, {"outcome": {"status": "unknown"}}])
 def test_unexecuted_disposition_refuses_unknown_attempt(tmp_path: Path, attempt) -> None:
     root = make_repo(tmp_path)
