@@ -1,0 +1,49 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_manager",
+  "reviewed_revision": "8eedfa9ba234a66df96ca307bf0345d00832394d",
+  "phase": "dependency_declaration",
+  "outcome": "blocked_on_exact_external_target_and_artifact_identity",
+  "canonical_manifest_revision_observed": 0,
+  "manifest_written": false,
+  "none_required_assessment": false,
+  "reason": "The brief requires an actual externally installed Cascade distribution. Neither the brief, prior prerequisite reviews nor issue 293 supplies its exact environment, artifact identity or protected authority references. A complete manifest cannot truthfully be authored yet. The local check executor is not evidence of the intended activation target.",
+  "sources_reviewed": [
+    "docs/epics/2_active/epic_060_verify_activation_from_an_externally_installed_cascade_packa.md",
+    "docs/epics/3_completed/epic_055_upgrade_launcher_and_worker_atomically_with_verified_runtime.md",
+    "docs/epic_artifacts/epic_055_manager_package_prerequisite_review.json",
+    "docs/epic_artifacts/epic_055_architect_package_prerequisite_review.json",
+    "pyproject.toml",
+    "README.md",
+    "cascade/workspace/DESIGN.md",
+    "https://github.com/vincentc-b/CascadeCode/issues/293"
+  ],
+  "software_prerequisites_assessed": [
+    "Exact pre-existing external Cascade distribution and its actual installed import closure and transitive dependency inventory; no exact external version or digest was supplied.",
+    "Python >=3.12 per pyproject.toml; exact target interpreter and bytes remain unidentified.",
+    "PyYAML>=6, cursor-sdk>=0.1, langgraph>=0.2 and langgraph-checkpoint-sqlite>=2 per pyproject.toml; these ranges are not exact target installation evidence.",
+    "Git for independent clean reviewed/integrated revision and ancestry checks; exact execution environment remains to be bound.",
+    "pytest>=8 is a declared development extra if focused repository tests are required; source-only tests cannot establish this acceptance row."
+  ],
+  "required_external_handoff": [
+    "Name the external installation actor and provide the existing host/runner, platform, architecture, environment root, repository/worktree, sandbox/container identity, interpreter and launch entry.",
+    "Provide artifact path, source, exact version and SHA-256, plus the installed dependency inventory for independent byte-level verification.",
+    "Identify accepted review and clean reviewed/integrated repository revisions.",
+    "Provide protected current signed package receipt and verification-key references; no secret bytes in records or chat.",
+    "Identify exact permitted activation and retained recovery targets, isolated workspace/listener, finite execution bounds and cleanup owner."
+  ],
+  "verification": [
+    "Canonical read_doc and read_dependency_manifest succeeded; the manifest was absent at revision 0.",
+    "Read issue 293 using gh issue view: CLOSED only as a tracking transfer to Epic 60; the owner comment explicitly retains unverified status.",
+    "Reviewed dependency authoring validation: all target identity fields must be supplied, and unknown execution identities are rejected.",
+    "No package preparation, installation, activation, credential issuance or acceptance execution was performed."
+  ],
+  "design_review": {
+    "reviewed_path": "cascade/workspace/DESIGN.md",
+    "finding": "The design explicitly distinguishes source-copy/synthetic package fixtures from separate externally installed distribution evidence.",
+    "no_change_reason": "This assessment changes only a work evidence record. No implementation, interface, lifecycle, model, source contract or design changes are proposed or claimed.",
+    "remaining_gate": "The complete all-level diagram-impact inventory and design/source review remain required before plan sign-off; this dependency assessment does not discharge them."
+  },
+  "next_action": "After the external actor identifies the exact material, reread the canonical manifest, author every field at its current expected_revision and verify existing installations. Then perform general planning. Any required installation needs separate current human authorization for the exact artifact, version, source, environment and scope.",
+  "handoff": "Requested the missing identities from the user. No feature was minted, plan written or role sign-off issued. Epic 55 remains closed and installed-package acceptance remains unverified."
+}
