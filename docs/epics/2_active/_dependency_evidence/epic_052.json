@@ -281,6 +281,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_a87401e792736975ac380ec5c371840baa4330683f2789d7b981e7040cb04623",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 4,
+      "entry_revision": "sha256:8734a4acdd27734bfca33d3c140aaa145fdbda32d107f25198a6e9375615fcd9",
+      "recipe_revision": "sha256:0c2814d460e07a86bd457054ba331da06a6c13080070d1bb3862dc6bd0aa5f90",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('PyYAML'))\"",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:56:05.679511+00:00",
+      "selected_version": "6.0.3",
+      "integrity_reference": "existing-installation:PyYAML@6.0.3",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
