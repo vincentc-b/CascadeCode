@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Callable
+from dataclasses import replace
+from functools import wraps
 from datetime import datetime, timezone
 from pathlib import Path
 
 from cascade.board.context import resolve_root
 from cascade.board.errors import NotFound
 from cascade.workspace.doc_root import resolve_doc_worktree
-from cascade.workspace.integration_worktree import locate_trunk, merged_board
+from cascade.workspace.integration_worktree import locate_trunk, merged_board, merged_board_readonly
 from cascade.comments.types import AGENT_AUTHORS, Comment
 from cascade.watchdog import append_event
 from cascade.watchdog.lock import process_lock
@@ -45,6 +48,16 @@ class ReopenNotAllowed(CommentStoreError):
     """Only the human may reopen a thread."""
 
 
+def _serialize_comment_write(fn):
+    @wraps(fn)
+    def write(*args, root: Path, **kwargs):
+        from cascade.task.lifecycle_lock import task_lifecycle_lock
+        with task_lifecycle_lock(root=root):
+            return fn(*args, root=root, **kwargs)
+    return write
+
+
+@_serialize_comment_write
 def comment(
     doc_id: str,
     section: str,
@@ -105,6 +118,7 @@ def comment(
     return record.id
 
 
+@_serialize_comment_write
 def reply_comment(
     doc_id: str,
     comment_id: str,
@@ -152,6 +166,7 @@ def reply_comment(
     return record.id
 
 
+@_serialize_comment_write
 def resolve_comment(
     doc_id: str,
     comment_id: str,
@@ -224,6 +239,7 @@ def resolve_comment(
     )
 
 
+@_serialize_comment_write
 def reopen_comment(
     doc_id: str,
     comment_id: str,
@@ -295,8 +311,58 @@ def sidecar_path(doc_id: str, *, root: Path, board=None, readonly: bool = False)
     return _sidecar_path(repo, doc_id)
 
 
+def preserve_comment_history(doc_id: str, source: Path, destination: Path, *, trunk: Path) -> None:
+    """Carry a retired owner's threads forward, including colliding historical IDs."""
+    from cascade.board.store import _atomic_write_text
+
+    origin = _sidecar_path(source, doc_id)
+    target = _sidecar_path(destination, doc_id)
+    if not origin.is_file() or origin == target:
+        return
+    raw = origin.read_text(encoding="utf-8")
+    existing = target.read_text(encoding="utf-8") if target.exists() else ""
+    if raw == existing:
+        return
+
+    def rows(text: str) -> list[Comment]:
+        result = [Comment.from_dict(json.loads(line)) for line in text.splitlines() if line.strip()]
+        if any(c.doc_id != doc_id or not _COMMENT_ID_RE.fullmatch(c.id) for c in result):
+            raise ValueError("comment history belongs to a different document or uses an invalid ID")
+        if len({c.id for c in result}) != len(result):
+            raise ValueError("duplicate comment ID")
+        return result
+
+    incoming, saved = rows(raw), rows(existing)
+    by_identity = {(c.created, c.author, c.body, c.section): c for c in saved}
+    occupied = {c.id for c in saved}
+    next_id = max((int(c.id[4:]) for c in saved + incoming), default=0) + 1
+    mapping = {}
+    for c in incoming:
+        prior = by_identity.get((c.created, c.author, c.body, c.section))
+        renamed = c.id
+        if prior:
+            renamed = prior.id
+        elif renamed in occupied:
+            renamed = f"cmt_{next_id:03d}"
+            next_id += 1
+        mapping[c.id] = renamed
+        occupied.add(renamed)
+    for c in incoming:
+        if (c.created, c.author, c.body, c.section) not in by_identity:
+            saved.append(replace(c, id=mapping[c.id], parent=mapping[c.parent] if c.parent else None))
+    # Keep the original IDs addressable for older decisions and event logs.
+    digest = hashlib.sha256(raw.encode()).hexdigest()
+    archive = trunk / ".cascade" / "comment-handoffs" / doc_id / (digest + ".jsonl")
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write_text(archive, raw)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write_text(target, "".join(json.dumps(c.to_dict(), ensure_ascii=False) + "\n" for c in saved))
+
+
 def _comment_repo(doc_id: str, *, root: Path, board=None, readonly: bool = False) -> Path:
     trunk = locate_trunk(resolve_root(root))
+    if board is None:
+        board = merged_board_readonly(trunk) if readonly else merged_board(trunk)
     try:
         preferred = resolve_doc_worktree(doc_id, root=trunk, board=board, readonly=readonly)
     except NotFound:
@@ -304,6 +370,11 @@ def _comment_repo(doc_id: str, *, root: Path, board=None, readonly: bool = False
     # Comments posted before activation live on trunk. Keep using that sidecar
     # after the document moves so reads, replies, and IDs stay on one thread.
     if preferred != trunk and not _sidecar_path(preferred, doc_id).is_file():
+        meta = board.by_id[doc_id]
+        if meta.tier == "feature" and meta.parent in board.by_id:
+            parent = resolve_doc_worktree(meta.parent, root=trunk, board=board, readonly=readonly)
+            if _sidecar_path(parent, doc_id).is_file():
+                return parent
         if _sidecar_path(trunk, doc_id).is_file():
             return trunk
     return preferred

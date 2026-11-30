@@ -2407,7 +2407,7 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Remove clean canonical checkout after merge evidence." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Move team comments and child Feature transcripts to their surviving owner before removing a clean, verified checkout." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"

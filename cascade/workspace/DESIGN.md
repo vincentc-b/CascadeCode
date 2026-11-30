@@ -910,3 +910,5 @@ Architecture review checks every file in a proposed C4 closure against the propo
 Concurrent renders for the same snapshot publish a single cache directory. A second publisher verifies and serves the winning manifest when the destination already contains the finished export.
 
 Pinned C4 review verifies the renderer settings stored with the binding. A whole-second timeout serialized as an integer or a float is accepted only when one representation reproduces the exact recorded render identity. Remaining settings, closure bytes and semantic digest are checked.
+
+Feature retirement preserves comment threads alongside the transcript. Epic retirement also transfers its child Feature transcripts and comment histories to the surviving checkout before removing the registry entry. Matching histories replay idempotently. Colliding comment IDs retain their original source records in the tracking archive and receive distinct destination IDs with replies attached to their original thread.

@@ -1054,3 +1054,5 @@ A missing architecture review exposes written-plan approval only when review pol
 Draft C4 preview creation has a 60-second server deadline and a 65-second browser deadline to allow project integration and snapshot preparation before returning render state.
 
 Team attachment and chat submission allow 90 seconds for the server to persist the action and synchronize transcripts. The browser waits up to 120 seconds for acknowledgement.
+
+Completed Feature discussions remain readable from their surviving owner when the Epic checkout retires. The retirement transaction transfers child transcripts through the room-move journal and preserves document comment histories.
