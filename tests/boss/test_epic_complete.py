@@ -435,3 +435,20 @@ def test_feature_linked_by_parent_not_in_epic_children(tmp_path: Path) -> None:
 
     assert epic_ready_to_close("epic_001", root=root) is True
     assert confirm_epic_complete("epic_001", "human", root=root) is True
+
+
+def test_epic_approval_updates_owner_without_changing_trunk_backlog(tmp_path):
+    from cascade.approvals import _set_epic_plan_approved
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="backlog")
+    commit_board(root)
+    epic = ensure_integration_worktree(
+        "epic", "epic_001", branch="epic/epic_001", base_ref="HEAD", trunk=root
+    )
+    move_doc("epic_001", "active", root=epic.path)
+    assert _set_epic_plan_approved("epic_001", root=root)
+    assert not _set_epic_plan_approved("epic_001", root=root)
+    assert read_doc_in_worktree("epic_001", root).meta.plan_approved_at is None
+    move_doc("epic_001", "completed", root=epic.path)
+    assert read_doc_in_worktree("epic_001", epic.path).meta.plan_approved_at is not None

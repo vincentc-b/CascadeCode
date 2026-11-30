@@ -177,8 +177,16 @@ def scan_physical_board(root: Path) -> BoardIndex:
 
     records: list[WorkMeta] = []
     occurrences: dict[str, list[Path]] = {}
+    amendment_dir = docs_root / "epics" / "2_active" / "_amendments"
     for path in sorted(paths):
+        # The amendment store publishes a unified diff here alongside its metadata.
+        # The walker still checks symlinks and non-regular files in this directory.
         try:
+            if path.parent == amendment_dir and path.match("feat_*.diff.md"):
+                with path.open("rb") as diff:
+                    marker = b"<!-- Amendment: "
+                    if diff.read(len(marker)) == marker:
+                        continue
             meta = parse_doc(path).meta
         except (SchemaError, OSError, UnicodeDecodeError) as exc:
             issues.append(f"malformed {path}: {exc}")

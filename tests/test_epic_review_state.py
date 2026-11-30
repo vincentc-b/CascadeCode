@@ -529,3 +529,24 @@ def test_refresh_persists_actionable_lookup_blocker_without_replacing_identity(
     assert refreshed.target_branch == original.target_branch
     assert refreshed.blocker is not None
     assert (refreshed.blocker.code, refreshed.blocker.retryable) == (code, retryable)
+
+
+def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkeypatch):
+    from dataclasses import replace
+    import cascade.boss.epic_complete as module
+
+    observed = _observed_epic_snapshot(1)
+    verified = replace(observed, board_fingerprint="board", verified_closure=True,
+                       sync_receipt={"ok": True, "sync_result": "current", "board_fingerprint": "sync",
+                                     "local_sha": observed.observed_target_sha, "remote_sha": observed.observed_target_sha})
+    calls = []
+    blocked = module.EpicCompleteResult(ok=False, reason="retirement_pending")
+    monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: blocked)
+    monkeypatch.setattr(module, "persist_epic_review_snapshot",
+                        lambda *args, **kwargs: calls.append(("persist", kwargs["expected"])) is None)
+    monkeypatch.setattr(module, "_emit_epic_completed", lambda *_: calls.append(("event", None)))
+    assert module._finish_epic_retirement("epic_001", tmp_path, verified) == blocked
+    assert calls == []
+    monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: None)
+    assert module._finish_epic_retirement("epic_001", tmp_path, verified).ok
+    assert calls == [("persist", verified), ("event", None)]

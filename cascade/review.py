@@ -2338,6 +2338,28 @@ def _supported_terminal_phase(
     return None
 
 
+def _completion_identity(record: dict[str, object]) -> dict[str, object]:
+    return {key: record.get(key) for key in (
+        "current_generation", "url", "target_branch", "accepted_merge_sha",
+        "accepted_source_head", "accepted_target_head", "stack_integration_sha",
+    )}
+
+
+def _record_feature_closeout(feature_id: str, record: dict[str, object], trunk: Path) -> None:
+    current = review_record_for_feature(feature_id, root=trunk)
+    if not current or not _accepted_current_generation(current):
+        return
+    parent = _review_target_epic(current)
+    if not parent or not _feature_completion_recorded(feature_id, parent, trunk):
+        return
+    identity = _completion_identity(current)
+    _update_record(
+        trunk, feature_id, {"completion_receipt": identity, "closeout_blocker": None},
+        expected_generation=int(record.get("current_generation") or 0),
+        expected_url=record.get("url"), expected_identity=identity,
+    )
+
+
 def _delivery_projection(
     feature_id: str,
     *,
@@ -2394,6 +2416,10 @@ def _delivery_projection(
             and integration_anchor
             and _git_ref_ancestor(trunk, integration_anchor, target_branch)
         )
+        if (target_integrated and meta and meta.status == "completed"
+            and record.get("target_branch") == target_branch
+            and record.get("completion_receipt") == _completion_identity(record)):
+            completed_event = True
         # Completed Epic queues are pruned. The verified parent merge retains
         # the accepted Feature commit and its physical terminal board.
         if target_integrated and not completed_event and meta and meta.status == "completed":
@@ -4255,7 +4281,7 @@ def _finalize_merged_review_record(
                 blocker = {"code": exc.code, "message": str(exc)}
             _update_record(trunk, feature_id, {"closeout_blocker": blocker})
         else:
-            _update_record(trunk, feature_id, {"closeout_blocker": None})
+            _record_feature_closeout(feature_id, record, trunk)
         return complete
     except (BoardError, OSError) as exc:
         _LOG.warning("could not finalize merged review for %s: %s", feature_id, exc)

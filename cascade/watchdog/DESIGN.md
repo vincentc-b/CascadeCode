@@ -2,6 +2,8 @@
 
 Purpose: observe canonical state, admit dependency-ready work, and coordinate bounded recovery. Interfaces are dispatch/activation, queues, poll loop, capability registry, incidents/reservations, health audit, and model resolution. Owns `REQ-WATCHDOG-001` (automation obeys lifecycle gates) and `DEC-WATCHDOG-001` (generation-bound reservations converge recovery).
 
+The watchdog retains the Epic queue and its child completion events while the completed Epic document is staged in its review checkout. Queue pruning resumes after the completed document belongs to trunk.
+
 ## Interrupted Epic provisioning
 
 `DEC-WATCHDOG-ACTIVATION-001`: An existing registry row does not, by itself,
@@ -108,8 +110,6 @@ flowchart TD
 Verification is in
 [`tests/test_feature_delivery_consumer_gates.py`](../../tests/test_feature_delivery_consumer_gates.py),
 using temporary Git repositories and normal activation and approval.
-
-
 
 ## Publication-owner liveness
 
