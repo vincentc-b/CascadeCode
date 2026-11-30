@@ -117,6 +117,10 @@ Until those gates and the real-process scenarios pass, package acceptance remain
 
 - 2026-11-30 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-11-30 · Epic Manager · **Core dependencies**
+  Chose Declare and verify the existing Cascade 0.0.1 installation bundle using the authorized host executor and the absolute handed-off venv interpreter; keep external receipts as a separate acceptance prerequisite..
+  Rationale: Independent wheel/file measurement and complete resolved dependency inventory are available. Canonical manifest revision 3 is ready. Existing-installation verification needs no installation approval, and software readiness cannot establish signed authority or deployment.
+  Honors: Human implementation handoff; dependency declaration phase; exact external installation identity; no installation or fabricated authority..
 ## Amendment log
 
 _(none)_
