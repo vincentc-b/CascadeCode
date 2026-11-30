@@ -90,6 +90,87 @@ def test_new_review_generation_preserves_accepted_history(tmp_path: Path) -> Non
     )
 
 
+def test_external_source_observation_is_append_only_and_generation_bound(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    original, observed = "a" * 40, "b" * 40
+    merge, first_parent, tree, target = (
+        "c" * 40,
+        "d" * 40,
+        "e" * 40,
+        "f" * 40,
+    )
+    projection = _projection("https://example.test/pulls/289")
+    projection.update(source_head=original, target_head=first_parent)
+    current = review._store_review_generation(
+        root, "feat_001", projection, generation=0, action_id=None
+    )
+    snapshot = {
+        "state": "merged",
+        "url": current["url"],
+        "source_branch": current["source_branch"],
+        "target_branch": current["target_branch"],
+        "source_revision": observed,
+        "target_revision": target,
+        "merge_sha": merge,
+        "accepted_merge_identity": {
+            "available": True,
+            "review_url": current["url"],
+            "source_branch": current["source_branch"],
+            "target_branch": current["target_branch"],
+            "source_revision": observed,
+            "merge_sha": merge,
+            "observed_target_head": target,
+        },
+    }
+    external = {
+        "review_url": current["url"],
+        "review_forge": "github",
+        "source_ref": current["source_branch"],
+        "target_ref": current["target_branch"],
+        "original_source_sha": original,
+        "observed_source_sha": observed,
+        "merge_sha": merge,
+        "first_parent_sha": first_parent,
+        "tree_sha": tree,
+        "source_lineage": True,
+        "target_reachable": True,
+        "evidence_references": ["forge:pull/289", "git:merge-tree"],
+    }
+
+    assert review.record_feature_review_evidence(
+        "feat_001", snapshot, root=root, expected_review=current,
+        external_source=external,
+    )
+    # A retry captured before the first write coalesces by evidence digest.
+    assert review.record_feature_review_evidence(
+        "feat_001", snapshot, root=root, expected_review=current,
+        external_source=external,
+    )
+    stored = review.review_record_for_feature("feat_001", root=root)
+    assert stored is not None
+    assert stored["source_head"] == original
+    assert len(stored["external_source_observations"]) == 1
+    row = stored["external_source_observations"][0]
+    assert row["review_generation"] == 0
+    assert row["observed_source_sha"] == observed
+    assert row["merge_sha"] == merge
+    assert len(row["evidence_digest"]) == 64
+
+    moved = {**current, "current_generation": 1}
+    review._store_review_generation(
+        root, "feat_001", moved, generation=1, action_id="repair:new"
+    )
+    assert not review.record_feature_review_evidence(
+        "feat_001", snapshot, root=root, expected_review=current,
+        external_source=external,
+    )
+    historical = review.feature_review_generation("feat_001", 0, root=root)
+    assert historical is not None
+    assert historical["external_source_observations"] == [row]
+
+
 def test_legacy_closed_record_is_generation_zero_without_inferred_heads(
     tmp_path: Path,
 ) -> None:

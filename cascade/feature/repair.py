@@ -360,6 +360,287 @@ def admit_open_review_repair(
         )
 
 
+def _unexecuted_disposition_result(
+    action: Mapping[str, Any], *, replayed: bool
+) -> dict[str, Any]:
+    disposition = action.get("unexecuted_disposition")
+    return {
+        "ok": True,
+        "action_id": action.get("action_id"),
+        "generation": action.get("generation"),
+        "phase": action.get("phase"),
+        "disposition": _copy(disposition) if isinstance(disposition, Mapping) else None,
+        "replayed": replayed,
+        "requested": True,
+        "admitted": False,
+        "acknowledged": True,
+        "executing": False,
+        "executed": False,
+        "waiting": False,
+        "refused": False,
+        "verification_pending": False,
+        "verified": False,
+        "next_prerequisite": "reconcile_original_review_acceptance",
+    }
+
+
+def supersede_unexecuted_feature_repair(
+    feature_id: str,
+    action_id: str,
+    generation: int,
+    *,
+    expected_action: Mapping[str, Any],
+    evidence_references: Mapping[str, str],
+    root: Path,
+    requesting_parent_id: str | None = None,
+    authenticated_human: AuthenticatedHuman | None = None,
+) -> dict[str, Any]:
+    """Terminally retain a never-authorized repair request as unexecuted.
+
+    This transition does not accept delivery and does not emit queue authority.
+    Every absence proof and the original request binding is rechecked under the
+    existing lifecycle fence; unknown or positive execution evidence refuses
+    without changing the action.
+    """
+
+    def refuse(code: str, prerequisite: str) -> dict[str, Any]:
+        return _typed_refusal(
+            action_id,
+            _FeatureRepairRefusal(code, prerequisite, terminal=True),
+            action=action if isinstance(action, Mapping) else None,
+        )
+
+    if (
+        not feature_id.startswith("feat_")
+        or not isinstance(action_id, str)
+        or not action_id
+        or isinstance(generation, bool)
+        or not isinstance(generation, int)
+        or generation < 1
+    ):
+        raise FeatureRepairError("stable Feature action and positive generation required")
+    if authenticated_human is not None and not isinstance(
+        authenticated_human, AuthenticatedHuman
+    ):
+        raise FeatureRepairError("authenticated_human must come from an authenticated boundary")
+    if bool(requesting_parent_id) == bool(authenticated_human):
+        raise FeatureRepairError(
+            "unexecuted disposition requires exactly one parent or authenticated human"
+        )
+    if not isinstance(expected_action, Mapping):
+        raise FeatureRepairError("expected action evidence must be a mapping")
+    if (
+        not isinstance(evidence_references, Mapping)
+        or len(evidence_references) == 0
+        or len(evidence_references) > 20
+    ):
+        raise FeatureRepairError("unexecuted evidence references are out of bounds")
+    normalized_references: dict[str, str] = {}
+    for key, value in evidence_references.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise FeatureRepairError("unexecuted evidence references must be text")
+        key_text = " ".join(key.split())
+        value_text = " ".join(value.split())
+        if (
+            not key_text
+            or not value_text
+            or len(key_text.encode()) > 128
+            or len(value_text.encode()) > 512
+        ):
+            raise FeatureRepairError("unexecuted evidence reference is out of bounds")
+        normalized_references[key_text] = value_text
+
+    repo = lifecycle_root(Path(root).resolve())
+    action: Mapping[str, Any] | None = None
+    with task_lifecycle_lock(root=repo):
+        payload = _read_payload(repo)
+        actions = _actions(payload)
+        action = actions.get(action_id)
+        if not isinstance(action, Mapping):
+            return refuse("repair_action_missing", "restore_original_repair_action")
+        if action.get("feature_id") != feature_id or action.get("kind") != "feature_repair":
+            return refuse("foreign_repair_action", "restore_original_repair_action")
+        if action.get("repair_route") != "open_review":
+            return refuse("unsupported_repair_route", "use_original_open_review_action")
+        if action.get("generation") != generation:
+            return refuse("repair_generation_changed", "refresh_original_repair_generation")
+        if any(
+            row.get("kind") == "feature_repair"
+            and row.get("feature_id") == feature_id
+            and int(row.get("generation") or 0) > generation
+            for row in actions.values()
+        ):
+            return refuse("repair_generation_superseded", "join_current_repair_generation")
+
+        binding_fields = (
+            "action_id", "feature_id", "epic_id", "generation", "request_id",
+            "request_digest", "owner_fingerprint", "review_generation", "review_url",
+            "review_forge", "source_ref", "target_ref", "source_head", "target_head",
+            "prior_document_path", "prior_document_digest", "intended_active_path",
+            "intended_document_digest",
+        )
+        if any(expected_action.get(field) != action.get(field) for field in binding_fields):
+            return refuse("repair_content_changed", "refresh_original_repair_evidence")
+
+        digest_request = {
+            "reason": action.get("reason"),
+            "evidence": action.get("request_evidence"),
+            "approval_reference": action.get("approval_reference"),
+            "scope_reference": action.get("scope_reference"),
+            "review_url": action.get("review_url"),
+            "review_forge": action.get("review_forge"),
+            "source_ref": action.get("source_ref"),
+            "target_ref": action.get("target_ref"),
+            "observed_source_head": action.get("source_head"),
+            "observed_target_head": action.get("target_head"),
+            "observed_review_generation": action.get("review_generation"),
+            "claim_id": action.get("claim_id"),
+            "incident_budget_id": action.get("incident_budget_id"),
+            "authority": action.get("request_authority"),
+        }
+        if action.get("request_digest") != _request_digest(digest_request):
+            return refuse("repair_request_digest_invalid", "restore_original_repair_content")
+
+        try:
+            doc, owner_root = _current_feature(feature_id, repo)
+        except (FeatureRepairError, OSError):
+            return refuse("repair_owner_unavailable", "restore_canonical_feature_owner")
+        if action.get("epic_id") != doc.meta.parent:
+            return refuse("repair_owner_changed", "restore_canonical_feature_owner")
+        if requesting_parent_id is not None and requesting_parent_id != doc.meta.parent:
+            return refuse("parent_authority_changed", "request_from_current_parent")
+        expected_owner = _digest(
+            "\0".join(
+                (
+                    str(repo.resolve()),
+                    str(owner_root.resolve()),
+                    feature_id,
+                    str(doc.meta.parent or ""),
+                    str(action.get("prior_document_path") or ""),
+                )
+            )
+        )
+        if expected_owner != action.get("owner_fingerprint"):
+            return refuse("repair_owner_changed", "restore_canonical_feature_owner")
+
+        from cascade.review import review_record_for_feature
+
+        record = review_record_for_feature(feature_id, root=repo)
+        expected_review = {
+            "review_generation": int(record.get("current_generation") or 0)
+            if isinstance(record, Mapping) else None,
+            "review_url": record.get("url") if isinstance(record, Mapping) else None,
+            "review_forge": record.get("forge") if isinstance(record, Mapping) else None,
+            "source_ref": record.get("source_branch") if isinstance(record, Mapping) else None,
+            "target_ref": record.get("target_branch") if isinstance(record, Mapping) else None,
+        }
+        if not isinstance(record, Mapping) or any(
+            action.get(field) != value for field, value in expected_review.items()
+        ):
+            return refuse("original_review_changed", "restore_original_review_identity")
+
+        disposition = action.get("unexecuted_disposition")
+        digest_payload = {
+            "action": {field: action.get(field) for field in binding_fields},
+            "evidence_references": normalized_references,
+        }
+        evidence_digest = _digest(
+            json.dumps(digest_payload, sort_keys=True, separators=(",", ":"))
+        )
+        if action.get("phase") == "superseded_unexecuted":
+            if (
+                isinstance(disposition, Mapping)
+                and disposition.get("evidence_digest") == evidence_digest
+                and disposition.get("evidence_references") == normalized_references
+            ):
+                return _unexecuted_disposition_result(action, replayed=True)
+            return refuse("disposition_evidence_changed", "use_original_disposition_evidence")
+        if action.get("phase") not in {"prepared", "waiting", "refused"}:
+            return refuse("repair_was_admitted", "reconcile_executed_repair")
+
+        forbidden = (
+            "authority_event_id", "authority_recorded_at", "introduction_commit",
+            "introduction_blob", "introduced_at", "reserved_task_id",
+            "reserved_task_spec_digest", "reserved_mint_request_digest", "child_persisted",
+            "claim_id", "claim_owner", "incident_budget_id", "final_validation",
+            "verification_postcheck", "verified_at", "execution_result",
+        )
+        if any(action.get(field) not in (None, False, "", [], {}) for field in forbidden):
+            return refuse("repair_execution_evidence_present", "reconcile_executed_repair")
+        attempts = action.get("attempts")
+        if not isinstance(attempts, list) or any(
+            isinstance(row, Mapping) and row.get("outcome") not in {None, ""}
+            for row in attempts
+        ):
+            return refuse("repair_execution_evidence_unknown", "inspect_repair_attempts")
+        try:
+            events, _ = read_events(feature_id, 0, root=repo)
+        except (OSError, ValueError):
+            return refuse("repair_authority_evidence_unknown", "restore_feature_queue")
+        if any(
+            event.type == "FeatureRepairAuthorized"
+            and (
+                event.payload.get("action_id") == action_id
+                or event.payload.get("generation") == generation
+            )
+            for event in events
+        ):
+            return refuse("repair_authority_event_present", "reconcile_executed_repair")
+        def contains_action_binding(value: object) -> bool:
+            if isinstance(value, Mapping):
+                if value.get("action_id") == action_id or value.get(
+                    "repair_action_id"
+                ) == action_id:
+                    return True
+                return any(contains_action_binding(row) for row in value.values())
+            if isinstance(value, list):
+                return any(contains_action_binding(row) for row in value)
+            return False
+
+        for section in ("incident_budgets", "executions"):
+            evidence = payload.get(section)
+            if evidence is not None and not isinstance(evidence, Mapping):
+                return refuse(
+                    "repair_execution_evidence_unknown",
+                    "restore_canonical_execution_evidence",
+                )
+            if contains_action_binding(evidence):
+                return refuse(
+                    "repair_execution_evidence_present", "reconcile_executed_repair"
+                )
+
+        serialized = json.dumps(
+            {"evidence_references": normalized_references, "evidence_digest": evidence_digest},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+        if len(serialized) > 32 * 1024:
+            raise FeatureRepairError("unexecuted disposition evidence exceeds byte limit")
+        now = datetime.now(timezone.utc).isoformat()
+        updated = dict(action)
+        updated.update(
+            phase="superseded_unexecuted",
+            blocker=None,
+            next_action="reconcile_original_review_acceptance",
+            unexecuted_disposition={
+                "status": "superseded_unexecuted",
+                "action_id": action_id,
+                "generation": generation,
+                "evidence_references": normalized_references,
+                "evidence_digest": evidence_digest,
+                "disposed_at": now,
+                "admitted": False,
+                "executed": False,
+                "verified": False,
+            },
+            updated_at=now,
+        )
+        actions[action_id] = updated
+        payload["actions"] = actions
+        _write_payload(repo, payload)
+        return _unexecuted_disposition_result(updated, replayed=False)
+
+
 def repair_action_for_mint(
     feature_id: str, request_id: str, *, root: Path
 ) -> dict[str, Any]:

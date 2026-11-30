@@ -824,10 +824,102 @@ def _review_evidence_payload_within_bound(value: object) -> bool:
     return len(serialized) <= _REVIEW_EVIDENCE_MAX_BYTES
 
 
+def _external_source_observation(
+    record: Mapping[str, object],
+    snapshot: Mapping[str, object],
+    evidence: Mapping[str, object],
+    *,
+    observed_at: str,
+) -> dict[str, object]:
+    """Normalize one explicit externally advanced review-source observation.
+
+    The stored review pin remains immutable.  This row records why the forge's
+    merged source can differ from it; later acceptance still applies its own CI,
+    approval, architecture, and closeout gates.
+    """
+
+    def sha(field: str) -> str:
+        value = evidence.get(field)
+        if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None:
+            raise ValueError(f"external source {field} must be a full Git SHA")
+        return value
+
+    references_raw = evidence.get("evidence_references", [])
+    if not isinstance(references_raw, list) or len(references_raw) > _REVIEW_EVIDENCE_MAX_CHECK_ROWS:
+        raise ValueError("external source evidence references are out of bounds")
+    references: list[str] = []
+    for value in references_raw:
+        if not isinstance(value, str):
+            raise ValueError("external source evidence reference must be text")
+        normalized = " ".join(value.split())
+        if not normalized or len(normalized.encode("utf-8")) > 512:
+            raise ValueError("external source evidence reference is out of bounds")
+        references.append(normalized)
+
+    row: dict[str, object] = {
+        "review_url": evidence.get("review_url"),
+        "review_forge": evidence.get("review_forge"),
+        "source_ref": evidence.get("source_ref"),
+        "target_ref": evidence.get("target_ref"),
+        "original_source_sha": sha("original_source_sha"),
+        "observed_source_sha": sha("observed_source_sha"),
+        "merge_sha": sha("merge_sha"),
+        "first_parent_sha": sha("first_parent_sha"),
+        "tree_sha": sha("tree_sha"),
+        "source_lineage": evidence.get("source_lineage") is True,
+        "target_reachable": evidence.get("target_reachable") is True,
+        "evidence_references": references,
+        "review_generation": int(record.get("current_generation") or 0),
+        "observed_at": observed_at,
+    }
+    expected = {
+        "review_url": record.get("url"),
+        "review_forge": record.get("forge"),
+        "source_ref": record.get("source_branch"),
+        "target_ref": record.get("target_branch"),
+        "original_source_sha": record.get("source_head"),
+        "observed_source_sha": snapshot.get("source_revision"),
+        "merge_sha": snapshot.get("merge_sha"),
+    }
+    if any(row.get(field) != value for field, value in expected.items()):
+        raise ValueError("external source evidence does not match the original review")
+    if (
+        row["original_source_sha"] == row["observed_source_sha"]
+        or row["source_lineage"] is not True
+        or row["target_reachable"] is not True
+        or snapshot.get("state") != "merged"
+    ):
+        raise ValueError("external source advancement is not proven")
+    accepted = snapshot.get("accepted_merge_identity")
+    if isinstance(accepted, Mapping) and any(
+        accepted.get(field) != value
+        for field, value in {
+            "review_url": row["review_url"],
+            "source_branch": row["source_ref"],
+            "target_branch": row["target_ref"],
+            "source_revision": row["observed_source_sha"],
+            "merge_sha": row["merge_sha"],
+        }.items()
+    ):
+        raise ValueError("accepted merge identity differs from external source evidence")
+    digest_payload = {key: value for key, value in row.items() if key != "observed_at"}
+    digest = hashlib.sha256(
+        json.dumps(digest_payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    supplied_digest = evidence.get("evidence_digest")
+    if supplied_digest is not None and supplied_digest != digest:
+        raise ValueError("external source evidence digest changed")
+    row["evidence_digest"] = digest
+    if not _review_evidence_payload_within_bound(row):
+        raise ValueError("external source observation exceeds the byte limit")
+    return row
+
+
 def record_feature_review_evidence(
     feature_id: str, snapshot: Mapping[str, object], *, root: Path,
     expected_review: Mapping[str, object] | None = None,
     intended_target: str | None = None,
+    external_source: Mapping[str, object] | None = None,
 ) -> bool:
     """Persist a bounded normalized forge observation in the review registry.
 
@@ -866,11 +958,23 @@ def record_feature_review_evidence(
         and live_target in {expected.get("target_branch"), intended_target}
         and isinstance(live_head, str) and re.fullmatch(r"[0-9a-f]{40}", live_head)
     )
+    external_observation: dict[str, object] | None = None
+    if external_source is not None:
+        try:
+            external_observation = _external_source_observation(
+                expected, snapshot, external_source, observed_at=observed_at
+            )
+        except (TypeError, ValueError, UnicodeError):
+            return False
     expected_route = {
         "url": expected.get("url"),
         "source_branch": expected.get("source_branch"),
         "target_branch": live_target if refresh_target else expected.get("target_branch"),
-        "source_revision": expected.get("source_head"),
+        "source_revision": (
+            external_observation["observed_source_sha"]
+            if external_observation is not None
+            else expected.get("source_head")
+        ),
     }
     if any(
         snapshot.get(field) is not None and snapshot.get(field) != value
@@ -1105,6 +1209,8 @@ def record_feature_review_evidence(
             "review_observed_at": observed_at,
             "review_evidence_revision": expected_evidence_revision + 1,
         }
+        if external_observation is not None:
+            observation["external_source_observations"] = [external_observation]
         serialized = json.dumps(
             observation, ensure_ascii=False, separators=(",", ":"), sort_keys=True
         ).encode("utf-8")
@@ -1612,17 +1718,33 @@ def _update_record(
             or existing.get("url") != expected_url
         ):
             return None
-        if (
-            expected_evidence_revision is not None
-            and int(existing.get("review_evidence_revision") or 0)
-            != expected_evidence_revision
-        ):
-            return None
         if expected_identity is not None and any(
             existing.get(field) != value
             for field, value in expected_identity.items()
         ):
             return None
+        if (
+            expected_evidence_revision is not None
+            and int(existing.get("review_evidence_revision") or 0)
+            != expected_evidence_revision
+        ):
+            incoming_external = changes.get("external_source_observations")
+            stored_external = existing.get("external_source_observations")
+            incoming_digests = {
+                row.get("evidence_digest")
+                for row in incoming_external
+                if isinstance(row, Mapping)
+            } if isinstance(incoming_external, list) else set()
+            stored_digests = {
+                row.get("evidence_digest")
+                for row in stored_external
+                if isinstance(row, Mapping)
+            } if isinstance(stored_external, list) else set()
+            # Concurrent identical external observations coalesce.  They do
+            # not replace the newer normalized review evidence.
+            if not incoming_digests or not incoming_digests <= stored_digests:
+                return None
+            return dict(existing)
         if existing.get("observed_review_state") and any(
             field in changes and changes[field] != existing.get(field)
             for field in ("url", "source_branch", "target_branch")
@@ -1630,6 +1752,23 @@ def _update_record(
             changes = {"observed_review_state": None, **changes}
         updated = dict(existing)
         updated.update(changes)
+        if "external_source_observations" in changes:
+            previous_rows = existing.get("external_source_observations")
+            previous_rows = previous_rows if isinstance(previous_rows, list) else []
+            incoming_rows = changes.get("external_source_observations")
+            incoming_rows = incoming_rows if isinstance(incoming_rows, list) else []
+            rows: list[object] = list(previous_rows)
+            known = {
+                row.get("evidence_digest")
+                for row in rows
+                if isinstance(row, Mapping)
+            }
+            for row in incoming_rows:
+                digest = row.get("evidence_digest") if isinstance(row, Mapping) else None
+                if digest not in known:
+                    rows.append(row)
+                    known.add(digest)
+            updated["external_source_observations"] = rows
         if "seen_comments" in changes:
             previous_seen = existing.get("seen_comments")
             previous_seen = previous_seen if isinstance(previous_seen, list) else []
@@ -1653,6 +1792,10 @@ def _update_record(
                         if key not in _GENERATION_CONTAINER_FIELDS
                     }
                 )
+                if "external_source_observations" in changes:
+                    current["external_source_observations"] = updated[
+                        "external_source_observations"
+                    ]
                 generations[str(current_generation)] = current
                 updated["generations"] = generations
         if updated != existing:
@@ -1701,13 +1844,20 @@ def _store_review_generation(
             state[feature_id] = base
             _save(root, state)
             return base
+        exact_projection = {
+            key: value
+            for key, value in projection.items()
+            if key not in _GENERATION_CONTAINER_FIELDS
+        }
+        if int(base.get("current_generation") or 0) != generation:
+            exact_projection.pop("external_source_observations", None)
         updated = _versioned_review_record(
-            {**base, **projection}, generation=generation, action_id=action_id
+            {**base, **exact_projection}, generation=generation, action_id=action_id
         )
         # ``_versioned_review_record`` seeds the new row from compatibility
         # fields. Replace it with the exact new projection; prior rows remain.
         generations = dict(updated.get("generations") or {})
-        generation_row = dict(projection)
+        generation_row = dict(exact_projection)
         generation_row.update(
             generation=generation,
             action_id=action_id,
@@ -1738,6 +1888,7 @@ def _store_review_generation(
             "required_check_results",
             "review_feedback",
             "review_observed_at",
+            "external_source_observations",
         ):
             if field not in generation_row:
                 updated.pop(field, None)
@@ -3165,8 +3316,6 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     target = review_target_branch(feature_id, doc.meta.parent, root=trunk)
     scoped = bool(repair and repair.get("repair_route") == "open_review")
     if scoped:
-        if not repair.get("final_validation") or not repair.get("reserved_task_id"):
-            raise GitError("scoped repair has not delivered its validated child")
         target = str(repair["target_ref"])
     # The target must exist remotely for a stacked feature MR.
     epic_entry = get_integration_worktree(trunk, "epic", doc.meta.parent)
@@ -3199,6 +3348,33 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
             raise GitError("scoped repair review is no longer open")
         elif state_name != "merged":
             raise GitError("historical review state is unknown or conflicting")
+
+    if scoped and (
+        not repair.get("final_validation") or not repair.get("reserved_task_id")
+    ):
+        # Binding the still-open original review to the admitted generation is
+        # a persistence step, not repair publication. No source push, candidate
+        # proof, or execution claim occurs until the child is validated.
+        assert repair is not None and existing is not None and reuse is not None
+        projection = {
+            **_generation_projection(existing),
+            "route": "refresh",
+            "previous_generation": existing_generation,
+            "previous_review_url": reuse.url,
+            "source_head": repair["source_head"],
+            "target_head": repair["target_head"],
+            "closed": False,
+        }
+        refreshed = _store_review_generation(
+            trunk,
+            feature_id,
+            projection,
+            generation=generation,
+            action_id=action_id,
+            expected_record=existing,
+        )
+        _ensure_opened_toast(feature_id, reuse, refreshed, root=trunk)
+        return reuse
 
     publication = prepare_feature_publication(feature_id, root=trunk)
     proof = None

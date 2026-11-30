@@ -127,6 +127,14 @@ Epic supervision supplies no independent completion assertion: the shared
 Watchdog postcheck consumes the same exact Feature repair/review generation and
 immediate-parent integration evidence before the incident becomes verified.
 
+[dispose_unexecuted_feature_review_repair](../team_supervision.py) is the
+separate parent/human adapter for a never-authorized request. It proves the same
+direct-parent or authenticated-human boundary, then delegates the complete
+expected-action snapshot and bounded evidence references to Feature's lifecycle
+transaction. It never calls queue kickoff and returns admission, execution and
+verification as false. A successful disposition directs the caller to reconcile
+the original review; it is not an accepted-delivery or closeout result.
+
 For other Feature incidents, supervision queues a generation-keyed message and
 wakeup. [The package contract](../DESIGN.md#delivery-and-review-boundaries)
 distinguishes that coordination acknowledgement from executable lifecycle
@@ -145,6 +153,9 @@ sequenceDiagram
         Supervision->>Adapter: direct-parent authority + exact observation
         Adapter->>Repair: persist admission and stable event
         Adapter-->>Epic: acknowledged; execution and verification remain false
+    else never-authorized request disposition
+        Supervision->>Repair: exact action/generation + absence references
+        Repair-->>Epic: superseded_unexecuted; no queue authority or acceptance
     else live Feature owner
         Supervision-->>Epic: expected wait
     else exact mismatch

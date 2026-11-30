@@ -19,6 +19,7 @@ from cascade.feature.repair import (
     admit_open_review_repair,
     repair_event_authorizes,
 )
+from cascade.team_supervision import dispose_unexecuted_feature_review_repair
 from cascade.watchdog.events import append_event, read_events
 from cascade.watchdog.loop import _authorized
 from cascade.watchdog.types import Event
@@ -342,6 +343,86 @@ def test_open_review_stale_observation_waits_without_queue_authority(
     events, _ = read_events("feat_001", 0, root=root)
     assert events == []
     assert read_doc("feat_001", root=root).meta.status == "completed"
+
+
+def test_unexecuted_disposition_is_terminal_idempotent_and_grants_no_authority(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    ledger_path = root / ".cascade/executions.json"
+    action = json.loads(ledger_path.read_text())["actions"][waiting["action_id"]]
+
+    def dispose() -> dict:
+        return dispose_unexecuted_feature_review_repair(
+            "feat_001",
+            waiting["action_id"],
+            waiting["generation"],
+            expected_action=action,
+            evidence_references={
+                "accepted_work": "feat_001",
+                "original_review": "https://example.test/pulls/7",
+            },
+            requesting_parent_id="epic_001",
+            root=root,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _index: dispose(), range(2)))
+    assert all(result["ok"] for result in results)
+    assert {result["phase"] for result in results} == {"superseded_unexecuted"}
+    assert any(result["replayed"] for result in results)
+    stored = json.loads(ledger_path.read_text())["actions"][waiting["action_id"]]
+    assert stored["request_digest"] == action["request_digest"]
+    assert stored["source_head"] == action["source_head"]
+    assert stored["target_head"] == action["target_head"]
+    assert stored["unexecuted_disposition"]["admitted"] is False
+    assert stored["unexecuted_disposition"]["executed"] is False
+    assert stored["unexecuted_disposition"]["verified"] is False
+    assert not stored.get("authority_event_id")
+    events, _ = read_events("feat_001", 0, root=root)
+    assert events == []
+    assert read_doc("feat_001", root=root).meta.status == "completed"
+
+
+def test_unexecuted_disposition_refuses_authority_evidence_without_mutation(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    ledger_path = root / ".cascade/executions.json"
+    action = json.loads(ledger_path.read_text())["actions"][waiting["action_id"]]
+    append_event(
+        "feat_001",
+        Event(
+            type="FeatureRepairAuthorized",
+            ts=datetime.now(timezone.utc),
+            payload={
+                "feature_id": "feat_001",
+                "action_id": waiting["action_id"],
+                "generation": waiting["generation"],
+            },
+            dest="feat_001",
+        ),
+        root=root,
+    )
+
+    refused = dispose_unexecuted_feature_review_repair(
+        "feat_001",
+        waiting["action_id"],
+        waiting["generation"],
+        expected_action=action,
+        evidence_references={"original_review": "https://example.test/pulls/7"},
+        requesting_parent_id="epic_001",
+        root=root,
+    )
+
+    assert refused["refused"] is True
+    assert refused["blocker"] == "repair_authority_event_present"
+    stored = json.loads(ledger_path.read_text())["actions"][waiting["action_id"]]
+    assert stored == action
 
 
 def test_retargeted_conflict_replaces_waiting_observation_and_pins_local_heads(
