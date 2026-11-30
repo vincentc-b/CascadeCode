@@ -289,8 +289,15 @@ def start_cascade_up_on_root(
     *,
     extra_env: dict[str, str] | None = None,
     enable_drain_routes: bool = False,
+    install_root: Path | None = None,
+    runtime_authority: Path | None = None,
+    runtime_authority_key: Path | None = None,
 ) -> CascadeUpProcess:
-    install_root = copy_cascade_for_subprocess(tmp_path)
+    install_root = (
+        Path(install_root).resolve()
+        if install_root is not None
+        else copy_cascade_for_subprocess(tmp_path)
+    )
     port = free_port()
     subprocess_cwd = tmp_path / "subprocess_cwd"
     subprocess_cwd.mkdir(exist_ok=True)
@@ -304,19 +311,31 @@ def start_cascade_up_on_root(
 
     stderr_path = tmp_path / "cascade_up.stderr.log"
     stderr_stream = stderr_path.open("w", encoding="utf-8")
+    argv = [
+        sys.executable,
+        "-m",
+        "cascade.cli",
+        "up",
+        "--root",
+        str(root),
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+    ]
+    if runtime_authority is not None or runtime_authority_key is not None:
+        if runtime_authority is None or runtime_authority_key is None:
+            raise ValueError("runtime authority and key must be supplied together")
+        argv.extend(
+            [
+                "--runtime-authority",
+                str(Path(runtime_authority).resolve()),
+                "--runtime-authority-key",
+                str(Path(runtime_authority_key).resolve()),
+            ]
+        )
     launcher = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "cascade.cli",
-            "up",
-            "--root",
-            str(root),
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-        ],
+        argv,
         cwd=subprocess_cwd,
         env=env,
         stdout=subprocess.DEVNULL,

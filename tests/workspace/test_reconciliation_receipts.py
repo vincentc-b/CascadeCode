@@ -57,6 +57,22 @@ def test_code_only_no_change_receipt_closes_each_tier(
     ) == receipt
 
 
+def test_shared_parent_design_is_recorded_once_and_survives_restart(tmp_path):
+    work_id = "feat_034_006"
+    lineage = "epic:epic_034"
+    project, store, design, head = _reviewed_no_change(tmp_path, "feature", work_id, lineage)
+    current = store.resolve_current(lineage, lineage_revision=head)
+    child = store.get(current.accepted_review_unit_id)
+    parent = replace(child, owner_work_id="epic_034", affected_work_ids=(work_id,))
+    store.save(parent)
+    receipt = _receipt(project, work_id, "feature", lineage, head, design,
+                       pointer=current.pointer_id, generation=current.generation)
+    record_reconciliation_receipt(project, receipt)
+    assert validate_reconciliation_closeout(
+        project, work_id, "feature", implementation_revision=head
+    ) == receipt
+
+
 def test_material_mismatch_blocks_then_reviewed_update_receipt_clears(
     tmp_path: Path,
 ) -> None:

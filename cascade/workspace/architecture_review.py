@@ -1376,6 +1376,13 @@ class ArchitectureReviewStore:
                 return pointer
         return None
 
+    def historical_acceptance(self, unit: ArchitectureReviewUnit) -> AcceptedLineage | None:
+        """Find the recorded acceptance of this exact unit across later lineage advances."""
+        for row in reversed(self._read()["lineages"].get(unit.integration_lineage, [])):
+            if row["accepted_review_unit_id"] == unit.review_unit_id:
+                return AcceptedLineage.from_dict(row)
+        return None
+
     def baseline_status(self, unit: ArchitectureReviewUnit, *,
                         lineage_revision: str | None = None) -> ReviewBaselineStatus:
         current = self.resolve_current(unit.integration_lineage, lineage_revision=lineage_revision)

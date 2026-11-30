@@ -109,12 +109,12 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         }
     }
 
-    cli = container "Operator CLI" "Starts the workspace and runs repository commands and diagnostics." "Python CLI" {
+    cli = container "Operator CLI" "Starts the workspace, prepares exact read-only upgrade candidates, and runs repository commands and diagnostics." "Python CLI" {
         properties {
             "cascade.semanticId" "element.container.cli"
         }
 
-            workspace_commands = component "Workspace commands" "Dispatches operator commands for initialization, supervised startup and cancellation." "cascade.cli / cascade.workspace" {
+            workspace_commands = component "Workspace commands" "Dispatches exact candidate preparation and owns bounded, generation-admitted launcher/worker startup." "cascade.cli / cascade.workspace" {
                 properties {
                     "cascade.designPath" "cascade/workspace/DESIGN.md"
                     "cascade.semanticId" "element.component.workspace-commands"
@@ -1060,13 +1060,13 @@ workspace_commands_to_diagnostics = workspace_commands -> diagnostics "Dispatche
     }
 }
 
-workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts the supervised worker" {
+workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts and generation-admits the supervised worker" {
     properties {
         "cascade.semanticId" "relationship.workspace-commands-to-supervisor"
     }
 }
 
-workspace_commands_to_repository = workspace_commands -> repository "Initializes and updates workspace state" {
+workspace_commands_to_repository = workspace_commands -> repository "Initializes workspace state and reads exact candidate/configuration evidence" {
     properties {
         "cascade.semanticId" "relationship.workspace-commands-to-repository"
     }
@@ -1098,7 +1098,7 @@ code_board_index = element "BoardIndex" "Dataclass" "Holds work metadata indexed
     }
 }
 
-code_board_parse = element "parse_doc" "Function" "Parses a Markdown document and its frontmatter." {
+code_board_parse = element "parse_doc" "Function" "Parses Markdown and validates its filename, sharing decoded identical headers across physical worktree copies." {
     properties {
         "cascade.semanticId" "element.code.board.parse"
         "cascade.parent" "element.component.board"
@@ -1521,6 +1521,15 @@ code_collaboration_comment = element "comment" "Function" "Records section-addre
     }
 }
 
+code_collaboration_preserve = element "preserve_comment_history" "Function" "Archives original thread IDs and copies comments and replies into the surviving owner's sidecar." {
+    properties {
+        "cascade.semanticId" "element.code.collaboration.preserve"
+        "cascade.parent" "element.component.collaboration"
+        "cascade.sourcePath" "cascade/comments/store.py"
+        "cascade.sourceSymbol" "preserve_comment_history"
+    }
+}
+
 code_collaboration_route = element "route_feature_comment" "Function" "Routes Feature feedback to the affected Task owner." {
     properties {
         "cascade.semanticId" "element.code.collaboration.route"
@@ -1647,6 +1656,24 @@ code_http_review_get = element "GET /api/open-reviews" "Function" "Returns a row
     }
 }
 
+code_http_health = element "handle_get_health" "Function" "Returns the shared bounded supervisor, upgrade and admission projection without transition or external-system mutation." {
+    properties {
+        "cascade.semanticId" "element.code.http.health"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/health_routes.py"
+        "cascade.sourceSymbol" "handle_get_health"
+    }
+}
+
+code_http_health_projection = element "supervisor_health_http_payload" "Function" "Builds the 16 KiB operator_upgrade v1 allowlist from 64 KiB inputs and fails stale or incomplete pair evidence closed." {
+    properties {
+        "cascade.semanticId" "element.code.http.health-projection"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/workspace/supervisor_readiness.py"
+        "cascade.sourceSymbol" "supervisor_health_http_payload"
+    }
+}
+
 http_serve_to_handler = code_http_serve -> code_http_handler "Installs" {
     properties {
         "cascade.semanticId" "relationship.code-http-serve-to-handler"
@@ -1668,6 +1695,12 @@ http_local_to_identity = code_http_local -> code_http_identity "Implements" {
 http_review_repair_to_identity = code_http_review_repair -> code_http_identity "Verifies request-scoped local human authority" {
     properties {
         "cascade.semanticId" "relationship.code-http-review-repair-to-identity"
+    }
+}
+
+http_health_to_projection = code_http_health -> code_http_health_projection "Requests the shared bounded read-only operator projection" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-health-to-projection"
     }
 }
 
@@ -1745,6 +1778,24 @@ code_dashboard_render = element "render_war_room_page" "Function" "Renders the m
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/views.py"
         "cascade.sourceSymbol" "render_war_room_page"
+    }
+}
+
+code_dashboard_supervisor_banner = element "supervisorBannerText" "Function" "Formats active, refused, unavailable and deployment-unverified supervisor evidence for text-only banner rendering." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.supervisor-banner"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "supervisorBannerText"
+    }
+}
+
+code_dashboard_health_poll = element "pollSupervisorHealth" "Function" "Polls health on a ten-second deadline, orders responses by token, and invalidates stale or hidden-tab evidence." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.health-poll"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "pollSupervisorHealth"
     }
 }
 
@@ -1892,7 +1943,7 @@ code_dashboard_plan_approval = element "initEpicPlanReadinessChrome" "Function" 
     }
 }
 
-code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the exact reviewed Feature tuple, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
+code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the reviewed Feature tuple or eligible written plan, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
     properties {
         "cascade.semanticId" "element.code.dashboard.feature-plan-approval"
         "cascade.parent" "element.component.dashboard"
@@ -2019,6 +2070,18 @@ dashboard_router_to_render = code_dashboard_router -> code_dashboard_render "Ser
     }
 }
 
+dashboard_health_poll_to_router = code_dashboard_health_poll -> code_dashboard_router "Polls the read-only bounded health route" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-health-poll-to-router"
+    }
+}
+
+dashboard_health_poll_to_banner = code_dashboard_health_poll -> code_dashboard_supervisor_banner "Supplies only the newest fresh allowlisted response" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-health-poll-to-banner"
+    }
+}
+
 dashboard_router_to_audit = code_dashboard_router -> code_dashboard_audit "Dispatches audit page requests" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-router-to-audit"
@@ -2033,7 +2096,7 @@ dashboard_audit_to_reader = code_dashboard_audit -> code_dashboard_reader "Reads
 
 // Workspace commands — implementation.
 
-code_cli_main = element "main" "Function" "Parses and dispatches init, up, cancel and probe commands." {
+code_cli_main = element "main" "Function" "Parses and dispatches workspace, runtime, upgrade, cancellation and probe commands with bounded typed upgrade refusals." {
     properties {
         "cascade.semanticId" "element.code.cli.main"
         "cascade.parent" "element.component.workspace-commands"
@@ -2353,7 +2416,7 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Remove clean canonical checkout after merge evidence." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Move team comments and child Feature transcripts to their surviving owner before removing a clean, verified checkout." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"
@@ -2839,7 +2902,7 @@ code_epic_review_repair_request = element "request_feature_review_repair" "Funct
     }
 }
 
-code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Authorize a direct parent or authenticated human to request the Feature-owned never-executed disposition without scheduling repair authority." {
+code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Bind the invoking Epic and repository at tool dispatch, or verify authenticated human authority, before requesting a Feature-owned never-executed disposition." {
     properties {
         "cascade.semanticId" "element.code.epic.unexecuted-disposition"
         "cascade.parent" "element.component.epic-team"
@@ -3816,12 +3879,57 @@ code_task_generation = element "admit_review_publication_generation" "Function" 
     }
 }
 
-code_cli_launcher = element "run_launcher_loop" "Function" "Supervise safe-path worker startup, handshake, bounded retries and restart." {
+code_cli_launcher = element "run_launcher_loop" "Function" "Capture the boot offer, supervise safe-path worker startup, and separate deterministic protocol refusal from crash retry." {
     properties {
         "cascade.semanticId" "element.code.cli.launcher"
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/launcher.py"
         "cascade.sourceSymbol" "run_launcher_loop"
+    }
+}
+
+code_cli_protocol_offer = element "ProtocolOffer" "TypedDict" "Declare supported startup, readiness, health and descriptor schemas plus capability and measured source generations." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-offer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "ProtocolOffer"
+    }
+}
+
+code_cli_protocol_build = element "build_protocol_offer" "Function" "Measure the importing process and construct its bounded protocol offer before candidate startup." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-build"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "build_protocol_offer"
+    }
+}
+
+code_cli_protocol_compatibility = element "assess_protocol_compatibility" "Function" "Require positive schema, version, capability and protocol-generation intersection without granting deployment or work admission." {
+    properties {
+        "cascade.semanticId" "element.code.cli.protocol-compatibility"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "assess_protocol_compatibility"
+    }
+}
+
+code_cli_descriptor_parser = element "parse_descriptor_envelope" "Function" "Decode and validate the bounded inherited descriptor, workspace and authority binding envelope." {
+    properties {
+        "cascade.semanticId" "element.code.cli.descriptor-parser"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "parse_descriptor_envelope"
+    }
+}
+
+code_cli_readiness_parser = element "parse_readiness_envelope" "Function" "Decode and validate one bounded versioned worker readiness envelope." {
+    properties {
+        "cascade.semanticId" "element.code.cli.readiness-parser"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "parse_readiness_envelope"
     }
 }
 
@@ -3885,6 +3993,222 @@ code_cli_current_runtime = element "verify_current_loaded_runtime_identity" "Fun
         "cascade.parent" "element.component.workspace-commands"
         "cascade.sourcePath" "cascade/workspace/runtime_identity.py"
         "cascade.sourceSymbol" "verify_current_loaded_runtime_identity"
+    }
+}
+
+code_cli_prepared_candidate = element "PreparedCandidate" "TypedDict" "Bind exact source or external package evidence, roots, executable, configuration, protocol offer, observed compatibility and bounded preflight result." {
+    properties {
+        "cascade.semanticId" "element.code.cli.prepared-candidate"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_candidate.py"
+        "cascade.sourceSymbol" "PreparedCandidate"
+    }
+}
+
+code_cli_prepare_candidate = element "prepare_candidate" "Function" "Read a bounded recipe, prove clean exact bytes and authority, and run candidate checks in a separate process." {
+    properties {
+        "cascade.semanticId" "element.code.cli.prepare-candidate"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_candidate.py"
+        "cascade.sourceSymbol" "prepare_candidate"
+    }
+}
+
+code_cli_recheck_candidate = element "recheck_prepared_candidate" "Function" "Recheck prepared roots, configuration, executable and source or installed package bytes before activation." {
+    properties {
+        "cascade.semanticId" "element.code.cli.recheck-candidate"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_candidate.py"
+        "cascade.sourceSymbol" "recheck_prepared_candidate"
+    }
+}
+
+code_cli_transition_writer = element "SupervisorTransitionWriter" "Class" "Own the checksummed 64 KiB activation journal under SupervisorLock, with atomic readback, ordered receipts and a persisted three-start budget." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-writer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "SupervisorTransitionWriter"
+    }
+}
+
+code_cli_transition_request = element "request_supervisor_transition" "Function" "Recheck and persist or idempotently rejoin one exact request while refusing conflicting identity or an unresolved competitor." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-request"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "request_supervisor_transition"
+    }
+}
+
+code_cli_transition_resume = element "resume_supervisor_transition" "Function" "Explicitly recheck persisted candidate evidence, adopt a fresh writer fence and invalidate saved live observations without advancing stage." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-resume"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "resume_supervisor_transition"
+    }
+}
+
+code_cli_transition_recovery = element "recover_supervisor_transition" "Function" "Re-read the retained verified recipe and current recovery authority, terminal the failed request, and start recovery without resetting consumed attempts." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-recovery"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "recover_supervisor_transition"
+    }
+}
+
+code_cli_transition_projection = element "read_supervisor_transition_projection" "Function" "Project request/candidate identity, retained working-content identity, stage, compatibility, remaining starts, outage and safe next step without paths, receipts, fences or authority evidence." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-projection"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/supervisor_transition.py"
+        "cascade.sourceSymbol" "read_supervisor_transition_projection"
+    }
+}
+
+code_cli_transition_control = element "LauncherTransitionServer" "Class" "Accept one bounded exact activation or explicit resume over a launcher-owned local Unix socket, reconstruct input from the canonical journal, and return typed safe prerequisites before routing invalid requests." {
+    properties {
+        "cascade.semanticId" "element.code.cli.transition-control"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/transition_control.py"
+        "cascade.sourceSymbol" "LauncherTransitionServer"
+    }
+}
+
+code_cli_launcher_activation = element "activate_launcher_transition" "Function" "Route an exact request or explicit resume from the live lock-owning launcher to compatible worker replacement or PID-preserving full-pair exec." {
+    properties {
+        "cascade.semanticId" "element.code.cli.launcher-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher.py"
+        "cascade.sourceSymbol" "activate_launcher_transition"
+    }
+}
+
+code_cli_worker_activation = element "activate_worker_only" "Function" "Order compatible worker drain, proven group exit, charged candidate spawn, independent pair verification, durable completion and exact admission on retained supervisor descriptors." {
+    properties {
+        "cascade.semanticId" "element.code.cli.worker-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/worker_activation.py"
+        "cascade.sourceSymbol" "activate_worker_only"
+    }
+}
+
+code_cli_full_pair_activation = element "activate_full_pair" "Function" "Require the boot-pinned observer bytes, persist and charge an incompatible replacement, drain the old worker group, retain a descriptor-isolated observer, and exec the candidate launcher with the exact lock and listener allowlist." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "activate_full_pair"
+    }
+}
+
+code_cli_full_pair_adoption = element "adopt_full_pair_handoff" "Function" "Require a fresh argv challenge and exact journal fence, reject extra inherited descriptors, and adopt the same flock and listening socket without reopening or rebinding." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-adoption"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "adopt_full_pair_handoff"
+    }
+}
+
+code_cli_full_pair_completion = element "complete_full_pair_activation" "Function" "Spawn the gated successor worker, require versioned readiness and host proof, consume the retained observer verdict for both exec generations, persist verification, then acknowledge admission." {
+    properties {
+        "cascade.semanticId" "element.code.cli.full-pair-completion"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "complete_full_pair_activation"
+    }
+}
+
+code_cli_successor_status = element "_publish_successor_status" "Function" "Publish the observer-backed successor launcher/worker tuple only after the exact full-pair generation is admitted." {
+    properties {
+        "cascade.semanticId" "element.code.cli.successor-status"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/full_pair_activation.py"
+        "cascade.sourceSymbol" "_publish_successor_status"
+    }
+}
+
+code_cli_refresh_process_observation = element "refresh_upgrade_process_observation" "Function" "Re-read the exact terminal transition fence and run a fresh independent host/source/import inspection of the admitted launcher and worker without changing admission or journal state." {
+    properties {
+        "cascade.semanticId" "element.code.cli.refresh-process-observation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/worker_activation.py"
+        "cascade.sourceSymbol" "refresh_upgrade_process_observation"
+    }
+}
+
+code_cli_package_receipt = element "verify_external_package_receipt" "Function" "Authenticate exact package bytes, import closure, reviewed/integrated lineage and explicit activation or recovery target." {
+    properties {
+        "cascade.semanticId" "element.code.cli.package-receipt"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/runtime_identity.py"
+        "cascade.sourceSymbol" "verify_external_package_receipt"
+    }
+}
+
+code_cli_retained_observer = element "run_retained_observer" "Function" "Launch a source-digest-pinned observer with a 64 KiB one-use exchange, 30-second deadline and no inherited supervisor authority." {
+    properties {
+        "cascade.semanticId" "element.code.cli.retained-observer"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "run_retained_observer"
+    }
+}
+
+code_cli_observe_pair = element "observe_runtime_pair" "Function" "Bind a fresh exec challenge to independently re-read both live process identities, executables, import roots and closure bytes." {
+    properties {
+        "cascade.semanticId" "element.code.cli.observe-pair"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "observe_runtime_pair"
+    }
+}
+
+code_cli_observe_worker_activation = element "observe_worker_activation" "Function" "Bind a one-use observer nonce, retained launcher boot offer and new worker generation to current host, source and import-closure evidence without requiring a launcher exec marker." {
+    properties {
+        "cascade.semanticId" "element.code.cli.observe-worker-activation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/upgrade_observer.py"
+        "cascade.sourceSymbol" "observe_worker_activation"
+    }
+}
+
+code_cli_admission_request = element "AdmissionRequest" "TypedDict" "Bind request, candidate, worker generation, PID, process identity and protocol version." {
+    properties {
+        "cascade.semanticId" "element.code.cli.admission-request"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "AdmissionRequest"
+    }
+}
+
+code_cli_admission_ack = element "AdmissionAck" "TypedDict" "Carry the current owner's exact generation-bound verdict, expiry and separate deployment-verification result." {
+    properties {
+        "cascade.semanticId" "element.code.cli.admission-ack"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "AdmissionAck"
+    }
+}
+
+code_cli_admission_parser = element "parse_admission_ack" "Function" "Reject expired, refused, malformed, replayed or generation-mismatched owner acknowledgements." {
+    properties {
+        "cascade.semanticId" "element.code.cli.admission-parser"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/launcher_protocol.py"
+        "cascade.sourceSymbol" "parse_admission_ack"
+    }
+}
+
+code_cli_admission_gate = element "AdmissionGate" "Class" "Hold process-local work admission closed until one exact host-observed owner acknowledgement is consumed." {
+    properties {
+        "cascade.semanticId" "element.code.cli.admission-gate"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/workspace/admission.py"
+        "cascade.sourceSymbol" "AdmissionGate"
     }
 }
 
@@ -4140,6 +4464,48 @@ code_cli_launcher_to_code_cli_worker = code_cli_launcher -> code_cli_worker "Spa
     }
 }
 
+code_cli_launcher_to_protocol_build = code_cli_launcher -> code_cli_protocol_build "Captures its boot-measured offer before watching source" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-protocol-build"
+    }
+}
+
+code_cli_worker_to_protocol_build = code_cli_worker -> code_cli_protocol_build "Measures the loaded candidate offer" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-protocol-build"
+    }
+}
+
+code_cli_protocol_build_to_offer = code_cli_protocol_build -> code_cli_protocol_offer "Returns version and generation identity" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-protocol-build-to-offer"
+    }
+}
+
+code_cli_worker_to_descriptor_parser = code_cli_worker -> code_cli_descriptor_parser "Validates inherited descriptors and bindings before startup" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-descriptor-parser"
+    }
+}
+
+code_cli_launcher_to_readiness_parser = code_cli_launcher -> code_cli_readiness_parser "Reads one bounded envelope by the absolute deadline" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-readiness-parser"
+    }
+}
+
+code_cli_launcher_to_protocol_compatibility = code_cli_launcher -> code_cli_protocol_compatibility "Independently verifies positive compatibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-protocol-compatibility"
+    }
+}
+
+code_cli_worker_to_protocol_compatibility = code_cli_worker -> code_cli_protocol_compatibility "Refuses an incompatible launcher offer before HTTP startup" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-protocol-compatibility"
+    }
+}
+
 code_cli_worker_to_code_cli_drain = code_cli_worker -> code_cli_drain "Drains on exit" {
     properties {
         "cascade.semanticId" "relationship.code-cli-worker-to-code-cli-drain"
@@ -4149,6 +4515,210 @@ code_cli_worker_to_code_cli_drain = code_cli_worker -> code_cli_drain "Drains on
 code_cli_worker_to_code_cli_status = code_cli_worker -> code_cli_status "Publishes lifecycle status" {
     properties {
         "cascade.semanticId" "relationship.code-cli-worker-to-code-cli-status"
+    }
+}
+
+code_cli_main_to_prepare_candidate = code_cli_main -> code_cli_prepare_candidate "Dispatches bounded upgrade preparation" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-main-to-prepare-candidate"
+    }
+}
+
+code_cli_main_to_transition_control = code_cli_main -> code_cli_transition_control "Submits activation, resume or recovery and preserves typed safe refusal" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-main-to-transition-control"
+    }
+}
+
+code_cli_prepare_to_prepared = code_cli_prepare_candidate -> code_cli_prepared_candidate "Returns exact candidate contract" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-prepare-to-prepared"
+    }
+}
+
+code_cli_prepare_to_package_receipt = code_cli_prepare_candidate -> code_cli_package_receipt "Verifies externally prepared package authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-prepare-to-package-receipt"
+    }
+}
+
+code_cli_retained_observer_to_observe_pair = code_cli_retained_observer -> code_cli_observe_pair "Runs one independent live inspection from retained bytes" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-retained-observer-to-observe-pair"
+    }
+}
+
+code_cli_recheck_to_prepared = code_cli_recheck_candidate -> code_cli_prepared_candidate "Consumes exact prepared evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-recheck-to-prepared"
+    }
+}
+
+code_cli_transition_request_to_writer = code_cli_transition_request -> code_cli_transition_writer "Persists one serialized activation request" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-request-to-writer"
+    }
+}
+
+code_cli_transition_resume_to_writer = code_cli_transition_resume -> code_cli_transition_writer "Adopts the durable journal under a fresh lock-bound fence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-resume-to-writer"
+    }
+}
+
+code_cli_transition_recovery_to_writer = code_cli_transition_recovery -> code_cli_transition_writer "Carries the failed transition budget into an explicitly authorized retained-recipe recovery" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-recovery-to-writer"
+    }
+}
+
+code_cli_transition_writer_to_recheck = code_cli_transition_writer -> code_cli_recheck_candidate "Re-reads exact candidate evidence before request publication or resume adoption" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-writer-to-recheck"
+    }
+}
+
+code_cli_transition_control_to_launcher_activation = code_cli_transition_control -> code_cli_launcher_activation "Delivers one bounded exact request to the lock-owning launcher" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-transition-control-to-launcher-activation"
+    }
+}
+
+code_cli_launcher_to_launcher_activation = code_cli_launcher -> code_cli_launcher_activation "Routes a locally delivered request while retaining the live worker, listener and flock" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-launcher-activation"
+    }
+}
+
+code_cli_launcher_activation_to_transition_request = code_cli_launcher_activation -> code_cli_transition_request "Persists a new exact request or explicitly adopts its existing journal" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-transition-request"
+    }
+}
+
+code_cli_launcher_activation_to_worker_activation = code_cli_launcher_activation -> code_cli_worker_activation "Selects retained-launcher replacement only after fresh positive compatibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-worker-activation"
+    }
+}
+
+code_cli_launcher_activation_to_full_pair_activation = code_cli_launcher_activation -> code_cli_full_pair_activation "Selects PID-preserving exec when launcher compatibility requires replacement" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-activation-to-full-pair-activation"
+    }
+}
+
+code_cli_worker_activation_to_writer = code_cli_worker_activation -> code_cli_transition_writer "Persists intent, exit proof, start charge and verified admission stages" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-writer"
+    }
+}
+
+code_cli_worker_activation_to_drain = code_cli_worker_activation -> code_cli_drain "Signals the existing bounded worker drain before proving group exit" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-drain"
+    }
+}
+
+code_cli_worker_activation_to_observer = code_cli_worker_activation -> code_cli_observe_worker_activation "Consumes a fresh worker-only live-process verdict before admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-observer"
+    }
+}
+
+code_cli_observe_worker_activation_to_retained_observer = code_cli_observe_worker_activation -> code_cli_retained_observer "Runs from source-digest-pinned retained bytes without supervisor descriptors" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-observe-worker-activation-to-retained-observer"
+    }
+}
+
+code_cli_launcher_to_refresh_process_observation = code_cli_launcher -> code_cli_refresh_process_observation "Renews admitted pair evidence on the bounded serving loop" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-refresh-process-observation"
+    }
+}
+
+code_cli_refresh_process_observation_to_observer = code_cli_refresh_process_observation -> code_cli_observe_worker_activation "Runs a fresh descriptor-isolated host and byte inspection" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-refresh-process-observation-to-observer"
+    }
+}
+
+code_cli_worker_activation_to_ack = code_cli_worker_activation -> code_cli_admission_ack "Emits the exact acknowledgement only after verified persistence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-activation-to-ack"
+    }
+}
+
+code_cli_full_pair_activation_to_writer = code_cli_full_pair_activation -> code_cli_transition_writer "Persists drain intent and charges the exec before replacement" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-activation-to-writer"
+    }
+}
+
+code_cli_full_pair_activation_to_drain = code_cli_full_pair_activation -> code_cli_drain "Proves the old worker group exited before exec" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-activation-to-drain"
+    }
+}
+
+code_cli_full_pair_adoption_to_writer = code_cli_full_pair_adoption -> code_cli_transition_writer "Adopts the journal under the PID-preserving successor generation fence" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-adoption-to-writer"
+    }
+}
+
+code_cli_full_pair_completion_to_observer = code_cli_full_pair_completion -> code_cli_observe_pair "Consumes the retained observer's independent launcher and worker verdict" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-observer"
+    }
+}
+
+code_cli_full_pair_completion_to_writer = code_cli_full_pair_completion -> code_cli_transition_writer "Persists ready and verified receipts before admission completion" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-writer"
+    }
+}
+
+code_cli_full_pair_completion_to_ack = code_cli_full_pair_completion -> code_cli_admission_ack "Acknowledges only the generation-bound verified worker" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-ack"
+    }
+}
+
+code_cli_full_pair_completion_to_successor_status = code_cli_full_pair_completion -> code_cli_successor_status "Publishes the admitted pair generation for bounded health joining" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-successor-status"
+    }
+}
+
+code_cli_worker_to_admission_request = code_cli_worker -> code_cli_admission_request "Reports exact worker generation on the control channel" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-admission-request"
+    }
+}
+
+code_cli_launcher_to_admission_ack = code_cli_launcher -> code_cli_admission_ack "Emits current-owner verdict after host observation" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-launcher-to-admission-ack"
+    }
+}
+
+code_cli_worker_to_admission_parser = code_cli_worker -> code_cli_admission_parser "Validates one bounded acknowledgement" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-admission-parser"
+    }
+}
+
+code_cli_admission_parser_to_gate = code_cli_admission_parser -> code_cli_admission_gate "Opens only the current process-local gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-admission-parser-to-gate"
+    }
+}
+
+code_cli_worker_to_admission_gate = code_cli_worker -> code_cli_admission_gate "Defers HTTP mutation and background lanes until admitted" {
+    properties {
+        "cascade.semanticId" "relationship.code-cli-worker-to-admission-gate"
     }
 }
 
@@ -4749,6 +5319,12 @@ workspace_create_to_dashboard_chat_move = code_workspace_create -> code_dashboar
     }
 }
 
+workspace_retire_to_collaboration_preserve = code_workspace_retire -> code_collaboration_preserve "Transfers team and child Feature threads before checkout removal" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retire-to-collaboration-preserve"
+    }
+}
+
 workspace_retire_to_dashboard_chat_move = code_workspace_retire -> code_dashboard_chat_move "Moves history to the surviving owner while retiring the registered checkout" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retire-to-dashboard-chat-move"
@@ -4892,7 +5468,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and tracks accepted post-merge CI." {
+code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and refreshes post-merge CI while preserving the verified merge identity." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
         "cascade.parent" "element.component.watchdog"
@@ -5099,7 +5675,7 @@ code_boss_feature_to_pending = code_boss_feature -> code_boss_review_pending "Re
     }
 }
 
-code_approval_feature = element "approve_feature" "Function" "Checks current authorization and saves individual Feature approval under the process lock." {
+code_approval_feature = element "approve_feature" "Function" "Checks current authorization and both current corrective sign-offs before saving or renewing an individual Feature approval." {
     properties {
         "cascade.semanticId" "element.code.approval.feature"
         "cascade.parent" "element.component.approval"
@@ -5198,7 +5774,7 @@ code_approval_state = element "canonical_feature_approval_state" "Function" "Ret
     }
 }
 
-code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically persists scope or exact receipt in tracking-root feature_approvals.json under a file lock." {
+code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically saves scope or exact approval and retains previous exact receipts on renewal." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-write"
         "cascade.parent" "element.component.feature-team"

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping
 from cascade.board.errors import NotFound
 from cascade.workspace.doc_root import read_doc_resolved
 from cascade.workspace.integration_worktree import merged_board, merged_board_snapshot
+from cascade.workspace.launcher_protocol import ProtocolPrerequisite
 from cascade.boss.epic_complete import EpicCompleteResult, confirm_epic_complete_result
 from cascade.boss.graph import install_boss_consumer
 from cascade.boss.merge import merge_task_branch
@@ -288,6 +289,7 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         human_identity_verifier: HumanIdentityVerifier | None = None,
         dependency_executor: BoundedOperationExecutor | None = None,
         health_audit_request: Callable[[], bool | None] | None = None,
+        admission_gate: object | None = None,
     ) -> None:
         host, _port = server_address
         if listen_socket is None:
@@ -301,7 +303,26 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         self.human_identity_verifier = human_identity_verifier
         self.dependency_executor = dependency_executor
         self.health_audit_request = health_audit_request
+        self.admission_gate = admission_gate
         self._listen_socket = listen_socket
+        self.feature_attention = None
+        self._work_enabled = False
+        if admission_gate is None:
+            self.enable_work()
+        self.attachment = AttachmentState()
+        self._request_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
+        self._draining = draining if draining is not None else threading.Event()
+        self._handler_threads: set[threading.Thread] = set()
+        self._handler_threads_lock = threading.Lock()
+        self._architecture_scheduler = None
+        self._architecture_scheduler_lock = threading.Lock()
+        super().__init__(server_address, RequestHandlerClass)
+
+    def enable_work(self) -> None:
+        """Initialize mutating startup/recovery wiring after worker admission."""
+
+        if self._work_enabled:
+            return
         # This is the only automatic reconciliation boundary. Board reads stay
         # pure, while a failed/corrupt ledger leaves the server live and exposes
         # an explicit unavailable state to attention consumers.
@@ -311,18 +332,9 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         install_task_boot_hook(self.root)
         install_task_wiring(self.root)
         install_boss_consumer(self.root)
-        # The watchdog owns completion reconciliation. It can perform remote
-        # review I/O, so HTTP listener construction must not wait for it.
         load_epic_tools()
         load_feature_tools()
-        self.attachment = AttachmentState()
-        self._request_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
-        self._draining = draining if draining is not None else threading.Event()
-        self._handler_threads: set[threading.Thread] = set()
-        self._handler_threads_lock = threading.Lock()
-        self._architecture_scheduler = None
-        self._architecture_scheduler_lock = threading.Lock()
-        super().__init__(server_address, RequestHandlerClass)
+        self._work_enabled = True
 
     def architecture_scheduler(self):
         """Return the one bounded browsing renderer owned by this server."""
@@ -629,6 +641,17 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
 
     def _do_post(self) -> None:
         path = self.path.split("?", 1)[0]
+        gate = self.server.admission_gate
+        if gate is not None and path != "/api/local_human_session":
+            try:
+                gate.require()
+            except ProtocolPrerequisite as exc:
+                code = exc.code
+                self._json_response(
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                    {"error": "work_admission_required", "prerequisite_code": code},
+                )
+                return
         chat_id = _parse_graph_id_from_chat_path(path)
         if chat_id is not None:
             body = self._read_json_object()
@@ -2144,6 +2167,7 @@ def serve(
     human_identity_verifier: HumanIdentityVerifier | None = None,
     dependency_executor: BoundedOperationExecutor | None = None,
     health_audit_request: Callable[[], bool | None] | None = None,
+    admission_gate: object | None = None,
 ) -> WarRoomHTTPServer:
     """Create and return a configured server (caller runs serve_forever or thread).
 
@@ -2167,6 +2191,7 @@ def serve(
         human_identity_verifier=human_identity_verifier,
         dependency_executor=dependency_executor,
         health_audit_request=health_audit_request,
+        admission_gate=admission_gate,
     )
 
 

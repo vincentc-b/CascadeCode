@@ -1,0 +1,96 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_architect",
+  "approved_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "reviewed_checkout_revision": "1c7a19dc",
+  "reviewed_candidate": {
+    "review_url": "https://github.com/vincentc-b/CascadeCode/pull/291",
+    "source_head": "adb46c49a401708b3d18daa0a5fe1860d6020ac0",
+    "target_head_from_parent_request": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "patch_path": "/tmp/cascade-feat055003-pr291-recovery-contract.patch",
+    "patch_sha256": "ee0c028712b721b1b0ae370c1c127f34037681b5241ec83735b5f6deb92beb39",
+    "changed_paths": [
+      "tests/test_late_repair_convergence.py"
+    ]
+  },
+  "findings": [
+    "At the exact source revision, supervisor_readiness.py explicitly projects each loaded module as sha256 and callables. Requiring origin through public health contradicts that allowlist.",
+    "The patch asserts the exact public keys, reviewed recovery.py digest, recover_task callable and capability fingerprint. It reads private supervisor status and independently verifies it before asserting origin and agreement with the public PID/start/digest/callables.",
+    "verify_current_loaded_runtime_identity rejects absent or unverified evidence, stale capability, dead or changed PID/boot/start identity, changed executable/import root/module bytes, dirty or moved reviewed/integrated checkouts and invalid ancestry. A private status read alone would not establish these facts.",
+    "The normal trace remains worker restart followed by verified health, private live reinspection and incident reconciliation. A stale or invalid private identity fails the current-state assertion before origin is trusted. No runtime execution or failure gate changes.",
+    "The parent request is already recorded with waiting/stale_target_head. Source inspection confirms target movement refuses admission. This review does not retry admission against stale observations or claim the action has progressed.",
+    "Canonical epic read returned the unchanged approved revision; read_architecture_amendments returned no amendments. No new architecture choice or plan revision requires replacement sign-off/publication."
+  ],
+  "design_review": {
+    "exact_source_designs": [
+      "cascade/war_room/DESIGN.md",
+      "cascade/workspace/DESIGN.md"
+    ],
+    "owned_checkout_designs": [
+      "cascade/epic/DESIGN.md"
+    ],
+    "source_references": [
+      "cascade/war_room/health_routes.py:handle_get_health",
+      "cascade/workspace/supervisor_readiness.py",
+      "cascade/workspace/runtime_identity.py:verify_current_loaded_runtime_identity",
+      "cascade/feature/repair.py:_recheck_action"
+    ],
+    "no_change_reason": "The reviewed War Room design excludes module paths from health and the Workspace design already describes private status and independent live reinspection. The candidate corrects one test consumer to those existing interfaces. No durable requirement, decision, source symbol or current design changes.",
+    "diagram_impact": {
+      "context": "cascade-landscape/cascade-context: same operator, installation authority and external systems; only test assertions change.",
+      "containers": "cascade-containers: no launcher/worker, listener, persistence or deployment boundary changes.",
+      "components": "cascade-cli-components/cascade-supervisor-components/cascade-war-room-components: health projection, private status and verifier remain existing collaborators with unchanged interfaces.",
+      "code": "cascade-workspace-commands-code/cascade-war-room-http-code/cascade-watchdog-code/cascade-epic-code: no implementation symbols, declaration kinds, component ownership or source paths change. The test consumes existing source-linked verifier/projection functions; model and source contract require no edit.",
+      "behavior": "Workspace restart/verification and War Room read-only projection flows remain accurate. Epic repair admission continues to refuse a moved target; the patch adds no transition or replay behavior."
+    },
+    "scope_limit": "This is the scoped test correction review, not final acceptance of the complete Feature implementation. Existing feature-owned model/render/navigation and process acceptance obligations remain."
+  },
+  "verification": [
+    "Independently matched patch SHA-256 and confirmed its sole changed path.",
+    "Applied the patch to a disposable single-file copy from exact source adb46c49 and parsed the resulting Python with ast.parse; both passed and temporary files were removed.",
+    "Inspected pinned health producer, route, verifier, surrounding real-process test and relevant owning design sections.",
+    "Read the manager's durable parent-request result and owned admission implementation; no new forge or action observation is claimed.",
+    "Child-reported runtime evidence remains 32/32 locally, 31/32 on the exact merge pair with one timeout, then 1/1 isolated safeguard rerun. These suites were not rerun by this architect and do not establish green candidate CI.",
+    "JSON parsing and git diff --check passed before commit. No render or browser run was needed for a test-only correction with unchanged architecture."
+  ],
+  "handoff": {
+    "recipient": "feat_055_003",
+    "request_id": "epic_055:epic_055:architect-pr291-scoped-repair-review-adb46c49",
+    "status": "enqueued",
+    "action_id": "feature_repair:feat_055_003:c24a68e14c39f66ead250fe8",
+    "next_owner_action": "Supported lifecycle reconciliation must preserve local history and the original PR, then refresh exact source/target observations before repair admission and publication."
+  },
+  "remaining_gaps": [
+    "Exact target/source reconciliation and current review observations; original action is recorded waiting, not admitted.",
+    "Repair delivery and passing Recovery contract on the actual published candidate; retain the failed check despite an empty forge required-check list.",
+    "Prepared-package material and external authority followed by real-process acceptance remain separately open."
+  ],
+  "outcome": "Scoped correction is architecturally consistent. No plan amendment, implementation completion, green CI, new repair request or installation authority is asserted.",
+  "reconciliation_followup": {
+    "reviewed_revision": "71c8f757",
+    "evidence": "docs/epic_artifacts/epic_055_manager_pr291_reconciliation_gap.json",
+    "reviewed_designs": [
+      "cascade/epic/DESIGN.md#immediate-child-recovery",
+      "cascade/workspace/DESIGN.md#work-ownership-and-retirement"
+    ],
+    "source_checks": [
+      "cascade/feature/repair.py:_prepare_open_review_action",
+      "cascade/feature/repair.py:_recheck_action",
+      "cascade/team_branch_recovery.py:retry_team_integration_branch_update"
+    ],
+    "findings": [
+      "Only merge_conflict requests capture alternate local source/target pins. Reclassifying the CI assertion repair to obtain that exception would misstate its purpose.",
+      "The branch-update retry requires an existing action with matching kind, owning team and affected work identity; it is not synchronization admission.",
+      "The manager preview binds local target 484744f8 and remote source cf270e48. The reviewed checkout is now 71c8f757, so that preview cannot authorize the current merge. Reconciliation must rematerialize and prove the exact current pair after any further commits.",
+      "Canonical read_doc still returns approved plan 6bcbbb27; amendments are empty and both stored role sign-offs match. supervise_child reports completed with no incidents; this projection does not establish repair admission or accepted review CI."
+    ],
+    "verification": [
+      "Reviewed the evidence-only diff 484744f8..71c8f757 and the source/design boundaries named above.",
+      "Rechecked candidate patch SHA-256: ee0c028712b721b1b0ae370c1c127f34037681b5241ec83735b5f6deb92beb39.",
+      "JSON parse and git diff --check passed. No runtime, browser or render checks rerun for this evidence-only review."
+    ],
+    "diagram_impact": "The existing per-level inventory remains applicable: evidence-only reconciliation review changes no external actor, runtime boundary, component collaborator, code symbol, persistence or transition. No design/model/contract edit or replacement architecture publication is needed.",
+    "limitations": "No new forge observation or repair-ledger read is claimed. Waiting/stale_target_head and failed Recovery contract remain the latest reported state. The child reports both exact-pair process variants passed; this is not published candidate CI.",
+    "handoff": "Lifecycle/operator owner must admit history-preserving synchronization/publication, refresh current review pins and registry, and permit the supported parent request. Preserve both histories and original PR 291. Package acceptance remains separately open."
+  }
+}

@@ -348,6 +348,9 @@ def _validate_receipt(
         unit.design.reference.repository_path
         for unit in relevant if unit.owner_work_id != receipt.work_id
     }
+    # A parent and child can both cite the same package design. Record it once
+    # at the most specific ownership level.
+    expected_ancestors -= expected_leaf
     recorded_leaf = {item.after.reference.repository_path for item in receipt.leaf_designs}
     recorded_ancestors = {item.after.reference.repository_path for item in receipt.ancestor_designs}
     missing = (expected_leaf - recorded_leaf) | (expected_ancestors - recorded_ancestors)

@@ -32,13 +32,21 @@ def load_epic_tools() -> None:
     from cascade.planning_architecture_tools import publish_epic_architecture_review
 
     from cascade.epic.registry import epic_tools, register_epic_tool
-    from cascade.team_supervision import message_team, supervise_child
+    from cascade.team_supervision import (
+        dispose_unexecuted_feature_review_repair,
+        message_team,
+        supervise_child,
+    )
     from cascade.architecture_context_tools import (
         read_epic_architecture_amendments,
         read_epic_historical_evidence,
     )
     register_epic_tool("message_team", message_team)
     register_epic_tool("supervise_child", supervise_child)
+    register_epic_tool(
+        "dispose_unexecuted_feature_review_repair",
+        dispose_unexecuted_feature_review_repair,
+    )
     register_epic_tool("read_historical_evidence", read_epic_historical_evidence)
     register_epic_tool("read_architecture_amendments", read_epic_architecture_amendments)
     register_epic_tool("publish_architecture_review", publish_epic_architecture_review)
@@ -69,6 +77,7 @@ def load_epic_tools() -> None:
         "refresh_dependency_status",
         "retry_integration_branch_update",
         "publish_review_resolution",
+        "dispose_unexecuted_feature_review_repair",
         "read_historical_evidence",
         "read_architecture_amendments",
         "publish_architecture_review",

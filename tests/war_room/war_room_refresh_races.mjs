@@ -232,6 +232,68 @@ async function testSlowOptionalPanelsDoNotBlockStartupPolling() {
 await testBoardAndCancellationLookupRunInParallel();
 await testSlowOptionalPanelsDoNotBlockStartupPolling();
 
+async function testSupervisorHealthExpiresWhileNewerPollIsPending() {
+  const requests = [];
+  const timers = [];
+  const banner = {hidden: true, textContent: ""};
+  const context = {
+    el: {supervisorBanner: banner},
+    document: {hidden: false},
+    apiGet(path, timeout) {
+      assert.equal(path, "/api/health");
+      assert.equal(timeout, 10000);
+      const request = deferred();
+      requests.push(request);
+      return request.promise;
+    },
+    setTimeout(callback, delay) {
+      const timer = {callback, delay, cleared: false};
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeout(timer) { timer.cleared = true; },
+  };
+  const health = vm.runInNewContext(`
+    ${section("  let supervisorHealthPollToken = 0;", "  const auditUiState = {};")}
+    ({ pollSupervisorHealth });
+  `, context);
+
+  const first = health.pollSupervisorHealth();
+  requests[0].resolve({
+    state: "degraded",
+    admission: {
+      transport_ready: true, host_observed: true,
+      deployment_verified: false, work_admitted: false
+    },
+    operator_upgrade: {version: 1, state: "available", stage: "admission_acknowledged"}
+  });
+  await first;
+  assert.match(banner.textContent, /Supervisor: degraded/);
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].delay, 10000);
+
+  const pending = health.pollSupervisorHealth();
+  timers[0].callback();
+  assert.match(
+    banner.textContent,
+    /Upgrade evidence unavailable: browser_observation_stale/,
+    "a newer pending GET must not extend the last successful observation"
+  );
+
+  requests[1].resolve({
+    state: "serving",
+    admission: {
+      transport_ready: true, host_observed: true,
+      deployment_verified: true, work_admitted: true
+    },
+    operator_upgrade: {version: 1, state: "available", stage: "admission_acknowledged"}
+  });
+  await pending;
+  assert.equal(banner.hidden, true, "the newer successful response replaces stale presentation");
+}
+
+await testSupervisorHealthExpiresWhileNewerPollIsPending();
+
 async function testAuditRefreshIsVisibleAndSingleFlight() {
   const requests = [];
   const rendered = [];

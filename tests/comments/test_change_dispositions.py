@@ -192,6 +192,23 @@ def test_corrective_feature_has_accepted_dependency_and_fresh_revision_gate(
     assert after_approval["ready_for_human_approval"] is True
     assert after_approval["human_approved"] is True
 
+    from cascade.board.store import move_doc
+    move_doc(corrective_id, "active", root=board)
+    active = read_doc(corrective_id, root=board)
+    active.body += "\n\nOperator-requested change to acceptance.\n"
+    write_doc(active, root=board)
+    revised = apply_impact_disposition(
+        decision_id, title="Repair accepted behavior",
+        plan="Restore the accepted API without rewriting its history.",
+        epic_id="epic_001", root=board,
+    )
+    assert revised["human_approved"] is False
+    with pytest.raises(ValueError, match="current-revision sign-off"):
+        approve_feature(corrective_id, root=board, inventory=_inventory())
+    for role in ("epic_manager", "epic_architect"):
+        sign_off_corrective_plan(decision_id, revised["plan_revision"], epic_id="epic_001", root=board, author=role)
+    assert approve_feature(corrective_id, root=board, inventory=_inventory())["newly_approved"]
+
     replies = [
         row
         for row in read_comments("feat_001", root=board)

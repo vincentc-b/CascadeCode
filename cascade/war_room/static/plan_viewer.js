@@ -797,6 +797,7 @@
     var state = {
       phase: readiness.approval && readiness.approval.state === "approved" ? "saved" : "idle",
       reviewContext: options.reviewContext || null,
+      writtenPlan: options.writtenPlan === true,
       readiness: readiness,
       result: null,
       retryAllowed: false,
@@ -830,7 +831,8 @@
       scope.className = "feature-plan-approval-scope";
       scope.textContent = state.reviewContext
         ? featureReviewContextText(state.reviewContext)
-        : "No current reviewed scope is available. Complete the architecture review above, then refresh this plan.";
+        : state.writtenPlan ? "Review the written feature plan before approving."
+        : options.waitReason || "No current reviewed scope is available. Complete the architecture review above, then refresh this plan.";
       region.appendChild(scope);
 
       var status = document.createElement("p");
@@ -856,6 +858,8 @@
           : "Feature approval is current.";
         if (code) status.textContent += " Code: " + code + ".";
         if (codes.length) status.textContent += " Prerequisites: " + codes.join(", ") + ".";
+      } else if (state.writtenPlan) {
+        status.textContent = "This plan is ready for approval.";
       } else if (!state.reviewContext) {
         status.textContent = "Approval is disabled until a current reviewed tuple is available.";
       } else {
@@ -872,7 +876,7 @@
         !state.reviewContext ? "Approve feature" :
         state.phase === "refused" || state.phase === "unconfirmed" ? "Retry approval" :
         "Approve feature";
-      button.disabled = !state.reviewContext || state.phase === "pending" ||
+      button.disabled = (!state.reviewContext && !state.writtenPlan) || state.phase === "pending" ||
         state.phase === "saved" || approval.state === "approved" ||
         (state.phase === "unconfirmed" && !state.retryAllowed);
       if (button.disabled) button.setAttribute("aria-disabled", "true");
@@ -885,7 +889,7 @@
       }
 
       button.addEventListener("click", function () {
-        if (button.disabled || !state.reviewContext) return;
+        if (button.disabled) return;
         var token = ++state.observation;
         var submittedContext = state.reviewContext;
         state.phase = "pending";
@@ -894,7 +898,7 @@
         render(true);
         postJson("/api/approve_feature", {
           id: workId,
-          review_context: submittedContext,
+          ...(submittedContext ? { review_context: submittedContext } : {}),
         }, LIFECYCLE_ACTION_MS)
           .then(function (body) {
             if (token !== state.observation) return;
@@ -917,8 +921,9 @@
                 "review_required",
               ].indexOf(refusal.code) !== -1) {
                 state.reviewContext = null;
+                state.writtenPlan = false;
               }
-              state.retryAllowed = !!state.reviewContext;
+              state.retryAllowed = !!state.reviewContext || state.writtenPlan;
               render(true);
               return;
             }
@@ -964,13 +969,14 @@
                 execution_state: next.blockers && next.blockers.length ? "waiting" : "admitted",
               };
             }
-          } else if (doc.meta && doc.meta.status !== "backlog" && doc.meta.status !== "ready_to_plan") {
+          } else if (!canonicalApproval && doc.meta && doc.meta.status !== "backlog" && doc.meta.status !== "ready_to_plan") {
             state.phase = "saved";
             state.retryAllowed = false;
           } else if (reconcileTransport) {
             state.readiness = next || state.readiness;
             state.reviewContext = doc.paired_review && doc.paired_review.approval_context;
-            state.retryAllowed = !!state.reviewContext;
+            state.writtenPlan = !!doc.paired_review && doc.paired_review.approval_without_context === true;
+            state.retryAllowed = !!state.reviewContext || state.writtenPlan;
           }
           render(true);
         })
@@ -4624,6 +4630,8 @@
           }
           if (meta.tier === "feature" && doc.feature_readiness) {
             initFeaturePlanApprovalChrome(workId, doc.feature_readiness, {
+              writtenPlan: doc.paired_review && doc.paired_review.approval_without_context,
+              waitReason: doc.paired_review && doc.paired_review.approval_wait_reason,
               reviewContext: doc.paired_review && doc.paired_review.approval_context,
             });
           }

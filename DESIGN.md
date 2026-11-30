@@ -1107,3 +1107,5 @@ recovery.
 Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.
 
 External merge recovery verifies Git history and exact-merge checks. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. A published Feature architecture must also have its reviewed tuple accepted at that merge.
+
+Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. The accepted Git branches remain available for inspection.

@@ -1,0 +1,114 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_architect",
+  "reviewed_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "reviewed_feature_id": "feat_055_003",
+  "reviewed_feature_revision": "5d4d3d4761fc4ef023d56c845db9119834fe56b7",
+  "reviewed_checkout_revision": "e4d15371",
+  "outcome": "Approved epic contract unchanged. Feature draft establishes responsibility and architecture coverage; concrete bounds, freshness and acceptance evidence require reconciliation by the Feature Team before sign-off.",
+  "findings": [
+    "Feature draft now defines data/API/flow and four acceptance slices; only task_055_003_001 was listed when read. This review is planning input, not a completeness or implementation sign-off.",
+    "Projection limits, input/output byte caps, observation freshness/join rules and HTTP fallback semantics remain qualitative rather than concrete in the reviewed draft.",
+    "Current owned-checkout project_supervisor_health copies status wholesale and pollSupervisorHealth ignores errors. Field allowlisting and stale/outage presentation need explicit Task acceptance.",
+    "Task read returned content_access_denied; no alternate document path was inspected. Individual Task criteria remain unverified.",
+    "Canonical children list marks Features 1 and 2 completed and dependency projection is satisfied. This owned epic checkout has no predecessor transition implementation; referenced successor APIs cannot be source-validated here. This is not a dependency failure.",
+    "Successful prepared-package activation requires exact existing environment and authenticated authority evidence. Refusal-only coverage cannot satisfy that acceptance row."
+  ],
+  "design_review": {
+    "paths": [
+      "cascade/workspace/DESIGN.md",
+      "cascade/war_room/DESIGN.md"
+    ],
+    "interface_navigation_consulted": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/watchdog/DESIGN.md"
+    ],
+    "source_consulted": [
+      "cascade/workspace/supervisor_readiness.py:project_supervisor_health",
+      "cascade/workspace/supervisor_readiness.py:supervisor_health_http_payload",
+      "cascade/war_room/health_routes.py:handle_get_health",
+      "cascade/war_room/static/war_room.js:supervisorBannerText",
+      "cascade/war_room/static/war_room.js:pollSupervisorHealth",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl"
+    ],
+    "basis": "Reviewed supplied pinned workspace design, local projection and navigation/postcheck interfaces, and current source/view anchors. No implementation or design diff has arrived in this owned checkout. This turn changes only work evidence; existing current-state designs remain unchanged rather than presenting proposed Feature behavior as implemented.",
+    "inventory": [
+      {
+        "level": "context",
+        "views": [
+          "cascade-landscape",
+          "cascade-context"
+        ],
+        "owner": "Feature 3 final reconciliation",
+        "required": "Confirm final diff retains external actors and installation authority; projection does not grant authority."
+      },
+      {
+        "level": "containers",
+        "views": [
+          "cascade-containers"
+        ],
+        "owner": "Feature 3 with lifecycle producer",
+        "required": "Reconcile actual launcher/worker/listener and persistent-state boundaries against delivered predecessor code; no new deployment or isolation claims."
+      },
+      {
+        "level": "components",
+        "views": [
+          "cascade-cli-components",
+          "cascade-supervisor-components",
+          "cascade-war-room-components"
+        ],
+        "owner": "Feature 3 consumer and lifecycle producer",
+        "required": "Trace bounded canonical observation through health/degraded response to UI while preserving verification, admission and postcheck ownership."
+      },
+      {
+        "level": "code",
+        "views": [
+          "cascade-war-room-http-code",
+          "cascade-dashboard-code"
+        ],
+        "owner": "Feature 3 Task 1",
+        "required": "Add actual health/projection/banner symbols and relationships with correct declaration kinds; synchronize model and source contract."
+      },
+      {
+        "level": "code",
+        "views": [
+          "cascade-workspace-commands-code",
+          "cascade-workspace-code",
+          "cascade-watchdog-code"
+        ],
+        "owner": "Feature 3 final acceptance with predecessor owners",
+        "required": "Verify predecessor source symbols, ownership and connected Code navigation; update changed interfaces and justify unchanged ones against final diff."
+      },
+      {
+        "level": "behavior",
+        "designs": [
+          "cascade/war_room/DESIGN.md",
+          "cascade/workspace/DESIGN.md",
+          "cascade/watchdog/DESIGN.md"
+        ],
+        "owner": "Feature 3 projection owner and affected lifecycle owners",
+        "required": "Trace normal health read and failure/stale/replay flows, including persistent transition source, observation lifetime and closed admission."
+      }
+    ],
+    "current_scenario_trace": "Normal: health_routes.handle_get_health calls supervisor_health_http_payload, which merges persisted status and process-local readiness; browser renders textContent. Failure: pollSupervisorHealth catches and ignores transport failure, retaining prior presentation. Planned stale/unknown handling is not yet present in this checkout.",
+    "publication": "No new epic architecture proposal, model or design change. Existing exact planning no_diagram_change publication and matching role sign-offs remain unchanged. Feature implementation still requires its own revision-pinned architecture publication.",
+    "remaining_evidence": "Concrete projection bounds/freshness contract and Task coverage; delivered predecessor API/source review; successful prepared-package evidence; actual integrated normal/failure/replay ownership checks; source-contract validation, pinned bounded rendering, context-to-Code/Level up/deep-link/pinned-source navigation, stale-symbol/ownership checks and measured warm reuse."
+  },
+  "verification": [
+    "Canonical Epic and Feature 3 specs read; read_architecture_amendments returned no amendments.",
+    "Canonical children list inspected; Task read denied independently of satisfied dependencies.",
+    "Both saved epic role sign-offs match approved plan revision 6bcbbb27b2e4160f214d16ffd6ef583aa68d1557.",
+    "Owned checkout clean at e4d15371 before review artifact; no child worktree or product trunk changed.",
+    "Review artifact JSON parsed and git diff --check run before commit.",
+    "No runtime tests or rendering rerun for this planning-evidence-only change; baseline results are not claimed as Feature 3 verification."
+  ],
+  "handoff": {
+    "recipient": "feat_055_003",
+    "request_id": "epic_055:epic055-architect-feature3-planning-5d4d3d47",
+    "status": "enqueued",
+    "required_action": "Reconcile concrete Feature contract and Task acceptance via board tools before sign-off; route exact missing evidence/producer guarantees; use epic amendment protocol for material deviations."
+  },
+  "guidance": "Epic Architect review of Feature 3 revision 5d4d3d4761fc4ef023d56c845db9119834fe56b7 under approved epic revision 6bcbbb27b2e4160f214d16ffd6ef583aa68d1557. The draft now has a concrete responsibility split, four acceptance slices and an all-level diagram inventory; no epic amendment is currently pending. Please reconcile these remaining planning details through canonical read_doc/write_doc and record_decision before Feature sign-off and Task execution:\n\n1. Specify the health projection schema/version and actual limits: journal/status input bytes, field lengths/collection counts, total response bytes, observation deadline/freshness interval, and HTTP status/fallback rules for malformed, unsupported, missing and stale evidence. Define the exact join key across transition, current/candidate launcher and worker, exec/capability generation and process boot/start. A partial or mixed-generation read must remain unavailable rather than borrow a saved completed/verified flag. Clip display diagnostics only; never truncate identity into a different apparently valid identity.\n2. State who produces fresh process observations and how GET consumes them within its bounds. Do not run candidate preparation, independent observer activation, recursive package hashing, Git or any recovery/admission action from health/board/UI reads. Preserve the distinction between process liveness, host observation, signed deployment verification, work admission and Watchdog/product closure. Define browser timeout, failed-poll, out-of-order-response and hidden-tab/resume behavior so stale success cannot remain current during launcher replacement. Existing local pollSupervisorHealth ignores errors, and project_supervisor_health copies status wholesale: explicit field allowlisting and stale-evidence tests are required.\n3. Assign concrete tests to Tasks and maintain one scenario-to-evidence matrix, retaining predecessor results by exact revision/test rather than treating completed lifecycle state as acceptance. Cover loss of the pinned observer, same-PID exec generation change, dead/stale verified process receipt, read-only health/board while admission stays closed, and finite attempts surviving restart in addition to the planned journeys. Bind ownership comparisons to real seeded queues/checkpoints, claims and incident reservations across normal and failed/replayed transitions.\n4. Resolve successful package acceptance early: name the exact already-prepared environment and external authority evidence, or record and route the missing prerequisite. A package refusal test does not prove successful package activation, and source-only authority/version/RECORD metadata does not establish a package environment. Dependency readiness grants no installation or package-copy/extraction authority. Keep a material missing success scenario explicit; use the epic amendment protocol for any proposed scope reduction.\n5. Carry the existing view/design inventory into individual Task criteria. Task 1 owns the actual health/projection/banner Code nodes and the War Room behavioral design; final acceptance reconciles predecessor workspace/Watchdog plus root/package interfaces, model/contract and source symbols against the delivered diff. Require pinned local rendering AND actual context/container/component/Code, Level up, deep-link and pinned-source checks, renamed/deleted/ownership cases and measured warm artifact reuse. No model change is made in this epic guidance turn.\n\nTask read for task_055_003_001 returned content_access_denied; I did not inspect an alternate copy and cannot attest its acceptance criteria. Also, this epic checkout has not received predecessor runtime changes (supervisor_transition and the upgrade CLI are absent here), so the Feature plan's predecessor symbol/contracts must be verified against your delivered baseline. Do not interpret this as a dependency failure: canonical dependency state is satisfied. Please record coverage and unresolved prerequisites in your owned plan/work evidence. This guidance preserves the approved epic contract and existing sign-offs; it is not Feature or implementation sign-off."
+}

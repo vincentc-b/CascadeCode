@@ -475,15 +475,33 @@ def retire_integration_worktree(
             move_transcript_room,
         )
 
-        try:
-            move_transcript_room(
-                work_id,
-                source_root=entry.path,
-                destination_root=destination,
-                root=trunk,
-                switch_owner=remove_checkout_and_registration,
+        from cascade.comments.store import preserve_comment_history
+        from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+        def retire_with_discussions() -> None:
+            children = (
+                [item.id for item in list_board(entry.path).by_id.values()
+                 if item.parent == work_id and item.tier == "feature"]
+                if kind == "epic" else []
             )
-        except (RuntimeError, TranscriptPendingError):
+            for child in children:
+                source_room = entry.path / "docs" / "_war_room" / "chat" / f"{child}.jsonl"
+                if source_room.is_file() or (destination / "docs" / "_war_room" / "chat" / f"{child}.jsonl").is_file():
+                    move_transcript_room(child, source_root=entry.path, destination_root=destination, root=trunk)
+            for doc_id in (work_id, *children):
+                preserve_comment_history(doc_id, entry.path, destination, trunk=trunk)
+            remove_checkout_and_registration()
+
+        try:
+            with task_lifecycle_lock(root=trunk):
+                move_transcript_room(
+                    work_id,
+                    source_root=entry.path,
+                    destination_root=destination,
+                    root=trunk,
+                    switch_owner=retire_with_discussions,
+                )
+        except (RuntimeError, TranscriptPendingError, OSError, ValueError, KeyError):
             return False
     else:
         try:

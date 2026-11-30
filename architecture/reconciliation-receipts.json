@@ -1,0 +1,415 @@
+{
+  "receipts": {
+    "feat_055_001": [
+      {
+        "accepted_review_unit_id": "architecture-review-c1d935eef97fbb81ca9dd88747b1b626f94c5d2d76e07fcb50c1a6ff205b35c1",
+        "affected_code_directories": [
+          "cascade",
+          "cascade/workspace"
+        ],
+        "affected_view_keys": [
+          "cascade-cli-components",
+          "cascade-containers",
+          "cascade-context",
+          "cascade-landscape",
+          "cascade-supervisor-components",
+          "cascade-watchdog-code",
+          "cascade-workspace-commands-code"
+        ],
+        "ancestor_designs": [],
+        "baseline_generation": 1,
+        "baseline_pointer_id": "accepted-lineage-9afb48031bc58c80db69fee53f221764b0846c9f7af9031b579f954fa5f2750e",
+        "implementation_head": "513403b2571a3509f900aba5123e7ba42ef5ff09",
+        "implementation_revisions": [
+          "827f4b328dbb9368bd9557852d87a8874faa43a4",
+          "513403b2571a3509f900aba5123e7ba42ef5ff09"
+        ],
+        "integration_lineage": "epic:epic_055",
+        "leaf_designs": [
+          {
+            "after": {
+              "content_digest": "d531ded9435b2c3f0584d8a31d52c22f9292120befae2289b4758815b02cf86c",
+              "reference": {
+                "code_directory": "cascade",
+                "design_owner_directory": "cascade",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_001",
+                "repository_path": "cascade/DESIGN.md",
+                "revision": "827f4b328dbb9368bd9557852d87a8874faa43a4",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "4fff7e7ca4ab07c2b5325c2ecc8b9427516857a7aed34a969f6088e14d947201",
+              "reference": {
+                "code_directory": "cascade",
+                "design_owner_directory": "cascade",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_001",
+                "repository_path": "cascade/DESIGN.md",
+                "revision": "05edbb01f799df5e4de3d3c060639605f703be68",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          },
+          {
+            "after": {
+              "content_digest": "00faa336061add2617369168cbcdca02a478c407acbab7e8c3a6859c072e0bb1",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_001",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "827f4b328dbb9368bd9557852d87a8874faa43a4",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "2714414c2583d63df22fac4149e81371c9b2f99dca8a60653752023baa6d5ded",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_001",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "05edbb01f799df5e4de3d3c060639605f703be68",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "mismatch_reasons": [],
+        "no_change_reason": null,
+        "outcome": "accepted_update",
+        "promotion_operation_id": null,
+        "semantic_artifact_digest": "1e335ba02793448c9d3240f7277c5a592a783912196a7186290116200a4a6268",
+        "state": "reconciled",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "tier": "feature",
+        "work_id": "feat_055_001"
+      }
+    ],
+    "feat_055_002": [
+      {
+        "accepted_review_unit_id": "architecture-review-6ec965f4d826893f3ee43d06b02a8d38c15b80089568f5d070485631df6cfa4f",
+        "affected_code_directories": [
+          "cascade/watchdog",
+          "cascade/workspace"
+        ],
+        "affected_view_keys": [
+          "cascade-cli-components",
+          "cascade-containers",
+          "cascade-context",
+          "cascade-supervisor-components",
+          "cascade-watchdog-code",
+          "cascade-workspace-commands-code"
+        ],
+        "ancestor_designs": [],
+        "baseline_generation": 2,
+        "baseline_pointer_id": "accepted-lineage-c9d04081e533b5d5914c0855ccab3e8427f2d08fdc01972fbfb3a3e2fa688fb6",
+        "implementation_head": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+        "implementation_revisions": [
+          "5d2ae6b5b984caf8a8333d822a808ef6e6d06754",
+          "cf270e4804f20e14e0a9129971dc941cf3fd51bd"
+        ],
+        "integration_lineage": "epic:epic_055",
+        "leaf_designs": [
+          {
+            "after": {
+              "content_digest": "565fd488e547d13a549c00918a5286a48f3f935e1c1bcc9942c7e0f8d728ea4d",
+              "reference": {
+                "code_directory": "cascade/watchdog",
+                "design_owner_directory": "cascade/watchdog",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_002",
+                "repository_path": "cascade/watchdog/DESIGN.md",
+                "revision": "5d2ae6b5b984caf8a8333d822a808ef6e6d06754",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "e93440c4e84eccea86f3c1b07375a97fd674a933ddf1dece921a02475b7a18bb",
+              "reference": {
+                "code_directory": "cascade/watchdog",
+                "design_owner_directory": "cascade/watchdog",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_002",
+                "repository_path": "cascade/watchdog/DESIGN.md",
+                "revision": "513403b2571a3509f900aba5123e7ba42ef5ff09",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          },
+          {
+            "after": {
+              "content_digest": "af6c11926153dc2771aa7be63462e9b6df9622fdbe7b2c76492793b4da10e5df",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_002",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "5d2ae6b5b984caf8a8333d822a808ef6e6d06754",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "00faa336061add2617369168cbcdca02a478c407acbab7e8c3a6859c072e0bb1",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_002",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "513403b2571a3509f900aba5123e7ba42ef5ff09",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "mismatch_reasons": [],
+        "no_change_reason": null,
+        "outcome": "accepted_update",
+        "promotion_operation_id": null,
+        "semantic_artifact_digest": "4300aa6af154789d55667e933f8efb2baccf0f5ab736dbd41acb6fe7b1cb1828",
+        "state": "reconciled",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "tier": "feature",
+        "work_id": "feat_055_002"
+      }
+    ],
+    "feat_055_003": [
+      {
+        "accepted_review_unit_id": "architecture-review-74b3d749b5481c14861cfdc59915ea947f6ab383f3de35520a424ff7a476637a",
+        "affected_code_directories": [
+          "cascade/war_room"
+        ],
+        "affected_view_keys": [
+          "cascade-cli-components",
+          "cascade-containers",
+          "cascade-context",
+          "cascade-dashboard-code",
+          "cascade-supervisor-components",
+          "cascade-war-room-components",
+          "cascade-war-room-http-code",
+          "cascade-watchdog-code",
+          "cascade-workspace-code",
+          "cascade-workspace-commands-code"
+        ],
+        "ancestor_designs": [
+          {
+            "after": {
+              "content_digest": "c27a84cb18c9891cac8ca6303b0ba7133df8c03add094ae3b7dab3c258878d88",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_003",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "af6c11926153dc2771aa7be63462e9b6df9622fdbe7b2c76492793b4da10e5df",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_003",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "8b452657e0a3ec9265401223424c00032a8fc753",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "baseline_generation": 3,
+        "baseline_pointer_id": "accepted-lineage-c16cc2b5c7708cbb80148f7fe564cb3db2946b593bc14d26eda1430fce1ecd6c",
+        "implementation_head": "ce11e7c514bce8de318dd1c44d3a8ee28e85d26e",
+        "implementation_revisions": [
+          "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+          "ce11e7c514bce8de318dd1c44d3a8ee28e85d26e"
+        ],
+        "integration_lineage": "epic:epic_055",
+        "leaf_designs": [
+          {
+            "after": {
+              "content_digest": "2b38ca3db194a438971f4775b0cd5e160f4e8ff655a90b8666c280b82dcee053",
+              "reference": {
+                "code_directory": "cascade/war_room",
+                "design_owner_directory": "cascade/war_room",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_003",
+                "repository_path": "cascade/war_room/DESIGN.md",
+                "revision": "41c57759e295f9dbc18efe6d3c9df04caca3525f",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "fe9873e389cad7e71a64f4ebbfe10473701d8fc948d8aa7fb38c18fac5cba609",
+              "reference": {
+                "code_directory": "cascade/war_room",
+                "design_owner_directory": "cascade/war_room",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_003",
+                "repository_path": "cascade/war_room/DESIGN.md",
+                "revision": "8b452657e0a3ec9265401223424c00032a8fc753",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "mismatch_reasons": [],
+        "no_change_reason": null,
+        "outcome": "accepted_update",
+        "promotion_operation_id": null,
+        "semantic_artifact_digest": "2337ebeebc26c6f62ee23feda20d840623ab12a302d6784b6ae5380f829515d5",
+        "state": "reconciled",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "tier": "feature",
+        "work_id": "feat_055_003"
+      }
+    ],
+    "feat_055_004": [
+      {
+        "accepted_review_unit_id": "architecture-review-edeb299a698760f308aee03232206c18b540a147493055531af368f02dd1560a",
+        "affected_code_directories": [
+          "cascade/epic",
+          "cascade/feature"
+        ],
+        "affected_view_keys": [
+          "cascade-boss-code",
+          "cascade-containers",
+          "cascade-context",
+          "cascade-diagram-review-code",
+          "cascade-epic-code",
+          "cascade-feature-code",
+          "cascade-supervisor-components",
+          "cascade-team-components",
+          "cascade-watchdog-code",
+          "cascade-workspace-code"
+        ],
+        "ancestor_designs": [
+          {
+            "after": {
+              "content_digest": "7cfb6e4568e59c54d6b567a9d452b1beb6b3b57be0170a15509a3df99c2d6886",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "7cfb6e4568e59c54d6b567a9d452b1beb6b3b57be0170a15509a3df99c2d6886",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "baseline_generation": 4,
+        "baseline_pointer_id": "accepted-lineage-e409c043b7d0018f6c31736f91e29ef31e52ea6beb147bcb50b65367236ca5a1",
+        "implementation_head": "33dc00b82b4c13295ddbf740152d03d8609bd2ee",
+        "implementation_revisions": [
+          "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+          "33dc00b82b4c13295ddbf740152d03d8609bd2ee"
+        ],
+        "integration_lineage": "epic:epic_055",
+        "leaf_designs": [
+          {
+            "after": {
+              "content_digest": "35aa1cd4170e5c0e5283c1a35b7138f384bdd8d0645545c420157c05a3e396c9",
+              "reference": {
+                "code_directory": "cascade/epic",
+                "design_owner_directory": "cascade/epic",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/epic/DESIGN.md",
+                "revision": "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "4ab01eb62897652fdf00675498e6761c428bdcc4b59e7563670fcebde66b1e6b",
+              "reference": {
+                "code_directory": "cascade/epic",
+                "design_owner_directory": "cascade/epic",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/epic/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          },
+          {
+            "after": {
+              "content_digest": "be27a1c1befbb56e6ea2efc524c396f10daec5a562aaae1b8fb613f1a77228f6",
+              "reference": {
+                "code_directory": "cascade/feature",
+                "design_owner_directory": "cascade/feature",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/feature/DESIGN.md",
+                "revision": "dddba771db0933378537fe3289846bdb0fab342c",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "be27a1c1befbb56e6ea2efc524c396f10daec5a562aaae1b8fb613f1a77228f6",
+              "reference": {
+                "code_directory": "cascade/feature",
+                "design_owner_directory": "cascade/feature",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/feature/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "mismatch_reasons": [],
+        "no_change_reason": null,
+        "outcome": "accepted_update",
+        "promotion_operation_id": null,
+        "semantic_artifact_digest": "2390b5d86be07b24774abbf877b0062abffddecb3122d895d2ea3135c75330de",
+        "state": "reconciled",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "tier": "feature",
+        "work_id": "feat_055_004"
+      }
+    ]
+  },
+  "version": 1
+}

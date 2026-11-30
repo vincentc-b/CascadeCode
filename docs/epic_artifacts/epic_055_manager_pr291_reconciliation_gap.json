@@ -1,0 +1,47 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_manager",
+  "approved_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "trigger": "feat_055_003:feat_055_003:pr291-exact-pair-validation-20261129",
+  "observations": {
+    "review": "https://github.com/vincentc-b/CascadeCode/pull/291",
+    "state": "open",
+    "remote_source": "adb46c49a401708b3d18daa0a5fe1860d6020ac0",
+    "remote_target": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "epic_local_head": "484744f8cad74fafa9f213e7be26d78d62e33a96",
+    "failed_run": "https://github.com/vincentc-b/CascadeCode/actions/runs/46299333550",
+    "failed_run_conclusion": "failure",
+    "patch_sha256": "ee0c028712b721b1b0ae370c1c127f34037681b5241ec83735b5f6deb92beb39"
+  },
+  "admission": {
+    "action_id": "feature_repair:feat_055_003:c24a68e14c39f66ead250fe8",
+    "generation": 1,
+    "phase": "waiting",
+    "blocker": "stale_target_head",
+    "next_action": "refresh_review_observation",
+    "admitted": false,
+    "observation_method": "inspect_open_review_repair with the original complete request and direct-parent identity; read-only"
+  },
+  "exact_merge_preview": {
+    "source": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "target": "484744f8cad74fafa9f213e7be26d78d62e33a96",
+    "result_commit": "20f8e9472f02b02b37b3ce6c9465b9d4012ae2c4",
+    "result_tree": "9110ac36605b4419f69a17e7fda0a802c3559391",
+    "history_fingerprint": "793e332d4ace69605ea656273e82b6681e9e912d34b9473f327a3317879d6daf",
+    "result": "Clean disposable merge; accepted terminal-history proof passed against the pinned local target. This is not candidate CI, publication approval or a retained executable commit.",
+    "cleanup": "Private candidate clone and temporary local source-advertisement ref removed. Fetch refreshed origin/epic/epic_055; owned branch was not merged, reset or pushed."
+  },
+  "supported_lifecycle_gap": {
+    "admission": "_prepare_open_review_action accepts local descendant pins only for reason merge_conflict. This request is a CI assertion repair; changing its reason to gain that exception would misdescribe the request. _open_review_admission_gates therefore requires exact local and observed source/target heads.",
+    "retry": "Read-only recovery_actions inspection found no owned integration_branch_update or review-resolution action for this synchronization. retry_integration_branch_update requires such an existing owned action; publish_review_resolution requires a mutation-ready resolution or admitted review-health action.",
+    "publication": "Scoped repair publication preserves its original remote target and explicitly does not push the Epic owner's local commits. Refreshing forge observations alone does not reconcile the local histories.",
+    "required_owner_action": "Lifecycle/operator owner must admit history-preserving synchronization/publication for the original review, preserve the Epic documentation commits and Feature completion commit, refresh the registry and exact observed pair, then allow the parent to submit a fresh scoped CI-repair request. No existing action was fabricated or repurposed."
+  },
+  "design_review": {
+    "references": ["cascade/epic/DESIGN.md", "cascade/workspace/DESIGN.md", "docs/epic_artifacts/epic_055_architect_pr291_repair_review.json"],
+    "source_checked": ["cascade/feature/repair.py", "cascade/team_supervision.py", "cascade/team_branch_recovery.py", "cascade/team_review_recovery.py", "cascade/review.py", "cascade/review_validation.py"],
+    "impact": "Evidence-only investigation changes no system/context actor, container, component, code-view symbol, source contract or behavioral interface. Existing architecture review of the one-file test correction remains applicable. No architecture publication or new sign-off is warranted.",
+    "limits": "No runtime tests were rerun; child reports both original real-process variants passing on the exact PR pair. Final Feature acceptance and external prepared-package evidence remain open."
+  },
+  "outcome": "Reconciliation is technically mergeable but no applicable admitted synchronization/publication action is available. Original repair remains waiting; patch remains unapplied; Recovery contract remains red. Approved plan is unchanged."
+}

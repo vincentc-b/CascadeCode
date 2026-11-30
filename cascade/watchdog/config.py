@@ -102,7 +102,7 @@ def provider_permission_mode(root: Path, provider: ProviderId) -> ProviderPermis
 
 
 def worker_drain_seconds(root: Path) -> float:
-    """Turn drain window before SIGTERM cancellation. Invalid values default to 120s."""
+    """Turn drain window before cancellation, capped at five minutes."""
 
     data = _load_cascade_toml(root)
     worker = data.get("worker")
@@ -120,7 +120,7 @@ def worker_drain_seconds(root: Path) -> float:
     if isinstance(value, (int, float)):
         seconds = float(value)
         if seconds > 0:
-            return seconds
+            return min(seconds, 300.0)
     _log.warning(
         "cascade.toml [worker].drain_seconds must be a positive number; using %.1f",
         _DEFAULT_WORKER_DRAIN_SECONDS,

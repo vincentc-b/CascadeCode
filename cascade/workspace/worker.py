@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,20 @@ from typing import Literal, NoReturn
 
 from cascade.workspace.drain import begin_drain, draining_event
 from cascade.workspace.errors import WorkspaceError
+from cascade.workspace.launcher_protocol import (
+    MAX_ENVELOPE_BYTES,
+    CompatibilityDecision,
+    ProtocolOffer,
+    ProtocolPrerequisite,
+    assess_protocol_compatibility,
+    build_protocol_offer,
+    candidate_identity_digest,
+    make_admission_request,
+    make_readiness_envelope,
+    parse_admission_ack,
+    parse_descriptor_envelope,
+)
+from cascade.workspace.admission import AdmissionGate
 from cascade.workspace.supervisor_status import (
     LastError,
     SupervisorState,
@@ -49,6 +64,10 @@ ENV_READINESS_FD = "CASCADE_SUPERVISOR_READINESS_FD"
 ENV_LOCK_TOKEN = "CASCADE_SUPERVISOR_LOCK_TOKEN"
 ENV_LOCK_FD = "CASCADE_SUPERVISOR_LOCK_FD"
 ENV_LOG_STDERR_FD = "CASCADE_SUPERVISOR_LOG_STDERR_FD"
+ENV_DESCRIPTOR_ENVELOPE = "CASCADE_SUPERVISOR_DESCRIPTOR"
+ENV_ACTIVATION_REQUEST_ID = "CASCADE_SUPERVISOR_ACTIVATION_REQUEST_ID"
+ENV_ACTIVATION_CANDIDATE_DIGEST = "CASCADE_SUPERVISOR_ACTIVATION_CANDIDATE_DIGEST"
+ENV_ACTIVATION_EXEC_CHALLENGE = "CASCADE_SUPERVISOR_ACTIVATION_EXEC_CHALLENGE"
 
 READINESS_MESSAGE = b"ready\n"
 EXIT_UPDATE = 75
@@ -61,6 +80,9 @@ class LauncherHandshake:
     readiness_fd: int
     lock_fd: int
     lock_token: str
+    workspace_root: str | None = None
+    authority_manifest_id: str | None = None
+    launcher_offer: ProtocolOffer | None = None
 
 
 def _fail(message: str, *, code: int = 2) -> NoReturn:
@@ -74,6 +96,30 @@ def parse_launcher_handshake(
     """Return handshake fields or exit non-zero with a clear message."""
 
     env = environ if environ is not None else os.environ
+    descriptor_raw = env.get(ENV_DESCRIPTOR_ENVELOPE)
+    if descriptor_raw is not None:
+        try:
+            descriptor = parse_descriptor_envelope(descriptor_raw.encode("utf-8"))
+            for fd in (
+                descriptor.listen_fd, descriptor.readiness_fd, descriptor.lock_fd
+            ):
+                os.fstat(fd)
+        except ProtocolPrerequisite as exc:
+            _fail(f"launcher_protocol:{exc.code}: {exc.safe_message}")
+        except UnicodeEncodeError:
+            _fail("launcher_protocol:invalid_utf8: descriptor is not valid UTF-8")
+        except OSError:
+            _fail("launcher_protocol:invalid_descriptor: inherited descriptor is not open")
+        return LauncherHandshake(
+            listen_fd=descriptor.listen_fd,
+            readiness_fd=descriptor.readiness_fd,
+            lock_fd=descriptor.lock_fd,
+            lock_token=descriptor.lock_token,
+            workspace_root=descriptor.workspace_root,
+            authority_manifest_id=descriptor.authority_manifest_id,
+            launcher_offer=descriptor.launcher_offer,
+        )
+
     missing = [
         name
         for name in (ENV_LISTEN_FD, ENV_READINESS_FD, ENV_LOCK_FD, ENV_LOCK_TOKEN)
@@ -126,15 +172,72 @@ def _attach_launcher_log_stderr() -> None:
 
 
 def _write_readiness(
-    readiness_fd: int, runtime_identity: LoadedRuntimeIdentity
+    readiness_fd: int,
+    runtime_identity: object,
+    *,
+    candidate_offer: ProtocolOffer | None = None,
+    compatibility: CompatibilityDecision | None = None,
+    admission_request: object | None = None,
 ) -> None:
     try:
-        body = json.dumps(
-            runtime_identity, sort_keys=True, separators=(",", ":")
-        ).encode("utf-8")
-        os.write(readiness_fd, READINESS_MESSAGE.rstrip(b"\n") + b" " + body + b"\n")
+        if candidate_offer is not None and compatibility is not None:
+            body = make_readiness_envelope(
+                runtime_identity=runtime_identity,
+                candidate_offer=candidate_offer,
+                compatibility=compatibility,
+                admission_request=admission_request,  # type: ignore[arg-type]
+            )
+        else:
+            body = json.dumps(
+                runtime_identity, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+        wire = READINESS_MESSAGE.rstrip(b"\n") + b" " + body + b"\n"
+        if len(wire) > MAX_ENVELOPE_BYTES:
+            raise ProtocolPrerequisite(
+                "envelope_oversized", "worker readiness envelope exceeds 64 KiB"
+            )
+        os.write(readiness_fd, wire)
+    except ProtocolPrerequisite as exc:
+        _fail(f"launcher_protocol:{exc.code}: {exc.safe_message}")
     except OSError as exc:
         _fail(f"failed to write readiness to launcher pipe: {exc}")
+
+
+def _await_admission(
+    control_fd: int, *, request, launcher_generation: str, timeout: float = 30.0,
+):
+    import selectors
+
+    deadline = time.monotonic() + timeout
+    body = b""
+    while b"\n" not in body:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProtocolPrerequisite(
+                "admission_ack_timeout", "launcher acknowledgement deadline expired"
+            )
+        with selectors.DefaultSelector() as poller:
+            poller.register(control_fd, selectors.EVENT_READ)
+            if not poller.select(remaining):
+                continue
+        chunk = os.read(control_fd, min(4096, MAX_ENVELOPE_BYTES + 1 - len(body)))
+        if not chunk:
+            raise ProtocolPrerequisite(
+                "admission_ack_eof", "launcher closed the admission channel"
+            )
+        body += chunk
+        if len(body) > MAX_ENVELOPE_BYTES:
+            raise ProtocolPrerequisite(
+                "envelope_oversized", "admission acknowledgement exceeds 64 KiB"
+            )
+    line, trailing = body.split(b"\n", 1)
+    if trailing:
+        raise ProtocolPrerequisite(
+            "malformed_envelope", "admission channel contains trailing data"
+        )
+    return parse_admission_ack(
+        line, expected=request, launcher_generation=launcher_generation
+    )
 
 
 def _worker_supervisor_status(
@@ -162,6 +265,21 @@ def _worker_supervisor_status(
     retained_identity = runtime_identity or (existing or {}).get("runtime_identity")
     if retained_identity is not None:
         status["runtime_identity"] = retained_identity
+    retained_compatibility = (existing or {}).get("compatibility")
+    if retained_compatibility is not None:
+        status["compatibility"] = retained_compatibility
+    retained_offer = (existing or {}).get("protocol_offer")
+    if retained_offer is not None:
+        status["protocol_offer"] = retained_offer
+    launcher_pid = (existing or {}).get("launcher_pid")
+    if isinstance(launcher_pid, int) and not isinstance(launcher_pid, bool):
+        status["launcher_pid"] = launcher_pid
+    launcher_start = (existing or {}).get("launcher_process_start_id")
+    if isinstance(launcher_start, str):
+        status["launcher_process_start_id"] = launcher_start
+    upgrade_observation = (existing or {}).get("upgrade_process_observation")
+    if isinstance(upgrade_observation, dict):
+        status["upgrade_process_observation"] = upgrade_observation  # type: ignore[typeddict-item]
     return status
 
 
@@ -281,6 +399,24 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
     """Run until operator stop (0), source update (75), or crash (other non-zero)."""
 
     handshake = parse_launcher_handshake()
+    candidate_offer = build_protocol_offer()
+    compatibility = assess_protocol_compatibility(
+        handshake.launcher_offer, candidate_offer
+    )
+    if (
+        handshake.launcher_offer is not None
+        and compatibility["decision"] != "worker_only"
+    ):
+        _write_readiness(
+            handshake.readiness_fd,
+            None,
+            candidate_offer=candidate_offer,
+            compatibility=compatibility,
+        )
+        _fail(
+            f"launcher_protocol:{compatibility['prerequisite_code']}: "
+            f"{compatibility['message']}"
+        )
     _attach_launcher_log_stderr()
     # Inherited ``handshake.lock_fd`` (supervisor lock) stays open until process exit.
     launcher_parent_pid = os.getppid()
@@ -308,6 +444,20 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
 
     ws = prepare_up()
     runtime_authority = authority_from_environment()
+    if (
+        handshake.workspace_root is not None
+        and Path(handshake.workspace_root).resolve() != ws.path.resolve()
+    ):
+        _fail(
+            "launcher_protocol:workspace_binding_mismatch: "
+            "descriptor names another workspace"
+        )
+    manifest_id = runtime_authority.get("manifest_id") if runtime_authority else None
+    if handshake.authority_manifest_id != manifest_id:
+        _fail(
+            "launcher_protocol:authority_binding_mismatch: "
+            "descriptor authority does not match"
+        )
     drain_seconds = worker_drain_seconds(ws.path)
     source_at_start = _source_fingerprint()
     source_changed = False
@@ -384,6 +534,25 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
         capability_generation=default_capability_registry().fingerprint(),
         started_at=utc_now_iso(),
     )
+    admission_gate = AdmissionGate()
+    worker_generation = candidate_identity_digest(candidate_offer)
+    activation_request_id = os.environ.get(ENV_ACTIVATION_REQUEST_ID)
+    activation_candidate_digest = os.environ.get(ENV_ACTIVATION_CANDIDATE_DIGEST)
+    activation_exec_challenge = os.environ.get(ENV_ACTIVATION_EXEC_CHALLENGE)
+    activation_values = (
+        activation_request_id, activation_candidate_digest, activation_exec_challenge
+    )
+    if any(value is not None for value in activation_values) and not all(
+        isinstance(value, str) and value for value in activation_values
+    ):
+        _fail("launcher_protocol:activation_identity_incomplete: activation identity is incomplete")
+    admission_request = make_admission_request(
+        request_id=activation_request_id or f"local-{uuid.uuid4().hex}",
+        candidate_digest=activation_candidate_digest or worker_generation,
+        worker_generation=worker_generation,
+        worker_pid=os.getpid(),
+        process_identity=runtime_identity["process_start_id"],
+    )
 
     human_verifier = load_or_create_local_human_verifier(ws.path)
     server = serve(
@@ -392,6 +561,7 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
         draining=draining_event(),
         human_identity_verifier=human_verifier,
         dependency_executor=LocalBoundedDependencyExecutor(ws.path),
+        admission_gate=admission_gate,
     )
     print(
         "War Room authorized actions: "
@@ -406,7 +576,24 @@ def run_worker(*, stop_event: threading.Event | None = None) -> tuple[int, bool]
     )
 
     observe_http_live(live=True)
-    _write_readiness(handshake.readiness_fd, runtime_identity)
+    _write_readiness(
+        handshake.readiness_fd,
+        runtime_identity,
+        candidate_offer=candidate_offer if handshake.launcher_offer is not None else None,
+        compatibility=compatibility if handshake.launcher_offer is not None else None,
+        admission_request=admission_request if handshake.launcher_offer is not None else None,
+    )
+    try:
+        ack = _await_admission(
+            handshake.readiness_fd,
+            request=admission_request,
+            launcher_generation=handshake.launcher_offer["source_generation"] if handshake.launcher_offer else "legacy",
+        )
+        admission_gate.admit(ack)
+        server.enable_work()
+    except ProtocolPrerequisite as exc:
+        admission_gate.refuse(exc.code)
+        _fail(f"launcher_protocol:{exc.code}: {exc.safe_message}")
     observe_startup_phase("recovery")
 
     # This supervisor-owned lane must be live before any startup maintenance

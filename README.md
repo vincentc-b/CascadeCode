@@ -225,12 +225,54 @@ this does not count as delivered implementation or waive other review gates.
 Stop the foreground supervisor with Ctrl-C; restart with `cascade up` from the
 same trunk. Durable work records and runtime state support continuation.
 The editable-source update path can restart the worker under the existing
-launcher; it does not replace the already-imported launcher code. If an update
-changes the launcher/worker handshake or otherwise requires a new launcher,
-stop the complete supervisor gracefully and rerun `cascade up` with the same
-workspace, environment, host and port. Check `/api/health` for `serving` and
-`automation.ready`, and `/api/board` for a successful board response. An
-ordinary local health check does not attest a reviewed runtime repair.
+launcher. An authority-backed prepared candidate can replace either the worker
+or the full pair without rebinding the configured listener:
+
+```bash
+cascade upgrade prepare --root /absolute/path/to/product \
+  --request-id upgrade-123 --recipe /protected/candidate-recipe.json \
+  > /protected/prepared-candidate.json
+cascade upgrade activate --root /absolute/path/to/product \
+  --candidate /protected/prepared-candidate.json \
+  --authority /protected/runtime-authority.json
+```
+
+The four commands have separate authority prerequisites:
+
+- `prepare` is read-only. It requires a bounded recipe naming the exact loopback
+  endpoint, current configuration digest, executable, entry points and
+  dependencies. A source candidate additionally requires a clean exact Git
+  checkout. A package candidate requires an externally signed package receipt,
+  its separately provisioned key, exact environment/import closure and an
+  explicit activation target. Preparation validates those facts and writes no
+  transition authority.
+- `activate` requires the exact JSON emitted by `prepare` plus a separately
+  supplied deployment-authority JSON file. The live launcher rechecks candidate
+  bytes, roots, configuration and authority-dependent evidence before it creates
+  the serialized transition. A recipe, candidate file, Task merge, healthy
+  endpoint or local filesystem access is not deployment authority.
+- `resume` requires the original request ID, the same live supervisor lock owner
+  and an existing nonterminal journal whose exact candidate and retained
+  authority evidence still recheck. It accepts no replacement candidate or new
+  authority and never restores the consumed three-start budget.
+- `recover` requires the failed request ID and a previously independently
+  verified working recipe retained by that journal. Its referenced recovery
+  authority file must still exist, remain bounded and decode to the exact
+  retained authority digest; a package recipe must carry the explicit signed
+  recovery target. Recovery rechecks those files, terminals the failed request
+  and uses the same remaining start budget. It does not install, reset source,
+  create authority or infer rollback permission.
+
+After a charged activation failure, use `cascade upgrade resume --root
+/absolute/path/to/product --request-id upgrade-123`. Use `cascade upgrade
+recover --root /absolute/path/to/product --request-id upgrade-123` only when the
+retained verified recipe and recovery authority satisfy the prerequisites above.
+
+Check `/api/health` for `serving`, `automation.ready`, the four distinct
+`admission` flags, and the bounded `operator_upgrade` projection; then check `/api/board`
+for a successful board response. A ready listener or ordinary local startup is
+host-observed but remains deployment-unverified and does not by itself attest a
+reviewed runtime repair.
 New workspaces enable automation. Setting `[automation].enabled = false` opts
 into manual lifecycle controls; it does not configure providers or disable
 independently configured health audits. Some delivery paths support local

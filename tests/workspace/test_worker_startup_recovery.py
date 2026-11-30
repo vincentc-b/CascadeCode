@@ -14,6 +14,17 @@ import pytest
 from cascade.workspace import worker as worker_mod
 
 
+@pytest.fixture(autouse=True)
+def _host_observed_local_admission(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These worker-unit tests bypass the real launcher but retain its admission seam."""
+
+    monkeypatch.setattr(
+        worker_mod,
+        "_await_admission",
+        lambda *args, **kwargs: {"deployment_verified": False},
+    )
+
+
 def test_watchdog_starts_before_slow_recovery_submission(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

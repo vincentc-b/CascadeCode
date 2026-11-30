@@ -189,6 +189,15 @@ def invoke_tool(epic_id: str, name: str, args: dict, *, root: Path) -> object:
         raise EpicToolDenied("manifest tools require the authenticated planning-role dispatcher")
     if name in {"message_team", "supervise_child", "report_audit_investigation"} and set(args) & {"task_id", "feature_id", "epic_id", "root"}:
         raise PermissionError("team controls do not accept caller scope overrides")
+    if name == "dispose_unexecuted_feature_review_repair" and set(args) & {
+        "epic_id",
+        "requesting_parent_id",
+        "authenticated_human",
+        "root",
+    }:
+        raise PermissionError(
+            "unexecuted repair disposition does not accept caller authority overrides"
+        )
     tools = epic_tools()
     if name not in tools:
         raise KeyError(name)

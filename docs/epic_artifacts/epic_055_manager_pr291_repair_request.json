@@ -1,0 +1,90 @@
+{
+  "work_id": "epic_055",
+  "role": "epic_manager",
+  "trigger_request_id": "feat_055_003:feat_055_003:pr291-recovery-contract-scoped-repair-20261129",
+  "approved_plan_revision": "6bcbbb27b2e4160f214d16ffd6ef583aa68d1557",
+  "repair_request": {
+    "request_id": "epic_055:feat_055_003:pr291-recovery-contract:46299333550:g0",
+    "reason": "Repair Recovery contract run 46299333550: two KeyError origin failures in test_watchdog_owner_repair_delivers_and_independently_verifies_once.",
+    "evidence": {
+      "team_request": "feat_055_003:feat_055_003:pr291-recovery-contract-scoped-repair-20261129",
+      "candidate_evidence_request": "feat_055_003:feat_055_003:pr291-recovery-contract-candidate-evidence-20261129",
+      "patch_path": "/tmp/cascade-feat055003-pr291-recovery-contract.patch",
+      "patch_sha256": "ee0c028712b721b1b0ae370c1c127f34037681b5241ec83735b5f6deb92beb39",
+      "allowed_paths": [
+        "tests/test_late_repair_convergence.py"
+      ],
+      "validation": "Feature reports 32/32 local; exact PR merge pair 31/32 with one 20s timeout; isolated failing safeguard rerun 1/1. Both original split/colocated cases passed.",
+      "current_ci": "Recovery contract run 46299333550 remains failure on adb46c49a401708b3d18daa0a5fe1860d6020ac0; independently rechecked via forge.",
+      "local_source_prerequisite": "Feature reports completion-document commit 59ebfd7dbf86166506ae607deff7bfacb5329bbd ahead of remote source. Reconcile via supported lifecycle without rewriting history.",
+      "constraints": "Preserve original PR #291 and red Recovery contract gate. No new PR, CI bypass, package installation or product-trunk edit. Package acceptance remains open."
+    },
+    "approval_reference": "epic_055:direct-parent-scoped-repair:pr291:46299333550",
+    "scope_reference": "feat_055_003:feat_055_003:pr291-recovery-contract-scoped-repair-20261129",
+    "review_url": "https://github.com/vincentc-b/CascadeCode/pull/291",
+    "review_forge": "github",
+    "source_ref": "feat/feat_055_003",
+    "target_ref": "epic/epic_055",
+    "observed_source_head": "adb46c49a401708b3d18daa0a5fe1860d6020ac0",
+    "observed_target_head": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "observed_review_generation": 0
+  },
+  "admission": {
+    "action_id": "feature_repair:feat_055_003:c24a68e14c39f66ead250fe8",
+    "generation": 1,
+    "phase": "waiting",
+    "blocker": "stale_target_head",
+    "next_prerequisite": "refresh_review_observation",
+    "requested": true,
+    "acknowledged": true,
+    "admitted": false,
+    "executing": false,
+    "verified": false,
+    "wakeup_acknowledged": false
+  },
+  "observations": {
+    "epic_local_head": "138bfb081804c5eb17c9f3e385512f22c5ab99e9",
+    "remote_target": "cf270e4804f20e14e0a9129971dc941cf3fd51bd",
+    "remote_source": "adb46c49a401708b3d18daa0a5fe1860d6020ac0",
+    "feature_local_head_reported": "59ebfd7dbf86166506ae607deff7bfacb5329bbd",
+    "forge_run_conclusion": "failure",
+    "pr_state": "open"
+  },
+  "outcome": "Parent request recorded, not admitted. Yield for supported lifecycle reconciliation of divergent local/remote target and Feature source pins; retain original review, failed CI gate and local history. Refresh exact observations before re-admission. No plan amendment or completion assertion.",
+  "design_review": {
+    "reviewed_paths": [
+      "cascade/epic/DESIGN.md",
+      "cascade/feature/repair.py",
+      "cascade/team_supervision.py"
+    ],
+    "child_reported_reviewed_designs": [
+      "cascade/war_room/DESIGN.md",
+      "cascade/workspace/DESIGN.md"
+    ],
+    "inventory": {
+      "context": "No external actor or boundary changes in this evidence-only turn.",
+      "containers": "No runtime or persistence changes.",
+      "components": "Existing direct-parent adapter and Feature ledger remain owners.",
+      "code": "No source symbol or contract changes; existing integrated cascade-epic-code recovery entry points describe this route.",
+      "behavior": "Existing admission waits on exact-head mismatch; no changed lifecycle flow."
+    },
+    "gap": "Child's implemented public/private runtime design reconciliation and test results are reported evidence, not independently rerun here. No architecture publication or acceptance claim."
+  },
+  "verification": [
+    "Candidate patch digest independently matches and touches one test file.",
+    "Forge API independently confirms original open PR head/base and failed Recovery contract run.",
+    "Git log confirms local target divergence without modifying either branch.",
+    "Cascade parent adapter returns durable waiting action; request not admitted.",
+    "JSON parsing and git diff --check validate this evidence-only artifact."
+  ],
+  "handoff": {
+    "recipient": "feat_055_003",
+    "request_id": "epic_055:pr291-recovery-contract-parent-admission-result-20261129",
+    "status": "queued"
+  },
+  "remaining_gaps": [
+    "Exact target/source synchronization and current review pins",
+    "Repair delivery/publication and green Recovery contract on actual candidate",
+    "External prepared-package acceptance evidence"
+  ]
+}

@@ -6,6 +6,7 @@ import hashlib
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from cascade.board.context import resolve_root, set_project_context
 from cascade.board.errors import GitSynchronizationError
@@ -20,6 +21,9 @@ from cascade.workspace.repository_resolver import (
 )
 from cascade.workspace.trunk import resolve_product_trunk
 from cascade.workspace.types import ProjectContext, WorkspaceRoot
+
+if TYPE_CHECKING:
+    from cascade.workspace.launcher import LauncherTransitionRequest
 
 
 _SOURCE_CHECK_INTERVAL_SECONDS = 1.0
@@ -209,6 +213,7 @@ def up(
     stop_when: Callable[[], bool] | None = None,
     runtime_authority: Path | None = None,
     runtime_authority_key: Path | None = None,
+    transition_request: Callable[[], "LauncherTransitionRequest | None"] | None = None,
 ) -> None:
     """Long-lived launcher: lock, listen socket, and replaceable workers.
 
@@ -236,9 +241,15 @@ def up(
 
     lock = SupervisorLock(ws.path)
     lock.acquire(blocking=False)
+    transition_server = None
     try:
         listen_sock = bind_listen_socket(host=host, port=port)
         try:
+            if transition_request is None:
+                from cascade.workspace.transition_control import LauncherTransitionServer
+
+                transition_server = LauncherTransitionServer(ws.path)
+                transition_request = transition_server.poll
             run_launcher_loop(
                 workspace_root=ws.path,
                 listen_sock=listen_sock,
@@ -247,9 +258,14 @@ def up(
                 stop_when=stop_when,
                 runtime_authority=authority,
                 runtime_authority_key=runtime_authority_key,
+                runtime_authority_reference=runtime_authority,
                 expected_capability_generation=capability_generation,
+                supervisor_lock=lock,
+                transition_request=transition_request,
             )
         finally:
+            if transition_server is not None:
+                transition_server.close()
             listen_sock.close()
     finally:
         lock.release()

@@ -402,6 +402,12 @@ def test_accepted_child_advances_only_its_lineage_with_monotonic_generation(
         expected_generation=1,
     )
     assert second.generation == 2
+    _git(repository, "checkout", "main")
+    reopened = ArchitectureReviewStore(project)
+    assert reopened.resolve_current(first.integration_lineage) is None
+    assert reopened.historical_acceptance(first) == accepted
+    assert reopened.historical_acceptance(follow_up) == second
+    _git(repository, "checkout", "epic/epic_034")
     with pytest.raises(WorkspaceError, match="generation changed"):
         store.accept(
             store.save(replace(follow_up, impact_reason="A competing proposal")),
