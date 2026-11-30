@@ -469,6 +469,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_aabd389a910daa5102b855fc232941df744a906a9696af990ccfe58f177917ec",
+      "dependency_id": "dep_langgraph_checkpoint_sqlite",
+      "manifest_revision": 4,
+      "entry_revision": "sha256:844ce088e937346763a25b1c16e0272a506df4f3aca71f66330e8e5888b2175f",
+      "recipe_revision": "sha256:ec1d079017f776e0f63230687fb28757650b69438103ab2e1f05b81cb51a7a8c",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('langgraph-checkpoint-sqlite'))\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:56:15.086521+00:00",
+      "completed_at": "2026-11-30T23:56:16.627411+00:00",
+      "result": "succeeded",
+      "redacted_output": "3.1.1\n",
+      "selected_version": "3.1.1",
+      "integrity_reference": "existing-installation:langgraph-checkpoint-sqlite@3.1.1",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
