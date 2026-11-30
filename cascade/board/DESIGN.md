@@ -62,7 +62,7 @@ validation grants lifecycle mutation authority.
 
 ## Safe frontmatter scan performance
 
-Worktree board scans may read thousands of records during a cold War Room request.
+Worktree board scans may read thousands of records during a cold War Room request. Identical YAML headers across checkouts share a bounded decoder cache of 2,048 entries. Headers over 16,384 characters bypass that cache. Each document still validates its own filename and receives independent mutable metadata.
 Use the available libyaml `CSafeLoader`, falling back to Python `SafeLoader`, with
 unchanged schema parsing and safe-constructor restrictions. No loader may construct
 Python objects from a work document. The process caches parsed metadata for up to

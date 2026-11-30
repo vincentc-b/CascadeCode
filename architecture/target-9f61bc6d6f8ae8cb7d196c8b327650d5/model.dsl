@@ -1098,7 +1098,7 @@ code_board_index = element "BoardIndex" "Dataclass" "Holds work metadata indexed
     }
 }
 
-code_board_parse = element "parse_doc" "Function" "Parses a Markdown document and its frontmatter." {
+code_board_parse = element "parse_doc" "Function" "Parses Markdown and validates its filename, sharing decoded identical headers across physical worktree copies." {
     properties {
         "cascade.semanticId" "element.code.board.parse"
         "cascade.parent" "element.component.board"

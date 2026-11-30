@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -55,12 +56,21 @@ def parse_doc(path: Path) -> WorkDoc:
     return parse_text(text, file_path)
 
 
+@lru_cache(maxsize=2048)
+def _load_shared_frontmatter(frontmatter: str):
+    # Validation creates independent WorkMeta values for each physical path.
+    return yaml.load(frontmatter, Loader=_SAFE_LOADER)
+
+
 def parse_text(text: str, path: Path) -> WorkDoc:
     """Parse markdown text as if it lived at `path`."""
 
     frontmatter, body = _split_frontmatter(text)
     try:
-        loaded = yaml.load(frontmatter, Loader=_SAFE_LOADER)
+        if len(frontmatter) <= 16384:
+            loaded = _load_shared_frontmatter(frontmatter)
+        else:
+            loaded = yaml.load(frontmatter, Loader=_SAFE_LOADER)
     except yaml.YAMLError as exc:
         raise SchemaError(f"invalid frontmatter in {Path(path).name}: {exc}") from exc
     if not isinstance(loaded, dict):
