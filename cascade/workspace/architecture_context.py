@@ -428,9 +428,7 @@ def _promotion_evidence(
     store: ArchitectureReviewStore,
     unit: ArchitectureReviewUnit,
 ) -> dict[str, object]:
-    accepted = store.resolve_current(unit.integration_lineage)
-    if accepted is not None and accepted.accepted_review_unit_id != unit.review_unit_id:
-        accepted = None
+    accepted = store.historical_acceptance(unit)
     pending = store.pending_promotion(unit.integration_lineage)
     if pending is not None and pending.approved_review_unit_id != unit.review_unit_id:
         pending = None
