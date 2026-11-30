@@ -121,6 +121,11 @@ Until those gates and the real-process scenarios pass, package acceptance remain
   Chose Declare and verify the existing Cascade 0.0.1 installation bundle using the authorized host executor and the absolute handed-off venv interpreter; keep external receipts as a separate acceptance prerequisite..
   Rationale: Independent wheel/file measurement and complete resolved dependency inventory are available. Canonical manifest revision 3 is ready. Existing-installation verification needs no installation approval, and software readiness cannot establish signed authority or deployment.
   Honors: Human implementation handoff; dependency declaration phase; exact external installation identity; no installation or fabricated authority..
+
+- `dec_002` · 2026-11-30 · Epic Manager · **Feature breakdown**
+  Chose Limit feat_060_001 to independent verification of the operator-owned package journey and acceptance evidence; retain all live-process, recovery, cleanup and design reconciliation criteria..
+  Rationale: The operator is implementing the package journey. A second implementation would duplicate work and compromise a clear independent verification boundary. Receipt-dependent work waits for the requested external evidence; byte/source review can proceed.
+  Honors: Human scope instruction; original installed-package success criteria; Epic 55 acceptance ownership; design implementation-depth and closeout contract..
 ## Amendment log
 
 _(none)_
