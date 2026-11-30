@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "epic_id": "epic_060",
+  "snapshots": [
+    {
+      "revision": 1,
+      "recorded_at": "2026-11-30T02:57:41.716930+00:00",
+      "scope": {
+        "manifest_revision": 2,
+        "entries": [
+          {
+            "dependency_id": "dep_cascade_installed_bundle",
+            "source": "/tmp/cascade-epic55-distribution.OtOQh5ND/reviewed-artifacts/cascade-0.0.1-py3-none-any.whl; existing Python 3.12.8 venv inherits /opt/conda/lib/python3.12/site-packages; complete resolved versions and actual file digests in /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_dependency_inventory.json",
+            "integrity_reference": "Wheel SHA-256 13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236; inventory SHA-256 7aa4da8f40ba9594e1be82f7f1429af574d417321b82376ad3675dadf1e599c6; 343-source fingerprint 85efa9c0540737f199cec02ddafc92492a9f09f03dbfaf975b06fdabfe931cba",
+            "setup_operation": "false",
+            "check_operation": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/bin/python -I -B /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_verify_dependencies.py",
+            "paths": [
+              "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/lib/python3.12/site-packages (existing Cascade); /tmp/cascade-epic55-distribution.OtOQh5ND/venv/bin/python; inherited /opt/conda/lib/python3.12/site-packages; existing /usr/bin/git"
+            ],
+            "destination": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/lib/python3.12/site-packages (existing Cascade); /tmp/cascade-epic55-distribution.OtOQh5ND/venv/bin/python; inherited /opt/conda/lib/python3.12/site-packages; existing /usr/bin/git",
+            "cleanup": "No installation or running services. Preserve the externally owned venv, wheel, reviewed checkout and host dependencies. Only the owned evidence snapshot is written during explicit capture; normal checks are read-only."
+          }
+        ],
+        "feasibility_artifacts": [],
+        "limits": {
+          "timeout_seconds": 180,
+          "max_attempts": 5,
+          "max_output_bytes": 32768,
+          "memory_bytes": null
+        }
+      },
+      "authorization": null,
+      "checking": false,
+      "feasibility_results": [],
+      "blockers": []
+    }
+  ]
+}
