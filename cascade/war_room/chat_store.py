@@ -1157,6 +1157,20 @@ def remove_message(graph_id: str, message_id: str, *, root: Path) -> None:
     )
 
 
+def repair_role_diagnostics(
+    graph_id: str, replacements: dict[str, tuple[str, str]], *, root: Path
+) -> None:
+    """Replace only the former system diagnostic for a checkpoint-proven reply."""
+    def repair(row: dict) -> dict:
+        match = replacements.get(row.get("source_key"))
+        if (match and row.get("kind") == "role_reply" and row.get("author") == "system"
+                and row.get("body") == match[0]):
+            return {**row, "body": match[1]}
+        return row
+
+    _rewrite_messages(graph_id, root=root, transform=repair)
+
+
 def mark_message_legacy_unknown(
     graph_id: str, message_id: str, *, root: Path
 ) -> None:

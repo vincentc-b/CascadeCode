@@ -17,7 +17,7 @@ from cascade.amendments import (
     write_sidecar,
 )
 from cascade.board.errors import NotFound
-from cascade.board.store import read_doc
+from cascade.workspace.doc_root import read_doc_resolved
 from cascade.feature.guard import FeatureToolDenied
 from cascade.feature.registry import register_feature_tool
 from cascade.feature.scoped_docs import feature_read_doc, feature_write_doc
@@ -113,7 +113,7 @@ def propose_epic_amendment(
 
 def _validate_target_file(target_file: str, *, epic_id: str, root: Path) -> None:
     try:
-        parent = read_doc(epic_id, root=root)
+        parent = read_doc_resolved(epic_id, root=root)
     except NotFound:
         raise FeatureToolDenied(f"unknown parent epic {epic_id}") from None
     if parent.meta.tier != "epic":

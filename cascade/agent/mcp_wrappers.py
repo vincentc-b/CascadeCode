@@ -627,8 +627,14 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "resolve_amendment": {
         "type": "object",
-        "properties": {"amendment_id": {"type": "string"}},
-        "required": ["amendment_id"],
+        "properties": {
+            "amd_id": {"type": "string"},
+            "decision": {"type": "string", "enum": ["accept", "reject", "revise"]},
+            "note": {"type": "string"},
+            "revised_text": {"type": "string", "description": "Required for revise."},
+        },
+        "required": ["amd_id", "decision"],
+        "additionalProperties": False,
     },
 }
 
@@ -701,8 +707,17 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "required": ["comment_id", "reason"],
         "additionalProperties": False,
     },
-    "propose_epic_amendment": {"type": "object", "properties": {}},
-    "ack_amendment": {"type": "object", "properties": {}},
+    "propose_epic_amendment": {
+        "type": "object",
+        "properties": {name: {"type": "string"} for name in
+                       ("target_file", "section", "proposed_text", "rationale")},
+        "required": ["target_file", "section", "proposed_text", "rationale"],
+        "additionalProperties": False,
+    },
+    "ack_amendment": {
+        "type": "object", "properties": {"amd_id": {"type": "string"}},
+        "required": ["amd_id"], "additionalProperties": False,
+    },
 }
 
 _BOSS_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
