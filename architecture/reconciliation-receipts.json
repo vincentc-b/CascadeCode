@@ -283,6 +283,132 @@
         "tier": "feature",
         "work_id": "feat_055_003"
       }
+    ],
+    "feat_055_004": [
+      {
+        "accepted_review_unit_id": "architecture-review-edeb299a698760f308aee03232206c18b540a147493055531af368f02dd1560a",
+        "affected_code_directories": [
+          "cascade/epic",
+          "cascade/feature"
+        ],
+        "affected_view_keys": [
+          "cascade-boss-code",
+          "cascade-containers",
+          "cascade-context",
+          "cascade-diagram-review-code",
+          "cascade-epic-code",
+          "cascade-feature-code",
+          "cascade-supervisor-components",
+          "cascade-team-components",
+          "cascade-watchdog-code",
+          "cascade-workspace-code"
+        ],
+        "ancestor_designs": [
+          {
+            "after": {
+              "content_digest": "7cfb6e4568e59c54d6b567a9d452b1beb6b3b57be0170a15509a3df99c2d6886",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "7cfb6e4568e59c54d6b567a9d452b1beb6b3b57be0170a15509a3df99c2d6886",
+              "reference": {
+                "code_directory": "cascade/workspace",
+                "design_owner_directory": "cascade/workspace",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/workspace/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "baseline_generation": 4,
+        "baseline_pointer_id": "accepted-lineage-e409c043b7d0018f6c31736f91e29ef31e52ea6beb147bcb50b65367236ca5a1",
+        "implementation_head": "33dc00b82b4c13295ddbf740152d03d8609bd2ee",
+        "implementation_revisions": [
+          "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+          "33dc00b82b4c13295ddbf740152d03d8609bd2ee"
+        ],
+        "integration_lineage": "epic:epic_055",
+        "leaf_designs": [
+          {
+            "after": {
+              "content_digest": "35aa1cd4170e5c0e5283c1a35b7138f384bdd8d0645545c420157c05a3e396c9",
+              "reference": {
+                "code_directory": "cascade/epic",
+                "design_owner_directory": "cascade/epic",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/epic/DESIGN.md",
+                "revision": "843a372a236128e1bec23f4d4b25b97ad2b10a06",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "4ab01eb62897652fdf00675498e6761c428bdcc4b59e7563670fcebde66b1e6b",
+              "reference": {
+                "code_directory": "cascade/epic",
+                "design_owner_directory": "cascade/epic",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/epic/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          },
+          {
+            "after": {
+              "content_digest": "be27a1c1befbb56e6ea2efc524c396f10daec5a562aaae1b8fb613f1a77228f6",
+              "reference": {
+                "code_directory": "cascade/feature",
+                "design_owner_directory": "cascade/feature",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/feature/DESIGN.md",
+                "revision": "dddba771db0933378537fe3289846bdb0fab342c",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            },
+            "before": {
+              "content_digest": "be27a1c1befbb56e6ea2efc524c396f10daec5a562aaae1b8fb613f1a77228f6",
+              "reference": {
+                "code_directory": "cascade/feature",
+                "design_owner_directory": "cascade/feature",
+                "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+                "destination_repository_role": "target",
+                "owning_work": "feat_055_004",
+                "repository_path": "cascade/feature/DESIGN.md",
+                "revision": "403db7217a584dd5ed4049a2bf7b25f448f5c05b",
+                "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+              }
+            }
+          }
+        ],
+        "mismatch_reasons": [],
+        "no_change_reason": null,
+        "outcome": "accepted_update",
+        "promotion_operation_id": null,
+        "semantic_artifact_digest": "2390b5d86be07b24774abbf877b0062abffddecb3122d895d2ea3135c75330de",
+        "state": "reconciled",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "tier": "feature",
+        "work_id": "feat_055_004"
+      }
     ]
   },
   "version": 1
