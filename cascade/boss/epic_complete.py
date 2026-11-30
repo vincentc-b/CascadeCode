@@ -308,6 +308,10 @@ def _finish_epic_completion_result(
                 review_state = epic_review_snapshot(epic_id, root=repo)
                 if review_state is None or not review_state.verified_closure:
                     return EpicCompleteResult(ok=False, reason="verification_pending")
+            retirement = _retire_epic_worktree(epic_id, repo)
+            if retirement is not None:
+                return retirement
+            if review_state is not None and review_state.stage != "completed":
                 if not persist_epic_review_snapshot(
                     epic_id,
                     _completed_epic_snapshot(review_state),
@@ -318,7 +322,6 @@ def _finish_epic_completion_result(
                         ok=False, reason="verification_pending"
                     )
             _emit_epic_completed(epic_id, repo)
-            _retire_epic_worktree(epic_id, repo)
             return EpicCompleteResult(ok=True, close_stage="completed")
         review_state = epic_review_snapshot(epic_id, root=repo)
         if (
@@ -445,8 +448,10 @@ def _finish_epic_completion_result(
     trunk = locate_trunk(repo)
     move_doc(epic_id, "completed", root=repo)
     _complete_epic_trunk_pointer(epic_id, trunk=trunk)
+    retirement = _retire_epic_worktree(epic_id, repo)
+    if retirement is not None:
+        return retirement
     _emit_epic_completed(epic_id, repo)
-    _retire_epic_worktree(epic_id, repo)
     return EpicCompleteResult(ok=True, close_stage="completed")
 
 
@@ -871,8 +876,8 @@ def _emit_epic_completed(epic_id: WorkId, repo: Path) -> None:
     )
 
 
-def _retire_epic_worktree(epic_id: WorkId, repo: Path) -> None:
-    """Best-effort cleanup after promotion and terminal metadata are durable."""
+def _retire_epic_worktree(epic_id: WorkId, repo: Path) -> EpicCompleteResult | None:
+    """Report the outstanding cleanup to the caller until physical retirement succeeds."""
 
     from cascade.workspace.integration_worktree import (
         locate_trunk,
@@ -889,11 +894,20 @@ def _retire_epic_worktree(epic_id: WorkId, repo: Path) -> None:
             proof.reason,
             proof.next_action,
         )
-        return
-    try:
-        retire_integration_worktree("epic", epic_id, merged_into="HEAD", trunk=trunk)
-    except Exception:
-        _LOG.exception("could not retire completed epic worktree %s", epic_id)
+        message = proof.reason or "Epic retirement evidence is incomplete"
+        prerequisite = proof.next_action or "Recheck the terminal descendants."
+    else:
+        try:
+            if retire_integration_worktree("epic", epic_id, merged_into="HEAD", trunk=trunk):
+                return None
+        except Exception:
+            _LOG.exception("could not retire completed epic worktree %s", epic_id)
+        message = "The Epic checkout or its discussion handoff still needs retirement."
+        prerequisite = "Check the Epic worktree and retry closure."
+    return EpicCompleteResult(
+        ok=False, reason="retirement_pending", close_stage="blocked",
+        blocker=EpicCloseBlocker("retirement_pending", message, True, "operator", prerequisite),
+    )
 
 
 def on_feature_completed(feature_id: WorkId, *, root: Path | None = None) -> None:

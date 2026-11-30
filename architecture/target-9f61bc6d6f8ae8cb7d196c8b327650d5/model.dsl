@@ -2407,7 +2407,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Freshly rechecks externally advanced Feature acceptance, terminal delivery and Epic child repairs before persisting descendants and accepting canonical readback." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Rechecks external Feature acceptance, normalized Task publication in its accepted native merge, and Epic child repair before terminal descendant readback." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"

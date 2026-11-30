@@ -826,6 +826,7 @@ def _terminal_provenance_refusal(
     descendants: list[WorkMeta], *, product: Path, evidence_roots: tuple[Path, ...]
 ) -> tuple[str, str] | None:
     reviews = _review_records(product)
+    published_tasks: dict[str, tuple[str, ...]] = {}
     for meta in descendants:
         if not meta.parent:
             return (
@@ -865,12 +866,52 @@ def _terminal_provenance_refusal(
                 )
                 for root in evidence_roots
             )
+        if not proven and meta.tier == "task":
+            if meta.parent not in published_tasks:
+                published_tasks[meta.parent] = _accepted_publication_tasks(
+                    product, meta.parent, reviews.get(meta.parent)
+                )
+            proven = meta.id in published_tasks[meta.parent]
         if not proven:
             return (
                 f"terminal descendant {meta.id} lacks delivery/completion provenance",
                 f"restore merge or completion evidence for {meta.id} before retirement",
             )
     return None
+
+
+def _accepted_publication_tasks(product: Path, feature: str, review: object) -> tuple[str, ...]:
+    """Recover normalized Task provenance from the closed Feature's native merge."""
+    from cascade.feature.publication import validate_feature_publication
+
+    if not isinstance(review, dict) or review.get("closed") is not True:
+        return ()
+    merge = review.get("accepted_merge_sha")
+    accepted = review.get("accepted_source_head")
+    published = review.get("source_head")
+    base = review.get("target_head")
+    target = review.get("target_branch")
+    if (
+        review.get("source_branch") != integration_branch("feature", feature)
+        or not isinstance(target, str)
+        or not all(isinstance(sha, str) and len(sha) == 40 and
+                   all(c in "0123456789abcdef" for c in sha)
+                   for sha in (merge, accepted, published, base))
+    ):
+        return ()
+    parents = _git(product, "show", "-s", "--format=%P", merge, check=False)
+    if parents.returncode or parents.stdout.split()[1:] != [accepted]:
+        return ()
+    if any(_git(product, "merge-base", "--is-ancestor", older, newer, check=False).returncode
+           for older, newer in ((published, accepted), (merge, target))):
+        return ()
+    try:
+        return validate_feature_publication(
+            feature, source_root=product, source_ref=published, base_ref=base,
+            expected_task_ids=None,
+        ).task_ids
+    except GitError:
+        return ()
 
 
 def _registered_parent_proven(

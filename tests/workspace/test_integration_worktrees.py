@@ -1627,3 +1627,34 @@ def test_cancel_owned_worktree_reports_dirty_refusal_without_mutation(
     assert (entry.path / "uncommitted.txt").read_text(encoding="utf-8") == "preserve me\n"
     assert get_integration_worktree(root, "feature", "feat_001") == entry
     assert _branch_exists(root, branch)
+
+
+def test_normalized_task_proof_requires_the_accepted_native_merge(tmp_path: Path) -> None:
+    from cascade.workspace.integration_worktree import _accepted_publication_tasks
+
+    root = make_repo(tmp_path)
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    git("add", ".")
+    git("commit", "--allow-empty", "-m", "Initialize workspace")
+    base = git("rev-parse", "HEAD")
+    git("switch", "-c", "feat/feat_001")
+    (root / "delivered.txt").write_text("reviewed\n")
+    git("add", "delivered.txt")
+    git("commit", "-m", "Deliver Task", "-m", "Cascade-Task: task_001")
+    published = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-m", "Record the approval")
+    accepted = git("rev-parse", "HEAD")
+    git("switch", "-c", "epic/epic_001", base)
+    git("merge", "--no-ff", "-m", "Accept Feature", accepted)
+    review = {
+        "closed": True, "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "source_head": published, "target_head": base, "accepted_source_head": accepted,
+        "accepted_merge_sha": git("rev-parse", "HEAD"),
+    }
+    assert _accepted_publication_tasks(root, "feat_001", review) == ("task_001",)
+    for stale in ({"closed": False}, {"accepted_source_head": published},
+                  {"accepted_merge_sha": accepted}, {"source_branch": "feat/feat_002"}):
+        assert _accepted_publication_tasks(root, "feat_001", {**review, **stale}) == ()
