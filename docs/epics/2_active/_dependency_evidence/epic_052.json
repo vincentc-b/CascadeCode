@@ -525,6 +525,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_708492a054fde78124e2cc82628781f5c4aacc2d9c931b7d60616c0f7bddde6f",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 4,
+      "entry_revision": "sha256:3ac7be592759c1fd2b22e97f90722a97d9da67bc38b94da5ca58946d00d592a2",
+      "recipe_revision": "sha256:79ac3c128bc4907a844e46d7ec39c7c9a8ff3e6bbdb7edbd8c226f18127d4bea",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('pytest'))\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:56:19.127792+00:00",
+      "completed_at": "2026-11-30T23:56:21.034899+00:00",
+      "result": "succeeded",
+      "redacted_output": "9.0.3\n",
+      "selected_version": "9.0.3",
+      "integrity_reference": "existing-installation:pytest@9.0.3",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
