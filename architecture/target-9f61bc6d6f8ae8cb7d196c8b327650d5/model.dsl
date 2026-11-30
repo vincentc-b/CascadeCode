@@ -1476,7 +1476,7 @@ code_boss_epic = element "confirm_epic_complete_result" "Function" "Processes op
     }
 }
 
-code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes deferred Task integration from durable delivery records." {
+code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes deferred Task integration from durable delivery records after open parent amendments clear, preserving the retry budget while waiting." {
     properties {
         "cascade.semanticId" "element.code.boss.retry"
         "cascade.parent" "element.component.boss"
@@ -1566,7 +1566,7 @@ code_collaboration_sidecar = element "write_sidecar" "Function" "Persists the am
     }
 }
 
-code_collaboration_resolve = element "resolve_amendment" "Function" "Applies or declines the recorded amendment under the Epic scope." {
+code_collaboration_resolve = element "resolve_amendment" "Function" "Resolves the workspace amendment under the Epic scope and updates the plan and Feature status in their owning checkouts." {
     properties {
         "cascade.semanticId" "element.code.collaboration.resolve"
         "cascade.parent" "element.component.collaboration"
@@ -4122,7 +4122,7 @@ code_cli_full_pair_completion = element "complete_full_pair_activation" "Functio
     }
 }
 
-code_cli_successor_status = element "_publish_successor_status" "Function" "Publish the observer-backed successor launcher/worker tuple only after the exact full-pair generation is admitted." {
+code_cli_successor_status = element "_publish_successor_status" "Function" "Publish the observer-backed successor launcher/worker tuple only after the exact full-pair generation is admitted. Operator shutdown drains that worker group before the successor exits." {
     properties {
         "cascade.semanticId" "element.code.cli.successor-status"
         "cascade.parent" "element.component.workspace-commands"
@@ -4668,7 +4668,7 @@ code_cli_full_pair_adoption_to_writer = code_cli_full_pair_adoption -> code_cli_
     }
 }
 
-code_cli_full_pair_completion_to_observer = code_cli_full_pair_completion -> code_cli_observe_pair "Consumes the retained observer's independent launcher and worker verdict" {
+code_cli_full_pair_completion_to_observer = code_cli_full_pair_completion -> code_cli_observe_pair "Consumes the retained observer's independent verdict for both live exec generations, including installed-package activations" {
     properties {
         "cascade.semanticId" "relationship.code-cli-full-pair-completion-to-observer"
     }
@@ -4935,7 +4935,7 @@ code_dashboard_recovery_milestone = element "append_committed_recovery_receipt" 
     }
 }
 
-code_dashboard_transcript = element "append_planning_turn_to_chat" "Function" "Mirrors sanitized authored messages with checkpoint lineage, ordinal and durable message identity after graph invocation returns." {
+code_dashboard_transcript = element "append_planning_turn_to_chat" "Function" "Mirrors authored planning blockers and bounded provider failures with checkpoint lineage, ordinal and durable message identity." {
     properties {
         "cascade.semanticId" "element.code.dashboard.transcript"
         "cascade.parent" "element.component.dashboard"
@@ -4944,7 +4944,7 @@ code_dashboard_transcript = element "append_planning_turn_to_chat" "Function" "M
     }
 }
 
-code_dashboard_backfill = element "sync_planning_transcript_to_chat" "Function" "Replays checkpointed role identities on explicit writer sync and labels ambiguous legacy author/body matches." {
+code_dashboard_backfill = element "sync_planning_transcript_to_chat" "Function" "Replays checkpointed role identities on explicit writer sync, repairs confirmed obsolete dependency diagnostics, and labels ambiguous legacy author/body matches." {
     properties {
         "cascade.semanticId" "element.code.dashboard.backfill"
         "cascade.parent" "element.component.dashboard"

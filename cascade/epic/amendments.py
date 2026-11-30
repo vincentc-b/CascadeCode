@@ -25,7 +25,7 @@ from cascade.feature.decisions import record_decision
 from cascade.watchdog import append_event
 from cascade.watchdog.types import Event
 from cascade.workspace.doc_root import read_doc_resolved
-from cascade.workspace.integration_worktree import git_root_for_path
+from cascade.workspace.integration_worktree import doc_filesystem_root, git_root_for_path
 
 _RESOLVABLE = frozenset({"pending"})
 _TERMINAL = frozenset({"accepted", "rejected"})
@@ -65,7 +65,7 @@ def resolve_amendment(
         )
 
     if record.state in _TERMINAL:
-        feature = read_doc(record.feature_id, root=repo)
+        feature = read_doc_resolved(record.feature_id, root=repo)
         if feature.meta.status != "blocked":
             if record.state == "accepted":
                 if choice != "accept":
@@ -100,7 +100,7 @@ def _finish_terminal_retry(
     epic_id: str,
     root: Path,
 ) -> str | None:
-    feature = read_doc(record.feature_id, root=root)
+    feature = read_doc_resolved(record.feature_id, root=root)
     if feature.meta.status != "blocked":
         raise ResolveAmendmentError(f"amendment {record.id} is already {record.state}")
 
@@ -160,7 +160,7 @@ def _accept(
         sha = epic_write_doc(updated, epic_id=epic_id, root=root)
         if sha is None:
             reverted = WorkDoc(meta=epic.meta, body=prior_body, sha=epic.sha)
-            write_doc(reverted, root=root)
+            write_doc(reverted, root=doc_filesystem_root(epic_id, trunk=root))
             raise ResolveAmendmentError(
                 "accept requires a git repository to commit the epic; epic body reverted"
             )
@@ -240,7 +240,8 @@ def _unblock_feature(
     parent_rev: str | None,
     root: Path,
 ) -> None:
-    feature = read_doc(feature_id, root=root)
+    owner = doc_filesystem_root(feature_id, trunk=root)
+    feature = read_doc(feature_id, root=owner)
     if feature.meta.tier != "feature":
         raise ResolveAmendmentError(f"{feature_id} is not a feature")
     updated = deepcopy(feature)
@@ -248,7 +249,7 @@ def _unblock_feature(
     updated.meta.updated = date.today()
     if parent_rev is not None:
         updated.meta.parent_rev = parent_rev
-    write_doc(updated, root=root)
+    write_doc(updated, root=owner)
 
 
 def _amendment_logged(epic_body: str, amd_id: str) -> bool:

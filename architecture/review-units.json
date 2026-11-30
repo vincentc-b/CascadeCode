@@ -40782,6 +40782,18 @@
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
     },
+    "architecture-review-a77118453ef0713dc2089e5d02119a4573d36c11640bb9839980c888eb40d086": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:7335d3e87414e2716dda83ac31779621e6769061",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
     "architecture-review-a7c0b5434cd97473d126324a9f45733a7b6268c054a0275ff4602011c565c3f4": {
       "changed_view_keys": [],
       "containment": [],
@@ -48495,6 +48507,18 @@
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
     },
+    "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
     "architecture-review-d4364931f80bd0d866e5aeca9e6cc10acfa9facce4e51d4d872aa8f55e895fc4": {
       "changed_view_keys": [],
       "containment": [],
@@ -54404,6 +54428,30 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:f834c5c379eaa970b2d29e938d582ab00d8b5858",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-e36cc4a00e2bc85c064c919310ceb0ae577517eb88e327c9ae5033f02551f2cc": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:cca1bf6aaf317fb8cdf135501d8c72f106db92c2",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-eabb2e05bc5571ce1444268be50a81230a685ecc9fb1378dd233b13e6a05aa0f": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:e6ea682d72604d57760a3c9dc11f73cb73b7f7bc",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -63157,7 +63205,11 @@
     "architecture-review-74b3d749b5481c14861cfdc59915ea947f6ab383f3de35520a424ff7a476637a",
     "architecture-review-18b107456ab7f27971b39f181768d8ab42afe92a1e4f48b10804033eff2e2570",
     "architecture-review-64e8532a0e8e8d230c85f1f121d39f10c4b71a878b22aa35e9fc7d234e358f20",
-    "architecture-review-edeb299a698760f308aee03232206c18b540a147493055531af368f02dd1560a"
+    "architecture-review-edeb299a698760f308aee03232206c18b540a147493055531af368f02dd1560a",
+    "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3",
+    "architecture-review-e36cc4a00e2bc85c064c919310ceb0ae577517eb88e327c9ae5033f02551f2cc",
+    "architecture-review-a77118453ef0713dc2089e5d02119a4573d36c11640bb9839980c888eb40d086",
+    "architecture-review-eabb2e05bc5571ce1444268be50a81230a685ecc9fb1378dd233b13e6a05aa0f"
   ],
   "review_units": {
     "architecture-review-007c209ed60736ae0051fcb82615b54498f8c3c826f3f956a73bc8d7ab75fb86": {
@@ -67336,6 +67388,78 @@
         "cascade-workspace-code"
       ]
     },
+    "architecture-review-a77118453ef0713dc2089e5d02119a4573d36c11640bb9839980c888eb40d086": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_060_001",
+        "task_060_001_001",
+        "task_060_001_002"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/workspace",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-WORKSPACE-RUNTIME-001",
+        "DEC-WORKSPACE-ACTIVATION-001"
+      ],
+      "design": {
+        "content_digest": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a",
+        "reference": {
+          "code_directory": "cascade/workspace",
+          "design_owner_directory": "cascade/workspace",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_060_001",
+          "repository_path": "cascade/workspace/DESIGN.md",
+          "revision": "cca1bf6aaf317fb8cdf135501d8c72f106db92c2",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/workspace",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "The exact committed revision refines evidence attribution between original wheel/PR #303 and corrected source/PR #304, and limits the prior interruption claim to a pre-drain prepared stage with zero starts. These are verification criteria, not product behavior. The diff from the reviewed ancestor changes work records and board metadata only; root, package, Workspace and Watchdog designs, C4 model/views/contract and source declarations remain unchanged. Context actors and authority, host runtime/persistence boundaries, component interfaces, native Code ownership and Workspace lifecycle diagrams still describe the current implementation. The all-level inventory and final operator-diff reconciliation remain assigned to the dependent live Task. Existing source-contract and 344-link checks are recorded in the committed plan; no new render, navigation, performance, or live package acceptance is claimed.",
+      "integration_lineage": "epic:epic_060",
+      "owner_work_id": "feat_060_001",
+      "plan": {
+        "content_digest": "118175e3790a154fb2d2277a04792913ae88dff9a4aed2c94014ec6d28ab4a70",
+        "path": "docs/features/2_active/feat_060_001_independently_verify_the_operator_s_installed_package_journey.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "7335d3e87414e2716dda83ac31779621e6769061"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-WORKSPACE-RUNTIME-001",
+        "REQ-WORKSPACE-UPGRADE-001",
+        "REQ-WORKSPACE-WORKER-ADMISSION-001",
+        "REQ-WORKSPACE-ACTIVATION-001",
+        "REQ-WORKSPACE-ACTIVATION-002",
+        "REQ-WORKSPACE-ACTIVATION-003"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-cli-components",
+        "cascade-supervisor-components",
+        "cascade-workspace-commands-code",
+        "cascade-workspace-code",
+        "cascade-watchdog-code"
+      ]
+    },
     "architecture-review-a7c0b5434cd97473d126324a9f45733a7b6268c054a0275ff4602011c565c3f4": {
       "accepted_baseline": {
         "accepted_review_unit_id": null,
@@ -68102,6 +68226,77 @@
         "cascade-watchdog-code"
       ]
     },
+    "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "epic_060",
+        "feat_060_001"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "epic_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/workspace",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-WORKSPACE-RUNTIME-001",
+        "DEC-WORKSPACE-ACTIVATION-001"
+      ],
+      "design": {
+        "content_digest": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a",
+        "reference": {
+          "code_directory": "cascade/workspace",
+          "design_owner_directory": "cascade/workspace",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "epic_060",
+          "repository_path": "cascade/workspace/DESIGN.md",
+          "revision": "a20892a2cee05200929360fe71ff159c0d3bce01",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/workspace",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "Independent verification only: no product, design or model changes against the supplied integrated source. Context actors, host processes and persistence, component owners and all native Code symbols remain unchanged. Existing Workspace lifecycle diagrams cover authority refusal, exact candidate preparation, persisted transitions, independent pair inspection, admission and explicit resume with retained budget. Reviewed root/package/Workspace/Watchdog designs and model/contract at a20892a2cee05200929360fe71ff159c0d3bce01; exact SHA-256 references and all-level inventory are in docs/epic_artifacts/epic_060_architect_planning_review.json. Source-contract validation, 344 file links, eight source declarations and exact-venv measurement passed. No new rendering/navigation/performance or live acceptance claim. feat_060_001 must reconcile the final operator diff and route any model/design/native Code changes to its implementation owner with pinned render/navigation verification before acceptance. External receipts, live journey and independent acceptance remain pending.",
+      "integration_lineage": "epic:epic_060",
+      "owner_work_id": "epic_060",
+      "plan": {
+        "content_digest": "f2f695c151dce7e7e40e70a2812c6326e7feedf7f16e78e4963c396bd239fc6b",
+        "path": "docs/epics/2_active/epic_060_verify_activation_from_an_externally_installed_cascade_packa.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-WORKSPACE-RUNTIME-001",
+        "REQ-WORKSPACE-UPGRADE-001",
+        "REQ-WORKSPACE-WORKER-ADMISSION-001",
+        "REQ-WORKSPACE-ACTIVATION-001",
+        "REQ-WORKSPACE-ACTIVATION-002",
+        "REQ-WORKSPACE-ACTIVATION-003"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-cli-components",
+        "cascade-supervisor-components",
+        "cascade-workspace-commands-code",
+        "cascade-workspace-code",
+        "cascade-watchdog-code"
+      ]
+    },
     "architecture-review-d4364931f80bd0d866e5aeca9e6cc10acfa9facce4e51d4d872aa8f55e895fc4": {
       "accepted_baseline": {
         "accepted_review_unit_id": null,
@@ -68586,6 +68781,150 @@
       "status": "staged",
       "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
       "view_citations": []
+    },
+    "architecture-review-e36cc4a00e2bc85c064c919310ceb0ae577517eb88e327c9ae5033f02551f2cc": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_060_001",
+        "task_060_001_001",
+        "task_060_001_002"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/workspace",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-WORKSPACE-RUNTIME-001",
+        "DEC-WORKSPACE-ACTIVATION-001"
+      ],
+      "design": {
+        "content_digest": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a",
+        "reference": {
+          "code_directory": "cascade/workspace",
+          "design_owner_directory": "cascade/workspace",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_060_001",
+          "repository_path": "cascade/workspace/DESIGN.md",
+          "revision": "cca1bf6aaf317fb8cdf135501d8c72f106db92c2",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/workspace",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "This committed feature plan assigns independent evidence review of an existing externally installed package. The diff from reviewed ancestor a20892a2cee05200929360fe71ff159c0d3bce01 changes only the feature and task records: no product code, design, C4 model, source contract, actor, process, store, public interface, component owner or native Code symbol changes. The current root, package, Workspace and Watchdog designs and Workspace lifecycle diagrams cover signed receipt and target validation, bounded preflight, durable transition, independent pair observation, closed admission and explicit resume with retained budget. The plan inventories context, container, component, Code and behavior views; task_060_001_002 must reconcile the final operator diff and route any changed boundary to its implementation owner with pinned render and navigation verification. Existing source-contract and 344-link validation are recorded in the committed plan; no live package acceptance is claimed.",
+      "integration_lineage": "epic:epic_060",
+      "owner_work_id": "feat_060_001",
+      "plan": {
+        "content_digest": "ca7df442fa47eb6c5732a0fb1391fefa9baa6077d3342335ab6990a3dbda2b24",
+        "path": "docs/features/2_active/feat_060_001_independently_verify_the_operator_s_installed_package_journey.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "cca1bf6aaf317fb8cdf135501d8c72f106db92c2"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-WORKSPACE-RUNTIME-001",
+        "REQ-WORKSPACE-UPGRADE-001",
+        "REQ-WORKSPACE-WORKER-ADMISSION-001",
+        "REQ-WORKSPACE-ACTIVATION-001",
+        "REQ-WORKSPACE-ACTIVATION-002",
+        "REQ-WORKSPACE-ACTIVATION-003"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-cli-components",
+        "cascade-supervisor-components",
+        "cascade-workspace-commands-code",
+        "cascade-workspace-code",
+        "cascade-watchdog-code"
+      ]
+    },
+    "architecture-review-eabb2e05bc5571ce1444268be50a81230a685ecc9fb1378dd233b13e6a05aa0f": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_060_001",
+        "task_060_001_001",
+        "task_060_001_002"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/workspace",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-WORKSPACE-RUNTIME-001",
+        "DEC-WORKSPACE-ACTIVATION-001"
+      ],
+      "design": {
+        "content_digest": "934f40583743b439790573f22675911730575c6009f377dfc0caf15247ae3f2a",
+        "reference": {
+          "code_directory": "cascade/workspace",
+          "design_owner_directory": "cascade/workspace",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_060_001",
+          "repository_path": "cascade/workspace/DESIGN.md",
+          "revision": "cca1bf6aaf317fb8cdf135501d8c72f106db92c2",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/workspace",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "The committed Feature revision reflects formal acceptance of the two-Task audit-then-live sequence and pins the accepted Epic parent. The diff since the prior reviewed plan changes only Feature board metadata and task-sequencing prose; product source, root/package/Workspace/Watchdog designs, and C4 model, views, contract and source declarations are unchanged. Context actors and external authority, launcher/worker and durable-store boundaries, component interfaces, native Code symbol ownership and Workspace lifecycle behavior still match the existing design. Task 1 audits the installed bundle and handoff; Task 2 must reconcile the final operator diff at every level and trace normal and refusal/resume behavior before any acceptance recommendation. This publication claims no live package acceptance, new render, navigation or performance measurement.",
+      "integration_lineage": "epic:epic_060",
+      "owner_work_id": "feat_060_001",
+      "plan": {
+        "content_digest": "ad5de21928ccf24fb371970a6b453eea46d84ecce9b8d6cf08eced7ea3ccb0b8",
+        "path": "docs/features/2_active/feat_060_001_independently_verify_the_operator_s_installed_package_journey.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "e6ea682d72604d57760a3c9dc11f73cb73b7f7bc"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-WORKSPACE-RUNTIME-001",
+        "REQ-WORKSPACE-UPGRADE-001",
+        "REQ-WORKSPACE-WORKER-ADMISSION-001",
+        "REQ-WORKSPACE-ACTIVATION-001",
+        "REQ-WORKSPACE-ACTIVATION-002",
+        "REQ-WORKSPACE-ACTIVATION-003"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-cli-components",
+        "cascade-supervisor-components",
+        "cascade-workspace-commands-code",
+        "cascade-workspace-code",
+        "cascade-watchdog-code"
+      ]
     },
     "architecture-review-edeb299a698760f308aee03232206c18b540a147493055531af368f02dd1560a": {
       "accepted_baseline": {

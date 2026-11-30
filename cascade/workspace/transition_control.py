@@ -194,6 +194,10 @@ class LauncherTransitionServer:
                 raise ProtocolPrerequisite(
                     "request_identity_conflict", "persisted transition request is unavailable"
                 )
+            if record["stage"] == "admission_acknowledged":
+                raise ProtocolPrerequisite(
+                    "request_already_completed", "the activation request is already complete"
+                )
             authority_path = Path(record["authority_reference"])
             authority = _read_bounded_json(
                 authority_path,

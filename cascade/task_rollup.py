@@ -406,7 +406,7 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
             continue
         # A live parent/source turn is a scheduling wait, not a failed repair.
         # Keep the queue and finite action-attempt budget intact until idle.
-        if _delivery_turn_busy(task_id, repo):
+        if _delivery_turn_busy(task_id, repo) or _waiting_for_amendment(task_id, repo):
             continue
         from cascade.task.worktree import task_worktree_has_changes
         if task_worktree_has_changes(task_id, root=repo):
@@ -567,6 +567,23 @@ def _delivery_turn_busy(task_id: str, root: Path) -> bool:
         _graph_has_inflight_turn(parent, "feature", root=root, feature_id=None)
         or _graph_has_inflight_turn(task_id, "task", root=root, feature_id=parent)
     )
+
+
+def _waiting_for_amendment(task_id: str, root: Path) -> bool:
+    from cascade.amendments import list_pending_for_epic
+    from cascade.workspace.doc_root import read_doc_resolved
+
+    try:
+        task = read_doc(task_id, root=root)
+        if task.meta.status != "active" or not task.meta.parent:
+            return False
+        parent = read_doc_resolved(task.meta.parent, root=root)
+    except NotFound:
+        return False
+    if parent.meta.status != "blocked" or not parent.meta.parent:
+        return False
+    return any(proposal.feature_id == parent.meta.id
+               for proposal in list_pending_for_epic(parent.meta.parent, root=root))
 
 
 def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:

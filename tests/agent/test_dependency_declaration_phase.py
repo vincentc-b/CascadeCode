@@ -106,7 +106,12 @@ def test_epic_first_turn_requires_durable_declaration_before_finished(
                     },
                 },
             )
-        return RoleResult(text="Completed planning", status="finished")
+        return RoleResult(
+            text="Please supply the target environment."
+            if not declare
+            else "Completed planning",
+            status="finished",
+        )
 
     monkeypatch.setattr("cascade.agent.planning_turn.run_role", run)
     result = asyncio.run(
@@ -119,9 +124,39 @@ def test_epic_first_turn_requires_durable_declaration_before_finished(
             root=board,
         )
     )
-    assert result.status == ("finished" if declare else "error")
+    assert result.status == ("finished" if declare else "planning_blocked")
     if not declare:
-        assert "Dependency declaration incomplete" in result.text
+        from cascade.war_room.planning_transcript import append_planning_turn_to_chat
+        from cascade.war_room.chat_store import read_messages
+        from cascade.agent.graph_turn import run_planning_role_turn
+
+        async def rerun(*args, **kwargs):
+            return await run_epic_planning_turn(*args, **kwargs)
+
+        monkeypatch.setattr(
+            "cascade.workspace.kickoff.model_turn_authorized", lambda: True
+        )
+        monkeypatch.setattr("cascade.watchdog.role_skills.load_role_skills_context", lambda *_: [])
+        body = asyncio.run(
+            run_planning_role_turn(
+                "epic_manager",
+                {
+                    "messages": [{"role": "human", "content": "Plan"}],
+                    "provider_ids": {"epic_manager": "fake"},
+                    "model_ids": {"epic_manager": "test-model"},
+                },
+                root=board,
+                run_turn=rerun,
+                epic_id="epic_001",
+            )
+        )
+        append_planning_turn_to_chat(
+            "epic_001", [{"role": "epic_manager", "content": body}], root=board
+        )
+        message = read_messages("epic_001", root=board)[-1]
+        assert message["author"] == "epic_manager"
+        assert "waiting for the software dependency declaration" in message["body"]
+        assert "Please supply the target environment" in message["body"]
         assert read_dependency_manifest_history("epic_001", root=board) == ()
     else:
         captured.clear()

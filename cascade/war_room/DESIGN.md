@@ -372,7 +372,7 @@ the transcript library within the same Python runtime.
 | [move_transcript_room / resume_transcript_room_move](chat_store.py) | Journal the source fingerprint, destination and target incarnation before durable copy; remove the matching source and publish the lifecycle owner inside the graph fence; then rebuild offsets and clear the journal. Retry or terminal lifecycle recovery accepts only the journaled destination. Conflicting bytes remain untouched and pending. |
 | [append_committed_recovery_receipt](recovery_milestones.py) | Validate safe receipt fields, resolve the owning graph across registered roots, and carry one remaining deadline through deterministic append and current fenced acknowledgement. Unknown routing, unsafe target/reference, contention or incomplete evidence remains pending and replayable. |
 | [append_planning_turn_to_chat](planning_transcript.py) | Sanitize and append new role messages supplied by [graph invocation](../workspace/kickoff.py), carrying checkpoint ID, persisted ordinal and durable message ID. Provider failure details become a bounded system message without exposing raw output. |
-| [sync_planning_transcript_to_chat](planning_transcript.py) | Explicit writer work loads the owning graph checkpoint and replays the same stable role-reply source keys. It does not invoke a role or run from GET. |
+| [sync_planning_transcript_to_chat](planning_transcript.py) | Explicit writer work loads the owning graph checkpoint and replays the same stable role-reply source keys. When a keyed system reply still carries the obsolete provider diagnostic for a dependency declaration, sync verifies the source message and repairs the stored text under the transcript fence. The message keeps its ID and timestamps. GET remains read-only. |
 
 ```mermaid
 sequenceDiagram
@@ -1058,3 +1058,5 @@ Team attachment and chat submission allow 90 seconds for the server to persist t
 Completed Feature discussions remain readable from their surviving owner when the Epic checkout retires. The retirement transaction transfers child transcripts through the room-move journal and preserves document comment histories.
 
 The board and plan viewer use the same written-plan eligibility and pending-signature reason. An active corrective plan can return to approval after both roles sign its revised scope.
+
+Planning chat retains the team’s request for missing dependency information. Historical checkpoint errors for an incomplete declaration display the Dependencies prerequisite on replay. Provider failures display bounded diagnostics.

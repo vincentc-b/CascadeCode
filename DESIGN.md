@@ -70,6 +70,9 @@ flowchart LR
 
 After activation the Epic Team starts planning immediately. Its Feature documents remain queued until the human selects **Approve plan** on the active Epic. The Epic document records `plan_approved_at`; each included Feature records `approved_at` and a matching receipt in the tracking repository’s `.cascade/feature_approvals.json`. A human may separately approve reviewed Feature scope while a known, legally incomplete predecessor keeps execution waiting; unknown, cancelled, missing, or structurally invalid dependency evidence refuses before either durable approval fact is written. Approval triggers the existing dependency-ordered reconciliation path. Execution still requires current approval evidence and all dispatch gates. See [approval authority](cascade/DESIGN.md#feature-approval-authority) and [approval evidence](cascade/feature/DESIGN.md#approval-evidence-and-readiness).
 
+When an Epic planning role finishes with an outstanding software dependency declaration, the War Room preserves its explanation and points the operator to Dependencies. The declaration continues to gate plan readiness. Provider failures produce a separate, bounded diagnostic.
+
+
 Feature completion first pushes the target `epic/{epic_id}` branch and source
 `feat/{feature_id}` branch, then opens a draft MR from `feat/{feature_id}` to
 `epic/{epic_id}` when the configured forge CLI is available. It does not push
@@ -517,7 +520,9 @@ The Epic Manager mints Feature files into `/docs/features/1_backlog/`. The watch
 
 If the Feature Architect discovers that the Epic's constraints cannot support a required design (e.g. a spatial acceleration hierarchy that violates a mandated memory layout), they **do not write code and they do not silently edit the Epic**. They call `propose_epic_amendment` (see §7).
 
-While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks.
+The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
+
+While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
 The human may attach to this graph at any time it is persisting (see §10). Attachment does not pause the team unless the human's comment or chat explicitly asks them to wait.
 

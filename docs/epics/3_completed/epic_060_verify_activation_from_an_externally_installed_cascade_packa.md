@@ -28,6 +28,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+plan_approved_at: '2026-11-30T03:10:00.342308+00:00'
 ---
 # Verify activation from an externally installed Cascade package
 
@@ -131,3 +132,7 @@ _(none)_
 
 - `amd_001` · 2026-11-30 · **accepted** · feat_060_001 · **Feature breakdown**
   Both planning roles support the two existing verification tasks. Release acceptance still requires protected authority and independent review.
+
+## Closeout outcome
+
+Feature 1 and both verification tasks are complete. The [independent witness review](../../task_artifacts/task_060_001_002_activation_witness_review.md) records that the protected release inputs were unavailable. The rehearsal verified recovery using test authority. Externally signed package activation remains unverified.
