@@ -65,5 +65,20 @@
       "authority_current": true
     }
   ],
-  "snapshots": []
+  "snapshots": [
+    {
+      "snapshot_id": "evidence_012619824974449cbe2f74fc9875b78e",
+      "manifest_revision": 3,
+      "created_at": "2026-11-30T03:04:12.812266+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_cascade_installed_bundle",
+          "attempt_id": "attempt_resume_52bbd2c27702cd84376b7eb8720ae39e2ed39e261cb4dfceb5ad5620e73935f7",
+          "entry_revision": "sha256:eea1f9e2063ddce019e1cf481d9af4861a6dc8f6ffb615c010034888dea4c003",
+          "recipe_revision": "sha256:25c2f6d2b6200612b15fc5b22ee112b34bd9eaa44e0291731c4a7150fa8e536f",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        }
+      ]
+    }
+  ]
 }
