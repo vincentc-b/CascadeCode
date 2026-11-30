@@ -460,6 +460,9 @@ def _outcome_view(
         signed = {
             row.role for row in outcome.sign_offs if row.plan_revision == revision
         }
+        from cascade.feature.readiness_evidence import approval_evidence
+
+        meta = read_doc(outcome.corrective_feature_id, root=root).meta
         value.update(
             {
                 "plan_revision": revision,
@@ -468,10 +471,7 @@ def _outcome_view(
                 "ready_for_human_approval": all(
                     role in signed for role in _REQUIRED_ROLES
                 ),
-                "human_approved": read_doc(
-                    outcome.corrective_feature_id, root=root
-                ).meta.approved_at
-                is not None,
+                "human_approved": meta.approved_at is not None and approval_evidence(meta, root=root)[0] == "current",
             }
         )
     return value

@@ -1883,6 +1883,16 @@ def _update_record(
             for field in ("url", "source_branch", "target_branch")
         ):
             changes = {"observed_review_state": None, **changes}
+        if existing.get("closed") and "review_evidence_revision" in changes and "accepted_merge_identity" in changes:
+            # Health polls report the current target head. The signed-off merge
+            # identity, including its generation and original tree, is historical.
+            receipt = _forge_acceptance(existing) or {}
+            verified = receipt.get("accepted_merge_identity") or existing.get("accepted_merge_identity")
+            if (isinstance(verified, Mapping)
+                and verified.get("review_generation") == int(existing.get("current_generation") or 0)
+                and verified.get("merge_sha") == existing.get("accepted_merge_sha")
+                and verified.get("source_revision") == existing.get("accepted_source_head")):
+                changes = {**changes, "accepted_merge_identity": dict(verified)}
         updated = dict(existing)
         updated.update(changes)
         if "external_source_observations" in changes:

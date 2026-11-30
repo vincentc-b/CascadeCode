@@ -1376,6 +1376,13 @@ class ArchitectureReviewStore:
                 return pointer
         return None
 
+    def historical_acceptance(self, unit: ArchitectureReviewUnit) -> AcceptedLineage | None:
+        """Find the recorded acceptance of this exact unit across later lineage advances."""
+        for row in reversed(self._read()["lineages"].get(unit.integration_lineage, [])):
+            if row["accepted_review_unit_id"] == unit.review_unit_id:
+                return AcceptedLineage.from_dict(row)
+        return None
+
     def baseline_status(self, unit: ArchitectureReviewUnit, *,
                         lineage_revision: str | None = None) -> ReviewBaselineStatus:
         current = self.resolve_current(unit.integration_lineage, lineage_revision=lineage_revision)
@@ -2067,7 +2074,7 @@ def _validate_proposed_model(
         raise ArchitectureProposalError(
             "model_required", "a diagram change requires a pinned model closure"
         )
-    chosen_settings = settings or C4RenderSettings()
+    chosen_settings = settings or C4RenderSettings(**dict(binding.renderer_settings))
     closure, render = _validate_model_binding(
         project, binding, renderer=renderer, settings=chosen_settings
     )
@@ -2109,9 +2116,19 @@ def _validate_model_binding(
     if binding.render_identity is not None:
         expected_identity = render_identity(binding.source_closure_digest, chosen_settings)
         if binding.render_identity != expected_identity:
-            raise ArchitectureProposalError(
-                "model_invalid", "render identity does not match the pinned model binding"
-            )
+            # Historical JSON producers serialized whole-second timeouts both
+            # as integers and as floats. Recover only that exact representation.
+            timeout = chosen_settings.timeout_seconds
+            alternate = None
+            if not isinstance(timeout, bool) and float(timeout).is_integer():
+                alternate = replace(
+                    chosen_settings, timeout_seconds=float(timeout) if isinstance(timeout, int) else int(timeout)
+                )
+            if alternate is None or binding.render_identity != render_identity(binding.source_closure_digest, alternate):
+                raise ArchitectureProposalError(
+                    "model_invalid", "render identity does not match the pinned model binding"
+                )
+            chosen_settings = alternate
     chosen_renderer = renderer or C4ArtifactRenderer(
         project.target.root / ".cascade" / "c4-render-cache"
     )
@@ -2395,9 +2412,10 @@ def _validate_current_artifacts(
             reference.destination_repository_role,
             reference.destination_repository_key,
         )
-        registered_artifact = _registered_owner_checkout(
-            repository, reference.owning_work
-        )
+        # A C4 closure is one snapshot of the proposing work's checkout.
+        # Fragment ownership in its source contract can predate that branch.
+        checkout_owner = reference.owning_work if artifact is unit.design else unit.owner_work_id
+        registered_artifact = _registered_owner_checkout(repository, checkout_owner)
         if registered_artifact is not None:
             current_head, checkout = registered_artifact
         else:

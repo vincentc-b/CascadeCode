@@ -258,7 +258,7 @@ def test_completed_column_collapse_controls_in_html(ui_server):
     for tier in ("epics", "features", "tasks"):
         assert f'data-board-tier="{tier}"' in html
     features_tier = html.split('data-tier="features"')[1].split('data-tier="tasks"')[0]
-    assert '>Merged</span>' in features_tier
+    assert '>Merged and closed</span>' in features_tier
     assert 'aria-expanded="false"' in features_tier
     epics_tier = html.split('data-tier="epics"')[1].split('data-tier="features"')[0]
     assert "data-board-completed-history" in epics_tier

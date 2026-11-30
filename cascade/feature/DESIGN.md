@@ -302,7 +302,7 @@ This implements the [shared approval boundary](../DESIGN.md#feature-approval-aut
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. `_revision` hashes body,
+scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. Renewal retains earlier exact receipts. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
@@ -366,3 +366,5 @@ Routine forge polling can recover an externally advanced native merge. It checks
 A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
 
 After Feature retirement, exact delivery approval resolves the surviving Epic-owned plan. A stale copy in a sibling checkout cannot change the approved revision.
+
+A health poll updates observed target and CI evidence while preserving the verified generation, source, first parent and tree of an already accepted merge.

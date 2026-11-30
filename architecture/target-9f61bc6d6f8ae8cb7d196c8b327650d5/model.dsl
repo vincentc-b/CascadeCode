@@ -1000,7 +1000,7 @@ war_room_http_to_diagram_review = war_room_http -> diagram_review "Dispatches pl
     }
 }
 
-war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal and approval readiness" {
+war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal, approval readiness and team closure from review and checkout evidence. Team actions have a separate acknowledgement deadline." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-dashboard"
     }
@@ -1098,7 +1098,7 @@ code_board_index = element "BoardIndex" "Dataclass" "Holds work metadata indexed
     }
 }
 
-code_board_parse = element "parse_doc" "Function" "Parses a Markdown document and its frontmatter." {
+code_board_parse = element "parse_doc" "Function" "Parses Markdown and validates its filename, sharing decoded identical headers across physical worktree copies." {
     properties {
         "cascade.semanticId" "element.code.board.parse"
         "cascade.parent" "element.component.board"
@@ -1934,7 +1934,7 @@ code_dashboard_plan_approval = element "initEpicPlanReadinessChrome" "Function" 
     }
 }
 
-code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the exact reviewed Feature tuple, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
+code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the reviewed Feature tuple or eligible written plan, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
     properties {
         "cascade.semanticId" "element.code.dashboard.feature-plan-approval"
         "cascade.parent" "element.component.dashboard"
@@ -2189,7 +2189,7 @@ code_workspace_store = element "ArchitectureSnapshotStore" "Class" "Pins archite
     }
 }
 
-code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads local model inputs from Git at the pinned revision." {
+code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Review verifies the proposing checkout and reproduces the stored render identity across equivalent whole-second timeout encodings." {
     properties {
         "cascade.semanticId" "element.code.workspace.closure"
         "cascade.parent" "element.component.workspace"
@@ -2407,7 +2407,7 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Remove clean canonical checkout after merge evidence." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Move team comments and child Feature transcripts to their surviving owner before removing a clean, verified checkout." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"
@@ -2893,7 +2893,7 @@ code_epic_review_repair_request = element "request_feature_review_repair" "Funct
     }
 }
 
-code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Authorize a direct parent or authenticated human to request the Feature-owned never-executed disposition without scheduling repair authority." {
+code_epic_unexecuted_disposition = element "dispose_unexecuted_feature_review_repair" "Function" "Bind the invoking Epic and repository at tool dispatch, or verify authenticated human authority, before requesting a Feature-owned never-executed disposition." {
     properties {
         "cascade.semanticId" "element.code.epic.unexecuted-disposition"
         "cascade.parent" "element.component.epic-team"
@@ -5453,7 +5453,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and tracks accepted post-merge CI." {
+code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and refreshes post-merge CI while preserving the verified merge identity." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
         "cascade.parent" "element.component.watchdog"
@@ -5660,7 +5660,7 @@ code_boss_feature_to_pending = code_boss_feature -> code_boss_review_pending "Re
     }
 }
 
-code_approval_feature = element "approve_feature" "Function" "Checks current authorization and saves individual Feature approval under the process lock." {
+code_approval_feature = element "approve_feature" "Function" "Checks current authorization and both current corrective sign-offs before saving or renewing an individual Feature approval." {
     properties {
         "cascade.semanticId" "element.code.approval.feature"
         "cascade.parent" "element.component.approval"
@@ -5759,7 +5759,7 @@ code_approval_state = element "canonical_feature_approval_state" "Function" "Ret
     }
 }
 
-code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically persists scope or exact receipt in tracking-root feature_approvals.json under a file lock." {
+code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically saves scope or exact approval and retains previous exact receipts on renewal." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-write"
         "cascade.parent" "element.component.feature-team"

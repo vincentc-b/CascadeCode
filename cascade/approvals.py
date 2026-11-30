@@ -374,11 +374,12 @@ def _evaluate_approval_meta(
 def _feature_needs_approval(meta: WorkMeta, *, root: Path) -> bool:
     if meta.approved_at is None:
         return True
-    if (
-        meta.status not in {"backlog", "ready_to_plan"}
-        or meta.path.parent.name != "1_backlog"
-    ):
-        return False
+    backlog = meta.status in {"backlog", "ready_to_plan"} and meta.path.parent.name == "1_backlog"
+    if not backlog:
+        from cascade.epic.change_dispositions import is_corrective_feature
+
+        if meta.status != "active" or not is_corrective_feature(meta.id, root=root):
+            return False
     from cascade.feature.readiness_evidence import approval_evidence
 
     return approval_evidence(meta, root=root)[0] != "current"

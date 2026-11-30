@@ -326,3 +326,25 @@ def test_resolve_idempotent_when_root_already_resolved(board: Path) -> None:
     resolve_comment("feat_001", root_id, author="human", root=board)
     feat_events, _ = read_events("feat_001", 0, root=board)
     assert sum(event.type == "CommentResolved" for event in feat_events) == 1
+
+
+def test_retirement_preserves_colliding_threads_and_replays_once(board, tmp_path):
+    from cascade.comments.store import preserve_comment_history
+
+    first = comment("feat_001", "Scope", "Original owner", author="human", root=board)
+    reply_comment("feat_001", first, "Original reply", author="feature_lead", root=board)
+    other = tmp_path / "surviving"
+    path = other / "docs/_comments/feat_001.jsonl"
+    path.parent.mkdir(parents=True)
+    inherited = read_comments("feat_001", root=board)[0].to_dict()
+    inherited["body"] = "Different earlier thread"
+    path.write_text(json.dumps(inherited) + "\n")
+    for _ in range(2):
+        preserve_comment_history("feat_001", board, other, trunk=board)
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    assert len(rows) == 3
+    assert rows[0]["id"] == first
+    assert rows[1]["body"] == "Original owner"
+    assert rows[1]["id"] != first and rows[2]["parent"] == rows[1]["id"]
+    archive, = (board / ".cascade/comment-handoffs/feat_001").glob("*.jsonl")
+    assert archive.read_bytes() == (board / "docs/_comments/feat_001.jsonl").read_bytes()

@@ -56,9 +56,7 @@ An accepted review whose scoped repair generation is still unverified projects
 merge verification pending (including an explicit generation mismatch), not
 successful closure. Epic closeout reports the affected child IDs for
 `child_repair_verification_pending` rather than requesting another approval.
-`REQ-WARROOM-REVIEW-005`: The Feature board has Backlog, Active and Merged
-sections. Merged is collapsed by default and shows the row count and the number
-that still need attention. The board and Open Reviews pane consume the same
+`REQ-WARROOM-REVIEW-005`: The Feature board has Backlog, Active, and Merged and closed sections. The collapsed count shows how many teams have closed and how many are still in closeout. The board and Open Reviews pane consume the same
 persisted review disposition; the display does not change the owning plan status.
 
 | Polled disposition | Feature column and label | In Open Reviews |
@@ -67,7 +65,8 @@ persisted review disposition; the display does not change the owning plan status
 | Closed without merge | Active · Review closed without merge | No |
 | Merged into a stacked predecessor | Merged · awaiting upstream integration | No |
 | Merged into the Epic target, verification pending | Merged · verification pending | No |
-| Merged and delivery verified | Merged | No |
+| Accepted merge, checkout retained | Merged · team closing | No |
+| Accepted merge, completed plan, team stopped and checkout retired | Team closed | No |
 
 Preparing a review keeps the staged Feature in Active. A live team without a
 merged review also remains Active. Review-disabled and historical completed
@@ -1053,3 +1052,9 @@ Other request deadlines and lifecycle admission remain unchanged.
 A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.
 
 Draft C4 preview creation has a 60-second server deadline and a 65-second browser deadline to allow project integration and snapshot preparation before returning render state.
+
+Team attachment and chat submission allow 90 seconds for the server to persist the action and synchronize transcripts. The browser waits up to 120 seconds for acknowledgement.
+
+Completed Feature discussions remain readable from their surviving owner when the Epic checkout retires. The retirement transaction transfers child transcripts through the room-move journal and preserves document comment histories.
+
+The board and plan viewer use the same written-plan eligibility and pending-signature reason. An active corrective plan can return to approval after both roles sign its revised scope.

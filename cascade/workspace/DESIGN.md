@@ -90,10 +90,6 @@ flowchart TD
     FF -->|Git refusal| Refuse
 ```
 
-The diagram defines the journal's allowed sequence. Drain, live-process
-inspection, independent verification and acknowledgement are obligations of the
-later activation callers; this writer does not perform or infer those effects.
-
 These functions are source-linked in `cascade-workspace-code` in the
 [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl) and
 [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
@@ -345,9 +341,10 @@ Verification references: [candidate preparation and package evidence](../../test
 [startup recovery](../../tests/workspace/test_worker_startup_recovery.py), and
 [real-process runtime identity and admission](../../tests/workspace/test_runtime_identity.py).
 The [worker activation matrix](../../tests/workspace/test_worker_activation.py)
-also activates an externally prepared package environment on the retained
-listener and verifies its signed package evidence, independently bootstrapped
-runtime identity, observer verdict and closed-to-open admission sequence.
+activates a package fixture built from a source copy and synthetic signed evidence.
+It exercises the retained listener, runtime identity, observer verdict and admission
+sequence. Successful activation from an externally installed distribution requires
+separate deployment evidence.
 [The public upgrade journey](../../tests/workspace/test_upgrade_success_journey.py)
 drives source preparation and worker-only and full-pair activation through the
 CLI with real processes, observes the closed gate through read-only health and
@@ -904,3 +901,13 @@ registered checkout for each completed Feature. Multi-row delivery also selects
 the current live repair generations from one atomic recovery-ledger read; board
 serialization reuses its already-selected board snapshot. This is advisory selection only;
 the locked delivery path independently rechecks the exact owner before any turn.
+
+Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
+
+Concurrent renders for the same snapshot publish a single cache directory. A second publisher verifies and serves the winning manifest when the destination already contains the finished export.
+
+Pinned C4 review verifies the renderer settings stored with the binding. A whole-second timeout serialized as an integer or a float is accepted only when one representation reproduces the exact recorded render identity. Remaining settings, closure bytes and semantic digest are checked.
+
+Feature retirement preserves comment threads alongside the transcript. Epic retirement also transfers its child Feature transcripts and comment histories to the surviving checkout before removing the registry entry. Matching histories replay idempotently. Colliding comment IDs retain their original source records in the tracking archive and receive distinct destination IDs with replies attached to their original thread.
+
+Historical architecture replay reads the accepted generation for each exact review unit, including earlier generations on an Epic branch. Reconciliation records a design cited by both parent and child once under the child’s leaf designs.

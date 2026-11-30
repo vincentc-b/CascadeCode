@@ -402,6 +402,12 @@ def test_accepted_child_advances_only_its_lineage_with_monotonic_generation(
         expected_generation=1,
     )
     assert second.generation == 2
+    _git(repository, "checkout", "main")
+    reopened = ArchitectureReviewStore(project)
+    assert reopened.resolve_current(first.integration_lineage) is None
+    assert reopened.historical_acceptance(first) == accepted
+    assert reopened.historical_acceptance(follow_up) == second
+    _git(repository, "checkout", "epic/epic_034")
     with pytest.raises(WorkspaceError, match="generation changed"):
         store.accept(
             store.save(replace(follow_up, impact_reason="A competing proposal")),
@@ -1529,12 +1535,15 @@ def test_diagram_change_runs_pinned_closure_and_render_validation(tmp_path: Path
         create_architecture_artifact_ref(project, ".", owning_work="feat_034_003"),
         _digest(root.joinpath("DESIGN.md").read_bytes()),
     )
+    manifest = json.loads((project.editable_architecture_root / "workspace.contract.json").read_bytes())
+    workspace = manifest["workspace"]
     contract = create_architecture_model_ref(
-        project, ".", "workspace.contract.json", owning_work="task_034_007_002"
+        project, ".", "workspace.contract.json", owning_work=workspace["owner"]
     )
     sources = tuple(
-        create_architecture_model_ref(project, ".", name, owning_work="task_034_007_002")
-        for name in ("workspace.dsl", "model.dsl", "views.dsl")
+        create_architecture_model_ref(project, ".", name, owning_work=owner)
+        for name, owner in [(workspace["source"], workspace["owner"]),
+                            *((row["path"], row["owner"]) for row in manifest["fragments"])]
     )
     with tempfile.TemporaryDirectory() as directory:
         closure = materialize_c4_source_closure(
@@ -1573,6 +1582,10 @@ def test_diagram_change_runs_pinned_closure_and_render_validation(tmp_path: Path
     proposal = _unit(project, plan, design, model)
     proposal = replace(proposal, status="draft")
     renderer = _ReadyRenderer(semantic_path, semantic_digest)
+    # A JSON client may rewrite 180.0 as 180 after computing the render identity.
+    payload = model.to_dict()
+    payload["renderer_settings"]["timeout_seconds"] = int(settings.timeout_seconds)
+    proposal = replace(proposal, proposed_model=ArchitectureModelBinding.from_dict(payload))
 
     staged = stage_architecture_proposal(
         project,
@@ -1761,7 +1774,7 @@ def _semantic_workspace(contract) -> bytes:
             }
         )
     relationships = []
-    for index, relationship in enumerate(contract.relationships, start=100):
+    for index, relationship in enumerate(contract.relationships, start=len(elements) + 1):
         relationships.append(
             {
                 "id": str(index),
@@ -1801,3 +1814,25 @@ def _git(root: Path, *args: str) -> str:
     if result.returncode != 0:
         raise AssertionError(result.stderr)
     return result.stdout.strip()
+
+
+def test_review_freshness_uses_one_checkout_for_a_multiowner_model(tmp_path, monkeypatch):
+    from cascade.workspace import architecture_review as review
+
+    project, plan, design, model = _review_repository(tmp_path)
+    source = model.sources[0]
+    model = replace(model, sources=(replace(
+        source, reference=replace(source.reference, owning_work="epic_001"),
+    ),))
+    unit = _unit(project, plan, design, model)
+    head = _git(project.target.root, "rev-parse", "HEAD")
+    old = _git(project.target.root, "commit-tree", "HEAD^{tree}", "-m", "unrelated owner revision")
+
+    def checkout(repository, work_id):
+        return (old if work_id == "epic_001" else head), repository.root
+
+    monkeypatch.setattr(review, "_registered_owner_checkout", checkout)
+    review._validate_current_artifacts(project, unit, lineage_revision=head)
+    project.target.root.joinpath(source.reference.repository_path).write_text("changed\n")
+    with pytest.raises(review.WorkspaceError):
+        review._validate_current_artifacts(project, unit, lineage_revision=head)
