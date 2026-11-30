@@ -1,0 +1,11 @@
+{
+  "id": "amd_001",
+  "feature_id": "feat_060_001",
+  "epic_id": "epic_060",
+  "section": "Feature breakdown",
+  "diff_path": "docs/epics/2_active/_amendments/feat_060_001_feature_breakdown.diff.md",
+  "proposed_text": "- **feat_060_001 — Independently verify the operator's installed-package journey.** One bounded verification workstream: first audit existing bytes, dependencies, import origins and handoff gaps in a read-only Task; then, after that Task and a concrete protected operator handoff, use one dependent Task to witness the single operator-owned live journey, review authority/lineage and fresh pair evidence, verify cleanup, and deliver the independent review matrix to the acceptance owner. The two Tasks separate available audit work from authority-gated live verification; they do not add a second journey or implementation.\n\nThe Feature's acceptance includes the full diagram-impact inventory, final design/source reconciliation, protected authority checks, finite bounds, exact live generation/state evidence, independent review and explicit gaps. It may progress on byte/source review while receipt-dependent execution waits. The original wheel/PR #303 and corrected source/PR #304 claims remain distinct until exact corrected source, artifact and executed identities are proven. The reported prepared-stage, pre-drain rehearsal with zero starts does not establish post-drain recovery or preservation of a consumed start budget.",
+  "rationale": "The approved one-Task wording conflicts with two already minted child Tasks, one active. The read-only audit can produce a handoff using available inputs while protected authority and operator cleanup inputs are pending. The live Task remains dependent and bounded to one journey with all Epic acceptance gates. This amends only Task count and sequencing and clarifies evidence attribution; package acceptance remains unverified.",
+  "state": "accepted",
+  "created": "2026-11-30T03:26:19.549896Z"
+}
