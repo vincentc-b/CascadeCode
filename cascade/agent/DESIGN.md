@@ -118,3 +118,5 @@ coverage must exercise actual stdio subprocesses, including initialization and
 tool discovery, plus split-repository tool calls; in-process imports alone can
 hide the cycle. After fixing an initialization failure, resume the existing team
 through its durable queue rather than approving or authoring its plan externally.
+
+A successful Epic role invocation with a missing dependency manifest returns `planning_blocked`. The graph publishes the role’s explanation and keeps dependency-gated planning actions pending. Provider execution errors use their separate diagnostic path.

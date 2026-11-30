@@ -25,6 +25,7 @@ _FAILURE_MARKERS = (
     "provider startup failed",
     "provider blocked",
     "agent startup failed",
+    "cursor agent startup failed",
 )
 
 
@@ -32,7 +33,11 @@ def _presentable_message(role: str, body: str) -> tuple[str, str] | None:
     if role not in AGENT_AUTHORS or not body:
         return None
     lowered = body.lower()
-    if any(marker in lowered for marker in _FAILURE_MARKERS):
+    if lowered.startswith(f"{role}: turn failed — dependency declaration incomplete:"):
+        # Older checkpoints wrapped this prerequisite in a provider error.
+        return "system", f"{role.replace('_', ' ').title()}: Planning is waiting for the software dependency declaration. See Dependencies for the current status."
+    diagnostic = lowered.removeprefix(f"{role}: ")
+    if diagnostic.startswith(_FAILURE_MARKERS):
         # CLI failure output often contains the entire prompt and provider
         # diagnostics.  Show a useful, bounded message without publishing it.
         if "unsupported service_tier: flex" in lowered:

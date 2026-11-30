@@ -1058,3 +1058,5 @@ Team attachment and chat submission allow 90 seconds for the server to persist t
 Completed Feature discussions remain readable from their surviving owner when the Epic checkout retires. The retirement transaction transfers child transcripts through the room-move journal and preserves document comment histories.
 
 The board and plan viewer use the same written-plan eligibility and pending-signature reason. An active corrective plan can return to approval after both roles sign its revised scope.
+
+Planning chat retains the team’s request for missing dependency information. Historical checkpoint errors for an incomplete declaration display the Dependencies prerequisite on replay. Provider failures display bounded diagnostics.

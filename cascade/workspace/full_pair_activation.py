@@ -887,7 +887,7 @@ def _refresh_successor_status(root: Path, activated: ActivatedWorker) -> Activat
     return refreshed
 
 
-if __name__ == "__main__" and "--successor" in sys.argv:
+def _run_successor() -> None:
     adopted = adopt_full_pair_handoff()
     authority = authority_from_environment()
     if authority is None:
@@ -906,6 +906,14 @@ if __name__ == "__main__" and "--successor" in sys.argv:
 
     transition_server = LauncherTransitionServer(Path(adopted.candidate["workspace_root"]))
     activated: ActivatedWorker | None = None
+    stop_requested = False
+
+    def request_stop(_signum: int, _frame: object) -> None:
+        nonlocal stop_requested
+        stop_requested = True
+
+    for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(signum, request_stop)
     authority_reference = adopted.runtime_authority_reference
     try:
         try:
@@ -920,6 +928,8 @@ if __name__ == "__main__" and "--successor" in sys.argv:
             # operator explicitly submits a resume; it never starts an
             # unjournaled daemon or silently spends another attempt.
             while activated is None:
+                if stop_requested:
+                    return
                 requested = transition_server.poll()
                 if requested is None:
                     time.sleep(0.05)
@@ -952,6 +962,10 @@ if __name__ == "__main__" and "--successor" in sys.argv:
             time.monotonic() + UPGRADE_OBSERVATION_REFRESH_S
         )
         while activated.process.poll() is None:
+            if stop_requested:
+                _drain_worker(activated.process, activated.process_group)
+                os.close(activated.control_fd)
+                return
             requested = transition_server.poll()
             if requested is None:
                 if time.monotonic() >= next_observation_refresh:
@@ -995,6 +1009,7 @@ if __name__ == "__main__" and "--successor" in sys.argv:
                 pass
         os.close(activated.control_fd)
         run_launcher_loop(
+            stop_when=lambda: stop_requested,
             workspace_root=Path(adopted.candidate["workspace_root"]),
             listen_sock=adopted.listen_socket,
             lock_token=str(adopted.lock.path.resolve()),
@@ -1008,9 +1023,12 @@ if __name__ == "__main__" and "--successor" in sys.argv:
         )
     finally:
         transition_server.close()
-    adopted.listen_socket.close()
-    adopted.lock.release()
-    raise SystemExit(0)
+        adopted.listen_socket.close()
+        adopted.lock.release()
+
+
+if __name__ == "__main__" and "--successor" in sys.argv:
+    _run_successor()
 
 
 __all__ = [

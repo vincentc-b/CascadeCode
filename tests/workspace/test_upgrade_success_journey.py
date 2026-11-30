@@ -14,6 +14,7 @@ import urllib.error
 from pathlib import Path
 
 from cascade.workspace.source_fingerprint import source_fingerprint
+from cascade.workspace.supervisor_status import read_supervisor_status
 from cascade.workspace.supervisor_transition import read_supervisor_transition
 from cascade.workspace.upgrade_candidate import _live_launcher_offer
 from tests.harness.cascade_up_subprocess import (
@@ -174,18 +175,13 @@ def _activate_and_observe(
     candidate: Path,
     authority: Path,
     old_worker_pid: int,
+    resume_request_id: str | None = None,
 ) -> tuple[dict, set[str], bool]:
-    accepted = _run_cli(
-        cli_root,
-        "upgrade",
-        "activate",
-        "--root",
-        str(product),
-        "--candidate",
-        str(candidate),
-        "--authority",
-        str(authority),
-    )
+    if resume_request_id is None:
+        command = ["activate", "--candidate", str(candidate), "--authority", str(authority)]
+    else:
+        command = ["resume", "--request-id", resume_request_id]
+    accepted = _run_cli(cli_root, "upgrade", *command, "--root", str(product))
     assert accepted.returncode == 0, accepted.stderr
     assert json.loads(accepted.stdout)["accepted"] is True
 
@@ -458,3 +454,230 @@ def test_public_cli_successful_editable_and_full_pair_upgrade_journey(
         stderr = proc.stderr_path.read_text(encoding="utf-8")
     assert durable_upgrade_ownership_snapshot(tracking) == durable_before
     assert "worker drain (stop)" in stderr
+
+
+def test_public_upgrade_activates_an_installed_wheel(tmp_path: Path) -> None:
+    from tests.workspace.test_distribution_contents import build_wheel
+
+    wheel = build_wheel(tmp_path)
+    venv = tmp_path / "venv"
+    subprocess.run(
+        [sys.executable, "-m", "venv", "--copies", "--system-site-packages", str(venv)],
+        check=True,
+        timeout=60,
+    )
+    interpreter = venv / "bin/python"
+    subprocess.run(
+        [
+            str(interpreter),
+            "-I",
+            "-m",
+            "pip",
+            "install",
+            "--no-deps",
+            "--no-index",
+            "--ignore-installed",
+            str(wheel),
+        ],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    environment = Path(
+        subprocess.check_output(
+            [
+                str(interpreter),
+                "-I",
+                "-c",
+                "import sysconfig; print(sysconfig.get_path('purelib'))",
+            ],
+            cwd=tmp_path,
+            text=True,
+        ).strip()
+    )
+    _exercise_installed_wheel(
+        tmp_path, wheel, interpreter, environment, _prepared_sources(tmp_path)
+    )
+
+
+def _exercise_installed_wheel(
+    tmp_path: Path,
+    wheel: Path,
+    interpreter: Path,
+    environment: Path,
+    sources: tuple[Path, str, Path, str, Path, Path],
+) -> None:
+    from tests.workspace.test_worker_activation import _test_package_recipe
+
+    reviewed, source, integrated, target, key, receipt = sources
+    old_source = _candidate_source(
+        tmp_path, reviewed, name="old-protocol", protocol_change=True
+    )
+    old_authority, _ = _signed_authority(tmp_path, old_source, name="old", key=key)
+    product_parent = tmp_path / "product"
+    product_parent.mkdir()
+    product = prepare_drain_test_repo(product_parent)
+    proc = start_cascade_up_on_root(
+        tmp_path,
+        product,
+        install_root=old_source,
+        runtime_authority=old_authority,
+        runtime_authority_key=key,
+    )
+    try:
+        poll_until(lambda: _live_launcher_offer("127.0.0.1", proc.port) is not None)
+        old_worker = proc.worker_pid
+        assert old_worker is not None
+        authority, recipe = _test_package_recipe(
+            tmp_path,
+            product=product,
+            reviewed=reviewed,
+            integrated=integrated,
+            reviewed_revision=source,
+            integrated_revision=target,
+            key=key,
+            deployment_receipt=receipt,
+            port=proc.port,
+            environment=environment,
+            executable=interpreter,
+            artifact=wheel,
+            dependencies=json.loads(
+                subprocess.check_output(
+                    [
+                        str(interpreter),
+                        "-I",
+                        "-c",
+                        "import json, sys; from importlib.metadata import version; "
+                        "print(json.dumps({n: version(n) for n in sys.argv[1:]}))",
+                        "PyYAML",
+                        "cursor-sdk",
+                        "langgraph",
+                        "langgraph-checkpoint-sqlite",
+                    ],
+                    cwd=tmp_path,
+                    text=True,
+                    timeout=20,
+                )
+            ),
+        )
+        files = json.loads((tmp_path / "package-receipt.json").read_text())[
+            "installed_files"
+        ]
+        request_id = "installed-wheel"
+        prepared = _run_cli(
+            reviewed,
+            "upgrade",
+            "prepare",
+            "--root",
+            str(product),
+            "--request-id",
+            request_id,
+            "--recipe",
+            str(recipe),
+        )
+        assert prepared.returncode == 0, prepared.stderr
+        candidate = json.loads(prepared.stdout)
+        assert candidate["compatibility"]["decision"] == "full_launcher_required"
+        assert (
+            candidate["artifact_digest"]
+            == hashlib.sha256(wheel.read_bytes()).hexdigest()
+        )
+        assert (
+            candidate["environment_digest"]
+            == hashlib.sha256(
+                json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+        )
+        prepared_path = tmp_path / "prepared.json"
+        prepared_path.write_text(prepared.stdout)
+        # Interrupt before drain at the real observer-availability gate. Pause
+        # the disposable old worker so its source watcher cannot reload while
+        # the old launcher's observer file is temporarily unavailable.
+        observer = old_source / "cascade/workspace/upgrade_observer.py"
+        held_observer = tmp_path / "held-observer"
+        os.kill(old_worker, signal.SIGSTOP)
+        try:
+            observer.rename(held_observer)
+            submission = _run_cli(
+                reviewed,
+                "upgrade",
+                "activate",
+                "--root",
+                str(product),
+                "--candidate",
+                str(prepared_path),
+                "--authority",
+                str(authority),
+            )
+            assert submission.returncode == 0, submission.stderr
+
+            def refused_before_drain() -> bool:
+                status = read_supervisor_status(product) or {}
+                return (status.get("last_error") or {}).get(
+                    "code"
+                ) == "observer_unavailable"
+
+            poll_until(refused_before_drain)
+            interrupted = read_supervisor_transition(product)
+            assert (
+                interrupted["stage"] == "prepared"
+                and interrupted["activation_starts"] == 0
+            )
+        finally:
+            if held_observer.exists():
+                held_observer.rename(observer)
+            os.kill(old_worker, signal.SIGCONT)
+        health, _, _ = _activate_and_observe(
+            cli_root=reviewed,
+            product=product,
+            base=proc.base,
+            candidate=prepared_path,
+            authority=authority,
+            old_worker_pid=old_worker,
+            resume_request_id=request_id,
+        )
+        pair = health["operator_upgrade"]["current"]
+        assert pair["launcher"]["pid"] == proc.launcher.pid
+        assert pair["worker"]["pid"] != old_worker
+        for role in ("launcher", "worker"):
+            assert pair[role]["source_digest"] == source_fingerprint(
+                environment / "cascade"
+            )
+            assert pair[role]["exec_generation"]
+            pid = pair[role]["pid"]
+            assert Path(f"/proc/{pid}/exe").resolve() == interpreter.resolve()
+        record = read_supervisor_transition(product)
+        assert record["stage"] == "admission_acknowledged"
+        assert record["candidate"]["environment_root"] == str(environment)
+        assert (
+            health["admission"]["deployment_verified"]
+            and health["admission"]["work_admitted"]
+        )
+        resumed = _run_cli(
+            reviewed,
+            "upgrade",
+            "resume",
+            "--root",
+            str(product),
+            "--request-id",
+            request_id,
+        )
+        assert resumed.returncode == 1
+        assert (
+            json.loads(resumed.stderr)["prerequisite_code"]
+            == "request_already_completed"
+        )
+        status, after_resume = get_supervisor_health(proc.base)
+        assert status == 200
+        assert after_resume["operator_upgrade"]["current"] == pair
+        assert after_resume["admission"]["work_admitted"]
+        assert (
+            read_supervisor_transition(product)["activation_starts"]
+            == record["activation_starts"]
+        )
+    finally:
+        stderr = proc.stop()
+    assert "worker drain (stop)" in stderr
+    assert not process_exists(proc.launcher.pid)
+    assert not process_exists(pair["worker"]["pid"])

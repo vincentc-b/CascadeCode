@@ -19,7 +19,7 @@ RoleId = Literal[
     "boss",
 ]
 
-RoleResultStatus = Literal["finished", "error"]
+RoleResultStatus = Literal["finished", "error", "planning_blocked"]
 ProviderPermissionMode = Literal["default", "yolo"]
 UsageQuality = Literal["known", "estimated", "unavailable"]
 InvocationOutcome = Literal["success", "error", "interrupted", "unknown"]

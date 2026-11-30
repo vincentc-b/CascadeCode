@@ -7,7 +7,7 @@ import sys
 from zipfile import ZipFile
 
 
-def test_wheel_matches_reviewed_python_and_playbook_bytes(tmp_path: Path) -> None:
+def build_wheel(tmp_path: Path) -> Path:
     root = Path(__file__).resolve().parents[2]
     build = tmp_path / "source"
     build.mkdir()
@@ -23,7 +23,12 @@ def test_wheel_matches_reviewed_python_and_playbook_bytes(tmp_path: Path) -> Non
         cwd=build, check=True, capture_output=True, timeout=60,
     )
     wheel, = destination.glob("*.whl")
-    with ZipFile(wheel) as archive:
+    return wheel
+
+
+def test_wheel_matches_reviewed_python_and_playbook_bytes(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[2]
+    with ZipFile(build_wheel(tmp_path)) as archive:
         python_files = {name for name in archive.namelist() if name.startswith("cascade/") and name.endswith(".py")}
         reviewed = {path.relative_to(root).as_posix() for path in (root / "cascade").rglob("*.py")}
         assert python_files == reviewed
