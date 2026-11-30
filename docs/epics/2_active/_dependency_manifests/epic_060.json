@@ -141,6 +141,75 @@
           "integrity_reference": "Wheel SHA-256 13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236; inventory SHA-256 7aa4da8f40ba9594e1be82f7f1429af574d417321b82376ad3675dadf1e599c6; 343-source fingerprint 85efa9c0540737f199cec02ddafc92492a9f09f03dbfaf975b06fdabfe931cba"
         }
       ]
+    },
+    {
+      "revision": 3,
+      "recorded_at": "2026-11-30T02:58:06.701581+00:00",
+      "target_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "none_required": false,
+      "dependencies": [
+        {
+          "dependency_id": "dep_cascade_installed_bundle",
+          "version": "0.0.1",
+          "source": "/tmp/cascade-epic55-distribution.OtOQh5ND/reviewed-artifacts/cascade-0.0.1-py3-none-any.whl; existing Python 3.12.8 venv inherits /opt/conda/lib/python3.12/site-packages; complete resolved versions and actual file digests in /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_dependency_inventory.json",
+          "digest": "sha256:13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "Read-only verification of the existing Cascade 0.0.1 bundle, exact Python 3.12.8 interpreter, 42 resolved runtime dependencies and Git 2.34.1. Check execution belongs to the identified host; the separately installed venv is selected by absolute interpreter, prefix and site assertions, not inferred from executor identity. No installation authority.",
+          "operation": "false",
+          "cleanup_plan": "No installation or running services. Preserve the externally owned venv, wheel, reviewed checkout and host dependencies. Only the owned evidence snapshot is written during explicit capture; normal checks are read-only.",
+          "verification_recipe": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv/bin/python -I -B /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_verify_dependencies.py",
+          "requested_range": "cascade==0.0.1; Python==3.12.8; Git==2.34.1; all 42 transitive versions exactly pinned in epic_060_dependency_inventory.json",
+          "resolved_version": "0.0.1",
+          "expected_verification_result": "epic_060_existing_prerequisites_verified",
+          "feasibility_proof_requirements": [],
+          "feasibility_proof_references": [
+            "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_dependency_inventory.json",
+            "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_verify_dependencies.py"
+          ],
+          "install_destination": "/tmp/cascade-epic55-distribution.OtOQh5ND/venv",
+          "lock_references": [
+            "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_dependency_inventory.json",
+            "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_060/docs/epic_artifacts/epic_060_verify_dependencies.py",
+            "human handoff: reviewed f0411d5865d5465b06ebee6488c87b7289d5d228, PR #303, integration 6c7daf24d045f155671ee97fdcbd2fb4af5e8e71",
+            "sha256:7aa4da8f40ba9594e1be82f7f1429af574d417321b82376ad3675dadf1e599c6"
+          ],
+          "integrity_reference": "sha256:13fdd9ebf14dc2f59853258e6d80e03872c2af6adc30a002adb5bba7028cc236"
+        }
+      ]
     }
   ]
 }
