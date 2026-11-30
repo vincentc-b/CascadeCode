@@ -381,6 +381,13 @@ def test_unexecuted_disposition_is_terminal_idempotent_and_grants_no_authority(
     assert stored["unexecuted_disposition"]["executed"] is False
     assert stored["unexecuted_disposition"]["verified"] is False
     assert not stored.get("authority_event_id")
+    review._update_record(root, "feat_001", {"closed": True, "observed_review_state": "merged"})
+    view = review.feature_review_view("feat_001", root=root)
+    assert view["state"] == "merged"
+    assert view["delivery"] == review.feature_delivery_view("feat_001", root=root)
+    assert view["repair"]["phase"] == "superseded_unexecuted"
+    assert view["repair"]["admitted"] is False
+    assert view["repair"]["next_prerequisite"] is None
     events, _ = read_events("feat_001", 0, root=root)
     assert events == []
     assert read_doc("feat_001", root=root).meta.status == "completed"

@@ -2578,7 +2578,7 @@ code_boss_review_generation = element "feature_review_generation" "Function" "Re
     }
 }
 
-code_boss_delivery_view = element "feature_delivery_view" "Function" "Derive read-only Feature delivery phase and active/published generations from one batched board and recovery-ledger snapshot." {
+code_boss_delivery_view = element "feature_delivery_view" "Function" "Derive delivery from the effective Feature generation. Use its verified Epic merge after queue pruning and retain unexecuted requests as history." {
     properties {
         "cascade.semanticId" "element.code.boss.feature-delivery-view"
         "cascade.parent" "element.component.boss"

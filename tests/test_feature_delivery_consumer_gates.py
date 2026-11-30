@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -299,3 +300,28 @@ def test_stacked_feature_dispatch_keeps_open_predecessor_exception(
     result = dispatch_feature("feat_002", "human", root=root)
 
     assert result.ok is True
+
+
+def test_pruned_queue_uses_verified_epic_merge_for_terminal_feature(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Delivered epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Delivered feature", tier="feature", status="completed", parent="epic_001")
+    commit_board(root)
+    _git(root, "branch", "epic/epic_001")
+    head = _closed_projection(root)
+    review._update_record(root, "feat_001", {
+        "accepted_merge_sha": head, "accepted_source_head": head,
+        "accepted_target_head": head, "reconciliation_status": "accepted",
+    })
+    assert review.feature_delivery_view("feat_001", root=root)["blocker"] == "completion_event_missing"
+    registry = root / ".cascade" / "reviews.json"
+    records = json.loads(registry.read_text())
+    records["epic_001"] = {
+        "kind": "epic_close", "stage": "completed", "verified_closure": True,
+        "accepted_merge_sha": head,
+    }
+    registry.write_text(json.dumps(records))
+    assert review.feature_delivery_view("feat_001", root=root)["phase"] == "verified_integrated"
+    records["epic_001"]["verified_closure"] = False
+    registry.write_text(json.dumps(records))
+    assert review.feature_delivery_view("feat_001", root=root)["blocker"] == "completion_event_missing"
