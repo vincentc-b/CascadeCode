@@ -364,3 +364,5 @@ checks.
 Routine forge polling can recover an externally advanced native merge. It checks the original source is an ancestor of the final source, the final source is the second merge parent, and the merge is reachable from the observed target. The original review pins stay available for audit.
 
 A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
+
+After Feature retirement, exact delivery approval resolves the surviving Epic-owned plan. A stale copy in a sibling checkout cannot change the approved revision.

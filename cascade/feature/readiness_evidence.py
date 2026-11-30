@@ -129,8 +129,10 @@ def approve_delivered_feature_revision(
     ).split()
     if len(parents) != 2 or parents[1] != source_commit:
         raise ValueError("delivery commit does not merge the reviewed source")
+    from cascade.workspace.doc_root import read_doc_resolved
+
     with task_lifecycle_lock(root=root):
-        current = read_doc(feature_id, root=root)
+        current = read_doc_resolved(feature_id, root=root)
         delivered = read_doc(feature_id, delivery_commit, root=root)
         approved = read_doc(feature_id, original_approval_commit, root=root)
         if (
@@ -183,7 +185,9 @@ def delivered_revision_approved(
     feature_id: str, *, merge_sha: str, source_sha: str, review_url: str, root: Path,
 ) -> bool:
     """Read the exact operator decision for a merged review with its owning plan."""
-    doc = read_doc(feature_id, root=root)
+    from cascade.workspace.doc_root import read_doc_resolved
+
+    doc = read_doc_resolved(feature_id, root=root)
     if doc.meta.status != "completed" or doc.meta.approved_at is None:
         return False
     payload = _read_json(_state_dir(root) / "feature_approvals.json", {})
@@ -201,8 +205,11 @@ def delivered_revision_approved(
 def approval_evidence(
     meta: WorkMeta, *, root: Path
 ) -> tuple[Literal["current", "stale", "unknown"], str | None]:
+    from cascade.workspace.doc_root import read_doc_resolved
+
     try:
-        doc = read_doc(meta.id, root=root)
+        reader = read_doc_resolved if meta.status == "completed" else read_doc
+        doc = reader(meta.id, root=root)
     except (OSError, ValueError, KeyError, BoardError):
         return "unknown", None
     current = _revision(doc)
