@@ -27,6 +27,7 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+plan_approved_at: '2026-11-30T03:10:00.342308+00:00'
 ---
 # Verify activation from an externally installed Cascade package
 
