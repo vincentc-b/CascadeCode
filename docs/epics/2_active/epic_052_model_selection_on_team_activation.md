@@ -26,41 +26,133 @@ models:
 
 ## Intent
 
-Currently, the models for teams (epic/feature/task) are selected during the brief. I think we should have "generic" guidance that is provider agnostic at this stage, because briefs can stay in a backlog for a long time before being picked up, models and providers are subject to change. A better model would be to specify the model size (small, medium, large) and reasoning guidance (low, medium, high, xhigh) and when activating a team and the provider is known/selected, this is mapped to an actual model and reasoning combination. Flex mode is selected then but can remain also in the brief.
+Briefs can remain in a backlog while providers, model catalogs, and account capabilities change. Brief authoring therefore records provider-neutral guidance; activation resolves that guidance against the provider and model inventory available at that time.
 
-### Success criteria
+The brief records a preferred model size for each existing team role, reasoning effort guidance, and a Flex preference. Activation opens a capability-aware dialog where the operator selects the provider and concrete models. Defaults come from the brief preferences and configured provider mapping. The accepted selection becomes the reviewed runtime selection for the activated team and its descendants.
 
--Brief provider drop-down is no longer present
--Brief requests model size and reasoning effort per team
--Brief requests flex mode, default on
--When activating a team, a pop-up appears to select the model
--Pop-up defaults are mapped from the brief, and default provider mapping
--The current drop-downs in the brief are re-located to the activation phase.
--Flex mode is also selectable (if available for the provider/model combination)
+## Success criteria
+
+- New briefs have no provider selector and do not require concrete model IDs.
+- New briefs request model-size and reasoning-effort guidance per role, plus Flex preference defaulting on where applicable.
+- Activation opens a selection dialog before activation events, worktree creation, or provider turns.
+- The dialog lists available providers/models, derives defaults from preferences and mapping, and allows supported reasoning/Flex choices.
+- Stale, unavailable, malformed, or capability-incompatible selections fail closed without activation side effects.
+- The accepted provider/model/reasoning/Flex selection is persisted and used by Epic, Feature, and Task runtime resolution.
+- Existing backlog documents with legacy concrete fields remain readable, editable, and activatable through an explicit compatibility path.
+- Selection fingerprints and provider-readiness checks continue to detect changes between review, activation, and execution.
+
+## Non-goals
+
+- Automatic provider setup, credentials, dependency installation, or remote catalog synchronization.
+- Choosing a globally best model.
+- Changes to provider isolation, token accounting, Flex recovery semantics, or automatic activation.
+
+## Requirements
+
+- REQ-MODEL-001 — New briefs store provider-neutral, role-keyed model-size and optional reasoning guidance for epic manager, epic architect, feature lead, feature architect, and SWE. Concrete provider/model IDs are not required for new authoring.
+- REQ-MODEL-002 — Brief validation accepts only supported size/reasoning values and rejects malformed role maps before writing.
+- REQ-MODEL-003 — Activation resolves preferences against a fresh provider inventory and configured mapping, then requires explicit human confirmation.
+- REQ-MODEL-004 — Selection validation, persistence, and activation authorization are one transactional boundary; failure commits no activation side effect.
+- REQ-MODEL-005 — Runtime consumers use the accepted activation selection consistently for all roles and descendants.
+- REQ-MODEL-006 — Legacy documents remain readable and can preserve or explicitly replace their concrete selection at activation.
+- REQ-MODEL-007 — Provider/model capability mismatches, unavailable providers, unsupported reasoning, and unsupported Flex are typed readiness failures with no provider launch.
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+Existing War Room, board, provider discovery, selection-admission, and Epic activation boundaries remain. The concrete selection boundary moves from brief creation to activation.
+
+~~~mermaid
+flowchart LR
+  B[Brief form] --> P[Provider-neutral preferences]
+  P --> D[Backlog document]
+  D --> A[Human activates]
+  A --> I[Fresh inventory]
+  A --> M[Configured mapping]
+  I --> S[Selection dialog]
+  M --> S
+  S --> V[Admission and capability validation]
+  V -->|refused| W[Typed error; no side effect]
+  V -->|confirmed| R[Persist accepted selection]
+  R --> X[Existing activation transaction]
+  X --> T[Runtime resolution]
+~~~
+
+### Component responsibilities
+
+- cascade/briefs.py and cascade/brief_stack.py own provider-neutral parsing/defaults/validation.
+- cascade/board/types.py, parse.py, and serde.py own durable preference and accepted-selection serialization.
+- cascade/agent/discovery/* owns bounded provider/model availability and capabilities; inventory metadata must support size mapping and reasoning/Flex validation.
+- A shared selection-mapping boundary deterministically maps size/role preferences to concrete models and fails closed when no mapping exists.
+- cascade/war_room/* owns the read-only inventory API and activation dialog.
+- cascade/war_room/server.py and activation command revalidate the submitted document revision, inventory identity, credentials/capabilities, complete role coverage, reasoning, and Flex before calling activation.
+- cascade/epic/activation.py performs existing side effects only after selection acceptance.
+- cascade/epic/boot.py, cascade/feature/boot.py, cascade/task/boot.py, and cascade/watchdog/model_resolve.py consume accepted selections and preserve current fingerprint/revision checks.
+- cascade/agent/selection_admission.py remains the common fail-closed gate; activation adds human confirmation and does not bypass it.
+
+### Durable data contract
+
+The document distinguishes:
+
+1. model_preferences: role-keyed provider-neutral size and optional reasoning guidance.
+2. provider, models, reasoning, and flex_mode: accepted concrete selection, written at activation for the live team and inherited through existing child handoff.
+3. selection fingerprint and inventory/config revisions: derived evidence, not brief-authored fields.
+
+Legacy provider/models fields remain readable and are shown as saved defaults only for old documents; new authoring does not emit them.
+
+### Activation and recovery
+
+The server obtains bounded fresh inventory, computes defaults, displays choices, and validates the confirmed selection against current document revision and inventory identity. Only then does it persist the accepted selection and run the existing activation transaction. A stale submission is refused and reopened. Restart and child handoff reload accepted selection from canonical documents. Post-activation provider recovery may change selection only through existing recovery authorization and fingerprint rules.
 
 ## Cross-module constraints
 
-To be refined by the Epic Team during planning.
+- Discovery is bounded and read-only for dialog population.
+- Credentials and provider diagnostics stay out of brief documents and UI payloads.
+- Model size is explicit inventory/config metadata, never inferred from model names.
+- Missing mappings never silently fall back after confirmation.
+- Activation remains idempotent and retries do not duplicate events/worktrees.
+- No new runtime dependency is required.
 
 ## Core dependencies
 
-To be identified during epic planning.
+- Existing provider inventory/capability, board schema/revision, activation transaction, selection-admission, recovery, fingerprint, War Room API, and browser test boundaries.
+- Existing provider/model configuration in cascade.toml, extended only if needed for stable size/role defaults.
+- pyproject.toml prerequisites remain unchanged. Authoritative verification is currently blocked because the runner refuses the bounded metadata checks; no installation or upgrade is authorized.
+
+## Diagram-impact inventory
+
+| Level | Impact and ownership |
+|---|---|
+| Landscape / system context | No boundary change; verify the existing context view unchanged. |
+| Containers | War Room-to-activation and runtime-to-provider data flow changes; activation/War Room feature updates and verifies affected container relationships. |
+| Components | Brief authoring, inventory/mapping, activation transaction, and model resolution change; feature plans assign source-linked ownership and design updates. |
+| Integrated Structurizr Code views | Update cascade-war-room-code, cascade-epic-code, cascade-agent-code, and cascade-watchdog-code only for changed symbols; verify Explore, Level up, deep links, and pinned source. |
+| Supplementary behavior | Add a normal/failure/resume activation sequence covering stale inventory, capability mismatch, retry, restart, and legacy activation. |
+
+No design files change in this planning turn. Feature acceptance includes reconciliation of affected DESIGN.md files and the pinned model/source contracts against the final diff, with concrete evidence for unchanged levels.
 
 ## Feature breakdown
 
-The Epic Team will create and sequence feature plans here.
+Child Features are sequenced behind the dependency gate and will be minted only after authoritative dependency readiness is restored.
+
+1. Brief-neutral preference contract and authoring: replace new brief selectors with role-keyed size/reasoning/Flex guidance; extend board serialization and validation; preserve legacy reads; update API/UI and focused tests; reconcile brief/board/agent design coverage.
+2. Activation inventory, mapping, and confirmation: add inventory/mapping API and dialog; define deterministic role/size mapping; expose capability-aware controls; enforce revision/inventory checks and typed refusals; update War Room/Epic design and flow evidence.
+3. Accepted-selection persistence and runtime handoff: persist accepted selection before activation side effects; migrate Epic/Feature/Task boot, dispatch, recovery, and child handoff; preserve fingerprints, idempotence, restart behavior, and legacy compatibility; add integration tests.
+4. Architecture reconciliation and end-to-end verification: reconcile DESIGN.md and pinned Structurizr source contracts; verify normal and failure/resume paths; run focused and architecture/source-link checks; record bounded gaps.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- Standard size vocabulary: small/medium/large only, or include provider default?
+- Should mapping live per provider/role in cascade.toml or entirely in discovered metadata?
+- Must one provider serve every role? Initial assumption: one provider per team, with per-role models within it.
+- Is Flex team-wide or per-role? Initial assumption: retain the existing team-wide boolean.
+- For an unavailable legacy provider, require explicit replacement. The initial plan does.
 
 ## Decision log
 
 - 2026-11-25 · Human · Brief approved through merge request review.
+- 2026-11-30 · Epic Architect · Concrete provider/model selection moves to activation; briefs store provider-neutral role preferences.
+- 2026-11-30 · Epic Architect · Activation is a server-validated transactional boundary; no side effect or provider launch precedes confirmed capability admission.
+- 2026-11-30 · Epic Architect · Legacy concrete fields remain readable, while new authoring emits preferences and activation writes accepted concrete selection.
 
 ## Amendment log
 
