@@ -87,7 +87,7 @@ review registry and Feature delivery projection with
 [`latest_feature_repair_records`](../feature/repair.py). The latter performs one
 canonical action-ledger read for a request and retains the latest waiting,
 active, refused, or verified open-review generation for explanation without
-granting execution authority. [`handle_get_open_reviews`](review_routes.py),
+granting execution authority. A request superseded before admission remains visible in repair history. The board uses the original review generation for delivery, CI and team closure. After the completed Epic queue is pruned, the physically completed Feature and its accepted commit in the verified Epic merge preserve the closure evidence. [`handle_get_open_reviews`](review_routes.py),
 board serialization, and Feature document serialization consume that shared
 projection. They do not call tracking transport, refresh forge evidence, start a
 provider, enqueue work, or publish recovery progress. Product-root review

@@ -2343,12 +2343,13 @@ def _delivery_projection(
     *,
     trunk: Path,
     board,
-    record: dict[str, object] | None,
+    reviews: dict[str, dict[str, object]],
     repair: dict[str, object] | None,
     reviews_enabled: bool,
 ) -> dict[str, object]:
     """Derive one Feature delivery row from already-persisted local evidence."""
 
+    record = reviews.get(feature_id)
     meta = board.by_id.get(feature_id)
     parent_id = (
         str(meta.parent) if meta is not None and meta.parent is not None else None
@@ -2393,6 +2394,16 @@ def _delivery_projection(
             and integration_anchor
             and _git_ref_ancestor(trunk, integration_anchor, target_branch)
         )
+        # Completed Epic queues are pruned. The verified parent merge retains
+        # the accepted Feature commit and its physical terminal board.
+        if target_integrated and not completed_event and meta and meta.status == "completed":
+            parent_review = reviews.get(parent_id) or {}
+            parent_merge = parent_review.get("accepted_merge_sha")
+            if (parent_review.get("kind") == "epic_close"
+                and parent_review.get("stage") == "completed"
+                and parent_review.get("verified_closure") is True
+                and isinstance(parent_merge, str)):
+                completed_event = _git_ref_ancestor(trunk, integration_anchor, parent_merge)
         local_integrated = bool(
             record is None
             and parent_id
@@ -3045,10 +3056,10 @@ def _accountable_review_projection(
     meta: WorkMeta | None,
     delivery: dict[str, object],
     repair: dict[str, object] | None,
+    repair_view: dict[str, object],
     state: dict[str, dict[str, object]],
 ) -> dict[str, object]:
     projection = _feature_review_projection(record, state)
-    repair_view = _repair_projection(repair)
     evidence = _review_evidence_projection(record, repair)
     post_merge_delivery = _post_merge_delivery_projection(record, repair, delivery)
     epic_id = _review_target_epic(record) or (
@@ -3165,7 +3176,7 @@ def feature_delivery_views(
             feature_id,
             trunk=trunk,
             board=board,
-            record=state.get(feature_id),
+            reviews=state,
             repair=repairs.get(feature_id),
             reviews_enabled=reviews_enabled,
         )
@@ -3208,11 +3219,17 @@ def feature_review_views(
         record = state.get(feature_id)
         if record is not None:
             repair = repairs.get(feature_id)
+            repair_view = _repair_projection(repair)
+            if repair and repair.get("phase") == "superseded_unexecuted":
+                # The request remains visible in history. The original review
+                # owns acceptance, CI and the current delivery generation.
+                repair = None
+                repair_view["next_prerequisite"] = None
             delivery = _delivery_projection(
                 feature_id,
                 trunk=trunk,
                 board=board,
-                record=record,
+                reviews=state,
                 repair=repair,
                 reviews_enabled=reviews_enabled,
             )
@@ -3222,6 +3239,7 @@ def feature_review_views(
                 meta=board.by_id.get(feature_id),
                 delivery=delivery,
                 repair=repair,
+                repair_view=repair_view,
                 state=state,
             )
             continue
