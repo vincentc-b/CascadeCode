@@ -1056,3 +1056,5 @@ Draft C4 preview creation has a 60-second server deadline and a 65-second browse
 Team attachment and chat submission allow 90 seconds for the server to persist the action and synchronize transcripts. The browser waits up to 120 seconds for acknowledgement.
 
 Completed Feature discussions remain readable from their surviving owner when the Epic checkout retires. The retirement transaction transfers child transcripts through the room-move journal and preserves document comment histories.
+
+The board and plan viewer use the same written-plan eligibility and pending-signature reason. An active corrective plan can return to approval after both roles sign its revised scope.

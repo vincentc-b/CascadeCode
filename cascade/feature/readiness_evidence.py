@@ -107,7 +107,16 @@ def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
     path = _state_dir(root) / "feature_approvals.json"
     with _locked(path):
         payload = _read_json(path, {"version": 1, "features": {}})
-        payload.setdefault("features", {})[meta.id] = record
+        features = payload.setdefault("features", {})
+        previous = features.get(meta.id)
+        if isinstance(previous, dict) and previous.get("approval_mode") == "exact":
+            history = list(previous.get("prior_approvals", []))
+            prior = {key: value for key, value in previous.items() if key != "prior_approvals"}
+            if prior != record and prior not in history:
+                history.append(prior)
+            if history:
+                record["prior_approvals"] = history
+        features[meta.id] = record
         _atomic_json(path, payload)
 
 

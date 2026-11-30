@@ -543,21 +543,12 @@ def review_envelope(root: Path, work_id: str, tier: str) -> dict[str, object] | 
     }
     if approval_context is not None:
         envelope["approval_context"] = approval_context.to_dict()
+    _written_plan_approval(envelope, root, work_id, state)
     return envelope
 
 
-def review_projection(
-    root: Path, work_id: str, *, cursor: int = 0, limit: int = 25
-) -> dict[str, object]:
-    if cursor < 0 or limit < 1 or limit > 100:
-        raise ArchitectureHTTPError(400, "invalid review pagination")
-    payload = _resolve(root, work_id)
-    value = payload.to_dict()
-    approval_context = _approval_context(root, payload) if payload.review_unit_id else None
-    value["approval_context"] = (
-        approval_context.to_dict() if approval_context is not None else None
-    )
-    if payload.state == "missing_review" and work_id.startswith("feat_"):
+def _written_plan_approval(value: dict, root: Path, work_id: str, state: str) -> None:
+    if state == "missing_review" and work_id.startswith("feat_"):
         from cascade.epic.change_dispositions import (
             ImpactDispositionError, require_corrective_feature_ready_for_approval,
         )
@@ -571,6 +562,20 @@ def review_projection(
             value["approval_without_context"] = (
                 not store.gate_rollout_version() and not store.gate_policy_version(work_id)
             )
+
+
+def review_projection(
+    root: Path, work_id: str, *, cursor: int = 0, limit: int = 25
+) -> dict[str, object]:
+    if cursor < 0 or limit < 1 or limit > 100:
+        raise ArchitectureHTTPError(400, "invalid review pagination")
+    payload = _resolve(root, work_id)
+    value = payload.to_dict()
+    approval_context = _approval_context(root, payload) if payload.review_unit_id else None
+    value["approval_context"] = (
+        approval_context.to_dict() if approval_context is not None else None
+    )
+    _written_plan_approval(value, root, work_id, payload.state)
     scope = payload.review_unit_id
     views = value.get("views") or []
     page = views[cursor:cursor + limit]

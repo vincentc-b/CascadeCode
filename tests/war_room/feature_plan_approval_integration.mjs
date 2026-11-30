@@ -197,4 +197,14 @@ assert.equal(host.querySelector(".feature-plan-approval-button").textContent, "R
 assert.equal(host.querySelector(".feature-plan-approval-button").disabled, false);
 assert.match(host.querySelector(".feature-plan-approval-status").textContent, /unconfirmed/i);
 
+let writtenRequest;
+globalThis.fetch = async (url, options) => {
+  if (options && options.method === "POST") writtenRequest = JSON.parse(options.body);
+  return { ok: true, text: async () => '{"approval_result":"approved"}', json: async () => ({}) };
+};
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { writtenPlan: true });
+assert.equal(mounted.approveButton.disabled, false);
+mounted.approveButton.dispatchEvent({ type: "click" });
+await tick();
+assert.deepEqual(writtenRequest, { id: "feat_001" });
 console.log("feature_plan_approval_integration: ok");

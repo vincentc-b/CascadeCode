@@ -302,7 +302,7 @@ This implements the [shared approval boundary](../DESIGN.md#feature-approval-aut
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. `_revision` hashes body,
+scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. Renewal retains earlier exact receipts. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change

@@ -1934,7 +1934,7 @@ code_dashboard_plan_approval = element "initEpicPlanReadinessChrome" "Function" 
     }
 }
 
-code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the exact reviewed Feature tuple, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
+code_dashboard_feature_plan_approval = element "initFeaturePlanApprovalChrome" "Function" "Shows the reviewed Feature tuple or eligible written plan, submits one bounded approval action, and reconciles saved, refused or transport-uncertain outcomes with canonical document readiness." {
     properties {
         "cascade.semanticId" "element.code.dashboard.feature-plan-approval"
         "cascade.parent" "element.component.dashboard"
@@ -5660,7 +5660,7 @@ code_boss_feature_to_pending = code_boss_feature -> code_boss_review_pending "Re
     }
 }
 
-code_approval_feature = element "approve_feature" "Function" "Checks current authorization and saves individual Feature approval under the process lock." {
+code_approval_feature = element "approve_feature" "Function" "Checks current authorization and both current corrective sign-offs before saving or renewing an individual Feature approval." {
     properties {
         "cascade.semanticId" "element.code.approval.feature"
         "cascade.parent" "element.component.approval"
@@ -5759,7 +5759,7 @@ code_approval_state = element "canonical_feature_approval_state" "Function" "Ret
     }
 }
 
-code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically persists scope or exact receipt in tracking-root feature_approvals.json under a file lock." {
+code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically saves scope or exact approval and retains previous exact receipts on renewal." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-write"
         "cascade.parent" "element.component.feature-team"
