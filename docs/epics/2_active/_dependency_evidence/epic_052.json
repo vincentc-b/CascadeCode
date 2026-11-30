@@ -413,6 +413,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_728b02dc86a110d04d55cc6834399121dd7c927ce545224e7b8bc37c29ae2b77",
+      "dependency_id": "dep_langgraph",
+      "manifest_revision": 4,
+      "entry_revision": "sha256:068bf2df76a71d4e2257e8a2fa37bfa3640b592498caf1ca0a9d7fa893473cf1",
+      "recipe_revision": "sha256:a4c6e628dcdd2b6c08c95936d02bd48892b9ce4d1b597bb99dbd9f9602f1559d",
+      "exact_operation": "python -c \"import importlib.metadata as m; print(m.version('langgraph'))\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:71ca9bfbd5b030304b381b061a8a2964d0bad389d846ab97b4482165a16d4b6e",
+      "admitted_at": "2026-11-30T23:56:11.973095+00:00",
+      "completed_at": "2026-11-30T23:56:13.606296+00:00",
+      "result": "succeeded",
+      "redacted_output": "1.2.14\n",
+      "selected_version": "1.2.14",
+      "integrity_reference": "existing-installation:langgraph@1.2.14",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
