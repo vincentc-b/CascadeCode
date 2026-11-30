@@ -7988,6 +7988,18 @@
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
     },
+    "architecture-review-18b107456ab7f27971b39f181768d8ab42afe92a1e4f48b10804033eff2e2570": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:2582a662c749f946cb528b73e0ea1aea06a11ce4",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
     "architecture-review-1b3fc965674993db76488ad0f24d856a6d189fb17818483c3a6a4a05c7066d21": {
       "changed_view_keys": [],
       "containment": [],
@@ -16096,6 +16108,18 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:4ac3ecea6b79a19fd4f93a0a22fae89069ddde0c",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-64e8532a0e8e8d230c85f1f121d39f10c4b71a878b22aa35e9fc7d234e358f20": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:81c72376d7fd6a9b1606a12137b197c4f7df98e8",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -54823,7 +54847,9 @@
     "architecture-review-299d26397e4b866886b075bb1ee82c154d32ba1ac487db05bb985892285e09d3",
     "architecture-review-c1d935eef97fbb81ca9dd88747b1b626f94c5d2d76e07fcb50c1a6ff205b35c1",
     "architecture-review-6ec965f4d826893f3ee43d06b02a8d38c15b80089568f5d070485631df6cfa4f",
-    "architecture-review-74b3d749b5481c14861cfdc59915ea947f6ab383f3de35520a424ff7a476637a"
+    "architecture-review-74b3d749b5481c14861cfdc59915ea947f6ab383f3de35520a424ff7a476637a",
+    "architecture-review-18b107456ab7f27971b39f181768d8ab42afe92a1e4f48b10804033eff2e2570",
+    "architecture-review-64e8532a0e8e8d230c85f1f121d39f10c4b71a878b22aa35e9fc7d234e358f20"
   ],
   "review_units": {
     "architecture-review-007c209ed60736ae0051fcb82615b54498f8c3c826f3f956a73bc8d7ab75fb86": {
@@ -55654,6 +55680,76 @@
         "cascade-workspace-commands-code",
         "cascade-dashboard-code",
         "cascade-war-room-http-code"
+      ]
+    },
+    "architecture-review-18b107456ab7f27971b39f181768d8ab42afe92a1e4f48b10804033eff2e2570": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_055_004"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/feature",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-FEATURE-REPAIR-001",
+        "DEC-FEATURE-APPROVAL-001",
+        "DEC-WORKSPACE-OWNER-001"
+      ],
+      "design": {
+        "content_digest": "bcf28e73b1520845c46dee9f8cb3fb0cb3fe6c5f29a82a98a201e4981e10a0a5",
+        "reference": {
+          "code_directory": "cascade/feature",
+          "design_owner_directory": "cascade/feature",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_055_004",
+          "repository_path": "cascade/feature/DESIGN.md",
+          "revision": "26faf649297944e8b3bff738890bf26d9d8ea7a8",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/feature",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "Committed diff from 7c27184b to 2582a662 changes only the Feature plan and Task 004 criteria: readback of already absent Feature 1/2 checkouts and registrations, and explicit pending Feature 1 architecture acceptance, promotion and reconciliation receipt. Root/package/Feature/Epic/Watchdog/Boss/Workspace designs and model, views, source contract and implementation remain unchanged. Landscape/context actors, container runtime and data boundaries, supervisor/team component relationships and Feature/Epic/Watchdog/Boss/Workspace native Code symbols still describe current implementation. Task 002 owns external-source producer and authorized disposition ingress; Task 003 owns final Code/behavior, render/navigation and refusal/restart checks after implementation. This planning review neither accepts original reviews nor promotes architecture, postcheck or retirement.",
+      "integration_lineage": "feature:feat_055_004",
+      "owner_work_id": "feat_055_004",
+      "plan": {
+        "content_digest": "6a85a4caa925db4387317eb34a952040c9eeba025e16a751747a15719a4f9192",
+        "path": "docs/features/2_active/feat_055_004_reconcile_unexecuted_repair_intent_with_externally_accepted_review.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "target",
+        "revision": "2582a662c749f946cb528b73e0ea1aea06a11ce4"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-FEATURE-REPAIR-002",
+        "REQ-FEATURE-APPROVAL-001",
+        "REQ-WORKSPACE-RETIRE-001"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-team-components",
+        "cascade-feature-code",
+        "cascade-epic-code",
+        "cascade-watchdog-code",
+        "cascade-boss-code",
+        "cascade-workspace-code"
       ]
     },
     "architecture-review-1b3fc965674993db76488ad0f24d856a6d189fb17818483c3a6a4a05c7066d21": {
@@ -56873,6 +56969,76 @@
       "status": "staged",
       "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
       "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-team-components",
+        "cascade-feature-code",
+        "cascade-epic-code",
+        "cascade-watchdog-code",
+        "cascade-boss-code",
+        "cascade-workspace-code"
+      ]
+    },
+    "architecture-review-64e8532a0e8e8d230c85f1f121d39f10c4b71a878b22aa35e9fc7d234e358f20": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_055_004"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/feature",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-FEATURE-REPAIR-001",
+        "DEC-FEATURE-APPROVAL-001",
+        "DEC-WORKSPACE-OWNER-001"
+      ],
+      "design": {
+        "content_digest": "bcf28e73b1520845c46dee9f8cb3fb0cb3fe6c5f29a82a98a201e4981e10a0a5",
+        "reference": {
+          "code_directory": "cascade/feature",
+          "design_owner_directory": "cascade/feature",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_055_004",
+          "repository_path": "cascade/feature/DESIGN.md",
+          "revision": "26faf649297944e8b3bff738890bf26d9d8ea7a8",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/feature",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "Committed diff 2582a662..81c72376 changes only the Feature plan and Tasks 003/004. It adds historical source-pinned architecture tuple and prior-retirement observations, assigns two Workspace DESIGN prose corrections to Task 003, and records Task 004 operator execution pending independent receipt and transcript verification. Root, package, Feature, Epic, Watchdog, Boss and Workspace DESIGN files and C4 source/model/contract are unchanged. Landscape/context actors, container runtime and persistence, supervisor/team component relationships, and Feature/Epic/Watchdog/Boss/Workspace native Code symbols still describe the current implementation. Task 003 owns final implementation-linked Code, normal/refusal/restart behavior, render and navigation checks. This planning review does not independently accept original reviews, promote historical architecture, or prove postcheck or retirement.",
+      "integration_lineage": "feature:feat_055_004",
+      "owner_work_id": "feat_055_004",
+      "plan": {
+        "content_digest": "ba801527ec4f8a96cf55a11d7e98b23c4c5e8a183c5a925ce20dd850d3f2338f",
+        "path": "docs/features/2_active/feat_055_004_reconcile_unexecuted_repair_intent_with_externally_accepted_review.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "target",
+        "revision": "81c72376d7fd6a9b1606a12137b197c4f7df98e8"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-FEATURE-REPAIR-002",
+        "REQ-FEATURE-APPROVAL-001",
+        "REQ-WORKSPACE-RETIRE-001"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
         "cascade-context",
         "cascade-containers",
         "cascade-supervisor-components",
