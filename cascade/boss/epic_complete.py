@@ -457,7 +457,7 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     from cascade.board.store import read_doc_in_worktree
     from cascade.review import merge_request_snapshot
     from cascade.workspace.branch_synchronization import synchronize_operator_trunk
-    from cascade.workspace.closeout import CloseoutHistoryError, create_verified_trunk_workspace
+    from cascade.workspace.closeout import create_pinned_trunk_workspace
     from cascade.workspace.integration_worktree import (
         get_integration_worktree,
         locate_trunk,
@@ -477,12 +477,8 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     ):
         return None
     try:
-        workspace = create_verified_trunk_workspace(trunk, target=target)
-    except CloseoutHistoryError as exc:
-        _persist_epic_verification_blocker(
-            epic_id, repo, "physical_board_unavailable", str(exc), expected=observed_review,
-        )
-        return None
+        # Verify once below against the actual merge's first parent.
+        workspace = create_pinned_trunk_workspace(trunk, target=target)
     except GitError:
         return None
     with workspace:
@@ -623,11 +619,16 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             )
             return None
         entry = get_integration_worktree(trunk, "epic", epic_id)
-        if entry is None or not entry.path.is_dir():
-            return None
         try:
-            source_doc = read_doc_in_worktree(epic_id, entry.path)
-            source_path = source_doc.meta.path.relative_to(entry.path).as_posix()
+            if entry is None:
+                # Retirement can finish before a verifier resumes. Read the
+                # exact reviewed commit from the pinned repository in that case.
+                source_root = checkout
+                source_doc = read_doc_in_worktree(epic_id, checkout, rev=source_revision)
+            else:
+                source_root = entry.path
+                source_doc = read_doc_in_worktree(epic_id, source_root)
+            source_path = source_doc.meta.path.relative_to(source_root).as_posix()
             remote_doc = read_doc_in_worktree(epic_id, checkout)
         except (NotFound, ValueError):
             return None
@@ -658,7 +659,7 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
         # An ancestry relation alone is insufficient: a merge can resolve the
         # activation pointer by keeping the trunk stub instead of the live spec.
         source_blob = subprocess.run(
-            ["git", "rev-parse", f"{review.source_branch}:{source_path}"],
+            ["git", "rev-parse", f"{source_revision}:{source_path}"],
             cwd=checkout,
             capture_output=True,
             text=True,

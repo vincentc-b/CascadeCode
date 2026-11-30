@@ -436,6 +436,8 @@ def persist_epic_review_snapshot(
         expected_url = expected.review_url
         expected_identity = {
             "kind": "epic_close",
+            "stage": expected.stage,
+            "verified_closure": expected.verified_closure,
             "source_branch": expected.source_branch,
             "target_branch": expected.target_branch,
             "observation_identity": expected.observation_identity,
@@ -466,8 +468,8 @@ def refresh_epic_review_snapshot(
 
     trunk = locate_trunk(root)
     current = epic_review_snapshot(epic_id, root=trunk)
-    if current is None:
-        return None
+    if current is None or current.verified_closure:
+        return current
     if current.review_url is None:
         return _persist_epic_review_blocker(
             epic_id,
@@ -561,8 +563,9 @@ def refresh_epic_review_snapshot(
             ),
             **evidence,
         )
-    persist_epic_review_snapshot(epic_id, refreshed, root=trunk)
-    return refreshed
+    if persist_epic_review_snapshot(epic_id, refreshed, root=trunk, expected=current):
+        return refreshed
+    return epic_review_snapshot(epic_id, root=trunk)
 
 
 def _persist_epic_review_blocker(
@@ -573,7 +576,7 @@ def _persist_epic_review_blocker(
     code: str,
     message: str,
     retryable: bool,
-) -> EpicReviewSnapshot:
+) -> EpicReviewSnapshot | None:
     blocked = EpicReviewSnapshot(
         stage="blocked",
         review_url=current.review_url,
@@ -589,8 +592,9 @@ def _persist_epic_review_blocker(
         board_fingerprint=current.board_fingerprint,
         sync_receipt=dict(current.sync_receipt),
     )
-    persist_epic_review_snapshot(epic_id, blocked, root=root)
-    return blocked
+    if persist_epic_review_snapshot(epic_id, blocked, root=root, expected=current):
+        return blocked
+    return epic_review_snapshot(epic_id, root=root)
 
 
 def _epic_merge_observation(
@@ -1852,7 +1856,7 @@ def _update_record(
         ):
             return None
         if expected_identity is not None and any(
-            existing.get(field) != value
+            existing.get(field, False if field == "verified_closure" else None) != value
             for field, value in expected_identity.items()
         ):
             return None

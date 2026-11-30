@@ -118,7 +118,11 @@ def test_verified_epic_snapshot_keeps_independent_closure_receipts(
         verified_closure=True,
     )
 
-    persist_epic_review_snapshot("epic_001", snapshot, root=root)
+    pending = replace(snapshot, stage="implementation_review_pending", verified_closure=False)
+    assert persist_epic_review_snapshot("epic_001", pending, root=root)
+    assert persist_epic_review_snapshot("epic_001", snapshot, root=root, expected=pending)
+    assert not persist_epic_review_snapshot("epic_001", pending, root=root, expected=pending)
+    assert refresh_epic_review_snapshot("epic_001", root=root) == snapshot
 
     assert epic_review_snapshot("epic_001", root=root) == snapshot
     assert epic_review_snapshot_to_dict(snapshot)["delivery"]["verified_closure"] == {
