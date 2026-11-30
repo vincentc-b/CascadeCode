@@ -154,6 +154,10 @@ Child Features are sequenced behind the dependency gate and will be minted only 
 - 2026-11-30 · Epic Architect · Activation is a server-validated transactional boundary; no side effect or provider launch precedes confirmed capability admission.
 - 2026-11-30 · Epic Architect · Legacy concrete fields remain readable, while new authoring emits preferences and activation writes accepted concrete selection.
 
+- `dec_001` · 2026-11-30 · Epic Architect · **Decision log**
+  Chose Concrete provider/model selection moves to activation; briefs store provider-neutral role preferences..
+  Rationale: Backlog briefs can outlive provider catalogs and account capabilities, so concrete IDs must be resolved at the human activation boundary.
+  Honors: REQ-MODEL-001, REQ-MODEL-003.
 ## Amendment log
 
 _(none)_
