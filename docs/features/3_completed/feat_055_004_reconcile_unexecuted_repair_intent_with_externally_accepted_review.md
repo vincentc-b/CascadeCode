@@ -2,7 +2,7 @@
 id: feat_055_004
 title: Reconcile unexecuted repair intent with externally accepted review
 tier: feature
-status: active
+status: completed
 parent: epic_055
 children:
 - task_055_004_001
