@@ -145,7 +145,7 @@ custom "cascade-collaboration-code" {
     properties {
         "cascade.codeComponent" "element.component.collaboration"
     }
-    include code_workspace_retire code_collaboration_preserve code_collaboration_comment code_collaboration_route code_collaboration_gate code_collaboration_propose code_collaboration_sidecar code_collaboration_resolve
+    include code_collaboration_preserve code_collaboration_comment code_collaboration_route code_collaboration_gate code_collaboration_propose code_collaboration_sidecar code_collaboration_resolve
     autoLayout lr
 }
 
@@ -206,7 +206,7 @@ custom "cascade-workspace-code" {
         "cascade.codeComponent" "element.component.workspace"
     }
     include code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
-    include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_collaboration_preserve code_workspace_preflight code_workspace_lifecycle_merge
+    include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     autoLayout lr
