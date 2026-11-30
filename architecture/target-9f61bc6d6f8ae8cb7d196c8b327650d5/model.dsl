@@ -1521,6 +1521,15 @@ code_collaboration_comment = element "comment" "Function" "Records section-addre
     }
 }
 
+code_collaboration_preserve = element "preserve_comment_history" "Function" "Archives original thread IDs and copies comments and replies into the surviving owner's sidecar." {
+    properties {
+        "cascade.semanticId" "element.code.collaboration.preserve"
+        "cascade.parent" "element.component.collaboration"
+        "cascade.sourcePath" "cascade/comments/store.py"
+        "cascade.sourceSymbol" "preserve_comment_history"
+    }
+}
+
 code_collaboration_route = element "route_feature_comment" "Function" "Routes Feature feedback to the affected Task owner." {
     properties {
         "cascade.semanticId" "element.code.collaboration.route"
@@ -5307,6 +5316,12 @@ dashboard_chat_resume_move_to_publish = code_dashboard_chat_resume_move -> code_
 workspace_create_to_dashboard_chat_move = code_workspace_create -> code_dashboard_chat_move "Copies committed room history and publishes its new registered owner" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-create-to-dashboard-chat-move"
+    }
+}
+
+workspace_retire_to_collaboration_preserve = code_workspace_retire -> code_collaboration_preserve "Transfers team and child Feature threads before checkout removal" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retire-to-collaboration-preserve"
     }
 }
 

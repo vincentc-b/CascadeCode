@@ -1,5 +1,6 @@
 {
   "elements": [
+    {"dsl_identifier": "code_collaboration_preserve", "semantic_id": "element.code.collaboration.preserve", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_board_scan", "semantic_id": "element.code.teams.board-scan", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_history_proof", "semantic_id": "element.code.teams.history-proof", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_history_refusal", "semantic_id": "element.code.teams.history-refusal", "fragment": "model.dsl"},
@@ -386,6 +387,7 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "workspace_retire_to_collaboration_preserve", "semantic_id": "relationship.code-workspace-retire-to-collaboration-preserve", "source": "code_workspace_retire", "destination": "code_collaboration_preserve", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_publish_to_board_scan", "semantic_id": "relationship.code.teams.publish-board-scan", "fragment": "model.dsl", "source": "code_teams_candidate_validate", "destination": "code_teams_board_scan"},
     {"dsl_identifier": "code_teams_scan_to_parse", "semantic_id": "relationship.code.teams.scan-parse", "fragment": "model.dsl", "source": "code_teams_board_scan", "destination": "code_board_physical_scan"},
     {"dsl_identifier": "code_teams_history_to_scan", "semantic_id": "relationship.code.teams.history-scan", "fragment": "model.dsl", "source": "code_teams_history_proof", "destination": "code_teams_board_scan"},
