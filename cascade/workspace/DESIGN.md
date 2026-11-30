@@ -344,7 +344,7 @@ The [worker activation matrix](../../tests/workspace/test_worker_activation.py)
 activates a package fixture built from a source copy and synthetic signed evidence.
 It exercises the retained listener, runtime identity, observer verdict and admission
 sequence. Successful activation from an externally installed distribution requires
-separate deployment evidence.
+separate deployment evidence. The distribution-content test builds the wheel and compares every shipped Cascade Python path and byte with the reviewed source tree. It also checks the packaged playbooks.
 [The public upgrade journey](../../tests/workspace/test_upgrade_success_journey.py)
 drives source preparation and worker-only and full-pair activation through the
 CLI with real processes, observes the closed gate through read-only health and
@@ -591,7 +591,7 @@ and the design template under `skills/`. Existing configuration and guidance
 remain unchanged, including repository customizations. Repeating initialization
 restores missing guidance files. No project design is invented from placeholders.
 
-`DEC-WORKSPACE-INIT-001`: The repository's `skills/` tree is packaged as
+`DEC-WORKSPACE-INIT-001`: The repository's Markdown playbooks form a data-only namespace package without a Python initializer. The `skills/` tree is packaged as
 `cascade._skill_templates`, giving installed distributions and source checkouts
 the same authoring guidance without a separately maintained copy. Exclusive file
 creation preserves existing files. Agents read the installed repository copies,

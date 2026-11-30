@@ -3951,7 +3951,7 @@ code_cli_status = element "_worker_supervisor_status" "Function" "Publish lifecy
     }
 }
 
-code_cli_runtime_authority = element "create_runtime_authority" "Function" "Authenticate a deployment receipt and bind clean accepted/integrated checkouts to installed bytes." {
+code_cli_runtime_authority = element "create_runtime_authority" "Function" "Authenticate a deployment receipt and match the installed Cascade Python tree to the clean reviewed source and integrated revision." {
     properties {
         "cascade.semanticId" "element.code.cli.runtime-authority"
         "cascade.parent" "element.component.workspace-commands"
