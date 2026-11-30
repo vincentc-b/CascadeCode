@@ -2135,7 +2135,7 @@ code_workspace_store = element "ArchitectureSnapshotStore" "Class" "Pins archite
     }
 }
 
-code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Architecture review checks freshness in the proposing work’s checkout." {
+code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Review verifies the proposing checkout and reproduces the stored render identity across equivalent whole-second timeout encodings." {
     properties {
         "cascade.semanticId" "element.code.workspace.closure"
         "cascade.parent" "element.component.workspace"

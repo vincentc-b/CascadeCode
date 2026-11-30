@@ -2067,7 +2067,7 @@ def _validate_proposed_model(
         raise ArchitectureProposalError(
             "model_required", "a diagram change requires a pinned model closure"
         )
-    chosen_settings = settings or C4RenderSettings()
+    chosen_settings = settings or C4RenderSettings(**dict(binding.renderer_settings))
     closure, render = _validate_model_binding(
         project, binding, renderer=renderer, settings=chosen_settings
     )
@@ -2109,9 +2109,19 @@ def _validate_model_binding(
     if binding.render_identity is not None:
         expected_identity = render_identity(binding.source_closure_digest, chosen_settings)
         if binding.render_identity != expected_identity:
-            raise ArchitectureProposalError(
-                "model_invalid", "render identity does not match the pinned model binding"
-            )
+            # Historical JSON producers serialized whole-second timeouts both
+            # as integers and as floats. Recover only that exact representation.
+            timeout = chosen_settings.timeout_seconds
+            alternate = None
+            if not isinstance(timeout, bool) and float(timeout).is_integer():
+                alternate = replace(
+                    chosen_settings, timeout_seconds=float(timeout) if isinstance(timeout, int) else int(timeout)
+                )
+            if alternate is None or binding.render_identity != render_identity(binding.source_closure_digest, alternate):
+                raise ArchitectureProposalError(
+                    "model_invalid", "render identity does not match the pinned model binding"
+                )
+            chosen_settings = alternate
     chosen_renderer = renderer or C4ArtifactRenderer(
         project.target.root / ".cascade" / "c4-render-cache"
     )

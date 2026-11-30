@@ -1576,6 +1576,10 @@ def test_diagram_change_runs_pinned_closure_and_render_validation(tmp_path: Path
     proposal = _unit(project, plan, design, model)
     proposal = replace(proposal, status="draft")
     renderer = _ReadyRenderer(semantic_path, semantic_digest)
+    # A JSON client may rewrite 180.0 as 180 after computing the render identity.
+    payload = model.to_dict()
+    payload["renderer_settings"]["timeout_seconds"] = int(settings.timeout_seconds)
+    proposal = replace(proposal, proposed_model=ArchitectureModelBinding.from_dict(payload))
 
     staged = stage_architecture_proposal(
         project,
