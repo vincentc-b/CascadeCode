@@ -105,5 +105,37 @@
     "package_acceptance": "unverified",
     "epic_spec_changed": false,
     "new_signoff": false
+  },
+  "architect_handoff_confirmation": {
+    "role": "epic_architect",
+    "reviewed_integration_head": "8c4d7cde",
+    "epic_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+    "feature_revision": "7335d3e87414e2716dda83ac31779621e6769061",
+    "request_id": "feat_060_001:amd001-task-count-and-evidence-reconciliation-20261130",
+    "finding": "Canonical Feature requirements distinguish original PR #303 material from corrected PR #304 source/artifact/executed identities and require separate post-drain/recovery evidence. The Feature owner reports both Task bodies carry the applicable constraints; this is owner confirmation, not independent Epic Task-content verification.",
+    "recommendation": "Continue architect support for audit-then-live sequencing with one operator journey and unchanged authority, live-pair, admission, retained-state, finite-budget, cleanup and independent acceptance gates. Formal resolution and the Feature one-Task paragraph remain pending.",
+    "resolver_evidence": "Exposed resolve_amendment accepts amendment_id; cascade/agent/mcp_wrappers.py:628 agrees, while cascade/epic/amendments.py:39 requires amd_id and decision. No repaired contract is evidenced; no failing retry or lifecycle bypass performed.",
+    "next_owner_action": "Tooling/operator owner repairs supported arguments and canonical owner routing; Epic Manager resolves amd_001; Feature owners reconcile the spec and refresh review against the resulting parent revision.",
+    "design_review": {
+      "paths": [
+        "DESIGN.md",
+        "cascade/DESIGN.md",
+        "cascade/workspace/DESIGN.md",
+        "cascade/watchdog/DESIGN.md"
+      ],
+      "basis": "Previously reviewed source/design content and pinned Workspace design reconciled against the current Feature acceptance and unchanged implementation diff. The all-level inventory in architect_review.design_reconciliation remains applicable.",
+      "verification": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 8c4d7cde. No context actor, container/state boundary, component interface, native Code symbol/ownership or lifecycle transition changed.",
+      "remaining": "Feature/operator final corrected-build diff reconciliation and normal/post-drain/recovery tracing remain required. Any implementation boundary change requires owning design/model/contract reconciliation and pinned navigation validation.",
+      "limits": "No new dependency, source-contract, render, browser navigation, performance or live-process checks. Prior evidence is not represented as a new check."
+    },
+    "architecture_publication": {
+      "request": "Identical committed epic_060_architecture_publication.json request; exact references and generation preserved.",
+      "status": "no_diagram_change",
+      "operation_id": "architecture-publication-41b3c499d032e6d9cb45f4c0945c82e8abefacb2f4ad83797132d636239d7b99"
+    },
+    "epic_spec_changed": false,
+    "signoffs": "Both existing role sign-offs match the unchanged Epic plan; no new sign-off.",
+    "software_readiness": "Canonical dependency projection satisfied; release acceptance is separate.",
+    "package_acceptance": "unverified"
   }
 }
