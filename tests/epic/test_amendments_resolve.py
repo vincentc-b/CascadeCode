@@ -239,3 +239,28 @@ def test_mcp_amendment_resolution_updates_dispatched_feature(board) -> None:
     feature = read_doc("feat_001", root=feature_root)
     assert feature.meta.status == "active" and feature.meta.parent_rev == commit
     assert read_amendment(amd, root=root).state == "accepted"
+
+
+def test_queued_task_waits_for_amendment_without_spending_retry_budget(board, monkeypatch):
+    from cascade.boss.merge import MergeResult
+    from cascade.task.action_recovery import load_action
+    from cascade.task_rollup import queue_task_merge, retry_pending_task_merges
+
+    root = board["root"]
+    add_doc(root, id="task_001", title="Audit", tier="task", status="active", parent="feat_001")
+    amd = _propose(root)
+    attempts = []
+
+    def merge(task_id, **kwargs):
+        attempts.append(task_id)
+        return MergeResult(ok=False, reason="busy")
+
+    monkeypatch.setattr("cascade.boss.merge.merge_task_branch", merge)
+    queue_task_merge("task_001", root=root)
+    for _ in range(2):
+        retry_pending_task_merges(root)
+    assert not attempts
+    assert load_action("task_001:queued_merge", root=root)["attempt_count"] == 0
+    resolve_amendment(amd, "accept", epic_id="epic_001", root=root)
+    retry_pending_task_merges(root)
+    assert attempts == ["task_001"]

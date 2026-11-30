@@ -522,7 +522,7 @@ If the Feature Architect discovers that the Epic's constraints cannot support a 
 
 The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
 
-While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks.
+While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
 The human may attach to this graph at any time it is persisting (see §10). Attachment does not pause the team unless the human's comment or chat explicitly asks them to wait.
 

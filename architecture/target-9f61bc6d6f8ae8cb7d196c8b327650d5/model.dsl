@@ -1476,7 +1476,7 @@ code_boss_epic = element "confirm_epic_complete_result" "Function" "Processes op
     }
 }
 
-code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes deferred Task integration from durable delivery records." {
+code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes deferred Task integration from durable delivery records after open parent amendments clear, preserving the retry budget while waiting." {
     properties {
         "cascade.semanticId" "element.code.boss.retry"
         "cascade.parent" "element.component.boss"
