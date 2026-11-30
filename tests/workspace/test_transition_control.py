@@ -99,6 +99,7 @@ def test_running_launcher_reconstructs_explicit_resume_from_journal(
         "cascade.workspace.transition_control.read_supervisor_transition",
         lambda _root: cast(TransitionRecord, {
             "request_id": "control-2",
+            "stage": "prepared",
             "candidate": candidate,
             "authority_reference": str(authority),
         }),
@@ -127,6 +128,7 @@ def test_running_launcher_resume_refuses_missing_retained_authority(
         "cascade.workspace.transition_control.read_supervisor_transition",
         lambda _root: cast(TransitionRecord, {
             "request_id": "control-missing-authority",
+            "stage": "prepared",
             "candidate": candidate,
             "authority_reference": str(tmp_path / "missing-authority.json"),
         }),
@@ -163,6 +165,7 @@ def test_running_launcher_resume_refuses_unsafe_retained_authority(
         "cascade.workspace.transition_control.read_supervisor_transition",
         lambda _root: cast(TransitionRecord, {
             "request_id": "control-unsafe-authority",
+            "stage": "prepared",
             "candidate": candidate,
             "authority_reference": str(authority),
         }),

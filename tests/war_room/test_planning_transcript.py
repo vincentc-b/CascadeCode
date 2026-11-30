@@ -93,6 +93,19 @@ def test_failed_planning_turn_shows_bounded_operator_message(tmp_path: Path) -> 
     assert "private text" not in rows[0]["body"]
 
 
+def test_historical_declaration_error_and_ordinary_failure_discussion(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    append_planning_turn_to_chat("epic_001", [
+        {"role": "epic_manager", "content": "epic_manager: turn failed — Dependency declaration incomplete: private diagnostic"},
+        {"role": "epic_architect", "content": "The previous turn failed because the target was missing."},
+    ], root=root)
+    historical, discussion = read_messages("epic_001", root=root)
+    assert "software dependency declaration" in historical["body"]
+    assert "private diagnostic" not in historical["body"]
+    assert discussion["author"] == "epic_architect"
+
+
 def test_sync_transcript_idempotent(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")

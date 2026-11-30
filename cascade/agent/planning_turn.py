@@ -53,7 +53,9 @@ _DEPENDENCY_PROJECTION_BOUNDARY = (
     "declared dependencies. Use run_dependency_check to retry after fixing a check failure. "
     "Checks of existing installations need no human approval. Setup runs only with current "
     "human installation approval from the Dependencies UI; approval automatically rechecks "
-    "and resumes planning. Declaration grants no install authority."
+    "and resumes planning. Declare known software separately from later release acceptance. "
+    "If a receipt, external decision, or review is pending, report that prerequisite separately. "
+    "Declaration grants no install authority."
 )
 
 
@@ -121,9 +123,9 @@ async def run_epic_planning_turn(
         and read_dependency_manifest(epic_id, root=repo) is None
     ):
         return RoleResult(
-            text="Dependency declaration incomplete: read_dependency_manifest and write_dependency_manifest are required before planning can finish. "
-            + result.text,
-            status="error",
+            text="Planning is waiting for the software dependency declaration. See Dependencies for the current status.\n\n"
+            + result.text.strip(),
+            status="planning_blocked",
             tool_effects=result.tool_effects,
             recovery=result.recovery,
             invocation=result.invocation,

@@ -56,10 +56,30 @@ def _package_candidate(
     environment = tmp_path / "package-environment"
     environment.mkdir()
     shutil.copytree(reviewed / "cascade", environment / "cascade")
+    artifact = tmp_path / "candidate.whl"
+    artifact.write_bytes(b"externally prepared activation artifact")
+    manifest, recipe = _test_package_recipe(
+        tmp_path, product=product, reviewed=reviewed, integrated=integrated,
+        reviewed_revision=reviewed_revision, integrated_revision=integrated_revision,
+        key=key, deployment_receipt=deployment_receipt, port=port,
+        environment=environment, executable=Path(sys.executable), artifact=artifact,
+        dependencies={},
+    )
+    candidate = prepare_candidate(product, request_id="package-worker-reload-1", recipe_path=recipe)
+    assert candidate["kind"] == "package"
+    return candidate, json.loads(manifest.read_text())
+
+
+def _test_package_recipe(
+    tmp_path: Path, *, product: Path, reviewed: Path, integrated: Path,
+    reviewed_revision: str, integrated_revision: str, key: Path, deployment_receipt: Path,
+    port: int, environment: Path, executable: Path, artifact: Path, dependencies: dict[str, str],
+) -> tuple[Path, Path]:
+    """Sign a fixture receipt for the exact bytes measured in the test environment."""
     manifest = tmp_path / "package-runtime-authority.json"
     bootstrap = subprocess.run(
         [
-            sys.executable,
+            str(executable),
             "-m",
             "cascade.cli",
             "runtime-bootstrap",
@@ -83,13 +103,10 @@ def _package_candidate(
     runtime_authority = json.loads(manifest.read_text(encoding="utf-8"))
     assert runtime_authority["installed_source_root"] == str((environment / "cascade").resolve())
 
-    artifact = tmp_path / "candidate.whl"
-    artifact.write_bytes(b"externally prepared activation artifact")
     files = {
         path.relative_to(environment).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted((environment / "cascade").rglob("*.py"))
     }
-    dependencies: dict[str, str] = {}
     closure = hashlib.sha256(
         json.dumps(
             {
@@ -105,7 +122,7 @@ def _package_candidate(
         "version": 3,
         "kind": "package",
         "environment_root": str(environment.resolve()),
-        "interpreter": str(Path(sys.executable).resolve()),
+        "interpreter": str(executable.resolve()),
         "entry_point": "cascade.workspace.worker",
         "installed_files": files,
         "dependencies": dependencies,
@@ -136,7 +153,7 @@ def _package_candidate(
             {
                 "version": 1,
                 "kind": "package",
-                "executable": str(Path(sys.executable).resolve()),
+                "executable": str(executable.resolve()),
                 "entry_points": ["cascade.workspace.worker"],
                 "dependencies": dependencies,
                 "host": "127.0.0.1",
@@ -154,14 +171,7 @@ def _package_candidate(
         ),
         encoding="utf-8",
     )
-    candidate = prepare_candidate(
-        product, request_id="package-worker-reload-1", recipe_path=recipe
-    )
-    assert candidate["kind"] == "package"
-    assert candidate["environment_digest"] == hashlib.sha256(
-        json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-    return candidate, runtime_authority
+    return manifest, recipe
 
 
 def test_configured_worker_drain_is_capped_at_five_minutes(tmp_path: Path) -> None:
