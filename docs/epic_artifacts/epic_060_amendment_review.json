@@ -1,0 +1,45 @@
+{
+  "work_id": "epic_060",
+  "role": "epic_manager",
+  "amendment_id": "amd_001",
+  "epic_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+  "feature_revision_reviewed": "7335d3e87414e2716dda83ac31779621e6769061",
+  "integration_head_reviewed": "8dc1ebb4",
+  "recommendation": "Accept the proposed two-Task sequencing through the amendment protocol; this review is not formal acceptance or dispatch authority.",
+  "rationale": "One read-only audit followed by one dependent live verification Task separates available evidence from protected external prerequisites without adding implementation or a second operator journey. The proposal retains every acceptance gate and correctly distinguishes original-wheel and corrected-build evidence, and pre-drain refusal from post-drain recovery.",
+  "resolution": {
+    "state": "blocked_by_tool_contract",
+    "attempt": "Cascade MCP resolve_amendment({amendment_id: amd_001})",
+    "error": "resolve_amendment() got an unexpected keyword argument 'amendment_id'",
+    "source_evidence": [
+      "cascade/agent/mcp_wrappers.py: _EPIC_TOOL_SCHEMAS exposes only amendment_id",
+      "cascade/epic/amendments.py: resolve_amendment requires amd_id and decision, with optional note and revised_text"
+    ],
+    "additional_routing_gap": "The proposal sidecar is absent from the Epic checkout. The current resolver reads sidecars and the Feature record from its bound root; canonical owner routing must be checked when repairing the supported tool.",
+    "required_owner_action": "The Cascade tooling/operator owner must repair the supported amendment schema and canonical owner routing, then retry formal acceptance of amd_001. Do not call the Python mutator or manually alter another team's lifecycle files as a workaround.",
+    "epic_spec_changed": false,
+    "new_signoff": false,
+    "feature_observed_status": "blocked"
+  },
+  "feature_handoff": [
+    "After formal amendment approval, reconcile the stale one-Task paragraph with the two-Task breakdown using Feature board tools and refresh required plan review against the accepted parent revision.",
+    "Keep task_060_001_002 dependent on task_060_001_001 and gate receipt-dependent execution on the exact protected operator handoff.",
+    "Carry the all-level diagram-impact inventory and final operator-diff reconciliation into actual Task acceptance. Task content remains unreviewed by this Epic role because prior scoped reads were denied.",
+    "Retain independent live pair, authority, admission, explicit resume/recovery, consumed-budget, state preservation, cleanup and independent review gates. Epic 55 Manager owns acceptance."
+  ],
+  "design_review": {
+    "paths": ["DESIGN.md", "cascade/DESIGN.md", "cascade/workspace/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+    "basis": "Current Epic and Feature inventories, supplied pinned Workspace design, parent design boundaries and prior manager/architect source reviews.",
+    "check": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 8dc1ebb4. Changed-path inventory contains seven evidence/sign-off artifacts only.",
+    "inventory": {
+      "context": "cascade-landscape/context: no actor, system or responsibility change from Task sequencing.",
+      "containers": "cascade-containers: no process, communication or persistence change.",
+      "components": "cascade-cli-components/supervisor-components: public preparation, transition, observation and admission owners remain unchanged.",
+      "code": "cascade-workspace-commands-code/workspace-code/watchdog-code: no implementation symbol, relationship, kind or component-ownership change.",
+      "behavior": "Workspace lifecycle diagrams: no runtime transition, recovery authority or start-budget change. Final operator-diff and normal/failure scenario verification remain Feature acceptance obligations."
+    },
+    "limits": "No new source-contract, renderer, UI navigation, dependency or live-process checks. Prior results remain prior evidence. No design/model/source-contract/snapshot edits or new publication. The tooling defect is routed outside this verification-only scope."
+  },
+  "software_readiness": "Canonical supplied projection remains ready at manifest revision 3; amendment tooling failure is separate from dependency readiness.",
+  "package_acceptance": "unverified"
+}
