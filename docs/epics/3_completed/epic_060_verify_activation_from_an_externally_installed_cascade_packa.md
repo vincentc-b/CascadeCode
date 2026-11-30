@@ -2,7 +2,7 @@
 id: epic_060
 title: Verify activation from an externally installed Cascade package
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_060_001
