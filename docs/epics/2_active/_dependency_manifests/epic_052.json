@@ -1,0 +1,227 @@
+{
+  "version": 2,
+  "epic_id": "epic_052",
+  "snapshots": [
+    {
+      "revision": 1,
+      "recorded_at": "2026-11-30T07:02:59.604623+00:00",
+      "target_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "none_required": false,
+      "dependencies": [
+        {
+          "dependency_id": "dep_pyyaml",
+          "version": "6.0.3",
+          "source": "pyproject.toml [project.dependencies/dev]",
+          "digest": "existing-installation:6.0.3",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "epic_052 worktree verification environment",
+          "operation": "verify existing installation; do not install",
+          "cleanup_plan": "No changes made; if later installed with authorization, remove only the explicitly installed package from the target environment.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; print(m.version('PyYAML'))\"",
+          "requested_range": "PyYAML>=6",
+          "resolved_version": "6.0.3",
+          "expected_verification_result": "Package is importable/metadata-visible at version 6.0.3.",
+          "feasibility_proof_requirements": [
+            "Python >=3.12",
+            "Package metadata is present in the observed executor environment."
+          ],
+          "feasibility_proof_references": [
+            "pyproject.toml",
+            "local importlib.metadata inspection"
+          ],
+          "install_destination": "none (already present in /opt/conda)",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "pyproject.toml"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "version": "1.0.37",
+          "source": "pyproject.toml [project.dependencies/dev]",
+          "digest": "existing-installation:1.0.37",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "epic_052 worktree verification environment",
+          "operation": "verify existing installation; do not install",
+          "cleanup_plan": "No changes made; if later installed with authorization, remove only the explicitly installed package from the target environment.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; print(m.version('cursor-sdk'))\"",
+          "requested_range": "cursor-sdk>=0.1",
+          "resolved_version": "1.0.37",
+          "expected_verification_result": "Package is importable/metadata-visible at version 1.0.37.",
+          "feasibility_proof_requirements": [
+            "Python >=3.12",
+            "Package metadata is present in the observed executor environment."
+          ],
+          "feasibility_proof_references": [
+            "pyproject.toml",
+            "local importlib.metadata inspection"
+          ],
+          "install_destination": "none (already present in /opt/conda)",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "pyproject.toml"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "version": "1.2.14",
+          "source": "pyproject.toml [project.dependencies/dev]",
+          "digest": "existing-installation:1.2.14",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "epic_052 worktree verification environment",
+          "operation": "verify existing installation; do not install",
+          "cleanup_plan": "No changes made; if later installed with authorization, remove only the explicitly installed package from the target environment.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; print(m.version('langgraph'))\"",
+          "requested_range": "langgraph>=0.2",
+          "resolved_version": "1.2.14",
+          "expected_verification_result": "Package is importable/metadata-visible at version 1.2.14.",
+          "feasibility_proof_requirements": [
+            "Python >=3.12",
+            "Package metadata is present in the observed executor environment."
+          ],
+          "feasibility_proof_references": [
+            "pyproject.toml",
+            "local importlib.metadata inspection"
+          ],
+          "install_destination": "none (already present in /opt/conda)",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "pyproject.toml"
+        },
+        {
+          "dependency_id": "dep_langgraph_checkpoint_sqlite",
+          "version": "3.1.1",
+          "source": "pyproject.toml [project.dependencies/dev]",
+          "digest": "existing-installation:3.1.1",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "epic_052 worktree verification environment",
+          "operation": "verify existing installation; do not install",
+          "cleanup_plan": "No changes made; if later installed with authorization, remove only the explicitly installed package from the target environment.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; print(m.version('langgraph-checkpoint-sqlite'))\"",
+          "requested_range": "langgraph-checkpoint-sqlite>=2",
+          "resolved_version": "3.1.1",
+          "expected_verification_result": "Package is importable/metadata-visible at version 3.1.1.",
+          "feasibility_proof_requirements": [
+            "Python >=3.12",
+            "Package metadata is present in the observed executor environment."
+          ],
+          "feasibility_proof_references": [
+            "pyproject.toml",
+            "local importlib.metadata inspection"
+          ],
+          "install_destination": "none (already present in /opt/conda)",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "pyproject.toml"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "version": "9.0.3",
+          "source": "pyproject.toml [project.dependencies/dev]",
+          "digest": "existing-installation:9.0.3",
+          "target_environment": {
+            "environment_id": "ip-172-31-37-14",
+            "kind": "host",
+            "platform": "linux",
+            "architecture": "x86_64",
+            "runner": "ip-172-31-37-14",
+            "repository": "/home/ubuntu/dev/CascadeCode",
+            "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_052",
+            "sandbox": "host",
+            "runtime": "/opt/conda/bin/python3.12",
+            "container_digest": "not_applicable"
+          },
+          "install_scope": "epic_052 worktree verification environment",
+          "operation": "verify existing installation; do not install",
+          "cleanup_plan": "No changes made; if later installed with authorization, remove only the explicitly installed package from the target environment.",
+          "verification_recipe": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; print(m.version('pytest'))\"",
+          "requested_range": "pytest>=8",
+          "resolved_version": "9.0.3",
+          "expected_verification_result": "Package is importable/metadata-visible at version 9.0.3.",
+          "feasibility_proof_requirements": [
+            "Python >=3.12",
+            "Package metadata is present in the observed executor environment."
+          ],
+          "feasibility_proof_references": [
+            "pyproject.toml",
+            "local importlib.metadata inspection"
+          ],
+          "install_destination": "none (already present in /opt/conda)",
+          "lock_references": [
+            "pyproject.toml"
+          ],
+          "integrity_reference": "pyproject.toml"
+        }
+      ]
+    }
+  ]
+}
