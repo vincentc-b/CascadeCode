@@ -41,5 +41,44 @@
     "limits": "No new source-contract, renderer, UI navigation, dependency or live-process checks. Prior results remain prior evidence. No design/model/source-contract/snapshot edits or new publication. The tooling defect is routed outside this verification-only scope."
   },
   "software_readiness": "Canonical supplied projection remains ready at manifest revision 3; amendment tooling failure is separate from dependency readiness.",
-  "package_acceptance": "unverified"
+  "package_acceptance": "unverified",
+  "architect_review": {
+    "role": "epic_architect",
+    "integration_head_reviewed": "2670ffce",
+    "epic_plan_revision": "7fc1c89535f7739aafde9ce92a838e8d0ac14616",
+    "feature_revision_reviewed": "7335d3e87414e2716dda83ac31779621e6769061",
+    "recommendation": "Support the audit-then-live two-Task sequencing with unchanged acceptance gates. This is architecture review support, not formal amendment acceptance or execution authority.",
+    "review_basis": "Canonical Epic and Feature read_doc results, the manager amendment assessment, the exposed tool schema and resolver source. The amendment sidecar was not independently read; read_architecture_amendments returned no architecture amendments and does not establish the ordinary amendment's resolution state.",
+    "resolution_blocker": "The exposed resolve_amendment schema still supplies amendment_id only, while cascade.epic.amendments.resolve_amendment requires amd_id and decision. The manager's failed call is retained above; no identical failing retry or direct Python lifecycle mutation was performed.",
+    "owner_actions": [
+      "Cascade tooling/operator owner: repair the supported argument contract and verify canonical amendment/Feature owner routing. The Epic Manager can then resolve amd_001 through the supported tool.",
+      "Feature Lead and Architect: after formal acceptance, reconcile the one-Task planning paragraph with the dependent two-Task breakdown and refresh plan review against the resulting parent revision.",
+      "Feature owners: confirm every actual Task carries its applicable architecture inventory and acceptance gates; prior scoped Task reads were denied, so this review does not claim Task-content verification."
+    ],
+    "design_reconciliation": {
+      "paths": ["DESIGN.md", "cascade/DESIGN.md", "cascade/workspace/DESIGN.md", "cascade/watchdog/DESIGN.md"],
+      "basis": "Previously reviewed design/source content and supplied pinned Workspace design, reconciled against the current Epic/Feature inventories and unchanged implementation diff.",
+      "verification": "git diff --exit-code a20892a2cee05200929360fe71ff159c0d3bce01 HEAD -- DESIGN.md cascade architecture tests skills passed at 2670ffce. The full changed-path inventory contains eight evidence/sign-off artifacts only.",
+      "inventory": {
+        "context": "cascade-landscape/context: audit/live sequencing adds no actor, external system or authority boundary.",
+        "containers": "cascade-containers: no runtime, communication or persistence change; inherited host dependencies remain outside any claimed OS isolation.",
+        "components": "cascade-cli-components/supervisor-components: existing prepare, transition, observer and admission responsibilities remain unchanged.",
+        "code": "cascade-workspace-commands-code/workspace-code/watchdog-code: no source symbol, declaration kind, relationship or component ownership changes.",
+        "behavior": "Workspace lifecycle diagrams continue to cover receipt refusal, preparation, pair inspection, gated admission and explicit resume. Sequencing changes no journal transition or finite shared start budget."
+      },
+      "remaining_verification": "The Feature and operator implementation owner retain final corrected-build diff reconciliation, normal and post-drain failure/recovery tracing, and any required synchronized design/model/contract and pinned navigation verification. Pre-drain rehearsal with zero starts cannot establish consumed-budget or retained-target recovery.",
+      "limits": "No new source-contract, dependency, render, browser navigation, performance or live-process check was run. Prior checks remain prior evidence. No design/model/contract/snapshot edits were needed for this evidence-only diff."
+    },
+    "architecture_publication": {
+      "action": "Repeated the identical committed request in epic_060_architecture_publication.json, preserving all plan/design/model and accepted-lineage generation references.",
+      "status": "no_diagram_change",
+      "operation_id": "architecture-publication-41b3c499d032e6d9cb45f4c0945c82e8abefacb2f4ad83797132d636239d7b99",
+      "review_unit_id": "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3"
+    },
+    "epic_spec_changed": false,
+    "new_signoff": false,
+    "signoff_status": "Both existing role sign-offs still match the unchanged approved Epic plan. Review and sign-off of an amended plan must follow formal resolution.",
+    "software_readiness": "Supplied canonical projection remains satisfied at manifest revision 3; the amendment blocker is separate from software readiness.",
+    "package_acceptance": "unverified pending protected release/recovery authority, exact corrected-build identities, independent live/resume and cleanup evidence, and acceptance review"
+  }
 }
