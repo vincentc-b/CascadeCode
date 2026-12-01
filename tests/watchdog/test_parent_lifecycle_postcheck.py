@@ -158,7 +158,12 @@ def test_postcheck_fails_closed_when_a_relevant_fact_changes(
     reason: str,
 ) -> None:
     import cascade.watchdog.incident_postcheck as subject
+    from cascade.epic.wiring import load_epic_tools
 
+    # The lazy Epic registry reloads tool modules on first use. Seed it
+    # before replacing merged_board so a reload cannot retain this test's
+    # synthetic board in the minting module after monkeypatch teardown.
+    load_epic_tools()
     incident = _contract()
     monkeypatch.setattr(subject, "_incident", lambda *_args: incident)
     monkeypatch.setattr(
