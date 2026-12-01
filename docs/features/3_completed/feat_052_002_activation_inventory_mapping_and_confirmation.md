@@ -2,7 +2,7 @@
 id: feat_052_002
 title: Activation inventory, mapping, and confirmation
 tier: feature
-status: active
+status: completed
 parent: epic_052
 children:
 - task_052_002_001
