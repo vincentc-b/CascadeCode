@@ -63,19 +63,25 @@ dialog open and refresh its evidence through the read-only inventory route.
 [`WarRoomRequestHandler._handle_activate_epic`](server.py) rejects malformed or
 incomplete maps and immediately re-reads the Epic and inventory through
 [`resolve_activation_selection`](../agent/activation_readiness.py). That
-readiness result is the sole gate to the existing
-[`activate_epic`](../watchdog/dispatch.py) transaction. Stale document,
+readiness result is handed to the
+[`activate_epic`](../watchdog/dispatch.py) transaction, which repeats admission
+under its lifecycle lock and atomically persists the exact concrete selection
+before activation side effects. Stale document,
 inventory, or configuration identities; unavailable or legacy providers;
 missing mappings; unsupported capabilities; and unavailable admission evidence
 return credential-free typed refusals before dispatch. The handler neither
-persists a partial selection nor launches a provider. Repeated accepted requests
-retain the activation transaction's existing idempotence.
+persists a partial selection nor launches a provider. The response serializer
+[`_activation_selection_to_dict`](server.py) returns the accepted non-secret
+selection fingerprint with its inventory and configuration identities. Exact
+persistence retries are idempotent; lifecycle retries cannot duplicate an
+activation event.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Inventory: Activate team
     Inventory --> Review: fresh identities and mapped defaults
-    Review --> Confirmed: explicit confirmation passes
+    Review --> Persisted: explicit confirmation and locked admission pass
+    Persisted --> Confirmed: concrete authority committed before activation
     Review --> Refused: stale or unsupported
     Refused --> Inventory: reopen and refresh
 ```
@@ -86,6 +92,9 @@ and [`activation_dialog_ui_cases.mjs`](../../tests/war_room/activation_dialog_ui
 The [confirmation boundary tests](../../tests/war_room/test_activation_confirmation_api.py)
 cover complete handoff and prove malformed and typed readiness refusals do not
 call the activation transaction.
+The [transaction tests](../../tests/watchdog/test_activation_selection_transaction.py)
+cover persistence-before-event, stale and malformed fingerprints, capability
+refusal with no side effects, and exact retry idempotence.
 
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 

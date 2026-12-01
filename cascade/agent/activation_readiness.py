@@ -43,6 +43,27 @@ class ActivationSelection:
     flex_mode: bool
     inventory_identity: str
     configuration_identity: str
+    document_revision: str | None = None
+    selection_fingerprint: str = ""
+
+
+def activation_selection_fingerprint(
+    provider: ProviderId,
+    models: dict[str, str],
+    reasoning: dict[str, str],
+    flex_mode: bool,
+) -> str:
+    """Return the canonical identity of concrete activation authority."""
+
+    return _identity(
+        {
+            "version": 1,
+            "provider": provider,
+            "models": dict(sorted(models.items())),
+            "reasoning": dict(sorted(reasoning.items())),
+            "flex_mode": flex_mode,
+        }
+    )
 
 
 class ActivationReadinessError(ValueError):
@@ -237,7 +258,14 @@ def resolve_activation_selection(
             admission=exc,
         ) from exc
     return ActivationSelection(
-        provider, models, reasoning, flex_mode, observed_inventory, observed_config
+        provider,
+        models,
+        reasoning,
+        flex_mode,
+        observed_inventory,
+        observed_config,
+        doc.sha if isinstance(doc, WorkDoc) else None,
+        activation_selection_fingerprint(provider, models, reasoning, flex_mode),
     )
 
 
@@ -272,6 +300,7 @@ def _identity(value: object) -> str:
 __all__ = [
     "ActivationReadinessError",
     "ActivationSelection",
+    "activation_selection_fingerprint",
     "configuration_identity",
     "inventory_identity",
     "resolve_activation_selection",

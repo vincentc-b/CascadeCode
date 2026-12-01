@@ -26,6 +26,12 @@ capability mismatches return credential-free
 [`ActivationReadinessError`](activation_readiness.py) values. No mapping fallback
 or persistence occurs at this boundary.
 
+`REQ-AGENT-MODEL-002`: A confirmable selection carries its source document
+revision and a canonical fingerprint over provider, complete role models,
+reasoning, and team Flex. [`activation_selection_fingerprint`](activation_readiness.py)
+uses only these concrete, non-secret values. The Watchdog recomputes it before
+persistence, so a malformed handoff cannot authorize activation.
+
 ```mermaid
 sequenceDiagram
     participant Activation
@@ -52,6 +58,8 @@ Missing mappings, stale inventory, capability mismatch, and explicit legacy
 replacement are covered by the adjacent focused cases. Configuration parsing is
 covered by
 [`test_provider_size_role_mapping_is_explicit_and_strict`](../../tests/watchdog/test_config.py).
+The accepted-selection transaction cases are in
+[`test_activation_selection_transaction.py`](../../tests/watchdog/test_activation_selection_transaction.py).
 
 ## Implementation and navigation
 

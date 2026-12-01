@@ -2422,7 +2422,7 @@ code_workspace_remote_base = element "_prove_remote_product_base" "Function" "Fe
     }
 }
 
-code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human admission and reviewed base, provisions or safely resumes an unstarted Epic checkout, then records activation." {
+code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, atomically commits fingerprinted concrete selection authority, then provisions or safely resumes an unstarted Epic checkout and records activation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.activate-epic"
         "cascade.parent" "element.component.watchdog"

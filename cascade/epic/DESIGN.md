@@ -21,12 +21,43 @@ planning run; preparation is not an execution authorization.
 
 The [War Room confirmation boundary](../war_room/DESIGN.md#capability-aware-activation-confirmation)
 revalidates the complete five-role selection and its document, inventory, and
-configuration identities immediately before calling the existing Watchdog
-transaction. A typed refusal therefore reaches none of this component's event,
-checkout, persistence, queue-authorization, boot, or provider paths. An accepted
-request calls the transaction once; repeated submissions rely on its existing
-registered-checkout and activation idempotence rather than introducing another
-activation authority.
+configuration identities immediately before calling the Watchdog transaction.
+Inside the lifecycle lock, [`_activate_epic`](../watchdog/dispatch.py) admits the
+exact candidate against fresh capability evidence and
+[`_persist_activation_selection`](../watchdog/dispatch.py) commits its provider,
+complete model and reasoning maps, and Flex value before checkout creation,
+checkpoint rotation, the activation event, boot, or provider launch. The
+persisted concrete fields are the sole activation authority for that run;
+provider-neutral preferences remain authoring input. Legacy concrete fields use
+the same representation and an unavailable legacy provider requires an explicit
+replacement.
+
+The source document revision and canonical selection fingerprint fence the
+write. A revision mismatch refuses unless the exact fingerprint is already
+persisted, making persistence retries idempotent without accepting a different
+selection. Typed stale, malformed, unavailable, and capability refusals reach no
+activation side effect. Once persistence succeeds,
+[`begin_activation_run`](checkpoint.py) rotates the prior checkpoint only after
+the document move/worktree materialization and immediately before the unique
+`EpicActivated` event.
+
+```mermaid
+sequenceDiagram
+    participant HTTP as Confirmation route
+    participant Admission as Selection admission
+    participant Store as Canonical Epic document
+    participant Lifecycle as Epic activation
+    participant Checkpoint as Epic checkpoint
+    HTTP->>Admission: Candidate + document/inventory/config identities
+    alt stale, malformed, unavailable, or incompatible
+        Admission-->>HTTP: Typed refusal
+    else accepted
+        Admission->>Store: Compare revision/fingerprint; commit concrete selection
+        Store->>Lifecycle: Read persisted authority
+        Lifecycle->>Checkpoint: Begin a fresh run
+        Lifecycle-->>HTTP: One EpicActivated result
+    end
+```
 
 ## Readiness projection versus authorization
 
@@ -67,6 +98,7 @@ flowchart LR
 | [graph.py](graph.py) | Compiles the graph, ingests events, executes role turns, and assigns each authored manager/architect reply a durable ID before checkpoint persistence. |
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
+| [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
 
