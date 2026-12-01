@@ -186,6 +186,11 @@ None. The planning choices below close the previously open items.
   Chose Supported preference sizes are small, medium, and large; provider default is not a stored preference value..
   Rationale: A bounded vocabulary keeps brief validation provider-neutral and makes mapping deterministic.
   Honors: REQ-MODEL-001, REQ-MODEL-002.
+
+- `dec_005` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Size-to-model mapping is configured per provider and role; discovered inventory supplies availability and capability evidence..
+  Rationale: Configuration owns stable role intent while fresh discovery owns current readiness; neither source silently substitutes for the other.
+  Honors: REQ-MODEL-003, REQ-MODEL-007.
 ## Amendment log
 
 _(none)_
