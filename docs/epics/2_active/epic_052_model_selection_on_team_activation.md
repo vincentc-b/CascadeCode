@@ -375,6 +375,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; do not sign off or publish until a supported current Feature 4 delivery is supervisor-integrated and the complete Epic-side gate passes..
   Rationale: The fresh clean Epic checkout remains pre-integration and the bounded architecture suite reports 36 passed and 4 failed: pinned renderer error, exported views 4/25, missing Evidence heading in an included design, and review-units.json SHA mismatch. Feature-side reports and queued task deliveries cannot substitute for parent-integrated evidence. The direct-child supervision record also shows the task integration recovery ended as a no-op.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, exact-lineage acceptance sequencing, and design verification/closeout requirements..
+
+- `dec_041` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; do not integrate stale Task 003 deliveries or rerun the parent gate until the original Task 003 execution path produces a current valid delivery..
+  Rationale: Authoritative supervision of feat_052_004 reports task_052_004_003 recovery completed as a no-op after the integration-branch update incident, with no current accepted delivery. The latest supported live run remains failed-closed: context discovery returned 200 in 8.304s, snapshot submission returned 202, snapshot-status polling exceeded the 10-second handler deadline and returned 503, readiness timed out after 210 seconds, and receipt paths were empty. Therefore context-to-Code navigation, Level-up/deep-link restoration, pinned-source opening, stale-link handling, normal/failure-resume recovery, warm-navigation reuse, render-bound checks, publication, and completion remain unverified. The Epic checkout is clean at cc71a199d44bcec1abc7fa3cf55d9f90aed7fead; no Epic-owned implementation files changed.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, exact-lineage acceptance sequencing, delegated Feature 4/Task 003 ownership, failed-closed verification, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
