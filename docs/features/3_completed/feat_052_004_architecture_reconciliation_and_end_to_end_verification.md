@@ -2,7 +2,7 @@
 id: feat_052_004
 title: Architecture reconciliation and end-to-end verification
 tier: feature
-status: active
+status: completed
 parent: epic_052
 children:
 - task_052_004_001
