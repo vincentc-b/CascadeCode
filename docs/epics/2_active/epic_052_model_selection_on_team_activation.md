@@ -220,6 +220,11 @@ None. The planning choices below close the previously open items.
   Chose Keep Feature 4 active and enforce the staged gate: Task 001 reconciliation must be integrated and revalidated; Task 002 must then produce the exact pinned 25-view artifact and report hash; only that accepted artifact may unblock Task 003 navigation/recovery checks and final publication review..
   Rationale: The current bounded validation passes the source-contract portion and fails only the delegated reconstruction safeguards. Accepting the partial four-view export, substituting a newer artifact, or running downstream navigation against an unaccepted artifact would violate exact lineage, delegated ownership, and the publication boundary.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4's exact-lineage contract, and the design verification/closeout requirements..
+
+- `dec_010` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep Feature 4 active; accept Task 002 as the prerequisite for Task 003, but withhold architecture publication and Epic completion until Task 003's downstream evidence passes and the supervisor integrates and reruns the bounded Epic-side gate..
+  Rationale: Feature 4 reports the exact bounded source/reconstruction gate passing with 21 tests after Task 002 integration. Task 003 is therefore unblocked, but its required navigation, Level-up/deep-link, pinned-source, normal/failure-resume, stale-link, warm-navigation, and render-bound evidence remains outstanding. The Epic integration checkout is still at the pre-Task-002 revision and independently fails the old 3 safeguards, so no parent-side publication claim is warranted.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4's exact-lineage acceptance sequence, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
