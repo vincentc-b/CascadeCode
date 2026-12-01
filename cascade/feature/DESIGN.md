@@ -2,6 +2,10 @@
 
 Purpose: run the persistent tactical team that decomposes Features, responds to review, and coordinates Task integration. Interfaces are Feature graph/boot/wiring, guarded Task creation, publication/review polling, comments, briefing, and branch recovery. Owns `REQ-FEATURE-001` (Feature context survives Task turnover) and `DEC-FEATURE-001` (Task writes and ancestor reads are guarded).
 
+Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
+
+Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
+
 
 
 

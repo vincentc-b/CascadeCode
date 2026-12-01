@@ -2,6 +2,10 @@
 
 Purpose: run the persistent strategic team that owns Epic planning, decisions, approvals, and Feature coordination. Interfaces are Epic graph/boot/wiring, guarded tools, approvals, briefing/checkpoint state, and amendment reads. Owns `REQ-EPIC-001` (strategic context persists) and `DEC-EPIC-001` (Epic tools are scope-guarded).
 
+Evidence: source and test references are linked from the implementation, navigation, activation, and turn-lifecycle sections below.
+
+Known gaps: persistence and activation declarations require validation against the reconstructed pinned Code contract.
+
 
 
 ## Initial activation checkout preparation

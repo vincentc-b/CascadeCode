@@ -2,6 +2,10 @@
 
 Purpose: observe canonical state, admit dependency-ready work, and coordinate bounded recovery. Interfaces are dispatch/activation, queues, poll loop, capability registry, incidents/reservations, health audit, and model resolution. Owns `REQ-WATCHDOG-001` (automation obeys lifecycle gates) and `DEC-WATCHDOG-001` (generation-bound reservations converge recovery).
 
+Evidence: source and test references are linked from the recovery-admission, active-path authority, runtime-fence, and health-audit sections below.
+
+Known gaps: runtime resolution, restart, and recovery symbols require pinned-symbol validation against the reconstructed Code view.
+
 The watchdog retains the Epic queue and its child completion events while the completed Epic document is staged in its review checkout. Queue pruning resumes after the completed document belongs to trunk.
 
 ## Accepted-selection runtime fence

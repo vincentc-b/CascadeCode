@@ -98,6 +98,8 @@ refusal with no side effects, and exact retry idempotence.
 
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 
+Evidence: source and test references are linked from the integrated C4 exploration, source inspection, brief-authoring, and activation-confirmation sections below.
+
 
 Known gaps: unavailable forge descriptions limit historical attribution. Local
 audit fixtures do not establish post-deployment live acceptance.
