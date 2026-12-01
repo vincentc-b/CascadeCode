@@ -60,8 +60,16 @@ lifecycle boundary. The dialog submits the document, inventory, and
 configuration identities, one provider, complete role model and reasoning maps,
 and the team-wide Flex choice. Typed stale or unsupported refusals keep the
 dialog open and refresh its evidence through the read-only inventory route.
-Only the lifecycle handler may accept the selection and begin activation; the
-dialog and inventory handlers do not claim partial activation.
+[`WarRoomRequestHandler._handle_activate_epic`](server.py) rejects malformed or
+incomplete maps and immediately re-reads the Epic and inventory through
+[`resolve_activation_selection`](../agent/activation_readiness.py). That
+readiness result is the sole gate to the existing
+[`activate_epic`](../watchdog/dispatch.py) transaction. Stale document,
+inventory, or configuration identities; unavailable or legacy providers;
+missing mappings; unsupported capabilities; and unavailable admission evidence
+return credential-free typed refusals before dispatch. The handler neither
+persists a partial selection nor launches a provider. Repeated accepted requests
+retain the activation transaction's existing idempotence.
 
 ```mermaid
 stateDiagram-v2
@@ -75,6 +83,9 @@ stateDiagram-v2
 Focused verification is in
 [`test_activation_inventory_api.py`](../../tests/war_room/test_activation_inventory_api.py)
 and [`activation_dialog_ui_cases.mjs`](../../tests/war_room/activation_dialog_ui_cases.mjs).
+The [confirmation boundary tests](../../tests/war_room/test_activation_confirmation_api.py)
+cover complete handoff and prove malformed and typed readiness refusals do not
+call the activation transaction.
 
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 

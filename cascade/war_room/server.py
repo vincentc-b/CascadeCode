@@ -22,7 +22,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
+from cascade.agent.activation_readiness import (
+    ActivationReadinessError,
+    ActivationSelection,
+    resolve_activation_selection,
+)
+from cascade.agent.discovery.inventory import get_provider_inventory
 from cascade.board.errors import NotFound
+from cascade.board.types import MODEL_PREFERENCE_ROLES
 from cascade.workspace.doc_root import read_doc_resolved
 from cascade.workspace.integration_worktree import merged_board, merged_board_snapshot
 from cascade.workspace.launcher_protocol import ProtocolPrerequisite
@@ -164,6 +171,51 @@ _APPROVAL_POST_PATHS = frozenset(
 
 if TYPE_CHECKING:
     from cascade.epic.dependency_runner import BoundedOperationExecutor
+
+
+def _required_activation_string(body: dict[str, Any], field: str) -> str:
+    value = body.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise ActivationReadinessError(
+            "malformed_selection", "The activation selection is malformed"
+        )
+    return value.strip()
+
+
+def _complete_activation_roles(
+    value: object, *, allow_empty: bool = False
+) -> dict[str, str]:
+    required = set(MODEL_PREFERENCE_ROLES)
+    if not isinstance(value, dict) or set(value) != required:
+        roles = (
+            tuple(role for role in MODEL_PREFERENCE_ROLES if role not in value)
+            if isinstance(value, dict)
+            else MODEL_PREFERENCE_ROLES
+        )
+        raise ActivationReadinessError(
+            "malformed_selection",
+            "The activation selection must include every canonical role",
+            roles=roles,
+        )
+    if any(
+        not isinstance(item, str) or (not allow_empty and not item.strip())
+        for item in value.values()
+    ):
+        raise ActivationReadinessError(
+            "malformed_selection", "The activation role values are malformed"
+        )
+    return {role: value[role].strip() for role in MODEL_PREFERENCE_ROLES}
+
+
+def _activation_selection_to_dict(selection: ActivationSelection) -> dict[str, object]:
+    return {
+        "provider": selection.provider,
+        "models": selection.models,
+        "reasoning": selection.reasoning,
+        "flex_mode": selection.flex_mode,
+        "inventory_identity": selection.inventory_identity,
+        "configuration_identity": selection.configuration_identity,
+    }
 
 
 def _feature_approval_refusal(
@@ -769,15 +821,52 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         cls._extra_post_routes[path] = handler
 
     def _handle_activate_epic(self, body: dict[str, Any]) -> None:
-        work_id = self._require_work_id(body)
+        work_id = self._require_work_id(body, key="work_id")
         if work_id is None:
             return
         try:
+            document_revision = _required_activation_string(body, "document_revision")
+            inventory_identity = _required_activation_string(body, "inventory_identity")
+            configuration_identity = _required_activation_string(
+                body, "configuration_identity"
+            )
+            provider = _required_activation_string(body, "provider")
+            models = _complete_activation_roles(body.get("models"))
+            reasoning = _complete_activation_roles(body.get("reasoning"), allow_empty=True)
+            flex_mode = body.get("flex_mode")
+            if not isinstance(flex_mode, bool):
+                raise ActivationReadinessError(
+                    "malformed_selection", "The activation selection is malformed"
+                )
+            doc = read_doc_resolved(work_id, root=self.server.root)
+            selection = resolve_activation_selection(
+                doc,
+                root=self.server.root,
+                inventory=get_provider_inventory(),
+                provider=provider,
+                expected_document_revision=document_revision,
+                expected_inventory_identity=inventory_identity,
+                expected_configuration_identity=configuration_identity,
+                legacy_replacement_models=models,
+                legacy_replacement_reasoning=reasoning,
+                legacy_replacement_flex_mode=flex_mode,
+                selected_models=models,
+                selected_reasoning=reasoning,
+                selected_flex_mode=flex_mode,
+            )
             result = activate_epic(work_id, "human", root=self.server.root)
+        except ActivationReadinessError as exc:
+            self._json_response(
+                HTTPStatus.CONFLICT,
+                {"ok": False, "refusal": exc.to_dict()},
+            )
+            return
         except (BoardError, WorkspaceError, OSError) as exc:
             self._json_error(HTTPStatus.CONFLICT, str(exc))
             return
-        self._json_response(HTTPStatus.OK, dispatch_result_to_dict(result))
+        payload = dispatch_result_to_dict(result)
+        payload["selection"] = _activation_selection_to_dict(selection)
+        self._json_response(HTTPStatus.OK, payload)
 
     def _handle_brief_template(self) -> None:
         from cascade.briefs import brief_template

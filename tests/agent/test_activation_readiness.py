@@ -146,6 +146,24 @@ def test_stale_inventory_refuses_activation(
     assert caught.value.code == code
 
 
+def test_stale_document_revision_refuses_before_selection_admission(
+    tmp_path: Path,
+) -> None:
+    root = make_repo(tmp_path, git=False)
+
+    with pytest.raises(ActivationReadinessError) as caught:
+        resolve_activation_selection(
+            _epic(root),
+            root=root,
+            inventory=_inventory(),
+            provider="codex",
+            config=_config(),
+            expected_document_revision="sha256:stale",
+        )
+
+    assert caught.value.code == "stale_document_revision"
+
+
 def test_capability_mismatch_preserves_typed_admission(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     with pytest.raises(ActivationReadinessError) as caught:

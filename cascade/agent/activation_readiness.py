@@ -119,6 +119,7 @@ def resolve_activation_selection(
     root: Path,
     inventory: ProviderInventoryResult,
     provider: ProviderId,
+    expected_document_revision: str | None = None,
     expected_inventory_identity: str | None = None,
     expected_configuration_identity: str | None = None,
     config: ProvidersConfig | None = None,
@@ -130,6 +131,14 @@ def resolve_activation_selection(
     selected_flex_mode: bool | None = None,
 ) -> ActivationSelection:
     """Map preferences and admit the complete candidate without persistence."""
+
+    if expected_document_revision is not None and (
+        not isinstance(doc, WorkDoc) or doc.sha != expected_document_revision
+    ):
+        raise ActivationReadinessError(
+            "stale_document_revision",
+            "The Epic document changed; refresh and confirm again",
+        )
 
     fresh = project_inventory_freshness(inventory.freshness)
     if fresh.stale:
