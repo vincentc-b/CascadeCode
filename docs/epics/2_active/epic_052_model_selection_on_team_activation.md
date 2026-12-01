@@ -230,6 +230,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and withhold publication and completion until supervisor integration brings the accepted Feature 4 Task 002/003 lineage into the Epic checkout, then rerun the parent-side bounded gate. Treat the current root-design Evidence gap and all remaining exact-lineage artifact failures as open until the rerun passes..
   Rationale: The parent checkout at de5c531c independently reports 17 passed and 3 failed: the captured export contains 4 of 25 contract views, the root-covered cascade design lacks the required Evidence heading, and architecture/review-units.json does not match the pinned report hash. Feature 4 reports newer Task 002/003 progress, but those artifacts are not present in the Epic checkout and cannot support publication until supervisor integration and fresh parent-side verification.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage acceptance sequencing, and design verification/closeout requirements..
+
+- `dec_012` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep epic_052 active and withhold architecture publication and completion. Require supervisor integration of the accepted Feature 4 Task 002/003 lineage, then rerun the complete parent-side architecture gate before any sign-off..
+  Rationale: On clean Epic HEAD 7608b87a, the bounded suite `python -m pytest -q tests/workspace/test_c4_source.py tests/workspace/test_c4_render.py tests/workspace/test_c4_review.py tests/architecture/test_final_reconstruction_validation.py` produced 37 passed and 3 failed in 147.31s. The failures are the captured export containing only 4 of 25 contract views, missing literal Evidence: coverage in an included design, and architecture/review-units.json SHA b4f85efb247af012d804400785df46f93fb5ba8913addb3bf17f81047e90a1da versus the pinned 92644ea8e65e2c7741b10d35d77792df918cb6b01ecc4031a7b1f9525968c805. Feature-side reports are not parent evidence until integrated and freshly revalidated; the live navigation journey also reported a 503/timeout before navigation, so no completion claim is warranted.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage acceptance sequencing, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
