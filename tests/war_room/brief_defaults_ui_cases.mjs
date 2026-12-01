@@ -15,7 +15,30 @@ const {
   buildSubmitPayload,
   reasoningChoices,
   briefStatusMessage,
+  initialPreferences,
+  validPreferences,
+  buildPreferencePayload,
 } = require(join(repoRoot, "cascade/war_room/static/brief_defaults_ui.js"));
+
+const neutralTemplate = {
+  model_preferences: {
+    epic_manager: { size: "large", reasoning: "high" },
+    epic_architect: { size: "large", reasoning: "high" },
+    feature_lead: { size: "medium" },
+    feature_architect: { size: "large", reasoning: "xhigh" },
+    swe: { size: "small", reasoning: "low" },
+  },
+  flex_preference: true,
+};
+const neutral = initialPreferences(neutralTemplate);
+assert.equal(validPreferences(neutral), true);
+const neutralPayload = buildPreferencePayload({ title: "Neutral" }, neutral);
+assert.deepEqual(neutralPayload.model_preferences, neutralTemplate.model_preferences);
+assert.equal(neutralPayload.flex_preference, true);
+assert.equal("provider" in neutralPayload, false);
+assert.equal("models" in neutralPayload, false);
+neutral.model_preferences.swe.size = "giant";
+assert.equal(validPreferences(neutral), false);
 
 const inventory = {
   availability: "partial",

@@ -65,24 +65,24 @@ def brief_defaults_e2e_server(tmp_path: Path):
         thread.join(timeout=5)
 
 
-def _stack_models() -> dict[str, str]:
+def _preferences() -> dict[str, dict[str, str]]:
     return {
-        "epic_manager": "gpt-manager",
-        "epic_architect": "gpt-architect",
-        "feature_lead": "gpt-feature-lead",
-        "feature_architect": "gpt-feature-architect",
-        "swe": "gpt-swe",
+        "epic_manager": {"size": "large", "reasoning": "high"},
+        "epic_architect": {"size": "large", "reasoning": "high"},
+        "feature_lead": {"size": "medium"},
+        "feature_architect": {"size": "large", "reasoning": "xhigh"},
+        "swe": {"size": "medium", "reasoning": "medium"},
     }
 
 
 def _brief_payload(**overrides: object) -> dict[str, object]:
     payload: dict[str, object] = {
         "title": "Full stack defaults",
-        "intent": "Prove inventory-backed brief defaults.",
-        "success_criteria": "Selections persist and propagate to minted work.",
+        "intent": "Prove provider-neutral brief defaults.",
+        "success_criteria": "Preferences persist without concrete provider IDs.",
         "constraints": "",
-        "provider": "codex",
-        "models": _stack_models(),
+        "model_preferences": _preferences(),
+        "flex_preference": True,
     }
     payload.update(overrides)
     return payload
@@ -107,120 +107,72 @@ def _create_brief_on_board(root: Path, raw: dict[str, object]) -> tuple[str, Mer
     )
 
 
-def test_full_stack_brief_defaults_discovery_create_reload_and_downstream(
+def test_full_stack_neutral_brief_create_reject_and_reload(
     brief_defaults_e2e_server,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     base, root, _server = brief_defaults_e2e_server
-    _patch_inventory(monkeypatch, supports_flex_mode=True)
-    write_default_models(root)
+    monkeypatch.setattr(
+        "cascade.briefs.get_provider_inventory",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("provider discovery")),
+    )
     monkeypatch.setattr("cascade.briefs.create_brief", _create_brief_on_board)
-
-    status, inventory = _get(f"{base}/api/brief/inventory")
-    assert status == HTTPStatus.OK
-    assert inventory["loading"] is False
-    assert {item["id"] for item in inventory["providers"]} == {"codex"}
-    codex = inventory["providers"][0]
-    assert codex["supports_flex_mode"] is True
-    swe_model = next(item for item in codex["models"] if item["id"] == "gpt-swe")
-    assert swe_model["reasoning"]["override_levels"] == ["low", "high"]
 
     status, template = _get(f"{base}/api/brief/template")
     assert status == HTTPStatus.OK
-    assert template["providers"] == ["codex"]
-    assert template["provider"] == "codex"
-    assert set(template["models"]) == set(_stack_models())
+    assert template["model_preferences"]["swe"]["size"] == "medium"
+    assert "provider" not in template
+    assert "models" not in template
 
-    stale = _brief_payload(models={**_stack_models(), "swe": "retired-model"})
-    status, body = _post_expect_error(f"{base}/api/briefs", stale)
+    malformed = _preferences()
+    malformed["swe"] = {"size": "retired"}
+    status, body = _post_expect_error(
+        f"{base}/api/briefs", _brief_payload(model_preferences=malformed)
+    )
     assert status == HTTPStatus.BAD_REQUEST
-    assert "not offered" in body["error"]
+    assert "model_preferences.swe.size" in body["error"]
 
-    valid = _brief_payload(reasoning={"swe": "high"})
-    status, created = _post(f"{base}/api/briefs", valid)
+    status, created = _post(f"{base}/api/briefs", _brief_payload())
     assert status == HTTPStatus.CREATED
     epic_id = created["epic_id"]
 
     status, reloaded = _get(f"{base}/api/brief/template?epic_id={epic_id}")
     assert status == HTTPStatus.OK
     saved = reloaded["saved"]
-    assert saved["provider"] == "codex"
-    assert saved["models"] == _stack_models()
-    assert saved["reasoning"] == {"swe": "high"}
-    assert saved["flex_mode"] is True
+    assert saved["model_preferences"] == _preferences()
+    assert saved["flex_preference"] is True
+    assert saved["legacy"] is False
 
     epic = read_doc(epic_id, root=root)
-    assert epic.meta.provider == "codex"
-    assert epic.meta.models == _stack_models()
-    assert epic.meta.reasoning == {"swe": "high"}
-    assert epic.meta.flex_mode is True
-
-    feature_id = mint_feature("Downstream feature", epic_id=epic_id, root=root)
-    feature = read_doc(feature_id, root=root)
-    assert feature.meta.provider == "codex"
-    assert feature.meta.models == {
-        "feature_lead": "gpt-feature-lead",
-        "feature_architect": "gpt-feature-architect",
-        "swe": "gpt-swe",
-    }
-    assert feature.meta.flex_mode is True
-
-    task_id = mint_task("Downstream task", feature_id=feature_id, root=root)
-    task = read_doc(task_id, root=root)
-    assert task.meta.provider == "codex"
-    assert task.meta.models == {"swe": "gpt-swe"}
-    assert task.meta.reasoning == {"swe": "high"}
-    assert task.meta.flex_mode is True
-
-    backend = resolve_backend("swe", task.meta, root=root)
-    assert backend.provider == "codex"
-    assert backend.model.model_id == "gpt-swe"
-    assert backend.model.source == "document-role"
-    assert backend.reasoning == "high"
-    assert backend.reasoning_source == "document-role"
-    assert backend.flex_mode is True
+    assert epic.meta.provider is None
+    assert epic.meta.models is None
+    assert epic.meta.model_preferences is not None
+    assert epic.meta.model_preferences["swe"].size == "medium"
 
 
-@pytest.mark.parametrize(
-    ("provider", "requested_flex", "expected_flex"),
-    [("codex", False, False), ("cursor", True, False)],
-    ids=["supported-explicitly-disabled", "unsupported-normalized"],
-)
-def test_brief_flex_selection_survives_or_normalizes_through_http_persistence(
+@pytest.mark.parametrize("requested_flex", [False, True])
+def test_brief_flex_preference_round_trips_through_http_persistence(
     brief_defaults_e2e_server,
     monkeypatch: pytest.MonkeyPatch,
-    provider: str,
     requested_flex: bool,
-    expected_flex: bool,
 ) -> None:
     base, root, _server = brief_defaults_e2e_server
-    _patch_inventory(
-        monkeypatch,
-        provider_id=provider,
-        supports_flex_mode=provider == "codex",
-    )
     monkeypatch.setattr("cascade.briefs.create_brief", _create_brief_on_board)
 
     status, created = _post(
         f"{base}/api/briefs",
-        _brief_payload(provider=provider, flex_mode=requested_flex),
+        _brief_payload(flex_preference=requested_flex),
     )
 
     assert status == HTTPStatus.CREATED
-    assert read_doc(created["epic_id"], root=root).meta.flex_mode is expected_flex
+    assert read_doc(created["epic_id"], root=root).meta.flex_preference is requested_flex
 
 
-def test_legacy_brief_without_flex_stays_unset_through_downstream_resolution(
+def test_legacy_brief_without_preferences_remains_unmigrated(
     brief_defaults_e2e_server,
 ) -> None:
     _base, root, _server = brief_defaults_e2e_server
-    write_default_models(root)
     epic = read_doc("epic_001", root=root)
     assert epic.meta.flex_mode is None
-
-    feature_id = mint_feature("Legacy child", epic_id="epic_001", root=root)
-    task_id = mint_task("Legacy task", feature_id=feature_id, root=root)
-    task = read_doc(task_id, root=root)
-
-    assert task.meta.flex_mode is None
-    assert resolve_backend("swe", task.meta, root=root).flex_mode is None
+    assert epic.meta.model_preferences is None
+    assert epic.meta.flex_preference is None

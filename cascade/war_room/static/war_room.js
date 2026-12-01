@@ -96,6 +96,7 @@
     briefStatus: document.getElementById("brief-status"),
     briefResult: document.getElementById("brief-result"),
     briefProvider: document.getElementById("brief-provider"),
+    briefProviderWrap: document.getElementById("brief-provider-wrap"),
     briefFlexMode: document.getElementById("brief-flex-mode"),
     briefFlexModeWrap: document.getElementById("brief-flex-mode-wrap"),
     briefFlexModeHelp: document.getElementById("brief-flex-mode-help"),
@@ -527,11 +528,18 @@
   }
 
   function updateBriefDialogState() {
-    if (!BriefDefaultsUi || !briefInventory) {
+    if (!BriefDefaultsUi) {
       if (el.btnSubmitBrief) el.btnSubmitBrief.disabled = true;
       return;
     }
     const trackingReady = briefTemplate ? briefTemplate.tracking_ready : true;
+    if (briefTemplate && !briefTemplate.legacy && !(briefMode === "edit" && briefEditTarget && briefEditTarget.legacy)) {
+      el.briefStatus.textContent = trackingReady === false ? "Install and authenticate gh or glab for this origin before creating a brief." : "";
+      el.briefStatus.classList.remove("error");
+      setBriefInventoryRetryVisible(false);
+      el.btnSubmitBrief.disabled = briefSubmitInFlight || trackingReady === false || !BriefDefaultsUi.validPreferences(briefSelection);
+      return;
+    }
     const status = BriefDefaultsUi.briefStatusMessage(briefInventory, trackingReady);
     el.briefStatus.textContent = status.text;
     el.briefStatus.classList.toggle("error", !!status.error);
@@ -544,7 +552,20 @@
   }
 
   function renderBriefSelectors() {
-    if (!BriefDefaultsUi || !briefInventory || !briefSelection) return;
+    if (!BriefDefaultsUi || !briefSelection) return;
+    const neutral = briefTemplate && !briefTemplate.legacy && !(briefMode === "edit" && briefEditTarget && briefEditTarget.legacy);
+    if (neutral) {
+      if (el.briefProviderWrap) el.briefProviderWrap.hidden = true;
+      el.briefFlexModeWrap.hidden = false;
+      el.briefFlexMode.checked = !!briefSelection.flex_preference;
+      el.briefFlexMode.disabled = false;
+      el.briefFlexMode.onchange = function () { briefSelection.flex_preference = el.briefFlexMode.checked; updateBriefDialogState(); };
+      el.briefFlexModeHelp.hidden = false;
+      el.briefFlexModeHelp.textContent = "A team-wide preference applied when models are selected at activation.";
+      BriefDefaultsUi.renderPreferenceSelectors(el.briefRoleSelectors, briefSelection, updateBriefDialogState);
+      return;
+    }
+    if (el.briefProviderWrap) el.briefProviderWrap.hidden = false;
     BriefDefaultsUi.renderFlexModeControl(
       el.briefFlexModeWrap,
       el.briefFlexMode,
@@ -597,7 +618,17 @@
   }
 
   function applyBriefLoadedState() {
-    if (!BriefDefaultsUi || !briefInventory || !briefTemplate) return;
+    if (!BriefDefaultsUi || !briefTemplate) return;
+    const neutral = !briefTemplate.legacy && !(briefMode === "edit" && briefEditTarget && briefEditTarget.legacy);
+    if (neutral) {
+      briefSelection = BriefDefaultsUi.initialPreferences(briefTemplate);
+      if (briefMode === "edit" && briefEditTarget) {
+        briefSelection = BriefDefaultsUi.initialPreferences({ saved: briefEditTarget });
+      }
+      renderBriefSelectors();
+      updateBriefDialogState();
+      return;
+    }
     briefSelection = BriefDefaultsUi.initialSelection(briefInventory, briefTemplate, { preserveSaved: briefMode === "edit" });
     if (briefMode === "edit" && briefEditTarget) {
       briefSelection.provider = briefEditTarget.provider;
@@ -624,23 +655,20 @@
     if (!BriefDefaultsUi) {
       throw new Error("Brief defaults UI is unavailable");
     }
-    briefInventory = { loading: true, providers: [] };
+    briefInventory = null;
     briefTemplate = null;
     briefSelection = null;
     populateBriefProviders();
     if (el.briefRoleSelectors) el.briefRoleSelectors.replaceChildren();
     updateBriefDialogState();
 
-    const inventoryUrl = forceRefresh ? "/api/brief/inventory/refresh" : "/api/brief/inventory";
-    const inventoryPromise = forceRefresh
-      ? apiPost(inventoryUrl, {})
-      : apiGet(inventoryUrl);
-    const templatePromise = apiGet("/api/brief/template");
-    briefInventory = await inventoryPromise;
-    if (forceRefresh && briefInventory && briefInventory.body) {
-      briefInventory = briefInventory.body;
+    briefTemplate = await apiGet("/api/brief/template");
+    const legacy = briefMode === "edit" && briefEditTarget && briefEditTarget.legacy;
+    if (legacy) {
+      const inventoryUrl = forceRefresh ? "/api/brief/inventory/refresh" : "/api/brief/inventory";
+      briefInventory = forceRefresh ? (await apiPost(inventoryUrl, {})).body : await apiGet(inventoryUrl);
+      briefTemplate.legacy = true;
     }
-    briefTemplate = await templatePromise;
     applyBriefLoadedState();
   }
 
@@ -661,7 +689,7 @@
     el.briefStatus.textContent = "Loading saved brief…";
     try {
       const data = await apiGet("/api/brief/edit?epic_id=" + encodeURIComponent(item.id));
-      briefEditTarget = { epic_id: data.epic_id, provider: data.provider, models: Object.assign({}, data.models), reasoning: Object.assign({}, data.reasoning || {}), flex_mode: data.flex_mode, source_path: data.source_path, source_revision: data.source_revision };
+      briefEditTarget = { epic_id: data.epic_id, provider: data.provider, models: Object.assign({}, data.models), reasoning: Object.assign({}, data.reasoning || {}), flex_mode: data.flex_mode, model_preferences: data.model_preferences, flex_preference: data.flex_preference, legacy: !!data.legacy, source_path: data.source_path, source_revision: data.source_revision };
       fillBriefForm(data); await loadBriefDialogData(false); briefSelection.reasoning = Object.assign({}, data.reasoning || {}); renderBriefSelectors(); updateBriefDialogState();
     } catch (err) { el.briefStatus.textContent = (err.body && err.body.error) || err.message || "Could not load brief"; el.briefStatus.classList.add("error"); }
   }
@@ -714,13 +742,12 @@
     el.briefResult.hidden = true;
     setBriefInventoryRetryVisible(false);
     el.briefDialog.showModal();
-    el.briefStatus.textContent = "Loading available providers and models…";
+    el.briefStatus.textContent = "Loading brief preferences…";
     try {
       await loadBriefDialogData(false);
     } catch (err) {
-      briefInventory = { loading: false, providers: [], refresh: { failed: true } };
       briefTemplate = briefTemplate || { tracking_ready: true };
-      briefSelection = { provider: "", models: {}, reasoning: {} };
+      briefSelection = null;
       el.briefStatus.textContent = err.message || "Could not load brief defaults";
       el.briefStatus.classList.add("error");
       setBriefInventoryRetryVisible(true);
@@ -745,13 +772,14 @@
 
   async function submitBrief(ev) {
     ev.preventDefault();
-    if (!BriefDefaultsUi || !briefInventory || !briefSelection) return;
+    if (!BriefDefaultsUi || !briefSelection) return;
     const form = new FormData(el.briefForm);
     const fields = Object.fromEntries(form.entries());
     delete fields.provider;
-    const payload = briefMode === "edit"
-      ? BriefDefaultsUi.buildEditSubmitPayload(fields, briefSelection, briefEditTarget)
-      : BriefDefaultsUi.buildSubmitPayload(fields, briefSelection);
+    const neutral = briefTemplate && !briefTemplate.legacy && !(briefMode === "edit" && briefEditTarget && briefEditTarget.legacy);
+    const payload = neutral
+      ? BriefDefaultsUi.buildPreferencePayload(fields, briefSelection, briefMode === "edit" ? briefEditTarget : null)
+      : (briefMode === "edit" ? BriefDefaultsUi.buildEditSubmitPayload(fields, briefSelection, briefEditTarget) : BriefDefaultsUi.buildSubmitPayload(fields, briefSelection));
     briefSubmitInFlight = true;
     el.btnSubmitBrief.disabled = true;
     el.briefStatus.classList.remove("error");

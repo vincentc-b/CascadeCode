@@ -4,13 +4,16 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from cascade.board.types import WorkDoc, WorkMeta
+import pytest
+
+from cascade.board.types import ModelPreference, WorkDoc, WorkMeta
 from cascade.brief_edit import (
     BriefEditRequest,
     BriefEditSource,
     brief_edit_unchanged,
     load_brief_edit,
     render_brief_edit,
+    validate_brief_edit,
 )
 
 
@@ -102,3 +105,56 @@ def test_edit_preserves_identity_metadata_and_unrelated_sections() -> None:
     )
     assert "## Custom notes\n\nRevised note." in revised_notes.body
     assert "Keep this exact note." not in revised_notes.body
+
+
+def test_neutral_edit_revalidates_preferences_without_provider_discovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = Path("docs/epics/1_backlog/epic_998_neutral.md")
+    preferences = {
+        "epic_manager": ModelPreference("large", "high"),
+        "epic_architect": ModelPreference("large", "high"),
+        "feature_lead": ModelPreference("medium"),
+        "feature_architect": ModelPreference("large", "xhigh"),
+        "swe": ModelPreference("medium", "medium"),
+    }
+    original = WorkDoc(
+        meta=WorkMeta(
+            id="epic_998", title="Neutral", tier="epic", status="backlog",
+            parent=None, children=[], depends_on=[], owners=["epic_manager"], skills=[],
+            parent_rev=None, created=date(2026, 12, 1), updated=date(2026, 12, 1),
+            path=path, model_preferences=preferences, flex_preference=True,
+        ),
+        body=(
+            "# Neutral\n\n## Intent\n\nIntent.\n\n## Success criteria\n\nDone.\n\n"
+            "## Cross-module constraints\n\nNone.\n\n## Macro-architecture\n\n_(none)_\n\n"
+            "## Core dependencies\n\n_(none)_\n\n## Feature breakdown\n\n_(none)_\n\n"
+            "## Open questions\n\n_(none)_\n\n## Decision log\n\n_(none)_\n\n"
+            "## Amendment log\n\n_(none)_\n"
+        ),
+        sha="neutral-revision",
+    )
+    monkeypatch.setattr(
+        "cascade.brief_edit.get_provider_inventory",
+        lambda: (_ for _ in ()).throw(AssertionError("provider discovery")),
+    )
+    payload = load_brief_edit(original)
+    assert "provider" not in payload
+    assert "models" not in payload
+    payload.update({
+        "title": "Neutral edited", "intent": "New intent.",
+        "success_criteria": "Still done.", "constraints": "None.",
+        "flex_preference": False,
+    })
+    edit = validate_brief_edit(payload, original, root=tmp_path)
+    changed = render_brief_edit(edit)
+    assert changed.meta.provider is None
+    assert changed.meta.models is None
+    assert changed.meta.model_preferences == preferences
+    assert changed.meta.flex_preference is False
+
+    malformed = dict(payload)
+    malformed["model_preferences"] = dict(payload["model_preferences"])
+    malformed["model_preferences"].pop("swe")
+    with pytest.raises(ValueError, match="missing roles: swe"):
+        validate_brief_edit(malformed, original, root=tmp_path)

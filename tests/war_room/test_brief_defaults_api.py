@@ -89,50 +89,47 @@ def _patch_inventory(
     monkeypatch.setattr("cascade.briefs.get_provider_inventory", _get_inventory)
 
 
-def test_brief_template_lists_inventory_providers(war_room_server, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_brief_template_exposes_neutral_defaults_without_inventory(war_room_server, monkeypatch: pytest.MonkeyPatch) -> None:
     base, _root, _server = war_room_server
-    _patch_inventory(monkeypatch)
+    monkeypatch.setattr(
+        "cascade.briefs.get_provider_inventory",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("provider discovery")),
+    )
 
     status, payload = _get(f"{base}/api/brief/template")
 
     assert status == HTTPStatus.OK
-    assert payload["providers"] == ["codex"]
-    assert payload["roles"] == [
+    assert list(payload["model_preferences"]) == [
         "epic_manager",
         "epic_architect",
         "feature_lead",
         "feature_architect",
         "swe",
     ]
-    assert set(payload["models"]) == {
-        "epic_manager",
-        "epic_architect",
-        "feature_lead",
-        "feature_architect",
-        "swe",
-    }
+    assert payload["flex_preference"] is True
+    assert "provider" not in payload
+    assert "models" not in payload
 
 
-def test_create_brief_rejects_stale_model(war_room_server, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_brief_rejects_invalid_neutral_preference(war_room_server, monkeypatch: pytest.MonkeyPatch) -> None:
     base, _root, _server = war_room_server
-    _patch_inventory(monkeypatch)
     monkeypatch.setattr("cascade.briefs.forge_ready", lambda _repo: True)
     payload = {
-        "title": "Stale models",
+        "title": "Invalid preferences",
         "intent": "Intent",
         "success_criteria": "Criteria",
         "constraints": "",
-        "provider": "codex",
-        "models": {
-            "epic_manager": "gpt-manager",
-            "epic_architect": "gpt-architect",
-            "feature_lead": "gpt-feature-lead",
-            "feature_architect": "gpt-feature-architect",
-            "swe": "retired-model",
+        "model_preferences": {
+            "epic_manager": {"size": "large"},
+            "epic_architect": {"size": "large"},
+            "feature_lead": {"size": "medium"},
+            "feature_architect": {"size": "large"},
+            "swe": {"size": "retired"},
         },
+        "flex_preference": True,
     }
 
     status, body = _post_expect_error(f"{base}/api/briefs", payload)
 
     assert status == HTTPStatus.BAD_REQUEST
-    assert "not offered" in body["error"]
+    assert "model_preferences.swe.size" in body["error"]
