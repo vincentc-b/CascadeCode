@@ -154,7 +154,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
     autoLayout lr
 }
 

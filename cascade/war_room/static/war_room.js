@@ -22,6 +22,7 @@
   const DependencyStatusUi = globalThis.DependencyStatusUi;
   const BriefDefaultsUi = globalThis.BriefDefaultsUi;
   const ProviderRecoveryDialogUi = globalThis.ProviderRecoveryDialogUi;
+  const ActivationDialogUi = globalThis.ActivationDialogUi;
   const AuditStatusUi = globalThis.AuditStatusUi;
   let boardFocus = BoardFocusApi ? BoardFocusApi.defaultBoardFocus() : null;
   let lastBoardView = null;
@@ -134,6 +135,22 @@
     btnRunHealthAudit: document.getElementById("btn-run-health-audit"),
     auditRunStatus: document.getElementById("audit-run-status"),
   };
+  let activationDialog = null;
+  if (ActivationDialogUi && document.getElementById("activation-dialog")) {
+    const dialog = document.getElementById("activation-dialog");
+    activationDialog = ActivationDialogUi.mount({
+      dialog: dialog,
+      form: document.getElementById("activation-form"),
+      status: document.getElementById("activation-status"),
+      provider: document.getElementById("activation-provider"),
+      roles: document.getElementById("activation-role-selectors"),
+      flex: document.getElementById("activation-flex-mode"),
+      submit: document.getElementById("activation-confirm"),
+      apiGet: apiGet,
+      apiPost: apiPost,
+    });
+    document.getElementById("activation-cancel").addEventListener("click", function () { dialog.close(); });
+  }
 
   const AGENT_CHAT_AUTHORS = {
     epic_manager: true,
@@ -2119,9 +2136,10 @@
     const startable = OPEN_STATUSES[item.status] === true;
     if (tier === "epics") {
       if (startable) {
-        actions.appendChild(lifecycleActionButton(
-          item, "/api/activate_epic", "Activate team", "Activating…", "Activated — refreshing…"
-        ));
+        actions.appendChild(actionButton("Activate team", function () {
+          if (!activationDialog) return Promise.reject(new Error("Activation confirmation is unavailable"));
+          return activationDialog.open(item.id);
+        }));
       }
       if (column === "2_active") {
         if (

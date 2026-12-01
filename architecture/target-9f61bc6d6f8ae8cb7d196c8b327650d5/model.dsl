@@ -1653,6 +1653,15 @@ code_http_brief_template = element "brief_template" "Function" "Returns provider
     }
 }
 
+code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped capability-aware activation choices and opaque evidence identities." {
+    properties {
+        "cascade.semanticId" "element.code.http.activation-inventory"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/brief_inventory_routes.py"
+        "cascade.sourceSymbol" "handle_get_brief_inventory"
+    }
+}
+
 code_http_brief_load = element "load_brief_edit" "Function" "Loads a brief into its existing neutral or legacy edit representation without migration." {
     properties {
         "cascade.semanticId" "element.code.http.brief-load"
@@ -1734,6 +1743,12 @@ http_serve_to_handler = code_http_serve -> code_http_handler "Installs" {
 http_handler_to_brief_template = code_http_handler -> code_http_brief_template "Serves brief defaults and saved selections" {
     properties {
         "cascade.semanticId" "relationship.code-http-handler-to-brief-template"
+    }
+}
+
+http_handler_to_activation_inventory = code_http_handler -> code_http_activation_inventory "Serves fresh activation choices and defaults" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-activation-inventory"
     }
 }
 

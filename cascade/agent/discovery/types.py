@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from cascade.agent.providers import ProviderId
+from cascade.board.types import ModelSize
 
 DiscoveryFailureReason = Literal[
     "not_installed",
@@ -44,6 +45,8 @@ class DiscoveredModel:
     reasoning: ReasoningCapability | None = None
     # None means the provider did not supply per-model service-tier metadata.
     supports_flex_mode: bool | None = None
+    # Explicit provider/config evidence. Consumers must never infer size from ids.
+    size: ModelSize | None = None
 
 
 @dataclass(frozen=True)

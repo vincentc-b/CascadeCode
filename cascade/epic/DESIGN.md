@@ -19,6 +19,15 @@ controls reuse of a previously provisioned checkout. Only after live Epic
 materialization does normal activation write the authorization event and begin the
 planning run; preparation is not an execution authorization.
 
+The [War Room confirmation boundary](../war_room/DESIGN.md#capability-aware-activation-confirmation)
+revalidates the complete five-role selection and its document, inventory, and
+configuration identities immediately before calling the existing Watchdog
+transaction. A typed refusal therefore reaches none of this component's event,
+checkout, persistence, queue-authorization, boot, or provider paths. An accepted
+request calls the transaction once; repeated submissions rely on its existing
+registered-checkout and activation idempotence rather than introducing another
+activation authority.
+
 ## Readiness projection versus authorization
 
 The board API calls `project_epic_plan_readiness` with its coherent response board

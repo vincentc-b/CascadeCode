@@ -305,6 +305,36 @@ swe = "claude-role-swe"
     )
 
 
+def test_provider_size_role_mapping_is_explicit_and_strict(tmp_path: Path) -> None:
+    root = make_repo(tmp_path, git=False)
+    (root / "cascade.toml").write_text(
+        """
+[providers]
+default = "codex"
+
+[providers.codex.sizes.swe]
+small = "gpt-small"
+medium = "gpt-medium"
+large = "gpt-large"
+""".strip() + "\n",
+        encoding="utf-8",
+    )
+    assert read_providers_config(root).tables["codex"].size_roles == {
+        "swe": {
+            "small": "gpt-small",
+            "medium": "gpt-medium",
+            "large": "gpt-large",
+        }
+    }
+
+    (root / "cascade.toml").write_text(
+        '[providers]\ndefault = "codex"\n[providers.codex.sizes.swe]\nhuge = "x"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError, match="unsupported size"):
+        read_providers_config(root)
+
+
 def test_provider_permission_mode_defaults_and_yolo_opt_in(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     (root / "cascade.toml").write_text(
