@@ -1,5 +1,17 @@
 {
   "diffs": {
+    "architecture-review-000f2b4de5f4597354f2ceef2c5cfe158ebdfda342d058ab1b499f03b1ee942b": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:dc0731a1ec448ecc8470ba90df77b3d4b840de66",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
     "architecture-review-007c209ed60736ae0051fcb82615b54498f8c3c826f3f956a73bc8d7ab75fb86": {
       "changed_view_keys": [],
       "containment": [],
@@ -1684,6 +1696,18 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:b75329a312a2b6be91b514df37e7fd3817cdcadb",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-078c17d3eb1b36cd315fab37958669f6af5bf4a31a81ce56231ac12eea1164fe": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:0630c2d9987915ba3c700f3685f85f9fbb2c0c52",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -8020,6 +8044,18 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:107d3a267da1153e77d5818188e7abd19f35389d",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-220cb691cb6c7a7a7a950813adc693eac088d1d678774907c5439ce7a5575c7a": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:168e97192868c3a69504d9f99f18748d5d29b9fa",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -15976,6 +16012,18 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:9da5fa8d83688c172e422a7eef27a007f0c19f2d",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-2cb5247198dcf51be00179d6d27737a677915d9a4e62ce75d3e5a34fc977d99d": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:f537578749f6839e0883a226a883fbf893660880",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -32569,6 +32617,18 @@
         }
       ]
     },
+    "architecture-review-77e3bc590dee109904168fed8df3de42164a0c756027cf0522ed97ea43a72e87": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:087ff9163317e1fafc3cd695e96b29507ad5f7fc",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
     "architecture-review-7d0a66b5dcc59d342c8263006033860c58717ca3ca496c4f88b195c7aa774261": {
       "changed_view_keys": [],
       "containment": [],
@@ -40838,6 +40898,18 @@
       "identities": [],
       "proposed_artifact_ref": null,
       "source_diff_reference": "plan:ba53aa47ac3fb433d4110228fc09baa5a3c05746",
+      "state": "unchanged",
+      "summary": "unchanged: proposal explicitly records no diagram change",
+      "views": []
+    },
+    "architecture-review-b366dded13adf5333663ca6eee9204d5fb4d4c5dea8eed53c62015a9d4c75946": {
+      "changed_view_keys": [],
+      "containment": [],
+      "current_artifact_ref": null,
+      "error": null,
+      "identities": [],
+      "proposed_artifact_ref": null,
+      "source_diff_reference": "plan:8d0fe0e684a494341d5689abae3a3c14ea4e4881",
       "state": "unchanged",
       "summary": "unchanged: proposal explicitly records no diagram change",
       "views": []
@@ -63209,9 +63281,86 @@
     "architecture-review-d406278252913e2b4871d861e0ffccff84056673e64841fb9f0383e161fdc1b3",
     "architecture-review-e36cc4a00e2bc85c064c919310ceb0ae577517eb88e327c9ae5033f02551f2cc",
     "architecture-review-a77118453ef0713dc2089e5d02119a4573d36c11640bb9839980c888eb40d086",
-    "architecture-review-eabb2e05bc5571ce1444268be50a81230a685ecc9fb1378dd233b13e6a05aa0f"
+    "architecture-review-eabb2e05bc5571ce1444268be50a81230a685ecc9fb1378dd233b13e6a05aa0f",
+    "architecture-review-220cb691cb6c7a7a7a950813adc693eac088d1d678774907c5439ce7a5575c7a",
+    "architecture-review-2cb5247198dcf51be00179d6d27737a677915d9a4e62ce75d3e5a34fc977d99d",
+    "architecture-review-77e3bc590dee109904168fed8df3de42164a0c756027cf0522ed97ea43a72e87",
+    "architecture-review-b366dded13adf5333663ca6eee9204d5fb4d4c5dea8eed53c62015a9d4c75946",
+    "architecture-review-078c17d3eb1b36cd315fab37958669f6af5bf4a31a81ce56231ac12eea1164fe",
+    "architecture-review-000f2b4de5f4597354f2ceef2c5cfe158ebdfda342d058ab1b499f03b1ee942b"
   ],
   "review_units": {
+    "architecture-review-000f2b4de5f4597354f2ceef2c5cfe158ebdfda342d058ab1b499f03b1ee942b": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_003",
+        "task_052_003_001",
+        "task_052_003_002",
+        "task_052_003_003"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "dec_001",
+        "dec_002",
+        "dec_003"
+      ],
+      "design": {
+        "content_digest": "1cb9dbc01e213336e329f80fe1526ce73331043cfaddb1f19b563fd4e2d61afb",
+        "reference": {
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_003",
+          "repository_path": "cascade/DESIGN.md",
+          "revision": "cbf5b5a3b9ae5711c59f86cf6eaad9553a6ce2ed",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "This planning decision adds no new system boundary, container, component, or view key. The reviewed current designs are source-linked for the existing Agent admission, Watchdog dispatch, Epic checkpoint, and tier boot/handoff boundaries, including normal refusal, restart/resume, and idempotent retry flows. The existing integrated C4 model already contains the relevant Epic, Feature, Task, Agent, and Watchdog Code views; the committed Task 1 model edit is a responsibility-description refinement, not a topology or source-contract expansion. Feature 4 owns the final cross-feature pinned Structurizr publication/navigation/render check, so this review does not claim that publication or rendering has been completed. Focused validation passed 27 tests.",
+      "integration_lineage": "epic:epic_052",
+      "owner_work_id": "feat_052_003",
+      "plan": {
+        "content_digest": "b8d2f718b2b551eb7ff0a461fff3898c0c577299dca06e4d2b455340baa0c801",
+        "path": "docs/features/2_active/feat_052_003_accepted_selection_persistence_and_runtime_handoff.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "dc0731a1ec448ecc8470ba90df77b3d4b840de66"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-MODEL-004",
+        "REQ-MODEL-005",
+        "REQ-MODEL-006"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-agent-code",
+        "cascade-epic-code",
+        "cascade-feature-code",
+        "cascade-task-code",
+        "cascade-watchdog-code"
+      ]
+    },
     "architecture-review-007c209ed60736ae0051fcb82615b54498f8c3c826f3f956a73bc8d7ab75fb86": {
       "accepted_baseline": {
         "accepted_review_unit_id": null,
@@ -63696,6 +63845,71 @@
         "cascade-feature-code",
         "cascade-dashboard-code",
         "cascade-war-room-http-code"
+      ]
+    },
+    "architecture-review-078c17d3eb1b36cd315fab37958669f6af5bf4a31a81ce56231ac12eea1164fe": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_002"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-AGENT-MODEL-001"
+      ],
+      "design": {
+        "content_digest": "1cb9dbc01e213336e329f80fe1526ce73331043cfaddb1f19b563fd4e2d61afb",
+        "reference": {
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_002",
+          "repository_path": "cascade/DESIGN.md",
+          "revision": "0630c2d9987915ba3c700f3685f85f9fbb2c0c52",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "The committed feature plan keeps inventory/defaults, selection admission, confirmation, and Epic activation within existing Agent, War Room, and Epic components. It adds no actor, external system, runtime/container, persistence boundary, or deployment relationship. The existing context/container/component views remain the correct boundaries; the current Agent Code view covers readiness symbols and the War Room/Epic designs own the route and transaction behavior. Tasks 002 and 003 must reconcile source-linked War Room/Epic design behavior and report any integrated Structurizr/source-contract gap. Focused readiness verification passed 41 tests; implementation-side route/dialog and transaction evidence remains outstanding until the delegated Tasks deliver.",
+      "integration_lineage": "epic:epic_052",
+      "owner_work_id": "feat_052_002",
+      "plan": {
+        "content_digest": "8cdece3ce96c5bc61b1d5584632990e1a440f5dd3234177a419aaf01c44c1ff3",
+        "path": "docs/features/2_active/feat_052_002_activation_inventory_mapping_and_confirmation.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "0630c2d9987915ba3c700f3685f85f9fbb2c0c52"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-AGENT-MODEL-001",
+        "REQ-WARROOM-BRIEF-001",
+        "REQ-WARROOM-BRIEF-002"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-agent-code",
+        "cascade-war-room-components",
+        "cascade-war-room-http-code",
+        "cascade-epic-code"
       ]
     },
     "architecture-review-09d5eed7983872c76e5ff6965f611df755cb5743ff24088ec763b18ad119b437": {
@@ -64255,6 +64469,75 @@
         "cascade-war-room-http-code"
       ]
     },
+    "architecture-review-220cb691cb6c7a7a7a950813adc693eac088d1d678774907c5439ce7a5575c7a": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_001",
+        "task_052_001_001",
+        "task_052_001_002",
+        "task_052_001_003"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade/board",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "dec_001",
+        "dec_004",
+        "dec_007"
+      ],
+      "design": {
+        "content_digest": "91faf9bbe3b6aa8e4935356ec9c88c03e139baa21e40e87717a3b3b1a473d379",
+        "reference": {
+          "code_directory": "cascade/board",
+          "design_owner_directory": "cascade/board",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_001",
+          "repository_path": "cascade/board/DESIGN.md",
+          "revision": "4c9cf8388659f0b7cd3add15a8ffed700c837e31",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade/board",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "The reviewed feature plan and implemented Task 1 changes stay within the existing Board document boundary: WorkMeta gains provider-neutral role preferences, and Board parsing, serialization and validation enforce the exact five-role bounded vocabulary while preserving legacy concrete fields. There is no new actor, runtime or persistence boundary, external dependency, provider call, component ownership, or deployment boundary. The existing cascade-board-code view already covers the affected Board entry points and the cascade-agent-code view remains accurate because activation-time provider resolution is explicitly out of scope. Reviewed root, cascade/board, cascade/feature and cascade/agent DESIGN.md files plus the pinned model, views and source contract; normal valid round-trip, malformed-input rejection including unhashable values, legacy-read trace, focused tests and diff check passed. Later authoring/API work must reconcile its final diff and route any new symbols or boundary changes to the owning design/model with source-contract and navigation verification.",
+      "integration_lineage": "epic:epic_052",
+      "owner_work_id": "feat_052_001",
+      "plan": {
+        "content_digest": "4d3d3ba9dd57a9012461f8c824e14aae5f694796f272725cef88306b78535632",
+        "path": "docs/features/2_active/feat_052_001_brief_neutral_preference_contract_and_authoring.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "168e97192868c3a69504d9f99f18748d5d29b9fa"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-MODEL-001",
+        "REQ-MODEL-002",
+        "REQ-MODEL-006"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-landscape",
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-board-code",
+        "cascade-agent-code"
+      ]
+    },
     "architecture-review-2278d9c7bc967c332367d68ea20b9e45f6a3e1508c5e21b9e9daa7939412645d": {
       "accepted_baseline": {
         "accepted_review_unit_id": null,
@@ -64584,6 +64867,76 @@
         "cascade-task-code",
         "cascade-watchdog-code",
         "cascade-teams-code"
+      ]
+    },
+    "architecture-review-2cb5247198dcf51be00179d6d27737a677915d9a4e62ce75d3e5a34fc977d99d": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_002"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-AGENT-001",
+        "DEC-WARROOM-001",
+        "DEC-ROOT-001"
+      ],
+      "design": {
+        "content_digest": "0d57498e00d0d8db355c84990014b566d62e7dd38ec8c99c33b900f4c4761402",
+        "reference": {
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_002",
+          "repository_path": "DESIGN.md",
+          "revision": "f537578749f6839e0883a226a883fbf893660880",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "The committed planning revision adds the dependency-ordered task contracts and one architecture decision but changes no product source, DESIGN.md, Structurizr model, views, or source contract. Existing inventory, War Room confirmation, Watchdog/Epic activation, and Agent runtime boundaries remain the current architecture. Tasks 001\u2013003 own implementation-time reconciliation of War Room and Epic designs, source-linked native Code views, supplementary normal/failure/revalidation flows, and focused verification if delivered symbols cross those boundaries. Reviewed the feature plan, root and affected child designs, current activation/inventory source, and the pinned model/views/source contract; no render or browser navigation result is claimed for this unchanged planning model.",
+      "integration_lineage": "epic:epic_052",
+      "owner_work_id": "feat_052_002",
+      "plan": {
+        "content_digest": "ca9666d4b92304d3dbbdb7e1ebcb7528c471064c699931d7bda647418cfb8be8",
+        "path": "docs/features/2_active/feat_052_002_activation_inventory_mapping_and_confirmation.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "f537578749f6839e0883a226a883fbf893660880"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-MODEL-003",
+        "REQ-MODEL-007",
+        "REQ-AGENT-001",
+        "REQ-WARROOM-001",
+        "REQ-ROOT-001"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-agent-code",
+        "cascade-war-room-components",
+        "cascade-war-room-http-code",
+        "cascade-dashboard-code",
+        "cascade-epic-code"
       ]
     },
     "architecture-review-2d6ff49cbde2d0c5f38d31ef69ba3dd744fbfcb7ea5bb48b9a1549d5ab724caa": {
@@ -66662,6 +67015,72 @@
         "cascade-watchdog-code"
       ]
     },
+    "architecture-review-77e3bc590dee109904168fed8df3de42164a0c756027cf0522ed97ea43a72e87": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_002",
+        "task_052_002_001",
+        "task_052_002_002",
+        "task_052_002_003"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-AGENT-MODEL-001"
+      ],
+      "design": {
+        "content_digest": "1cb9dbc01e213336e329f80fe1526ce73331043cfaddb1f19b563fd4e2d61afb",
+        "reference": {
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_002",
+          "repository_path": "cascade/DESIGN.md",
+          "revision": "f537578749f6839e0883a226a883fbf893660880",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "Planning contract reconciliation only: the feature adds no deployment boundary or new container, and the existing provider discovery, selection-admission, War Room and Epic activation components remain the owners of this flow. The reviewed change records exact five-role selection, inventory/configuration identities and fail-closed confirmation gates; implementation tasks must update owning designs and native Code/source-contract entries if concrete symbols cross the current model. The existing integrated views remain sufficient for planning, while final implementation reconciliation and render/navigation verification remain pending with the implementation owner.",
+      "integration_lineage": "feature:feat_052_002",
+      "owner_work_id": "feat_052_002",
+      "plan": {
+        "content_digest": "95b94a4435002d31a0d2413328a38760151a4b4f675c22ee8779314d490c5e48",
+        "path": "docs/features/2_active/feat_052_002_activation_inventory_mapping_and_confirmation.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "087ff9163317e1fafc3cd695e96b29507ad5f7fc"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-MODEL-003",
+        "REQ-MODEL-007"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-agent-code",
+        "cascade-war-room-code",
+        "cascade-epic-code"
+      ]
+    },
     "architecture-review-7d0a66b5dcc59d342c8263006033860c58717ca3ca496c4f88b195c7aa774261": {
       "accepted_baseline": {
         "accepted_review_unit_id": null,
@@ -67737,6 +68156,72 @@
         "cascade-watchdog-code",
         "cascade-workspace-code",
         "cascade-teams-code"
+      ]
+    },
+    "architecture-review-b366dded13adf5333663ca6eee9204d5fb4d4c5dea8eed53c62015a9d4c75946": {
+      "accepted_baseline": {
+        "accepted_review_unit_id": null,
+        "kind": "empty_baseline",
+        "model": null
+      },
+      "affected_work_ids": [
+        "feat_052_002",
+        "task_052_002_001",
+        "task_052_002_002",
+        "task_052_002_003"
+      ],
+      "architecture_impact": "no_diagram_change",
+      "authorized_owner": "feature_architect",
+      "baseline_generation": null,
+      "baseline_pointer_id": null,
+      "code_directory": "cascade",
+      "code_repository_key": "repository-874164fe0f964e347c1e9926",
+      "decision_citations": [
+        "DEC-AGENT-MODEL-001"
+      ],
+      "design": {
+        "content_digest": "1cb9dbc01e213336e329f80fe1526ce73331043cfaddb1f19b563fd4e2d61afb",
+        "reference": {
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "owning_work": "feat_052_002",
+          "repository_path": "cascade/DESIGN.md",
+          "revision": "f537578749f6839e0883a226a883fbf893660880",
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+        }
+      },
+      "design_owner_directory": "cascade",
+      "documentation_destination_path": ".",
+      "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "documentation_repository_role": "target",
+      "impact_reason": "Planning contract reconciliation only: the feature adds no deployment boundary or new container, and the existing provider discovery, selection-admission, War Room and Epic activation components remain the owners of this flow. The reviewed change records exact five-role selection, inventory/configuration identities and fail-closed confirmation gates; implementation tasks must update owning designs and native Code/source-contract entries if concrete symbols cross the current model. The existing integrated views remain sufficient for planning, while final implementation reconciliation and render/navigation verification remain pending with the implementation owner.",
+      "integration_lineage": "feature:feat_052_002",
+      "owner_work_id": "feat_052_002",
+      "plan": {
+        "content_digest": "77d801640ed1b80e80db838b8c70dabe49bfc446d558665a3220829333deaff3",
+        "path": "docs/features/2_active/feat_052_002_activation_inventory_mapping_and_confirmation.md",
+        "repository_key": "repository-874164fe0f964e347c1e9926",
+        "repository_role": "tracking",
+        "revision": "8d0fe0e684a494341d5689abae3a3c14ea4e4881"
+      },
+      "proposed_ancestor_context": null,
+      "proposed_model": null,
+      "requirement_citations": [
+        "REQ-MODEL-003",
+        "REQ-MODEL-007"
+      ],
+      "rollout_version": 1,
+      "status": "staged",
+      "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+      "view_citations": [
+        "cascade-context",
+        "cascade-containers",
+        "cascade-supervisor-components",
+        "cascade-agent-code",
+        "cascade-war-room-code",
+        "cascade-epic-code"
       ]
     },
     "architecture-review-b8d2efc86d10ee1a6caed28dab9f8897f41b5e404c3a35156ce06aff4fe921a6": {
