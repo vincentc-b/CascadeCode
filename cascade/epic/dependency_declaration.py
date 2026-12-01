@@ -104,6 +104,8 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
             "Use it for local checks; specify a different fully identified target when appropriate. "
             "Write every field in manifest_schema with expected_revision; actual_environment may be null. "
             "Set none_required=true and dependencies=[] only after explicitly assessing that no software is needed. "
+            "For expected_verification_result use a literal substring emitted by the check, or success if the command itself asserts the expected result. "
+            "Only declare feasibility_proof_references for separate required proofs, not ordinary package metadata checks; leave both feasibility lists empty when none are required. "
             "Existing-installation verification requires no approval. Installation still requires separate current human authority."
         ),
     }

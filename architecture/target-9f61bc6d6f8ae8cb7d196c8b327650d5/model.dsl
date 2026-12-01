@@ -6283,3 +6283,114 @@ dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> cod
         "cascade.semanticId" "relationship.code-dashboard-board-columns-to-return-snapshot"
     }
 }
+
+code_epic_dependency_resume = element "resume_dependency_bootstrap" "Function" "Serialize inspection, separately authorized setup and verification; resume planning only on current ready evidence." {
+    properties {
+        "cascade.semanticId" "element.code.epic.dependency-resume"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_resume.py"
+        "cascade.sourceSymbol" "resume_dependency_bootstrap"
+    }
+}
+
+code_epic_dependency_runner = element "run_dependency_operation" "Function" "Bind read-only checks to the selected version and evidence digest; enforce immutable installation integrity and independent authority for mutation." {
+    properties {
+        "cascade.semanticId" "element.code.epic.dependency-runner"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_runner.py"
+        "cascade.sourceSymbol" "run_dependency_operation"
+    }
+}
+
+code_epic_dependency_environment = element "for_epic_environment" "Function" "Resolve matching local execution worktree from trusted Epic ownership without accepting an arbitrary declared path." {
+    properties {
+        "cascade.semanticId" "element.code.epic.dependency-environment"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/local_dependency_executor.py"
+        "cascade.sourceSymbol" "for_epic_environment"
+    }
+}
+
+code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class" "Match full execution identity and run bounded operations in the resolved worktree." {
+    properties {
+        "cascade.semanticId" "element.code.epic.dependency-executor"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/local_dependency_executor.py"
+        "cascade.sourceSymbol" "LocalBoundedDependencyExecutor"
+    }
+}
+
+code_dashboard_dependency_retry = element "renderInto" "Function" "Retain unacknowledged retry identity and retire it on response so a new retry performs a fresh verification." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-retry"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "renderInto"
+    }
+}
+
+code_http_dependency_ping = element "handle_ping_team" "Function" "Authenticate and resume a dependency check with the request identity and current approval references." {
+    properties {
+        "cascade.semanticId" "element.code.http.dependency-ping"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/dependency_routes.py"
+        "cascade.sourceSymbol" "handle_ping_team"
+    }
+}
+
+code_http_dependency_approval = element "handle_installation_approval" "Function" "Record exact independent installation approvals before automatic verification and planning continuation." {
+    properties {
+        "cascade.semanticId" "element.code.http.dependency-approval"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/dependency_routes.py"
+        "cascade.sourceSymbol" "handle_installation_approval"
+    }
+}
+
+rel_epic_dependency_resume_environment = code_epic_dependency_resume -> code_epic_dependency_environment "Selects trusted execution environment" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-dependency-resume-environment"
+    }
+}
+
+rel_epic_dependency_resume_runner = code_epic_dependency_resume -> code_epic_dependency_runner "Runs exact inspection, authorized setup and verification" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-dependency-resume-runner"
+    }
+}
+
+rel_epic_dependency_environment_executor = code_epic_dependency_environment -> code_epic_dependency_executor "Selects matching bounded local executor" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-dependency-environment-executor"
+    }
+}
+
+rel_epic_dependency_runner_executor = code_epic_dependency_runner -> code_epic_dependency_executor "Dispatches bounded operation after gates" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-dependency-runner-executor"
+    }
+}
+
+rel_dashboard_dependency_ping = code_dashboard_dependency_retry -> code_http_dependency_ping "Submits a fresh or unacknowledged retry identity" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-ping"
+    }
+}
+
+rel_dashboard_dependency_approval = code_dashboard_dependency_retry -> code_http_dependency_approval "Submits exact reviewed installation bindings" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-approval"
+    }
+}
+
+rel_http_dependency_ping_resume = code_http_dependency_ping -> code_epic_dependency_resume "Revalidates current manifest" {
+    properties {
+        "cascade.semanticId" "relationship.rel-http-dependency-ping-resume"
+    }
+}
+
+rel_http_dependency_approval_resume = code_http_dependency_approval -> code_epic_dependency_resume "Continues after durable independent approval" {
+    properties {
+        "cascade.semanticId" "relationship.rel-http-dependency-approval-resume"
+    }
+}

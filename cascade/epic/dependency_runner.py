@@ -149,8 +149,8 @@ def run_dependency_operation(
 ) -> DependencyRunResult:
     """Run one exact setup/check operation and append its bounded evidence."""
 
-    bootstrap, entry, scoped = _dependency_context(epic_id, dependency_id, root=root)
     kind = _operation_kind(operation_kind)
+    bootstrap, entry, scoped = _dependency_context(epic_id, dependency_id, kind=kind, root=root)
     operation = (
         scoped.check_operation
         if kind is CheckOperationKind.READ_ONLY
@@ -346,7 +346,7 @@ def run_feasibility_proof(
     return FeasibilityRunResult(snapshot, blocker)
 
 
-def _dependency_context(epic_id: str, dependency_id: str, *, root: Path):
+def _dependency_context(epic_id: str, dependency_id: str, *, kind: CheckOperationKind, root: Path):
     manifest = require_dependency_manifest(epic_id, root=root)
     bootstrap = _bootstrap(epic_id, root=root)
     if bootstrap.scope.manifest_revision != manifest.revision:
@@ -376,18 +376,23 @@ def _dependency_context(epic_id: str, dependency_id: str, *, root: Path):
         raise DependencyRunnerError("reviewed destination is outside allowed paths")
     for path in scoped.paths:
         _require_bounded_path(path)
-    _require_pinned(entry)
+    _require_pinned(entry, kind=kind)
     return bootstrap, entry, scoped
 
 
-def _require_pinned(entry: DependencyEntry) -> None:
+def _require_pinned(entry: DependencyEntry, *, kind: CheckOperationKind) -> None:
     moving = re.compile(r"(^|[/_.-])latest($|[/_.-])", re.IGNORECASE)
     if moving.search(entry.version) or moving.search(entry.source):
         raise DependencyRunnerError("moving latest references are not permitted")
     parsed = urlsplit(entry.source)
     if parsed.username is not None or parsed.password is not None:
         raise DependencyRunnerError("dependency sources must not embed credentials")
-    integrity = entry.integrity_reference or entry.digest
+    # Existing-installation checks may cite a local lock/manifest as provenance.
+    # The exact selected version and evidence digest are still bound by admission.
+    integrity = (
+        entry.digest if kind is CheckOperationKind.READ_ONLY
+        else (entry.integrity_reference or entry.digest)
+    )
     if moving.search(integrity) or ":" not in integrity:
         raise DependencyRunnerError("an immutable integrity reference is required")
     if entry.target_environment.kind.casefold() == "container" and not (

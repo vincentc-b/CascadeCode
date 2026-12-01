@@ -219,8 +219,28 @@ byText(pingHost, "button", "Retry verification").dispatch("click");
 await tick();
 await tick();
 assert.equal(pingCalls[0].path, "/api/ping_dependency_team");
-assert.equal(pingCalls[0].payload.request_id, pingCalls[1].payload.request_id);
+assert.notEqual(pingCalls[0].payload.request_id, pingCalls[1].payload.request_id);
 assert.deepEqual(pingCalls[0].payload.approval_references, {});
+
+// Ambiguous delivery retains its durable identity; an acknowledged response
+// retires it even if verification remains blocked.
+const ambiguousCalls = [];
+const ambiguousHost = enhancedElement("section");
+DependencyReviewUi.renderInto(document, ambiguousHost, projection, {
+  post(path, payload) {
+    ambiguousCalls.push(payload.request_id);
+    if (ambiguousCalls.length === 1) return Promise.reject(new Error("connection lost"));
+    return Promise.resolve({ dependency_status: projection });
+  },
+});
+byText(ambiguousHost, "button", "Retry verification").dispatch("click");
+await tick();
+await tick();
+byText(ambiguousHost, "button", "Retry verification").dispatch("click");
+await tick();
+await tick();
+assert.equal(ambiguousCalls[0], ambiguousCalls[1]);
+
 
 const noDependencies = enhancedElement("section");
 DependencyReviewUi.renderInto(document, noDependencies, {

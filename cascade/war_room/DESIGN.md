@@ -1060,3 +1060,27 @@ Completed Feature discussions remain readable from their surviving owner when th
 The board and plan viewer use the same written-plan eligibility and pending-signature reason. An active corrective plan can return to approval after both roles sign its revised scope.
 
 Planning chat retains the team’s request for missing dependency information. Historical checkpoint errors for an incomplete declaration display the Dependencies prerequisite on replay. Provider failures display bounded diagnostics.
+
+
+## Software dependency retry
+
+`REQ-WARROOM-DEPENDENCY-001`: The dependency panel presents the canonical
+software-check outcome separately from installation approval. A completed
+verification response ends its request identity; a subsequent explicit retry
+generates a new identity even at the same manifest revision. An ambiguous
+transport failure retains the in-flight identity so redelivery can be
+deduplicated rather than re-executing the same request.
+
+`DEC-WARROOM-DEPENDENCY-001`: Keep request identity in memory and session
+storage until a response is acknowledged. Retire it before rerendering the
+returned projection, so a new click requests a fresh check rather than replaying
+a completed result. The server still owns durable attempt deduplication and
+the [Epic verification and mutation gates](../epic/DESIGN.md#software-dependency-verification-and-bootstrap).
+
+[renderInto and requestId](static/dependency_review_ui.js) implement the
+retry controls; [handle_ping_team](dependency_routes.py) consumes the request
+identity and current approval references. [handle_installation_approval](dependency_routes.py)
+persists independent approvals before attempting continuation. The
+`cascade-dashboard-code` and `cascade-war-room-http-code` views link these
+entry points. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
+and [dependency HTTP actions](../../tests/war_room/test_dependency_actions_api.py).

@@ -16,13 +16,14 @@ from cascade.epic.dependency_manifests import (
     environment_identities_match,
 )
 from cascade.epic.dependency_runner import (
+    BoundedOperationExecutor,
     OperationFailure,
     OperationObservation,
     OperationRequest,
 )
 
 
-def local_environment_identity(root: Path) -> EnvironmentIdentity:
+def local_environment_identity(root: Path, *, worktree: Path | None = None) -> EnvironmentIdentity:
     resolved = Path(root).resolve()
     return EnvironmentIdentity(
         environment_id=platform.node() or "local-host",
@@ -31,7 +32,7 @@ def local_environment_identity(root: Path) -> EnvironmentIdentity:
         architecture=platform.machine().lower(),
         runner=platform.node() or "local-host",
         repository=str(resolved),
-        worktree=str(resolved),
+        worktree=str(Path(worktree).resolve() if worktree is not None else resolved),
         sandbox="host",
         runtime=str(Path(sys.executable).resolve()),
         container_digest="not_applicable",
@@ -41,11 +42,12 @@ def local_environment_identity(root: Path) -> EnvironmentIdentity:
 class LocalBoundedDependencyExecutor:
     """Run an exact reviewed operation only when its target is this host."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, worktree: Path | None = None) -> None:
         self.root = Path(root).resolve()
+        self.worktree = Path(worktree).resolve() if worktree is not None else self.root
 
     def execute(self, request: OperationRequest) -> OperationObservation:
-        actual = local_environment_identity(self.root)
+        actual = local_environment_identity(self.root, worktree=self.worktree)
         if not environment_identities_match(request.target_environment, actual):
             return OperationObservation(
                 actual,
@@ -65,7 +67,7 @@ class LocalBoundedDependencyExecutor:
         with tempfile.TemporaryFile() as output:
             process = subprocess.Popen(
                 ["/bin/sh", "-c", request.operation],
-                cwd=self.root,
+                cwd=self.worktree,
                 stdin=subprocess.DEVNULL,
                 stdout=output,
                 stderr=subprocess.STDOUT,
@@ -96,3 +98,25 @@ class LocalBoundedDependencyExecutor:
             integrity_reference=request.integrity_reference,
             failure=failure,
         )
+
+
+def for_epic_environment(
+    executor: BoundedOperationExecutor, epic_id: str, *, root: Path, target: EnvironmentIdentity,
+) -> BoundedOperationExecutor:
+    """Resolve a local target from the owning checkout, never from a declared path."""
+    if type(executor) is not LocalBoundedDependencyExecutor:
+        return executor
+    if environment_identities_match(target, local_environment_identity(executor.root, worktree=executor.worktree)):
+        return executor
+    from cascade.epic.dependency_manifests import dependency_manifest_repository
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    owned = dependency_manifest_repository(epic_id, root=root).resolve()
+    # Preserve product/tracking isolation: only use an owning checkout of the
+    # configured executor's repository, not a separate tracking repository.
+    if locate_trunk(owned).resolve() != executor.root:
+        return executor
+    candidate = LocalBoundedDependencyExecutor(executor.root, worktree=owned)
+    if environment_identities_match(target, local_environment_identity(candidate.root, worktree=owned)):
+        return candidate
+    return executor

@@ -32,6 +32,10 @@ custom "cascade-epic-code" {
     }
     include code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
+    include code_epic_dependency_resume
+    include code_epic_dependency_runner
+    include code_epic_dependency_environment
+    include code_epic_dependency_executor
     autoLayout lr
 }
 
@@ -155,6 +159,8 @@ custom "cascade-war-room-http-code" {
         "cascade.codeComponent" "element.component.war-room-http"
     }
     include code_http_approve_feature code_http_serve code_http_handler code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_dependency_ping
+    include code_http_dependency_approval
     autoLayout lr
 }
 
@@ -175,6 +181,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_feature_approve code_dashboard_feature_readiness code_dashboard_feature_readiness_ui code_dashboard_feature_action_state code_dashboard_router code_dashboard_render code_dashboard_supervisor_banner code_dashboard_health_poll code_dashboard_audit code_dashboard_reader code_dashboard_open_reviews code_dashboard_board_columns code_dashboard_review_projection code_dashboard_delivery_projection code_dashboard_epic_delivery_projection code_dashboard_review_ui code_dashboard_epic_delivery_ui code_dashboard_progress_ui code_dashboard_transcript_ui
     include code_dashboard_lifecycle_ui code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
     include code_dashboard_recovery code_dashboard_incidents code_dashboard_progress_contract code_dashboard_chat_get code_dashboard_transcript_get code_dashboard_chat_page code_dashboard_chat_read code_dashboard_chat_detail code_dashboard_chat_publish code_dashboard_chat_append code_dashboard_chat_fence code_dashboard_chat_source_fence code_dashboard_chat_index code_dashboard_chat_existing_index code_dashboard_chat_rewrite code_dashboard_chat_move code_dashboard_chat_resume_move code_dashboard_recovery_milestone code_dashboard_transcript code_dashboard_backfill
+    include code_dashboard_dependency_retry
     autoLayout lr
 }
 

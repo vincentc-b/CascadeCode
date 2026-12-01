@@ -1,5 +1,12 @@
 {
   "elements": [
+    {"dsl_identifier": "code_epic_dependency_resume", "semantic_id": "element.code.epic.dependency-resume", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_dependency_runner", "semantic_id": "element.code.epic.dependency-runner", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_dependency_environment", "semantic_id": "element.code.epic.dependency-environment", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_dependency_executor", "semantic_id": "element.code.epic.dependency-executor", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_dependency_retry", "semantic_id": "element.code.dashboard.dependency-retry", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_http_dependency_ping", "semantic_id": "element.code.http.dependency-ping", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_http_dependency_approval", "semantic_id": "element.code.http.dependency-approval", "fragment": "model.dsl"},
     {"dsl_identifier": "code_collaboration_preserve", "semantic_id": "element.code.collaboration.preserve", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_board_scan", "semantic_id": "element.code.teams.board-scan", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_history_proof", "semantic_id": "element.code.teams.history-proof", "fragment": "model.dsl"},
@@ -387,6 +394,14 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_epic_dependency_resume_environment", "semantic_id": "relationship.rel-epic-dependency-resume-environment", "fragment": "model.dsl", "source": "code_epic_dependency_resume", "destination": "code_epic_dependency_environment"},
+    {"dsl_identifier": "rel_epic_dependency_resume_runner", "semantic_id": "relationship.rel-epic-dependency-resume-runner", "fragment": "model.dsl", "source": "code_epic_dependency_resume", "destination": "code_epic_dependency_runner"},
+    {"dsl_identifier": "rel_epic_dependency_environment_executor", "semantic_id": "relationship.rel-epic-dependency-environment-executor", "fragment": "model.dsl", "source": "code_epic_dependency_environment", "destination": "code_epic_dependency_executor"},
+    {"dsl_identifier": "rel_epic_dependency_runner_executor", "semantic_id": "relationship.rel-epic-dependency-runner-executor", "fragment": "model.dsl", "source": "code_epic_dependency_runner", "destination": "code_epic_dependency_executor"},
+    {"dsl_identifier": "rel_dashboard_dependency_ping", "semantic_id": "relationship.rel-dashboard-dependency-ping", "fragment": "model.dsl", "source": "code_dashboard_dependency_retry", "destination": "code_http_dependency_ping"},
+    {"dsl_identifier": "rel_dashboard_dependency_approval", "semantic_id": "relationship.rel-dashboard-dependency-approval", "fragment": "model.dsl", "source": "code_dashboard_dependency_retry", "destination": "code_http_dependency_approval"},
+    {"dsl_identifier": "rel_http_dependency_ping_resume", "semantic_id": "relationship.rel-http-dependency-ping-resume", "fragment": "model.dsl", "source": "code_http_dependency_ping", "destination": "code_epic_dependency_resume"},
+    {"dsl_identifier": "rel_http_dependency_approval_resume", "semantic_id": "relationship.rel-http-dependency-approval-resume", "fragment": "model.dsl", "source": "code_http_dependency_approval", "destination": "code_epic_dependency_resume"},
     {"dsl_identifier": "workspace_retire_to_collaboration_preserve", "semantic_id": "relationship.code-workspace-retire-to-collaboration-preserve", "source": "code_workspace_retire", "destination": "code_collaboration_preserve", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_publish_to_board_scan", "semantic_id": "relationship.code.teams.publish-board-scan", "fragment": "model.dsl", "source": "code_teams_candidate_validate", "destination": "code_teams_board_scan"},
     {"dsl_identifier": "code_teams_scan_to_parse", "semantic_id": "relationship.code.teams.scan-parse", "fragment": "model.dsl", "source": "code_teams_board_scan", "destination": "code_board_physical_scan"},

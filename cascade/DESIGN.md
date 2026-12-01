@@ -25,6 +25,10 @@ Agent/provider execution consumes
 those scoped contexts but cannot accept an architecture proposal or bypass its
 owner review.
 
+Software dependency bootstrap keeps installation authority and verification
+separate in the [Epic contract](epic/DESIGN.md#software-dependency-verification-and-bootstrap);
+[War Room](war_room/DESIGN.md#software-dependency-retry) owns retry delivery identity.
+
 Verification references live with each owning design; unavailable evidence does
 not establish a successful lifecycle transition.
 

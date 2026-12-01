@@ -99,3 +99,21 @@ def test_changed_installation_binding_does_not_reuse_old_approval(tmp_path):
     assert result["software_dependency_status"]["dependencies"][0]["installation_approval"]["state"] == "stale"
     assert all(event.operation_kind is CheckOperationKind.READ_ONLY for event in
                read_dependency_check_history("epic_001", root=root) if isinstance(event, CheckAdmission))
+
+
+def test_existing_installation_checked_in_owning_worktree_with_manifest_provenance(tmp_path):
+    from cascade.epic.dependency_manifests import dependency_manifest_repository
+    root, entry, draft = prepare(tmp_path)
+    owned = dependency_manifest_repository("epic_001", root=root)
+    target = local_environment_identity(root, worktree=owned)
+    entry = replace(entry, target_environment=target,
+                    digest="existing-installation:1.2.3",
+                    integrity_reference="pyproject.toml")
+    write_dependency_manifest("epic_001", replace(draft, target_environment=target, dependencies=(entry,)),
+                              root=root, expected_revision=1)
+    (owned / ".tools").mkdir()
+    (owned / ".tools/ready").touch()
+    result = run_dependency_check(epic_id="epic_001", root=root)
+    assert result["check"]["ready"]
+    assert not (root / ".tools/ready").exists()
+    assert result["software_dependency_status"]["dependencies"][0]["installation_approval"]["state"] == "missing"

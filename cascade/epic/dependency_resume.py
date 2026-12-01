@@ -428,6 +428,10 @@ def _run_dependency(
     approval_reference: str | None = None,
     bootstrap_revision: int | None = None,
 ) -> DependencyRunResult:
+    from cascade.epic.local_dependency_executor import for_epic_environment
+    entry = next(row for row in require_dependency_manifest(epic_id, root=root).dependencies
+                 if row.dependency_id == dependency_id)
+    executor = for_epic_environment(executor, epic_id, root=root, target=entry.target_environment)
     return run_dependency_operation(
         epic_id,
         dependency_id,
@@ -640,6 +644,15 @@ def _attempt_id(context: ActionContext, dependency_id: str, phase: str) -> str:
 def _safe_error(error: Exception) -> str:
     """Persist an actionable class without leaking provider exception payloads."""
 
+    from cascade.epic.dependency_runner import DependencyRunnerError
+    if isinstance(error, DependencyRunnerError) and str(error) in {
+        "an immutable integrity reference is required",
+        "dependency attempt limit reached",
+        "bootstrap scope is stale for the current manifest",
+        "dependency operation no longer matches reviewed scope",
+        "executor must implement bounded execute(request)",
+    }:
+        return f"DependencyRunnerError: {error}"
     return f"{type(error).__name__}: operation was refused or could not complete"
 
 

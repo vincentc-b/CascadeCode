@@ -34,6 +34,59 @@ that snapshot to identify queued or running Tasks alongside live graph turns.
 An Epic with no Task members skips the execution-ledger read.
 
 
+## Software dependency verification and bootstrap
+
+`REQ-EPIC-SOFTWARE-001`: Existing installations must be checked in their
+declared execution environment without installation approval. Only a current,
+independently authorized installation binding and execution policy may admit
+setup mutation. The evidence gate requires matching environment, version,
+integrity binding and expected verification output. Separate feasibility
+requirements and their evidence remain distinct from ordinary version checks.
+
+`DEC-EPIC-SOFTWARE-001`: The bounded local executor distinguishes the repository
+identity from the execution worktree. When a declared target matches the
+registered owning Epic checkout of the configured local repository, resolve
+that checkout from the canonical ownership registry, not from a caller-supplied
+path, and execute there. Keep the configured executor for other targets;
+mismatched environments fail closed. This preserves split product/tracking
+repository isolation and avoids false missing-installation results.
+
+`DEC-EPIC-SOFTWARE-002`: A read-only check binds the manifest's selected version
+and evidence digest; local manifest/lock provenance does not have to be an
+installation distribution checksum. Setup continues to require immutable
+installation integrity, exact binding and current independent authority.
+Manifest authoring specifies an expected literal output substring (or
+`success` when the recipe asserts the result) and leaves both feasibility
+lists empty when no separate proof is needed.
+
+| Implementation | Responsibility |
+|---|---|
+| [authoring_context](dependency_declaration.py) | Describes the observed execution identity and verification contract. |
+| [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. |
+| [run_dependency_operation](dependency_runner.py) | Applies the exact operation, evidence and mutation-authority gates. |
+| [for_epic_environment](local_dependency_executor.py) and [LocalBoundedDependencyExecutor](local_dependency_executor.py) | Resolve the trusted local checkout, enforce environment matching and execute with bounded time/output. |
+
+```mermaid
+flowchart TD
+    Resume[Resume / team check] --> Inspect[Read-only verification in trusted target]
+    Inspect --> Ready{Current evidence ready?}
+    Ready -->|Yes| Continue[Resume planning]
+    Ready -->|No| Authority{Current installation approval and policy?}
+    Authority -->|No| Block[Persist actionable blocker]
+    Authority -->|Yes| Setup[Exact bounded setup]
+    Setup --> Verify[Recheck]
+    Verify -->|Ready| Continue
+    Verify -->|Blocked| Block
+```
+
+The [War Room retry contract](../war_room/DESIGN.md#software-dependency-retry)
+owns browser delivery identity, not installation authority. The existing
+`cascade-epic-code` view links the resume, runner and environment executor.
+Verification: [dependency check workflow](../../tests/epic/test_dependency_check_workflow.py),
+[runner](../../tests/epic/test_dependency_runner.py),
+[local executor](../../tests/epic/test_local_dependency_executor.py) and
+[resume](../../tests/epic/test_dependency_resume.py) tests.
+
 ## Implementation and navigation
 
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key

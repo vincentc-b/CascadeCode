@@ -84,9 +84,13 @@
     return references;
   }
 
-  function requestId(epicId, projection) {
+  function pingKey(epicId, projection) {
     var revision = projection.manifest && projection.manifest.revision;
-    var key = "cascade-dependency-ping:" + epicId + ":" + String(revision || "none");
+    return "cascade-dependency-ping:" + epicId + ":" + String(revision || "none");
+  }
+
+  function requestId(epicId, projection) {
+    var key = pingKey(epicId, projection);
     if (pingRequestIds[key]) return pingRequestIds[key];
     try {
       var saved = globalThis.sessionStorage && globalThis.sessionStorage.getItem(key);
@@ -385,6 +389,13 @@
       feedback.textContent = pending;
       return Promise.resolve(post(path, payload)).then(function (result) {
         var bodyResult = result && result.body ? result.body : result;
+        // A completed response ends this delivery. A later explicit retry
+        // must recheck, even if the manifest revision has not changed.
+        if (path === "/api/ping_dependency_team") {
+          var key = pingKey(projection.epic_id, projection);
+          delete pingRequestIds[key];
+          try { if (globalThis.sessionStorage) globalThis.sessionStorage.removeItem(key); } catch (_err) {}
+        }
         var next = bodyResult && bodyResult.dependency_status;
         var rendered = next ? applyProjection(next) : { feedback: feedback };
         rendered.feedback.hidden = false;
