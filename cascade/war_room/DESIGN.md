@@ -42,6 +42,40 @@ codec; malformed preference input stops before persistence. No live provider
 call is part of neutral authoring. The legacy editor may consume already
 supplied inventory evidence to validate a changed concrete selection.
 
+## Capability-aware activation confirmation
+
+`REQ-WARROOM-ACTIVATION-001`: The existing
+[`brief inventory routes`](brief_inventory_routes.py) expose work-scoped
+activation defaults when `GET /api/brief/inventory` receives a `work_id`, and
+refresh that projection through `POST /api/brief/inventory/refresh`. The bounded,
+sanitized response carries opaque document, inventory, and configuration
+identities with provider-specific role defaults and explicit model, reasoning,
+and Flex capabilities. The [activation dialog](static/activation_dialog_ui.js)
+requires the operator to review all five role selections and the team-wide Flex
+choice. Reads and refreshes create no activation event, worktree, queue
+authorization, persistence write, or provider turn.
+
+`REQ-WARROOM-ACTIVATION-002`: `POST /api/activate_epic` remains the existing
+lifecycle boundary. The dialog submits the document, inventory, and
+configuration identities, one provider, complete role model and reasoning maps,
+and the team-wide Flex choice. Typed stale or unsupported refusals keep the
+dialog open and refresh its evidence through the read-only inventory route.
+Only the lifecycle handler may accept the selection and begin activation; the
+dialog and inventory handlers do not claim partial activation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inventory: Activate team
+    Inventory --> Review: fresh identities and mapped defaults
+    Review --> Confirmed: explicit confirmation passes
+    Review --> Refused: stale or unsupported
+    Refused --> Inventory: reopen and refresh
+```
+
+Focused verification is in
+[`test_activation_inventory_api.py`](../../tests/war_room/test_activation_inventory_api.py)
+and [`activation_dialog_ui_cases.mjs`](../../tests/war_room/activation_dialog_ui_cases.mjs).
+
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 
 

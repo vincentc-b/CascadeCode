@@ -574,6 +574,19 @@
         </div>
       </section>
     </div>
+    <dialog id="activation-dialog" aria-labelledby="activation-dialog-title">
+      <form id="activation-form" method="dialog">
+        <h2 id="activation-dialog-title">Confirm Epic activation models</h2>
+        <p id="activation-status" role="status" aria-live="polite"></p>
+        <label>Provider <select id="activation-provider"></select></label>
+        <div id="activation-role-selectors" class="brief-role-selectors"></div>
+        <label><input id="activation-flex-mode" type="checkbox"> Flex mode for the whole team</label>
+        <div class="dialog-actions">
+          <button type="button" id="activation-cancel">Cancel</button>
+          <button type="submit" id="activation-confirm" disabled>Confirm selection</button>
+        </div>
+      </form>
+    </dialog>
     <script src="/static/board_focus.js"></script>
     <script src="/static/backlog_priority_ui.js?v=20261105"></script>
     <script src="/static/open_reviews_pane.js"></script>
@@ -585,6 +598,7 @@
     <script src="/static/dependency_status_ui.js"></script>
     <script src="/static/brief_defaults_ui.js?v=20261025"></script>
     <script src="/static/provider_recovery_dialog_ui.js?v=20261103"></script>
+    <script src="/static/activation_dialog_ui.js?v=20261201"></script>
     <script src="/static/audit_status_ui.js?v=20261114-history-refresh"></script>
     <script src="/static/panel_resizing.js?v=20261105"></script>
     <script src="/static/vendor/marked.min.js"></script>

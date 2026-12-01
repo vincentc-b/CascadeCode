@@ -13,11 +13,15 @@ from cascade.agent.discovery.inventory import (
     project_inventory_freshness,
 )
 from cascade.agent.providers import ProviderId
-from cascade.agent.selection_admission import SelectionAdmissionError, admit_work_selection
+from cascade.agent.selection_admission import (
+    SelectionAdmissionError,
+    admit_work_selection,
+)
 from cascade.board.types import ModelPreference, WorkDoc, WorkMeta
 from cascade.watchdog.config import ProvidersConfig, read_providers_config
 
 ActivationReadinessCode = Literal[
+    "stale_document_revision",
     "inventory_stale",
     "stale_inventory_identity",
     "stale_configuration_identity",
@@ -121,6 +125,9 @@ def resolve_activation_selection(
     legacy_replacement_models: dict[str, str] | None = None,
     legacy_replacement_reasoning: dict[str, str] | None = None,
     legacy_replacement_flex_mode: bool | None = None,
+    selected_models: dict[str, str] | None = None,
+    selected_reasoning: dict[str, str] | None = None,
+    selected_flex_mode: bool | None = None,
 ) -> ActivationSelection:
     """Map preferences and admit the complete candidate without persistence."""
 
@@ -130,13 +137,15 @@ def resolve_activation_selection(
     observed_inventory = inventory_identity(inventory)
     if expected_inventory_identity not in (None, observed_inventory):
         raise ActivationReadinessError(
-            "stale_inventory_identity", "Provider inventory changed; refresh and confirm again"
+            "stale_inventory_identity",
+            "Provider inventory changed; refresh and confirm again",
         )
     configured = config or read_providers_config(root)
     observed_config = configuration_identity(configured)
     if expected_configuration_identity not in (None, observed_config):
         raise ActivationReadinessError(
-            "stale_configuration_identity", "Provider mapping changed; refresh and confirm again"
+            "stale_configuration_identity",
+            "Provider mapping changed; refresh and confirm again",
         )
 
     meta = doc.meta if isinstance(doc, WorkDoc) else doc
@@ -164,17 +173,31 @@ def resolve_activation_selection(
         }
         flex_mode = bool(meta.flex_preference)
 
+    # Mapping supplies deterministic defaults.  An operator-confirmed choice is
+    # allowed to replace those defaults, but still passes the same complete
+    # inventory/capability admission below (there is no fallback).
+    if selected_models is not None:
+        models = dict(selected_models)
+    if selected_reasoning is not None:
+        reasoning = dict(selected_reasoning)
+    if selected_flex_mode is not None:
+        flex_mode = selected_flex_mode
+
     required = tuple(preferences or models)
     missing = tuple(role for role in required if not models.get(role, "").strip())
     providers = {item.provider_id for item in inventory.providers}
     if provider not in providers:
         code: ActivationReadinessCode = (
-            "legacy_provider_replacement_required" if preferences is None else "provider_unavailable"
+            "legacy_provider_replacement_required"
+            if preferences is None
+            else "provider_unavailable"
         )
         raise ActivationReadinessError(code, "The selected provider is unavailable")
     if missing or not required:
         raise ActivationReadinessError(
-            "malformed_selection", "The activation selection is incomplete", roles=missing
+            "malformed_selection",
+            "The activation selection is incomplete",
+            roles=missing,
         )
 
     candidate_meta = replace(
@@ -184,7 +207,11 @@ def resolve_activation_selection(
         reasoning=reasoning or None,
         flex_mode=flex_mode,
     )
-    candidate = replace(doc, meta=candidate_meta) if isinstance(doc, WorkDoc) else candidate_meta
+    candidate = (
+        replace(doc, meta=candidate_meta)
+        if isinstance(doc, WorkDoc)
+        else candidate_meta
+    )
     try:
         admit_work_selection(
             candidate,
@@ -221,7 +248,9 @@ def _map_preferences(
             missing.append(role)
     if missing:
         raise ActivationReadinessError(
-            "missing_mapping", "No configured model mapping exists for every role and size", roles=tuple(missing)
+            "missing_mapping",
+            "No configured model mapping exists for every role and size",
+            roles=tuple(missing),
         )
     return models
 
