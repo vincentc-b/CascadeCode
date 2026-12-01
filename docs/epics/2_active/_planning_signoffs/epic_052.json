@@ -12,6 +12,12 @@
       "plan_revision": "57a0779dc018eb94697f8bf498d5e3f844944d60",
       "signed_at": "2026-12-01T00:06:47.053953+00:00",
       "evidence_snapshot_id": "evidence_65799d1362e4422c87492e17bd0affac"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "2768bbe8d86d62cbf4f176d254353c325e735fe9",
+      "signed_at": "2026-12-01T00:08:28.131713+00:00",
+      "evidence_snapshot_id": "evidence_94b60c8103df456d8926d4c269294cc4"
     }
   ]
 }
