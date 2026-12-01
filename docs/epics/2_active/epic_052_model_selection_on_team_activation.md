@@ -390,6 +390,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; do not integrate stale Task 003 deliveries or rerun the parent gate until the original Task 003 execution path produces a current valid responsive delivery..
   Rationale: Authoritative supervision of Feature 4 still reports Task 003 as delivery_invalidated_revalidation_pending with an unsafe, non-retryable incident, no mutation, and no safe recovery action. The latest supported run reached context discovery in 8.304 seconds and snapshot submission with 202, then snapshot-status polling exceeded the 10-second handler deadline and returned 503; readiness timed out after 210 seconds with no receipt paths. The Epic-side gate also remains failed on renderer/export, Evidence coverage, and review-units SHA. Navigation, source, recovery/resume, warm-navigation, render-bound, publication, and completion evidence are therefore unverified.
   Honors: REQ-MODEL-004, the exact pinned architecture lineage and diagram-impact inventory, delegated Feature 4/Task 003 ownership, failed-closed verification, and design review/closeout requirements..
+
+- `dec_044` · 2026-12-01 · Epic Architect · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; accept no stale Task 003 delivery and require a current supervisor-integrated delivery followed by a fresh complete parent gate..
+  Rationale: The bounded parent validation on the clean Epic checkout produced 3 passed and 3 failed tests. The pinned export contains only 4 views while the contract requires additional views, an included cascade/DESIGN.md lacks the required Evidence: heading, and architecture/review-units.json does not match the pinned report hash (actual b4f85efb… versus expected 92644ea8…). Authoritative Feature 4 reporting still preserves the failed-closed Task 003 live run at snapshot-status HTTP 503 and readiness timeout with no receipt paths, and supervision has not produced a valid current integrated delivery. Therefore navigation, source, recovery/resume, warm-navigation, render-bound, publication, and completion claims remain unsupported.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage contract, delegated ownership, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
