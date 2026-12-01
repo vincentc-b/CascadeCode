@@ -20,6 +20,9 @@ from cascade.board.work_ids import tier_of_work_id
 from cascade.board.types import (
     CancellationFeedback,
     MonitoringBlocker,
+    MODEL_PREFERENCE_ROLES,
+    ModelPreference,
+    ModelPreferenceRole,
     WorkDoc,
     WorkMeta,
     WorkStatus,
@@ -107,6 +110,21 @@ def render_doc(doc: WorkDoc) -> str:
         payload["models"] = dict(meta.models)
     if meta.reasoning:
         payload["reasoning"] = dict(meta.reasoning)
+    if meta.model_preferences is not None:
+        payload["model_preferences"] = {
+            role: {
+                "size": preference.size,
+                **(
+                    {"reasoning": preference.reasoning}
+                    if preference.reasoning is not None
+                    else {}
+                ),
+            }
+            for role in MODEL_PREFERENCE_ROLES
+            for preference in (meta.model_preferences[role],)
+        }
+    if meta.flex_preference is not None:
+        payload["flex_preference"] = meta.flex_preference
     if meta.integration_branch is not None:
         payload["integration_branch"] = meta.integration_branch
     if meta.integration_worktree is not None:
@@ -228,6 +246,8 @@ def _meta_from_mapping(loaded: dict[str, object], path: Path) -> WorkMeta:
         flex_mode=_optional_bool(loaded, "flex_mode"),
         models=_optional_models(loaded),
         reasoning=_optional_models(loaded, field="reasoning"),
+        model_preferences=parse_model_preferences(loaded.get("model_preferences")),
+        flex_preference=_optional_bool(loaded, "flex_preference"),
         integration_branch=_optional_integration_str(loaded, "integration_branch"),
         integration_worktree=_optional_integration_str(loaded, "integration_worktree"),
         cites=_optional_cites(loaded),
@@ -476,6 +496,67 @@ def _optional_models(
         result[key] = item.strip()
     if not result:
         return None
+    return result
+
+
+def parse_model_preferences(
+    value: object,
+) -> dict[ModelPreferenceRole, ModelPreference] | None:
+    """Validate and normalize the provider-neutral five-role preference map."""
+
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise SchemaError("model_preferences must be a mapping")
+    expected = set(MODEL_PREFERENCE_ROLES)
+    actual = set(value) if all(isinstance(key, str) for key in value) else set()
+    if actual != expected:
+        missing = [role for role in MODEL_PREFERENCE_ROLES if role not in actual]
+        extra = sorted(key for key in actual if key not in expected)
+        details = []
+        if missing:
+            details.append(f"missing roles: {', '.join(missing)}")
+        if extra:
+            details.append(f"unsupported roles: {', '.join(extra)}")
+        if not details:
+            details.append("role keys must be strings")
+        detail = "; ".join(details)
+        raise SchemaError(
+            f"model_preferences must contain exactly all five roles ({detail})"
+        )
+
+    result: dict[ModelPreferenceRole, ModelPreference] = {}
+    for role in MODEL_PREFERENCE_ROLES:
+        raw = value[role]
+        if not isinstance(raw, dict):
+            raise SchemaError(f"model_preferences.{role} must be a mapping")
+        extra_fields = sorted(
+            (key for key in raw if key not in {"size", "reasoning"}), key=str
+        )
+        if extra_fields:
+            raise SchemaError(
+                f"model_preferences.{role} has unsupported field(s): "
+                f"{', '.join(str(item) for item in extra_fields)}"
+            )
+        size = raw.get("size")
+        if not isinstance(size, str) or size not in {"small", "medium", "large"}:
+            raise SchemaError(
+                f"model_preferences.{role}.size must be small, medium, or large"
+            )
+        reasoning = raw.get("reasoning")
+        if reasoning is not None and (not isinstance(reasoning, str) or reasoning not in {
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra",
+        }):
+            raise SchemaError(
+                f"model_preferences.{role}.reasoning must be low, medium, high, "
+                "xhigh, max, or ultra"
+            )
+        result[role] = ModelPreference(size=size, reasoning=reasoning)  # type: ignore[arg-type]
     return result
 
 

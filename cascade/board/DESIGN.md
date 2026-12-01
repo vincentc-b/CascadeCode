@@ -9,6 +9,24 @@ Implementation: [types](types.py), [parser](parse.py), [schema validation](valid
 [board tests](../../tests/board/) and the
 [physical publication safeguards](../../tests/test_review_publication_safeguards.py).
 
+## Provider-neutral model preferences
+
+`WorkMeta.model_preferences` stores provider-neutral guidance for all five team
+roles in canonical role order. Each role has a required `small`, `medium`, or
+`large` size and may have `low`, `medium`, `high`, `xhigh`, `max`, or `ultra`
+reasoning guidance.
+`flex_preference` is a team-wide boolean and is valid only with a complete
+preference map. Parsing rejects missing or additional roles, unsupported values,
+and malformed entries before board persistence. The concrete `provider`,
+`models`, `reasoning`, and `flex_mode` fields remain a separate accepted-selection
+contract, so reading and rendering a legacy document does not implicitly migrate
+it to preference authoring. This contract is implemented by
+[`ModelPreference`](types.py),
+[`parse_model_preferences`](parse.py), and deterministic
+[`render_doc`](parse.py), with focused verification in
+[`test_parse.py`](../../tests/board/test_parse.py) and
+[`test_serde.py`](../../tests/board/test_serde.py).
+
 ## Lifecycle mutation owner interface
 
 Board columns and frontmatter remain the lifecycle truth under `REQ-BOARD-001`,
