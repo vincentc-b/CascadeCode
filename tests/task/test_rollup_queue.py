@@ -545,3 +545,30 @@ def test_supervisor_handoff_rejects_unlinked_resolution_without_replaying_merge(
     assert retry_pending_task_merges(root) == ["task_001"]
     assert retry_pending_task_merges(root) == []
     assert merge_calls == ["task_001", "task_001"]
+
+
+def test_completed_delivery_clears_only_its_legacy_merge_blocker(tmp_path):
+    from cascade.board.types import MonitoringBlocker
+    from cascade.task.action_recovery import ActionResult, resume_action
+    from cascade.task_rollup import _clear_delivery_blockers
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="active", parent="epic_001")
+    add_doc(root, id="task_001", title="Child", tier="task", status="completed", parent="feat_001")
+    add_doc(root, id="task_002", title="Sibling", tier="task", status="active", parent="feat_001")
+    parent = read_doc("feat_001", root=root)
+    parent.meta.status = "blocked"
+    parent.meta.monitoring_blockers = [
+        MonitoringBlocker("task_001", "merge_blocked", True, None),
+        MonitoringBlocker("task_002", "independent", False, None),
+    ]
+    write_doc(parent, root=root)
+    queue_task_merge("task_001", root=root)
+    resume_action("task_001:queued_merge", root=root, execute=lambda _: ActionResult())
+    _clear_delivery_blockers("task_001", root)
+    parent = read_doc("feat_001", root=root)
+    assert parent.meta.status == "blocked"
+    assert [(row.child_id, row.reason, row.blocked_supervisor) for row in parent.meta.monitoring_blockers] == [
+        ("task_002", "independent", True)
+    ]

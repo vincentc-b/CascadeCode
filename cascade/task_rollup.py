@@ -1205,13 +1205,27 @@ def _clear_delivery_blockers(task_id: str, root: Path) -> None:
     if not child.meta.parent:
         return
     matching_incidents = _matching_delivery_blocker_ids(task_id, root)
-    if not matching_incidents:
+    action = load_action(_queued_merge_action_id(task_id), root=root)
+    from cascade.task.execution import execution_view
+
+    legacy_completed = (
+        child.meta.status == "completed"
+        and action is not None
+        and (action.get("metadata") or {}).get("task_id") == task_id
+        and (
+            action.get("recovery_state") == "completed"
+            or (execution_view(task_id, root=root) or {}).get("outcome") == "succeeded"
+        )
+    )
+    if not matching_incidents and not legacy_completed:
         return
     parent = read_doc(child.meta.parent, root=root)
     for blocker in list(parent.meta.monitoring_blockers):
         if blocker.child_id != task_id:
             continue
-        if blocker.incident_id not in matching_incidents:
+        if blocker.incident_id not in matching_incidents and not (
+            legacy_completed and blocker.incident_id is None and blocker.reason == "merge_blocked"
+        ):
             continue
         # Wake planning before removing the cause. A crash may replay this
         # notification, but must never leave an unblocked Feature silently
@@ -1221,7 +1235,7 @@ def _clear_delivery_blockers(task_id: str, root: Path) -> None:
         event_type = "TaskDeliveryBlockageCleared"
         events, _ = read_events(parent.meta.id, 0, root=root)
         if not any(e.type == event_type and e.payload.get("incident_id") == blocker.incident_id
-                   for e in events):
+                   and e.payload.get("task_id") == task_id for e in events):
             append_event(parent.meta.id, Event(
                 type=event_type, ts=datetime.now(timezone.utc), dest=parent.meta.id,
                 payload={"task_id": task_id, "incident_id": blocker.incident_id,

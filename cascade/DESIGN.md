@@ -863,7 +863,9 @@ spends repeated merge attempts while the target is unchanged and dirty.
 [Legacy terminal recovery](task/action_recovery.py) rearms the same original
 action only after a clean target preflight and matching current source/target
 validation and refusal identities. The normal merge and lifecycle gates still
-apply; changed heads require fresh Task validation.
+apply; changed heads require fresh Task validation. A completed owned Task
+also clears its legacy unkeyed `merge_blocked` monitoring cause through the
+standard direct-report reconciliation; sibling and manual blockers remain.
 
 Verification: [delivery blocker validation](../tests/task/test_delivery_blocker_validation.py)
 covers staged/untracked parent edits, preserved work, exact validation, repeated
