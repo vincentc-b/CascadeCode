@@ -1,6 +1,104 @@
 # War Room design
 
+## Provider-neutral brief authoring
+
+`REQ-WARROOM-BRIEF-001`: New brief templates and submissions use an exact
+five-role `model_preferences` map plus one team-wide `flex_preference`. The HTTP
+and browser authoring surfaces expose only bounded size and optional reasoning
+guidance; they do not require provider discovery or include concrete provider or
+model identifiers.
+
+`REQ-WARROOM-BRIEF-002`: Editing revalidates provider-neutral preferences before
+creating a review branch. Existing briefs without `model_preferences` remain on
+the explicit legacy provider/model editor so opening an old document does not
+silently migrate it.
+
+`DEC-WARROOM-BRIEF-001`: Keep neutral and legacy authoring as separate payload
+paths. This prevents volatile provider inventory and credentials from entering
+new backlog briefs while retaining lossless maintenance of existing documents.
+
+The route boundary is implemented by [brief template and validation](../briefs.py),
+[lossless edit validation](../brief_edit.py), and the
+[browser preference controls](static/brief_defaults_ui.js). Durable parsing and
+serialization belong to the [Board preference contract](../board/DESIGN.md#provider-neutral-model-preferences).
+
+```mermaid
+flowchart TD
+    Open[Open backlog brief] --> Kind{Preference map present?}
+    Kind -->|yes| Neutral[Load bounded preferences]
+    Kind -->|no| Legacy[Load concrete provider, models, reasoning and Flex]
+    Neutral --> Validate[Validate the same representation]
+    Legacy --> Validate
+    Validate -->|invalid| Refuse[Refuse before review branch or write]
+    Validate -->|valid| Save[Render review candidate]
+    Save --> ReadBack[Board parser reads the persisted representation]
+```
+
+The integrated `cascade-war-room-http-code` view links
+[`brief_template`](../briefs.py), [`load_brief_edit`](../brief_edit.py), and
+[`validate_brief_edit`](../brief_edit.py) to the existing HTTP component. A
+normal neutral create/read-back and a legacy edit/read-back use the same Board
+codec; malformed preference input stops before persistence. No live provider
+call is part of neutral authoring. The legacy editor may consume already
+supplied inventory evidence to validate a changed concrete selection.
+
+## Capability-aware activation confirmation
+
+`REQ-WARROOM-ACTIVATION-001`: The existing
+[`brief inventory routes`](brief_inventory_routes.py) expose work-scoped
+activation defaults when `GET /api/brief/inventory` receives a `work_id`, and
+refresh that projection through `POST /api/brief/inventory/refresh`. The bounded,
+sanitized response carries opaque document, inventory, and configuration
+identities with provider-specific role defaults and explicit model, reasoning,
+and Flex capabilities. The [activation dialog](static/activation_dialog_ui.js)
+requires the operator to review all five role selections and the team-wide Flex
+choice. Reads and refreshes create no activation event, worktree, queue
+authorization, persistence write, or provider turn.
+
+`REQ-WARROOM-ACTIVATION-002`: `POST /api/activate_epic` remains the existing
+lifecycle boundary. The dialog submits the document, inventory, and
+configuration identities, one provider, complete role model and reasoning maps,
+and the team-wide Flex choice. Typed stale or unsupported refusals keep the
+dialog open and refresh its evidence through the read-only inventory route.
+[`WarRoomRequestHandler._handle_activate_epic`](server.py) rejects malformed or
+incomplete maps and immediately re-reads the Epic and inventory through
+[`resolve_activation_selection`](../agent/activation_readiness.py). That
+readiness result is handed to the
+[`activate_epic`](../watchdog/dispatch.py) transaction, which repeats admission
+under its lifecycle lock and atomically persists the exact concrete selection
+before activation side effects. Stale document,
+inventory, or configuration identities; unavailable or legacy providers;
+missing mappings; unsupported capabilities; and unavailable admission evidence
+return credential-free typed refusals before dispatch. The handler neither
+persists a partial selection nor launches a provider. The response serializer
+[`_activation_selection_to_dict`](server.py) returns the accepted non-secret
+selection fingerprint with its inventory and configuration identities. Exact
+persistence retries are idempotent; lifecycle retries cannot duplicate an
+activation event.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inventory: Activate team
+    Inventory --> Review: fresh identities and mapped defaults
+    Review --> Persisted: explicit confirmation and locked admission pass
+    Persisted --> Confirmed: concrete authority committed before activation
+    Review --> Refused: stale or unsupported
+    Refused --> Inventory: reopen and refresh
+```
+
+Focused verification is in
+[`test_activation_inventory_api.py`](../../tests/war_room/test_activation_inventory_api.py)
+and [`activation_dialog_ui_cases.mjs`](../../tests/war_room/activation_dialog_ui_cases.mjs).
+The [confirmation boundary tests](../../tests/war_room/test_activation_confirmation_api.py)
+cover complete handoff and prove malformed and typed readiness refusals do not
+call the activation transaction.
+The [transaction tests](../../tests/watchdog/test_activation_selection_transaction.py)
+cover persistence-before-event, stale and malformed fingerprints, capability
+refusal with no side effects, and exact retry idempotence.
+
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
+
+Evidence: source and test references are linked from the integrated C4 exploration, source inspection, brief-authoring, and activation-confirmation sections below.
 
 
 Known gaps: unavailable forge descriptions limit historical attribution. Local

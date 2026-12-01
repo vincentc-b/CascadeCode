@@ -23,6 +23,8 @@ from cascade.feature.guard import FeatureToolDenied
 from cascade.feature.mint import mint_task
 from cascade.feature.repair import admit_feature_repair
 from cascade.watchdog import read_events
+from cascade.agent.activation_readiness import activation_selection_fingerprint
+from cascade.board.types import MODEL_PREFERENCE_ROLES
 from tests.support import add_doc, make_repo
 
 
@@ -79,6 +81,40 @@ def test_mint_creates_backlog_task_with_headings(
     }
     assert set(_REQUIRED_HEADINGS["task"]) <= found
     assert "feat_001" in doc.body.split("## Parent Feature")[1].split("##")[0]
+
+
+def test_mint_inherits_complete_accepted_selection(
+    feature_board: dict[str, object],
+) -> None:
+    root = feature_board["root"]
+    feature = read_doc("feat_001", root=root)
+    models = {role: f"model-{role}" for role in MODEL_PREFERENCE_ROLES}
+    feature.meta.provider = "codex"
+    feature.meta.models = {
+        role: models[role] for role in ("feature_lead", "feature_architect", "swe")
+    }
+    feature.meta.flex_mode = False
+    feature.meta.accepted_selection = {
+        "schema": 1,
+        "provider": "codex",
+        "models": models,
+        "reasoning": {},
+        "flex_mode": False,
+        "document_revision": "revision",
+        "inventory_identity": "inventory",
+        "configuration_identity": "configuration",
+        "selection_fingerprint": activation_selection_fingerprint(
+            "codex", models, {}, False
+        ),
+    }
+    write_doc(feature, root=root)
+
+    task_id = mint_task("Accepted task", feature_id="feat_001", root=root)
+
+    assert (
+        read_doc(task_id, root=root).meta.accepted_selection
+        == feature.meta.accepted_selection
+    )
 
 
 def test_mint_copies_depends_on_into_body(feature_board: dict[str, object]) -> None:

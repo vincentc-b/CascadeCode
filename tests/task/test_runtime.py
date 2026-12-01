@@ -336,6 +336,7 @@ def test_boot_empty_task_skills_seeds_role_default_playbooks(tmp_path: Path) -> 
         "skills/roles/frugal_engineering/SKILL.md",
         "skills/roles/software_developer/SKILL.md",
         "skills/roles/code_reviewer/SKILL.md",
+        "skills/design/SKILL.md",
     ]
 
 
@@ -360,6 +361,7 @@ def test_boot_unions_extra_task_skill_with_role_defaults(tmp_path: Path) -> None
         "skills/roles/frugal_engineering/SKILL.md",
         "skills/roles/software_developer/SKILL.md",
         "skills/roles/code_reviewer/SKILL.md",
+        "skills/design/SKILL.md",
         "skills/custom/SKILL.md",
     ]
 

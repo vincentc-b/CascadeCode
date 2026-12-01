@@ -98,6 +98,7 @@ def test_brief_inventory_success_contract(
     model = provider["models"][0]
     assert model["id"] == "composer-2.5"
     assert model["reasoning"]["default_level"] == "medium"
+    assert model["size"] is None
     assert model["reasoning"]["override_levels"] == ["low", "high"]
     assert model["reasoning"]["default_only"] is False
     assert payload["freshness"]["from_cache"] is False

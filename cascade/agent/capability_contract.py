@@ -198,6 +198,7 @@ class ModelCapabilityEvidence:
     reasoning_levels: tuple[str, ...] | None = None
     default_reasoning_level: str | None = None
     supports_flex_mode: bool | None = None
+    size: Literal["small", "medium", "large"] | None = None
 
     def to_dict(self) -> dict[str, object]:
         return contract_projection(self)

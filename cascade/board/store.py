@@ -66,11 +66,18 @@ def _copy_meta(meta: WorkMeta) -> WorkMeta:
     """Copy mutable frontmatter without recursively copying immutable values."""
 
     result = copy(meta)
-    for name in ("children", "depends_on", "owners", "skills", "cites", "monitoring_blockers"):
+    for name in (
+        "children",
+        "depends_on",
+        "owners",
+        "skills",
+        "cites",
+        "monitoring_blockers",
+    ):
         setattr(result, name, list(getattr(meta, name)))
     # Cancellation feedback contains a mutable list of available dispositions.
     result.cancellation_feedback = deepcopy(meta.cancellation_feedback)
-    for name in ("models", "reasoning"):
+    for name in ("models", "reasoning", "model_preferences"):
         value = getattr(meta, name)
         if value is not None:
             setattr(result, name, value.copy())
@@ -81,7 +88,13 @@ def _scan_meta(path: Path) -> WorkMeta:
     """Reuse unchanged frontmatter without sharing mutable metadata between scans."""
 
     stat = path.stat()
-    version = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    version = (
+        stat.st_dev,
+        stat.st_ino,
+        stat.st_size,
+        stat.st_mtime_ns,
+        stat.st_ctime_ns,
+    )
     with _scan_meta_cache_lock:
         cached = _scan_meta_cache.get(path)
         if cached is not None and cached[0] == version:
@@ -92,7 +105,13 @@ def _scan_meta(path: Path) -> WorkMeta:
     # A concurrent writer can replace the file during parsing. Return this
     # scan's result, but cache it only if its identity is still unchanged.
     after = path.stat()
-    if version == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+    if version == (
+        after.st_dev,
+        after.st_ino,
+        after.st_size,
+        after.st_mtime_ns,
+        after.st_ctime_ns,
+    ):
         with _scan_meta_cache_lock:
             _scan_meta_cache[path] = (version, _copy_meta(meta))
             _scan_meta_cache.move_to_end(path)
@@ -197,7 +216,8 @@ def scan_physical_board(root: Path) -> BoardIndex:
     for work_id, duplicates in sorted(occurrences.items()):
         if len(duplicates) > 1:
             issues.append(
-                f"duplicate id {work_id}: " + ", ".join(str(path) for path in duplicates)
+                f"duplicate id {work_id}: "
+                + ", ".join(str(path) for path in duplicates)
             )
 
     board = BoardIndex(
@@ -338,7 +358,9 @@ def _write_doc(doc: WorkDoc, root: Path | None) -> str | None:
     return sha
 
 
-def move_doc(work_id: WorkId, dest_column: Column, *, root: Path | None = None) -> str | None:
+def move_doc(
+    work_id: WorkId, dest_column: Column, *, root: Path | None = None
+) -> str | None:
     """Rename into the destination column and set that column's default status.
 
     Does not check dispatch authority. Validation runs before the file moves.
@@ -367,7 +389,9 @@ def _move_doc(work_id: WorkId, dest_column: Column, root: Path | None) -> str | 
         raise NotFound(work_id)
     current = board.by_id[work_id]
     doc = parse_doc(current.path)
-    new_path = (repo / column_dir(doc.meta.tier, dest_column) / current.path.name).resolve()
+    new_path = (
+        repo / column_dir(doc.meta.tier, dest_column) / current.path.name
+    ).resolve()
     old_path = current.path.resolve()
     doc.meta.status = status_for_column(dest_column)
     doc.meta.path = new_path
@@ -390,7 +414,9 @@ def _move_doc(work_id: WorkId, dest_column: Column, root: Path | None) -> str | 
     return sha
 
 
-def save_doc(doc: WorkDoc, *, previous_path: Path, root: Path | None = None) -> str | None:
+def save_doc(
+    doc: WorkDoc, *, previous_path: Path, root: Path | None = None
+) -> str | None:
     """Write `doc` at `doc.meta.path` and drop `previous_path` when it differs.
 
     One commit. A GitError restores the previous bytes so a failed transition
@@ -478,7 +504,9 @@ def read_doc_in_worktree(
     return doc
 
 
-def read_doc(work_id: WorkId, rev: str | None = None, *, root: Path | None = None) -> WorkDoc:
+def read_doc(
+    work_id: WorkId, rev: str | None = None, *, root: Path | None = None
+) -> WorkDoc:
     """Read the working tree, or the blob of `{id}_*.md` inside `rev`."""
 
     repo = resolve_tracking_root(root)

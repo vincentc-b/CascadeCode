@@ -2,6 +2,10 @@
 
 Purpose: run the persistent strategic team that owns Epic planning, decisions, approvals, and Feature coordination. Interfaces are Epic graph/boot/wiring, guarded tools, approvals, briefing/checkpoint state, and amendment reads. Owns `REQ-EPIC-001` (strategic context persists) and `DEC-EPIC-001` (Epic tools are scope-guarded).
 
+Evidence: source and test references are linked from the implementation, navigation, activation, and turn-lifecycle sections below.
+
+Known gaps: persistence and activation declarations require validation against the reconstructed pinned Code contract.
+
 
 
 ## Initial activation checkout preparation
@@ -18,6 +22,51 @@ The [Watchdog activation contract](../watchdog/DESIGN.md#interrupted-epic-provis
 controls reuse of a previously provisioned checkout. Only after live Epic
 materialization does normal activation write the authorization event and begin the
 planning run; preparation is not an execution authorization.
+
+The [War Room confirmation boundary](../war_room/DESIGN.md#capability-aware-activation-confirmation)
+revalidates the complete five-role selection and its document, inventory, and
+configuration identities immediately before calling the Watchdog transaction.
+Inside the lifecycle lock, [`_activate_epic`](../watchdog/dispatch.py) admits the
+exact candidate against fresh capability evidence and
+[`_persist_activation_selection`](../watchdog/dispatch.py) commits its provider,
+complete model and reasoning maps, and Flex value before checkout creation,
+checkpoint rotation, the activation event, boot, or provider launch. The
+persisted concrete fields and their versioned `accepted_selection` record are
+the sole activation authority for that run;
+provider-neutral preferences remain authoring input. Legacy concrete fields use
+the same representation and an unavailable legacy provider requires an explicit
+replacement.
+
+The source document revision and canonical selection fingerprint fence the
+write. A revision mismatch refuses unless the exact fingerprint is already
+persisted, making persistence retries idempotent without accepting a different
+selection. Typed stale, malformed, unavailable, and capability refusals reach no
+activation side effect. Once persistence succeeds,
+[`begin_activation_run`](checkpoint.py) rotates the prior checkpoint only after
+the document move/worktree materialization and immediately before the unique
+`EpicActivated` event.
+
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+checks the persisted record before observing that event, then follows the same
+record through descendant creation and restart boot.
+
+```mermaid
+sequenceDiagram
+    participant HTTP as Confirmation route
+    participant Admission as Selection admission
+    participant Store as Canonical Epic document
+    participant Lifecycle as Epic activation
+    participant Checkpoint as Epic checkpoint
+    HTTP->>Admission: Candidate + document/inventory/config identities
+    alt stale, malformed, unavailable, or incompatible
+        Admission-->>HTTP: Typed refusal
+    else accepted
+        Admission->>Store: Compare revision/fingerprint; commit concrete selection
+        Store->>Lifecycle: Read persisted authority
+        Lifecycle->>Checkpoint: Begin a fresh run
+        Lifecycle-->>HTTP: One EpicActivated result
+    end
+```
 
 ## Readiness projection versus authorization
 
@@ -54,10 +103,12 @@ flowchart LR
 
 | Implementation | Responsibility |
 |---|---|
-| [boot.py](boot.py) | Seeds activation context and model selections. |
+| [boot_epic](boot.py) | Validates accepted authority before seeding activation context and role selections; refusal leaves the graph unseeded and launches no provider. |
 | [graph.py](graph.py) | Compiles the graph, ingests events, executes role turns, and assigns each authored manager/architect reply a durable ID before checkpoint persistence. |
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
+| [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
+| [mint_feature](mint.py) | Copies the complete accepted record into each child without remapping role assignments. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
 

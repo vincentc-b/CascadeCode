@@ -2,6 +2,81 @@
 
 Purpose: normalize provider discovery, credentials, model selection, role turns, incident metering, and MCP transport. Interfaces are `run_role`/`RoleTurn`, capability preflight, planning sandboxes, and MCP wrappers used by tier graphs. Owns `REQ-AGENT-001` (bounded provider-neutral turns), `DEC-AGENT-001` (capabilities are checked before launch), `REQ-AGENT-RECOVERY-001` (incident-related provider work consumes its original allowance before launch), and `DEC-AGENT-RECOVERY-001` (the shared adapter boundary reserves and settles Task-owned operation receipts).
 
+Evidence: source and test references are linked from the implementation, navigation, state, failure, and isolation sections below.
+
+Known gaps: activation-selection declarations are absent from the pinned Code contract and require exact-lineage reconstruction before publication.
+
+Backlog `model_preferences` are authoring guidance, not executable provider
+selections. The Agent boundary continues to accept only resolved concrete
+provider/model settings through `RoleTurn`; authoring, persistence, and any
+preference resolution remains read-only until selection admission succeeds. A
+brief read or edit cannot launch provider discovery or a role turn.
+
+## Activation inventory and mapping
+
+`REQ-AGENT-MODEL-001`: Activation uses explicit provider/role/size mappings and
+a fresh normalized inventory to produce one complete provider selection. Model
+size, reasoning, and Flex evidence are explicit fields; model names are never
+interpreted as capability evidence.
+
+`DEC-AGENT-MODEL-001`: [`resolve_activation_selection`](activation_readiness.py)
+maps every role preference through
+[`ModelsTable.size_roles`](../watchdog/config.py), stamps stable
+[`inventory_identity`](activation_readiness.py) and
+[`configuration_identity`](activation_readiness.py) values, and delegates the
+candidate to [`admit_work_selection`](selection_admission.py). Missing mappings,
+unavailable providers, incomplete legacy replacements, stale identities, and
+capability mismatches return credential-free
+[`ActivationReadinessError`](activation_readiness.py) values. No mapping fallback
+or persistence occurs at this boundary.
+
+`REQ-AGENT-MODEL-002`: A confirmable selection carries its source document
+revision and a canonical fingerprint over provider, complete role models,
+reasoning, and team Flex. [`activation_selection_fingerprint`](activation_readiness.py)
+uses only these concrete, non-secret values. The Watchdog recomputes it before
+persistence, so a malformed handoff cannot authorize activation.
+
+```mermaid
+sequenceDiagram
+    participant Activation
+    participant Inventory as Fresh provider inventory
+    participant Mapping as Configured role/size mapping
+    participant Admission as Selection admission
+    Activation->>Inventory: Read normalized model/capability evidence
+    Activation->>Mapping: Resolve every required role
+    alt stale identity, missing role, or unavailable provider
+        Mapping-->>Activation: Typed readiness refusal
+    else complete one-provider candidate
+        Mapping->>Admission: Concrete models, reasoning and team Flex
+        alt capability mismatch
+            Admission-->>Activation: Typed admission refusal
+        else supported
+            Admission-->>Activation: Confirmable selection and identities
+        end
+    end
+```
+
+Normal verification is covered by
+[`test_maps_every_role_deterministically_and_admits_capabilities`](../../tests/agent/test_activation_readiness.py).
+Missing mappings, stale inventory, capability mismatch, and explicit legacy
+replacement are covered by the adjacent focused cases. Configuration parsing is
+covered by
+[`test_provider_size_role_mapping_is_explicit_and_strict`](../../tests/watchdog/test_config.py).
+The accepted-selection transaction cases are in
+[`test_activation_selection_transaction.py`](../../tests/watchdog/test_activation_selection_transaction.py).
+
+`REQ-AGENT-MODEL-003`: After admission, the versioned `accepted_selection`
+record is runtime authority. [`resolve_accepted_backend`](../watchdog/model_resolve.py)
+verifies its concrete fingerprint, inventory/configuration identities, and the
+mirrored provider, role models, reasoning, and team Flex before returning a
+backend. Preference-bearing documents without the record and any drift fail
+closed before graph seeding or provider launch. Documents predating preference
+admission retain the explicit legacy resolver for compatibility.
+The integrated [accepted-selection lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+exercises activation persistence, unchanged descendant handoff, all three boot
+consumers, restart replay, and readiness-fingerprint refusal without launching a
+provider turn.
+
 ## Implementation and navigation
 
 The [package component index](../DESIGN.md#architecture-navigation) connects

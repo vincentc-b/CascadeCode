@@ -16,6 +16,7 @@ from cascade.agent.providers import (
     parse_provider_id,
 )
 from cascade.agent.types import ProviderPermissionMode
+from cascade.board.types import MODEL_PREFERENCE_ROLES, ModelSize
 
 _log = logging.getLogger(__name__)
 
@@ -46,6 +47,8 @@ class ModelsTable:
     task: str | None = None
     boss: str | None = None
     roles: dict[str, str] = field(default_factory=dict)
+    # Stable activation defaults, keyed by role and explicit size.
+    size_roles: dict[str, dict[ModelSize, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -335,12 +338,36 @@ def _models_table_from_mapping(
                 model_id, f"{label}.roles.{role_id}"
             )
 
+    size_roles: dict[str, dict[ModelSize, str]] = {}
+    if "sizes" in models:
+        sizes_raw = models["sizes"]
+        if not isinstance(sizes_raw, dict):
+            raise ConfigError(f"{label}.sizes must be a table, got {sizes_raw!r}")
+        for role, mapping in sizes_raw.items():
+            if role not in MODEL_PREFERENCE_ROLES:
+                raise ConfigError(f"{label}.sizes has unsupported role {role!r}")
+            if not isinstance(mapping, dict):
+                raise ConfigError(f"{label}.sizes.{role} must be a table")
+            unknown = set(mapping) - {"small", "medium", "large"}
+            if unknown:
+                raise ConfigError(
+                    f"{label}.sizes.{role} has unsupported size(s): "
+                    + ", ".join(sorted(str(item) for item in unknown))
+                )
+            size_roles[str(role)] = {
+                size: _require_non_blank_string(
+                    model_id, f"{label}.sizes.{role}.{size}"
+                )
+                for size, model_id in mapping.items()
+            }  # type: ignore[misc]
+
     return ModelsTable(
         epic=tiers["epic"],
         feature=tiers["feature"],
         task=tiers["task"],
         boss=tiers["boss"],
         roles=roles,
+        size_roles=size_roles,
     )
 
 

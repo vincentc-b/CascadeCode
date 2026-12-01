@@ -40,13 +40,15 @@ def test_brief_defaults_ui_cases() -> None:
     _run_node_cases(_CASES)
 
 
-def test_brief_dialog_uses_inventory_backed_module() -> None:
+def test_brief_dialog_uses_neutral_controls_with_legacy_inventory_fallback() -> None:
     static = Path(__file__).resolve().parents[2] / "cascade" / "war_room" / "static"
     war_room_source = (static / "war_room.js").read_text(encoding="utf-8")
     assert "BriefDefaultsUi" in war_room_source
     assert "/api/brief/inventory" in war_room_source
     assert "buildSubmitPayload" in war_room_source
-    assert "briefSelection.flex_mode" in war_room_source
+    assert "briefSelection.flex_preference" in war_room_source
+    assert "buildPreferencePayload" in war_room_source
+    assert "renderPreferenceSelectors" in war_room_source
     template_source = (static.parent / "templates" / "war_room.html").read_text(encoding="utf-8")
     assert 'id="brief-flex-mode"' in template_source
     assert 'name="manager_model"' not in war_room_source

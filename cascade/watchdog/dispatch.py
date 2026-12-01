@@ -20,6 +20,15 @@ from cascade.agent.preflight import (
 from cascade.agent.execution_preflight import record_failed_provider_action
 from cascade.agent.flex_continuation_contract import ActionKind
 from cascade.agent.selection_preflight import RuntimeSelection, evaluate_work_selection
+from cascade.agent.activation_readiness import (
+    ActivationReadinessError,
+    ActivationSelection,
+    activation_selection_fingerprint,
+)
+from cascade.agent.selection_admission import (
+    SelectionAdmissionError,
+    admit_work_selection,
+)
 from cascade.board.parse import parse_doc
 from cascade.epic.activation import (
     _drop_stale_copies,
@@ -54,13 +63,24 @@ _OPEN = {"backlog", "ready_to_plan"}
 
 
 def activate_epic(
-    work_id: str, by: Principal, *, root: Path | None = None
+    work_id: str,
+    by: Principal,
+    *,
+    root: Path | None = None,
+    accepted_selection: ActivationSelection | None = None,
+    expected_document_revision: str | None = None,
 ) -> DispatchResult:
     """Human-only epic activation. Success lands the file in 2_active with status active."""
 
     repo = resolve_root(root)
     with process_lock:
-        result = _activate_epic(work_id, by, repo)
+        result = _activate_epic(
+            work_id,
+            by,
+            repo,
+            accepted_selection=accepted_selection,
+            expected_document_revision=expected_document_revision,
+        )
     return _boot_after(result, "epic", work_id, by, repo)
 
 
@@ -178,7 +198,14 @@ def _boot_after(
     return result
 
 
-def _activate_epic(work_id: str, by: str, root: Path) -> DispatchResult:
+def _activate_epic(
+    work_id: str,
+    by: str,
+    root: Path,
+    *,
+    accepted_selection: ActivationSelection | None = None,
+    expected_document_revision: str | None = None,
+) -> DispatchResult:
     if by != "human":
         return _fail("unauthorized")
     board = refresh_merged_board(root)
@@ -216,9 +243,37 @@ def _activate_epic(work_id: str, by: str, root: Path) -> DispatchResult:
             return _existing_activation_refusal()
     if not _deps_met(board, meta, root=root):
         return _fail("unmet_deps")
-    if refusal := _provider_preflight_refusal(meta, by=by, root=root):
+    if accepted_selection is not None:
+        candidate_doc = read_doc(work_id, root=root)
+        candidate_doc.meta = _meta_with_activation_selection(
+            candidate_doc.meta, accepted_selection
+        )
+        try:
+            admit_work_selection(
+                candidate_doc,
+                root=root,
+                inventory=get_provider_inventory(),
+                action="epic_activation",
+                expected_revision=expected_document_revision
+                or accepted_selection.document_revision,
+            )
+        except SelectionAdmissionError as exc:
+            raise ActivationReadinessError(
+                "selection_not_admitted",
+                str(exc),
+                roles=exc.result.affected_roles,
+                admission=exc,
+            ) from exc
+    elif refusal := _provider_preflight_refusal(meta, by=by, root=root):
         return refusal
     if returning:
+        if accepted_selection is not None:
+            _persist_activation_selection(
+                work_id,
+                accepted_selection,
+                expected_document_revision=expected_document_revision,
+                root=root,
+            )
         reactivate_graph(work_id, root=root)
         run_id = _begin_epic_activation_run(work_id, root)
         event = _emit(
@@ -229,6 +284,13 @@ def _activate_epic(work_id: str, by: str, root: Path) -> DispatchResult:
         )
         return DispatchResult(ok=True, reason=None, event=event)
     if not has_git(root):
+        if accepted_selection is not None:
+            _persist_activation_selection(
+                work_id,
+                accepted_selection,
+                expected_document_revision=expected_document_revision,
+                root=root,
+            )
         move_doc(work_id, "active", root=root)
         run_id = _begin_epic_activation_run(work_id, root)
         event = _emit(
@@ -243,16 +305,37 @@ def _activate_epic(work_id: str, by: str, root: Path) -> DispatchResult:
         return _fail("brief_not_on_trunk")
     if head_sha(root) is None:
         return _fail("bad_state")
+    if accepted_selection is not None:
+        _persist_activation_selection(
+            work_id,
+            accepted_selection,
+            expected_document_revision=expected_document_revision,
+            root=root,
+        )
+        # The concrete selection commit is the live checkout authority in a
+        # colocated repository. Split projects retain their validated product
+        # base while routing the document write to the tracking repository.
+        persisted_base_sha = resolve_validated_epic_activation_sha(work_id, trunk=root)
+        if persisted_base_sha is None:
+            return _fail("brief_not_on_trunk")
+        base_sha = persisted_base_sha
     branch = integration_branch("epic", work_id)
     if existing is not None:
         epic_wt = resume_unstarted_epic_worktree(
-            existing, trunk=root, base_sha=base_sha, prepare=prepare_epic_checkout,
+            existing,
+            trunk=root,
+            base_sha=base_sha,
+            prepare=prepare_epic_checkout,
         )
         if epic_wt is None:
             return _existing_activation_refusal()
     else:
         epic_wt = create_integration_worktree(
-            "epic", work_id, branch=branch, base_ref=base_sha, trunk=root,
+            "epic",
+            work_id,
+            branch=branch,
+            base_ref=base_sha,
+            trunk=root,
             prepare=prepare_epic_checkout,
         )
     activate_epic_on_worktree(work_id, trunk=root, epic_wt=epic_wt)
@@ -261,6 +344,85 @@ def _activate_epic(work_id: str, by: str, root: Path) -> DispatchResult:
         root, work_id, "EpicActivated", {"epic_id": work_id, "by": by, "run_id": run_id}
     )
     return DispatchResult(ok=True, reason=None, event=event)
+
+
+def _meta_with_activation_selection(
+    meta: WorkMeta, selection: ActivationSelection
+) -> WorkMeta:
+    """Project accepted authority without mutating the scanned board object."""
+
+    from dataclasses import replace
+
+    fingerprint = activation_selection_fingerprint(
+        selection.provider, selection.models, selection.reasoning, selection.flex_mode
+    )
+    return replace(
+        meta,
+        provider=selection.provider,
+        models=dict(selection.models),
+        reasoning=dict(selection.reasoning) or None,
+        flex_mode=selection.flex_mode,
+        accepted_selection={
+            "schema": 1,
+            "provider": selection.provider,
+            "models": dict(selection.models),
+            "reasoning": dict(selection.reasoning),
+            "flex_mode": selection.flex_mode,
+            "document_revision": selection.document_revision,
+            "inventory_identity": selection.inventory_identity,
+            "configuration_identity": selection.configuration_identity,
+            "selection_fingerprint": fingerprint,
+        },
+    )
+
+
+def _persist_activation_selection(
+    work_id: str,
+    selection: ActivationSelection,
+    *,
+    expected_document_revision: str | None,
+    root: Path,
+) -> None:
+    """Commit exact accepted authority before any activation side effect.
+
+    The lifecycle process lock held by ``activate_epic`` makes the revision
+    comparison, write, and subsequent activation authorization one ordered
+    transaction. An exact already-persisted selection is an idempotent retry;
+    any other revision drift fails closed.
+    """
+
+    doc = read_doc(work_id, root=root)
+    expected = expected_document_revision or selection.document_revision
+    fingerprint = activation_selection_fingerprint(
+        selection.provider,
+        selection.models,
+        selection.reasoning,
+        selection.flex_mode,
+    )
+    if (
+        selection.selection_fingerprint
+        and selection.selection_fingerprint != fingerprint
+    ):
+        raise ActivationReadinessError(
+            "malformed_selection", "The activation selection fingerprint is invalid"
+        )
+    current = activation_selection_fingerprint(
+        doc.meta.provider or "codex",
+        dict(doc.meta.models or {}),
+        dict(doc.meta.reasoning or {}),
+        bool(doc.meta.flex_mode),
+    )
+    if expected is not None and doc.sha != expected:
+        if current == fingerprint:
+            return
+        raise ActivationReadinessError(
+            "stale_document_revision",
+            "The Epic document changed; refresh and confirm again",
+        )
+    if current == fingerprint and doc.meta.accepted_selection is not None:
+        return
+    doc.meta = _meta_with_activation_selection(doc.meta, selection)
+    write_doc(doc, root=root)
 
 
 def _existing_activation_refusal() -> DispatchResult:
@@ -280,7 +442,10 @@ def _unstarted_epic(work_id: str, root: Path) -> bool:
     from cascade.board.context import get_project_context
 
     project = get_project_context()
-    if project is not None and project.target.root.resolve() != project.tracking.root.resolve():
+    if (
+        project is not None
+        and project.target.root.resolve() != project.tracking.root.resolve()
+    ):
         return False
     checkpoint = checkpoint_path(work_id, root=root)
     if checkpoint.exists() or (checkpoint.parent / "archive" / work_id).exists():
@@ -700,9 +865,7 @@ def _place_task_active(
         and trunk.resolve() == project.target.root.resolve()
     ):
         doc.meta.path = (
-            project.tracking.root
-            / column_dir("task", "active")
-            / previous.name
+            project.tracking.root / column_dir("task", "active") / previous.name
         ).resolve()
         save_doc(doc, previous_path=previous, root=project.tracking.root)
         return
