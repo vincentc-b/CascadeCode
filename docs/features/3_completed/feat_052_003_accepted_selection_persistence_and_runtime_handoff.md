@@ -2,7 +2,7 @@
 id: feat_052_003
 title: Accepted-selection persistence and runtime handoff
 tier: feature
-status: active
+status: completed
 parent: epic_052
 children:
 - task_052_003_001
