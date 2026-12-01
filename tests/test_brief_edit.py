@@ -4,14 +4,25 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from cascade.board.types import WorkDoc, WorkMeta
+import pytest
+
+from cascade.agent.discovery.inventory import (
+    InventoryFreshness,
+    ProviderInventoryItem,
+    ProviderInventoryResult,
+)
+from cascade.agent.discovery.types import DiscoveredModel, ReasoningCapability
+from cascade.board.store import read_doc, write_doc
+from cascade.board.types import ModelPreference, WorkDoc, WorkMeta
 from cascade.brief_edit import (
     BriefEditRequest,
     BriefEditSource,
     brief_edit_unchanged,
     load_brief_edit,
     render_brief_edit,
+    validate_brief_edit,
 )
+from tests.support import add_doc, make_repo
 
 
 def test_edit_preserves_identity_metadata_and_unrelated_sections() -> None:
@@ -102,3 +113,134 @@ def test_edit_preserves_identity_metadata_and_unrelated_sections() -> None:
     )
     assert "## Custom notes\n\nRevised note." in revised_notes.body
     assert "Keep this exact note." not in revised_notes.body
+
+
+def test_neutral_edit_revalidates_preferences_without_provider_discovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = Path("docs/epics/1_backlog/epic_998_neutral.md")
+    preferences = {
+        "epic_manager": ModelPreference("large", "high"),
+        "epic_architect": ModelPreference("large", "high"),
+        "feature_lead": ModelPreference("medium"),
+        "feature_architect": ModelPreference("large", "xhigh"),
+        "swe": ModelPreference("medium", "medium"),
+    }
+    original = WorkDoc(
+        meta=WorkMeta(
+            id="epic_998", title="Neutral", tier="epic", status="backlog",
+            parent=None, children=[], depends_on=[], owners=["epic_manager"], skills=[],
+            parent_rev=None, created=date(2026, 12, 1), updated=date(2026, 12, 1),
+            path=path, model_preferences=preferences, flex_preference=True,
+        ),
+        body=(
+            "# Neutral\n\n## Intent\n\nIntent.\n\n## Success criteria\n\nDone.\n\n"
+            "## Cross-module constraints\n\nNone.\n\n## Macro-architecture\n\n_(none)_\n\n"
+            "## Core dependencies\n\n_(none)_\n\n## Feature breakdown\n\n_(none)_\n\n"
+            "## Open questions\n\n_(none)_\n\n## Decision log\n\n_(none)_\n\n"
+            "## Amendment log\n\n_(none)_\n"
+        ),
+        sha="neutral-revision",
+    )
+    monkeypatch.setattr(
+        "cascade.brief_edit.get_provider_inventory",
+        lambda: (_ for _ in ()).throw(AssertionError("provider discovery")),
+    )
+    payload = load_brief_edit(original)
+    assert "provider" not in payload
+    assert "models" not in payload
+    payload.update({
+        "title": "Neutral edited", "intent": "New intent.",
+        "success_criteria": "Still done.", "constraints": "None.",
+        "flex_preference": False,
+    })
+    edit = validate_brief_edit(payload, original, root=tmp_path)
+    changed = render_brief_edit(edit)
+    assert changed.meta.provider is None
+    assert changed.meta.models is None
+    assert changed.meta.model_preferences == preferences
+    assert changed.meta.flex_preference is False
+
+    malformed = dict(payload)
+    malformed["model_preferences"] = dict(payload["model_preferences"])
+    malformed["model_preferences"].pop("swe")
+    with pytest.raises(ValueError, match="missing roles: swe"):
+        validate_brief_edit(malformed, original, root=tmp_path)
+
+
+def test_legacy_brief_edit_preserves_concrete_selection_after_read_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Legacy brief", tier="epic")
+    original = read_doc("epic_001", root=root)
+    original.meta.provider = "codex"
+    original.meta.models = {
+        "epic_manager": "legacy-manager",
+        "epic_architect": "legacy-architect",
+        "feature_lead": "legacy-feature",
+        "feature_architect": "legacy-feature",
+        "swe": "legacy-swe",
+    }
+    original.meta.reasoning = {
+        "epic_manager": "high",
+        "feature_architect": "high",
+        "swe": "low",
+    }
+    original.meta.flex_mode = True
+    write_doc(original, root=root)
+
+    capability = ReasoningCapability(
+        default_level="medium", override_levels=("low", "high")
+    )
+    inventory = ProviderInventoryResult(
+        providers=(
+            ProviderInventoryItem(
+                provider_id="codex",
+                display_name="Codex",
+                models=tuple(
+                    DiscoveredModel(
+                        id=model_id,
+                        display_name=model_id,
+                        reasoning=capability,
+                        supports_flex_mode=True,
+                    )
+                    for model_id in {
+                        "legacy-manager",
+                        "legacy-architect",
+                        "legacy-feature",
+                        "legacy-swe",
+                    }
+                ),
+                supports_flex_mode=True,
+            ),
+        ),
+        failures=(),
+        freshness=InventoryFreshness(False, 1.0, 2.0, 1.0),
+    )
+    monkeypatch.setattr(
+        "cascade.brief_edit.get_provider_inventory",
+        lambda: (_ for _ in ()).throw(AssertionError("live provider discovery")),
+    )
+
+    loaded = load_brief_edit(read_doc("epic_001", root=root))
+    assert loaded["legacy"] is True
+    assert "model_preferences" not in loaded
+    loaded.update(
+        {
+            "intent": "Edited without migrating the concrete selection.",
+            "success_criteria": "Concrete selections survive read-back.",
+        }
+    )
+    edit = validate_brief_edit(loaded, original, root=root, inventory=inventory)
+    write_doc(render_brief_edit(edit), root=root)
+
+    # A fresh parse is the process-independent read path used after restart.
+    restarted = read_doc("epic_001", root=root)
+    assert restarted.meta.provider == original.meta.provider
+    assert restarted.meta.models == original.meta.models
+    assert restarted.meta.reasoning == original.meta.reasoning
+    assert restarted.meta.flex_mode is True
+    assert restarted.meta.model_preferences is None
+    assert restarted.meta.flex_preference is None
+    assert "Edited without migrating" in restarted.body

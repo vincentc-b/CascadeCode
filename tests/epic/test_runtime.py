@@ -27,7 +27,7 @@ from cascade.watchdog.hooks import clear_hooks, invoke_boot
 from cascade.watchdog.types import Event
 from cascade.workspace.kickoff import install_kickoff, kickoff_turn, wait_for_background_kickoffs
 from cascade.workspace.types import KickoffReason
-from tests.support import add_doc, make_repo
+from tests.support import accepted_activation_selection, add_doc, make_repo
 
 
 @pytest.fixture(autouse=True)
@@ -110,12 +110,20 @@ def test_ingest_queue_advances_offset_and_is_idempotent(tmp_path: Path) -> None:
     assert len([m for m in second["messages"] if m.get("role") == "event"]) == 1
 
 
-def test_install_boot_hook_consumes_epic_activated(tmp_path: Path) -> None:
+def test_install_boot_hook_consumes_epic_activated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = make_repo(tmp_path, models=True)
     add_doc(root, id="epic_001", title="Boot epic", tier="epic", status="ready_to_plan")
     install_epic_boot_hook(root)
 
-    activate_epic("epic_001", "human", root=root)
+    result = activate_epic(
+        "epic_001",
+        "human",
+        root=root,
+        accepted_selection=accepted_activation_selection(monkeypatch, root),
+    )
+    assert result.ok
     assert wait_for_background_kickoffs(timeout=15)
 
     graph = ensure_epic_graph("epic_001", root=root)
@@ -234,13 +242,21 @@ def test_invoke_tool_binds_session_epic(tmp_path: Path) -> None:
         )
 
 
-def test_run_watchdog_installs_epic_boot_hook(tmp_path: Path) -> None:
+def test_run_watchdog_installs_epic_boot_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = make_repo(tmp_path, models=True)
     add_doc(root, id="epic_001", title="Watchdog epic", tier="epic", status="ready_to_plan")
     from cascade.watchdog.loop import run_watchdog
 
     run_watchdog(root=root, poll_interval=0.01, stop_when=lambda: True)
-    activate_epic("epic_001", "human", root=root)
+    result = activate_epic(
+        "epic_001",
+        "human",
+        root=root,
+        accepted_selection=accepted_activation_selection(monkeypatch, root),
+    )
+    assert result.ok
     assert wait_for_background_kickoffs(timeout=15)
     graph = ensure_epic_graph("epic_001", root=root)
     state = graph.get_state({"configurable": {"thread_id": "epic_001"}}).values

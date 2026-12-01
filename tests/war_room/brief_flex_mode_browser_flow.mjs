@@ -1,4 +1,4 @@
-/** Focused flex-mode editor flow against a live War Room server. */
+/** Focused provider-neutral preference flow against a live War Room server. */
 
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -7,9 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const BriefDefaultsUi = require(
-  join(repoRoot, "cascade/war_room/static/brief_defaults_ui.js")
-);
+const BriefDefaultsUi = require(join(repoRoot, "cascade/war_room/static/brief_defaults_ui.js"));
 const base = process.env.WAR_ROOM_BASE;
 assert.ok(base, "WAR_ROOM_BASE is required");
 
@@ -31,63 +29,28 @@ async function post(path, payload) {
   return JSON.parse(body);
 }
 
-function renderControl(inventory, selection) {
-  const wrap = { hidden: true };
-  const checkbox = { checked: false, disabled: true, onchange: null };
-  BriefDefaultsUi.renderFlexModeControl(wrap, checkbox, inventory, selection);
-  return { wrap, checkbox };
-}
+const template = await get("/api/brief/template");
+assert.equal("provider" in template, false);
+assert.equal("models" in template, false);
+let selection = BriefDefaultsUi.initialPreferences(template);
+assert.equal(BriefDefaultsUi.validPreferences(selection), true);
+selection.model_preferences.swe = { size: "small", reasoning: "ultra" };
+selection.flex_preference = false;
 
-const inventory = await get("/api/brief/inventory");
-const template = Object.assign(await get("/api/brief/template"), { provider: "codex" });
-
-let selection = BriefDefaultsUi.initialSelection(inventory, template);
-let control = renderControl(inventory, selection);
-assert.equal(control.wrap.hidden, false, "capable provider shows flex control");
-assert.equal(control.checkbox.checked, true, "new brief defaults flex on");
-
-control.checkbox.checked = false;
-control.checkbox.onchange();
-assert.equal(selection.flex_mode, false, "checkbox updates the submitted field");
-
-const form = {
-  title: "Flex editor system test",
-  intent: "Exercise the flex editor flow.",
-  success_criteria: "The persisted field follows the UI selection.",
+const submitted = BriefDefaultsUi.buildPreferencePayload({
+  title: "Neutral preference system test",
+  intent: "Exercise the neutral preference editor flow.",
+  success_criteria: "The persisted preferences follow the UI selection.",
   constraints: "",
-};
-const submitted = BriefDefaultsUi.buildSubmitPayload(form, selection);
-assert.equal(submitted.flex_mode, false);
+}, selection);
+assert.equal("provider" in submitted, false);
+assert.equal(submitted.model_preferences.swe.size, "small");
 const created = await post("/api/briefs", submitted);
 
-const reopenedTemplate = await get(
-  `/api/brief/template?epic_id=${encodeURIComponent(created.epic_id)}`
-);
-selection = BriefDefaultsUi.initialSelection(inventory, reopenedTemplate, {
-  preserveSaved: true,
-});
-control = renderControl(inventory, selection);
-assert.equal(control.wrap.hidden, false);
-assert.equal(control.checkbox.checked, false, "reopen preserves explicit opt-out");
+const reopened = await get(`/api/brief/template?epic_id=${encodeURIComponent(created.epic_id)}`);
+selection = BriefDefaultsUi.initialPreferences(reopened);
+assert.equal(selection.model_preferences.swe.size, "small");
+assert.equal(selection.model_preferences.swe.reasoning, "ultra");
+assert.equal(selection.flex_preference, false);
 
-selection = BriefDefaultsUi.applyProviderChange(
-  inventory,
-  reopenedTemplate,
-  selection,
-  "cursor"
-);
-control = renderControl(inventory, selection);
-assert.equal(control.wrap.hidden, true, "unsupported provider hides flex control");
-assert.equal(selection.flex_mode, false, "unsupported provider normalizes flex off");
-
-selection = BriefDefaultsUi.applyProviderChange(
-  inventory,
-  reopenedTemplate,
-  selection,
-  "codex"
-);
-control = renderControl(inventory, selection);
-assert.equal(control.wrap.hidden, false, "capable provider shows flex control again");
-assert.equal(control.checkbox.checked, false, "normalized form value remains off");
-
-console.log("brief_flex_mode_browser_flow: ok");
+console.log("brief_neutral_preferences_browser_flow: ok");

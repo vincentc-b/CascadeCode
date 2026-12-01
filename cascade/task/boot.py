@@ -11,7 +11,7 @@ from cascade.watchdog.events import append_event, read_events
 from cascade.watchdog.hooks import register_boot_hook
 from cascade.watchdog.config import ConfigError
 from cascade.agent.errors import ProviderConfigError
-from cascade.watchdog.model_resolve import ModelConfigError, resolve_backend
+from cascade.watchdog.model_resolve import ModelConfigError, resolve_accepted_backend
 from cascade.watchdog.types import Event
 
 _boot_root: Path | None = None
@@ -37,7 +37,9 @@ def last_fail_closed_boot() -> tuple[str, str] | None:
 
 def _dispatch_event(task_id: str, root: Path) -> Event | None:
     events, _ = read_events(task_id, 0, root=root)
-    return next((event for event in reversed(events) if event.type == "TaskDispatched"), None)
+    return next(
+        (event for event in reversed(events) if event.type == "TaskDispatched"), None
+    )
 
 
 def boot_task(work_id: str) -> None:
@@ -94,7 +96,7 @@ def boot_task(work_id: str) -> None:
             return
 
     try:
-        swe = resolve_backend("swe", task.meta, root=_boot_root)
+        swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
     except (ModelConfigError, ProviderConfigError, ConfigError) as exc:
         fail_closed_boot(work_id, reason=str(exc))
         return

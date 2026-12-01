@@ -9,7 +9,14 @@ from cascade.agent.providers import parse_provider_id
 from cascade.board.errors import CycleError, SchemaError, StatusMismatch
 from cascade.board.paths import infer_repo_root, legal_folder
 from cascade.board.work_ids import filename_work_id_prefix, validate_work_id_identity
-from cascade.board.types import BoardIndex, WorkDoc, WorkMeta, WorkTier
+from cascade.board.types import (
+    MODEL_PREFERENCE_ROLES,
+    BoardIndex,
+    ModelPreference,
+    WorkDoc,
+    WorkMeta,
+    WorkTier,
+)
 
 _REQUIRED_HEADINGS: dict[WorkTier, tuple[str, ...]] = {
     "epic": (
@@ -69,6 +76,7 @@ def validate_doc(doc: WorkDoc, board: BoardIndex) -> None:
     _check_model_frontmatter(meta)
     _check_reasoning_frontmatter(meta)
     _check_provider_frontmatter(meta)
+    _check_model_preferences(meta)
     _check_approval_frontmatter(meta)
     _check_monitoring_blockers(meta)
     if meta.tier in ("feature", "task") and not meta.parent:
@@ -81,7 +89,9 @@ def validate_doc(doc: WorkDoc, board: BoardIndex) -> None:
     nodes[meta.id] = meta
     for dep_id in meta.depends_on:
         if dep_id not in nodes:
-            raise SchemaError(f"{meta.id} depends_on {dep_id} which is not on the board")
+            raise SchemaError(
+                f"{meta.id} depends_on {dep_id} which is not on the board"
+            )
     if meta.parent and meta.parent not in nodes:
         raise SchemaError(f"{meta.id} parent {meta.parent} is not on the board")
     _assert_acyclic(nodes)
@@ -116,7 +126,9 @@ def validate_physical_identity(meta: WorkMeta, board: BoardIndex) -> None:
         raise SchemaError(f"{meta.id} requires a parent")
     parent = board.by_id.get(meta.parent)
     if parent is None:
-        raise SchemaError(f"{meta.id} parent {meta.parent} is not in the physical board")
+        raise SchemaError(
+            f"{meta.id} parent {meta.parent} is not in the physical board"
+        )
     expected_tier: WorkTier = "epic" if meta.tier == "feature" else "feature"
     if parent.tier != expected_tier:
         raise SchemaError(
@@ -159,7 +171,9 @@ def _check_provider_frontmatter(meta: WorkMeta) -> None:
 
 
 def _check_model_frontmatter(meta: WorkMeta) -> None:
-    if meta.model is not None and (not isinstance(meta.model, str) or not meta.model.strip()):
+    if meta.model is not None and (
+        not isinstance(meta.model, str) or not meta.model.strip()
+    ):
         raise SchemaError("model must be a non-blank string")
     if meta.models is None:
         return
@@ -170,7 +184,9 @@ def _check_model_frontmatter(meta: WorkMeta) -> None:
         if not isinstance(key, str):
             raise SchemaError("models must be a mapping with string keys")
         if key not in legal:
-            raise SchemaError(f"{meta.id} models key {key!r} is not legal for tier {meta.tier}")
+            raise SchemaError(
+                f"{meta.id} models key {key!r} is not legal for tier {meta.tier}"
+            )
         if not isinstance(value, str) or not value.strip():
             raise SchemaError(f"models.{key} must be a non-blank string")
 
@@ -185,9 +201,37 @@ def _check_reasoning_frontmatter(meta: WorkMeta) -> None:
         if not isinstance(key, str):
             raise SchemaError("reasoning must be a mapping with string keys")
         if key not in legal:
-            raise SchemaError(f"{meta.id} reasoning key {key!r} is not legal for tier {meta.tier}")
+            raise SchemaError(
+                f"{meta.id} reasoning key {key!r} is not legal for tier {meta.tier}"
+            )
         if not isinstance(value, str) or not value.strip():
             raise SchemaError(f"reasoning.{key} must be a non-blank string")
+
+
+def _check_model_preferences(meta: WorkMeta) -> None:
+    if meta.model_preferences is None:
+        if meta.flex_preference is not None:
+            raise SchemaError("flex_preference requires model_preferences")
+        return
+    if not isinstance(meta.model_preferences, dict):
+        raise SchemaError("model_preferences must be a mapping")
+    if not all(
+        isinstance(value, ModelPreference) for value in meta.model_preferences.values()
+    ):
+        raise SchemaError("model_preferences entries must be ModelPreference values")
+    # Reuse the frontmatter contract for programmatically constructed metadata.
+    from cascade.board.parse import parse_model_preferences
+
+    raw = {
+        role: {"size": value.size, "reasoning": value.reasoning}
+        for role, value in meta.model_preferences.items()
+    }
+    parse_model_preferences(raw)
+    if tuple(meta.model_preferences) != MODEL_PREFERENCE_ROLES:
+        # Parsing accepts arbitrary input order, but in-memory board state is canonical.
+        meta.model_preferences = parse_model_preferences(raw)
+    if meta.flex_preference is not None and not isinstance(meta.flex_preference, bool):
+        raise SchemaError("flex_preference must be a boolean")
 
 
 def _check_folder(meta: WorkMeta) -> None:
@@ -199,7 +243,9 @@ def _check_folder(meta: WorkMeta) -> None:
         )
     tier_dir = meta.path.parent.parent.name
     if tier_dir != _TIER_DIR[meta.tier]:
-        raise SchemaError(f"{meta.id} tier {meta.tier} is not in docs/{_TIER_DIR[meta.tier]}/")
+        raise SchemaError(
+            f"{meta.id} tier {meta.tier} is not in docs/{_TIER_DIR[meta.tier]}/"
+        )
 
 
 def missing_required_headings(body: str, tier: WorkTier) -> tuple[str, ...]:
@@ -223,7 +269,9 @@ def _check_skills(meta: WorkMeta) -> None:
         return
     root = infer_repo_root(meta.path)
     if root is None:
-        raise SchemaError(f"{meta.id} skills require a path under docs/{{epics,features,tasks}}")
+        raise SchemaError(
+            f"{meta.id} skills require a path under docs/{{epics,features,tasks}}"
+        )
     root_resolved = root.resolve()
     for skill in meta.skills:
         path = Path(skill)

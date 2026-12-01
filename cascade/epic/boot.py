@@ -10,7 +10,7 @@ from cascade.watchdog.boot_model import toast_model_config_failure
 from cascade.watchdog.config import ConfigError
 from cascade.watchdog.hooks import register_boot_hook
 from cascade.agent.errors import ProviderConfigError
-from cascade.watchdog.model_resolve import ModelConfigError, resolve_backend
+from cascade.watchdog.model_resolve import ModelConfigError, resolve_accepted_backend
 
 _boot_root: Path | None = None
 _last_model_config_failure: tuple[str, str] | None = None
@@ -38,8 +38,10 @@ def boot_epic(work_id: str) -> None:
         _last_model_config_failure = None
         return
     try:
-        manager = resolve_backend("epic_manager", doc.meta, root=_boot_root)
-        architect = resolve_backend("epic_architect", doc.meta, root=_boot_root)
+        manager = resolve_accepted_backend("epic_manager", doc.meta, root=_boot_root)
+        architect = resolve_accepted_backend(
+            "epic_architect", doc.meta, root=_boot_root
+        )
     except (ModelConfigError, ProviderConfigError, ConfigError) as exc:
         _last_model_config_failure = (work_id, str(exc))
         toast_model_config_failure(work_id, str(exc), root=_boot_root)

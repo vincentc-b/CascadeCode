@@ -2,6 +2,10 @@
 
 Purpose: resolve repository roles, manage integration worktrees, and enforce revision-pinned architecture/C4 review contracts. Interfaces are `ProjectContext`, ownership/artifact references, C4 closure/render/diff/review, integration worktrees, inventory, and receipts. Owns `REQ-WORKSPACE-001` (repository roles/destinations are explicit), `REQ-WORKSPACE-002` (reviewed artifacts are revision-bound), `REQ-WORKSPACE-RUNTIME-001` (loaded repair evidence binds reviewed, integrated, installed and executing identities), `DEC-WORKSPACE-001` (unreviewed proposals never become accepted lineage), and `DEC-WORKSPACE-RUNTIME-001` (bootstrap authority and worker attestation are separate fail-closed checks).
 
+Evidence: source and test references are linked from the C4 closure, validation, reconstruction, review, source-inspection, and runtime-identity sections below.
+
+Known gaps: the captured pinned export has four non-Code views rather than the 25-view contract, and publication remains blocked pending exact reconstruction.
+
 
 
 ## Epic checkout admission and provisioning

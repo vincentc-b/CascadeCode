@@ -20,6 +20,91 @@
     feature_architect: "Feature Architect model",
     swe: "SWE model",
   };
+  const PREFERENCE_ROLE_LABELS = {
+    epic_manager: "Epic Manager",
+    epic_architect: "Epic Architect",
+    feature_lead: "Feature Lead",
+    feature_architect: "Feature Architect",
+    swe: "SWE",
+  };
+  const SIZE_CHOICES = ["small", "medium", "large"];
+  const REASONING_CHOICES = ["", "low", "medium", "high", "xhigh", "max", "ultra"];
+
+  function initialPreferences(template) {
+    const source = (template && template.saved && template.saved.model_preferences)
+      || (template && template.model_preferences) || {};
+    const preferences = {};
+    BRIEF_STACK_ROLES.forEach(function (role) {
+      preferences[role] = Object.assign({}, source[role] || {});
+    });
+    const saved = template && template.saved;
+    const flex = saved && typeof saved.flex_preference === "boolean"
+      ? saved.flex_preference : !!(template && template.flex_preference);
+    return { model_preferences: preferences, flex_preference: flex };
+  }
+
+  function validPreferences(selection) {
+    if (!selection || !selection.model_preferences) return false;
+    return BRIEF_STACK_ROLES.every(function (role) {
+      const value = selection.model_preferences[role];
+      return value && SIZE_CHOICES.includes(value.size)
+        && (!value.reasoning || REASONING_CHOICES.includes(value.reasoning));
+    }) && typeof selection.flex_preference === "boolean";
+  }
+
+  function buildPreferencePayload(formFields, selection, target) {
+    const modelPreferences = {};
+    BRIEF_STACK_ROLES.forEach(function (role) {
+      const value = selection.model_preferences[role];
+      modelPreferences[role] = { size: value.size };
+      if (value.reasoning) modelPreferences[role].reasoning = value.reasoning;
+    });
+    const payload = Object.assign({}, formFields, {
+      model_preferences: modelPreferences,
+      flex_preference: !!selection.flex_preference,
+    });
+    if (target) {
+      payload.epic_id = target.epic_id;
+      payload.source_path = target.source_path;
+      payload.source_revision = target.source_revision;
+    }
+    return payload;
+  }
+
+  function renderPreferenceSelectors(container, selection, onChange) {
+    if (!container) return;
+    container.replaceChildren();
+    BRIEF_STACK_ROLES.forEach(function (role) {
+      const wrap = document.createElement("fieldset");
+      wrap.className = "brief-role-row";
+      const legend = document.createElement("legend");
+      legend.textContent = PREFERENCE_ROLE_LABELS[role];
+      wrap.appendChild(legend);
+      [["size", "Size", SIZE_CHOICES], ["reasoning", "Reasoning guidance", REASONING_CHOICES]].forEach(function (spec) {
+        const label = document.createElement("label");
+        label.textContent = spec[1];
+        const select = document.createElement("select");
+        select.dataset.role = role;
+        select.dataset.kind = spec[0];
+        select.required = spec[0] === "size";
+        spec[2].forEach(function (choice) {
+          const option = document.createElement("option");
+          option.value = choice;
+          option.textContent = choice || "No guidance";
+          option.selected = choice === (selection.model_preferences[role][spec[0]] || "");
+          select.appendChild(option);
+        });
+        select.addEventListener("change", function () {
+          if (select.value) selection.model_preferences[role][spec[0]] = select.value;
+          else delete selection.model_preferences[role][spec[0]];
+          if (onChange) onChange();
+        });
+        label.appendChild(select);
+        wrap.appendChild(label);
+      });
+      container.appendChild(wrap);
+    });
+  }
 
   function providerById(inventory, providerId) {
     if (!inventory || !inventory.providers || !providerId) return null;
@@ -404,5 +489,9 @@
     buildEditSubmitPayload: buildEditSubmitPayload,
     briefStatusMessage: briefStatusMessage,
     renderRoleSelectors: renderRoleSelectors,
+    initialPreferences: initialPreferences,
+    validPreferences: validPreferences,
+    buildPreferencePayload: buildPreferencePayload,
+    renderPreferenceSelectors: renderPreferenceSelectors,
   };
 });

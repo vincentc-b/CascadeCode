@@ -17,24 +17,18 @@ from cascade.agent.discovery.inventory import (
     get_provider_inventory,
 )
 from cascade.agent.discovery.normalize import sanitize_provider_error
-from cascade.agent.selection_admission import (
-    SelectionAdmissionError,
-    admit_work_selection,
-)
-from cascade.agent.providers import parse_provider_id
 from cascade.board.errors import GitError
 from cascade.board.gitutil import _run
 from cascade.board.parse import render_doc
 from cascade.board.errors import SchemaError
 from cascade.board.store import list_board, read_doc
 from cascade.board.work_ids import format_hierarchical_epic_id, parse_work_id_parts
-from cascade.board.types import WorkDoc, WorkMeta
+from cascade.board.types import ModelPreference, WorkDoc, WorkMeta
 from cascade.brief_stack import (
-    BRIEF_STACK_ROLES,
+    DEFAULT_MODEL_PREFERENCES,
     brief_selection_from_meta,
-    parse_brief_models,
-    parse_brief_reasoning,
-    role_models_for_provider,
+    parse_brief_model_preferences,
+    parse_flex_preference,
 )
 from cascade.tracking import MergeRequest, create_merge_request, forge_ready, push_branch
 from cascade.watchdog.config import read_providers_config
@@ -47,18 +41,8 @@ class BriefRequest:
     intent: str
     success_criteria: str
     constraints: str
-    provider: str
-    models: dict[str, str]
-    reasoning: dict[str, str]
-    flex_mode: bool
-
-    @property
-    def manager_model(self) -> str:
-        return self.models["epic_manager"]
-
-    @property
-    def architect_model(self) -> str:
-        return self.models["epic_architect"]
+    model_preferences: dict[str, ModelPreference]
+    flex_preference: bool
 
 
 def fetch_brief_provider_inventory(
@@ -98,43 +82,17 @@ def fetch_brief_provider_inventory(
     )
 
 
-def _resolve_template_provider(
-    config_default: str,
-    inventory: ProviderInventoryResult,
-) -> str:
-    available = [item.provider_id for item in inventory.providers]
-    if config_default in available:
-        return config_default
-    if available:
-        return available[0]
-    return config_default
-
-
 def brief_template(
     root: Path,
     *,
     epic_id: str | None = None,
     request_path: str | None = None,
 ) -> dict[str, object]:
-    config = read_providers_config(root)
-    inventory = get_provider_inventory()
-    provider = _resolve_template_provider(config.default, inventory)
-    table = config.tables[provider]  # type: ignore[index]
-    role_models = role_models_for_provider(table)
-    available_providers = [item.provider_id for item in inventory.providers]
-    provider_models = {
-        provider_id: role_models_for_provider(config.tables[provider_id])
-        for provider_id in available_providers
-    }
     payload: dict[str, object] = {
-        "provider": provider,
-        "providers": available_providers,
-        "roles": list(BRIEF_STACK_ROLES),
-        "models": dict(role_models),
-        "reasoning": {},
-        "provider_models": provider_models,
-        "manager_model": role_models["epic_manager"],
-        "architect_model": role_models["epic_architect"],
+        "model_preferences": {
+            role: dict(value) for role, value in DEFAULT_MODEL_PREFERENCES.items()
+        },
+        "flex_preference": True,
         "suggestions": {
             "epic_manager": "Use a strong reasoning model for scope, sequencing, and acceptance criteria.",
             "epic_architect": "Use a strong coding/reasoning model for boundaries and cross-feature constraints.",
@@ -142,7 +100,6 @@ def brief_template(
             "feature_architect": "Use a strong coding model for feature-level design constraints.",
             "swe": "Use a fast implementation model for scoped task delivery.",
         },
-        "inventory_available": bool(inventory.providers),
         "tracking_ready": forge_ready(root),
     }
     if epic_id:
@@ -167,46 +124,15 @@ def _clean(value: str, field: str) -> str:
 
 
 def validate_brief(raw: dict[str, object], *, root: Path) -> BriefRequest:
-    config = read_providers_config(root)
-    provider = parse_provider_id(_clean(str(raw.get("provider") or ""), "provider"))
-    table = config.tables[provider]
-    models = parse_brief_models(raw, table=table)
-    reasoning_input = parse_brief_reasoning(raw)
-    inventory = get_provider_inventory()
-    provider_item = next(
-        (item for item in inventory.providers if item.provider_id == provider), None
-    )
-    if provider_item is None:
-        flex_mode = False
-    else:
-        flex_mode = normalize_flex_mode(raw.get("flex_mode"), provider_item)
-    request = BriefRequest(
+    preferences = parse_brief_model_preferences(raw)
+    return BriefRequest(
         title=_clean(str(raw.get("title") or ""), "title"),
         intent=_clean(str(raw.get("intent") or ""), "intent"),
         success_criteria=_clean(str(raw.get("success_criteria") or ""), "success criteria"),
         constraints=str(raw.get("constraints") or "").strip(),
-        provider=provider,
-        models=models,
-        reasoning=reasoning_input,
-        flex_mode=flex_mode,
+        model_preferences=preferences,
+        flex_preference=parse_flex_preference(raw),
     )
-    preview = build_brief_doc(
-        request,
-        "epic_preview",
-        Path(root) / "docs/epics/1_backlog/epic_preview.md",
-    )
-    try:
-        admit_work_selection(
-            preview,
-            root=root,
-            inventory=inventory,
-            action="brief_preview",
-        )
-    except SelectionAdmissionError as exc:
-        if exc.result.reason_code == "reasoning_not_supported":
-            exc.args = ("reasoning override is not supported for the selected model",)
-        raise
-    return request
 
 
 def normalize_flex_mode(raw: object, provider_item: ProviderInventoryItem) -> bool:
@@ -294,10 +220,8 @@ _(none)_
         created=today,
         updated=today,
         path=path,
-        provider=request.provider,  # type: ignore[arg-type]
-        models=dict(request.models),
-        reasoning=dict(request.reasoning) if request.reasoning else None,
-        flex_mode=request.flex_mode,
+        model_preferences=dict(request.model_preferences),
+        flex_preference=request.flex_preference,
     )
     return WorkDoc(meta=meta, body=body)
 

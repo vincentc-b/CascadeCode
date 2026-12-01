@@ -11,6 +11,8 @@ from cascade.board.store import list_board, read_doc, reset_id_reservations, wri
 from cascade.epic.guard import EpicToolDenied, tool_guard
 from cascade.epic.mint import list_children, mint_feature
 from cascade.watchdog import read_events
+from cascade.agent.activation_readiness import activation_selection_fingerprint
+from cascade.board.types import MODEL_PREFERENCE_ROLES
 from tests.support import add_doc, declare_no_dependencies, make_repo
 
 _REQUIRED_FEATURE_HEADINGS = (
@@ -117,6 +119,39 @@ def test_mint_copies_epic_provider_and_models(epic_board: dict[str, object]) -> 
         "feature_lead": "grok-4.6",
         "feature_architect": "grok-4.6",
     }
+
+
+def test_mint_inherits_complete_accepted_selection(
+    epic_board: dict[str, object],
+) -> None:
+    root = epic_board["root"]
+    epic = read_doc("epic_001", root=root)
+    models = {role: f"model-{role}" for role in MODEL_PREFERENCE_ROLES}
+    epic.meta.provider = "codex"
+    epic.meta.models = models
+    epic.meta.reasoning = {"swe": "high"}
+    epic.meta.flex_mode = True
+    epic.meta.accepted_selection = {
+        "schema": 1,
+        "provider": "codex",
+        "models": models,
+        "reasoning": {"swe": "high"},
+        "flex_mode": True,
+        "document_revision": "revision",
+        "inventory_identity": "inventory",
+        "configuration_identity": "configuration",
+        "selection_fingerprint": activation_selection_fingerprint(
+            "codex", models, {"swe": "high"}, True
+        ),
+    }
+    write_doc(epic, root=root)
+
+    child_id = mint_feature("Accepted child", epic_id="epic_001", root=root)
+
+    assert (
+        read_doc(child_id, root=root).meta.accepted_selection
+        == epic.meta.accepted_selection
+    )
 
 
 def test_mint_creates_backlog_feature_with_headings(

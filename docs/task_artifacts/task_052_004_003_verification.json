@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "work_id": "task_052_004_003",
+  "artifact": {
+    "revision": "50b9c0f19baed0c4ea3ace0a2fd0a17ba85d083a",
+    "artifact_plan_revision": "cb146d35765bc3fdb5a7cb7361bcaad191f431cf",
+    "task_plan_revision": "9eb4d5f3d66d0f0a7e11c5c843de3bf7ee30e9d8",
+    "feature_baseline_revision": "33188a8c",
+    "ancestor_revision": "c36b04d973a1935b6ea09a613c4eea3b893a497e",
+    "workspace_sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "model_sha256": "e6af8579faf2bc96b377cd1138a413d9d0da2c9b35e41397a98b10d8c469f8cf",
+    "views_sha256": "07f78e79a4e44546bc97cbdd7f972686e01e4930d76855979cd27fe3f68aaae2",
+    "contract_sha256": "5113e608441e2ef0318da874e030984daaeb83c4569e2ce91fd23d51f33998a5",
+    "semantic_workspace_sha256": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+    "review_units_sha256": "b4f85efb247af012d804400785df46f93fb5ba8913addb3bf17f81047e90a1da",
+    "contract_view_count": 25,
+    "rendered_view_count": 25,
+    "rendered_output_count": 51
+  },
+  "representative_symbols": [
+    {"view": "cascade-feature-code", "semantic_id": "element.code.feature.graph", "path": "cascade/feature/graph.py", "symbol": "ensure_feature_graph"},
+    {"view": "cascade-feature-code", "semantic_id": "element.code.feature.state", "path": "cascade/feature/state.py", "symbol": "FeatureGraphState"},
+    {"view": "cascade-task-code", "semantic_id": "element.code.task.runtime", "path": "cascade/task/swe_turn.py", "symbol": "run_swe_turn"},
+    {"view": "cascade-diagram-review-code", "semantic_id": "element.code.code-review-pair", "path": "cascade/war_room/static/plan_viewer.js", "symbol": "initPairedC4Review"},
+    {"view": "cascade-diagram-review-code", "semantic_id": "element.code.code-review-navigation", "path": "cascade/war_room/static/plan_viewer.js", "symbol": "createPairedNavigation"},
+    {"view": "cascade-workspace-code", "semantic_id": "element.code.code-review-scheduler", "path": "cascade/workspace/c4_scheduler.py", "symbol": "C4RenderScheduler"}
+  ],
+  "checks": {
+    "source_render_review_reconstruction": {"status": "passed", "result": "41 passed"},
+    "focused_stale_owner_bounds": {"status": "passed", "result": "11 passed in 138.80s", "cold_and_cache_test_seconds": 134.79, "bounded_resource_test_seconds": 1.37},
+    "browser_mechanism_fixture": {"status": "passed", "result": "Repository-supported browser journey passed in 156.11s with its reduced copied-model fixture; not exact-artifact evidence"},
+    "live_browser_navigation": {"status": "gap", "result": "Fresh exact-worktree rerun: GET /api/architecture/contexts took 11.060s, exceeded the 10s handler deadline and returned 503; architecture-ready timed out after 210s, with zero paths in 213.771s"},
+    "context_container_component_code": {"status": "gap", "reason": "exact-artifact context discovery failed before architecture-ready"},
+    "level_up": {"status": "gap", "reason": "exact-artifact browser initialization failed before navigation"},
+    "deep_link_restoration": {"status": "gap", "reason": "exact-artifact browser initialization failed before navigation"},
+    "pinned_source_opening": {"status": "gap", "reason": "exact-artifact browser initialization failed before navigation; source-contract identity alone is not an opening observation"},
+    "renamed_deleted_symbol_rejection": {"status": "passed", "evidence": "test_rename_continuity_requires_an_explicit_reviewer and source inventory missing fixture"},
+    "changed_component_owner_rejection": {"status": "passed", "evidence": "test_code_source_metadata_is_confined_and_scoped cascade.parent fixture and test_owner_scope_is_enforced_before_artifacts_are_exposed"},
+    "hash_mismatch_fail_closed": {"status": "passed", "evidence": "changed/missing/extra source inventory fixtures"},
+    "warm_render_reuse": {"status": "passed", "evidence": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache"},
+    "bounds": {"status": "passed", "render_timeout_seconds": 180, "metadata_bytes": 262144, "svg_bytes": 4194304, "resource_bytes": 1048576, "max_browsing_views": 100}
+  },
+  "publication": {
+    "allowed": false,
+    "reason": "The required exact-artifact live navigation, Level up, deep-link restoration, and pinned-source opening were not observed because context discovery exceeded the handler deadline. The accepted report also remains acceptance_pending_with_material_mismatch with clean_closeout=false.",
+    "unresolved_gaps": [
+      "The accepted report retains 2021 material historical replay rows and pending external evidence owners; these are pre-existing non-Feature-4 blockers.",
+      "The root DESIGN.md has a Verification Evidence subsection but lacks the literal Evidence: heading required by the owning design contract; repair is routed to the Feature/design owner."
+    ]
+  }
+}

@@ -71,6 +71,7 @@ def test_captured_pinned_exports_match_hashes_views_and_stable_model_ids() -> No
             "systemContextViews",
             "containerViews",
             "componentViews",
+            "customViews",
         )
         for view in workspace["views"].get(collection, [])
     }
@@ -97,6 +98,34 @@ def test_captured_pinned_exports_match_hashes_views_and_stable_model_ids() -> No
         for row in contract[collection]
     }
     assert contract_ids <= semantic_ids
+
+
+def test_reconstruction_manifest_pins_inputs_and_every_exported_output() -> None:
+    manifest = _load("final-validation/manifest.json")
+    output = ARCHITECTURE / "final-validation"
+
+    assert manifest["lineage"]["artifact_revision"] == (
+        "50b9c0f19baed0c4ea3ace0a2fd0a17ba85d083a"
+    )
+    assert {row["path"] for row in manifest["inputs"]} == {
+        "README.md",
+        "workspace.dsl",
+        "model.dsl",
+        "views.dsl",
+        "workspace.contract.json",
+    }
+    for row in manifest["inputs"]:
+        assert _sha256(ARCHITECTURE / row["path"]) == row["sha256"]
+
+    exported = {
+        path.relative_to(output).as_posix()
+        for directory in (output / "json", output / "svg")
+        for path in directory.iterdir()
+        if path.is_file()
+    }
+    assert set(manifest["output_sha256"]) == exported
+    for relative_path, expected in manifest["output_sha256"].items():
+        assert _sha256(output / relative_path) == expected
 
 
 def test_final_report_names_every_pending_and_material_gap() -> None:

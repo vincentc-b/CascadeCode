@@ -82,7 +82,9 @@ def _tier_for_role(role: RoleId) -> Literal["epic", "feature", "task", "boss"]:
     raise AssertionError(f"unknown role: {role!r}")
 
 
-def _tier_model(table: ModelsTable, tier: Literal["epic", "feature", "task", "boss"]) -> str | None:
+def _tier_model(
+    table: ModelsTable, tier: Literal["epic", "feature", "task", "boss"]
+) -> str | None:
     return getattr(table, tier)
 
 
@@ -99,7 +101,9 @@ def resolve_model(
         if doc is not None and doc.models is not None and role in doc.models:
             model_id = _non_blank(doc.models[role])
             if model_id is not None:
-                return ResolvedModel(role=role, model_id=model_id, source="document-role")
+                return ResolvedModel(
+                    role=role, model_id=model_id, source="document-role"
+                )
 
         if doc is not None:
             model_id = _non_blank(doc.model)
@@ -181,6 +185,98 @@ def resolve_backend(
     )
 
 
+def resolve_accepted_backend(
+    role: RoleId,
+    doc: WorkMeta,
+    *,
+    root: Path,
+) -> ResolvedBackend:
+    """Load one runtime role from durable accepted authority.
+
+    Versioned records are validated against their mirrored concrete fields and
+    readiness identities. Documents from before preference admission retain
+    their legacy resolver, while preference-era documents never fall back.
+    """
+
+    record = doc.accepted_selection
+    if record is None:
+        if doc.model_preferences is None:
+            # Pre-accepted-selection documents retain the established legacy
+            # resolution contract. Preference-bearing documents, however,
+            # have crossed the admission boundary and may not reconstruct it.
+            return resolve_backend(role, doc, root=root)
+        raise ModelConfigError(
+            f"accepted_selection_missing:{role}: activation replacement required"
+        )
+
+    try:
+        if record.get("schema") != 1:
+            raise ValueError("unsupported schema")
+        provider = record["provider"]
+        models = record["models"]
+        reasoning = record["reasoning"]
+        flex_mode = record["flex_mode"]
+        from cascade.agent.providers import parse_provider_id
+
+        provider = parse_provider_id(provider)
+        if not isinstance(models, dict) or not isinstance(reasoning, dict):
+            raise ValueError("invalid role mappings")
+        model_id = _non_blank(models.get(role))
+        if model_id is None or any(
+            not isinstance(key, str) or not isinstance(value, str) or not value.strip()
+            for key, value in models.items()
+        ):
+            raise ValueError("incomplete role mapping")
+        if not isinstance(flex_mode, bool):
+            raise ValueError("invalid flex mode")
+        level = reasoning.get(role)
+        if level is not None and (not isinstance(level, str) or not level.strip()):
+            raise ValueError("invalid reasoning")
+        from cascade.agent.activation_readiness import (
+            activation_selection_fingerprint,
+            configuration_identity,
+            inventory_identity,
+        )
+        from cascade.agent.discovery.inventory import get_provider_inventory
+
+        expected = activation_selection_fingerprint(
+            provider, models, reasoning, flex_mode
+        )
+        if record.get("selection_fingerprint") != expected:
+            raise ValueError("selection fingerprint drift")
+        if (
+            doc.provider != provider
+            or doc.flex_mode is not flex_mode
+            or any(
+                models.get(key) != value for key, value in (doc.models or {}).items()
+            )
+            or any(
+                reasoning.get(key) != value
+                for key, value in (doc.reasoning or {}).items()
+            )
+        ):
+            raise ValueError("conflicting concrete selection")
+        if record.get("configuration_identity") != configuration_identity(
+            read_providers_config(root)
+        ):
+            raise ValueError("configuration fingerprint drift")
+        if record.get("inventory_identity") != inventory_identity(
+            get_provider_inventory()
+        ):
+            raise ValueError("inventory fingerprint drift")
+    except Exception as exc:
+        raise ModelConfigError(f"accepted_selection_invalid:{role}: {exc}") from exc
+
+    return ResolvedBackend(
+        provider=provider,
+        provider_source="document",
+        model=ResolvedModel(role, model_id, "document-role"),
+        reasoning=level,
+        reasoning_source="document-role" if level is not None else None,
+        flex_mode=flex_mode,
+    )
+
+
 def resolve_effective_selections(
     doc: WorkDoc | WorkMeta,
     *,
@@ -253,7 +349,9 @@ def resolve_effective_selections(
                 reasoning_effective = defaults.get(
                     (backend.provider, backend.model.model_id)
                 )
-            reviewed_flex = bool(meta.flex_mode) if meta.flex_mode is not None else False
+            reviewed_flex = (
+                bool(meta.flex_mode) if meta.flex_mode is not None else False
+            )
             provisional.append(
                 EffectiveSelection(
                     work_id=meta.id,
@@ -450,7 +548,11 @@ def _explicit_configuration_problem(
         if role in meta.models and _valid_non_blank(meta.models[role]) is None:
             return "malformed_configuration"
     role_model_present = isinstance(meta.models, dict) and role in meta.models
-    if not role_model_present and meta.model is not None and _valid_non_blank(meta.model) is None:
+    if (
+        not role_model_present
+        and meta.model is not None
+        and _valid_non_blank(meta.model) is None
+    ):
         return "malformed_configuration"
     if meta.reasoning is not None:
         if not isinstance(meta.reasoning, dict):
@@ -482,7 +584,11 @@ def _selection_issue(
     root: Path,
     config_revision: str,
 ) -> SelectionIssue:
-    provider = meta.provider if isinstance(meta.provider, str) and meta.provider.strip() else None
+    provider = (
+        meta.provider
+        if isinstance(meta.provider, str) and meta.provider.strip()
+        else None
+    )
     provider_source: SelectionSource | None = None
     if provider is not None:
         provider_source = SelectionSource(
@@ -527,7 +633,9 @@ def _selection_issue(
         provider=provider,
         model_id=model_id,
         reasoning_level=reasoning,
-        reviewed_flex_mode=(meta.flex_mode if isinstance(meta.flex_mode, bool) else None),
+        reviewed_flex_mode=(
+            meta.flex_mode if isinstance(meta.flex_mode, bool) else None
+        ),
         field_sources=sources,
         document_path=path,
         document_revision=revision,
@@ -552,7 +660,9 @@ def _field_sources(
             stamping_rule="stamped-child" if parent_revision is not None else None,
         )
 
-    def config_source(kind: Literal["project-default", "project-role", "project-tier"]) -> SelectionSource:
+    def config_source(
+        kind: Literal["project-default", "project-role", "project-tier"],
+    ) -> SelectionSource:
         return SelectionSource(
             kind=kind,
             revision=config_revision,

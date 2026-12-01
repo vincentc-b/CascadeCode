@@ -353,6 +353,15 @@ code_epic_graph = element "epic: ensure_epic_graph" "Function" "Compiles sequent
     }
 }
 
+code_epic_boot = element "epic: boot_epic" "Function" "Validates accepted activation authority before checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.epic.boot"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/boot.py"
+        "cascade.sourceSymbol" "boot_epic"
+    }
+}
+
 code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
     properties {
         "cascade.semanticId" "element.code.epic.state"
@@ -467,6 +476,15 @@ code_feature_graph = element "feature: ensure_feature_graph" "Function" "Compile
     }
 }
 
+code_feature_boot = element "feature: boot_feature" "Function" "Validates inherited accepted authority before checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.feature.boot"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/boot.py"
+        "cascade.sourceSymbol" "boot_feature"
+    }
+}
+
 code_feature_state = element "feature: FeatureGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
     properties {
         "cascade.semanticId" "element.code.feature.state"
@@ -578,6 +596,15 @@ code_task_graph = element "task: ensure_task_graph" "Function" "Compiles sequent
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/graph.py"
         "cascade.sourceSymbol" "ensure_task_graph"
+    }
+}
+
+code_task_boot = element "task: boot_task" "Function" "Fences parent revision and accepted selection before SWE checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.task.boot"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/boot.py"
+        "cascade.sourceSymbol" "boot_task"
     }
 }
 
@@ -1107,6 +1134,24 @@ code_board_parse = element "parse_doc" "Function" "Parses Markdown and validates
     }
 }
 
+code_board_preferences = element "parse_model_preferences" "Function" "Validates the exact provider-neutral role map while leaving legacy concrete selections unchanged." {
+    properties {
+        "cascade.semanticId" "element.code.board.model-preferences"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/parse.py"
+        "cascade.sourceSymbol" "parse_model_preferences"
+    }
+}
+
+code_board_render = element "render_doc" "Function" "Serializes neutral preferences or legacy concrete selections deterministically without conversion." {
+    properties {
+        "cascade.semanticId" "element.code.board.render"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/parse.py"
+        "cascade.sourceSymbol" "render_doc"
+    }
+}
+
 code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns." {
     properties {
         "cascade.semanticId" "element.code.board.move"
@@ -1146,6 +1191,12 @@ code_board_physical_identity = element "validate_physical_identity" "Function" "
 board_list_to_parse = code_board_list -> code_board_parse "Reads Markdown metadata during scans" {
     properties {
         "cascade.semanticId" "relationship.board-list-to-parse"
+    }
+}
+
+board_parse_to_preferences = code_board_parse -> code_board_preferences "Validates optional preference frontmatter" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-parse-to-preferences"
     }
 }
 
@@ -1296,6 +1347,15 @@ code_watchdog_dispatch = element "dispatch_task" "Function" "Checks Task admissi
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/dispatch.py"
         "cascade.sourceSymbol" "dispatch_task"
+    }
+}
+
+code_watchdog_accepted_selection = element "resolve_accepted_backend" "Function" "Validates durable accepted selection and readiness fingerprints without runtime default fallback." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.accepted-selection"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/model_resolve.py"
+        "cascade.sourceSymbol" "resolve_accepted_backend"
     }
 }
 
@@ -1620,6 +1680,42 @@ code_http_handler = element "WarRoomRequestHandler" "Class" "Dispatches API and 
     }
 }
 
+code_http_brief_template = element "brief_template" "Function" "Returns provider-neutral defaults and saved neutral or legacy brief selections without provider discovery." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-template"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/briefs.py"
+        "cascade.sourceSymbol" "brief_template"
+    }
+}
+
+code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped capability-aware activation choices and opaque evidence identities." {
+    properties {
+        "cascade.semanticId" "element.code.http.activation-inventory"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/brief_inventory_routes.py"
+        "cascade.sourceSymbol" "handle_get_brief_inventory"
+    }
+}
+
+code_http_brief_load = element "load_brief_edit" "Function" "Loads a brief into its existing neutral or legacy edit representation without migration." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-load"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/brief_edit.py"
+        "cascade.sourceSymbol" "load_brief_edit"
+    }
+}
+
+code_http_brief_validate = element "validate_brief_edit" "Function" "Revalidates the existing representation before a review candidate can be persisted." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-validate"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/brief_edit.py"
+        "cascade.sourceSymbol" "validate_brief_edit"
+    }
+}
+
 code_http_identity = element "HumanIdentityVerifier" "Interface" "Defines how the request handler establishes a human principal." {
     properties {
         "cascade.semanticId" "element.code.http.identity"
@@ -1677,6 +1773,36 @@ code_http_health_projection = element "supervisor_health_http_payload" "Function
 http_serve_to_handler = code_http_serve -> code_http_handler "Installs" {
     properties {
         "cascade.semanticId" "relationship.code-http-serve-to-handler"
+    }
+}
+
+http_handler_to_brief_template = code_http_handler -> code_http_brief_template "Serves brief defaults and saved selections" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-brief-template"
+    }
+}
+
+http_handler_to_activation_inventory = code_http_handler -> code_http_activation_inventory "Serves fresh activation choices and defaults" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-activation-inventory"
+    }
+}
+
+http_handler_to_brief_load = code_http_handler -> code_http_brief_load "Loads editable backlog briefs" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-brief-load"
+    }
+}
+
+http_brief_load_to_validate = code_http_brief_load -> code_http_brief_validate "Preserves the selected edit representation" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-brief-load-to-validate"
+    }
+}
+
+http_brief_validate_to_render = code_http_brief_validate -> code_board_render "Builds a Board-owned persistence candidate" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-brief-validate-to-render"
     }
 }
 
@@ -2332,7 +2458,7 @@ code_workspace_remote_base = element "_prove_remote_product_base" "Function" "Fe
     }
 }
 
-code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human admission and reviewed base, provisions or safely resumes an unstarted Epic checkout, then records activation." {
+code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, atomically commits fingerprinted concrete selection authority, then provisions or safely resumes an unstarted Epic checkout and records activation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.activate-epic"
         "cascade.parent" "element.component.watchdog"

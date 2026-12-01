@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from cascade.agent.mcp_wrappers import ToolEffectCollector, dispatch_planning_tool
-from cascade.board.serde import work_doc_from_dict
+import pytest
+
+from cascade.board.serde import work_doc_from_dict, work_meta_from_dict
+from cascade.board.types import MODEL_PREFERENCE_ROLES
 from cascade.board.store import read_doc
 from cascade.epic.wiring import load_epic_tools
 from cascade.epic.activation import activate_epic_on_worktree
@@ -67,3 +70,36 @@ def test_dispatch_write_doc_accepts_plain_dict(tmp_path: Path) -> None:
     )
     assert "## Agent edit" in live_path.read_text(encoding="utf-8")
     assert collector.effects and collector.effects[0].tool == "write_doc"
+
+
+def test_work_meta_from_dict_validates_provider_neutral_preferences() -> None:
+    raw = {
+        "id": "epic_001",
+        "title": "Preferences",
+        "tier": "epic",
+        "status": "backlog",
+        "parent": None,
+        "children": [],
+        "depends_on": [],
+        "owners": [],
+        "skills": [],
+        "parent_rev": None,
+        "created": "2026-12-01",
+        "updated": "2026-12-01",
+        "path": "/tmp/epic_001.md",
+        "model_preferences": {
+            role: {"size": "medium", "reasoning": "low"}
+            for role in MODEL_PREFERENCE_ROLES
+        },
+        "flex_preference": False,
+        "reasoning": {"epic_manager": "thorough"},
+    }
+    meta = work_meta_from_dict(raw)
+    assert meta.model_preferences is not None
+    assert meta.model_preferences["swe"].size == "medium"
+    assert meta.flex_preference is False
+    assert meta.reasoning == {"epic_manager": "thorough"}
+
+    raw["flex_preference"] = "false"
+    with pytest.raises(ValueError, match="flex_preference must be a boolean"):
+        work_meta_from_dict(raw)
