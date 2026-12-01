@@ -138,10 +138,10 @@ The server obtains bounded fresh inventory, computes defaults, displays choices,
 | Landscape / system context | No boundary change; verify the existing context view unchanged. |
 | Containers | War Room-to-activation and runtime-to-provider data flow changes; activation/War Room feature updates and verifies affected container relationships. |
 | Components | Brief authoring, inventory/mapping, activation transaction, and model resolution change; feature plans assign source-linked ownership and design updates. |
-| Integrated Structurizr Code views | Update cascade-war-room-code, cascade-epic-code, cascade-agent-code, and cascade-watchdog-code only for changed symbols; verify Explore, Level up, deep links, and pinned source. |
+| Integrated Structurizr Code views | Update cascade-war-room-code, cascade-epic-code, cascade-agent-code, and cascade-watchdog-code only for changed symbols; verify Explore, Level up, deep links, and pinned source. Feature 4 owns source-contract/model reconciliation; representative symbols include brief parsing/serialization, inventory and mapping, activation admission/persistence, runtime resolution, and the War Room activation route. |
 | Supplementary behavior | Add a normal/failure/resume activation sequence covering stale inventory, capability mismatch, retry, restart, and legacy activation. |
 
-No design files change in this planning turn. Feature acceptance includes reconciliation of affected DESIGN.md files and the pinned model/source contracts against the final diff, with concrete evidence for unchanged levels.
+Planning does not claim product-design or model changes are already implemented. Feature 1 must reconcile the root DESIGN.md statement that brief creation captures provider/model choices with the provider-neutral brief contract, plus cascade/board and cascade/agent designs. Feature 2 must reconcile cascade/war_room and cascade/epic designs for inventory, confirmation, and transactional activation. Feature 3 must reconcile cascade/epic, cascade/feature, cascade/task, cascade/watchdog, and cascade/agent designs for persistence, handoff, recovery, and restart. Feature 4 must reconcile the root and affected child designs against the implemented diff and pinned Structurizr model/source contract, including a concrete no-change rationale for any unchanged landscape level. Each feature must record reviewed design paths, source symbols, normal and failure/resume traces, verification commands/results, and unresolved gaps in its work closeout.
 
 ## Feature breakdown
 - feat_052_004
@@ -154,7 +154,7 @@ Dependency verification is satisfied. Child Features are minted in the sequence 
 1. Brief-neutral preference contract and authoring: replace new brief selectors with role-keyed size/reasoning/Flex guidance; extend board serialization and validation; preserve legacy reads; update API/UI and focused tests; reconcile brief/board/agent design coverage.
 2. Activation inventory, mapping, and confirmation: add inventory/mapping API and dialog; define deterministic role/size mapping; expose capability-aware controls; enforce revision/inventory checks and typed refusals; update War Room/Epic design and flow evidence.
 3. Accepted-selection persistence and runtime handoff: persist accepted selection before activation side effects; migrate Epic/Feature/Task boot, dispatch, recovery, and child handoff; preserve fingerprints, idempotence, restart behavior, and legacy compatibility; add integration tests.
-4. Architecture reconciliation and end-to-end verification: reconcile DESIGN.md and pinned Structurizr source contracts; verify normal and failure/resume paths; run focused and architecture/source-link checks; record bounded gaps.
+4. Architecture reconciliation and end-to-end verification: reconcile root and affected DESIGN.md files and pinned Structurizr source contracts; verify normal and failure/resume paths; run focused and architecture/source-link checks, including context→container→component→Code navigation, Level up, deep links, pinned source, renamed/deleted symbol checks, and warm-navigation/render-bound checks; record bounded gaps.
 
 ## Open questions
 
