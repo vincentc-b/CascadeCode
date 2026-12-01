@@ -370,6 +370,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; route the current Task 003 delivery 1dae428af618612efac92e695a449cf38557f95a through supervisor integration, then rerun the complete parent-side architecture gate before publication or completion..
   Rationale: Feature 4 reports a clean current queued delivery based on Feature revision 4123e2644263a8ad0b6f8292cf8ebcc2a2a00128, but authoritative supervision shows no parent-integrated delivery. The parent checkout remains gated by the known three failures: 4 of 25 exported views, missing Evidence: coverage in an included cascade/DESIGN.md, and review-units.json hash mismatch. The latest supported live run failed closed at snapshot-status polling with HTTP 503 after the 10-second deadline and readiness timeout with no receipt paths; therefore navigation, Level-up/deep-link, pinned-source, stale-link, recovery/resume, warm-navigation, and render-bound success remain unverified.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, exact pinned architecture lineage, accepted Task 002 artifact, Task 003 acceptance criteria, delegated ownership, failed-closed verification, and design review/closeout requirements..
+
+- `dec_040` · 2026-12-01 · Epic Architect · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; do not sign off or publish until a supported current Feature 4 delivery is supervisor-integrated and the complete Epic-side gate passes..
+  Rationale: The fresh clean Epic checkout remains pre-integration and the bounded architecture suite reports 36 passed and 4 failed: pinned renderer error, exported views 4/25, missing Evidence heading in an included design, and review-units.json SHA mismatch. Feature-side reports and queued task deliveries cannot substitute for parent-integrated evidence. The direct-child supervision record also shows the task integration recovery ended as a no-op.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, exact-lineage acceptance sequencing, and design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
