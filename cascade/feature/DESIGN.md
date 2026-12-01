@@ -12,6 +12,9 @@ accepted selection and seeds lead/architect checkpoints only from its concrete
 role entries. [`mint_task`](mint.py) copies that same record into descendants;
 [`retry_task`](recovery.py) re-enters canonical dispatch and boot, so missing,
 conflicting, or drifted authority refuses before a provider launch.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+verifies the Feature checkpoint and Task handoff retain the activation record
+unchanged across boot-hook reinstall and replay.
 
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key
 `cascade-team-components`; the parent view is `cascade-supervisor-components`.

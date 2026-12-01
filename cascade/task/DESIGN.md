@@ -8,6 +8,9 @@ selection after its parent-revision fence and before checkpoint seeding or the
 from the accepted record. Missing preference-era state, fingerprint drift, or a
 conflict with mirrored concrete fields invokes the existing fail-closed Task
 path and launches no provider; a supervised retry repeats the same checks.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+checks the inherited SWE checkpoint and proves readiness-identity drift leaves
+lifecycle evidence unchanged.
 
 ## Durable incident lineage and policy
 

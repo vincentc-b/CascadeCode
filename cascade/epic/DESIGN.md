@@ -42,6 +42,10 @@ activation side effect. Once persistence succeeds,
 the document move/worktree materialization and immediately before the unique
 `EpicActivated` event.
 
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+checks the persisted record before observing that event, then follows the same
+record through descendant creation and restart boot.
+
 ```mermaid
 sequenceDiagram
     participant HTTP as Confirmation route

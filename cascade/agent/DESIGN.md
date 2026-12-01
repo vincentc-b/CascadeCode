@@ -68,6 +68,10 @@ mirrored provider, role models, reasoning, and team Flex before returning a
 backend. Preference-bearing documents without the record and any drift fail
 closed before graph seeding or provider launch. Documents predating preference
 admission retain the explicit legacy resolver for compatibility.
+The integrated [accepted-selection lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+exercises activation persistence, unchanged descendant handoff, all three boot
+consumers, restart replay, and readiness-fingerprint refusal without launching a
+provider turn.
 
 ## Implementation and navigation
 

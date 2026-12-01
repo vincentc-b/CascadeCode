@@ -467,7 +467,13 @@ describes its supervisor integration without duplicating that ownership.
 A team is a persisted graph plus scoped tools, role configuration, and an owned
 work context. It is not a collection of permanently running independent agents.
 Epic and Feature graphs each sequence two role turns; Task graphs run one SWE
-turn. Repeated invocations continue a work item's checkpointed state.
+turn. Repeated invocations continue a work item's checkpointed state. Accepted
+provider authority is persisted before activation effects and copied unchanged
+through Epic, Feature, and Task documents. Each tier boot validates that record
+before checkpoint seeding; the
+[integrated lifecycle scenario](../tests/watchdog/test_accepted_selection_lifecycle.py)
+exercises the cross-team path and restart refusal boundary. This data flow stays
+inside the existing supervisor and repository containers.
 
 ```mermaid
 flowchart TD

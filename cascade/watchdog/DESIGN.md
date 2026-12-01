@@ -14,6 +14,10 @@ identities, and mirrored concrete fields. Dispatch and recovery reach the same
 boot hooks, while child minting copies the record unchanged. A missing
 preference-era record or any stale/conflicting evidence produces a typed model
 configuration refusal; graph seeding and provider launch do not occur.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+composes this transaction with descendant minting and boot/restart replay. The
+adjacent activation-readiness, transaction, and runtime suites retain the typed
+stale, mapping, capability, legacy-replacement, and recovery refusal matrix.
 
 ## Interrupted Epic provisioning
 
