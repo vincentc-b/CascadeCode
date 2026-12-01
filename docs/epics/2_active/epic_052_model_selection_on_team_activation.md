@@ -240,6 +240,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; require Feature 4 to revalidate Task 003's supported context-discovery/browser journey against the accepted Task 002 artifact in a responsive environment before any navigation, pinned-source, recovery/resume, warm-navigation, or completion claim..
   Rationale: The authoritative Feature 4 handoff reports that Task 003's bounded source/render/review/reconstruction and focused stale-owner/hash/cache/bounds checks passed, but the supported live journey failed closed before navigation: GET /api/architecture/contexts exceeded the 10-second handler deadline, returned 503, and #architecture-ready timed out after 210 seconds. The recovery projection reports no safe automatic action. Parent-side publication therefore remains unsupported; supervisor integration and a fresh responsive run are required.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4's exact-lineage publication gate, delegated Task 003 ownership, failed-closed verification, and the design verification/closeout requirements..
+
+- `dec_014` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; treat the current parent checkout as non-evidence for Feature 4 completion, and await the Feature-owned Task 003 responsive rerun plus supervisor integration before another bounded parent gate..
+  Rationale: The owned checkout is clean at 87e96253 and still predates the accepted Feature 4 artifact. The parent-side bounded command did not complete in this environment and was stopped after exceeding the practical bounded wait; no pass is inferred. Supervision reports Task 003's integration-branch update deferred as busy/awaiting owner decision. The prior supported live journey failed closed before navigation with /api/architecture/contexts returning 503 after the 10-second deadline. No navigation, source, recovery, warm-navigation, or publication success can be inferred.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage sequencing, delegated ownership, failed-closed verification, and design review/closeout requirements..
 ## Amendment log
 
 _(none)_
