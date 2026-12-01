@@ -66,6 +66,26 @@ resolved; the independent Watchdog postcheck owns that terminal receipt.
 
 Verification: [graph and lifecycle tests](../../tests/feature/).
 
+## Delegated Task delivery ownership
+
+`REQ-FEATURE-DELIVERY-OWNERSHIP-001`: A Task owns its delegated source and
+test implementation. The Feature team reviews committed changes and coordinates
+corrections through scoped Task recovery; its integration checkout must be
+clean before accepting child delivery. A dirty Feature checkout is the
+Feature owner's prerequisite, not evidence of a failed Task implementation.
+
+[recovery_status](recovery.py) distinguishes `feature_checkout_dirty` from
+a live parent-turn wait and instructs the owner to preserve and reconcile its
+local changes, then yield. [recover_task](recovery.py) returns that owner wait
+without relaunching the Task. The [Agent coordination rule](../agent/DESIGN.md#delegated-implementation-ownership)
+sets the same ownership boundary in prompts. The shared
+[queued delivery contract](../DESIGN.md#delivery-and-review-boundaries) owns
+the durable wait, validation identity and merge retry; the Feature role does
+not bypass those gates.
+
+Verification: [dirty-target handoff regression](../../tests/task/test_delivery_blocker_validation.py)
+and [parent-turn yield](../../tests/feature/test_delivery_yield_guidance.py).
+
 ## Generation-bound late repair
 
 `REQ-FEATURE-REPAIR-002`: [feature_repair](repair.py) records each request in the

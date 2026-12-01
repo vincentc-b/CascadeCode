@@ -47,6 +47,7 @@ custom "cascade-feature-code" {
     include code_feature_receipt_write code_feature_receipt_read code_feature_revision code_feature_readiness code_feature_approval_eligibility
     include code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
     include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify
+    include code_feature_dirty_target_status
     autoLayout lr
 }
 
@@ -60,6 +61,8 @@ custom "cascade-task-code" {
     include code_task_generation
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
     include code_task_ack code_task_claim code_task_finalize code_task_action_checkpoint code_task_transition_receipt code_task_execution_start code_task_transition_notify code_task_executor_live_identity
+    include code_task_dirty_target_wait
+    include code_task_clean_target_rearm
     autoLayout lr
 }
 

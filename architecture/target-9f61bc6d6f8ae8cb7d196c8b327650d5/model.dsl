@@ -1194,7 +1194,7 @@ board_physical_identity_to_index = code_board_physical_identity -> code_board_in
 
 // Agent runtime — implementation.
 
-code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, prepares scoped inputs and invokes the role runner." {
+code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, prepares scoped inputs with delegated implementation ownership and invokes the role runner." {
     properties {
         "cascade.semanticId" "element.code.agent.planning"
         "cascade.parent" "element.component.agent"
@@ -1476,7 +1476,7 @@ code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks compl
     }
 }
 
-code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes deferred Task integration from durable delivery records after open parent amendments clear, preserving the retry budget while waiting." {
+code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes durable Task integration after parent amendments or checkout dirtiness clear; preserves retry budget while waiting and requires fresh validation on moved heads." {
     properties {
         "cascade.semanticId" "element.code.boss.retry"
         "cascade.parent" "element.component.boss"
@@ -2803,7 +2803,7 @@ code_feature_mint = element "mint_task" "Function" "Under the lifecycle lock, jo
     }
 }
 
-code_feature_recover = element "recover_task" "Function" "Recover the existing direct child delivery." {
+code_feature_recover = element "recover_task" "Function" "Recover the existing direct child delivery; defer to the Feature owner when its own checkout is dirty." {
     properties {
         "cascade.semanticId" "element.code.feature.recover"
         "cascade.parent" "element.component.feature-team"
@@ -6392,5 +6392,57 @@ rel_http_dependency_ping_resume = code_http_dependency_ping -> code_epic_depende
 rel_http_dependency_approval_resume = code_http_dependency_approval -> code_epic_dependency_resume "Continues after durable independent approval" {
     properties {
         "cascade.semanticId" "relationship.rel-http-dependency-approval-resume"
+    }
+}
+
+code_task_dirty_target_wait = element "dirty_target_wait" "Function" "Inspect the owning Feature checkout before a merge attempt; preserve local edits and validated delivery while dirty." {
+    properties {
+        "cascade.semanticId" "element.code.task.dirty-target-wait"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task_rollup.py"
+        "cascade.sourceSymbol" "dirty_target_wait"
+    }
+}
+
+
+code_task_clean_target_rearm = element "rearm_clean_target_task_action" "Function" "Rearm legacy terminal dirty-target refusal only on matching current validation and clean target preflight." {
+    properties {
+        "cascade.semanticId" "element.code.task.clean-target-rearm"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "rearm_clean_target_task_action"
+    }
+}
+
+code_feature_dirty_target_status = element "recovery_status" "Function" "Tell the Feature owner to preserve and reconcile the dirty checkout instead of duplicating the Task." {
+    properties {
+        "cascade.semanticId" "element.code.feature.dirty-target-status"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/recovery.py"
+        "cascade.sourceSymbol" "recovery_status"
+    }
+}
+
+rel_task_retry_dirty_target = code_boss_retry -> code_task_dirty_target_wait "Inspects clean target before claiming an attempt" {
+    properties {
+        "cascade.semanticId" "relationship.rel-task-retry-dirty-target"
+    }
+}
+
+rel_task_retry_clean_rearm = code_boss_retry -> code_task_clean_target_rearm "Rearms exact clean legacy wait" {
+    properties {
+        "cascade.semanticId" "relationship.rel-task-retry-clean-rearm"
+    }
+}
+
+rel_task_retry_action = code_boss_retry -> code_task_actions "Executes admitted queued attempts" {
+    properties {
+        "cascade.semanticId" "relationship.rel-task-retry-action"
+    }
+}
+
+rel_feature_dirty_target_status = code_feature_dirty_target_status -> code_task_dirty_target_wait "Reports parent checkout ownership wait" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-dirty-target-status"
     }
 }

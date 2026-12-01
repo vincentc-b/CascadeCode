@@ -2243,6 +2243,48 @@ def admit_review_publication_generation(
         return _copy(action), True
 
 
+def rearm_clean_target_task_action(task_id: str, *, root: Path) -> bool:
+    """Recover a legacy terminal dirty-target refusal, not arbitrary blockers."""
+    from cascade.task_rollup import (
+        _DIRTY_TARGET_REASONS, _target_merge_preflight, delivery_evidence_is_current,
+    )
+
+    repo = resolve_root(root)
+    action_id = f"{task_id}:queued_merge"
+    with task_lifecycle_lock(root=repo):
+        payload = _read_payload(repo)
+        actions = _actions(payload)
+        action = actions.get(action_id)
+        if not action or action.get("recovery_state") != "blocked":
+            return False
+        if action.get("failure_classification") != "terminal_blocker":
+            return False
+        attempts = action.get("attempts") or []
+        refusal = (attempts[-1].get("completion_metadata") or {}) if attempts else {}
+        if refusal.get("reason") not in _DIRTY_TARGET_REASONS:
+            return False
+        evidence = (action.get("metadata") or {}).get("final_validation")
+        if not isinstance(evidence, dict) or not delivery_evidence_is_current(task_id, evidence, root=repo):
+            return False
+        if (refusal.get("source_sha"), refusal.get("target_sha")) != (
+            evidence.get("deliverable_sha"), evidence.get("feature_base_sha"),
+        ):
+            return False
+        preflight = _target_merge_preflight(task_id, repo)
+        if preflight is None or not preflight.ok:
+            return False
+        # Preserve the exact original validation and history; the previously
+        # refused checkout is now clean, so the ordinary guarded merge may retry.
+        action["recovery_state"] = "retryable"
+        action["failure_classification"] = None
+        action["attempt_bound"] = max(int(action.get("attempt_bound") or 1), int(action.get("attempt_count") or 0) + 1)
+        action.setdefault("clean_target_rechecks", []).append({"at": _iso(None), "validation": dict(evidence)})
+        _refresh_incident(action)
+        payload["actions"] = actions
+        _write_payload(repo, payload)
+        return True
+
+
 def rearm_validated_task_action(
     task_id: str, evidence: Mapping[str, str], *, root: Path
 ) -> dict[str, Any]:

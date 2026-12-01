@@ -383,6 +383,40 @@ def record_upstream_review_observation(
     return affected
 
 
+_DIRTY_TARGET_REASONS = frozenset({"local_changes", "dirty_index"})
+
+
+def _target_merge_preflight(task_id: str, root: Path):
+    """Inspect the actual owning Feature, without changing either checkout."""
+    from cascade.workspace.branch_synchronization import preflight_lifecycle_merge_target
+
+    try:
+        task = read_doc(task_id, root=root)
+    except NotFound:
+        return None
+    if task.meta.status != "active" or not task.meta.parent:
+        return None
+    return preflight_lifecycle_merge_target(task.meta.parent, source_work_id=task_id, root=root)
+
+
+def dirty_target_wait(task_id: str, *, root: Path) -> str | None:
+    """A dirty parent is an ownership wait, not a failed Task implementation."""
+    from cascade.workspace.branch_synchronization import _worktree_cleanliness
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    try:
+        task = read_doc(task_id, root=root)
+    except NotFound:
+        return None
+    if task.meta.status != "active" or not task.meta.parent:
+        return None
+    owner = get_integration_worktree(root, "feature", task.meta.parent)
+    if owner is None or not owner.path.is_dir():
+        return None
+    reason = _worktree_cleanliness(owner.path)
+    return reason if reason in _DIRTY_TARGET_REASONS else None
+
+
 def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> list[str]:
     """Retry durable task merges and return ids completed on this pass."""
 
@@ -397,6 +431,10 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         if task_id and _already_completed_equivalent(task_id, repo):
             reconcile_completed_task_delivery(task_id, root=repo)
             _clear_delivery_blockers(task_id, repo)
+        elif task_id and historical.get("recovery_state") == "blocked":
+            from cascade.task.action_recovery import rearm_clean_target_task_action
+            if rearm_clean_target_task_action(task_id, root=repo):
+                queue_task_merge(task_id, root=repo, delivery_evidence=queued_delivery_evidence(task_id, root=repo))
     completed: list[str] = []
     removable: list[str] = []
     with process_lock:
@@ -443,6 +481,11 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         if state in {"awaiting_owner_decision", "awaiting_human_gate", "blocked", "running"}:
             if state == "blocked":
                 removable.append(task_id)
+            continue
+
+        if reason := dirty_target_wait(task_id, root=repo):
+            from cascade.boss.merge import MergeResult
+            _record_merge_refusal(task_id, MergeResult(ok=False, reason=reason), repo)
             continue
 
         if _upstream_review_fence_waits(action, repo):
@@ -620,6 +663,10 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
         # A writer can arrive after the queue's preflight. Preserve the later
         # edits and return to the original Task instead of terminally blocking.
         defer_uncommitted_delivery(task_id, root=root)
+        return ActionResult("failed", "transient_retry", metadata)
+    if reason in _DIRTY_TARGET_REASONS:
+        # A parent writer can arrive after the read-only queue preflight.
+        _record_merge_refusal(task_id, result, root)
         return ActionResult("failed", "transient_retry", metadata)
     if reason == "branch_conflict":
         _record_merge_refusal(task_id, result, root)
@@ -1129,6 +1176,8 @@ def _record_merge_refusal(task_id: str, result, root: Path) -> None:
     recovery = (
         "Resolve the Task branch against its Feature branch, then retry Merge task."
         if reason == "branch_conflict"
+        else "Preserve and reconcile local changes in the owning Feature checkout; the validated Task waits for a clean target."
+        if reason in _DIRTY_TARGET_REASONS
         else "Check the merge refusal, then retry Merge task."
     )
     message = f"Task {task_id} could not merge ({reason}).{detail} {recovery}"

@@ -219,6 +219,14 @@ def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, o
         if task_id in pending_task_merges(trunk):
             delivery_wait = "parent_turn_boundary"
 
+    if not terminal and phase in {"awaiting_merge", "merge_blocked"}:
+        from cascade.task_rollup import dirty_target_wait
+
+        if dirty_target_wait(task_id, root=trunk):
+            delivery_wait = "feature_checkout_dirty"
+            typed_reason = "feature_checkout_dirty"
+            affected["feature_id"] = feature_id
+
     if task.meta.status == "completed":
         phase = "completed"
         typed_reason = "task_completed"
@@ -238,6 +246,13 @@ def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, o
     elif terminal:
         next_safe_step = (
             "Revise the Task or resolve its terminal blocker before another dispatch."
+        )
+        action = "none"
+    elif delivery_wait == "feature_checkout_dirty":
+        next_safe_step = (
+            "Preserve and reconcile the owning Feature checkout's local edits. "
+            "Do not modify or duplicate the validated Task implementation; finish the turn "
+            "so the supervisor can merge after the target is clean."
         )
         action = "none"
     elif delivery_wait is not None:
@@ -330,6 +345,20 @@ def recover_task(
     )
     if mismatch is not None:
         return mismatch
+    # The Feature owns its own dirty checkout. Replaying Task execution here
+    # cannot reconcile that work and may create competing changes.
+    from cascade.task.execution import execution_view
+    from cascade.task_rollup import dirty_target_wait
+
+    execution = execution_view(task_id, root=trunk) or {}
+    if execution.get("phase") in {"awaiting_merge", "merge_blocked"} and dirty_target_wait(task_id, root=trunk):
+        status = recovery_status(task_id, feature_id=feature_id, root=trunk)
+        return {
+            "ok": False, "task_id": task_id, "outcome": "blocker",
+            "decision": "wait_for_feature_checkout",
+            "reason": "feature_checkout_dirty", "blocker": "feature_checkout_dirty",
+            "recovery": status,
+        }
     result = supervisor_recover_task_delivery(
         task_id, root=trunk, feature_id=feature_id
     )

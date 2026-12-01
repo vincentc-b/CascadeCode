@@ -211,3 +211,13 @@ def test_planning_roles_receive_current_design_review_rule(role: RoleId) -> None
     assert "no epic/feature/task IDs" in prompt
     assert "Rewrite violations before sign-off or publication" in prompt
     assert "skills/design/SKILL.md" in default_role_skill_paths(role)
+
+
+@pytest.mark.parametrize("role", ["feature_lead", "feature_architect"])
+def test_feature_turn_delegates_child_implementation_and_protects_integration(role):
+    from cascade.agent.graph_turn import _append_planning_tool_directive
+    prompt = _append_planning_tool_directive(role, "Review child recovery.")
+    assert "Worktree access is not ownership of delegated implementation" in prompt
+    assert "Do not independently implement, patch, or commit a child Task" in prompt
+    assert "Keep the Feature integration checkout clean" in prompt
+    assert "preserve it and report" in prompt

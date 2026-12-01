@@ -853,6 +853,22 @@ sweep observes that generation without claiming another merge attempt. Feature
 recovery passes the exact generation through the existing `feature_repair`
 inspect/admit/resume operation and reports request, acknowledgement, execution,
 refusal and authoritative verification as separate fields.
+A dirty or staged owning Feature checkout (`local_changes` or `dirty_index`)
+is a resumable delivery wait. `DEC-CASCADE-DELIVERY-DIRTY-TARGET-001`: the
+[queued delivery retry](task_rollup.py) checks the actual target before claiming
+an attempt, preserves the validated head pair and pending queue, and reports
+the Feature-owner prerequisite. If dirtiness arrives after preflight, the
+guarded merge refusal remains retryable. Neither path discards edits or
+spends repeated merge attempts while the target is unchanged and dirty.
+[Legacy terminal recovery](task/action_recovery.py) rearms the same original
+action only after a clean target preflight and matching current source/target
+validation and refusal identities. The normal merge and lifecycle gates still
+apply; changed heads require fresh Task validation.
+
+Verification: [delivery blocker validation](../tests/task/test_delivery_blocker_validation.py)
+covers staged/untracked parent edits, preserved work, exact validation, repeated
+polls and resumption without replaying successful delivery.
+
 Feature-child recovery otherwise inspects incidents and queues a deduplicated
 team wakeup.
 [epic/recovery.py::recover_feature](epic/recovery.py) exposes that immediate-parent

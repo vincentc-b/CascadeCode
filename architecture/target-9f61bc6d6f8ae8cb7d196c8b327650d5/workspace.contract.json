@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_task_dirty_target_wait", "semantic_id": "element.code.task.dirty-target-wait", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_clean_target_rearm", "semantic_id": "element.code.task.clean-target-rearm", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_dirty_target_status", "semantic_id": "element.code.feature.dirty-target-status", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_dependency_resume", "semantic_id": "element.code.epic.dependency-resume", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_dependency_runner", "semantic_id": "element.code.epic.dependency-runner", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_dependency_environment", "semantic_id": "element.code.epic.dependency-environment", "fragment": "model.dsl"},
@@ -394,6 +397,10 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_task_retry_dirty_target", "semantic_id": "relationship.rel-task-retry-dirty-target", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_dirty_target_wait"},
+    {"dsl_identifier": "rel_task_retry_clean_rearm", "semantic_id": "relationship.rel-task-retry-clean-rearm", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_clean_target_rearm"},
+    {"dsl_identifier": "rel_task_retry_action", "semantic_id": "relationship.rel-task-retry-action", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_actions"},
+    {"dsl_identifier": "rel_feature_dirty_target_status", "semantic_id": "relationship.rel-feature-dirty-target-status", "fragment": "model.dsl", "source": "code_feature_dirty_target_status", "destination": "code_task_dirty_target_wait"},
     {"dsl_identifier": "rel_epic_dependency_resume_environment", "semantic_id": "relationship.rel-epic-dependency-resume-environment", "fragment": "model.dsl", "source": "code_epic_dependency_resume", "destination": "code_epic_dependency_environment"},
     {"dsl_identifier": "rel_epic_dependency_resume_runner", "semantic_id": "relationship.rel-epic-dependency-resume-runner", "fragment": "model.dsl", "source": "code_epic_dependency_resume", "destination": "code_epic_dependency_runner"},
     {"dsl_identifier": "rel_epic_dependency_environment_executor", "semantic_id": "relationship.rel-epic-dependency-environment-executor", "fragment": "model.dsl", "source": "code_epic_dependency_environment", "destination": "code_epic_dependency_executor"},

@@ -59,6 +59,21 @@ Provider permission mode controls provider-level restrictions, and `yolo`
 explicitly disables optional provider sandboxing. MCP guards cannot constrain
 arbitrary provider shell access. A C4 component is not a security sandbox.
 
+### Delegated implementation ownership
+
+`REQ-AGENT-DELEGATION-001`: Planning role prompts distinguish checkout access
+from implementation ownership. An Epic or Feature team may author its assigned
+planning artifacts, inspect committed child changes and run review checks. It
+must not implement or patch scope delegated to a child team, including while
+recovering a merge. Corrections go through the existing child recovery or
+fixer-Task path; competing local work is preserved rather than overwritten.
+The [planning directive](graph_turn.py) supplies this rule at each role turn.
+This is a coordination rule; it does not claim OS-level enforcement against
+arbitrary provider shell access. The independent merge cleanliness gate remains
+authoritative. See [Feature delivery ownership](../feature/DESIGN.md#delegated-task-delivery-ownership).
+
+Verification: [role prompt regressions](../../tests/watchdog/test_role_skills.py).
+
 The CLI helper uses a 3,600-second default timeout and kills/reaps the direct
 process on timeout. The live registry cancels its asyncio task and signals its
 recorded PID on drain. These mechanisms do not establish a hard bound on all

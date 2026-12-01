@@ -436,8 +436,10 @@ def _provider_selections(state: dict):
 
 
 _PLANNING_TOOL_DIRECTIVE = (
-    "Your current directory is the team's owned integration worktree. You may inspect and edit "
-    "files there, run repository checks, and use Git for that owned branch. Do not modify product "
+    "Your current directory is the team's owned integration worktree. You may inspect files, "
+    "run repository checks, and edit or commit only work owned by this planning team (plans, "
+    "architecture proposals and other explicitly assigned planning artifacts). Worktree access "
+    "is not ownership of delegated implementation. Do not modify product "
     "trunk or another team's worktree. Do not install or upgrade a dependency unless the current "
     "work item contains explicit human authorization for that exact dependency, version, source, "
     "environment, and install scope. Cascade MCP tools remain the authoritative way to change "
@@ -486,6 +488,21 @@ def _append_planning_tool_directive(
     if scope_id:
         parts.append(_scope_line(role, scope_id))
     parts.append(_PLANNING_TOOL_DIRECTIVE)
+    if role in _FEATURE_PLANNING_ROLES:
+        parts.append(
+            "Task teams own product source and test implementation delegated to them. "
+            "Do not independently implement, patch, or commit a child Task's scope in the "
+            "Feature checkout, including during merge recovery or review. Review committed "
+            "Task changes read-only and send corrections through the existing Task recovery "
+            "or fixer-Task path. Keep the Feature integration checkout clean for child delivery; "
+            "if competing uncommitted work already exists, preserve it and report the owning "
+            "Feature checkout blocker rather than overwriting or duplicating the Task."
+        )
+    else:
+        parts.append(
+            "Feature and Task teams own implementation delegated to them. Do not independently "
+            "implement that scope in the Epic integration checkout; coordinate and review it."
+        )
     parts.append(
         "Before signing off or publishing a plan, review its DESIGN.md edits and follow "
         "the design skill implementation-depth contract: source-linked structure, "

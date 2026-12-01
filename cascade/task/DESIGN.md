@@ -358,6 +358,11 @@ an immutable attempt. Before any later merge claim,
 [retry_pending_task_merges](../task_rollup.py) recomputes the generation; an
 unchanged observation performs no merge, turn, message or publication. A live
 Task/Feature turn and `busy` remain scheduling waits and spend no attempt.
+[rearm_clean_target_task_action](action_recovery.py) permits a legacy terminal
+dirty-target refusal to resume only with the original exact validation, matching
+refusal heads and a clean receiving checkout. The action records the clean-target
+recheck without removing earlier attempts. The [shared delivery contract](../DESIGN.md#delivery-and-review-boundaries)
+owns the pre-attempt wait; an unrelated terminal refusal is not rearmed.
 The Task boundary supplies the preserved validation pair and completed delivery
 action to the Watchdog postcheck. It does not treat a request, worker completion,
 or local status move as verification; original action and incident history remain

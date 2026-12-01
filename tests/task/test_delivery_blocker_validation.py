@@ -183,3 +183,58 @@ def test_moved_feature_head_queues_same_task_for_green_revalidation(tmp_path):
     assert second["feature_base_sha"] != first["feature_base_sha"]
     assert queued_delivery_evidence("task_001", root=root) == second
     assert pending_task_merges(root) == {"task_001"}
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_dirty_feature_wait_preserves_exact_delivery_and_does_not_spend_attempt(tmp_path, staged):
+    root, feature, task = _delivery(tmp_path)
+    result = invoke_tool("task_001", "swe_run_tests",
+                         {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+                         root=root, feature_id="feat_001")
+    evidence = result["final_validation"]
+    local = feature.path / "implementation.py"
+    local.write_text("competing = 99\n")
+    if staged:
+        _git(feature.path, "add", "implementation.py")
+    assert retry_pending_task_merges(root) == []
+    assert retry_pending_task_merges(root) == []
+    action = load_action("task_001:queued_merge", root=root)
+    assert action["attempt_count"] == 0
+    assert pending_task_merges(root) == {"task_001"}
+    assert local.read_text() == "competing = 99\n"
+    assert queued_delivery_evidence("task_001", root=root) == evidence
+    from cascade.feature.recovery import recover_task, recovery_status
+    status = recovery_status("task_001", feature_id="feat_001", root=root)
+    assert status["delivery_wait"] == "feature_checkout_dirty"
+    assert "Preserve and reconcile" in status["next_safe_step"]
+    response = recover_task("task_001", feature_id="feat_001", root=root)
+    assert response["reason"] == "feature_checkout_dirty"
+    assert response["decision"] == "wait_for_feature_checkout"
+    _git(feature.path, "stash", "push", "--include-untracked", "-m", "preserve competing work")
+    assert retry_pending_task_merges(root) == ["task_001"]
+    assert local.read_text() == "value = 42\n"
+    assert list((feature.path / "docs/tasks/3_completed").glob("task_001_*.md"))
+    assert load_action("task_001:queued_merge", root=root)["attempt_count"] == 1
+
+
+def test_legacy_terminal_dirty_target_rearmed_only_after_clean_exact_pair(tmp_path):
+    from cascade.task.action_recovery import ActionResult, resume_action
+
+    root, feature, _ = _delivery(tmp_path)
+    evidence = invoke_tool("task_001", "swe_run_tests",
+                           {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+                           root=root, feature_id="feat_001")["final_validation"]
+    local = feature.path / "implementation.py"
+    local.write_text("competing = 99\n")
+    resume_action("task_001:queued_merge", root=root, execute=lambda _: ActionResult(
+        "failed", "terminal_blocker", {"reason": "local_changes",
+            "source_sha": evidence["deliverable_sha"], "target_sha": evidence["feature_base_sha"]}))
+    assert retry_pending_task_merges(root) == []
+    assert not pending_task_merges(root)
+    assert load_action("task_001:queued_merge", root=root)["recovery_state"] == "blocked"
+    _git(feature.path, "stash", "push", "--include-untracked", "-m", "preserve competing work")
+    assert retry_pending_task_merges(root) == ["task_001"]
+    action = load_action("task_001:queued_merge", root=root)
+    assert action["recovery_state"] == "completed"
+    assert action["attempt_count"] == 2
+    assert action["clean_target_rechecks"][0]["validation"] == evidence
