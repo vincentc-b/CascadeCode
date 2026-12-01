@@ -4,7 +4,8 @@ title: model selection on team activation
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_052_001
 depends_on: []
 owners:
 - epic_manager
@@ -140,6 +141,7 @@ The server obtains bounded fresh inventory, computes defaults, displays choices,
 No design files change in this planning turn. Feature acceptance includes reconciliation of affected DESIGN.md files and the pinned model/source contracts against the final diff, with concrete evidence for unchanged levels.
 
 ## Feature breakdown
+- feat_052_001
 
 Dependency verification is satisfied. Child Features are minted in the sequence below, with later runtime handoff depending on the earlier preference and activation contracts.
 
