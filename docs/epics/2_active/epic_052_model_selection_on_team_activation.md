@@ -25,6 +25,7 @@ models:
   feature_lead: codex-auto-review
   feature_architect: codex-auto-review
   swe: gpt-5.6-sol
+plan_approved_at: '2026-12-01T02:25:03.175081+00:00'
 ---
 provider: codex
 flex_mode: false
