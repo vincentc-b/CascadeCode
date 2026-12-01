@@ -196,6 +196,11 @@ None. The planning choices below close the previously open items.
   Chose One provider serves the activated team, with a distinct model allowed per role within that provider..
   Rationale: This preserves the existing team-level provider boundary while allowing role-specific model selection.
   Honors: REQ-MODEL-003, REQ-MODEL-005.
+
+- `dec_007` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Flex remains a team-wide boolean..
+  Rationale: The change does not expand the existing Flex contract to per-role state.
+  Honors: REQ-MODEL-001, REQ-MODEL-005.
 ## Amendment log
 
 _(none)_
