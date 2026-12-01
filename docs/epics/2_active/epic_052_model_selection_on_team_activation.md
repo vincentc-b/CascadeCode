@@ -181,6 +181,11 @@ None. The planning choices below close the previously open items.
   Chose Legacy concrete selection fields remain readable, while new authoring emits provider-neutral preferences and activation writes the accepted concrete selection..
   Rationale: Existing backlog documents must remain operable while new documents stop pinning volatile provider/model identifiers.
   Honors: REQ-MODEL-005, REQ-MODEL-006.
+
+- `dec_004` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Supported preference sizes are small, medium, and large; provider default is not a stored preference value..
+  Rationale: A bounded vocabulary keeps brief validation provider-neutral and makes mapping deterministic.
+  Honors: REQ-MODEL-001, REQ-MODEL-002.
 ## Amendment log
 
 _(none)_
