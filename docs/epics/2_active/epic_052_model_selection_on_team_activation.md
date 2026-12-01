@@ -12,7 +12,16 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-11-25'
-updated: '2026-11-30'
+updated: '2026-12-01'
+provider: codex
+flex_mode: false
+models:
+  epic_manager: codex-auto-review
+  epic_architect: codex-auto-review
+  feature_lead: codex-auto-review
+  feature_architect: codex-auto-review
+  swe: gpt-5.6-sol
+---
 provider: codex
 flex_mode: false
 models:
@@ -116,7 +125,7 @@ The server obtains bounded fresh inventory, computes defaults, displays choices,
 
 - Existing provider inventory/capability, board schema/revision, activation transaction, selection-admission, recovery, fingerprint, War Room API, and browser test boundaries.
 - Existing provider/model configuration in cascade.toml, extended only if needed for stable size/role defaults.
-- pyproject.toml prerequisites remain unchanged. Authoritative verification is currently blocked because the runner refuses the bounded metadata checks; no installation or upgrade is authorized.
+- pyproject.toml prerequisites remain unchanged. The declared verification recipes are satisfied in the target environment; no installation or upgrade is required or authorized.
 
 ## Diagram-impact inventory
 
@@ -132,7 +141,7 @@ No design files change in this planning turn. Feature acceptance includes reconc
 
 ## Feature breakdown
 
-Child Features are sequenced behind the dependency gate and will be minted only after authoritative dependency readiness is restored.
+Dependency verification is satisfied. Child Features are minted in the sequence below, with later runtime handoff depending on the earlier preference and activation contracts.
 
 1. Brief-neutral preference contract and authoring: replace new brief selectors with role-keyed size/reasoning/Flex guidance; extend board serialization and validation; preserve legacy reads; update API/UI and focused tests; reconcile brief/board/agent design coverage.
 2. Activation inventory, mapping, and confirmation: add inventory/mapping API and dialog; define deterministic role/size mapping; expose capability-aware controls; enforce revision/inventory checks and typed refusals; update War Room/Epic design and flow evidence.
@@ -141,11 +150,15 @@ Child Features are sequenced behind the dependency gate and will be minted only 
 
 ## Open questions
 
-- Standard size vocabulary: small/medium/large only, or include provider default?
-- Should mapping live per provider/role in cascade.toml or entirely in discovered metadata?
-- Must one provider serve every role? Initial assumption: one provider per team, with per-role models within it.
-- Is Flex team-wide or per-role? Initial assumption: retain the existing team-wide boolean.
-- For an unavailable legacy provider, require explicit replacement. The initial plan does.
+None. The planning choices below close the previously open items.
+
+### Resolved planning choices
+
+- Supported preference sizes are small, medium, and large; provider default is not a stored preference value.
+- Deterministic size-to-model mapping is configured per provider and role, while discovered inventory supplies availability and capability evidence.
+- One provider serves the activated team; each role may select a different model from that provider.
+- Flex remains a team-wide boolean, consistent with the existing runtime contract.
+- An unavailable legacy provider requires explicit replacement during activation; no silent fallback is permitted.
 
 ## Decision log
 
