@@ -35,16 +35,14 @@ def _request() -> dict[str, object]:
         "intent": "Help operators find active work.",
         "success_criteria": "Search returns matching epics and features.",
         "constraints": "No hosted index.",
-        "provider": "codex",
-        "manager_model": "gpt-manager",
-        "architect_model": "gpt-architect",
-        "models": {
-            "epic_manager": "gpt-manager",
-            "epic_architect": "gpt-architect",
-            "feature_lead": "gpt-feature-lead",
-            "feature_architect": "gpt-feature-architect",
-            "swe": "gpt-swe",
+        "model_preferences": {
+            "epic_manager": {"size": "large", "reasoning": "high"},
+            "epic_architect": {"size": "large", "reasoning": "high"},
+            "feature_lead": {"size": "medium"},
+            "feature_architect": {"size": "large", "reasoning": "xhigh"},
+            "swe": {"size": "medium", "reasoning": "medium"},
         },
+        "flex_preference": True,
     }
 
 
@@ -89,37 +87,40 @@ def _brief_inventory(monkeypatch) -> None:
     clear_provider_inventory_cache()
 
 
-def test_brief_doc_carries_role_models_and_template_sections(tmp_path: Path) -> None:
+def test_brief_doc_carries_neutral_preferences_and_template_sections(tmp_path: Path) -> None:
     request = validate_brief(_request(), root=tmp_path)
     path = tmp_path / "docs/epics/1_backlog/epic_004_search_experience.md"
     doc = build_brief_doc(request, "epic_004", path)
 
-    assert doc.meta.provider == "codex"
-    assert doc.meta.models == _request()["models"]
-    assert doc.meta.flex_mode is True
+    assert doc.meta.provider is None
+    assert doc.meta.models is None
+    assert doc.meta.model_preferences is not None
+    assert doc.meta.model_preferences["swe"].size == "medium"
+    assert doc.meta.flex_preference is True
     assert "## Intent" in doc.body
     rendered = render_doc(doc)
-    assert "flex_mode: true" in rendered
-    assert parse_text(rendered, path).meta.flex_mode is True
+    assert "flex_preference: true" in rendered
+    assert parse_text(rendered, path).meta.flex_preference is True
     assert "## Feature breakdown" in doc.body
 
 
-def test_legacy_brief_without_flex_mode_remains_unset(tmp_path: Path) -> None:
+def test_neutral_brief_requires_flex_preference(tmp_path: Path) -> None:
     request = validate_brief(_request(), root=tmp_path)
     path = tmp_path / "docs/epics/1_backlog/epic_004_search_experience.md"
-    rendered = render_doc(build_brief_doc(request, "epic_004", path))
-    legacy = rendered.replace("flex_mode: true\n", "")
-
-    assert parse_text(legacy, path).meta.flex_mode is None
-
-
-def test_brief_flex_mode_can_be_disabled_and_requires_boolean(tmp_path: Path) -> None:
+    assert build_brief_doc(request, "epic_004", path).meta.flex_preference is True
     raw = _request()
-    raw["flex_mode"] = False
-    assert validate_brief(raw, root=tmp_path).flex_mode is False
+    del raw["flex_preference"]
+    with pytest.raises(ValueError, match="flex_preference must be a boolean"):
+        validate_brief(raw, root=tmp_path)
 
-    raw["flex_mode"] = "true"
-    with pytest.raises(ValueError, match="flex_mode must be a boolean"):
+
+def test_brief_flex_preference_can_be_disabled_and_requires_boolean(tmp_path: Path) -> None:
+    raw = _request()
+    raw["flex_preference"] = False
+    assert validate_brief(raw, root=tmp_path).flex_preference is False
+
+    raw["flex_preference"] = "true"
+    with pytest.raises(ValueError, match="flex_preference must be a boolean"):
         validate_brief(raw, root=tmp_path)
 
 
@@ -136,12 +137,11 @@ def test_unsupported_provider_cannot_enable_flex() -> None:
     assert normalize_flex_mode(None, provider) is False
 
 
-def test_validate_brief_requires_both_team_models(tmp_path: Path) -> None:
+def test_validate_brief_requires_all_preference_roles(tmp_path: Path) -> None:
     raw = _request()
-    raw["architect_model"] = ""
-    raw["models"] = dict(raw["models"])
-    raw["models"]["epic_architect"] = ""
-    with pytest.raises(ValueError, match="epic_architect model"):
+    raw["model_preferences"] = dict(raw["model_preferences"])
+    del raw["model_preferences"]["epic_architect"]
+    with pytest.raises(ValueError, match="missing roles: epic_architect"):
         validate_brief(raw, root=tmp_path)
 
 

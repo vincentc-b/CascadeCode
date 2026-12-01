@@ -46,7 +46,12 @@ Non-goals for v1:
 
 ## 2.1 Product workflow
 
-The War Room begins with **Create brief**, not a pre-existing board card. The form captures intent, success criteria, constraints, provider, and separate model choices for the Epic Manager and Epic Architect. Project provider/model defaults prefill the form and short guidance explains what each role needs.
+The War Room begins with **Create brief**, not a pre-existing board card. The
+form captures intent, success criteria, constraints, an exact five-role map of
+provider-neutral model size and optional reasoning preferences, and one
+team-wide Flex preference. Bounded defaults prefill the form without provider
+discovery. Existing concrete provider/model briefs remain editable through a
+separate compatibility path and are not silently converted.
 
 Submitting a brief creates `cascade/brief/epic_NNN`, commits the new backlog Epic document, pushes that brief branch, and opens a GitHub PR or GitLab MR with `cascade/brief/epic_NNN` as the source and `main` as the target (the resolved product trunk). The response contains the review URL. The brief does not appear in the local backlog until that change is merged.
 
@@ -794,7 +799,17 @@ After **`activate_epic`**, the trunk copy of the epic becomes a **pointer** (`in
 - **Credential resolution** (one resolver per provider; first match wins): process environment (`CURSOR_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) → user-level `~/.cascade/credentials` (mode `0600`, written by the War Room **Providers** pane) → existing CLI login session for Claude/Codex only (`~/.claude/.credentials.json`, `~/.codex/auth.json`). Cursor v1 has no CLI-session source. The adapter never reads workspace paths, `cascade.toml`, plans, dotenv, `.netrc`, or Cursor `setting_sources`; tokens are never logged.
 - **Never store secrets in:** the repo, trunk `cascade.toml`, plan markdown, dotenv, `.netrc`, or anything under the workspace root.
 - **War Room Providers** (loopback only): per-provider status (installed / authenticated / source), paste token or forget (user-store entry only). GET status never echoes secret values.
-- **Model ids:** per-provider tables in trunk `cascade.toml` `[providers]` (legacy sole `[models]` table is treated as the **cursor** table when `[providers]` is absent; both tables in one file is invalid). Optional document frontmatter `provider`, `model`, and `models` select overrides within the resolved provider. Blank `init` template never becomes `auto`; a feature does not inherit its epic's provider or model. Resolution failure toasts and **does not** call the model.
+- **Model guidance and ids:** new backlog briefs store an exact five-role
+  `model_preferences` map with bounded provider-neutral size and optional
+  reasoning guidance, plus team-wide Flex. These preferences do not select a
+  provider or executable model. Concrete model ids remain activation/runtime
+  inputs from per-provider tables in trunk `cascade.toml` `[providers]` and from
+  legacy document frontmatter `provider`, `model`, and `models`, which stays
+  readable and editable without conversion. A legacy sole `[models]` table is
+  treated as the **cursor** table when `[providers]` is absent; both tables in
+  one file is invalid. Blank `init` templates never become `auto`; a feature
+  does not inherit its epic's provider or model. Resolution failure toasts and
+  **does not** call the model.
 - One supervisor process shares the same resolver outcomes for every role in that workspace (not one global key — env/user-store/CLI may differ per provider).
 
 **Kickoff — boot vs model turn**

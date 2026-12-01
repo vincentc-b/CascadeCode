@@ -1,5 +1,47 @@
 # War Room design
 
+## Provider-neutral brief authoring
+
+`REQ-WARROOM-BRIEF-001`: New brief templates and submissions use an exact
+five-role `model_preferences` map plus one team-wide `flex_preference`. The HTTP
+and browser authoring surfaces expose only bounded size and optional reasoning
+guidance; they do not require provider discovery or include concrete provider or
+model identifiers.
+
+`REQ-WARROOM-BRIEF-002`: Editing revalidates provider-neutral preferences before
+creating a review branch. Existing briefs without `model_preferences` remain on
+the explicit legacy provider/model editor so opening an old document does not
+silently migrate it.
+
+`DEC-WARROOM-BRIEF-001`: Keep neutral and legacy authoring as separate payload
+paths. This prevents volatile provider inventory and credentials from entering
+new backlog briefs while retaining lossless maintenance of existing documents.
+
+The route boundary is implemented by [brief template and validation](../briefs.py),
+[lossless edit validation](../brief_edit.py), and the
+[browser preference controls](static/brief_defaults_ui.js). Durable parsing and
+serialization belong to the [Board preference contract](../board/DESIGN.md#provider-neutral-model-preferences).
+
+```mermaid
+flowchart TD
+    Open[Open backlog brief] --> Kind{Preference map present?}
+    Kind -->|yes| Neutral[Load bounded preferences]
+    Kind -->|no| Legacy[Load concrete provider, models, reasoning and Flex]
+    Neutral --> Validate[Validate the same representation]
+    Legacy --> Validate
+    Validate -->|invalid| Refuse[Refuse before review branch or write]
+    Validate -->|valid| Save[Render review candidate]
+    Save --> ReadBack[Board parser reads the persisted representation]
+```
+
+The integrated `cascade-war-room-http-code` view links
+[`brief_template`](../briefs.py), [`load_brief_edit`](../brief_edit.py), and
+[`validate_brief_edit`](../brief_edit.py) to the existing HTTP component. A
+normal neutral create/read-back and a legacy edit/read-back use the same Board
+codec; malformed preference input stops before persistence. No live provider
+call is part of neutral authoring. The legacy editor may consume already
+supplied inventory evidence to validate a changed concrete selection.
+
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 
 

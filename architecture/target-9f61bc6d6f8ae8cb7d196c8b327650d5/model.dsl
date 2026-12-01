@@ -1107,6 +1107,24 @@ code_board_parse = element "parse_doc" "Function" "Parses Markdown and validates
     }
 }
 
+code_board_preferences = element "parse_model_preferences" "Function" "Validates the exact provider-neutral role map while leaving legacy concrete selections unchanged." {
+    properties {
+        "cascade.semanticId" "element.code.board.model-preferences"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/parse.py"
+        "cascade.sourceSymbol" "parse_model_preferences"
+    }
+}
+
+code_board_render = element "render_doc" "Function" "Serializes neutral preferences or legacy concrete selections deterministically without conversion." {
+    properties {
+        "cascade.semanticId" "element.code.board.render"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/parse.py"
+        "cascade.sourceSymbol" "render_doc"
+    }
+}
+
 code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns." {
     properties {
         "cascade.semanticId" "element.code.board.move"
@@ -1146,6 +1164,12 @@ code_board_physical_identity = element "validate_physical_identity" "Function" "
 board_list_to_parse = code_board_list -> code_board_parse "Reads Markdown metadata during scans" {
     properties {
         "cascade.semanticId" "relationship.board-list-to-parse"
+    }
+}
+
+board_parse_to_preferences = code_board_parse -> code_board_preferences "Validates optional preference frontmatter" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-parse-to-preferences"
     }
 }
 
@@ -1620,6 +1644,33 @@ code_http_handler = element "WarRoomRequestHandler" "Class" "Dispatches API and 
     }
 }
 
+code_http_brief_template = element "brief_template" "Function" "Returns provider-neutral defaults and saved neutral or legacy brief selections without provider discovery." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-template"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/briefs.py"
+        "cascade.sourceSymbol" "brief_template"
+    }
+}
+
+code_http_brief_load = element "load_brief_edit" "Function" "Loads a brief into its existing neutral or legacy edit representation without migration." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-load"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/brief_edit.py"
+        "cascade.sourceSymbol" "load_brief_edit"
+    }
+}
+
+code_http_brief_validate = element "validate_brief_edit" "Function" "Revalidates the existing representation before a review candidate can be persisted." {
+    properties {
+        "cascade.semanticId" "element.code.http.brief-validate"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/brief_edit.py"
+        "cascade.sourceSymbol" "validate_brief_edit"
+    }
+}
+
 code_http_identity = element "HumanIdentityVerifier" "Interface" "Defines how the request handler establishes a human principal." {
     properties {
         "cascade.semanticId" "element.code.http.identity"
@@ -1677,6 +1728,30 @@ code_http_health_projection = element "supervisor_health_http_payload" "Function
 http_serve_to_handler = code_http_serve -> code_http_handler "Installs" {
     properties {
         "cascade.semanticId" "relationship.code-http-serve-to-handler"
+    }
+}
+
+http_handler_to_brief_template = code_http_handler -> code_http_brief_template "Serves brief defaults and saved selections" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-brief-template"
+    }
+}
+
+http_handler_to_brief_load = code_http_handler -> code_http_brief_load "Loads editable backlog briefs" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-brief-load"
+    }
+}
+
+http_brief_load_to_validate = code_http_brief_load -> code_http_brief_validate "Preserves the selected edit representation" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-brief-load-to-validate"
+    }
+}
+
+http_brief_validate_to_render = code_http_brief_validate -> code_board_render "Builds a Board-owned persistence candidate" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-brief-validate-to-render"
     }
 }
 

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from cascade.board.errors import NotFound
+from cascade.board.parse import parse_model_preferences
 from cascade.board.types import CancellationFeedback, WorkDoc, WorkMeta, WorkId
 from cascade.workspace.doc_root import read_doc_resolved
 
@@ -38,10 +39,13 @@ def work_meta_from_dict(raw: Mapping[str, Any]) -> WorkMeta:
         path=Path(str(path_val)),
         model=raw.get("model"),
         models=dict(raw["models"]) if raw.get("models") else None,
+        reasoning=dict(raw["reasoning"]) if raw.get("reasoning") else None,
         provider=raw.get("provider"),  # type: ignore[arg-type]
         flex_mode=(
             raw.get("flex_mode") if isinstance(raw.get("flex_mode"), bool) else None
         ),
+        model_preferences=parse_model_preferences(raw.get("model_preferences")),
+        flex_preference=_optional_bool(raw, "flex_preference"),
         integration_branch=raw.get("integration_branch"),
         integration_worktree=raw.get("integration_worktree"),
         approved_at=_parse_optional_datetime(raw.get("approved_at")),
@@ -49,7 +53,9 @@ def work_meta_from_dict(raw: Mapping[str, Any]) -> WorkMeta:
         cancellation_reason=_parse_optional_nonblank_string(
             raw.get("cancellation_reason"), field="cancellation_reason"
         ),
-        cancelled_at=_parse_optional_datetime(raw.get("cancelled_at"), field="cancelled_at"),
+        cancelled_at=_parse_optional_datetime(
+            raw.get("cancelled_at"), field="cancelled_at"
+        ),
         cancellation_step=_parse_optional_nonblank_string(
             raw.get("cancellation_step"), field="cancellation_step"
         ),
@@ -108,7 +114,9 @@ def work_doc_from_dict(
             base = None
         if base is not None:
             sha = raw.get("sha")
-            return WorkDoc(meta=base.meta, body=str(body), sha=sha if sha is not None else base.sha)
+            return WorkDoc(
+                meta=base.meta, body=str(body), sha=sha if sha is not None else base.sha
+            )
     if not isinstance(meta_raw, Mapping):
         raise ValueError("doc.meta is required when work id cannot be resolved")
     meta = work_meta_from_dict(meta_raw)
@@ -122,7 +130,9 @@ def _required_datetime(value: Any, *, field: str) -> datetime:
     return parsed
 
 
-def _parse_optional_datetime(value: Any, *, field: str = "approved_at") -> datetime | None:
+def _parse_optional_datetime(
+    value: Any, *, field: str = "approved_at"
+) -> datetime | None:
     if value is None:
         return None
     if isinstance(value, datetime):
@@ -147,3 +157,12 @@ def _parse_date(value: Any, *, field: str) -> date:
     if isinstance(value, str) and value:
         return date.fromisoformat(value[:10])
     raise ValueError(f"doc.meta.{field} must be an ISO date string")
+
+
+def _optional_bool(raw: Mapping[str, Any], field: str) -> bool | None:
+    if field not in raw or raw[field] is None:
+        return None
+    value = raw[field]
+    if not isinstance(value, bool):
+        raise ValueError(f"doc.meta.{field} must be a boolean")
+    return value

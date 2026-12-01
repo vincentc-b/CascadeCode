@@ -6,7 +6,9 @@ from cascade.agent.discovery.inventory import ProviderInventoryItem, ProviderInv
 from cascade.agent.discovery.types import ReasoningCapability
 from cascade.agent.providers import ProviderId
 from cascade.agent.types import RoleId
-from cascade.board.types import WorkMeta
+from cascade.board.errors import SchemaError
+from cascade.board.parse import parse_model_preferences
+from cascade.board.types import ModelPreference, WorkMeta
 from cascade.watchdog.config import ModelsTable
 
 BRIEF_STACK_ROLES: tuple[RoleId, ...] = (
@@ -24,6 +26,49 @@ _LEGACY_MODEL_FIELDS: dict[str, RoleId] = {
     "feature_architect_model": "feature_architect",
     "swe_model": "swe",
 }
+
+DEFAULT_MODEL_PREFERENCES: dict[str, dict[str, str]] = {
+    "epic_manager": {"size": "large", "reasoning": "high"},
+    "epic_architect": {"size": "large", "reasoning": "high"},
+    "feature_lead": {"size": "medium", "reasoning": "medium"},
+    "feature_architect": {"size": "large", "reasoning": "high"},
+    "swe": {"size": "medium", "reasoning": "medium"},
+}
+
+
+def parse_brief_model_preferences(raw: dict[str, object]) -> dict[str, ModelPreference]:
+    """Validate the durable provider-neutral preference payload."""
+
+    try:
+        parsed = parse_model_preferences(raw.get("model_preferences"))
+    except SchemaError as exc:
+        raise ValueError(str(exc)) from exc
+    if parsed is None:
+        raise ValueError("model_preferences is required")
+    return dict(parsed)
+
+
+def parse_flex_preference(raw: dict[str, object]) -> bool:
+    value = raw.get("flex_preference")
+    if not isinstance(value, bool):
+        raise ValueError("flex_preference must be a boolean")
+    return value
+
+
+def model_preferences_to_dict(
+    preferences: dict[str, ModelPreference],
+) -> dict[str, dict[str, str]]:
+    return {
+        role: {
+            "size": preferences[role].size,
+            **(
+                {"reasoning": preferences[role].reasoning}
+                if preferences[role].reasoning is not None
+                else {}
+            ),
+        }
+        for role in BRIEF_STACK_ROLES
+    }
 
 
 def default_model_for_role(table: ModelsTable, role: RoleId) -> str:
@@ -142,6 +187,13 @@ def validate_models_against_inventory(
 def brief_selection_from_meta(meta: WorkMeta) -> dict[str, object]:
     """Serialize saved brief defaults for reload/continue consumers."""
 
+    if meta.model_preferences is not None:
+        return {
+            "model_preferences": model_preferences_to_dict(meta.model_preferences),
+            "flex_preference": meta.flex_preference,
+            "legacy": False,
+        }
+
     models = dict(meta.models or {})
     payload: dict[str, object] = {
         "provider": meta.provider,
@@ -150,6 +202,7 @@ def brief_selection_from_meta(meta: WorkMeta) -> dict[str, object]:
         "flex_mode": meta.flex_mode,
         "manager_model": models.get("epic_manager", ""),
         "architect_model": models.get("epic_architect", ""),
+        "legacy": True,
     }
     return payload
 
