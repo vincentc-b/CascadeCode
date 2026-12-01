@@ -27,7 +27,8 @@ exact candidate against fresh capability evidence and
 [`_persist_activation_selection`](../watchdog/dispatch.py) commits its provider,
 complete model and reasoning maps, and Flex value before checkout creation,
 checkpoint rotation, the activation event, boot, or provider launch. The
-persisted concrete fields are the sole activation authority for that run;
+persisted concrete fields and their versioned `accepted_selection` record are
+the sole activation authority for that run;
 provider-neutral preferences remain authoring input. Legacy concrete fields use
 the same representation and an unavailable legacy provider requires an explicit
 replacement.
@@ -94,11 +95,12 @@ flowchart LR
 
 | Implementation | Responsibility |
 |---|---|
-| [boot.py](boot.py) | Seeds activation context and model selections. |
+| [boot_epic](boot.py) | Validates accepted authority before seeding activation context and role selections; refusal leaves the graph unseeded and launches no provider. |
 | [graph.py](graph.py) | Compiles the graph, ingests events, executes role turns, and assigns each authored manager/architect reply a durable ID before checkpoint persistence. |
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
 | [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
+| [mint_feature](mint.py) | Copies the complete accepted record into each child without remapping role assignments. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
 

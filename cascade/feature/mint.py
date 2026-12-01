@@ -188,6 +188,14 @@ def _mint_task(
                     if epic_doc is not None
                     else None
                 ),
+                accepted_selection=(
+                    dict(feature.meta.accepted_selection)
+                    if feature.meta.accepted_selection is not None
+                    else dict(epic_doc.meta.accepted_selection)
+                    if epic_doc is not None
+                    and epic_doc.meta.accepted_selection is not None
+                    else None
+                ),
             ),
             body=_task_body(
                 title=title,

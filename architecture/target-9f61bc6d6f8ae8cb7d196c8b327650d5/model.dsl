@@ -353,6 +353,15 @@ code_epic_graph = element "epic: ensure_epic_graph" "Function" "Compiles sequent
     }
 }
 
+code_epic_boot = element "epic: boot_epic" "Function" "Validates accepted activation authority before checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.epic.boot"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/boot.py"
+        "cascade.sourceSymbol" "boot_epic"
+    }
+}
+
 code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
     properties {
         "cascade.semanticId" "element.code.epic.state"
@@ -467,6 +476,15 @@ code_feature_graph = element "feature: ensure_feature_graph" "Function" "Compile
     }
 }
 
+code_feature_boot = element "feature: boot_feature" "Function" "Validates inherited accepted authority before checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.feature.boot"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/boot.py"
+        "cascade.sourceSymbol" "boot_feature"
+    }
+}
+
 code_feature_state = element "feature: FeatureGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
     properties {
         "cascade.semanticId" "element.code.feature.state"
@@ -578,6 +596,15 @@ code_task_graph = element "task: ensure_task_graph" "Function" "Compiles sequent
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/graph.py"
         "cascade.sourceSymbol" "ensure_task_graph"
+    }
+}
+
+code_task_boot = element "task: boot_task" "Function" "Fences parent revision and accepted selection before SWE checkpoint seeding." {
+    properties {
+        "cascade.semanticId" "element.code.task.boot"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/boot.py"
+        "cascade.sourceSymbol" "boot_task"
     }
 }
 
@@ -1320,6 +1347,15 @@ code_watchdog_dispatch = element "dispatch_task" "Function" "Checks Task admissi
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/dispatch.py"
         "cascade.sourceSymbol" "dispatch_task"
+    }
+}
+
+code_watchdog_accepted_selection = element "resolve_accepted_backend" "Function" "Validates durable accepted selection and readiness fingerprints without runtime default fallback." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.accepted-selection"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/model_resolve.py"
+        "cascade.sourceSymbol" "resolve_accepted_backend"
     }
 }
 

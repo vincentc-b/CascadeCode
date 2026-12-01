@@ -61,6 +61,14 @@ covered by
 The accepted-selection transaction cases are in
 [`test_activation_selection_transaction.py`](../../tests/watchdog/test_activation_selection_transaction.py).
 
+`REQ-AGENT-MODEL-003`: After admission, the versioned `accepted_selection`
+record is runtime authority. [`resolve_accepted_backend`](../watchdog/model_resolve.py)
+verifies its concrete fingerprint, inventory/configuration identities, and the
+mirrored provider, role models, reasoning, and team Flex before returning a
+backend. Preference-bearing documents without the record and any drift fail
+closed before graph seeding or provider launch. Documents predating preference
+admission retain the explicit legacy resolver for compatibility.
+
 ## Implementation and navigation
 
 The [package component index](../DESIGN.md#architecture-navigation) connects

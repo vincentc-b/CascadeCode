@@ -315,9 +315,7 @@ def _activate_epic(
         # The concrete selection commit is the live checkout authority in a
         # colocated repository. Split projects retain their validated product
         # base while routing the document write to the tracking repository.
-        persisted_base_sha = resolve_validated_epic_activation_sha(
-            work_id, trunk=root
-        )
+        persisted_base_sha = resolve_validated_epic_activation_sha(work_id, trunk=root)
         if persisted_base_sha is None:
             return _fail("brief_not_on_trunk")
         base_sha = persisted_base_sha
@@ -355,12 +353,26 @@ def _meta_with_activation_selection(
 
     from dataclasses import replace
 
+    fingerprint = activation_selection_fingerprint(
+        selection.provider, selection.models, selection.reasoning, selection.flex_mode
+    )
     return replace(
         meta,
         provider=selection.provider,
         models=dict(selection.models),
         reasoning=dict(selection.reasoning) or None,
         flex_mode=selection.flex_mode,
+        accepted_selection={
+            "schema": 1,
+            "provider": selection.provider,
+            "models": dict(selection.models),
+            "reasoning": dict(selection.reasoning),
+            "flex_mode": selection.flex_mode,
+            "document_revision": selection.document_revision,
+            "inventory_identity": selection.inventory_identity,
+            "configuration_identity": selection.configuration_identity,
+            "selection_fingerprint": fingerprint,
+        },
     )
 
 
@@ -407,7 +419,7 @@ def _persist_activation_selection(
             "stale_document_revision",
             "The Epic document changed; refresh and confirm again",
         )
-    if current == fingerprint:
+    if current == fingerprint and doc.meta.accepted_selection is not None:
         return
     doc.meta = _meta_with_activation_selection(doc.meta, selection)
     write_doc(doc, root=root)

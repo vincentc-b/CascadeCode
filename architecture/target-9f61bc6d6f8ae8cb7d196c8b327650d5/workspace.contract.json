@@ -1,5 +1,9 @@
 {
   "elements": [
+    {"dsl_identifier": "code_epic_boot", "semantic_id": "element.code.epic.boot", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_boot", "semantic_id": "element.code.feature.boot", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_boot", "semantic_id": "element.code.task.boot", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_accepted_selection", "semantic_id": "element.code.watchdog.accepted-selection", "fragment": "model.dsl"},
     {"dsl_identifier": "code_collaboration_preserve", "semantic_id": "element.code.collaboration.preserve", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_board_scan", "semantic_id": "element.code.teams.board-scan", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_history_proof", "semantic_id": "element.code.teams.history-proof", "fragment": "model.dsl"},

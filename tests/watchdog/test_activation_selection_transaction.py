@@ -87,6 +87,17 @@ def test_selection_is_persisted_before_activation_event(tmp_path: Path) -> None:
     assert persisted.meta.provider == "codex"
     assert persisted.meta.models == _selection().models
     assert persisted.meta.reasoning == _selection().reasoning
+    assert persisted.meta.accepted_selection == {
+        "schema": 1,
+        "provider": "codex",
+        "models": _selection().models,
+        "reasoning": _selection().reasoning,
+        "flex_mode": False,
+        "document_revision": None,
+        "inventory_identity": "sha256:inventory",
+        "configuration_identity": "sha256:configuration",
+        "selection_fingerprint": _selection().selection_fingerprint,
+    }
     events, _ = read_events("epic_001", 0, root=root)
     assert [event.type for event in events] == ["EpicActivated"]
 

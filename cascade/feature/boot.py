@@ -10,7 +10,7 @@ from cascade.watchdog.boot_model import toast_model_config_failure
 from cascade.watchdog.config import ConfigError
 from cascade.watchdog.hooks import register_boot_hook
 from cascade.agent.errors import ProviderConfigError
-from cascade.watchdog.model_resolve import ModelConfigError, resolve_backend
+from cascade.watchdog.model_resolve import ModelConfigError, resolve_accepted_backend
 
 _boot_root: Path | None = None
 _last_model_config_failure: tuple[str, str] | None = None
@@ -25,7 +25,9 @@ def last_feature_boot_model_failure() -> tuple[str, str] | None:
 def boot_feature(work_id: str) -> None:
     global _last_model_config_failure
     if _boot_root is None:
-        raise RuntimeError("install_feature_boot_hook(root) must run before boot_feature")
+        raise RuntimeError(
+            "install_feature_boot_hook(root) must run before boot_feature"
+        )
     from cascade.workspace.integration_worktree import doc_filesystem_root
 
     try:
@@ -38,8 +40,10 @@ def boot_feature(work_id: str) -> None:
         _last_model_config_failure = None
         return
     try:
-        lead = resolve_backend("feature_lead", doc.meta, root=_boot_root)
-        architect = resolve_backend("feature_architect", doc.meta, root=_boot_root)
+        lead = resolve_accepted_backend("feature_lead", doc.meta, root=_boot_root)
+        architect = resolve_accepted_backend(
+            "feature_architect", doc.meta, root=_boot_root
+        )
     except (ModelConfigError, ProviderConfigError, ConfigError) as exc:
         _last_model_config_failure = (work_id, str(exc))
         toast_model_config_failure(work_id, str(exc), root=_boot_root)

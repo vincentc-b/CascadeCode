@@ -46,6 +46,11 @@ def work_meta_from_dict(raw: Mapping[str, Any]) -> WorkMeta:
         ),
         model_preferences=parse_model_preferences(raw.get("model_preferences")),
         flex_preference=_optional_bool(raw, "flex_preference"),
+        accepted_selection=(
+            dict(raw["accepted_selection"])
+            if isinstance(raw.get("accepted_selection"), Mapping)
+            else None
+        ),
         integration_branch=raw.get("integration_branch"),
         integration_worktree=raw.get("integration_worktree"),
         approved_at=_parse_optional_datetime(raw.get("approved_at")),

@@ -125,6 +125,8 @@ def render_doc(doc: WorkDoc) -> str:
         }
     if meta.flex_preference is not None:
         payload["flex_preference"] = meta.flex_preference
+    if meta.accepted_selection is not None:
+        payload["accepted_selection"] = meta.accepted_selection
     if meta.integration_branch is not None:
         payload["integration_branch"] = meta.integration_branch
     if meta.integration_worktree is not None:
@@ -248,6 +250,7 @@ def _meta_from_mapping(loaded: dict[str, object], path: Path) -> WorkMeta:
         reasoning=_optional_models(loaded, field="reasoning"),
         model_preferences=parse_model_preferences(loaded.get("model_preferences")),
         flex_preference=_optional_bool(loaded, "flex_preference"),
+        accepted_selection=_accepted_selection(loaded.get("accepted_selection")),
         integration_branch=_optional_integration_str(loaded, "integration_branch"),
         integration_worktree=_optional_integration_str(loaded, "integration_worktree"),
         cites=_optional_cites(loaded),
@@ -260,6 +263,60 @@ def _meta_from_mapping(loaded: dict[str, object], path: Path) -> WorkMeta:
         cancellation_feedback=_cancellation_feedback(loaded),
         monitoring_blockers=_monitoring_blockers(loaded),
     )
+
+
+def _accepted_selection(value: object) -> dict[str, object] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict) or any(not isinstance(key, str) for key in value):
+        raise SchemaError("accepted_selection must be a mapping")
+    required = {
+        "schema",
+        "provider",
+        "models",
+        "reasoning",
+        "flex_mode",
+        "document_revision",
+        "inventory_identity",
+        "configuration_identity",
+        "selection_fingerprint",
+    }
+    if set(value) != required:
+        missing = sorted(required - set(value))
+        unknown = sorted(set(value) - required)
+        detail = ", ".join(
+            [
+                *(f"missing {item}" for item in missing),
+                *(f"unknown {item}" for item in unknown),
+            ]
+        )
+        raise SchemaError(f"accepted_selection fields are invalid: {detail}")
+    if value["schema"] != 1:
+        raise SchemaError("accepted_selection.schema must be 1")
+    try:
+        parse_provider_id(value["provider"])
+    except ProviderConfigError as exc:
+        raise SchemaError("accepted_selection.provider is invalid") from exc
+    if not isinstance(value["models"], dict) or not isinstance(
+        value["reasoning"], dict
+    ):
+        raise SchemaError("accepted_selection role mappings must be mappings")
+    if not isinstance(value["flex_mode"], bool):
+        raise SchemaError("accepted_selection.flex_mode must be a boolean")
+    if value["document_revision"] is not None and not isinstance(
+        value["document_revision"], str
+    ):
+        raise SchemaError(
+            "accepted_selection.document_revision must be a string or null"
+        )
+    for field in (
+        "inventory_identity",
+        "configuration_identity",
+        "selection_fingerprint",
+    ):
+        if not isinstance(value[field], str) or not value[field]:
+            raise SchemaError(f"accepted_selection.{field} must be a non-empty string")
+    return dict(value)
 
 
 def _monitoring_blockers(loaded: dict[str, object]) -> list[MonitoringBlocker]:
@@ -544,14 +601,18 @@ def parse_model_preferences(
                 f"model_preferences.{role}.size must be small, medium, or large"
             )
         reasoning = raw.get("reasoning")
-        if reasoning is not None and (not isinstance(reasoning, str) or reasoning not in {
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max",
-            "ultra",
-        }):
+        if reasoning is not None and (
+            not isinstance(reasoning, str)
+            or reasoning
+            not in {
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra",
+            }
+        ):
             raise SchemaError(
                 f"model_preferences.{role}.reasoning must be low, medium, high, "
                 "xhigh, max, or ultra"
