@@ -250,6 +250,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; treat the bounded parent-side architecture run as inconclusive after timeout, and await supervisor-integrated Feature 4 Task 003 responsive-environment evidence before rerunning the parent gate..
   Rationale: On the clean Epic checkout, the complete architecture command was stopped after 129.94 seconds with 14 tests passed and no completed result; the interruption occurred while the run was still active. Child supervision shows Feature 4 remains active, with its integration-branch update recovered as a no-op, but no parent-visible accepted Task 003 navigation/source/recovery/warm-bound evidence is available. A partial test count is not a publication or completion signal.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage sequencing, delegated ownership, failed-closed verification, and design verification/closeout requirements..
+
+- `dec_016` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; treat the latest Task 003 responsive rerun as failed-closed and require a current owner delivery with concrete live navigation/recovery evidence before supervisor integration and a fresh parent-side gate..
+  Rationale: Feature 4 reports the accepted Task 002 artifact and a clean 41-test scoped suite, but the supported live journey still exceeds the 10-second context-discovery deadline, returns HTTP 503, and times out readiness after 210 seconds. No context-to-Code navigation, Level up, deep-link, pinned-source, stale-link, normal/failure-resume, warm-reuse, or render-bound success is observed. Supervision shows the integration-branch recovery completed as a no-op, so there is no new parent-integrated evidence to accept. The Epic must not infer completion from bounded child tests or a failed-closed live run.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage sequencing, delegated Task 003 ownership, failed-closed verification, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
