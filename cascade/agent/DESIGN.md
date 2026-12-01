@@ -2,6 +2,13 @@
 
 Purpose: normalize provider discovery, credentials, model selection, role turns, incident metering, and MCP transport. Interfaces are `run_role`/`RoleTurn`, capability preflight, planning sandboxes, and MCP wrappers used by tier graphs. Owns `REQ-AGENT-001` (bounded provider-neutral turns), `DEC-AGENT-001` (capabilities are checked before launch), `REQ-AGENT-RECOVERY-001` (incident-related provider work consumes its original allowance before launch), and `DEC-AGENT-RECOVERY-001` (the shared adapter boundary reserves and settles Task-owned operation receipts).
 
+Backlog `model_preferences` are authoring guidance, not executable provider
+selections. The Agent boundary continues to accept only resolved concrete
+provider/model settings through `RoleTurn`; authoring, persistence, and any
+future preference resolution remain outside this component. Consequently the
+Agent code view and runtime wiring are unchanged by preference documents, and a
+brief read or edit cannot launch provider discovery or a role turn.
+
 ## Implementation and navigation
 
 The [package component index](../DESIGN.md#architecture-navigation) connects

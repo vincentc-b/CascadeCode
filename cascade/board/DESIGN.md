@@ -11,6 +11,10 @@ Implementation: [types](types.py), [parser](parse.py), [schema validation](valid
 
 ## Provider-neutral model preferences
 
+`REQ-BOARD-PREFERENCE-001`: Board documents accept either provider-neutral
+authoring preferences or the existing concrete selection fields without
+synthesizing one representation from the other.
+
 `WorkMeta.model_preferences` stores provider-neutral guidance for all five team
 roles in canonical role order. Each role has a required `small`, `medium`, or
 `large` size and may have `low`, `medium`, `high`, `xhigh`, `max`, or `ultra`
@@ -26,6 +30,17 @@ it to preference authoring. This contract is implemented by
 [`render_doc`](parse.py), with focused verification in
 [`test_parse.py`](../../tests/board/test_parse.py) and
 [`test_serde.py`](../../tests/board/test_serde.py).
+
+`DEC-BOARD-PREFERENCE-001`: Keep preference parsing in the canonical board
+codec and preserve concrete selection fields as an independent compatibility
+contract. This lets every board consumer read both document generations while
+leaving provider resolution outside backlog persistence.
+
+In the integrated architecture, `cascade-board-code` links the actual
+[`parse_model_preferences`](parse.py) and [`render_doc`](parse.py) symbols to the
+Board component. Landscape, context, container, and component boundaries are
+unchanged: this is an additional schema representation inside the existing
+filesystem Board, not a new actor, runtime, or persistence boundary.
 
 ## Lifecycle mutation owner interface
 

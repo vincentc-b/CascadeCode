@@ -22,6 +22,26 @@ The route boundary is implemented by [brief template and validation](../briefs.p
 [browser preference controls](static/brief_defaults_ui.js). Durable parsing and
 serialization belong to the [Board preference contract](../board/DESIGN.md#provider-neutral-model-preferences).
 
+```mermaid
+flowchart TD
+    Open[Open backlog brief] --> Kind{Preference map present?}
+    Kind -->|yes| Neutral[Load bounded preferences]
+    Kind -->|no| Legacy[Load concrete provider, models, reasoning and Flex]
+    Neutral --> Validate[Validate the same representation]
+    Legacy --> Validate
+    Validate -->|invalid| Refuse[Refuse before review branch or write]
+    Validate -->|valid| Save[Render review candidate]
+    Save --> ReadBack[Board parser reads the persisted representation]
+```
+
+The integrated `cascade-war-room-http-code` view links
+[`brief_template`](../briefs.py), [`load_brief_edit`](../brief_edit.py), and
+[`validate_brief_edit`](../brief_edit.py) to the existing HTTP component. A
+normal neutral create/read-back and a legacy edit/read-back use the same Board
+codec; malformed preference input stops before persistence. No live provider
+call is part of neutral authoring. The legacy editor may consume already
+supplied inventory evidence to validate a changed concrete selection.
+
 Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 
 

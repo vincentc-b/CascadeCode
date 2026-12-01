@@ -104,7 +104,7 @@ custom "cascade-board-code" {
     properties {
         "cascade.codeComponent" "element.component.board"
     }
-    include code_board_list code_board_index code_board_parse code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
+    include code_board_list code_board_index code_board_parse code_board_preferences code_board_render code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
     autoLayout lr
 }
 
@@ -154,7 +154,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
     autoLayout lr
 }
 
