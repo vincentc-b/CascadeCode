@@ -191,6 +191,11 @@ None. The planning choices below close the previously open items.
   Chose Size-to-model mapping is configured per provider and role; discovered inventory supplies availability and capability evidence..
   Rationale: Configuration owns stable role intent while fresh discovery owns current readiness; neither source silently substitutes for the other.
   Honors: REQ-MODEL-003, REQ-MODEL-007.
+
+- `dec_006` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose One provider serves the activated team, with a distinct model allowed per role within that provider..
+  Rationale: This preserves the existing team-level provider boundary while allowing role-specific model selection.
+  Honors: REQ-MODEL-003, REQ-MODEL-005.
 ## Amendment log
 
 _(none)_
