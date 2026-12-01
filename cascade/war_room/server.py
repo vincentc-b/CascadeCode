@@ -215,6 +215,7 @@ def _activation_selection_to_dict(selection: ActivationSelection) -> dict[str, o
         "flex_mode": selection.flex_mode,
         "inventory_identity": selection.inventory_identity,
         "configuration_identity": selection.configuration_identity,
+        "selection_fingerprint": selection.selection_fingerprint,
     }
 
 
@@ -854,7 +855,13 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 selected_reasoning=reasoning,
                 selected_flex_mode=flex_mode,
             )
-            result = activate_epic(work_id, "human", root=self.server.root)
+            result = activate_epic(
+                work_id,
+                "human",
+                root=self.server.root,
+                accepted_selection=selection,
+                expected_document_revision=document_revision,
+            )
         except ActivationReadinessError as exc:
             self._json_response(
                 HTTPStatus.CONFLICT,
@@ -2308,7 +2315,6 @@ def main() -> None:
         f"(root={server.root})"
     )
     server.serve_forever()
-
 
 register_sidecar_routes(WarRoomRequestHandler)
 register_amendment_routes(WarRoomRequestHandler)

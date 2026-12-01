@@ -18,6 +18,7 @@ from cascade.feature import (
     register_feature_tool,
 )
 from cascade.feature.graph import clear_feature_graph_sessions
+from cascade.epic.mint import mint_feature
 from tests.support import TEST_MODEL_ID, approve_board_feature
 from cascade.feature.checkpoint import checkpoint_path, get_checkpointer
 from cascade.board.store import pin_parent, read_doc
@@ -27,7 +28,12 @@ from cascade.watchdog.events import read_events
 from cascade.watchdog.types import Event
 from cascade.workspace.kickoff import install_kickoff, kickoff_turn, wait_for_background_kickoffs
 from cascade.workspace.types import KickoffReason
-from tests.support import add_doc, make_repo
+from tests.support import (
+    accepted_activation_selection,
+    add_doc,
+    declare_no_dependencies,
+    make_repo,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -142,26 +148,27 @@ def test_ingest_queue_does_not_run_lead_or_architect(tmp_path: Path) -> None:
     assert not any(m.get("role") == "feature_architect" for m in state["messages"])
 
 
-def test_install_boot_hook_consumes_feature_ready_to_plan(tmp_path: Path) -> None:
+def test_install_boot_hook_consumes_feature_ready_to_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = make_repo(tmp_path, models=True)
     add_doc(root, id="epic_001", title="Parent epic", tier="epic", status="ready_to_plan")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Boot feature",
-        tier="feature",
-        status="backlog",
-        parent="epic_001",
-    )
     install_feature_boot_hook(root)
 
-    assert activate_epic("epic_001", "human", root=root).ok
-    approve_board_feature(root, "feat_001")
-    dispatch_feature("feat_001", "human", root=root)
+    assert activate_epic(
+        "epic_001",
+        "human",
+        root=root,
+        accepted_selection=accepted_activation_selection(monkeypatch, root),
+    ).ok
+    declare_no_dependencies("epic_001", root=root)
+    feature_id = mint_feature("Boot feature", epic_id="epic_001", root=root)
+    approve_board_feature(root, feature_id)
+    dispatch_feature(feature_id, "human", root=root)
     assert wait_for_background_kickoffs(timeout=15)
 
-    graph = ensure_feature_graph("feat_001", root=root)
-    state = graph.get_state({"configurable": {"thread_id": "feat_001"}}).values
+    graph = ensure_feature_graph(feature_id, root=root)
+    state = graph.get_state({"configurable": {"thread_id": feature_id}}).values
     assert state is not None
     event_msgs = [m for m in state["messages"] if m.get("role") == "event"]
     assert len(event_msgs) == 1
@@ -279,26 +286,27 @@ def test_checkpoint_rejects_path_traversal(tmp_path: Path) -> None:
     assert not (tmp_path / "evil.sqlite").exists()
 
 
-def test_run_watchdog_installs_feature_boot_hook(tmp_path: Path) -> None:
+def test_run_watchdog_installs_feature_boot_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = make_repo(tmp_path, models=True)
     add_doc(root, id="epic_001", title="Parent epic", tier="epic", status="ready_to_plan")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Watchdog feature",
-        tier="feature",
-        status="backlog",
-        parent="epic_001",
-    )
     from cascade.watchdog.loop import run_watchdog
 
     run_watchdog(root=root, poll_interval=0.01, stop_when=lambda: True)
-    assert activate_epic("epic_001", "human", root=root).ok
-    approve_board_feature(root, "feat_001")
-    dispatch_feature("feat_001", "human", root=root)
+    assert activate_epic(
+        "epic_001",
+        "human",
+        root=root,
+        accepted_selection=accepted_activation_selection(monkeypatch, root),
+    ).ok
+    declare_no_dependencies("epic_001", root=root)
+    feature_id = mint_feature("Watchdog feature", epic_id="epic_001", root=root)
+    approve_board_feature(root, feature_id)
+    dispatch_feature(feature_id, "human", root=root)
     assert wait_for_background_kickoffs(timeout=15)
-    graph = ensure_feature_graph("feat_001", root=root)
-    state = graph.get_state({"configurable": {"thread_id": "feat_001"}}).values
+    graph = ensure_feature_graph(feature_id, root=root)
+    state = graph.get_state({"configurable": {"thread_id": feature_id}}).values
     assert state is not None
     assert any(
         m.get("role") == "event" and "FeatureReadyToPlan" in m.get("content", "")

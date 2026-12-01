@@ -107,6 +107,9 @@ class WorkMeta:
     flex_mode: bool | None = None
     model_preferences: dict[ModelPreferenceRole, ModelPreference] | None = None
     flex_preference: bool | None = None
+    # Versioned activation authority. Once present, runtime consumers must not
+    # reconstruct provider/model values from project defaults or preferences.
+    accepted_selection: dict[str, object] | None = None
     integration_branch: str | None = None
     integration_worktree: str | None = None
     cites: list[str] = field(default_factory=list)

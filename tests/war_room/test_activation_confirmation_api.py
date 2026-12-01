@@ -63,6 +63,7 @@ def _payload() -> dict[str, object]:
         "document_revision": "sha256:document",
         "inventory_identity": "sha256:inventory",
         "configuration_identity": "sha256:configuration",
+        "selection_fingerprint": "",
         "provider": "codex",
         "models": {role: "model" for role in MODEL_PREFERENCE_ROLES},
         "reasoning": {role: "high" for role in MODEL_PREFERENCE_ROLES},
@@ -103,9 +104,16 @@ def test_complete_confirmation_revalidates_then_calls_existing_transaction_once(
         "flex_mode": False,
         "inventory_identity": "sha256:inventory",
         "configuration_identity": "sha256:configuration",
+        "selection_fingerprint": "",
     }
     readiness.assert_called_once()
-    transaction.assert_called_once_with("epic_001", "human", root=root)
+    transaction.assert_called_once_with(
+        "epic_001",
+        "human",
+        root=root,
+        accepted_selection=_selection(),
+        expected_document_revision="sha256:document",
+    )
 
 
 @pytest.mark.parametrize(

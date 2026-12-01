@@ -4,6 +4,21 @@ Purpose: observe canonical state, admit dependency-ready work, and coordinate bo
 
 The watchdog retains the Epic queue and its child completion events while the completed Epic document is staged in its review checkout. Queue pruning resumes after the completed document belongs to trunk.
 
+## Accepted-selection runtime fence
+
+`REQ-WATCHDOG-MODEL-001`: Activation persists a versioned accepted-selection
+record before lifecycle effects. [`resolve_accepted_backend`](model_resolve.py)
+is the boot/restart boundary for Epic, Feature, and Task roles: it checks the
+canonical selection fingerprint, current non-secret inventory/configuration
+identities, and mirrored concrete fields. Dispatch and recovery reach the same
+boot hooks, while child minting copies the record unchanged. A missing
+preference-era record or any stale/conflicting evidence produces a typed model
+configuration refusal; graph seeding and provider launch do not occur.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+composes this transaction with descendant minting and boot/restart replay. The
+adjacent activation-readiness, transaction, and runtime suites retain the typed
+stale, mapping, capability, legacy-replacement, and recovery refusal matrix.
+
 ## Interrupted Epic provisioning
 
 `DEC-WATCHDOG-ACTIVATION-001`: An existing registry row does not, by itself,
