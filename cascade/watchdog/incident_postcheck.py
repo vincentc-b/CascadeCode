@@ -297,6 +297,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     from cascade.review import (
         _actual_accepted_merge_identity,
         _external_review_approval_is_exact,
+        _lifecycle_only_source_advance,
         matching_exact_result_receipt,
         review_record_for_feature,
     )
@@ -358,24 +359,37 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     ):
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
     target_head = accepted.get("observed_target_head")
-    integrated = _intended_target_contains(
-        repo,
-        str(record.get("target_branch") or ""),
-        str(target_head or ""),
-        str(merge_sha or ""),
+    lifecycle_only = _lifecycle_only_source_advance(feature_id, record, accepted, root=repo)
+    target_args = (repo, str(record.get("target_branch") or ""),
+                   str(target_head or ""), str(merge_sha or ""))
+    # Ordinary lifecycle-only closeout may synchronize a clean local Epic
+    # containing later planning commits. Prove both accepted and observed
+    # remote commits are ancestors before the normal publication step.
+    integrated = (
+        _intended_target_contains(*target_args, allow_local_descendant=True)
+        if lifecycle_only else _intended_target_contains(*target_args)
     )
     if integrated is not True:
         return _pending(
             "intended_target_not_integrated" if integrated is False else "target_integration_evidence_unavailable",
             "integrate_review_into_epic_target" if integrated is False else "retry_epic_target_observation",
         )
-    prerequisite = _acceptance_policy_prerequisite(feature_id, repo, accepted)
-    if prerequisite is not None:
-        return prerequisite
+    if lifecycle_only:
+        from cascade.lifecycle_review_gate import require_lifecycle_review_gate
+        from cascade.workspace.architecture_review import ArchitectureProposalError
+        try:
+            require_lifecycle_review_gate(feature_id, "closeout", root=repo)
+        except ArchitectureProposalError as exc:
+            return _pending(exc.code, "resolve_current_closeout_gate")
+    else:
+        prerequisite = _acceptance_policy_prerequisite(feature_id, repo, accepted)
+        if prerequisite is not None:
+            return prerequisite
     return {
         "verified": True,
         "verified_at": datetime.now(timezone.utc).isoformat(),
         "reason": "accepted_original_review_proven",
+        "lifecycle_only_source_advance": lifecycle_only,
         "feature_id": feature_id,
         "repair_action_id": None,
         "repair_generation": int(record.get("current_generation") or 0),
@@ -425,7 +439,8 @@ def _acceptance_policy_prerequisite(
 
 
 def _intended_target_contains(
-    repo: Path, target_ref: str, target_head: str, merge_sha: str
+    repo: Path, target_ref: str, target_head: str, merge_sha: str,
+    *, allow_local_descendant: bool = False,
 ) -> bool | None:
     """Bind the accepted object to the exact locally synchronized target head."""
 
@@ -441,11 +456,18 @@ def _intended_target_contains(
             check=False,
             timeout=5,
         )
-        if target.returncode != 0 or target.stdout.strip() != target_head:
+        if target.returncode != 0:
             return False
+        local_head = target.stdout.strip()
+        if local_head != target_head:
+            if not allow_local_descendant or subprocess.run(
+                ["git", "merge-base", "--is-ancestor", target_head, local_head],
+                cwd=repo, capture_output=True, check=False, timeout=5,
+            ).returncode:
+                return False
         return (
             subprocess.run(
-                ["git", "merge-base", "--is-ancestor", merge_sha, target_ref],
+                ["git", "merge-base", "--is-ancestor", merge_sha, target_head],
                 cwd=repo,
                 capture_output=True,
                 check=False,

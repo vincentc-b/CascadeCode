@@ -1,5 +1,6 @@
 {
   "elements": [
+    {"dsl_identifier": "code_boss_lifecycle_source_equivalence", "semantic_id": "element.code.boss.lifecycle-source-equivalence", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_dirty_target_wait", "semantic_id": "element.code.task.dirty-target-wait", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_clean_target_rearm", "semantic_id": "element.code.task.clean-target-rearm", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_dirty_target_status", "semantic_id": "element.code.feature.dirty-target-status", "fragment": "model.dsl"},
@@ -397,6 +398,8 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_boss_accept_lifecycle_source", "semantic_id": "relationship.rel-boss-accept-lifecycle-source", "fragment": "model.dsl", "source": "code_boss_accept_generation", "destination": "code_boss_lifecycle_source_equivalence"},
+    {"dsl_identifier": "rel_watchdog_recheck_lifecycle_source", "semantic_id": "relationship.rel-watchdog-recheck-lifecycle-source", "fragment": "model.dsl", "source": "code_watchdog_original_acceptance", "destination": "code_boss_lifecycle_source_equivalence"},
     {"dsl_identifier": "rel_task_retry_dirty_target", "semantic_id": "relationship.rel-task-retry-dirty-target", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_dirty_target_wait"},
     {"dsl_identifier": "rel_task_retry_clean_rearm", "semantic_id": "relationship.rel-task-retry-clean-rearm", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_clean_target_rearm"},
     {"dsl_identifier": "rel_task_retry_action", "semantic_id": "relationship.rel-task-retry-action", "fragment": "model.dsl", "source": "code_boss_retry", "destination": "code_task_actions"},

@@ -381,7 +381,7 @@ Replays return that receipt. Dispatch keeps using its original authority, and
 CI, review identity, architecture acceptance and retirement retain their own
 checks.
 
-Routine forge polling can recover an externally advanced native merge. It checks the original source is an ancestor of the final source, the final source is the second merge parent, and the merge is reachable from the observed target. The original review pins stay available for audit.
+Routine forge polling can recover an externally advanced native merge. It checks the original source is an ancestor of the final source, the final source is the second merge parent, and the merge is reachable from the observed target. The original review pins stay available for audit. A byte-exact active-to-completed move of the original reviewed Feature document follows the [ordinary reviewed merge contract](../DESIGN.md#review-publication-safeguards); changed content still requires the distinct external-source approval path.
 
 A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
 

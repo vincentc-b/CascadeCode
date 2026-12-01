@@ -2515,7 +2515,7 @@ code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Functio
     }
 }
 
-code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve matching candidate, merge, exact-SHA CI, current approval and accepted architecture evidence, then atomically compare generation, URL, evidence revision, route and heads before closing the current row." {
+code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve candidate, accepted merge, exact-SHA CI and applicable closeout policy; distinguish byte-exact lifecycle-only source moves from changed implementation before the atomic generation fence." {
     properties {
         "cascade.semanticId" "element.code.boss.accept-generation"
         "cascade.parent" "element.component.boss"
@@ -2758,7 +2758,7 @@ code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Functio
     }
 }
 
-code_watchdog_original_acceptance = element "_recheck_original_review_acceptance" "Function" "Re-prove an externally advanced original review's merge object, exact validation receipt, merge CI, target reachability, approval and architecture without changing its disposition." {
+code_watchdog_original_acceptance = element "_recheck_original_review_acceptance" "Function" "Re-prove externally advanced original merge identity, exact CI, target ancestry and applicable approval and architecture policy; independently classify a byte-exact lifecycle move." {
     properties {
         "cascade.semanticId" "element.code.watchdog.original-acceptance"
         "cascade.parent" "element.component.watchdog"
@@ -5540,7 +5540,7 @@ code_watchdog_review_evidence_record = element "record_feature_review_evidence" 
     }
 }
 
-code_boss_review_pending = element "feature_review_pending" "Function" "Retain open review, publication-window and unverified repair obligations even when the forge review is closed." {
+code_boss_review_pending = element "feature_review_pending" "Function" "Retain open reviews, publication windows and unverified external or repair delivery obligations even when the forge generation is closed." {
     properties {
         "cascade.semanticId" "element.code.boss.review-pending"
         "cascade.parent" "element.component.boss"
@@ -6444,5 +6444,26 @@ rel_task_retry_action = code_boss_retry -> code_task_actions "Executes admitted 
 rel_feature_dirty_target_status = code_feature_dirty_target_status -> code_task_dirty_target_wait "Reports parent checkout ownership wait" {
     properties {
         "cascade.semanticId" "relationship.rel-feature-dirty-target-status"
+    }
+}
+
+code_boss_lifecycle_source_equivalence = element "_lifecycle_only_source_advance" "Function" "Prove an ordinary source advancement contains exactly the same Feature document with only the active-to-completed status and path move; refuses other changes and exact candidate generations." {
+    properties {
+        "cascade.semanticId" "element.code.boss.lifecycle-source-equivalence"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_lifecycle_only_source_advance"
+    }
+}
+
+rel_boss_accept_lifecycle_source = code_boss_accept_generation -> code_boss_lifecycle_source_equivalence "Distinguishes unchanged reviewed content from real source changes" {
+    properties {
+        "cascade.semanticId" "relationship.rel-boss-accept-lifecycle-source"
+    }
+}
+
+rel_watchdog_recheck_lifecycle_source = code_watchdog_original_acceptance -> code_boss_lifecycle_source_equivalence "Independently reproves lifecycle-only source delta" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-recheck-lifecycle-source"
     }
 }

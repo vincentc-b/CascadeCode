@@ -362,6 +362,31 @@ tuple are separate prerequisites. The original source pin and review generation
 remain unchanged; a missing or changed prerequisite leaves both the observation
 and any unexecuted disposition intact.
 
+`DEC-REVIEW-LIFECYCLE-SOURCE-001`: An ordinary generation-zero native merge
+whose source advancement is exclusively Cascade's Feature completion move is
+not changed implementation or changed plan content. The [source-equivalence
+proof](review.py) re-reads the original and accepted Git objects, requires
+ancestry, exactly one regular Feature document removed from `2_active` and
+added at the same name in `3_completed`, the exact direct Epic route and
+Feature identity, and byte-for-byte content equality except for the
+frontmatter status transition. Other code, documents, modes, metadata,
+body changes, or a generation requiring an exact candidate proof do not
+qualify. The ordinary reviewed merge policy (including exact native merge
+identity, merge-SHA CI, independent target inclusion and existing lifecycle
+review gates) applies; no additional approval of identical source content or
+new accepted architecture tuple is inferred or manufactured. Genuine
+externally changed implementation retains the stricter approval and
+architecture requirements above. A local Epic head ahead of the freshly
+observed forge target qualifies only if that target and the accepted merge
+are both on its ancestry; ordinary target publication then preserves the
+local commits. The Epic closeout and queue-retention checks keep an external
+review pending after generation acceptance until its current independent
+integration and Feature completion evidence are recorded.
+
+Verification: [native lifecycle source delta cases](../tests/feature/test_review_generations.py)
+and [independent postcheck](../tests/watchdog/test_parent_lifecycle_postcheck.py).
+
+
 ```mermaid
 flowchart TD
     Owner[Owner publication request] --> Generation[Refresh review, source, target and profile]

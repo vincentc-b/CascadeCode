@@ -1513,6 +1513,101 @@ def _external_merge_history_is_current(
 
 
 
+def _lifecycle_only_source_advance(
+    feature_id: str,
+    record: Mapping[str, object],
+    accepted: Mapping[str, object],
+    *,
+    root: Path,
+) -> bool:
+    """Prove an ordinary published source changed only by its completion move.
+
+    This is not a new code or plan approval. Keep the original immutable
+    review pin and native merge proof, and require the ordinary closeout gate.
+    Scoped repair/candidate proofs must still match their exact published SHA.
+    """
+    if (
+        not accepted.get("external_source_evidence_digest")
+        or int(record.get("current_generation") or 0) != 0
+        or record.get("candidate_proof_required")
+        or record.get("exact_candidate_proof")
+        or record.get("publication_action_id")
+        or record.get("source_branch") != f"feat/{feature_id}"
+        or accepted.get("review_url") != record.get("url")
+        or accepted.get("target_branch") != record.get("target_branch")
+    ):
+        return False
+    original = record.get("source_head")
+    source = accepted.get("source_revision")
+    if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
+               for sha in (original, source)) or original == source:
+        return False
+    if not _git_ancestor(root, original, source):
+        return False
+    try:
+        raw = subprocess.check_output(
+            ["git", "diff", "--raw", "--no-renames", "-z", str(original), str(source)],
+            cwd=root, stderr=subprocess.DEVNULL, timeout=5,
+        ).split(b"\0")
+        if len(raw) != 5 or raw[-1]:
+            return False
+        changes = {}
+        for header, path in zip(raw[::2], raw[1::2]):
+            fields = header.split()
+            if len(fields) != 5 or fields[-1] not in (b"A", b"D"):
+                return False
+            # A regular, non-executable document must be the sole removed/added
+            # artifact; a symlink or a mode change is not lifecycle bookkeeping.
+            if fields[-1] == b"D" and fields[:2] != [b":100644", b"000000"]:
+                return False
+            if fields[-1] == b"A" and fields[:2] != [b":000000", b"100644"]:
+                return False
+            changes[fields[-1]] = path.decode("utf-8")
+        if set(changes) != {b"A", b"D"}:
+            return False
+        old, new = Path(changes[b"D"]), Path(changes[b"A"])
+        if (
+            old.parent != Path("docs/features/2_active")
+            or new.parent != Path("docs/features/3_completed")
+            or old.name != new.name
+            or not old.name.startswith(feature_id + "_")
+            or old.suffix != ".md"
+        ):
+            return False
+
+        def blob(rev: object, path: Path) -> str:
+            ref = f"{rev}:{path.as_posix()}"
+            size = int(subprocess.check_output(
+                ["git", "cat-file", "-s", ref], cwd=root, timeout=5,
+            ))
+            if size > 1024 * 1024:
+                raise ValueError("oversized lifecycle document")
+            return subprocess.check_output(
+                ["git", "show", ref], cwd=root, timeout=5,
+            ).decode("utf-8")
+
+        before, after = blob(original, old), blob(source, new)
+        from cascade.board.parse import parse_text
+        old_doc, new_doc = parse_text(before, old), parse_text(after, new)
+        if (
+            old_doc.meta.id != feature_id or new_doc.meta.id != feature_id
+            or old_doc.meta.tier != "feature" or new_doc.meta.tier != "feature"
+            or old_doc.meta.status != "active" or new_doc.meta.status != "completed"
+            or not old_doc.meta.parent
+            or record.get("target_branch") != f"epic/{old_doc.meta.parent}"
+        ):
+            return False
+        # Only the exact status line in frontmatter may change. Compare the
+        # entire blob, not a scope digest that omits delegated or unknown fields.
+        parts = before.split("---", 2)
+        if len(parts) != 3 or parts[0] or parts[1].count("\nstatus: active\n") != 1:
+            return False
+        parts[1] = parts[1].replace("\nstatus: active\n", "\nstatus: completed\n", 1)
+        return "---".join(parts) == after
+    except (BoardError, OSError, subprocess.SubprocessError, UnicodeError, ValueError):
+        return False
+
+
 def _external_review_approval_is_exact(
     record: Mapping[str, object],
     snapshot: Mapping[str, object],
@@ -1522,6 +1617,8 @@ def _external_review_approval_is_exact(
     """Require an authentic approval binding for an externally advanced source."""
 
     if accepted.get("external_source_evidence_digest") is None:
+        return True
+    if _lifecycle_only_source_advance(feature_id, record, accepted, root=root):
         return True
     feedback = snapshot.get("review_feedback")
     if not isinstance(feedback, Mapping):
@@ -1742,8 +1839,19 @@ def _accept_current_review_generation(
         return False
     if accepted_identity.get("external_source_evidence_digest") is not None:
         from cascade.watchdog.incident_postcheck import _acceptance_policy_prerequisite
-        if _acceptance_policy_prerequisite(feature_id, root, accepted_identity) is not None:
-            return False
+        if not _lifecycle_only_source_advance(feature_id, record, accepted_identity, root=root):
+            if _acceptance_policy_prerequisite(feature_id, root, accepted_identity) is not None:
+                return False
+        else:
+            # Ordinary review closeout still enforces the existing lifecycle
+            # gates; the stricter externally changed implementation policy is
+            # not a second approval requirement for Cascade's status move.
+            from cascade.lifecycle_review_gate import require_lifecycle_review_gate
+            from cascade.workspace.architecture_review import ArchitectureProposalError
+            try:
+                require_lifecycle_review_gate(feature_id, "closeout", root=root)
+            except ArchitectureProposalError:
+                return False
     merge_sha = accepted_identity["merge_sha"]
     source_revision = snapshot.get("source_revision")
     updated = _update_record(
@@ -2062,6 +2170,13 @@ def feature_review_pending(feature_id: str, *, root: Path) -> bool:
         repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
         if repair and repair.get("phase") not in {"verified", "superseded", "superseded_unexecuted", "refused", "blocked"}:
             return True
+        if record.get("closed") and record.get("external_source_observations"):
+            # Accepting the forge generation is not the independent postcheck
+            # and completion event. Keep the parent closeout fenced between
+            # those durable stages, including after a supervisor restart.
+            return not feature_delivery_satisfies_integration(
+                feature_delivery_view(feature_id, root=trunk)
+            )
         return not bool(record.get("closed"))
     # Closing the plan precedes publication. Treat that preparation window as
     # pending too, so a sibling cannot dispatch if normalization or MR creation

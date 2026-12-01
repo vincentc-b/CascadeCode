@@ -1232,3 +1232,88 @@ def test_routine_forge_poll_recovers_a_verified_advanced_merge(tmp_path):
     assert not review.record_feature_review_evidence(
         "feat_001", dict(snapshot, source_revision=base), root=root
     )
+
+
+@pytest.mark.parametrize("change", ["completion", "body", "metadata", "code", "mode", "wrong_owner", "exact_proof"])
+def test_ordinary_merge_accepts_only_byte_exact_completion_move(tmp_path, monkeypatch, change):
+    from cascade.watchdog.incident_postcheck import _recheck_original_review_acceptance
+
+    root = make_repo(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    git("checkout", "-qb", "epic/epic_001")
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-qb", "feat/feat_001")
+    doc = add_doc(root, id="feat_001", title="Feature", tier="feature",
+                  status="active", parent="epic_001")
+    original = git("rev-parse", "HEAD")
+    old = doc.meta.path
+    new = root / "docs/features/3_completed" / old.name
+    new.parent.mkdir(parents=True, exist_ok=True)
+    content = old.read_text().replace("\nstatus: active\n", "\nstatus: completed\n", 1)
+    if change == "body":
+        content += "\nChanged acceptance scope.\n"
+    if change == "metadata":
+        content = content.replace("title: Feature", "title: Changed Feature")
+    if change == "wrong_owner":
+        content = content.replace("parent: epic_001", "parent: epic_002")
+    new.write_text(content)
+    old.unlink()
+    if change == "code":
+        (root / "implementation.py").write_text("new_code = True\n")
+    if change == "mode":
+        new.chmod(0o755)
+    git("add", "-A", "--", "docs/features")
+    if change == "code":
+        git("add", "implementation.py")
+    git("commit", "-qm", "Complete feature source")
+    source = git("rev-parse", "HEAD")
+    git("checkout", "-q", "epic/epic_001")
+    git("merge", "--no-ff", "-qm", "Accept feature", "feat/feat_001")
+    merge = git("rev-parse", "HEAD")
+    row = _projection("https://example.test/pulls/1")
+    row.update(source_head=original, target_head=base)
+    if change == "exact_proof":
+        row["candidate_proof_required"] = True
+    review._store_review_generation(root, "feat_001", row, generation=0, action_id=None)
+    identity = dict(available=True, review_url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    observed_target_head=merge)
+    snapshot = dict(state="merged", url=row["url"], source_branch=row["source_branch"],
+                    target_branch=row["target_branch"], source_revision=source, merge_sha=merge,
+                    target_revision=merge, accepted_merge_identity=identity,
+                    review_feedback={"available": True, "approval_state": "waiting"},
+                    post_merge_ci={"state": "green", "merge_sha": merge, "observed_target_sha": merge})
+    assert review.record_feature_review_evidence("feat_001", snapshot, root=root)
+    stored = review.review_record_for_feature("feat_001", root=root)
+    accepted = review._actual_accepted_merge_identity(stored, snapshot, root=root)
+    assert accepted is not None
+    expected = change == "completion"
+    assert review._lifecycle_only_source_advance("feat_001", stored, accepted, root=root) is expected
+    assert review._external_review_approval_is_exact(stored, snapshot, accepted, "feat_001", root) is expected
+    monkeypatch.setattr("cascade.lifecycle_review_gate.require_lifecycle_review_gate", lambda *_a, **_k: None)
+    assert review._accept_current_review_generation("feat_001", stored, snapshot, root=root) is expected
+    if expected:
+        # Later local Epic decisions remain on the synchronized target. The
+        # independently observed merge still must be on its exact ancestry.
+        git("commit", "--allow-empty", "-qm", "Epic decision")
+        monkeypatch.setattr("cascade.tracking.merge_request_snapshot", lambda *_a, **_k: snapshot)
+        result = _recheck_original_review_acceptance("feat_001", root)
+        assert result["verified"] is True
+        assert result["lifecycle_only_source_advance"] is True
+        stored = review.review_record_for_feature("feat_001", root=root)
+        assert stored["source_head"] == original
+        assert stored["accepted_source_head"] == source
+        assert review.feature_review_pending("feat_001", root=root)
+        append_event(
+            "epic_001",
+            Event(type="FeatureCompleted", ts=datetime.now(timezone.utc),
+                  payload={"feature_id": "feat_001"}, dest="epic_001"),
+            root=root,
+        )
+        assert not review.feature_review_pending("feat_001", root=root)
+        snapshot["post_merge_ci"]["state"] = "red"
+        assert not _recheck_original_review_acceptance("feat_001", root)["verified"]

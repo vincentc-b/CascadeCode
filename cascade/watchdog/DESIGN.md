@@ -713,3 +713,12 @@ decision for the exact original review URL, merged source and merge commit.
 A protected target continues to require its forge approval. If the Feature
 published architecture on its Epic lineage, the accepted pointer at the merge
 must identify its approved tuple and matching review decision.
+
+
+A byte-exact ordinary Feature completion move follows the
+[shared source-equivalence decision](../DESIGN.md#review-publication-safeguards).
+The independent original-review postcheck recomputes this proof from Git,
+requires green exact merge-SHA CI and the ordinary closeout gates, and
+accepts a synchronized local Epic descendant only when the observed target
+and accepted merge are reachable. Other external advances and scoped repairs
+retain exact target and approval/architecture requirements.
