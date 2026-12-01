@@ -201,6 +201,11 @@ None. The planning choices below close the previously open items.
   Chose Flex remains a team-wide boolean..
   Rationale: The change does not expand the existing Flex contract to per-role state.
   Honors: REQ-MODEL-001, REQ-MODEL-005.
+
+- `dec_008` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose An unavailable legacy provider requires explicit replacement during activation; no silent fallback is permitted..
+  Rationale: Legacy readability is preserved without allowing stale concrete identifiers to bypass current readiness checks.
+  Honors: REQ-MODEL-006, REQ-MODEL-007.
 ## Amendment log
 
 _(none)_
