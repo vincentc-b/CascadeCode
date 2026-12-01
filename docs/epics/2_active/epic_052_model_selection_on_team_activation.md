@@ -215,6 +215,11 @@ None. The planning choices below close the previously open items.
   Chose An unavailable legacy provider requires explicit replacement during activation; no silent fallback is permitted..
   Rationale: Legacy readability is preserved without allowing stale concrete identifiers to bypass current readiness checks.
   Honors: REQ-MODEL-006, REQ-MODEL-007.
+
+- `dec_009` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep Feature 4 active and enforce the staged gate: Task 001 reconciliation must be integrated and revalidated; Task 002 must then produce the exact pinned 25-view artifact and report hash; only that accepted artifact may unblock Task 003 navigation/recovery checks and final publication review..
+  Rationale: The current bounded validation passes the source-contract portion and fails only the delegated reconstruction safeguards. Accepting the partial four-view export, substituting a newer artifact, or running downstream navigation against an unaccepted artifact would violate exact lineage, delegated ownership, and the publication boundary.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4's exact-lineage contract, and the design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
