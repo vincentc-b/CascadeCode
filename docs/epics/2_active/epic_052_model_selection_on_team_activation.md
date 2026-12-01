@@ -245,6 +245,11 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; treat the current parent checkout as non-evidence for Feature 4 completion, and await the Feature-owned Task 003 responsive rerun plus supervisor integration before another bounded parent gate..
   Rationale: The owned checkout is clean at 87e96253 and still predates the accepted Feature 4 artifact. The parent-side bounded command did not complete in this environment and was stopped after exceeding the practical bounded wait; no pass is inferred. Supervision reports Task 003's integration-branch update deferred as busy/awaiting owner decision. The prior supported live journey failed closed before navigation with /api/architecture/contexts returning 503 after the 10-second deadline. No navigation, source, recovery, warm-navigation, or publication success can be inferred.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage sequencing, delegated ownership, failed-closed verification, and design review/closeout requirements..
+
+- `dec_015` · 2026-12-01 · Epic Architect · **Decision log**
+  Chose Keep epic_052 active and publication-blocked; treat the bounded parent-side architecture run as inconclusive after timeout, and await supervisor-integrated Feature 4 Task 003 responsive-environment evidence before rerunning the parent gate..
+  Rationale: On the clean Epic checkout, the complete architecture command was stopped after 129.94 seconds with 14 tests passed and no completed result; the interruption occurred while the run was still active. Child supervision shows Feature 4 remains active, with its integration-branch update recovered as a no-op, but no parent-visible accepted Task 003 navigation/source/recovery/warm-bound evidence is available. A partial test count is not a publication or completion signal.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage sequencing, delegated ownership, failed-closed verification, and design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
