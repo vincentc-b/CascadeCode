@@ -2,7 +2,7 @@
 id: epic_052
 title: model selection on team activation
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_052_001
