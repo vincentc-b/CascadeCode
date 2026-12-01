@@ -19,6 +19,7 @@ models:
   feature_lead: codex-auto-review
   feature_architect: codex-auto-review
   swe: gpt-5.6-sol
+approved_at: '2026-12-01T02:24:59.658672+00:00'
 ---
 # Brief-neutral preference contract and authoring
 
