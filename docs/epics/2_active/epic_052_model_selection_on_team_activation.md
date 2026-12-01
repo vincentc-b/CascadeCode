@@ -225,6 +225,11 @@ None. The planning choices below close the previously open items.
   Chose Keep Feature 4 active; accept Task 002 as the prerequisite for Task 003, but withhold architecture publication and Epic completion until Task 003's downstream evidence passes and the supervisor integrates and reruns the bounded Epic-side gate..
   Rationale: Feature 4 reports the exact bounded source/reconstruction gate passing with 21 tests after Task 002 integration. Task 003 is therefore unblocked, but its required navigation, Level-up/deep-link, pinned-source, normal/failure-resume, stale-link, warm-navigation, and render-bound evidence remains outstanding. The Epic integration checkout is still at the pre-Task-002 revision and independently fails the old 3 safeguards, so no parent-side publication claim is warranted.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4's exact-lineage acceptance sequence, and the design verification/closeout requirements..
+
+- `dec_011` · 2026-12-01 · Epic Manager · **Decision log**
+  Chose Keep epic_052 active and withhold publication and completion until supervisor integration brings the accepted Feature 4 Task 002/003 lineage into the Epic checkout, then rerun the parent-side bounded gate. Treat the current root-design Evidence gap and all remaining exact-lineage artifact failures as open until the rerun passes..
+  Rationale: The parent checkout at de5c531c independently reports 17 passed and 3 failed: the captured export contains 4 of 25 contract views, the root-covered cascade design lacks the required Evidence heading, and architecture/review-units.json does not match the pinned report hash. Feature 4 reports newer Task 002/003 progress, but those artifacts are not present in the Epic checkout and cannot support publication until supervisor integration and fresh parent-side verification.
+  Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage acceptance sequencing, and design verification/closeout requirements..
 ## Amendment log
 
 _(none)_
