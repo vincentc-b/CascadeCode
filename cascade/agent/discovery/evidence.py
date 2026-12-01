@@ -42,6 +42,7 @@ def _model_evidence(
         models.append(
             ModelCapabilityEvidence(
                 model_id=model.id,
+                size=model.size,
                 reasoning_levels=levels,
                 default_reasoning_level=default,
                 supports_flex_mode=model.supports_flex_mode,

@@ -134,6 +134,11 @@ def _mint_feature(
                 provider=provider,
                 reasoning=reasoning,
                 flex_mode=epic_doc.meta.flex_mode,
+                accepted_selection=(
+                    dict(epic_doc.meta.accepted_selection)
+                    if epic_doc.meta.accepted_selection is not None
+                    else None
+                ),
             ),
             body=_feature_body(title=title, epic_id=epic_id, body_stub=body_stub),
             sha=None,

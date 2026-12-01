@@ -2,6 +2,10 @@
 
 Purpose: coordinate cross-tier rollups, Task merges, completion gates, and operator status. Interfaces are the boss graph, `merge_task_branch`, completion/rollup handlers, orphan detection, and `BossView`. Owns `REQ-BOSS-001` (integration respects tier gates) and `DEC-BOSS-001` (merge authority stays outside ephemeral Task agents).
 
+Evidence: source and test references are linked from the implementation, navigation, integration, and closeout sections below.
+
+Known gaps: publication remains dependent on exact accepted architecture lineage and cannot be inferred from a successful merge alone.
+
 
 
 ## Delivery and closeout

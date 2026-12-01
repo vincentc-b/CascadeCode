@@ -21,6 +21,28 @@ WorkStatus = Literal[
 ]
 Column = Literal["backlog", "active", "completed"]
 WorkId = str
+ModelPreferenceRole = Literal[
+    "epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"
+]
+ModelSize = Literal["small", "medium", "large"]
+ReasoningGuidance = Literal["low", "medium", "high", "xhigh", "max", "ultra"]
+MODEL_PREFERENCE_ROLES: tuple[ModelPreferenceRole, ...] = (
+    "epic_manager",
+    "epic_architect",
+    "feature_lead",
+    "feature_architect",
+    "swe",
+)
+
+
+@dataclass(frozen=True)
+class ModelPreference:
+    """Provider-neutral guidance for one team role."""
+
+    size: ModelSize
+    reasoning: ReasoningGuidance | None = None
+
+
 CancellationDisposition = Literal[
     "continue_reduced_scope", "replace_replan", "cancel_parent"
 ]
@@ -83,6 +105,11 @@ class WorkMeta:
     reasoning: dict[str, str] | None = None
     provider: ProviderId | None = None
     flex_mode: bool | None = None
+    model_preferences: dict[ModelPreferenceRole, ModelPreference] | None = None
+    flex_preference: bool | None = None
+    # Versioned activation authority. Once present, runtime consumers must not
+    # reconstruct provider/model values from project defaults or preferences.
+    accepted_selection: dict[str, object] | None = None
     integration_branch: str | None = None
     integration_worktree: str | None = None
     cites: list[str] = field(default_factory=list)

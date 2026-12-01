@@ -44,12 +44,30 @@
     "tracking_baseline": "d932f48764cc0ceb2f4810cdd4487bef0c9ef084"
   },
   "material_gaps": [
-    {"count": 78, "reason": "reconciliation_receipt_missing"},
-    {"count": 1, "reason": "reconciliation_receipt_store_missing"},
-    {"count": 205, "reason": "review_description_unavailable"},
-    {"count": 1, "reason": "review_registry_unavailable"},
-    {"count": 205, "reason": "review_source_revision_unavailable"},
-    {"count": 34, "reason": "task_record_not_read_under_epic_scope"}
+    {
+      "count": 78,
+      "reason": "reconciliation_receipt_missing"
+    },
+    {
+      "count": 1,
+      "reason": "reconciliation_receipt_store_missing"
+    },
+    {
+      "count": 205,
+      "reason": "review_description_unavailable"
+    },
+    {
+      "count": 1,
+      "reason": "review_registry_unavailable"
+    },
+    {
+      "count": 205,
+      "reason": "review_source_revision_unavailable"
+    },
+    {
+      "count": 34,
+      "reason": "task_record_not_read_under_epic_scope"
+    }
   ],
   "model_fragment_owners": {
     "model.dsl": "task_034_007_002",
@@ -75,7 +93,151 @@
       "cascade-supervisor-components.svg": "9c5dfff7ce8dc51fbe8a3631545d815ba4cee3b1d339e5ba1fa657fe9bf743d1"
     },
     "renderer_image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
-    "view_keys": ["cascade-containers", "cascade-context", "cascade-landscape", "cascade-supervisor-components"]
+    "view_keys": [
+      "cascade-containers",
+      "cascade-context",
+      "cascade-landscape",
+      "cascade-supervisor-components"
+    ]
   },
-  "version": 1
+  "version": 1,
+  "task_052_004_002_reconstruction": {
+    "lineage": {
+      "plan_revision": "cb146d35765bc3fdb5a7cb7361bcaad191f431cf",
+      "ancestor_revision": "c36b04d973a1935b6ea09a613c4eea3b893a497e",
+      "artifact_revision": "50b9c0f19baed0c4ea3ace0a2fd0a17ba85d083a"
+    },
+    "inputs": [
+      {
+        "path": "README.md",
+        "sha256": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2"
+      },
+      {
+        "path": "workspace.dsl",
+        "sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+      },
+      {
+        "path": "model.dsl",
+        "sha256": "e6af8579faf2bc96b377cd1138a413d9d0da2c9b35e41397a98b10d8c469f8cf"
+      },
+      {
+        "path": "views.dsl",
+        "sha256": "07f78e79a4e44546bc97cbdd7f972686e01e4930d76855979cd27fe3f68aaae2"
+      },
+      {
+        "path": "workspace.contract.json",
+        "sha256": "5113e608441e2ef0318da874e030984daaeb83c4569e2ce91fd23d51f33998a5"
+      }
+    ],
+    "outputs": {
+      "json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+      "svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+      "svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+      "svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+      "svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+      "svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+      "svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+      "svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+      "svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+      "svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+      "svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+      "svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+      "svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+      "svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+      "svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+      "svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+      "svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+      "svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+      "svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+      "svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+      "svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+      "svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+      "svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+      "svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+      "svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+      "svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c"
+    },
+    "view_keys": [
+      "cascade-approval-code",
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-epic-code",
+      "cascade-feature-code",
+      "cascade-task-code",
+      "cascade-teams-code",
+      "cascade-war-room-components",
+      "cascade-diagram-review-code",
+      "cascade-comparison-render-code",
+      "cascade-cli-components",
+      "cascade-board-code",
+      "cascade-agent-code",
+      "cascade-watchdog-code",
+      "cascade-boss-code",
+      "cascade-collaboration-code",
+      "cascade-war-room-http-code",
+      "cascade-architecture-browser-code",
+      "cascade-dashboard-code",
+      "cascade-workspace-commands-code",
+      "cascade-diagnostics-code",
+      "cascade-workspace-code"
+    ],
+    "commands": [
+      "validate -workspace workspace.dsl",
+      "export -workspace workspace.dsl -format json -output json",
+      "export -workspace workspace.dsl -format svg -output svg"
+    ],
+    "test_execution": [
+      {
+        "command": "python -m pytest -q tests/workspace/test_c4_source.py",
+        "result": "14 passed"
+      },
+      {
+        "command": "python -m pytest -q tests/workspace/test_c4_render.py tests/workspace/test_c4_review.py",
+        "result": "20 passed"
+      },
+      {
+        "command": "python -m pytest -q tests/architecture/test_final_reconstruction_validation.py",
+        "result": "7 passed"
+      }
+    ],
+    "validation": {
+      "source_contract": "passed",
+      "view_inventory": "passed",
+      "semantic_ids": "passed",
+      "code_metadata_and_declarations": "passed",
+      "negative_metadata_mutations": "passed"
+    },
+    "limitations": [
+      "Task 003 owns interactive context-to-Code navigation, deep-link restoration, pinned-source opening, recovery traces, and warm-render bounds.",
+      "Architecture review units remain staged; this reconstruction does not publish or accept them."
+    ]
+  }
 }

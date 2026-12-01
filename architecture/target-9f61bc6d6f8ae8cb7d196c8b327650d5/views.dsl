@@ -30,7 +30,7 @@ custom "cascade-epic-code" {
     properties {
         "cascade.codeComponent" "element.component.epic-team"
     }
-    include code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
+    include code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_dependency_resume
     include code_epic_dependency_runner
@@ -45,7 +45,7 @@ custom "cascade-feature-code" {
         "cascade.codeComponent" "element.component.feature-team"
     }
     include code_feature_receipt_write code_feature_receipt_read code_feature_revision code_feature_readiness code_feature_approval_eligibility
-    include code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
+    include code_feature_boot code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
     include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify
     include code_feature_dirty_target_status
     autoLayout lr
@@ -56,7 +56,7 @@ custom "cascade-task-code" {
     properties {
         "cascade.codeComponent" "element.component.task-team"
     }
-    include code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
+    include code_task_boot code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
     include code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_validation code_task_revalidation
     include code_task_generation
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
@@ -111,7 +111,7 @@ custom "cascade-board-code" {
     properties {
         "cascade.codeComponent" "element.component.board"
     }
-    include code_board_list code_board_index code_board_parse code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
+    include code_board_list code_board_index code_board_parse code_board_preferences code_board_render code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
     autoLayout lr
 }
 
@@ -130,7 +130,7 @@ custom "cascade-watchdog-code" {
     properties {
         "cascade.codeComponent" "element.component.watchdog"
     }
-    include code_watchdog_tick code_watchdog_dispatch code_watchdog_dependency_delivery_gate code_watchdog_feature_dispatch_gate code_watchdog_activate_epic code_watchdog_health code_watchdog_audit_lane code_watchdog_publish code_watchdog_progress_drain code_watchdog_progress_publish code_watchdog_milestone_record code_watchdog_milestone_upsert
+    include code_watchdog_tick code_watchdog_dispatch code_watchdog_accepted_selection code_watchdog_dependency_delivery_gate code_watchdog_feature_dispatch_gate code_watchdog_activate_epic code_watchdog_health code_watchdog_audit_lane code_watchdog_publish code_watchdog_progress_drain code_watchdog_progress_publish code_watchdog_milestone_record code_watchdog_milestone_upsert
     include code_watchdog_authority code_watchdog_repair_authority code_watchdog_recover code_watchdog_contract code_watchdog_budget_bind code_watchdog_incident_record code_watchdog_stage_receipt code_watchdog_transition_receipt code_watchdog_transition_notify code_watchdog_executor code_watchdog_capability code_watchdog_reservation code_watchdog_budget_reserve code_watchdog_budget_settle code_watchdog_claim code_watchdog_result code_watchdog_postcheck code_watchdog_repair_postcheck code_watchdog_original_acceptance code_watchdog_required_checks code_watchdog_verify code_watchdog_incident_projection
     include code_watchdog_review_health code_watchdog_actionable_review code_watchdog_accepted_review code_watchdog_review_snapshot code_watchdog_forge_pages code_watchdog_post_merge_ci code_watchdog_review_evidence_health code_watchdog_review_evidence_record
     autoLayout lr
@@ -162,7 +162,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
     include code_http_dependency_ping
     include code_http_dependency_approval
     autoLayout lr

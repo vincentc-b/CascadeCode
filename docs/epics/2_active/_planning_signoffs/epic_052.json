@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_manager",
+      "plan_revision": "550a9a2a91f7e7fcf60bf5506dcbb3693190d105",
+      "signed_at": "2026-12-01T00:03:46.016282+00:00",
+      "evidence_snapshot_id": "evidence_2ac8ef9a78644298808340c6424f7935"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "57a0779dc018eb94697f8bf498d5e3f844944d60",
+      "signed_at": "2026-12-01T00:06:47.053953+00:00",
+      "evidence_snapshot_id": "evidence_65799d1362e4422c87492e17bd0affac"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "2768bbe8d86d62cbf4f176d254353c325e735fe9",
+      "signed_at": "2026-12-01T00:08:28.131713+00:00",
+      "evidence_snapshot_id": "evidence_94b60c8103df456d8926d4c269294cc4"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "2768bbe8d86d62cbf4f176d254353c325e735fe9",
+      "signed_at": "2026-12-01T00:13:44.926993+00:00",
+      "evidence_snapshot_id": "evidence_d1558d8f41934c58b9bb4be41fa7ed86"
+    }
+  ]
+}

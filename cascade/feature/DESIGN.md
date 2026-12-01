@@ -2,10 +2,23 @@
 
 Purpose: run the persistent tactical team that decomposes Features, responds to review, and coordinates Task integration. Interfaces are Feature graph/boot/wiring, guarded Task creation, publication/review polling, comments, briefing, and branch recovery. Owns `REQ-FEATURE-001` (Feature context survives Task turnover) and `DEC-FEATURE-001` (Task writes and ancestor reads are guarded).
 
+Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
+
+Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
+
 
 
 
 ## Implementation and navigation
+
+`REQ-FEATURE-MODEL-001`: Feature boot validates the inherited versioned
+accepted selection and seeds lead/architect checkpoints only from its concrete
+role entries. [`mint_task`](mint.py) copies that same record into descendants;
+[`retry_task`](recovery.py) re-enters canonical dispatch and boot, so missing,
+conflicting, or drifted authority refuses before a provider launch.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+verifies the Feature checkpoint and Task handoff retain the activation record
+unchanged across boot-hook reinstall and replay.
 
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key
 `cascade-team-components`; the parent view is `cascade-supervisor-components`.
@@ -15,7 +28,7 @@ The lead and architect execute within the supervisor's bounded turn lifecycle.
 
 ```mermaid
 flowchart LR
-    Boot["boot.py: activation"] --> Graph["graph.py: ensure_feature_graph"]
+    Boot["boot_feature: validate accepted selection"] --> Graph["graph.py: ensure_feature_graph"]
     Wiring["wiring.py: role execution"] --> Graph
     Graph --> State["state.py: graph state"]
     Graph --> Registry["registry.py: scoped tools"]

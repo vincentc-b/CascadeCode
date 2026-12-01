@@ -299,6 +299,74 @@ def make_repo(
     return root
 
 
+def accepted_activation_selection(monkeypatch, root: Path):
+    """Install deterministic provider evidence and return an admitted test selection."""
+
+    import time
+
+    from cascade.agent.activation_readiness import (
+        ActivationSelection,
+        activation_selection_fingerprint,
+        configuration_identity,
+        inventory_identity,
+    )
+    from cascade.agent.discovery.inventory import (
+        InventoryFreshness,
+        ProviderInventoryItem,
+        ProviderInventoryResult,
+    )
+    from cascade.agent.discovery.types import (
+        DiscoveredModel,
+        ProviderCompatibilityEvidence,
+        ReasoningCapability,
+    )
+    from cascade.board.types import MODEL_PREFERENCE_ROLES
+    from cascade.watchdog.config import read_providers_config
+
+    now = time.time()
+    inventory = ProviderInventoryResult(
+        providers=(
+            ProviderInventoryItem(
+                "codex",
+                "Codex",
+                (
+                    DiscoveredModel(
+                        "accepted-model",
+                        "Accepted",
+                        reasoning=ReasoningCapability("medium", ("high",)),
+                    ),
+                ),
+            ),
+        ),
+        failures=(),
+        freshness=InventoryFreshness(False, now, now + 60, 60),
+    )
+    monkeypatch.setattr(
+        "cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory
+    )
+    monkeypatch.setattr(
+        "cascade.agent.discovery.inventory.get_provider_inventory", lambda: inventory
+    )
+    monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr(
+        "cascade.agent.selection_preflight.probe_provider_compatibility",
+        lambda _provider: ProviderCompatibilityEvidence(True, True, True),
+    )
+    models = {role: "accepted-model" for role in MODEL_PREFERENCE_ROLES}
+    reasoning = {role: "high" for role in MODEL_PREFERENCE_ROLES}
+    return ActivationSelection(
+        provider="codex",
+        models=models,
+        reasoning=reasoning,
+        flex_mode=False,
+        inventory_identity=inventory_identity(inventory),
+        configuration_identity=configuration_identity(read_providers_config(root)),
+        selection_fingerprint=activation_selection_fingerprint(
+            "codex", models, reasoning, False
+        ),
+    )
+
+
 def approve_board_feature(root: Path, feature_id: str) -> None:
     """Mark a feature approved through the same path production uses."""
 

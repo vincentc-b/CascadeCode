@@ -2,6 +2,20 @@
 
 Purpose: run one bounded implementation team in an isolated worktree with supervised file, test, commit, and lifecycle tools. Interfaces are Task graph/boot/wiring, SWE MCP, path guards, action recovery, lifecycle locks, and execution views. Owns `REQ-TASK-001` (implementation stays in assigned scope) and `DEC-TASK-001` (green post-commit supervised validation gates delivery).
 
+Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, and delivery-collaborator sections below.
+
+Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
+
+`REQ-TASK-MODEL-001`: [`boot_task`](boot.py) validates the inherited accepted
+selection after its parent-revision fence and before checkpoint seeding or the
+`TaskActivated` event. The SWE model, reasoning, provider, and team Flex come
+from the accepted record. Missing preference-era state, fingerprint drift, or a
+conflict with mirrored concrete fields invokes the existing fail-closed Task
+path and launches no provider; a supervised retry repeats the same checks.
+The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
+checks the inherited SWE checkpoint and proves readiness-identity drift leaves
+lifecycle evidence unchanged.
+
 ## Durable incident lineage and policy
 
 `REQ-RECOVERY-BUDGET-001`: Every recovery action and material generation that

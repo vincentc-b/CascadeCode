@@ -2,12 +2,49 @@
 
 Purpose: make Markdown work documents and directory columns canonical lifecycle state. Interfaces are `WorkDoc`/`WorkMeta`, parse/validate, board stores, moves, indexing, and hierarchical ID allocation. Owns `REQ-BOARD-001` (filesystem state is authoritative) and `DEC-BOARD-001` (folder/frontmatter mismatches fail closed).
 
+Evidence: source and test references are linked from the provider-neutral preference and lifecycle sections below.
+
+Known gaps: preference declarations are absent from the pinned Code contract and require exact-lineage reconstruction before publication.
+
 Physical board inventory excludes generated `feat_*.diff.md` files directly under `docs/epics/2_active/_amendments/`. File-type and symlink checks still apply there.
 
 Implementation: [types](types.py), [parser](parse.py), [schema validation](validate.py),
 [store](store.py) and [ID allocation](work_ids.py). Verification is in
 [board tests](../../tests/board/) and the
 [physical publication safeguards](../../tests/test_review_publication_safeguards.py).
+
+## Provider-neutral model preferences
+
+`REQ-BOARD-PREFERENCE-001`: Board documents accept either provider-neutral
+authoring preferences or the existing concrete selection fields without
+synthesizing one representation from the other.
+
+`WorkMeta.model_preferences` stores provider-neutral guidance for all five team
+roles in canonical role order. Each role has a required `small`, `medium`, or
+`large` size and may have `low`, `medium`, `high`, `xhigh`, `max`, or `ultra`
+reasoning guidance.
+`flex_preference` is a team-wide boolean and is valid only with a complete
+preference map. Parsing rejects missing or additional roles, unsupported values,
+and malformed entries before board persistence. The concrete `provider`,
+`models`, `reasoning`, and `flex_mode` fields remain a separate accepted-selection
+contract, so reading and rendering a legacy document does not implicitly migrate
+it to preference authoring. This contract is implemented by
+[`ModelPreference`](types.py),
+[`parse_model_preferences`](parse.py), and deterministic
+[`render_doc`](parse.py), with focused verification in
+[`test_parse.py`](../../tests/board/test_parse.py) and
+[`test_serde.py`](../../tests/board/test_serde.py).
+
+`DEC-BOARD-PREFERENCE-001`: Keep preference parsing in the canonical board
+codec and preserve concrete selection fields as an independent compatibility
+contract. This lets every board consumer read both document generations while
+leaving provider resolution outside backlog persistence.
+
+In the integrated architecture, `cascade-board-code` links the actual
+[`parse_model_preferences`](parse.py) and [`render_doc`](parse.py) symbols to the
+Board component. Landscape, context, container, and component boundaries are
+unchanged: this is an additional schema representation inside the existing
+filesystem Board, not a new actor, runtime, or persistence boundary.
 
 ## Lifecycle mutation owner interface
 

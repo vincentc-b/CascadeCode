@@ -354,9 +354,12 @@ def test_get_brief_template(war_room_server, monkeypatch):
     base, _root, _server = war_room_server
     status, payload, _ = _get(f"{base}/api/brief/template")
     assert status == HTTPStatus.OK
-    assert payload["provider"] == "cursor"
-    assert payload["providers"] == ["cursor"]
-    assert set(payload["provider_models"]) == {"cursor"}
+    assert "provider" not in payload
+    assert "providers" not in payload
+    assert set(payload["model_preferences"]) == {
+        "epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"
+    }
+    assert payload["flex_preference"] is True
     assert set(payload["suggestions"]) == {
         "epic_manager",
         "epic_architect",
