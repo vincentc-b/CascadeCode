@@ -2,7 +2,7 @@
 id: feat_052_001
 title: Brief-neutral preference contract and authoring
 tier: feature
-status: active
+status: completed
 parent: epic_052
 children:
 - task_052_001_001
