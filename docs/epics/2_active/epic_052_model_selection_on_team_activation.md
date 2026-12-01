@@ -435,6 +435,14 @@ None. The planning choices below close the previously open items.
   Chose Keep epic_052 active and publication-blocked; accept the integrated Feature 4 artifact gate as bounded-green, but withhold publication and completion until the required live architecture journey is responsive and its context-to-Code, Level-up, deep-link, pinned-source, stale-link, recovery/resume, warm-navigation, and render-bound evidence is concretely verified..
   Rationale: The integrated Epic checkout is clean at HEAD ea995b4c and the exact bounded parent command `python -m pytest -q tests/workspace/test_c4_source.py tests/workspace/test_c4_render.py tests/workspace/test_c4_review.py tests/architecture/test_final_reconstruction_validation.py` passes 41 tests in 70.87 seconds. However, the authoritative Task 003 closeout reports the exact-artifact live rerun failed closed: GET /api/architecture/contexts took 11.060 seconds, exceeded the 10-second handler deadline, returned HTTP 503, readiness timed out after 210 seconds, and produced zero paths. Therefore the live journey acceptance criteria remain unmet despite the bounded artifact gate passing. No publication or completion claim is supported.
   Honors: REQ-MODEL-004, the Epic diagram-impact inventory, Feature 4 exact-lineage acceptance criteria, failed-closed verification, delegated ownership, and the design review/closeout contract..
+## Current execution status
+
+- Feature 4 is completed in the board projection and its merged lineage is present in the Epic checkout at HEAD `ea995b4c`.
+- The exact bounded parent architecture command `python -m pytest -q tests/workspace/test_c4_source.py tests/workspace/test_c4_render.py tests/workspace/test_c4_review.py tests/architecture/test_final_reconstruction_validation.py` passes 41 tests in 70.87 seconds.
+- The integrated Task 003 closeout remains failed-closed for the live journey: exact-artifact context discovery took 11.060 seconds, exceeded the 10-second handler deadline, returned HTTP 503, readiness timed out after 210 seconds, and produced zero paths.
+- Context→container→component→Code navigation, Level up, deep-link restoration, pinned-source opening, stale-link rejection, normal/failure-resume, warm-navigation reuse, and render-bound success remain unverified.
+- Publication and Epic completion remain withheld; do not infer live acceptance from the bounded artifact suite.
+
 ## Amendment log
 
 _(none)_
