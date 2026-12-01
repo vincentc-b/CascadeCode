@@ -2,6 +2,10 @@
 
 Purpose: make Markdown work documents and directory columns canonical lifecycle state. Interfaces are `WorkDoc`/`WorkMeta`, parse/validate, board stores, moves, indexing, and hierarchical ID allocation. Owns `REQ-BOARD-001` (filesystem state is authoritative) and `DEC-BOARD-001` (folder/frontmatter mismatches fail closed).
 
+Evidence: source and test references are linked from the provider-neutral preference and lifecycle sections below.
+
+Known gaps: preference declarations are absent from the pinned Code contract and require exact-lineage reconstruction before publication.
+
 Physical board inventory excludes generated `feat_*.diff.md` files directly under `docs/epics/2_active/_amendments/`. File-type and symlink checks still apply there.
 
 Implementation: [types](types.py), [parser](parse.py), [schema validation](validate.py),

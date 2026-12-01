@@ -1040,7 +1040,7 @@ A path sandbox enforces the above. Prompting alone is not sufficient.
 
 Orphans are illegal: a Feature without `parent`, a Task whose Feature is completed, a completed Epic with an active child. The watchdog flags these; it does not auto-repair strategy.
 
-### 12.1 Verification evidence
+### 12.1 Verification Evidence
 
 Executable evidence lives under [`tests/`](tests/) and is organized by the production boundary it exercises. The board, lifecycle, Task, Feature, Epic, watchdog, workspace, and War Room suites verify the corresponding contracts described above. A delivery record supplies the exact tested revision and result; this design links the durable evidence location rather than copying transient test output or claiming that a historical run proves the current checkout.
 
