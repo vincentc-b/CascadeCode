@@ -118,6 +118,10 @@ No outstanding product choices block feature planning. Feature architect must se
 
 - 2026-11-27 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-02 · Epic Manager · **Core dependencies**
+  Chose Use the existing repository toolchain; declare no new prerequisites..
+  Rationale: Reviewed pyproject.toml, existing Epic manifest/check implementation and vanilla JS panel. Python 3.12.8, pip 25.3 and Node 20.20.2 are present; package metadata, resolved-report processing and the existing test harness need no added software. Manifest revision 1 is explicit none_required and canonical ready. No installation authority requested.
+  Honors: Keep the dependency declaration separate from the dependency-review product feature..
 ## Amendment log
 
 _(none)_
