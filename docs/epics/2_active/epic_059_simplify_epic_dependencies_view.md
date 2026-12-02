@@ -127,6 +127,11 @@ No outstanding product choices block feature planning. Feature architect must se
   Chose Review a pinned, target-specific resolved project package delta, not all declared or installed dependencies..
   Rationale: Direct declarations and local installed state alone omit transitives or mix unrelated environments. Baseline/proposed resolution evidence, normalized identities and release-specific metadata enable exact package review across retry/reload; incomplete evidence must remain visible. Licence, dataset and security/provenance metadata do not imply compliance or security clearance.
   Honors: Human brief: display only new dependencies, their transitive dependencies and each package's licences, with datasets and legal/security overview..
+
+- `dec_003` · 2026-12-02 · Epic Manager · **Cross-module constraints / Feature breakdown**
+  Chose Deliver one end-to-end feature; additive read model with existing lifecycle and installation controls intact..
+  Rationale: Separating presentation from authority prevents hidden baseline blockers and accidental approval widening. Keep exact binding and retry controls accessible; avoid a standalone resolver service, new dependency, broad SBOM or scanner. Planning review read root, Epic and War Room DESIGNs and existing model/views/contract; no current architecture changed by the planning-only diff. Baseline validate_c4_workspace succeeded (25 views); focused manifest-authoring, status and browser panel tests passed (14). Feature owns precise affected code-view and design updates, actual local render/navigation and recovery verification; no implementation, render or UI navigation result is claimed yet.
+  Honors: Human's simplified overview, current REQ-EPIC-SOFTWARE-001 / REQ-WARROOM-DEPENDENCY-001 and design review contract..
 ## Amendment log
 
 _(none)_
