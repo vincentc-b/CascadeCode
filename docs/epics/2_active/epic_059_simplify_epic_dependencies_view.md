@@ -18,9 +18,15 @@ flex_mode: false
 models:
   epic_manager: gpt-6.2-sol
   epic_architect: gpt-6.2-sol
+  feature_lead: gpt-6.1-sol
+  feature_architect: gpt-6-sol
+  swe: gpt-6.2-sol
 reasoning:
   epic_manager: high
   epic_architect: high
+  feature_lead: medium
+  feature_architect: medium
+  swe: low
 accepted_selection:
   schema: 1
   provider: codex
