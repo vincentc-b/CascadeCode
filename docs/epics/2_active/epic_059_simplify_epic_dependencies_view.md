@@ -122,6 +122,11 @@ No outstanding product choices block feature planning. Feature architect must se
   Chose Use the existing repository toolchain; declare no new prerequisites..
   Rationale: Reviewed pyproject.toml, existing Epic manifest/check implementation and vanilla JS panel. Python 3.12.8, pip 25.3 and Node 20.20.2 are present; package metadata, resolved-report processing and the existing test harness need no added software. Manifest revision 1 is explicit none_required and canonical ready. No installation authority requested.
   Honors: Keep the dependency declaration separate from the dependency-review product feature..
+
+- `dec_002` · 2026-12-02 · Epic Manager · **Macro-architecture**
+  Chose Review a pinned, target-specific resolved project package delta, not all declared or installed dependencies..
+  Rationale: Direct declarations and local installed state alone omit transitives or mix unrelated environments. Baseline/proposed resolution evidence, normalized identities and release-specific metadata enable exact package review across retry/reload; incomplete evidence must remain visible. Licence, dataset and security/provenance metadata do not imply compliance or security clearance.
+  Honors: Human brief: display only new dependencies, their transitive dependencies and each package's licences, with datasets and legal/security overview..
 ## Amendment log
 
 _(none)_
