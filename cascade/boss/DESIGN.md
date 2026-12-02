@@ -203,7 +203,10 @@ terminal descendant returns no accepted document and leaves the closeout
 obligation pending. It then checks the Epic document: an active document must
 match the source blob, while a completed document must match title, children and
 body. Missing registration, unavailable forge evidence, wrong route, absent merge
-ancestry or document mismatch also returns no accepted document.
+ancestry or document mismatch also returns no accepted document. Completed-document
+mismatch persists an actionable `epic_document_mismatch` blocker with the board
+and synchronization evidence instead of silently waiting. Large GitHub PRs use
+the authoritative PR head, not the last row of a bounded commit listing.
 
 `REQ-BOSS-CLOSEOUT-002`: Epic review acceptance is not verified closure.
 `_merged_epic_review_landed` requires the accepted identity and post-merge CI to

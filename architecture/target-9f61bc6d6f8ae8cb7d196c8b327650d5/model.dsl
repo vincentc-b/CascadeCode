@@ -1527,7 +1527,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Epic PR CI checks candidate board history before merge. The Boss verifies the landed merge against its first parent and reads the pinned source after checkout retirement. Publishes completion after the Epic team retires." {
+code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Epic PR CI checks candidate board history before merge. The Boss verifies the landed merge against its first parent and reads the pinned source after checkout retirement. Reports a landed document mismatch as an actionable blocker. Publishes completion after the Epic team retires." {
     properties {
         "cascade.semanticId" "element.code.boss.epic"
         "cascade.parent" "element.component.boss"
@@ -5621,7 +5621,7 @@ code_watchdog_accepted_review = element "_reconcile_accepted_review_health" "Fun
     }
 }
 
-code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Normalize original review identity, exact head pair, actual accepted merge identity, authoritative required-check policy/results and human review evidence through fixed CLI arguments." {
+code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Normalize original review identity, exact head pair, actual accepted merge identity, authoritative required-check policy/results and human review evidence through fixed CLI arguments. Resolve bounded GitHub commit lists against the authoritative PR head and reject inconsistent evidence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-snapshot"
         "cascade.parent" "element.component.watchdog"
@@ -6191,7 +6191,7 @@ code_teams_history_refusal = element "TerminalHistoryRefusal" "Dataclass" "Carry
     }
 }
 
-code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins fresh accepted identity, complete exact merge-SHA green CI, first-parent board proof, equal local and remote trunk heads and matching Epic document before conditionally persisting verified closure." {
+code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins fresh accepted identity, complete exact merge-SHA green CI, first-parent board proof, equal local and remote trunk heads and matching Epic document before conditionally persisting verified closure. Persists a named blocker on completed-document mismatch." {
     properties {
         "cascade.semanticId" "element.code.boss.merged-epic"
         "cascade.parent" "element.component.boss"

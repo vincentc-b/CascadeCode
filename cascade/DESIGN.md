@@ -646,7 +646,10 @@ and required-check policy and results. Required checks come only from the target
 branch's authoritative forge policy. An empty check listing is not an empty
 policy; an empty policy is valid only when the policy endpoint or project
 configuration confirms it. Policy, target-head, result and feedback failures
-remain explicit unavailable evidence.
+remain explicit unavailable evidence. GitHub CLI commit lists can stop at 100 rows;
+at that boundary the adapter reads the PR resource's authoritative head SHA,
+checks the same source/target route and merged identity, and refuses unavailable
+or inconsistent evidence rather than treating the last listed commit as the tip.
 
 `REQ-REVIEW-EVIDENCE-002`: Check results retain their forge check-run or pipeline
 generation and source head. The newest generation for each required name wins,

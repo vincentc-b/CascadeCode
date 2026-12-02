@@ -104,8 +104,9 @@ def test_find_merge_request_reuses_matching_open_review(
     assert mr.draft is True
 
 
-def test_github_snapshot_uses_supported_query_and_last_commit_as_source_revision(
-    tmp_path: Path,
+@pytest.mark.parametrize("bounded", [False, True, "unavailable", "changed"])
+def test_github_snapshot_uses_supported_query_and_exact_source_revision(
+    tmp_path: Path, bounded: bool | str,
 ) -> None:
     mr = tracking.MergeRequest(
         url="https://github.com/example/project/pull/7",
@@ -145,7 +146,7 @@ def test_github_snapshot_uses_supported_query_and_last_commit_as_source_revision
                         "headRefName": "epic/epic_001",
                         "baseRefName": "main",
                         "mergeCommit": {"oid": sha},
-                        "commits": [
+                        "commits": ([{"oid": previous_sha}] * 100 if bounded else [
                             {
                                 "authoredDate": "2026-11-24T10:00:00Z",
                                 "authors": [],
@@ -162,7 +163,7 @@ def test_github_snapshot_uses_supported_query_and_last_commit_as_source_revision
                                 "messageHeadline": "PR head commit",
                                 "oid": source_sha,
                             },
-                        ],
+                        ]),
                         "body": "Review description",
                         "mergeable": "MERGEABLE",
                         "mergeStateStatus": "CLEAN",
@@ -172,6 +173,15 @@ def test_github_snapshot_uses_supported_query_and_last_commit_as_source_revision
                 ),
                 "",
             )
+        if args[-1] == "repos/example/project/pulls/7":
+            assert bounded
+            if bounded == "unavailable":
+                return subprocess.CompletedProcess(args, 1, "", "unavailable")
+            return subprocess.CompletedProcess(args, 0, json.dumps({
+                "head": {"ref": mr.source_branch, "sha": source_sha},
+                "base": {"ref": mr.target_branch},
+                "merged": True, "merge_commit_sha": previous_sha if bounded == "changed" else sha,
+            }), "")
         if args[-1] == "repos/example/project/branches/main":
             return subprocess.CompletedProcess(
                 args, 0, json.dumps({"commit": {"sha": "d" * 40}}), ""
@@ -188,6 +198,10 @@ def test_github_snapshot_uses_supported_query_and_last_commit_as_source_revision
             )
         return subprocess.CompletedProcess(args, 0, "[]", "")
 
+    if bounded in {"unavailable", "changed"}:
+        with pytest.raises(tracking.GitError, match="GitHub PR head unavailable"):
+            tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+        return
     snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
     assert snapshot["state"] == "merged"
     assert snapshot["merge_sha"] == sha

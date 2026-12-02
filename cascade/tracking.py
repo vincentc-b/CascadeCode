@@ -477,6 +477,35 @@ def merge_request_snapshot(
         ):
             raise GitError("forge returned invalid GitHub commits JSON")
         source_revision = commits[-1]["oid"].strip()
+        # gh pr view exposes at most 100 commits, not necessarily the PR tip.
+        # At the pagination boundary use the PR's authoritative head SHA instead
+        # of guessing from a truncated list (also works after branch deletion).
+        if len(commits) >= 100:
+            location = _github_location(mr.url)
+            if location is None:
+                raise GitError("GitHub PR head unavailable for bounded commits list")
+            owner, repo, number = location
+            payload, error, _ = _run_json(
+                runner, ["gh", "api", f"repos/{owner}/{repo}/pulls/{number}"], root
+            )
+            head = payload.get("head") if isinstance(payload, Mapping) else None
+            base = payload.get("base") if isinstance(payload, Mapping) else None
+            revision = head.get("sha") if isinstance(head, Mapping) else None
+            if (
+                error
+                or not isinstance(head, Mapping)
+                or not isinstance(base, Mapping)
+                or head.get("ref") != source_branch
+                or base.get("ref") != target_branch
+                or not isinstance(revision, str)
+                or not re.fullmatch(r"[0-9a-f]{40}", revision)
+                or (state == "merged" and (
+                    payload.get("merged") is not True
+                    or payload.get("merge_commit_sha") != merge_sha
+                ))
+            ):
+                raise GitError("GitHub PR head unavailable or review changed during observation")
+            source_revision = revision
     else:
         source_revision = raw.get("sha")
     diff_refs = raw.get("diff_refs")

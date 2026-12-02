@@ -640,6 +640,14 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
                 and remote_doc.body == source_doc.body
             )
             if not accepted:
+                _persist_epic_verification_blocker(
+                    epic_id, repo, "epic_document_mismatch",
+                    "The landed Epic document differs from the reviewed source; inspect the accepted merge.",
+                    snapshot=snapshot, board_fingerprint=board_fingerprint,
+                    sync=sync, owner="operator",
+                    prerequisite="reconcile_landed_epic_document",
+                    expected=observed_review,
+                )
                 return None
             if not _persist_verified_epic_closure(
                 epic_id,
