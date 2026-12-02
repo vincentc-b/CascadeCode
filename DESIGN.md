@@ -75,8 +75,17 @@ flowchart LR
 
 After activation the Epic Team starts planning immediately. Its Feature documents remain queued until the human selects **Approve plan** on the active Epic. The Epic document records `plan_approved_at`; each included Feature records `approved_at` and a matching receipt in the tracking repository’s `.cascade/feature_approvals.json`. A human may separately approve reviewed Feature scope while a known, legally incomplete predecessor keeps execution waiting; unknown, cancelled, missing, or structurally invalid dependency evidence refuses before either durable approval fact is written. Approval triggers the existing dependency-ordered reconciliation path. Execution still requires current approval evidence and all dispatch gates. See [approval authority](cascade/DESIGN.md#feature-approval-authority) and [approval evidence](cascade/feature/DESIGN.md#approval-evidence-and-readiness).
 
-When an Epic planning role finishes with an outstanding software dependency declaration, the War Room preserves its explanation and points the operator to Dependencies. The declaration continues to gate plan readiness. Provider failures produce a separate, bounded diagnostic.
+### Software dependency review and approval
 
+`REQ-ROOT-DEPENDENCY-001` — **Review new software requirements before plan approval.** The default dependency overview presents only newly required direct and transitive packages relative to the pinned, resolved requirements of the target project, including replacements at a different selected version or distribution. Each review item identifies the exact release, package licences, associated datasets and their licensing/provenance when known, and available source, integrity and security evidence. Unknown or unassessed evidence is explicit; the overview is not a legal or security clearance. Unchanged baseline packages are omitted. A confirmed empty delta (or explicit no-dependency declaration) with no outstanding action has no dependency package panel; incomplete or stale evidence and unresolved prerequisites remain visible and actionable.
+
+The overview is informational, not installation authority. Read-only verification of existing installations needs no installation approval. Before setup mutation, the human must separately authorize the exact applicable canonical binding, including version, source, integrity, target environment, scope, destination, operation and cleanup; those details must be inspectable before consent. Plan approval remains a separate human decision subject to the existing declaration and readiness gates. A displayed package row, absent panel, or plan approval does not authorize installation or waive a failed check.
+
+The [Epic software dependency contract](cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap) owns verified dependency evidence and setup authority; the [War Room dependency contract](cascade/war_room/DESIGN.md#software-dependency-retry) owns presentation and action delivery. When an Epic planning role finishes with an outstanding software dependency declaration, the War Room preserves its explanation and points the operator to Dependencies. Provider failures produce a separate, bounded diagnostic.
+
+Verification locations: [Epic dependency tests](tests/epic/) and [War Room dependency review and action tests](tests/war_room/test_dependency_review_ui.py) / [HTTP actions](tests/war_room/test_dependency_actions_api.py). Delivery evidence must establish the resolved delta, metadata, empty/incomplete presentation and exact approval boundary together.
+
+### Feature delivery and automation
 
 Feature completion first pushes the target `epic/{epic_id}` branch and source
 `feat/{feature_id}` branch, then opens a draft MR from `feat/{feature_id}` to
