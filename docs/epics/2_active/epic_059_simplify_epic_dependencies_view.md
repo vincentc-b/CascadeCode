@@ -13,7 +13,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-11-27'
-updated: '2026-12-02'
+updated: '2026-12-03'
 provider: codex
 flex_mode: false
 models:
@@ -48,6 +48,7 @@ accepted_selection:
   inventory_identity: sha256:8799d902ee14ff7268829cc6a84b21755260fb0d857a2a690d49ebc613b6c5ee
   configuration_identity: sha256:910fecfb255a4719a9918f56d4d7e8ebfbc9edeff0b6a5afa70dd99c309cdd4d
   selection_fingerprint: sha256:a1220c23ad7cdb21572c0c6b3b4fde2249a5f55539d25c12629556caa81f5ac2
+plan_approved_at: '2026-12-03T04:25:51.830931+00:00'
 ---
 # Simplify epic dependencies view
 
