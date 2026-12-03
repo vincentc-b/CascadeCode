@@ -2,7 +2,7 @@
 id: feat_059_001
 title: Show only newly required packages and their legal and security metadata
 tier: feature
-status: active
+status: completed
 parent: epic_059
 children:
 - task_059_001_001
