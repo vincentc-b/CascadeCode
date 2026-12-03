@@ -1175,10 +1175,59 @@ returned projection, so a new click requests a fresh check rather than replaying
 a completed result. The server still owns durable attempt deduplication and
 the [Epic verification and mutation gates](../epic/DESIGN.md#software-dependency-verification-and-bootstrap).
 
+The informational package review is supplied by the Epic-owned
+[projection contract](../epic/DESIGN.md#resolved-dependency-review-evidence).
+[work_meta_to_dict and board_view_from_index](serialize.py) consume
+[project_dependency_status](../epic/dependency_status.py) for active Epic
+software status; the board snapshot used by Feature-room reads carries the
+same additive object. The HTTP action response helpers
+[_accepted and _refuse](dependency_routes.py) return the same status projection.
+Neither read path acquires or resolves package evidence. Missing or stale
+review does not suppress canonical approval, failed-check or declaration
+diagnostics; package rows are never installation bindings.
+
 [renderInto and requestId](static/dependency_review_ui.js) implement the
 retry controls; [handle_ping_team](dependency_routes.py) consumes the request
 identity and current approval references. [handle_installation_approval](dependency_routes.py)
 persists independent approvals before attempting continuation. The
 `cascade-dashboard-code` and `cascade-war-room-http-code` views link these
-entry points. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
+entry points, including the board serializer and distinct package and canonical
+action rendering collaborators. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
 and [dependency HTTP actions](../../tests/war_room/test_dependency_actions_api.py).
+
+The board insertion in [war_room.js](static/war_room.js) calls
+`appendPanel`; the overview insertion in [plan_viewer.js](static/plan_viewer.js)
+calls `renderInto`. Both use [the shared renderer](static/dependency_review_ui.js):
+`appendPackages` renders only the projected delta, including version changes,
+attribution, licence and dataset facts, source, distribution hashes and security
+evidence. Unknown and not-assessed metadata are distinct from evidenced none.
+Metadata is text, not executable markup or a legal/security clearance.
+`needsAction` separately checks canonical status, prerequisites and bootstrap
+blockers. A confirmed empty or not-required delta without outstanding action
+clears and hides the host. Incomplete, unavailable and stale evidence produces
+a visible diagnostic; legacy projections without delta evidence do not imply
+that unchanged packages are new.
+
+`appendDependency` renders outstanding canonical prerequisites separately,
+with the exact binding expanded for approval and raw verification output in
+a closed native disclosure. Only those canonical rows populate selection;
+the installation request retains its manifest revision and unchanged bindings.
+`runAction` applies the response projection through `renderInto` and updates
+the readiness collaborator. If the new projection suppresses the panel,
+acknowledgement is delivered in a separate status node rather than reopening
+an empty package panel. Refusals use the same rendering path; transport failure
+without a projection preserves the current controls and request identity.
+
+```mermaid
+flowchart TD
+  P[Canonical status and package delta] --> R[renderInto]
+  R --> E{Confirmed empty and no action?}
+  E -->|Yes| H[Clear and hide host]
+  E -->|No| M[Package facts or review diagnostic]
+  M --> A{Canonical action pending?}
+  A -->|Yes| B[Exact bindings and verification details]
+  B --> S[Existing approval or retry route]
+  S -->|Response with projection| R
+  S -->|Ambiguous failure| F[Retain controls and retry identity]
+  H -->|Action response| K[Separate status acknowledgement]
+```

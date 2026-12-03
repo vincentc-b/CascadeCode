@@ -36,6 +36,7 @@ custom "cascade-epic-code" {
     include code_epic_dependency_runner
     include code_epic_dependency_environment
     include code_epic_dependency_executor
+    include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     autoLayout lr
 }
 
@@ -122,6 +123,7 @@ custom "cascade-agent-code" {
     }
     include code_agent_planning code_agent_preflight code_agent_runner code_agent_turn code_agent_recovery code_agent_recovery_store
     include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
+    include code_agent_review_catalog code_agent_review_custom
     autoLayout lr
 }
 
@@ -186,6 +188,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_lifecycle_ui code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
     include code_dashboard_recovery code_dashboard_incidents code_dashboard_progress_contract code_dashboard_chat_get code_dashboard_transcript_get code_dashboard_chat_page code_dashboard_chat_read code_dashboard_chat_detail code_dashboard_chat_publish code_dashboard_chat_append code_dashboard_chat_fence code_dashboard_chat_source_fence code_dashboard_chat_index code_dashboard_chat_existing_index code_dashboard_chat_rewrite code_dashboard_chat_move code_dashboard_chat_resume_move code_dashboard_recovery_milestone code_dashboard_transcript code_dashboard_backfill
     include code_dashboard_dependency_retry
+    include code_dashboard_review_serialization code_dashboard_review_panel code_dashboard_review_packages code_dashboard_review_actions code_dashboard_review_visibility
     autoLayout lr
 }
 

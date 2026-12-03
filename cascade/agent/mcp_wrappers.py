@@ -66,11 +66,13 @@ def build_planning_custom_tools(
     tool_names = _planning_tool_names(sandbox)
     schemas = {**_EPIC_TOOL_SCHEMAS, **_FEATURE_TOOL_SCHEMAS, **_BOSS_TOOL_SCHEMAS}
     from cascade.epic.dependency_declaration import manifest_schema
+    from cascade.epic.dependency_review_acquisition import review_request_schema
 
     schemas["write_dependency_manifest"] = {
         **schemas["write_dependency_manifest"],
         "properties": {
             "manifest": manifest_schema(),
+            "review_request": review_request_schema(),
             "expected_revision": {"type": "integer", "minimum": 0},
         },
     }
@@ -250,7 +252,7 @@ def dispatch_planning_tool(
         if tier != "epic" or role not in ("epic_manager", "epic_architect") or not scope_id:
             raise PermissionError("owning Epic planning role required")
         allowed = set() if name == "read_dependency_manifest" else {"manifest", "expected_revision"}
-        if set(tool_args) != allowed:
+        if not allowed <= set(tool_args) or set(tool_args) - allowed - ({"review_request"} if allowed else set()):
             raise ValueError("manifest tool requires exactly its declared arguments; scope overrides denied")
         from cascade.epic import dependency_manifest_authoring as authoring
         result = getattr(authoring, name)(**tool_args, epic_id=scope_id, root=repo)
@@ -344,11 +346,13 @@ def mcp_tool_catalog(
 ) -> list[dict[str, Any]]:
     schemas = {**_EPIC_TOOL_SCHEMAS, **_FEATURE_TOOL_SCHEMAS, **_BOSS_TOOL_SCHEMAS}
     from cascade.epic.dependency_declaration import manifest_schema
+    from cascade.epic.dependency_review_acquisition import review_request_schema
 
     schemas["write_dependency_manifest"] = {
         **schemas["write_dependency_manifest"],
         "properties": {
             "manifest": manifest_schema(),
+            "review_request": review_request_schema(),
             "expected_revision": {"type": "integer", "minimum": 0},
         },
     }

@@ -251,11 +251,8 @@ DependencyReviewUi.renderInto(document, noDependencies, {
   errors: [],
   planning_readiness: { status: "ready_for_review", can_approve_plan: true },
 });
-assert.ok(
-  descendants(noDependencies).some((node) =>
-    String(node.textContent).includes("No software dependencies are required")
-  )
-);
+assert.equal(noDependencies.hidden, true);
+assert.equal(noDependencies.children.length, 0);
 assert.equal(byText(noDependencies, "button", "Retry verification"), undefined);
 
 const planHost = enhancedElement("div");
@@ -308,6 +305,77 @@ DependencyReviewUi.renderInto(document, verifiedHost, {
   bootstrap: { ...projection.bootstrap, scope: { entries: [], feasibility_artifacts: [] } },
   dependencies: projection.dependencies.map(row => ({ ...row, status: "ready", installation_approval: { state: "missing", current: [] } })),
 });
-assert.ok(byText(verifiedHost, "span", "Installation approval: not needed (already verified)"));
+assert.equal(byText(verifiedHost, "h4", "dep_tool"), undefined);
 assert.equal(byText(verifiedHost, "button", "Approve selected installations"), undefined);
 assert.equal(byText(verifiedHost, "button", "Review bootstrap scope"), undefined);
+
+
+// Package rows are informational and distinct from canonical prerequisites.
+const metadata = {
+  ecosystem: "python", name: "new-package", version: "2.0", previous_version: "1.0",
+  relationship: "transitive", introduced_by: ["parent-a", "parent-b"],
+  source: "<img src=x>", hashes: ["sha256:abc"], artifact_identity: "artifact",
+  licences: [{ value: "MIT", provenance: "METADATA" }, { value: "Apache-2.0", provenance: "NOTICE" }],
+  datasets: { state: "known", items: [{ name: "<dataset>", licences: [{ value: "CC0", provenance: "card" }] }], provenance: ["report"] },
+  security: { state: "not_assessed", items: [], provenance: [] },
+};
+const ready = {
+  ...projection, status: "ready", bootstrap: null,
+  dependencies: projection.dependencies.map(row => ({ ...row, status: "ready" })),
+  package_review: { state: "complete", packages: [metadata, metadata], total_packages: 1 },
+};
+const packageHost = enhancedElement("section");
+DependencyReviewUi.renderInto(document, packageHost, ready);
+assert.equal(descendants(packageHost).filter(node => node.textContent === "new-package @ 2.0 (previously 1.0)").length, 1);
+assert.equal(descendants(packageHost).filter(node => node.tagName === "INPUT").length, 0);
+assert.equal(byText(packageHost, "h4", "dep_tool"), undefined);
+for (const value of ["MIT", "Apache-2.0", "METADATA", "NOTICE", "<dataset>", "CC0", "not assessed", "<img src=x>", "sha256:abc", "transitive"]) {
+  assert.ok(descendants(packageHost).some(node => String(node.textContent).includes(value)), value);
+}
+assert.equal(descendants(packageHost).some(node => node.tagName === "IMG"), false);
+const empty = { ...ready, package_review: { state: "complete", packages: [], total_packages: 0 } };
+DependencyReviewUi.renderInto(document, packageHost, empty);
+assert.equal(packageHost.hidden, true);
+assert.equal(packageHost.children.length, 0);
+for (const state of ["incomplete", "stale", "unavailable"]) {
+  DependencyReviewUi.renderInto(document, packageHost, { ...empty, package_review: { state, packages: [] } });
+  assert.equal(packageHost.hidden, false);
+  assert.ok(byText(packageHost, "p", "Package review: " + state));
+}
+const parent = enhancedElement("div");
+for (const errorResponse of [false, true]) {
+  const rendered = DependencyReviewUi.appendPanel(document, parent, {
+    ...projection, package_review: empty.package_review,
+  }, {
+    post() {
+      if (!errorResponse) return Promise.resolve({ dependency_status: empty });
+      const error = new Error("Refused");
+      error.body = { dependency_status: empty };
+      return Promise.reject(error);
+    },
+  });
+  assert.ok(byText(rendered.host, "h4", "dep_tool"));
+  assert.ok(descendants(rendered.host).some(node => node.tagName === "DETAILS" && !node.open));
+  byText(rendered.host, "button", "Retry verification").dispatch("click");
+  await tick();
+  assert.equal(rendered.host.hidden, true);
+  assert.equal(rendered.host.children.length, 0);
+  assert.ok(byText(parent, "p", errorResponse ? "Refused" : "Dependency state refreshed."));
+}
+
+DependencyReviewUi.renderInto(document, packageHost, {
+  ...ready,
+  package_review: { state: "complete", packages: [
+    { ...metadata, name: "none-data", licences: [], datasets: { state: "none", items: [], provenance: ["declared absent"] } },
+    { ...metadata, name: "unknown-data", licences: [], datasets: { state: "unknown", items: [], provenance: [] } },
+  ] },
+});
+assert.ok(byText(packageHost, "dd", "none — declared absent"));
+assert.ok(byText(packageHost, "dd", "unknown"));
+const staleApproval = structuredClone(projection);
+staleApproval.dependencies[0].installation_approval = { state: "stale", stale: [{ approval_id: "old" }] };
+staleApproval.package_review = empty.package_review;
+DependencyReviewUi.renderInto(document, packageHost, staleApproval);
+assert.ok(descendants(packageHost).some(node => String(node.textContent).includes("needs fresh approval")));
+assert.ok(descendants(packageHost).some(node => node.tagName === "DETAILS" && node.open &&
+  byText(node, "summary", "Exact installation binding")));

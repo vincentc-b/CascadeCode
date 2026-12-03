@@ -76,6 +76,7 @@ def write_dependency_manifest(
     *,
     epic_id: str,
     root: Path,
+    review_request: object | None = None,
 ) -> dict[str, Any]:
     """Validate and append a canonical snapshot with optimistic concurrency."""
 
@@ -108,6 +109,11 @@ def write_dependency_manifest(
         )
     # Never hold the state lock across subprocess execution. Revalidation
     # re-reads the manifest and checks installation authority at dispatch.
+    from cascade.epic.dependency_review_acquisition import acquire_dependency_review
+    try:
+        package_review = acquire_dependency_review(epic_id, root=root, review_request=review_request)
+    except Exception:
+        package_review = {"state": "incomplete", "diagnostics": [{"code": "acquisition_unavailable", "message": "Dependency review acquisition unavailable."}]}
     verification = None
     if snapshot.dependencies:
         from cascade.epic.dependency_checks import run_dependency_check
@@ -122,6 +128,7 @@ def write_dependency_manifest(
     with dependency_state_lock(root=repo):
         result = _result(epic_id, read_canonical_manifest(epic_id, root=repo), root=repo)
     result["verification"] = verification
+    result["package_review"] = package_review
     return result
 
 
