@@ -213,8 +213,9 @@ The persisted snapshot remains available for inspection across reloads.
 
 The [integrated team model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-remain authoritative for existing Epic execution and verification; the evidence
-collaborators are described by the source links above.
+include the evidence collaborators in `cascade-epic-code`: authoring, acquisition,
+companion reads/writes and recapture, delta and status projection alongside the
+independent execution and verification collaborators.
 Verification: [resolved dependency review fixtures](../../tests/epic/test_dependency_review.py)
 cover delta, shared attribution, errors, owned persistence and reload, recapture
 and split repository provenance. [Status projection fixtures](../../tests/epic/test_dependency_status.py) cover the shared canonical read model and review bounds.

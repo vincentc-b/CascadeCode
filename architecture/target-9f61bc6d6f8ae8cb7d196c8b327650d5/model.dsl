@@ -68,7 +68,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.semanticId" "element.component.teams"
             }
         }
-        epic_team = component "Epic team" "Persistent manager and architect turns for strategic planning." "cascade.epic.graph" {
+        epic_team = component "Epic team" "Persistent strategic planning turns, canonical software verification and pinned package review acquisition." "cascade.epic.graph" {
             properties {
                 "cascade.semanticId" "element.component.epic-team"
             }
@@ -260,7 +260,7 @@ epic_runs_agent = epic_team -> agent_component "Executes role turns through" {
     }
 }
 
-epic_persists = epic_team -> repository "Persists checkpoints and work evidence in" {
+epic_persists = epic_team -> repository "Persists checkpoints, work evidence and dependency review companions in" {
     properties {
         "cascade.semanticId" "relationship.epic-persists"
     }
@@ -278,7 +278,7 @@ feature_runs_agent = feature_team -> agent_component "Executes role turns throug
     }
 }
 
-feature_persists = feature_team -> repository "Persists checkpoints and work evidence in" {
+feature_persists = feature_team -> repository "Persists checkpoints, work evidence and dependency review companions in" {
     properties {
         "cascade.semanticId" "relationship.feature-persists"
     }
@@ -1045,7 +1045,7 @@ dashboard_to_board_component = dashboard -> board_component "Reads canonical wor
     }
 }
 
-dashboard_to_repository = dashboard -> repository "Reads published audit epochs" {
+dashboard_to_repository = dashboard -> repository "Reads published audit epochs and persisted package review through canonical status" {
     properties {
         "cascade.semanticId" "relationship.dashboard-to-repository"
     }
@@ -3800,7 +3800,7 @@ code_agent_scoped = element "_run_sandbox_turn" "Function" "Build scoped tools, 
     }
 }
 
-code_agent_dispatch = element "dispatch_planning_tool" "Function" "Apply role catalog and owning tool guards before dispatch." {
+code_agent_dispatch = element "dispatch_planning_tool" "Function" "Apply role catalog and owning tool guards before dispatch, including optional manifest review acquisition." {
     properties {
         "cascade.semanticId" "element.code.agent.dispatch"
         "cascade.parent" "element.component.agent"
@@ -6446,7 +6446,7 @@ code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class"
     }
 }
 
-code_dashboard_dependency_retry = element "renderInto" "Function" "Retain unacknowledged retry identity and retire it on response so a new retry performs a fresh verification." {
+code_dashboard_dependency_retry = element "renderInto" "Function" "Render compact package delta and separate canonical actions; retain unacknowledged retry identity until response." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-retry"
         "cascade.parent" "element.component.dashboard"
@@ -6591,5 +6591,290 @@ rel_boss_accept_lifecycle_source = code_boss_accept_generation -> code_boss_life
 rel_watchdog_recheck_lifecycle_source = code_watchdog_original_acceptance -> code_boss_lifecycle_source_equivalence "Independently reproves lifecycle-only source delta" {
     properties {
         "cascade.semanticId" "relationship.rel-watchdog-recheck-lifecycle-source"
+    }
+}
+
+code_epic_review_author = element "write_dependency_manifest" "Function" "Commits canonical declaration, acquires review, then enters existing verification" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-author"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_manifest_authoring.py"
+        "cascade.sourceSymbol" "write_dependency_manifest"
+    }
+}
+
+code_epic_review_acquire = element "acquire_dependency_review" "Function" "Resolves pinned target inputs using bounded wheel-only pip dry run or validated reports; publishes guarded evidence" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-acquire"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review_acquisition.py"
+        "cascade.sourceSymbol" "acquire_dependency_review"
+    }
+}
+
+code_epic_review_read = element "read_dependency_review" "Function" "Reads bounded companion from registered planning owner without repair" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-read"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "read_dependency_review"
+    }
+}
+
+code_epic_review_write = element "write_dependency_review" "Function" "Publishes matching evidence under dependency state lock and preserves baseline" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-write"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "write_dependency_review"
+    }
+}
+
+code_epic_review_recapture = element "recapture_dependency_review" "Function" "Explicit changed-context publication preserving prior provenance in Git" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-recapture"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "recapture_dependency_review"
+    }
+}
+
+code_epic_review_delta = element "calculate_package_delta" "Function" "Compares complete matching closures by name version and distribution identity" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-delta"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "calculate_package_delta"
+    }
+}
+
+code_epic_review_projection = element "project_package_review" "Function" "Projects bounded delta or explicit stale incomplete unavailable state" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-projection"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "project_package_review"
+    }
+}
+
+code_epic_review_status = element "project_dependency_status" "Function" "Combines informational review with unchanged canonical readiness and bindings" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-status"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_status.py"
+        "cascade.sourceSymbol" "project_dependency_status"
+    }
+}
+
+code_epic_review_snapshot = element "ReviewSnapshot" "TypedDict" "Schema-1 normalized companion binds manifest, target, baseline and proposed evidence" {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-snapshot"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_review.py"
+        "cascade.sourceSymbol" "ReviewSnapshot"
+    }
+}
+
+code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes optional closed review request for owned manifest write" {
+    properties {
+        "cascade.semanticId" "element.code.agent.review-catalog"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/mcp_wrappers.py"
+        "cascade.sourceSymbol" "mcp_tool_catalog"
+    }
+}
+
+code_agent_review_custom = element "build_planning_custom_tools" "Function" "Exposes equivalent guarded in-process authoring schema" {
+    properties {
+        "cascade.semanticId" "element.code.agent.review-custom"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/mcp_wrappers.py"
+        "cascade.sourceSymbol" "build_planning_custom_tools"
+    }
+}
+
+code_dashboard_review_serialization = element "work_meta_to_dict" "Function" "Serializes active Epic status with informational package review" {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-serialization"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "work_meta_to_dict"
+    }
+}
+
+code_dashboard_review_panel = element "appendPanel" "Function" "Inserts shared compact dependency panel into board" {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-panel"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "appendPanel"
+    }
+}
+
+code_dashboard_review_packages = element "appendPackages" "Function" "Displays delta metadata as text only" {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-packages"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "appendPackages"
+    }
+}
+
+code_dashboard_review_actions = element "appendDependency" "Function" "Displays canonical prerequisites and exact selectable bindings" {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-actions"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "appendDependency"
+    }
+}
+
+code_dashboard_review_visibility = element "needsAction" "Function" "Tests canonical outstanding actions independently of package delta" {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-visibility"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "needsAction"
+    }
+}
+
+rel_epic_review_author_to_epic_review_acquire = code_epic_review_author -> code_epic_review_acquire "Acquires evidence before verification" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-author-to-epic-review-acquire"
+    }
+}
+
+rel_epic_review_acquire_to_epic_review_read = code_epic_review_acquire -> code_epic_review_read "Retains original baseline across authoring" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-acquire-to-epic-review-read"
+    }
+}
+
+rel_epic_review_acquire_to_epic_review_write = code_epic_review_acquire -> code_epic_review_write "Publishes normalized closure" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-acquire-to-epic-review-write"
+    }
+}
+
+rel_epic_review_write_to_epic_review_snapshot = code_epic_review_write -> code_epic_review_snapshot "Persists revision-bound companion" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-write-to-epic-review-snapshot"
+    }
+}
+
+rel_epic_review_recapture_to_epic_review_snapshot = code_epic_review_recapture -> code_epic_review_snapshot "Publishes changed context explicitly" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-recapture-to-epic-review-snapshot"
+    }
+}
+
+rel_epic_review_read_to_epic_review_snapshot = code_epic_review_read -> code_epic_review_snapshot "Loads persisted evidence" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-read-to-epic-review-snapshot"
+    }
+}
+
+rel_epic_review_projection_to_epic_review_read = code_epic_review_projection -> code_epic_review_read "Reads bounded evidence only" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-projection-to-epic-review-read"
+    }
+}
+
+rel_epic_review_projection_to_epic_review_delta = code_epic_review_projection -> code_epic_review_delta "Calculates selected distribution changes" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-projection-to-epic-review-delta"
+    }
+}
+
+rel_epic_review_status_to_epic_review_projection = code_epic_review_status -> code_epic_review_projection "Adds informational review" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-status-to-epic-review-projection"
+    }
+}
+
+rel_agent_review_catalog_to_agent_dispatch = code_agent_review_catalog -> code_agent_dispatch "Declares guarded authoring tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-agent-review-catalog-to-agent-dispatch"
+    }
+}
+
+rel_agent_review_custom_to_agent_dispatch = code_agent_review_custom -> code_agent_dispatch "Dispatches equivalent guarded authoring tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-agent-review-custom-to-agent-dispatch"
+    }
+}
+
+rel_agent_dispatch_to_epic_review_author = code_agent_dispatch -> code_epic_review_author "Dispatches owned manifest authoring" {
+    properties {
+        "cascade.semanticId" "relationship.rel-agent-dispatch-to-epic-review-author"
+    }
+}
+
+rel_dashboard_review_serialization_to_epic_review_status = code_dashboard_review_serialization -> code_epic_review_status "Consumes canonical status and review" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-review-serialization-to-epic-review-status"
+    }
+}
+
+rel_http_dependency_ping_to_epic_review_status = code_http_dependency_ping -> code_epic_review_status "Returns refreshed projection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-http-dependency-ping-to-epic-review-status"
+    }
+}
+
+rel_http_dependency_approval_to_epic_review_status = code_http_dependency_approval -> code_epic_review_status "Returns refreshed projection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-http-dependency-approval-to-epic-review-status"
+    }
+}
+
+rel_dashboard_review_panel_to_dashboard_dependency_retry = code_dashboard_review_panel -> code_dashboard_dependency_retry "Calls shared renderer" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-review-panel-to-dashboard-dependency-retry"
+    }
+}
+
+rel_dashboard_dependency_retry_to_dashboard_review_packages = code_dashboard_dependency_retry -> code_dashboard_review_packages "Renders informational delta" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-retry-to-dashboard-review-packages"
+    }
+}
+
+rel_dashboard_dependency_retry_to_dashboard_review_actions = code_dashboard_dependency_retry -> code_dashboard_review_actions "Renders separate canonical action rows" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-retry-to-dashboard-review-actions"
+    }
+}
+
+rel_dashboard_dependency_retry_to_dashboard_review_visibility = code_dashboard_dependency_retry -> code_dashboard_review_visibility "Suppresses empty panel only without pending actions" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-retry-to-dashboard-review-visibility"
+    }
+}
+
+code_epic_review_context = element "authoring_context" "Function" "Describes automatic acquisition and re-authoring limitations for the owning role." {
+    properties {
+        "cascade.semanticId" "element.code.epic.review-context"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_declaration.py"
+        "cascade.sourceSymbol" "authoring_context"
+    }
+}
+
+rel_epic_review_author_to_epic_review_context = code_epic_review_author -> code_epic_review_context "Returns authoring guidance and evidence context" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-review-author-to-epic-review-context"
+    }
+}
+
+rel_dashboard_board_columns_to_dashboard_review_serialization = code_dashboard_board_columns -> code_dashboard_review_serialization "Serializes each work item with software status" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-board-columns-to-dashboard-review-serialization"
+    }
+}
+
+rel_dashboard_to_epic_team = dashboard -> epic_team "Consumes persisted review through Epic-owned status without acquiring evidence" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-to-epic-team"
     }
 }

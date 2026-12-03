@@ -1191,7 +1191,8 @@ retry controls; [handle_ping_team](dependency_routes.py) consumes the request
 identity and current approval references. [handle_installation_approval](dependency_routes.py)
 persists independent approvals before attempting continuation. The
 `cascade-dashboard-code` and `cascade-war-room-http-code` views link these
-entry points. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
+entry points, including the board serializer and distinct package and canonical
+action rendering collaborators. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
 and [dependency HTTP actions](../../tests/war_room/test_dependency_actions_api.py).
 
 The board insertion in [war_room.js](static/war_room.js) calls

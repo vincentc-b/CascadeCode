@@ -30,7 +30,7 @@ def test_authoring_acquires_and_reuses_pinned_baseline(tmp_path, monkeypatch):
         calls.append(requirements)
         rows = [row("alpha", ["shared==1"]), row("shared")]
         if "beta==1" in requirements:
-            rows.append(row("beta", ["shared==1"]))
+            rows.extend([row("beta", ["shared==1", "unique==1"]), row("unique")])
         return {"version": "1", "pip_version": "test", "environment": default_environment(), "install": rows}
 
     monkeypatch.setattr(acquisition, "_resolve", resolver)
@@ -43,6 +43,42 @@ def test_authoring_acquires_and_reuses_pinned_baseline(tmp_path, monkeypatch):
     assert first["package_review"]["state"] == "complete"
     assert calls == [["alpha==1"], ["alpha==1", "beta==1"]]
     old = read_dependency_review("epic_001", root=root)
+    # The real board HTTP response must consume the persisted closure, not
+    # call the resolver or infer authority from the informational rows.
+    import json
+    import urllib.request
+    from tests.war_room.test_dependency_actions_api import _server
+    from cascade.epic.dependency_status import project_dependency_status
+    with _server(root) as base:
+        with urllib.request.urlopen(base + "/api/board") as response:
+            board = json.load(response)
+    item = next(row for row in board["epics"]["2_active"] if row["id"] == "epic_001")
+    status = item["software_dependency_status"]
+    assert status["package_review"] == project_dependency_status("epic_001", root=root)["package_review"]
+    assert [(row["name"], row["version"]) for row in status["package_review"]["packages"]] == [("beta", "1"), ("unique", "1")]
+    assert [row["dependency_id"] for row in status["dependencies"]] == ["dep_beta"]
+    assert status["dependencies"][0]["installation_approval"]["state"] == "missing"
+    assert len(calls) == 2
+    # Render the actual HTTP payload with the shared browser DOM fixture.
+    import shutil
+    import subprocess
+    if shutil.which("node"):
+        script = """
+import assert from 'node:assert/strict';
+import {createElement} from './tests/war_room/plan_dom_fixture.mjs';
+import Ui from './cascade/war_room/static/dependency_review_ui.js';
+const status = JSON.parse(process.argv[1]);
+const host = createElement('section');
+host.replaceChildren = () => { host.children = []; };
+Ui.renderInto({createElement}, host, status, {});
+function walk(node) { return [node, ...node.children.flatMap(walk)]; }
+const rows = walk(host);
+assert(rows.some(n => n.tagName === 'H4' && n.textContent === 'beta @ 1'));
+assert(rows.some(n => n.tagName === 'H4' && n.textContent === 'unique @ 1'));
+assert(!rows.some(n => n.tagName === 'H4' && /^(alpha|shared) @/.test(n.textContent)));
+"""
+        subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(status)], check=True, timeout=10, cwd=Path(__file__).resolve().parents[2])
+
     second = write_dependency_manifest(draft, 1, epic_id="epic_001", root=root)
     assert second["package_review"]["state"] == "complete"
     assert len(calls) == 3

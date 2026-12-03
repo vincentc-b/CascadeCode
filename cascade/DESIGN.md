@@ -30,6 +30,10 @@ owner review.
 Software dependency bootstrap keeps installation authority and verification
 separate in the [Epic contract](epic/DESIGN.md#software-dependency-verification-and-bootstrap);
 [War Room](war_room/DESIGN.md#software-dependency-retry) owns retry delivery identity.
+The [Epic review companion](epic/DESIGN.md#resolved-dependency-review-evidence)
+uses the existing repository boundary for pinned baseline/proposed evidence.
+The dashboard consumes its bounded status projection without running the resolver;
+review rows remain informational and independent of canonical setup actions.
 
 Verification references live with each owning design; unavailable evidence does
 not establish a successful lifecycle transition.
