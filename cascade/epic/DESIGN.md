@@ -136,6 +136,67 @@ Verification: [dependency check workflow](../../tests/epic/test_dependency_check
 [local executor](../../tests/epic/test_local_dependency_executor.py) and
 [resume](../../tests/epic/test_dependency_resume.py) tests.
 
+## Resolved dependency review evidence
+
+`REQ-EPIC-REVIEW-001`: The informational companion implements the Epic-local
+evidence boundary of [REQ-ROOT-DEPENDENCY-001](../../DESIGN.md#software-dependency-review-and-approval).
+A schema-1 snapshot binds the canonical manifest revision and content digest,
+target identity, pinned input revisions and artefacts, and selected extras and
+constraints. Only matching complete closures support a deterministic package
+delta. Missing or ambiguous closures do not establish an empty review. Metadata
+distinguishes known, evidenced none, unknown and not assessed; licence facts
+retain their individual provenance. No review row is an installation binding.
+
+`DEC-EPIC-REVIEW-001`: Keep normalized review evidence in the owning planning
+repository's `docs/epics/2_active/_dependency_reviews/{epic_id}.json`, separate
+from canonical declarations, verification and approvals. Reuse the dependency
+state lock, optimistic revisions, atomic replacement and scoped Git commits.
+In split storage the target repository supplies the registered Epic base
+revision and the tracking repository owns the snapshot. Artefacts may name
+only configured repository identities and pinned regular Git files, verified
+against their SHA-256 digest; reject escaping or symlink paths. Limit input
+and persisted data to 8 MiB, each closure to 4096 packages, text to 4096
+characters and diagnostics to 32. Redact credentials before persistence.
+The companion records evidence rather than acquiring or executing packages.
+
+| Implementation | Responsibility |
+|---|---|
+| [ReviewSnapshot, ResolutionEvidence, ResolvedPackage](dependency_review.py) | Schema-1 normalized records, attributable metadata and context identities. |
+| [read_dependency_review](dependency_review.py) | Bounded read of the registered planning owner; absent is distinct from invalid; no repair or creation. |
+| [write_dependency_review](dependency_review.py) | Validate revision, canonical manifest, target, registered base and pinned artefacts under the shared state lock. |
+| [recapture_dependency_review](dependency_review.py) | Explicit changed-context publication; immutable prior baseline retained in Git history. |
+| [calculate_package_delta](dependency_review.py) | Pure selected-closure comparison by normalized ecosystem/name, exact version and distribution identity; merge shared incoming attribution. |
+
+```mermaid
+flowchart TD
+    Input[Normalized evidence] --> Lock[Dependency state lock]
+    Lock --> Match{Manifest, context and pinned inputs match?}
+    Match -->|No| Reject[Reject current publication]
+    Match -->|Yes| Baseline{Baseline unchanged or explicit context recapture?}
+    Baseline -->|No| Reject
+    Baseline -->|Yes| Save[Atomic companion and scoped commit]
+    Save --> Reload[Read same baseline after restart]
+    Reload --> Delta{Matching complete closures?}
+    Delta -->|Yes| Rows[New and replacement packages only]
+    Delta -->|No| Incomplete[Incomplete or stale evidence]
+```
+
+A changed manifest may retain the prior baseline as historical evidence in a
+stale or incomplete snapshot. Deliberate recapture requires a changed base,
+target or selection and a Git-backed owner; ordinary proposed-evidence updates
+cannot replace the baseline. The pure calculator rejects unresolved selected
+edges and ambiguous duplicate distribution identities. Resolver-specific marker
+and closure completeness are acquisition evidence, not inferred from the installed
+environment. The canonical verification/bootstrap flow above remains independent.
+
+The [integrated team model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+remain authoritative for existing Epic execution and verification; the evidence
+collaborators are described by the source links above.
+Verification: [resolved dependency review fixtures](../../tests/epic/test_dependency_review.py)
+cover delta, shared attribution, errors, owned persistence and reload, recapture
+and split repository provenance.
+
 ## Implementation and navigation
 
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key
