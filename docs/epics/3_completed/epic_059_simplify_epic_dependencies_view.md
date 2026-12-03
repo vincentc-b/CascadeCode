@@ -2,7 +2,7 @@
 id: epic_059
 title: Simplify epic dependencies view
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_059_001
