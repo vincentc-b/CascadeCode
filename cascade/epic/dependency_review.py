@@ -138,8 +138,8 @@ def _sanitize(value, depth=0):
         if len(value) > MAX_TEXT or any(ord(c) < 32 and c not in "\n\t" for c in value):
             _fail("invalid or oversized review text")
         # Strip URL credentials and query strings; signed URLs can carry secrets.
-        value = re.sub(r"(?i)([a-z][a-z0-9+.-]*://)[^/\s@]+@", r"\1[REDACTED]@", value)
-        value = re.sub(r"(?i)([a-z][a-z0-9+.-]*://[^\s?#]+)\?[^\s#]+", r"\1?[REDACTED]", value)
+        value = re.sub(r"(?i)(?<![a-z0-9+.-])([a-z0-9+.-]+://)[^/\s@]+@", r"\1[REDACTED]@", value)
+        value = re.sub(r"(?i)(?<![a-z0-9+.-])([a-z0-9+.-]+://[^\s?#]+)\?[^\s#]+", r"\1?[REDACTED]", value)
         return re.sub(r"(?i)\b(bearer\s+|(?:token|password|passwd|secret|api[_-]?key)\s*[:=]\s*)[^\s,;]+",
                       r"\1[REDACTED]", value)
     if isinstance(value, list):
@@ -536,3 +536,91 @@ def _write(epic_id, raw, expected_revision, *, root, recapture):
         if has_git(repo):
             commit_paths(repo, [path], f"docs: {epic_id} dependency review revision {snapshot['revision']}")
         return snapshot
+
+
+MAX_PROJECTED_BYTES = 1024 * 1024
+MAX_PROJECTED_PACKAGES = 200
+
+
+def project_package_review(epic_id: str, *, root: Path, manifest) -> dict:
+    """Project persisted review facts, independently of canonical setup authority."""
+    result = {
+        "state": "unavailable", "manifest_revision": None,
+        "target_fingerprint": None, "evidence_identity": None,
+        "packages": [], "total_packages": 0, "omitted_count": 0,
+        "diagnostics": [],
+    }
+
+    def diagnostic(state, code, message):
+        result["state"] = state
+        result["diagnostics"] = [dict(code=code, message=message)]
+        return result
+
+    if manifest is None:
+        return diagnostic("unavailable", "manifest_unavailable", "A valid manifest is required for package review.")
+    try:
+        result["manifest_revision"] = manifest.revision
+        result["target_fingerprint"] = fingerprint(manifest.target_environment.to_dict())
+        if manifest.none_required:
+            result["state"] = "not_required"
+            return result
+        snapshot = read_dependency_review(epic_id, root=root)
+        if snapshot is None:
+            return diagnostic("incomplete", "review_missing", "No persisted package review; re-author the declaration to acquire evidence.")
+        result["evidence_identity"] = fingerprint(snapshot)
+        if (snapshot["manifest_revision"] != manifest.revision
+                or snapshot["manifest_fingerprint"] != manifest_fingerprint(manifest)
+                or snapshot["target_environment"] != manifest.target_environment.to_dict()):
+            raise StaleDependencyReview("manifest or target changed")
+        result["state"] = snapshot["state"]
+        result["diagnostics"] = snapshot["diagnostics"]
+        if len(json.dumps(result).encode()) > MAX_PROJECTED_BYTES - 1024:
+            return diagnostic("incomplete", "overview_limit", "Review diagnostics exceed the response bound; inspect persisted evidence.")
+        if snapshot["state"] != "complete":
+            if snapshot["state"] == "not_required":
+                raise StaleDependencyReview("manifest requires dependencies")
+            if not result["diagnostics"]:
+                return diagnostic(snapshot["state"], "review_not_complete", "Package review evidence is not complete.")
+            return result
+        project = get_project_context() or ProjectContext.colocated(locate_trunk(root))
+        registered = next((entry for entry in load_registry_readonly(project.target.root)
+                           if entry.kind == "epic" and entry.work_id == epic_id), None)
+        baseline, proposed = snapshot["baseline"], snapshot["proposed"]
+        if (registered is None or baseline["input_revision"] != registered.base_sha
+                or any(e["repository_key"] != project.target.repository_key for e in (baseline, proposed))):
+            raise StaleDependencyReview("registered target or epic base changed")
+        keys = {project.target.repository_key, project.tracking.repository_key}
+        if any(ref["repository_key"] not in keys for e in (baseline, proposed)
+               for ref in e["artifacts"] + e["selection"]["constraints"]):
+            raise StaleDependencyReview("registered artifact repository changed")
+        rows = calculate_package_delta(baseline, proposed)
+        result["total_packages"] = len(rows)
+        # Reserve room for the envelope, diagnostic and count changes. No partial
+        # row is presented as an accurate summary.
+        remaining = MAX_PROJECTED_BYTES - len(_encoded(result)) - 1024
+        for row in rows[:MAX_PROJECTED_PACKAGES]:
+            summary = {k: v for k, v in row.items() if k != "requires"}
+            summary["licences_state"] = "known" if row["licences"] else "unknown"
+            size = len(json.dumps(summary).encode()) + 2
+            if size > remaining:
+                break
+            result["packages"].append(summary)
+            remaining -= size
+        result["omitted_count"] = len(rows) - len(result["packages"])
+        if result["omitted_count"]:
+            result["state"] = "incomplete"
+            result["diagnostics"] = result["diagnostics"][:MAX_DIAGNOSTICS - 1] + [
+                dict(code="overview_limit", message="Package overview is bounded; additional rows remain in persisted evidence.")
+            ]
+        # Also bound diagnostics for non-ASCII text and normal HTTP JSON spacing.
+        if len(json.dumps(result).encode()) > MAX_PROJECTED_BYTES:
+            result["packages"] = []
+            result["omitted_count"] = len(rows)
+            return diagnostic("incomplete", "overview_limit", "Package overview exceeds the response bound; inspect persisted evidence.")
+        return result
+    except StaleDependencyReview:
+        return diagnostic("stale", "review_stale", "Package review no longer matches the manifest or registered target context.")
+    except Exception:
+        # Evidence is informational: malformed persisted data must never mask
+        # canonical diagnostics or prevent board/action serialization.
+        return diagnostic("unavailable", "review_invalid", "Persisted package review is invalid or unavailable.")

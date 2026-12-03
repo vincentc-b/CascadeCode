@@ -29,6 +29,7 @@ from cascade.epic.dependency_evidence import (
     compute_dependency_readiness,
     read_dependency_check_history,
 )
+from cascade.epic.dependency_review import project_package_review
 from cascade.epic.dependency_manifests import (
     DependencyManifestError,
     InstallationBinding,
@@ -243,6 +244,7 @@ def project_dependency_status(epic_id: str, *, root: Path, board_snapshot: Board
         },
         "planning_readiness": _planning_readiness(epic_id, root=repo, board_snapshot=board_snapshot),
         "dependencies": dependency_rows,
+        "package_review": project_package_review(epic_id, root=repo, manifest=manifest),
         "errors": errors,
     }
 
@@ -266,6 +268,7 @@ def _unavailable(epic_id: str, code: str, detail: str, *, root: Path, board_snap
         "bootstrap": None,
         "planning_readiness": _planning_readiness(epic_id, root=root, board_snapshot=board_snapshot),
         "dependencies": [],
+        "package_review": project_package_review(epic_id, root=root, manifest=None),
         "errors": [{"code": code, "detail": detail}],
     }
 

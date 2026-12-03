@@ -1175,6 +1175,17 @@ returned projection, so a new click requests a fresh check rather than replaying
 a completed result. The server still owns durable attempt deduplication and
 the [Epic verification and mutation gates](../epic/DESIGN.md#software-dependency-verification-and-bootstrap).
 
+The informational package review is supplied by the Epic-owned
+[projection contract](../epic/DESIGN.md#resolved-dependency-review-evidence).
+[work_meta_to_dict and board_view_from_index](serialize.py) consume
+[project_dependency_status](../epic/dependency_status.py) for active Epic
+software status; the board snapshot used by Feature-room reads carries the
+same additive object. The HTTP action response helpers
+[_accepted and _refuse](dependency_routes.py) return the same status projection.
+Neither read path acquires or resolves package evidence. Missing or stale
+review does not suppress canonical approval, failed-check or declaration
+diagnostics; package rows are never installation bindings.
+
 [renderInto and requestId](static/dependency_review_ui.js) implement the
 retry controls; [handle_ping_team](dependency_routes.py) consumes the request
 identity and current approval references. [handle_installation_approval](dependency_routes.py)

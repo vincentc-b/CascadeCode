@@ -177,6 +177,8 @@ changes require reviewed recapture; prior provenance remains in Git.
 | [write_dependency_review](dependency_review.py) | Validate revision, canonical manifest, target, registered base and pinned artefacts under the shared state lock. |
 | [recapture_dependency_review](dependency_review.py) | Explicit changed-context publication; immutable prior baseline retained in Git history. |
 | [calculate_package_delta](dependency_review.py) | Pure selected-closure comparison by normalized ecosystem/name, exact version and distribution identity; merge shared incoming attribution. |
+| [project_package_review](dependency_review.py) | Bounded informational read model, checking manifest and persisted target/base identities without executing resolution. |
+| [project_dependency_status](dependency_status.py) | Attach review to every canonical status result without changing readiness, bindings or diagnostic authority. |
 
 ```mermaid
 flowchart TD
@@ -200,13 +202,22 @@ edges and ambiguous duplicate distribution identities. Resolver-specific marker
 and closure completeness are acquisition evidence, not inferred from the installed
 environment. The canonical verification/bootstrap flow above remains independent.
 
+Status readers compare persisted manifest revision and digest, target identity,
+registered target repository and Epic base, and validated closure input/selection
+identities. They do not re-resolve pinned inputs or consult Git. Explicit
+`none_required` and matching complete empty deltas are distinct from missing,
+invalid, incomplete or stale evidence. The package overview is limited to 200
+whole rows and 1 MiB of JSON; total and omitted counts and an incomplete
+diagnostic expose any omission. Licence absence is unknown, not clearance.
+The persisted snapshot remains available for inspection across reloads.
+
 The [integrated team model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 remain authoritative for existing Epic execution and verification; the evidence
 collaborators are described by the source links above.
 Verification: [resolved dependency review fixtures](../../tests/epic/test_dependency_review.py)
 cover delta, shared attribution, errors, owned persistence and reload, recapture
-and split repository provenance.
+and split repository provenance. [Status projection fixtures](../../tests/epic/test_dependency_status.py) cover the shared canonical read model and review bounds.
 
 ## Implementation and navigation
 

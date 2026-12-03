@@ -35,6 +35,7 @@ from cascade.epic.dependency_status import (
 )
 from cascade.war_room.serialize import board_view_from_index, work_meta_to_dict
 from tests.support import add_doc, make_repo
+from tests.epic.test_dependency_review import owned, package
 
 NOW = datetime(2026, 11, 7, 12, tzinfo=timezone.utc)
 
@@ -281,3 +282,81 @@ def test_explicit_empty_manifest_is_ready_without_bootstrap_or_approvals(tmp_pat
     assert projection["explicit_no_dependencies"] is True
     assert projection["bootstrap"]["state"] == "not_required"
     assert projection["dependencies"] == []
+    assert projection["package_review"]["state"] == "not_required"
+
+
+def test_persisted_package_projection(owned, monkeypatch):
+    import json
+    import subprocess
+    from cascade.epic import dependency_review as review
+    from cascade.epic.dependency_manifests import read_dependency_manifest
+
+    root, snapshot = owned
+    env = read_dependency_manifest("epic_001", root=root).target_environment
+    _write_manifest(root, _entry(env), revision=1)
+    manifest = read_dependency_manifest("epic_001", root=root)
+    snapshot.update(manifest_revision=manifest.revision,
+                    manifest_fingerprint=review.manifest_fingerprint(manifest))
+    snapshot["baseline"]["packages"] = [package("A"), package("same")]
+    snapshot["proposed"]["packages"] = [package("A", "2"), package("same"),
+                                         package("Shared_lib", direct=False)]
+    review.write_dependency_review("epic_001", snapshot, 0, root=root)
+    path = review.review_path("epic_001", root=root)
+    original = path.read_bytes()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("read must not execute subprocess")
+
+    monkeypatch.setattr(subprocess, "Popen", forbidden)
+    projection = review.project_package_review("epic_001", root=root, manifest=manifest)
+    assert projection["state"] == "complete"
+    assert [(row["name"], row["version"]) for row in projection["packages"]] == [
+        ("a", "2"), ("shared-lib", "1")]
+    assert projection["packages"][0]["previous_version"] == "1"
+    assert projection["packages"][1]["relationship"] == "transitive"
+    assert projection["packages"][1]["security"]["state"] == "not_assessed"
+    assert path.read_bytes() == original
+    status = project_dependency_status("epic_001", root=root)
+    assert status["package_review"] == projection
+    assert len(status["dependencies"]) == 1
+
+    snapshot["proposed"]["packages"] = snapshot["baseline"]["packages"]
+    path.write_text(json.dumps(snapshot))
+    assert review.project_package_review("epic_001", root=root, manifest=manifest)["state"] == "complete"
+    assert review.project_package_review("epic_001", root=root, manifest=manifest)["total_packages"] == 0
+    snapshot["proposed"]["packages"] = [package(f"new-{i:03}") for i in range(201)]
+    path.write_text(json.dumps(snapshot))
+    bounded = review.project_package_review("epic_001", root=root, manifest=manifest)
+    assert (bounded["state"], bounded["total_packages"], bounded["omitted_count"]) == ("incomplete", 201, 1)
+    assert len(bounded["packages"]) == 200
+    snapshot["proposed"]["packages"] = [package("huge")]
+    snapshot["proposed"]["packages"][0]["licences"] = [
+        {"value": "a" * 4096, "provenance": str(i)} for i in range(300)
+    ]
+    path.write_text(json.dumps(snapshot))
+    bounded = review.project_package_review("epic_001", root=root, manifest=manifest)
+    assert (bounded["state"], bounded["total_packages"], bounded["omitted_count"]) == ("incomplete", 1, 1)
+    assert len(json.dumps(bounded).encode()) <= review.MAX_PROJECTED_BYTES
+    snapshot["manifest_revision"] -= 1
+    path.write_text(json.dumps(snapshot))
+    assert project_dependency_status("epic_001", root=root)["package_review"]["state"] == "stale"
+    path.write_text("{")
+    assert project_dependency_status("epic_001", root=root)["package_review"]["state"] == "unavailable"
+    path.write_bytes(b" " * (review.MAX_BYTES + 1))
+    assert project_dependency_status("epic_001", root=root)["package_review"]["state"] == "unavailable"
+    path.unlink()
+    assert project_dependency_status("epic_001", root=root)["package_review"]["state"] == "incomplete"
+
+
+def test_missing_manifest_package_review(tmp_path):
+    root = _board(tmp_path)
+    status = project_dependency_status("epic_001", root=root)
+    assert status["package_review"]["state"] == "unavailable"
+    assert status["errors"][0]["code"] == "missing_manifest"
+    from cascade.epic.dependency_manifests import manifest_path
+    path = manifest_path("epic_001", root=root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{")
+    invalid = project_dependency_status("epic_001", root=root)
+    assert invalid["package_review"]["state"] == "unavailable"
+    assert invalid["errors"][0]["code"] == "invalid_manifest"
