@@ -42,7 +42,8 @@ from cascade.epic.planning_signoffs import (
     read_plan_sign_offs,
     sign_off_epic_plan,
 )
-from tests.support import add_doc, make_repo
+from tests.support import add_doc, make_repo, accepted_activation_selection
+from cascade.board.store import write_doc
 
 
 def environment(name: str = "primary") -> EnvironmentIdentity:
@@ -80,9 +81,13 @@ def dependency(dependency_id: str, target: EnvironmentIdentity) -> DependencyEnt
     )
 
 
-def board(tmp_path: Path) -> Path:
+def board(tmp_path: Path, monkeypatch) -> Path:
     root = make_repo(tmp_path)
-    add_doc(root, id="epic_001", title="Planning", tier="epic", status="active")
+    selection = accepted_activation_selection(monkeypatch, root)
+    doc = add_doc(root, id="epic_001", title="Planning", tier="epic", status="active")
+    doc.meta.provider = selection.provider
+    doc.meta.models = selection.models
+    write_doc(doc, root=root)
     return root
 
 
@@ -108,9 +113,9 @@ def complete(root: Path, entry: DependencyEntry, actual: EnvironmentIdentity) ->
 
 
 def test_absent_manifest_blocks_all_entry_points_and_none_required_passes(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch,
 ) -> None:
-    root = board(tmp_path)
+    root = board(tmp_path, monkeypatch)
     revision = canonical_plan_revision("epic_001", root=root)
     assert revision is not None
 
@@ -146,9 +151,9 @@ def test_absent_manifest_blocks_all_entry_points_and_none_required_passes(
 
 
 def test_distinct_environments_feasibility_and_selective_invalidation(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch,
 ) -> None:
-    root = board(tmp_path)
+    root = board(tmp_path, monkeypatch)
     python = dependency("dep_python", environment("python"))
     node = dependency("dep_node", environment("node"))
     unresolved = replace(
@@ -231,8 +236,8 @@ def test_distinct_environments_feasibility_and_selective_invalidation(
     assert current_valid_sign_offs("epic_001", root=root) == {}
 
 
-def test_plan_approval_never_creates_installation_authority(tmp_path: Path) -> None:
-    root = board(tmp_path)
+def test_plan_approval_never_creates_installation_authority(tmp_path: Path, monkeypatch) -> None:
+    root = board(tmp_path, monkeypatch)
     entry = dependency("dep_python", environment())
     write_dependency_manifest(
         "epic_001",
@@ -256,9 +261,9 @@ def test_plan_approval_never_creates_installation_authority(tmp_path: Path) -> N
 
 
 def test_roles_can_sign_same_plan_revision_again_with_fresh_evidence(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch,
 ) -> None:
-    root = board(tmp_path)
+    root = board(tmp_path, monkeypatch)
     entry = dependency("dep_python", environment())
     write_dependency_manifest(
         "epic_001",
@@ -299,8 +304,8 @@ def test_roles_can_sign_same_plan_revision_again_with_fresh_evidence(
     assert approve_epic_plan("epic_001", root=root)["ok"] is True
 
 
-def test_legacy_v1_manifest_is_history_not_current_authority(tmp_path: Path) -> None:
-    root = board(tmp_path)
+def test_legacy_v1_manifest_is_history_not_current_authority(tmp_path: Path, monkeypatch) -> None:
+    root = board(tmp_path, monkeypatch)
     target = {
         "environment_id": "legacy",
         "kind": "container",

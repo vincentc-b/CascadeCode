@@ -85,6 +85,8 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
     from cascade.epic.dependency_manifests import read_dependency_manifest
     from cascade.workspace.integration_worktree import locate_trunk
 
+    from cascade.epic.dependency_review_acquisition import review_request_schema
+
     manifest = read_dependency_manifest(epic_id, root=root)
     project = get_project_context()
     execution_root = project.target.root if project is not None else locate_trunk(root)
@@ -94,6 +96,7 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
         "expected_revision": manifest.revision if manifest else 0,
         "observed_local_environment": observed,
         "manifest_schema": manifest_schema(),
+        "review_request_schema": review_request_schema(),
         "next_action": "review_current_manifest"
         if manifest
         else "write_dependency_manifest",
@@ -106,6 +109,7 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
             "Set none_required=true and dependencies=[] only after explicitly assessing that no software is needed. "
             "For expected_verification_result use a literal substring emitted by the check, or success if the command itself asserts the expected result. "
             "Only declare feasibility_proof_references for separate required proofs, not ordinary package metadata checks; leave both feasibility lists empty when none are required. "
+            "Pinned package closure acquisition runs before verification. Unsupported targets, dynamic metadata or unavailable wheels leave incomplete evidence. Re-author with the current revision to retry; explicit review_request selects pinned inputs and context. "
             "Existing-installation verification requires no approval. Installation still requires separate current human authority."
         ),
     }

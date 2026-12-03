@@ -209,4 +209,6 @@ tool discovery, plus split-repository tool calls; in-process imports alone can
 hide the cycle. After fixing an initialization failure, resume the existing team
 through its durable queue rather than approving or authoring its plan externally.
 
+The owned Epic manifest authoring tool accepts an optional closed review request in both Cursor custom tools and CLI MCP catalogs. [mcp_tool_catalog and dispatch_planning_tool](mcp_wrappers.py) preserve the same role and scope checks; [authoring_context](../epic/dependency_declaration.py) describes automatic evidence acquisition, limitations and re-authoring. Acquisition is performed by the [Epic authoring service](../epic/dependency_manifest_authoring.py) before verification, not by the model or a board read. It grants no setup authority.
+
 A successful Epic role invocation with a missing dependency manifest returns `planning_blocked`. The graph publishes the role’s explanation and keeps dependency-gated planning actions pending. Provider execution errors use their separate diagnostic path.

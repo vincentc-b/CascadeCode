@@ -157,10 +157,21 @@ only configured repository identities and pinned regular Git files, verified
 against their SHA-256 digest; reject escaping or symlink paths. Limit input
 and persisted data to 8 MiB, each closure to 4096 packages, text to 4096
 characters and diagnostics to 32. Redact credentials before persistence.
-The companion records evidence rather than acquiring or executing packages.
+The companion records evidence rather than executing packages. Normal owned
+[manifest authoring](dependency_manifest_authoring.py) invokes
+[acquire_dependency_review](dependency_review_acquisition.py) after durable
+declaration and before verification. Acquisition reads static pinned project
+inputs from the registered target base and proposed revision, uses matching
+report evidence or the trusted local Python wheel-only dry-run resolver, and
+normalizes selected marker/extra edges. Resolution runs outside the state lock;
+publication rechecks context and manifest identity. Unsupported inputs or
+failed resolution produce incomplete diagnostics without undoing the declaration.
+Retries reuse the retained baseline, not installed software. Explicit context
+changes require reviewed recapture; prior provenance remains in Git.
 
 | Implementation | Responsibility |
 |---|---|
+| [acquire_dependency_review](dependency_review_acquisition.py) | Pinned input discovery, bounded resolution, normalization and guarded publication before verification. |
 | [ReviewSnapshot, ResolutionEvidence, ResolvedPackage](dependency_review.py) | Schema-1 normalized records, attributable metadata and context identities. |
 | [read_dependency_review](dependency_review.py) | Bounded read of the registered planning owner; absent is distinct from invalid; no repair or creation. |
 | [write_dependency_review](dependency_review.py) | Validate revision, canonical manifest, target, registered base and pinned artefacts under the shared state lock. |
