@@ -240,6 +240,7 @@ def test_dependency_actions_require_a_trusted_human_boundary(tmp_path: Path) -> 
     assert status == 401
     assert payload["refusal"]["code"] == "human_authentication_required"
     assert payload["dependency_status"]["epic_id"] == "epic_001"
+    assert payload["dependency_status"]["package_review"]["state"] == "incomplete"
 
     approval_body = {
         "epic_id": "epic_001",
@@ -317,6 +318,7 @@ def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
             cookie=cookie,
         )
         assert approval_status == 200
+        assert approved["dependency_status"]["package_review"]["state"] == "incomplete"
         assert approved["continuation"]["ready"] is True
         assert len(executor.requests) == 4  # No separate ping required.
         approval = approved["approvals"][0]

@@ -30,10 +30,10 @@
 
   function displayValue(value) {
     if (value == null || value === "") return "Unknown";
-    if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
+    if (Array.isArray(value)) return value.length ? value.map(displayValue).join(", ") : "None";
     if (typeof value === "object") {
       return Object.keys(value)
-        .map(function (key) { return key + "=" + String(value[key] == null ? "unknown" : value[key]); })
+        .map(function (key) { return key + "=" + displayValue(value[key]); })
         .join(" · ");
     }
     return String(value);
@@ -204,6 +204,70 @@
     parent.appendChild(list);
   }
 
+  function pendingDependency(row) {
+    return row.status !== "ready";
+  }
+
+  function needsAction(projection) {
+    var bootstrap = projection.bootstrap || {};
+    return (!projection.manifest && !projection.explicit_no_dependencies) || (projection.errors || []).length > 0 ||
+      projection.status !== "ready" ||
+      (projection.dependencies || []).some(pendingDependency) ||
+      (bootstrap.projection_blockers || []).length > 0 ||
+      (bootstrap.scope && (bootstrap.scope.feasibility_artifacts || []).length > 0 &&
+        bootstrap.authorization_state !== "current" && bootstrap.authorization_state !== "not_required");
+  }
+
+  function packageReview(projection) {
+    return projection.package_review || {
+      state: projection.explicit_no_dependencies ? "not_required" : "incomplete",
+      packages: [],
+      diagnostics: projection.explicit_no_dependencies ? [] :
+        [{ message: "Package delta evidence is unavailable for this declaration." }],
+    };
+  }
+
+  function appendPackages(document, body, review) {
+    if (review.state !== "complete" && review.state !== "not_required") {
+      appendText(document, body, "p", "dependency-review-warning",
+        "Package review: " + stateLabel(review.state));
+    }
+    (review.diagnostics || []).forEach(function (diagnostic) {
+      appendText(document, body, "p", "dependency-review-warning", diagnostic.message || diagnostic.code);
+    });
+    if (review.omitted_count) {
+      appendText(document, body, "p", "dependency-review-warning", review.omitted_count + " additional packages omitted.");
+    }
+    var seen = new Set();
+    (review.packages || []).forEach(function (row) {
+      var key = JSON.stringify([row.ecosystem, row.name, row.version, row.artifact_identity]);
+      if (seen.has(key)) return;
+      seen.add(key);
+      var card = document.createElement("article");
+      card.className = "dependency-review-entry";
+      appendText(document, card, "h4", "dependency-review-subheading",
+        row.name + " @ " + row.version + (row.previous_version ? " (previously " + row.previous_version + ")" : ""));
+      var facts = document.createElement("dl");
+      facts.className = "dependency-review-fields";
+      appendField(document, facts, "Introduction", row.relationship || (row.direct ? "direct" : "transitive"));
+      if ((row.introduced_by || []).length) appendField(document, facts, "Introduced by", row.introduced_by);
+      appendField(document, facts, "Licences", (row.licences || []).length ? row.licences :
+        stateLabel(row.licences_state || "unknown"));
+      ["datasets", "security"].forEach(function (key) {
+        var collection = row[key] || {};
+        appendField(document, facts, key === "datasets" ? "Datasets" : "Security evidence",
+          stateLabel(collection.state) + ((collection.items || []).length ? ": " + displayValue(collection.items) : "") +
+          ((collection.provenance || []).length ? " — " + displayValue(collection.provenance) : ""));
+      });
+      appendField(document, facts, "Source", row.source);
+      appendField(document, facts, "Distribution hashes (not verification)", (row.hashes || []).length ? row.hashes : "Unknown");
+      card.appendChild(facts);
+      body.appendChild(card);
+    });
+    if (seen.size) appendText(document, body, "p", "dependency-review-guidance",
+      "Informational metadata only; not legal or security clearance.");
+  }
+
   function appendDependency(document, list, row, selected) {
     var card = document.createElement("article");
     card.className = "dependency-review-entry dependency-review-entry-" + String(row.status || "blocked");
@@ -238,7 +302,17 @@
       card.appendChild(choice);
     }
 
-    appendBinding(document, card, row.binding || {});
+    if (row.evidence && row.evidence.state) {
+      appendText(document, card, "p", "dependency-review-warning", "Verification: " + stateLabel(row.evidence.state));
+    }
+    if (row.evidence && row.evidence.next_action) {
+      appendText(document, card, "p", "dependency-review-warning", row.evidence.next_action);
+    }
+    var bindingDetails = document.createElement("details");
+    bindingDetails.open = approvalState !== "current" && row.status !== "ready";
+    appendText(document, bindingDetails, "summary", "dependency-review-detail-summary", "Exact installation binding");
+    appendBinding(document, bindingDetails, row.binding || {});
+    card.appendChild(bindingDetails);
     var context = document.createElement("dl");
     context.className = "dependency-review-fields";
     appendField(document, context, "Why needed", row.why_needed);
@@ -267,7 +341,10 @@
     appendField(document, context, "Verification operation", guidance.verification_operation, { code: true });
     appendField(document, context, "Expected verification", guidance.expected_verification);
     appendField(document, context, "Owned-artifact cleanup", guidance.owned_artifact_cleanup, { code: true });
-    card.appendChild(context);
+    var technical = document.createElement("details");
+    appendText(document, technical, "summary", "dependency-review-detail-summary", "Verification evidence and guidance");
+    technical.appendChild(context);
+    card.appendChild(technical);
 
     var approvals = row.installation_approval || {};
     (approvals.current || []).forEach(function (approval) {
@@ -298,13 +375,22 @@
     });
     var statusLabel = declarationPending ? "Awaiting Epic Team declaration" : stateLabel(projection.status);
     host.replaceChildren();
+    var review = packageReview(projection);
+    var action = needsAction(projection);
+    var empty = (review.state === "not_required" || review.state === "complete") &&
+      !(review.packages || []).length && !review.total_packages && !review.omitted_count;
+    host.hidden = empty && !action;
+    if (host.hidden) {
+      host.className = "";
+      return { host: host, feedback: null, projection: projection };
+    }
     host.className = "dependency-review-panel dependency-review-status-" + String(projection.status || "blocked");
     host.setAttribute("role", "region");
     host.setAttribute("aria-label", "Software dependency review for " + projection.epic_id);
 
     var heading = document.createElement("div");
     heading.className = "dependency-review-heading";
-    appendText(document, heading, "h3", "dependency-review-title", "Dependency bootstrap");
+    appendText(document, heading, "h3", "dependency-review-title", "Software dependencies");
     appendText(
       document,
       heading,
@@ -322,59 +408,20 @@
     body.className = "dependency-review-body";
     host.appendChild(body);
 
-    var overview = document.createElement("dl");
-    overview.className = "dependency-review-fields dependency-review-overview";
-    appendField(document, overview, "Verification status", statusLabel);
-    appendField(document, overview, "Responsible actor", projection.responsible_actor || "None");
-    appendField(
-      document,
-      overview,
-      "Manifest revision",
-      projection.manifest && projection.manifest.revision
-    );
-    appendField(
-      document,
-      overview,
-      "Required environment",
-      projection.manifest && projection.manifest.target_environment
-    );
-    appendField(
-      document,
-      overview,
-      "Declared actual environment",
-      projection.manifest && projection.manifest.declared_actual_environment
-    );
-    body.appendChild(overview);
-
-    if (projection.explicit_no_dependencies) {
-      appendText(
-        document,
-        body,
-        "p",
-        "dependency-review-ready",
-        "No software dependencies are required. Dependency readiness is ready."
-      );
-      if (projection.planning_readiness) {
-        appendText(
-          document,
-          body,
-          "p",
-          "dependency-review-planning",
-          "Planning readiness: " + stateLabel(projection.planning_readiness.status)
-        );
-      }
-      return { host: host, feedback: feedback, projection: projection };
-    }
+    appendPackages(document, body, review);
+    if (!action) return { host: host, feedback: feedback, projection: projection };
 
     (projection.errors || []).forEach(function (error) {
       appendText(document, body, "p", "dependency-review-warning", error.code === "missing_manifest" ? "Waiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete." : error.code + ": " + error.detail);
     });
 
-    if ((projection.errors || []).some(function (error) { return error.code === "missing_manifest"; })) {
+    if (declarationPending) {
       appendText(document, body, "p", "dependency-review-guidance",
         "The Epic Manager or Architect must declare dependencies first. Ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.");
       return { host: host, feedback: feedback, projection: projection };
     }
+
+    if (!projection.manifest) return { host: host, feedback: feedback, projection: projection };
 
     var post = options.post || defaultPost;
     function applyProjection(next) {
@@ -382,12 +429,26 @@
       if (typeof options.onProjection === "function") options.onProjection(projection);
       return renderInto(document, host, projection, options);
     }
+    function responseFeedback(rendered) {
+      if (rendered.feedback) return rendered.feedback;
+      // Keep the acknowledgement independent of the suppressed review panel.
+      var parent = host.parentNode;
+      var node;
+      if (parent) {
+        node = appendText(document, parent, "p", "dependency-review-feedback", "");
+      } else {
+        host.hidden = false;
+        node = appendText(document, host, "p", "dependency-review-feedback", "");
+      }
+      node.setAttribute("role", "status");
+      return node;
+    }
     function runAction(button, pending, path, payload) {
       button.disabled = true;
       feedback.hidden = false;
       feedback.classList.remove("dependency-review-feedback-error");
       feedback.textContent = pending;
-      return Promise.resolve(post(path, payload)).then(function (result) {
+      return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
         var bodyResult = result && result.body ? result.body : result;
         // A completed response ends this delivery. A later explicit retry
         // must recheck, even if the manifest revision has not changed.
@@ -398,6 +459,7 @@
         }
         var next = bodyResult && bodyResult.dependency_status;
         var rendered = next ? applyProjection(next) : { feedback: feedback };
+        rendered.feedback = responseFeedback(rendered);
         rendered.feedback.hidden = false;
         var continuation = bodyResult && (bodyResult.continuation || bodyResult.ping);
         rendered.feedback.textContent = continuation
@@ -410,6 +472,7 @@
         var next = errorBody && errorBody.dependency_status;
         var rendered = next ? applyProjection(next) : { feedback: feedback };
         var refusal = errorBody && errorBody.refusal;
+        rendered.feedback = responseFeedback(rendered);
         rendered.feedback.hidden = false;
         rendered.feedback.classList.add("dependency-review-feedback-error");
         rendered.feedback.textContent =
@@ -421,13 +484,16 @@
 
     appendBootstrap(document, body, projection, runAction);
 
-    var selected = {};
+    var selected = Object.create(null);
     var dependencies = document.createElement("div");
     dependencies.className = "dependency-review-entries";
     (projection.dependencies || []).forEach(function (row) {
-      appendDependency(document, dependencies, row, selected);
+      if (pendingDependency(row)) appendDependency(document, dependencies, row, selected);
     });
-    body.appendChild(dependencies);
+    if ((projection.dependencies || []).some(pendingDependency)) {
+      appendText(document, body, "h4", "dependency-review-subheading", "Outstanding prerequisites");
+      body.appendChild(dependencies);
+    }
 
     var controls = document.createElement("div");
     controls.className = "dependency-review-controls";
@@ -455,14 +521,13 @@
       });
     }
 
-    var pingId = requestId(projection.epic_id, projection);
     appendText(document, controls, "p", "dependency-review-guidance", "Existing installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.");
     var ping = appendText(document, controls, "button", "dependency-review-action", "Retry verification");
     ping.type = "button";
     ping.addEventListener("click", function () {
       runAction(ping, "Requesting a same-run dependency recheck…", "/api/ping_dependency_team", {
         epic_id: projection.epic_id,
-        request_id: pingId,
+        request_id: requestId(projection.epic_id, projection),
         approval_references: approvalReferences(projection),
       });
     });
