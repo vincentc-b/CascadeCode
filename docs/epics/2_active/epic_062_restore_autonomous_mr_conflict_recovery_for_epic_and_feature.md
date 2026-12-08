@@ -189,6 +189,11 @@ Planning architecture publication records `no_diagram_change` only for this plan
   Chose Deliver owner-aware admission, guarded owned-checkout resolution, and integrated projection/regression proof as three sequenced Features..
   Rationale: This separates the known routing regression from mutation authority while keeping a final two-tier end-to-end proof and design reconciliation as explicit acceptance work.
   Honors: Smallest complete recovery path and independent exact-head verification for both tiers..
+
+- `dec_003` · 2026-12-08 · Epic Architect · **Macro-architecture**
+  Chose Retain the current model for the plan-only review and assign mandatory owner-aware routing, publication/postcheck and projection diagram reconciliation to the implementing Feature Tasks..
+  Rationale: No implementation or design/model source changed during planning. The existing normalized routing limitation is explicit; adding a speculative current-design claim would hide the regression. The plan now binds stable contract owners, normal/failure/restart flow, all affected Code views, pinned source navigation and measured warm reuse to Task acceptance and final integrated review.
+  Honors: One owner per contract; original review identity; existing ledgers, incident budgets and independent postchecks; revision-pinned architecture publication..
 ## Amendment log
 
 _(none)_
