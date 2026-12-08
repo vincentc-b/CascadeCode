@@ -795,3 +795,48 @@ def test_refresh_replaces_stale_local_backlog_with_approved_snapshot(tmp_path: P
         resolve_validated_epic_activation_sha("epic_090", trunk=root)
         == read_provenance(root).sha  # type: ignore[union-attr]
     )
+
+
+@pytest.mark.parametrize("local_copy", [False, True])
+def test_confirmed_snapshot_activation_persists_selection_without_editing_snapshot(tmp_path, monkeypatch, local_copy):
+    from cascade.agent.activation_readiness import resolve_activation_selection
+    from cascade.workspace.backlog_snapshot import bind_snapshot_revision
+    from tests.watchdog.test_activation_selection_transaction import _inventory
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+    from cascade.board.types import MODEL_PREFERENCE_ROLES
+
+    upstream, remote = _seed_remote(tmp_path)
+    _push_remote_brief(upstream, "epic_050", "Confirm snapshot")
+    root = make_repo(tmp_path / "local")
+    subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=root, check=True)
+    (root / "README.md").write_text("local\n")
+    subprocess.run(["git", "add", "README.md"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "local"], cwd=root, check=True, capture_output=True)
+    if local_copy:
+        add_doc(root, id="epic_050", title="Stale local copy", tier="epic")
+        commit_board(root, "local brief")
+    refresh_remote_backlog_snapshot(root, remote="origin", trunk_branch="main")
+    doc = bind_snapshot_revision(read_doc_resolved("epic_050", root=root), trunk=root)
+    assert doc.sha == read_provenance(root).sha
+    snapshot_path = doc.meta.path
+    original = snapshot_path.read_bytes()
+    inventory = _inventory()
+    monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility", lambda _: ProviderCompatibilityEvidence(True, True, True))
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", lambda *_a, **_k: None)
+    monkeypatch.setattr("cascade.watchdog.hooks.invoke_boot", lambda *_a, **_k: None)
+    models = dict.fromkeys(MODEL_PREFERENCE_ROLES, "accepted-model")
+    selection = resolve_activation_selection(
+        doc, root=root, inventory=inventory, provider="codex",
+        legacy_replacement_models=models, selected_models=models,
+        selected_reasoning=dict.fromkeys(MODEL_PREFERENCE_ROLES, "high"),
+        selected_flex_mode=False,
+    )
+    result = activate_epic("epic_050", "human", root=root, accepted_selection=selection,
+                           expected_document_revision=doc.sha)
+    assert result.ok, result
+    live = read_doc_resolved("epic_050", root=root)
+    assert live.meta.status == "active"
+    assert live.meta.models == models
+    assert live.meta.accepted_selection["document_revision"] == doc.sha
+    assert snapshot_path.read_bytes() == original

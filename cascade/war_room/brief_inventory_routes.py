@@ -14,10 +14,12 @@ from cascade.agent.activation_readiness import (
 )
 from cascade.agent.discovery.inventory import get_provider_inventory
 from cascade.board.types import MODEL_PREFERENCE_ROLES
+from cascade.board.errors import BoardError
 from cascade.briefs import fetch_brief_provider_inventory
 from cascade.war_room.serialize import provider_inventory_item_to_dict
 from cascade.watchdog.config import ConfigError, read_providers_config
 from cascade.workspace.doc_root import read_doc_resolved
+from cascade.workspace.backlog_snapshot import bind_snapshot_revision
 
 if TYPE_CHECKING:
     from cascade.war_room.server import WarRoomRequestHandler
@@ -62,10 +64,12 @@ def _activation_inventory(
     """Project activation defaults through the existing read-only inventory API."""
 
     try:
-        doc = read_doc_resolved(work_id, root=handler.server.root)
+        doc = bind_snapshot_revision(
+            read_doc_resolved(work_id, root=handler.server.root), trunk=handler.server.root
+        )
         inventory = get_provider_inventory(force_refresh=force_refresh)
         config = read_providers_config(handler.server.root)
-    except (OSError, ValueError, ConfigError) as exc:
+    except (OSError, ValueError, ConfigError, BoardError) as exc:
         handler._json_error(HTTPStatus.CONFLICT, str(exc))
         return
 

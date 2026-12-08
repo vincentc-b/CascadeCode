@@ -146,9 +146,15 @@
       provider: document.getElementById("activation-provider"),
       roles: document.getElementById("activation-role-selectors"),
       flex: document.getElementById("activation-flex-mode"),
+      flexNote: document.getElementById("activation-flex-note"),
       submit: document.getElementById("activation-confirm"),
       apiGet: apiGet,
       apiPost: apiPost,
+      onConfirmed: function () {
+        dialog.close();
+        setStatus("Team activated.");
+        refreshBoard().catch(function (err) { setStatus(err.message || String(err), true); });
+      },
     });
     document.getElementById("activation-cancel").addEventListener("click", function () { dialog.close(); });
   }

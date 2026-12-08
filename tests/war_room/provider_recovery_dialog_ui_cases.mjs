@@ -214,3 +214,6 @@ assert.equal(
 );
 
 console.log("provider_recovery_dialog_ui_cases: ok");
+
+assert.equal(recoveryUi.readinessSummary({outcome: "selection_required"}).label,
+  "Select configuration at activation");

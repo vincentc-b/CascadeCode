@@ -53,5 +53,14 @@ permissions = "yolo"
 [providers.codex]
 task = "gpt-5.6-sol"            # swe for Codex-backed work
 
+# Explicit role/size choices for provider-neutral briefs. These are project
+# preferences, not inferred model capabilities; activation still checks inventory.
+[providers.codex.sizes]
+epic_manager = { small = "gpt-6-luna", medium = "gpt-6.2-sol", large = "gpt-6.2-astra" }
+epic_architect = { small = "gpt-6-luna", medium = "gpt-6.2-sol", large = "gpt-6.2-astra" }
+feature_lead = { small = "gpt-6-luna", medium = "gpt-6.2-sol", large = "gpt-6.2-astra" }
+feature_architect = { small = "gpt-6-luna", medium = "gpt-6.2-sol", large = "gpt-6.2-astra" }
+swe = { small = "gpt-6-luna", medium = "gpt-6.2-sol", large = "gpt-6.2-astra" }
+
 [providers.codex.launch]
 permissions = "yolo"

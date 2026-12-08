@@ -94,10 +94,13 @@ class ActivationReadinessError(ValueError):
 
 
 def inventory_identity(inventory: ProviderInventoryResult) -> str:
-    """Hash only normalized, non-secret inventory and capability evidence."""
+    """Hash normalized capability evidence, independently of its refresh time.
+
+    Freshness is checked separately at admission; identical catalog refreshes
+    must not invalidate a confirmed selection across workers or cache expiry.
+    """
 
     payload = {
-        "fetched_at": inventory.freshness.fetched_at,
         "providers": [
             {
                 "provider": provider.provider_id,

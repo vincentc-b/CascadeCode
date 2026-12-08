@@ -331,3 +331,19 @@ def test_cached_success_does_not_clear_durable_recovery_blocker(
     assert row["provider_recovery"]["actions"]["retry"] == {"eligible": True}
     persisted = json.loads(blocker_path.read_text(encoding="utf-8"))
     assert persisted["blockers"]["task_001"]["active"] is True
+
+
+def test_preference_backlog_does_not_claim_legacy_default_provider_readiness(tmp_path, monkeypatch):
+    from cascade.board.types import ModelPreference, MODEL_PREFERENCE_ROLES
+
+    root = make_repo(tmp_path, git=False)
+    doc = add_doc(root, id="epic_062", title="Neutral brief", tier="epic")
+    doc.meta.model_preferences = {role: ModelPreference(size="large", reasoning="high") for role in MODEL_PREFERENCE_ROLES}
+    doc.meta.flex_preference = False
+    write_doc(doc, root=root)
+    monkeypatch.setattr("cascade.war_room.serialize.get_provider_inventory", lambda: _inventory(model="model-a"))
+    monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility", lambda *_: pytest.fail("unselected brief must not probe a legacy provider"))
+    row = board_view_from_index(list_board(root), root=root)["epics"]["1_backlog"][0]
+    assert row["provider_readiness"]["outcome"] == "selection_required"
+    assert row["provider_readiness"]["checks"] == []
+    assert not row["provider_readiness"]["supported"]

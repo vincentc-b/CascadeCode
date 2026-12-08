@@ -14,6 +14,8 @@
     let inventory = null;
 
     async function open(workId) {
+      inventory = null;
+      options.submit.disabled = true;
       options.status.textContent = "Reading fresh provider inventory…";
       if (!dialog.open) dialog.showModal();
       try {
@@ -21,6 +23,8 @@
         renderProvider();
         options.status.textContent = inventory.legacy_replacement_required
           ? "The saved legacy provider is unavailable. Explicitly choose and confirm a replacement."
+          : !inventory.document_revision
+          ? "The Epic document revision is unavailable. Activation cannot be confirmed."
           : inventory.providers.length
           ? "Review every role and explicitly confirm this selection."
           : "No provider is ready. Resolve the listed mapping or availability refusal and reopen.";
@@ -45,7 +49,29 @@
       const provider = inventory && inventory.providers.find(function (item) {
         return item.id === options.provider.value;
       });
+      options.flex.checked = false;
+      options.flex.disabled = true;
+      options.submit.disabled = true;
+      if (options.flexNote) options.flexNote.textContent = "";
       if (!provider) return;
+      function updateFlex() {
+        const selections = Array.from(options.roles.querySelectorAll("select[data-role]"));
+        const unsupported = selections.filter(function (node) {
+          const chosen = provider.models.find(function (model) { return model.id === node.value; });
+          return !chosen || chosen.supports_flex_mode !== true;
+        });
+        options.flex.disabled = provider.supports_flex_mode !== true
+          || selections.length !== ROLES.length || unsupported.length > 0;
+        if (options.flex.disabled) options.flex.checked = false;
+        if (options.flexNote) {
+          options.flexNote.textContent = provider.supports_flex_mode !== true
+            ? "Flex mode is not advertised by this provider."
+            : unsupported.length
+            ? "Flex mode requires supported models for every role. Unavailable for: "
+              + unsupported.map(function (node) { return node.dataset.role.replaceAll("_", " "); }).join(", ") + "."
+            : "";
+        }
+      }
       ROLES.forEach(function (role) {
         const label = document.createElement("label");
         label.textContent = role.replaceAll("_", " ");
@@ -54,7 +80,7 @@
         provider.models.forEach(function (model) {
           const opt = document.createElement("option");
           opt.value = model.id;
-          opt.textContent = model.display_name + " · " + model.size;
+          opt.textContent = (model.display_name || model.id) + (model.size ? " · " + model.size : "");
           opt.selected = provider.defaults.models[role] === model.id;
           select.appendChild(opt);
         });
@@ -72,22 +98,18 @@
             reasoning.appendChild(opt);
           });
           reasoning.disabled = !capability || capability.default_only;
-          const selections = Array.from(options.roles.querySelectorAll("select[data-role]"));
-          const supportsFlex = selections.every(function (node) {
-            const chosen = provider.models.find(function (model) { return model.id === node.value; });
-            return chosen && chosen.supports_flex_mode;
-          });
-          options.flex.disabled = !provider.supports_flex_mode || !supportsFlex;
-          if (options.flex.disabled) options.flex.checked = false;
         }
-        select.addEventListener("change", updateReasoning);
+        select.addEventListener("change", function () {
+          updateReasoning();
+          updateFlex();
+        });
         updateReasoning();
         label.append(select, reasoning);
         options.roles.appendChild(label);
       });
       options.flex.checked = !!provider.defaults.flex_mode;
-      options.flex.disabled = !provider.supports_flex_mode;
-      options.submit.disabled = false;
+      updateFlex();
+      options.submit.disabled = !inventory.document_revision;
     }
 
     async function refreshAfterRefusal(refusal) {
@@ -100,7 +122,7 @@
     options.provider.addEventListener("change", renderRoles);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      if (!inventory) return;
+      if (!inventory || options.submit.disabled) return;
       options.submit.disabled = true;
       const models = {}, reasoning = {};
       options.roles.querySelectorAll("select[data-role]").forEach(function (node) { models[node.dataset.role] = node.value; });
@@ -117,21 +139,24 @@
           models: models,
           reasoning: reasoning,
           flex_mode: options.flex.checked,
-        })).body;
+        }, 120000)).body;
         if (!result.ok) {
-          await refreshAfterRefusal(result.refusal);
+          if (result.refusal) await refreshAfterRefusal(result.refusal);
+          else options.status.textContent = result.message || result.error || ("Activation failed: " + (result.reason || "unknown"));
           return;
         }
-        options.status.textContent = "Selection confirmed and ready for activation.";
+        options.status.textContent = "Team activated.";
         if (options.onConfirmed) options.onConfirmed(result.selection);
       } catch (err) {
         const refusal = err.body && err.body.refusal;
         if (refusal) {
-          await refreshAfterRefusal(refusal);
+          try { await refreshAfterRefusal(refusal); } catch (refreshError) {
+            options.status.textContent = refusal.message + " Refresh failed: " + (refreshError.message || String(refreshError));
+          }
         } else {
           options.status.textContent = err.message || String(err);
         }
-      } finally { options.submit.disabled = false; }
+      } finally { options.submit.disabled = !inventory || !inventory.document_revision || !options.provider.value; }
     });
     return { open: open };
   }
