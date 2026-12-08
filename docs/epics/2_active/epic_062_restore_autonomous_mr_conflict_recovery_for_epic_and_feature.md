@@ -4,7 +4,8 @@ title: Restore autonomous MR conflict recovery for Epic and Feature Teams
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_062_001
 depends_on: []
 owners:
 - epic_manager
@@ -111,6 +112,7 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 - Architecture publication uses the revision-pinned model/source contract. An unavailable renderer is reported as a verification gap, never repaired by rewriting an accepted snapshot.
 
 ## Feature breakdown
+- feat_062_001
 
 1. **Restore deterministic two-tier conflict admission.** Reproduce the normalized Epic-to-trunk refusal before correction. Route confirmed Epic conflicts to the existing Epic action and retain Feature-to-Epic/stacked generation-bound repair. Persist typed outcomes; identical actionable polls rejoin one generation and passive polls cause zero provider calls. Test policy/check/feedback distinctions, head/route fences, restart, concurrent admission and manual nudge. Own Watchdog/shared review design and Code view updates.
 2. **Complete owned checkout resolution and independent release.** Prove both teams fetch, resolve, validate and lease-publish their original source branches under existing admission/rebase/validation contracts. Recheck identity, heads, ownership, cancellation, approval, clean paths, single writer and board validity at mutation boundaries. Stale lease, failed validation and dirty/unavailable checkout fail closed; finite budgets persist. Fresh exact-head checks and independent postcheck precede verified integration/retirement. Own team/workspace/publication design and Code view updates.
