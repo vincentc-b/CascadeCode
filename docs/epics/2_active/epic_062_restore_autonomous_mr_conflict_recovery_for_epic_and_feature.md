@@ -67,6 +67,7 @@ accepted_selection:
   inventory_identity: sha256:8799d902ee14ff7268829cc6a84b21755260fb0d857a2a690d49ebc613b6c5ee
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:0ea20d1bb582e879ef5ac28d72311ff029d03f8c93eee5bbe1d5cf0cadb1f507
+plan_approved_at: '2026-12-08T23:44:01.030521+00:00'
 ---
 # Restore autonomous MR conflict recovery for Epic and Feature Teams
 
