@@ -126,6 +126,10 @@ Each Feature plan assigns architecture/model edits and source-linked Code view v
 
 - 2026-12-07 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-08 · Epic Manager · **Macro-architecture**
+  Chose Route normalized confirmed conflicts by the registered review owner and target through existing Epic resolution and Feature generation-bound repair authorities..
+  Rationale: The regression is an Epic owner rejection in normalized routing; a new repair scheduler or action type would duplicate authority and widen the recovery surface.
+  Honors: Original MR identity, deterministic polling, least-privilege source publication and existing lifecycle gates..
 ## Amendment log
 
 _(none)_
