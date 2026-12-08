@@ -1,6 +1,6 @@
 {
   "expected_generation": null,
-  "expected_plan_revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+  "expected_plan_revision": "fbecf3aa16e6f45486fbb9004b2be8ffb7b7c373",
   "proposal": {
     "owner_work_id": "epic_062",
     "authorized_owner": "epic_architect",
@@ -26,8 +26,8 @@
       "repository_key": "repository-874164fe0f964e347c1e9926",
       "repository_role": "tracking",
       "path": "docs/epics/2_active/epic_062_restore_autonomous_mr_conflict_recovery_for_epic_and_feature.md",
-      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
-      "content_digest": "9e09ffb632747365247ae8059859628701a87078ac88b15dde92170dd734ca11"
+      "revision": "fbecf3aa16e6f45486fbb9004b2be8ffb7b7c373",
+      "content_digest": "a64ea2dd07a54f1a2891dd5fff6761fe52b566fc646a734492c4143a46561745"
     },
     "design": {
       "reference": {
@@ -77,6 +77,6 @@
       "feat_062_003"
     ],
     "architecture_impact": "no_diagram_change",
-    "impact_reason": "Only the work plan and planning evidence changed. Current C4 context, containers, component boundaries and real implementation nodes still describe the existing code; the normalized Epic refusal is recorded rather than presented as implemented recovery. The plan assigns owner-aware routing description/relationships, receiving publication/postcheck interfaces and War Room projection changes plus synchronized native Code verification to Feature Tasks. This planning no-diagram decision does not waive final implemented diagram changes. Exact current model/design references, source traces, measured checks and limits are in docs/epic_artifacts/epic_062_architect_planning_review.json."
+    "impact_reason": "Only the work plan and planning evidence changed. Current C4 context, containers, component boundaries and real implementation nodes still describe the existing code; the normalized Epic refusal is recorded rather than presented as implemented recovery. The plan assigns owner-aware routing description/relationships, receiving publication/postcheck interfaces and War Room projection changes plus synchronized native Code verification to Feature Tasks. This planning no-diagram decision does not waive final implemented diagram changes. Exact current model/design references, source traces, measured checks and limits are in docs/epic_artifacts/epic_062_architect_planning_review.json. The reviewed approved revision differs from the signed-off plan only by plan_approved_at metadata; design and model bytes remain unchanged. The source contract was revalidated with 418 elements, 529 relationships and 25 views. Feature 001 assigns routing and architecture reconciliation to two sequenced Tasks."
   }
 }
