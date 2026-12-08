@@ -130,6 +130,11 @@ Each Feature plan assigns architecture/model edits and source-linked Code view v
   Chose Route normalized confirmed conflicts by the registered review owner and target through existing Epic resolution and Feature generation-bound repair authorities..
   Rationale: The regression is an Epic owner rejection in normalized routing; a new repair scheduler or action type would duplicate authority and widen the recovery surface.
   Honors: Original MR identity, deterministic polling, least-privilege source publication and existing lifecycle gates..
+
+- `dec_002` · 2026-12-08 · Epic Manager · **Feature breakdown**
+  Chose Deliver owner-aware admission, guarded owned-checkout resolution, and integrated projection/regression proof as three sequenced Features..
+  Rationale: This separates the known routing regression from mutation authority while keeping a final two-tier end-to-end proof and design reconciliation as explicit acceptance work.
+  Honors: Smallest complete recovery path and independent exact-head verification for both tiers..
 ## Amendment log
 
 _(none)_
