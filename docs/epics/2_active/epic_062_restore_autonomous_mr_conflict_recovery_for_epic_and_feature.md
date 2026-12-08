@@ -7,6 +7,7 @@ parent: null
 children:
 - feat_062_001
 - feat_062_002
+- feat_062_003
 depends_on: []
 owners:
 - epic_manager
@@ -113,6 +114,7 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 - Architecture publication uses the revision-pinned model/source contract. An unavailable renderer is reported as a verification gap, never repaired by rewriting an accepted snapshot.
 
 ## Feature breakdown
+- feat_062_003
 - feat_062_002
 - feat_062_001
 
