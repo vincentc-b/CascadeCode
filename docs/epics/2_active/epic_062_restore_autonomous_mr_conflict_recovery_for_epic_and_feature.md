@@ -81,7 +81,23 @@ Restore the existing Epic 035 mandate and protect it against regression during t
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The deterministic supervisor poll observes original Epic and Feature reviews through `tracking.merge_request_snapshot`. It validates current review identity, route, exact heads, target policy, check generations and feedback, then persists a bounded typed observation before admission. `review_health.reconcile_open_review_health` routes a confirmed Epic-to-configured-trunk conflict to the accountable Epic Team's existing resolution action. A Feature-to-owning-Epic or supported stacked-review conflict joins its generation-bound Feature repair action. Unchanged actionable evidence reuses one durable generation and incident budget; healthy, passive, pending and unavailable evidence remains a no-provider wait.
+
+The registered owned team checkout is the only mutation surface. Existing resolution admission, `team_review_recovery`, `review_rebase` and `review_validation` enforce review/route, current heads, cancellation, ownership, clean paths, single writer, exact source lease, approval and physical-board gates at each mutation boundary. The team resolves and validates the source, then publishes the original source branch. A fresh forge observation and independent exact-head required-check postcheck control release to existing verified integration and retirement gates. Polling cannot merge a review or write product trunk.
+
+War Room reads persisted review and action receipts to show accountable owner, original MR, observed heads, conflict/repair state, generation and next prerequisite. Operator-local post-merge trunk synchronization remains a distinct closeout state.
+
+### Diagram impact inventory
+
+| Level and view keys | Owning design and source boundary | Required update and verification |
+| --- | --- | --- |
+| Landscape `cascade-landscape`; context `cascade-context` | [Root design](../../DESIGN.md); forge, operator and local service | Verify responsibility boundaries for both review journeys. Update only if an external interaction changes. Trace context navigation. |
+| Containers `cascade-containers` | [Root design](../../DESIGN.md), [shared design](../../cascade/DESIGN.md) | Reconcile supervisor, War Room, repository, forge communication and persistent registry/action state; no invented deployment boundary. Validate render and navigation. |
+| Components `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | [Watchdog](../../cascade/watchdog/DESIGN.md), [Epic](../../cascade/epic/DESIGN.md), [Feature](../../cascade/feature/DESIGN.md), [War Room](../../cascade/war_room/DESIGN.md) | Show observation, owner admission, source publication, postcheck and read-only projection on their real owners. Verify one original review/action identity across interfaces. |
+| Integrated Code `cascade-watchdog-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code`, `cascade-war-room-http-code`, `cascade-dashboard-code` | `reconcile_open_review_health`, `_route_actionable_review_health`, `merge_request_snapshot`, `record_feature_review_evidence`, `request_feature_review_repair`, `publish_team_review_resolution`, `check_and_publish_review_rebase`, `handle_get_open_reviews` and changed collaborators | Update native nodes/relationships, semantic IDs, source paths, declaration kinds and component ownership against the final diff. Verify Context → Container → Component → Code, Level up, deep links and pinned source; remove stale symbols. |
+| Supplementary normal and failure/resume flow | [Shared](../../cascade/DESIGN.md), [Watchdog](../../cascade/watchdog/DESIGN.md), [Epic](../../cascade/epic/DESIGN.md), [Feature](../../cascade/feature/DESIGN.md) | Diagram observation → owned resolution → fresh postcheck, with stale heads, dirty checkout, restart and passive waits. Name registry, ledger, checkpoint and budget persistence. Trace flows against source/tests. |
+
+Feature Tasks own design/model reconciliation with implemented code. Epic Manager and Architect review the final diff, links, validator and rendered navigation before closeout.
 
 ## Cross-module constraints
 
@@ -89,15 +105,22 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 
 ## Core dependencies
 
-To be identified during epic planning.
+- Dependency manifest revision 2 declares existing Python 3.12, Git, project Python packages, pytest, Docker, pinned Structurizr and browser tooling on the observed Linux x86_64 host. Read-only checks passed; no installation is authorized. Package-closure review is incomplete for existing-installation source descriptions and remains a separate evidence gap.
+- Registered Epic and Feature checkouts, their original open forge reviews, and exact remote refs are runtime inputs. Isolated Git repositories and scripted GitHub/GitLab transport provide the proof without live forge writes.
+- Existing review registry, resolution and Feature repair actions, incident budgets, queue/checkpoints, target policy/check evidence and independent postcheck gates remain authoritative.
+- Architecture publication uses the revision-pinned model/source contract. An unavailable renderer is reported as a verification gap, never repaired by rewriting an accepted snapshot.
 
 ## Feature breakdown
 
-The Epic Team will create and sequence feature plans here.
+1. **Restore deterministic two-tier conflict admission.** Reproduce the normalized Epic-to-trunk refusal before correction. Route confirmed Epic conflicts to the existing Epic action and retain Feature-to-Epic/stacked generation-bound repair. Persist typed outcomes; identical actionable polls rejoin one generation and passive polls cause zero provider calls. Test policy/check/feedback distinctions, head/route fences, restart, concurrent admission and manual nudge. Own Watchdog/shared review design and Code view updates.
+2. **Complete owned checkout resolution and independent release.** Prove both teams fetch, resolve, validate and lease-publish their original source branches under existing admission/rebase/validation contracts. Recheck identity, heads, ownership, cancellation, approval, clean paths, single writer and board validity at mutation boundaries. Stale lease, failed validation and dirty/unavailable checkout fail closed; finite budgets persist. Fresh exact-head checks and independent postcheck precede verified integration/retirement. Own team/workspace/publication design and Code view updates.
+3. **Expose recovery state and lock the two-tier end-to-end proof.** Show owner, MR, exact heads, current conflict or passive wait, action generation, verification and next prerequisite through persisted read-only War Room board/room/open-review projections. Exercise Epic and Feature routes in isolated real Git repositories with scripted GitHub/GitLab transport, real admission/queue delivery, semantic conflict, same-branch publication, restart/deduplication and fresh postcheck. Cover zero-provider clean/unchanged polls, pending/unknown checks, stale heads, validation refusal, checkout refusal and concurrent owner admission. Confirm existing CI/feedback repair and ordinary review gates. Own War Room design and Code view updates plus cross-level validation.
+
+Each Feature plan assigns architecture/model edits and source-linked Code view verification to Tasks as acceptance criteria. Final integrated proof depends on the first two delivered behaviors.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- None blocks the first Feature. Its first Task confirms configured trunk and supported stack target predicates from registration data before editing routing; any unexpected route requires a scoped amendment.
 
 ## Decision log
 
