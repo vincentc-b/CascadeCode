@@ -94,11 +94,11 @@ War Room reads persisted review and action receipts to show accountable owner, o
 
 | Level and view keys | Owning design and source boundary | Required update and verification |
 | --- | --- | --- |
-| Landscape `cascade-landscape`; context `cascade-context` | [Root design](../../DESIGN.md); forge, operator and local service | Verify responsibility boundaries for both review journeys. Update only if an external interaction changes. Trace context navigation. |
-| Containers `cascade-containers` | [Root design](../../DESIGN.md), [shared design](../../cascade/DESIGN.md) | Reconcile supervisor, War Room, repository, forge communication and persistent registry/action state; no invented deployment boundary. Validate render and navigation. |
-| Components `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | [Watchdog](../../cascade/watchdog/DESIGN.md), [Epic](../../cascade/epic/DESIGN.md), [Feature](../../cascade/feature/DESIGN.md), [War Room](../../cascade/war_room/DESIGN.md) | Show observation, owner admission, source publication, postcheck and read-only projection on their real owners. Verify one original review/action identity across interfaces. |
+| Landscape `cascade-landscape`; context `cascade-context` | [Root design](../../../DESIGN.md); forge, operator and local service | Verify responsibility boundaries for both review journeys. Update only if an external interaction changes. Trace context navigation. |
+| Containers `cascade-containers` | [Root design](../../../DESIGN.md), [shared design](../../../cascade/DESIGN.md) | Reconcile supervisor, War Room, repository, forge communication and persistent registry/action state; no invented deployment boundary. Validate render and navigation. |
+| Components `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | [Watchdog](../../../cascade/watchdog/DESIGN.md), [Epic](../../../cascade/epic/DESIGN.md), [Feature](../../../cascade/feature/DESIGN.md), [War Room](../../../cascade/war_room/DESIGN.md) | Show observation, owner admission, source publication, postcheck and read-only projection on their real owners. Verify one original review/action identity across interfaces. |
 | Integrated Code `cascade-watchdog-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code`, `cascade-war-room-http-code`, `cascade-dashboard-code` | `reconcile_open_review_health`, `_route_actionable_review_health`, `merge_request_snapshot`, `record_feature_review_evidence`, `request_feature_review_repair`, `publish_team_review_resolution`, `check_and_publish_review_rebase`, `handle_get_open_reviews` and changed collaborators | Update native nodes/relationships, semantic IDs, source paths, declaration kinds and component ownership against the final diff. Verify Context → Container → Component → Code, Level up, deep links and pinned source; remove stale symbols. |
-| Supplementary normal and failure/resume flow | [Shared](../../cascade/DESIGN.md), [Watchdog](../../cascade/watchdog/DESIGN.md), [Epic](../../cascade/epic/DESIGN.md), [Feature](../../cascade/feature/DESIGN.md) | Diagram observation → owned resolution → fresh postcheck, with stale heads, dirty checkout, restart and passive waits. Name registry, ledger, checkpoint and budget persistence. Trace flows against source/tests. |
+| Supplementary normal and failure/resume flow | [Shared](../../../cascade/DESIGN.md), [Watchdog](../../../cascade/watchdog/DESIGN.md), [Epic](../../../cascade/epic/DESIGN.md), [Feature](../../../cascade/feature/DESIGN.md) | Diagram observation → owned resolution → fresh postcheck, with stale heads, dirty checkout, restart and passive waits. Name registry, ledger, checkpoint and budget persistence. Trace flows against source/tests. |
 
 Feature Tasks own design/model reconciliation with implemented code. Epic Manager and Architect review the final diff, links, validator and rendered navigation before closeout.
 
@@ -114,9 +114,10 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 - Architecture publication uses the revision-pinned model/source contract. An unavailable renderer is reported as a verification gap, never repaired by rewriting an accepted snapshot.
 
 ## Feature breakdown
-- feat_062_003
-- feat_062_002
-- feat_062_001
+
+- feat_062_001 — deterministic admission
+- feat_062_002 — owned resolution; depends on feat_062_001
+- feat_062_003 — projection and end-to-end proof; depends on feat_062_001 and feat_062_002
 
 1. **Restore deterministic two-tier conflict admission.** Reproduce the normalized Epic-to-trunk refusal before correction. Route confirmed Epic conflicts to the existing Epic action and retain Feature-to-Epic/stacked generation-bound repair. Persist typed outcomes; identical actionable polls rejoin one generation and passive polls cause zero provider calls. Test policy/check/feedback distinctions, head/route fences, restart, concurrent admission and manual nudge. Own Watchdog/shared review design and Code view updates.
 2. **Complete owned checkout resolution and independent release.** Prove both teams fetch, resolve, validate and lease-publish their original source branches under existing admission/rebase/validation contracts. Recheck identity, heads, ownership, cancellation, approval, clean paths, single writer and board validity at mutation boundaries. Stale lease, failed validation and dirty/unavailable checkout fail closed; finite budgets persist. Fresh exact-head checks and independent postcheck precede verified integration/retirement. Own team/workspace/publication design and Code view updates.
