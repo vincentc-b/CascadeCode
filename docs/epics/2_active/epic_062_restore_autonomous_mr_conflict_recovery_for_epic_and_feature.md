@@ -90,6 +90,44 @@ The registered owned team checkout is the only mutation surface. Existing resolu
 
 War Room reads persisted review and action receipts to show accountable owner, original MR, observed heads, conflict/repair state, generation and next prerequisite. Operator-local post-merge trunk synchronization remains a distinct closeout state.
 
+### Proposed execution and ownership
+
+This flow is the implementation contract for the child Features; the current normalized router still rejects Epic owners.
+
+```mermaid
+flowchart TD
+    Poll[Deterministic supervisor poll or explicit nudge] --> Observe[Normalize original review and exact remote heads]
+    Observe --> Store[Bound and persist current review observation]
+    Store --> Classify{Current actionable evidence?}
+    Classify -->|pending, stale, unavailable or passive| Wait[Typed wait; no provider turn]
+    Classify -->|confirmed conflict| Route{Registered owner and permitted target?}
+    Route -->|Epic to configured trunk| Epic[Existing resolution admission and Epic owner queue]
+    Route -->|Feature to permitted Epic or stack target| Feature[Existing generation-bound Feature repair]
+    Route -->|unproven route| Wait
+    Epic --> Fence[Recheck owner, review, heads, approval, cancellation and writer]
+    Feature --> Fence
+    Fence --> Resolve[Resolve in registered owned checkout]
+    Resolve --> Validate[Physical board, accepted history and bounded validation]
+    Validate --> Publish[Exact lease; publish original source only]
+    Publish --> Fresh[Fresh exact-head checks and independent postcheck]
+    Fresh -->|pending or failed| Wait
+    Fresh -->|verified integration| Close[Existing acceptance and retirement gates]
+    Fence -->|stale or dirty| Wait
+    Validate -->|failed| Wait
+    Publish -->|remote head moved| Wait
+    Replay[Restart or duplicate request] --> Rejoin[Rejoin durable action, generation, claim and incident budget]
+    Rejoin --> Fence
+```
+
+The review registry owns the original MR, immutable review generations and bounded observations. Existing resolution/repair ledgers own admission and publication checkpoints; Task incident-budget storage owns consumed attempts and runtime. The durable owner queue and team SQLite checkpoint own event delivery and turn resume. None of these receipts substitutes for the fresh independent postcheck. Restart rejoins the stored identities before further mutation; changed material must pass admission again without resetting the incident budget.
+
+| Contract | Existing owning design IDs | Implementation assignment |
+| --- | --- | --- |
+| Current normalized evidence and deterministic admission | `REQ-REVIEW-EVIDENCE-001`, `REQ-REVIEW-EVIDENCE-002`, `DEC-REVIEW-EVIDENCE-001` in [shared design](../../../cascade/DESIGN.md#delivery-and-review-boundaries); `REQ-WATCHDOG-REVIEW-001`, `DEC-WATCHDOG-REVIEW-001` in [Watchdog](../../../cascade/watchdog/DESIGN.md#open-review-observation) | feat_062_001 reconciles the owner-aware conflict rule and its code relationships; Feature CI/feedback repair retains its current authority. |
+| Guarded publication and original review identity | `REQ-REVIEW-PUBLISH-001`, `REQ-REVIEW-PUBLISH-003`, `DEC-REVIEW-PUBLISH-001`, `REQ-REVIEW-REPAIR-002` in [shared design](../../../cascade/DESIGN.md#review-publication-safeguards) | feat_062_002 verifies both tiers against the same source-only publication and physical-board contract. |
+| Mutation ownership, finite budget and retirement | `REQ-WORKSPACE-OWNER-001`, `DEC-WORKSPACE-OWNER-001`, `REQ-WORKSPACE-RETIRE-001` in [Workspace](../../../cascade/workspace/DESIGN.md#work-ownership-and-retirement); `REQ-RECOVERY-BUDGET-001` in [Task](../../../cascade/task/DESIGN.md#durable-incident-lineage-and-policy) | feat_062_002 verifies these authorities without creating another owner, budget store or postcheck. |
+| Persisted read-only explanation | `REQ-WARROOM-REVIEW-001`, `REQ-WARROOM-REVIEW-002`, `DEC-WARROOM-REVIEW-001` in [War Room](../../../cascade/war_room/DESIGN.md#accountable-open-review-projection) | feat_062_003 reconciles Epic and Feature projections and final cross-level evidence. |
+
 ### Diagram impact inventory
 
 | Level and view keys | Owning design and source boundary | Required update and verification |
@@ -97,7 +135,7 @@ War Room reads persisted review and action receipts to show accountable owner, o
 | Landscape `cascade-landscape`; context `cascade-context` | [Root design](../../../DESIGN.md); forge, operator and local service | Verify responsibility boundaries for both review journeys. Update only if an external interaction changes. Trace context navigation. |
 | Containers `cascade-containers` | [Root design](../../../DESIGN.md), [shared design](../../../cascade/DESIGN.md) | Reconcile supervisor, War Room, repository, forge communication and persistent registry/action state; no invented deployment boundary. Validate render and navigation. |
 | Components `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | [Watchdog](../../../cascade/watchdog/DESIGN.md), [Epic](../../../cascade/epic/DESIGN.md), [Feature](../../../cascade/feature/DESIGN.md), [War Room](../../../cascade/war_room/DESIGN.md) | Show observation, owner admission, source publication, postcheck and read-only projection on their real owners. Verify one original review/action identity across interfaces. |
-| Integrated Code `cascade-watchdog-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code`, `cascade-war-room-http-code`, `cascade-dashboard-code` | `reconcile_open_review_health`, `_route_actionable_review_health`, `merge_request_snapshot`, `record_feature_review_evidence`, `request_feature_review_repair`, `publish_team_review_resolution`, `check_and_publish_review_rebase`, `handle_get_open_reviews` and changed collaborators | Update native nodes/relationships, semantic IDs, source paths, declaration kinds and component ownership against the final diff. Verify Context → Container → Component → Code, Level up, deep links and pinned source; remove stale symbols. |
+| Integrated Code `cascade-watchdog-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code`, `cascade-war-room-http-code`, `cascade-dashboard-code`, `cascade-workspace-code` | `reconcile_open_review_health`, `_route_actionable_review_health`, `merge_request_snapshot`, `record_feature_review_evidence`, `request_feature_review_repair`, `admit_resolution_action`, `capture_and_route_action_failure`, `publish_team_review_resolution`, `check_and_publish_review_rebase`, `reconcile_open_review_repair`, `handle_get_open_reviews` and changed collaborators | Update native nodes/relationships, semantic IDs, source paths, declaration kinds and component ownership against the final diff. Verify Context → Container → Component → Code, Level up, deep links and pinned source; remove stale symbols. |
 | Supplementary normal and failure/resume flow | [Shared](../../../cascade/DESIGN.md), [Watchdog](../../../cascade/watchdog/DESIGN.md), [Epic](../../../cascade/epic/DESIGN.md), [Feature](../../../cascade/feature/DESIGN.md) | Diagram observation → owned resolution → fresh postcheck, with stale heads, dirty checkout, restart and passive waits. Name registry, ledger, checkpoint and budget persistence. Trace flows against source/tests. |
 
 Feature Tasks own design/model reconciliation with implemented code. Epic Manager and Architect review the final diff, links, validator and rendered navigation before closeout.
@@ -126,6 +164,13 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 3. **Expose recovery state and lock the two-tier end-to-end proof.** Show owner, MR, exact heads, current conflict or passive wait, action generation, verification and next prerequisite through persisted read-only War Room board/room/open-review projections. Exercise Epic and Feature routes in isolated real Git repositories with scripted GitHub/GitLab transport, real admission/queue delivery, semantic conflict, same-branch publication, restart/deduplication and fresh postcheck. Cover zero-provider clean/unchanged polls, pending/unknown checks, stale heads, validation refusal, checkout refusal and concurrent owner admission. Confirm existing CI/feedback repair and ordinary review gates. Own War Room design and Code view updates plus cross-level validation.
 
 Each Feature plan assigns architecture/model edits and source-linked Code view verification to Tasks as acceptance criteria. Final integrated proof depends on the first two delivered behaviors.
+
+Task acceptance must name the owning design, stable requirement/decision IDs, exact affected view keys and source symbols from the inventory. feat_062_001 owns Watchdog/shared observation and owner-admission relationships; feat_062_002 owns shared publication, Epic/Feature receiving interfaces, Workspace ownership/queue/retirement and Watchdog independent-postcheck relationships; feat_062_003 owns War Room reads and the final integrated traversal. Existing views that remain unchanged require a reason grounded in the delivered diff at each level. Update native Code nodes and relationships for changed responsibility or collaborators, even when no symbol is added. Every model edit includes its synchronized source contract and pinned publication through the owning architecture workflow.
+
+For each affected Code boundary, delivery evidence must include Context → Container → Component → Code traversal, Level up, deep-link restoration and a representative pinned source opening; declaration kind and component ownership must match source. Check renamed/deleted symbols and ownership moves for stale links. Measure warm navigation reuse and render operation counts without per-view process startup or relaxed render bounds. Trace one normal and one failure/restart scenario against actual source and focused tests, including durable state and incident budget reuse. Each Task closeout lists reviewed designs, current-behavior corrections, checks actually run and remaining gaps; the final Feature reconciles the inventory against the integrated diff. No unrun future check is completion evidence.
+
+Planning architecture publication records `no_diagram_change` only for this plan-only revision: the existing people, runtime/data boundaries, components and native implementation views remain the current source model, and the proposal changes no implementation. This does not waive implementation diagram changes: the Feature-only normalized-routing description and receiving publication/postcheck interfaces must be reconciled by their assigned Tasks before delivery. The architecture review and exact current design/model digests are recorded in `docs/epic_artifacts/epic_062_architect_planning_review.json`.
+
 
 ## Open questions
 
