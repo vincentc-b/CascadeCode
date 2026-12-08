@@ -6,6 +6,7 @@ status: active
 parent: null
 children:
 - feat_062_001
+- feat_062_002
 depends_on: []
 owners:
 - epic_manager
@@ -112,6 +113,7 @@ Extend Epic 035 and Epic 051 implementations; reuse cascade/automation.py, revie
 - Architecture publication uses the revision-pinned model/source contract. An unavailable renderer is reported as a verification gap, never repaired by rewriting an accepted snapshot.
 
 ## Feature breakdown
+- feat_062_002
 - feat_062_001
 
 1. **Restore deterministic two-tier conflict admission.** Reproduce the normalized Epic-to-trunk refusal before correction. Route confirmed Epic conflicts to the existing Epic action and retain Feature-to-Epic/stacked generation-bound repair. Persist typed outcomes; identical actionable polls rejoin one generation and passive polls cause zero provider calls. Test policy/check/feedback distinctions, head/route fences, restart, concurrent admission and manual nudge. Own Watchdog/shared review design and Code view updates.
