@@ -714,6 +714,43 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c428c72bd6c2bed1b719298361a3eff13255ec546cf8e008456ef98790aa2f53",
+      "dependency_id": "dep_git",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:30fa79fe816ae9559c084769a17935ef50948d330a7ed8df823cfdf66cfdd47b",
+      "recipe_revision": "sha256:526769e21106c18dedfaaf3d92f264a7c38dbe50bcc8faca4ad44a7711c0c6e2",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import pathlib,hashlib,subprocess; assert hashlib.sha256(pathlib.Path('\"'\"'/usr/bin/git'\"'\"').read_bytes()).hexdigest()=='\"'\"'458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b'\"'\"'; out=subprocess.check_output(['\"'\"'/usr/bin/git'\"'\"', '\"'\"'--version'\"'\"'],text=True); assert '\"'\"'2.34.1'\"'\"' in out; print(out.strip())'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-08T19:33:31.194613+00:00",
+      "completed_at": "2026-12-08T19:33:32.907023+00:00",
+      "result": "succeeded",
+      "redacted_output": "git version 2.34.1\n",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [
+        "README.md",
+        "/usr/bin/git"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
