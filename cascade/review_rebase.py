@@ -11,7 +11,7 @@ import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 from cascade.review_validation import review_validation_command as validation_command
 from cascade.review_validation import (
@@ -269,6 +269,7 @@ def check_and_publish_review_rebase(
     validation_operation: ReviewValidationOperation | None = None,
     validation_material: ExactValidationMaterial | None = None,
     reusable_receipt: Mapping[str, object] | None = None,
+    authority_current: Callable[[], bool] | None = None,
 ) -> ReviewRebasePublication:
     """Run the bounded regression check and lease-protect source publication.
 
@@ -292,6 +293,9 @@ def check_and_publish_review_rebase(
         return _publication_blocked("source_head", "source_head_changed", "The rebased source head changed before checks; publication was not attempted.", worktree)
     if _dirty_paths(worktree):
         return _publication_blocked("worktree_clean", "dirty_unrelated_paths", "The authorized worktree has uncommitted paths; they were left untouched.", worktree)
+
+    if authority_current is not None and not authority_current():
+        return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before checks.", worktree)
 
     try:
         trunk = locate_trunk(worktree)
@@ -481,6 +485,21 @@ def check_and_publish_review_rebase(
         or not _push_credentials_available(trunk, current_action)
     ):
         return _publication_blocked("credentials", "push_credentials_unavailable", "Push credentials are not explicitly available for this review.", checks=(check,), observed_remote_source_sha=source_remote_sha)
+
+    if authority_current is not None and not authority_current():
+        return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before publication.", worktree, checks=(check,))
+    if (
+        _git(worktree, "rev-parse", "--verify", "HEAD^{commit}") != execution.source_head
+        or _git(worktree, "branch", "--show-current") != turn.source_ref
+        or _dirty_paths(worktree)
+    ):
+        return _publication_blocked("worktree_clean", "source_checkout_changed", "The source checkout changed before publication.", worktree, checks=(check,))
+
+    if authority_current is not None and (
+        _remote_head(worktree, turn.remote, turn.source_ref) != turn.observed_source_sha
+        or _remote_head(worktree, turn.remote, turn.target_ref) != turn.observed_target_sha
+    ):
+        return _publication_blocked("remote_heads", "remote_heads_changed", "The original remote heads changed before publication.", worktree, checks=(check,))
 
     push = subprocess.run(
         [

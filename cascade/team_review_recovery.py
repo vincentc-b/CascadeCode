@@ -126,6 +126,7 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
         or context.worktree is None or context.worktree.resolve() != worktree
         or record.get("url", record.get("review_url")) != request.get("review_url")
         or str(record.get("number")) != str(request.get("review_id"))
+        or (record.get("source_branch"), record.get("target_branch")) != (source, target)
         or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in heads)
         or (record.get("source_head"), record.get("target_head")) != heads
         or any(record.get(flag) is False for flag in (
@@ -224,6 +225,8 @@ def resolve_owned_review_conflict(
             affected_paths=conflicts,
             resume_instructions="Resolve only the pinned conflict paths; retain both parents and commit the merge.",
         )
+        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
+            return wait("remote_heads_changed")
         result = subprocess.run(
             ["git", "merge", "--no-ff", "--no-edit", heads[1]],
             cwd=worktree, capture_output=True, text=True,
@@ -247,6 +250,8 @@ def local_review_resolution_ready(
     existing = load_action(action_id, root=trunk) or {}
     checkpoint = next((row for row in existing.get("checkpoints", []) if row.get("checkpoint_id") == "owned-merge"), None)
     if checkpoint is not None:
+        if checkpoint.get("refs") != {"source": source_ref, "target": _target_ref} or checkpoint.get("shas") != {"source": heads[0], "target": heads[1]}:
+            return False
         try:
             _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
         except PermissionError:
@@ -306,6 +311,45 @@ def publish_team_review_resolution(
     worktree, source_ref, target_ref, heads = _authorization(
         action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
     )
+    # A stopped publisher may have pushed successfully before persisting its
+    # action result. Observe the remote effect before admitting another attempt.
+    if existing and existing.get("action_kind") == "review_rebase":
+        from cascade.review_rebase import _remote_head
+        from cascade.review_validation import ExactValidationMaterial, exact_review_identity, match_review_validation_receipt
+
+        generations = existing.get("review_publication_generations") or []
+        generation = (generations[-1].get("identity") or {}) if generations else {}
+        published_head = generation.get("source_head")
+        identity = generation.get("exact_validation_material")
+        fingerprint = generation.get("exact_validation_fingerprint")
+        admitted = resolution_action(action_id, root=trunk) or {}
+        request = admitted.get("request") or {}
+        route = exact_review_identity(
+            action_id, str(request.get("review_id") or ""), source_ref, target_ref,
+            *heads, request,
+        )
+        if (
+            isinstance(published_head, str) and isinstance(identity, dict)
+            and isinstance(fingerprint, str)
+            and route is not None and identity.get("review") == route
+            and existing.get("recovery", {}).get("owning_team") == {"kind": team_kind, "work_id": team_id}
+            and _remote_head(worktree, "origin", source_ref) == published_head
+            and _remote_head(worktree, "origin", target_ref) == heads[1]
+            and all(_is_ancestor(worktree, head, published_head) for head in heads)
+        ):
+            material = ExactValidationMaterial(identity, fingerprint)
+            state, receipt = match_review_validation_receipt(action_id, material, root=trunk)
+            if state == "matching_green" and receipt is not None:
+                # This is observation, not authority to mutate the review or
+                # declare independent acceptance. Preserve the exact receipt.
+                return {
+                    "action_id": action_id,
+                    "recovery_state": existing.get("recovery_state"),
+                    "reason": "remote_publication_observed",
+                    "published_head": published_head,
+                    "operation_id": receipt.get("operation_id"),
+                    "attempt_count": existing.get("attempt_count"),
+                }
     if not local_review_resolution_ready(
         action_id, team_kind=team_kind, team_id=team_id, root=trunk
     ):
@@ -641,6 +685,23 @@ def publish_team_review_resolution(
                 metadata={"team_id": team_id, "publication_generation": generation},
             )
 
+    def publication_authority_current() -> bool:
+        current = load_action(action_id, root=trunk) or {}
+        if current.get("recovery_state") != "running":
+            return False
+        if any(row.get("checkpoint_id") == "owned-merge" for row in current.get("checkpoints", [])):
+            try:
+                if _current_owner_authority(
+                    action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
+                ) != (worktree, source_ref, target_ref, heads):
+                    return False
+                return local_review_resolution_ready(
+                    action_id, team_kind=team_kind, team_id=team_id, root=trunk
+                )
+            except (PermissionError, ValueError, RuntimeError):
+                return False
+        return True
+
     validation_consumed = False
     validation_started = False
 
@@ -689,6 +750,7 @@ def publish_team_review_resolution(
             validation_operation=validation_operation,
             validation_material=validation_material,
             reusable_receipt=reusable_receipt,
+            authority_current=publication_authority_current,
         )
         current_budget = read_incident_budget(action_id, root=trunk) or {}
         receipt = (current_budget.get("operations") or {}).get(operation_id) or {}

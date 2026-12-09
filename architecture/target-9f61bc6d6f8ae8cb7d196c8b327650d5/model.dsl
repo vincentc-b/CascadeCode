@@ -3933,7 +3933,7 @@ code_teams_review_identity = element "exact_review_identity" "Function" "Canonic
     }
 }
 
-code_teams_validate_publish = element "check_and_publish_review_rebase" "Function" "Validate immutable source then recheck policy, remote heads and authority before leased push." {
+code_teams_validate_publish = element "check_and_publish_review_rebase" "Function" "Validate immutable source and history receipt, refresh the owned resolution authority and remote heads, then lease-push only the original source." {
     properties {
         "cascade.semanticId" "element.code.teams.validate_publish"
         "cascade.parent" "element.component.teams"
@@ -6945,5 +6945,50 @@ code_feature_owned_resolution = element "Feature: publish_review_resolution" "Fu
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/review_recovery.py"
         "cascade.sourceSymbol" "publish_review_resolution"
+    }
+}
+
+code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Start the exact owned merge under lifecycle authority; preserve semantic conflicts and checkpoint their authorized paths." {
+    properties {
+        "cascade.semanticId" "element.code.teams.owned-resolution"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "resolve_owned_review_conflict"
+    }
+}
+
+code_teams_merge_preview = element "preview_owned_merge" "Function" "Preview conflicts in a private clone and compare the resolved tree against the allowed conflict paths." {
+    properties {
+        "cascade.semanticId" "element.code.teams.merge-preview"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review_rebase.py"
+        "cascade.sourceSymbol" "preview_owned_merge"
+    }
+}
+
+code_teams_owner_authority = element "_current_owner_authority" "Function" "Refresh registered owner, approval, lifecycle, original review and checkout before publication." {
+    properties {
+        "cascade.semanticId" "element.code.teams.owner-authority"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "_current_owner_authority"
+    }
+}
+
+code_teams_owned_resolution_to_merge_preview = code_teams_owned_resolution -> code_teams_merge_preview "Preview and fence conflict paths" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-merge-preview"
+    }
+}
+
+code_teams_owned_resolution_to_owner_authority = code_teams_owned_resolution -> code_teams_owner_authority "Refresh owner before merge" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-owner-authority"
+    }
+}
+
+code_teams_publication_to_owner_authority = code_teams_publication -> code_teams_owner_authority "Refresh owner before validation and lease push" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-owner-authority"
     }
 }

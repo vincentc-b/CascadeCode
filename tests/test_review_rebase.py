@@ -557,7 +557,8 @@ def test_publication_rechecks_effective_scoped_validation_policy(tmp_path: Path,
     assert _git(root, "rev-parse", "origin/feat/feat_035_001") == rebased.source_head
 
 @pytest.mark.parametrize("kind", ["epic", "feature"])
-def test_owned_resolution_conflict_and_restart(tmp_path, kind):
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monkeypatch):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
     from cascade.workspace.integration_worktree import integration_worktree_path
@@ -645,3 +646,42 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind):
     _git(checkout, "add", "unrelated.txt")
     _git(checkout, "commit", "-m", "unrelated")
     assert not local_review_resolution_ready(action.action_id, team_kind=f"{kind}_team", team_id=owner, root=root)
+
+    # Return to the exact semantic resolution, then exercise its publication.
+    _git(checkout, "reset", "--hard", "HEAD^")
+    resolved = _git(checkout, "rev-parse", "HEAD")
+    (root / "cascade.toml").write_text(
+        '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read().strip() == \'semantic resolution\'"]\n'
+        'review_timeout_seconds = 10\n'
+    )
+    _git(root, "push", "origin", f"{source_sha}:refs/heads/{target}", "--force")
+    assert publish_review_resolution(action.action_id, **kwargs)["reason"] == "local_resolution_not_ready"
+    _git(root, "push", "origin", f"{target_sha}:refs/heads/{target}", "--force")
+    if interrupted:
+        from cascade import team_review_recovery
+        from cascade.task.action_recovery import load_action
+        from cascade.task.incident_budget import read_incident_budget
+        original_publish = team_review_recovery.check_and_publish_review_rebase
+
+        def stop_after_push(*args, **kwargs):
+            result = original_publish(*args, **kwargs)
+            assert result.published, result
+            raise RuntimeError("interrupted after remote effect")
+
+        monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", stop_after_push)
+        publish_review_resolution(action.action_id, **kwargs)
+        monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", original_publish)
+        before = load_action(action.action_id, root=root)
+        budget = read_incident_budget(action.action_id, root=root)
+        observed = publish_review_resolution(action.action_id, **kwargs)
+        assert observed["reason"] == "remote_publication_observed", observed
+        assert observed["published_head"] == resolved
+        assert load_action(action.action_id, root=root)["attempt_count"] == before["attempt_count"]
+        assert read_incident_budget(action.action_id, root=root) == budget
+    else:
+        published = publish_review_resolution(action.action_id, **kwargs)
+        assert published["recovery_state"] == "completed", published
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{target}").split()[0] == target_sha
+    if not interrupted:
+        assert publish_review_resolution(action.action_id, **kwargs)["replayed"] is True

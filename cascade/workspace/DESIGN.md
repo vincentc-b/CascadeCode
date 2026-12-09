@@ -674,7 +674,9 @@ write. Document reads may still project registered checkouts, returned graphs,
 backlog snapshots and historical copies.
 `DEC-WORKSPACE-OWNER-001`: Keep `merged_board` and `_meta_preference` as read
 projections. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
-generic worktree-path bonuses.
+generic worktree-path bonuses. An owned review conflict uses this same registered-owner
+proof before merge and before source publication; its clean branch and
+checkpointed semantic paths are checked by [Teams](../DESIGN.md#review-publication-safeguards).
 
 `REQ-WORKSPACE-HISTORY-001`: A rejected terminal-history comparison names the
 canonical mutation owner for every affected work ID before it offers a repair.
