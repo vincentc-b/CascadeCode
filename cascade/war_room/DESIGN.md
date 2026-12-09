@@ -1243,3 +1243,5 @@ flowchart TD
   S -->|Ambiguous failure| F[Retain controls and retry identity]
   H -->|Action response| K[Separate status acknowledgement]
 ```
+
+The board focus drops a selected active Epic when a subsequent board observation moves it out of active delivery (except a return to backlog), clearing the associated Feature selection. Explicit selection of completed Epic history remains available.

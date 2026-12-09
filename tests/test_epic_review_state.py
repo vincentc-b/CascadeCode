@@ -622,3 +622,31 @@ def test_epic_resolution_receipt_cannot_release_changed_accepted_source(tmp_path
 
     monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: None)
     assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+
+
+def test_health_poll_cannot_replace_verified_epic_closeout_tuple(tmp_path):
+    from cascade.review import record_feature_review_evidence, review_record_for_feature
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Closed", tier="epic", status="completed")
+    observed = _observed_epic_snapshot(1)
+    verified = replace(observed, stage="completed", verified_closure=True,
+                       board_fingerprint="board", sync_receipt={"ok": True,
+                           "local_sha": observed.observed_target_sha,
+                           "remote_sha": observed.observed_target_sha,
+                           "board_fingerprint": "sync"})
+    assert persist_epic_review_snapshot("epic_001", verified, root=root)
+    newer = "c" * 40
+    assert record_feature_review_evidence("epic_001", {
+        "state": "merged", "url": observed.review_url,
+        "source_branch": observed.source_branch, "target_branch": observed.target_branch,
+        "target_revision": newer, "review_health": {"state": "terminal"},
+        "post_merge_ci": {"state": "unknown", "observed_target_sha": newer},
+    }, root=root)
+    assert epic_review_snapshot("epic_001", root=root) == verified
+    row = review_record_for_feature("epic_001", root=root)
+    assert row["review_health_delivery_observation"]["observed_target_sha"] == newer
+    assert not record_feature_review_evidence("epic_001", {
+        "review_health": {"checks": "malformed"},
+    }, root=root)
+    assert epic_review_snapshot("epic_001", root=root) == verified

@@ -5681,7 +5681,7 @@ code_watchdog_review_evidence_health = element "_review_health" "Function" "Clas
     }
 }
 
-code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Records bounded forge facts. For an advanced source, polling verifies both Git parents, source ancestry, tree and target reachability before appending evidence to the original generation." {
+code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Records bounded forge facts separately from verified Epic closeout evidence. For an advanced source, polling verifies both Git parents, source ancestry, tree and target reachability before appending evidence to the original generation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-evidence-record"
         "cascade.parent" "element.component.watchdog"
@@ -6203,7 +6203,7 @@ code_teams_board_scan = element "validate_publication_board" "Function" "Delegat
     }
 }
 
-code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Compare a freshly scanned exact candidate with pinned accepted records and refuse terminal, cancellation, feedback, split-root, or target drift." {
+code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Compare a freshly scanned exact candidate with pinned accepted records; preserve prior terminal, cancellation and feedback facts while allowing proven new child cancellation feedback." {
     properties {
         "cascade.semanticId" "element.code.teams.history-proof"
         "cascade.parent" "element.component.teams"

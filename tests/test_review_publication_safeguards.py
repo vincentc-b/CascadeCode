@@ -814,3 +814,30 @@ def test_revoked_owner_after_green_checks_never_pushes(tmp_path, monkeypatch):
                       (turn.target_ref, turn.observed_target_sha)):
         assert _git(root, "ls-remote", "origin", f"refs/heads/{ref}").split()[0] == head
     assert _git(root, "rev-parse", "HEAD") == execution.source_head
+
+
+def test_terminal_history_allows_new_feedback_for_new_cancelled_child(tmp_path):
+    from cascade.board.store import read_doc, save_doc
+    from cascade.board.types import CancellationFeedback
+
+    root, _source, _target = _candidate_repo(tmp_path)
+    _git(root, "checkout", "target")
+    add_doc(root, id="epic_001", title="Parent", tier="epic", status="backlog")
+    accepted = _git(root, "rev-parse", "HEAD")
+    _git(root, "checkout", "-B", "source-history", accepted)
+    timestamp = datetime(2026, 11, 27, tzinfo=timezone.utc)
+    add_doc(root, id="feat_001_001", title="Child", tier="feature", status="cancelled", parent="epic_001")
+    child = read_doc("feat_001_001", root=root)
+    child.meta.cancellation_reason = "superseded"
+    child.meta.cancelled_at = timestamp
+    save_doc(child, previous_path=child.meta.path, root=root)
+    parent = read_doc("epic_001", root=root)
+    parent.meta.children = [child.meta.id]
+    parent.meta.cancellation_feedback = [CancellationFeedback(
+        child.meta.id, "feature", parent.meta.id, "superseded", timestamp,
+        disposition="continue_reduced_scope", resolved_at=timestamp)]
+    save_doc(parent, previous_path=parent.meta.path, root=root)
+    source = _git(root, "rev-parse", "HEAD")
+    with materialize_exact_merge_candidate(root, source, accepted) as candidate:
+        assert isinstance(candidate, ExactMergeCandidate)
+        assert isinstance(prove_accepted_terminal_history(root, candidate, accepted), AcceptedTerminalHistoryProof)

@@ -112,3 +112,11 @@ assert.deepEqual(emptyLens.features["2_active"], []);
 assert.deepEqual(emptyLens.features["3_completed"], []);
 
 console.log("board_focus_epic_lens_cases: ok");
+
+// A selected active Epic that closes drops its operational lens; explicitly
+// selecting a completed Epic later still permits historical browsing.
+const previous = {...view, epics: {...view.epics, "2_active": [{id:"epic_done"}]}};
+const selected = toggleEpicSelection(defaultBoardFocus(), "epic_done", previous);
+const closedFocus = require(join(repoRoot, "cascade/war_room/static/board_focus.js")).reconcileFocusWithLens(view, selected, previous);
+assert.equal(closedFocus.selected_epic_id, null);
+assert.equal(applyEpicLens(view, closedFocus).features["3_completed"].length, 0);

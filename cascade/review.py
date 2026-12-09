@@ -540,6 +540,9 @@ def refresh_epic_review_snapshot(
         raw_state if raw_state in {"open", "merged", "closed"} else "unknown"
     )  # type: ignore[assignment]
     evidence = _epic_merge_observation(current, live)
+    if (forge_state == "merged" and current.verified_closure
+            and evidence.get("observation_identity") == current.observation_identity):
+        return current
     if forge_state == "open":
         refreshed = EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -1081,6 +1084,7 @@ def record_feature_review_evidence(
         )
         policy = {
             "available": policy_raw.get("available") is True,
+            "confirmed_empty": policy_raw.get("confirmed_empty") is True,
             "error": text(policy_raw.get("error")),
             "source_head": text(policy_raw.get("source_head"), 80),
             "target_head": text(policy_raw.get("target_head"), 80),
@@ -1177,6 +1181,7 @@ def record_feature_review_evidence(
         )
         post_policy = {
             "available": post_policy_raw.get("available") is True,
+            "confirmed_empty": post_policy_raw.get("confirmed_empty") is True,
             "reason": text(
                 post_policy_raw.get("reason") or post_policy_raw.get("error")
             ),
@@ -2036,6 +2041,18 @@ def _update_record(
             for field in ("url", "source_branch", "target_branch")
         ):
             changes = {"observed_review_state": None, **changes}
+        if existing.get("kind") == "epic_close" and "review_evidence_revision" in changes:
+            # Generic health observations are live diagnostics, not the exact
+            # independently verified Epic closeout tuple. They can observe a
+            # later target or incomplete forge evidence without invalidating
+            # the historical acceptance receipt (also during retirement).
+            closure_fields = {"post_merge_ci", "observed_target_sha", "accepted_merge_identity"}
+            changes = {
+                **{key: value for key, value in changes.items() if key not in closure_fields},
+                "review_health_delivery_observation": {
+                    key: value for key, value in changes.items() if key in closure_fields
+                },
+            }
         if existing.get("closed") and "review_evidence_revision" in changes and "accepted_merge_identity" in changes:
             # Health polls report the current target head. The signed-off merge
             # identity, including its generation and original tree, is historical.

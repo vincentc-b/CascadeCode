@@ -156,8 +156,20 @@
     return findFeatureItem(epicView, focus.selected_feature_id) != null;
   }
 
-  function reconcileFocusWithLens(view, focus) {
-    if (!view || !focus || focus.selected_feature_id == null) return focus;
+  function reconcileFocusWithLens(view, focus, previousView) {
+    if (!view || !focus) return focus;
+    // Drop an operational selection when its Epic closes. Explicit selection
+    // of a historical Epic after closure still opens its historical lens.
+    if (focus.selected_epic_id != null && previousView &&
+        activeEpicIds(previousView).includes(focus.selected_epic_id) &&
+        !activeEpicIds(view).includes(focus.selected_epic_id) &&
+        !(view.epics["1_backlog"] || []).some(item => item.id === focus.selected_epic_id)) {
+      const next = copyFocusFields(focus);
+      next.selected_epic_id = null;
+      next.selected_feature_id = null;
+      return next;
+    }
+    if (focus.selected_feature_id == null) return focus;
     if (isSelectedFeatureInEpicLens(view, focus)) return focus;
     const next = copyFocusFields(focus);
     next.selected_feature_id = null;
