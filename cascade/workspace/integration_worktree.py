@@ -981,7 +981,38 @@ def _accepted_publication_tasks(product: Path, feature: str, review: object) -> 
             expected_task_ids=None,
         ).task_ids
     except GitError:
-        return ()
+        # Older approved Feature reviews can contain extra integration/docs
+        # commits. Do not loosen current publication admission. Recover only
+        # unique individual normalized Task commits from the pinned accepted
+        # publication, with the matching completed child in the accepted tree.
+        from cascade.feature.publication import _task_trailers
+        from cascade.board.store import read_doc_in_worktree
+
+        rows = _git(product, "rev-list", f"{base}..{published}", check=False)
+        if rows.returncode:
+            return ()
+        candidates: dict[str, list[str]] = {}
+        for sha in rows.stdout.splitlines():
+            message = _git(product, "show", "-s", "--format=%B", sha, check=False)
+            if message.returncode:
+                return ()
+            for task_id in _task_trailers(message.stdout):
+                candidates.setdefault(task_id, []).append(sha)
+        proven = []
+        for task_id, commits in candidates.items():
+            if len(commits) != 1:
+                continue
+            try:
+                validate_feature_publication(
+                    feature, source_root=product, source_ref=commits[0],
+                    base_ref=f"{commits[0]}^", expected_task_ids=[task_id],
+                )
+                doc = read_doc_in_worktree(task_id, product, rev=accepted)
+                if doc.meta.parent == feature and _terminal_meta(doc.meta, "task"):
+                    proven.append(task_id)
+            except (GitError, NotFound, ValueError):
+                continue
+        return tuple(proven)
 
 
 def _registered_parent_proven(

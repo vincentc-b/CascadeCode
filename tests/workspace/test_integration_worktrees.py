@@ -1700,3 +1700,31 @@ def test_stacked_retirement_requires_closed_accepted_merge_chain(tmp_path):
     upstream["closed"] = True
     upstream["accepted_merge_sha"] = "a" * 40
     assert not _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+
+
+def test_historical_task_provenance_survives_extra_accepted_commits(tmp_path):
+    from cascade.workspace.integration_worktree import _accepted_publication_tasks
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001",
+            status="completed")
+    commit_board(root)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-b", "feat/feat_001")
+    (root / "implementation.py").write_text("implemented = True\n")
+    git("add", "implementation.py")
+    git("commit", "-m", "Deliver Task", "-m", "Cascade-Task: task_001")
+    git("commit", "--allow-empty", "-m", "Historical integration annotation")
+    head = git("rev-parse", "HEAD")
+    git("checkout", "-b", "epic/epic_001", base)
+    git("merge", "--no-ff", "feat/feat_001", "-m", "Accept Feature")
+    review = {"closed": True, "source_branch": "feat/feat_001",
+              "target_branch": "epic/epic_001", "accepted_merge_sha": git("rev-parse", "HEAD"),
+              "accepted_source_head": head, "source_head": head, "target_head": base}
+    assert _accepted_publication_tasks(root, "feat_001", review) == ("task_001",)

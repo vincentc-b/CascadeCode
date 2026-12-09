@@ -735,7 +735,10 @@ Every required descendant must then be canonically terminal; completed
 descendants require Task merge or Feature completion/review provenance.
 Closed stacked Feature reviews prove their accepted merge ancestry through each
 closed predecessor review to the intended Epic, rather than requiring a direct
-Epic-targeted review.
+Epic-targeted review. For historical accepted publication ranges with extra
+integration commits, retirement can recover unique, individually validated Task
+deliverable commits and matching completed children from the exact accepted tree;
+the stricter current publication admission contract remains unchanged.
 The exact parent owner is the only persistence destination: absent completed
 descendants are committed there. Cleanup-complete cancelled descendants must
 already have matching parent, children, cancellation reason and timestamp at
