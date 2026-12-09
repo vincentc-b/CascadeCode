@@ -1,0 +1,116 @@
+{
+  "work_id": "epic_062",
+  "role": "epic_architect",
+  "review_kind": "partial integration review; final closeout deferred",
+  "plan_revision": "fbecf3aa16e6f45486fbb9004b2be8ffb7b7c373",
+  "integration_revision": "83f02ee4",
+  "comparison_base": "c6650e21",
+  "canonical_state": {
+    "children": "list_children reports all three Features completed; supervise_child inspect reports Feature 003 completed with no incidents.",
+    "rollup": {
+      "outcome": "pending_or_retryable",
+      "reason": "pending_feature_review",
+      "durable_result": false,
+      "generation": "sha256:27eea82d40cfffcedcdb63f94aea0f58ee6d2350a4cb145731bda67b630174e9"
+    },
+    "feature_003_spec_revision": "afb4a2adc23fd667d8532db8b8dda958c5a6bc48",
+    "feature_003_linked_review": "https://github.com/vincentc-b/CascadeCode/pull/321",
+    "feature_003_linked_source_revision": "fbcc767c0a6ca7b548a6c8afeb7f605c440040aa",
+    "review_evidence_limit": "Canonical historical-evidence read supplies the linked review and source pin, not an accepted integration receipt. No remote forge state is inferred.",
+    "amendments": "read_architecture_amendments returned none.",
+    "signoff": "sign_off_plan for the reread exact current revision returned already approved; no new sign-off was recorded."
+  },
+  "design_review": {
+    "paths": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/watchdog/DESIGN.md",
+      "cascade/epic/DESIGN.md",
+      "cascade/feature/DESIGN.md",
+      "cascade/boss/DESIGN.md",
+      "cascade/workspace/DESIGN.md",
+      "cascade/war_room/DESIGN.md"
+    ],
+    "scope": "Reviewed delivered design changes for Features 001 and 002 and their parent interfaces. Root and War Room designs have no diff in this partial integration. No final combined implementation acceptance is claimed.",
+    "findings": [
+      "Watchdog and shared prose distinguish confirmed normalized Epic conflicts from generation-bound Feature repair, including separate owner admission and restart identities.",
+      "Shared REQ-REVIEW-OWNER-001 owns local exact-pair merge readiness; tier designs link to it rather than redeclaring authority. Local readiness, source publication, forge acceptance and independent release remain distinct.",
+      "Shared, Boss, Watchdog and Workspace prose identify fresh original-review evidence, exact candidate receipts, actual merge checks, physical history and operator-trunk convergence as separate release gates.",
+      "Changed prose describes current rules and rationale; no delivery-history attribution was found in the reviewed design additions. No design edits were made by this planning turn."
+    ],
+    "source_inspection": "The current normalized router dispatches Epic merge_conflict evidence to _route_epic_conflict before the Feature path. The current integration still excludes epic_close in list_open_reviews, consistent with the pending Feature 003 delivery rather than a completed presentation claim."
+  },
+  "diagram_impact_inventory": [
+    {
+      "level": "landscape/context",
+      "views": [
+        "cascade-landscape",
+        "cascade-context"
+      ],
+      "owner_design": "DESIGN.md",
+      "review_result": "No additional actor or external system in the delivered partial diff; final two-tier traversal evidence awaits Feature 003."
+    },
+    {
+      "level": "containers",
+      "views": [
+        "cascade-containers"
+      ],
+      "owner_design": "DESIGN.md; cascade/DESIGN.md",
+      "review_result": "Delivered work uses the existing supervisor, War Room and repository boundaries; no newly deployed service or persistence store is claimed. Final rendering/navigation remains pending."
+    },
+    {
+      "level": "components",
+      "views": [
+        "cascade-supervisor-components",
+        "cascade-team-components",
+        "cascade-war-room-components"
+      ],
+      "owner_design": "cascade/watchdog/DESIGN.md; cascade/epic/DESIGN.md; cascade/feature/DESIGN.md; cascade/boss/DESIGN.md; cascade/war_room/DESIGN.md",
+      "review_result": "Partial model and design changes cover owner handoff and release collaborators. War Room receiving parity and final integrated relationship review await Feature 003."
+    },
+    {
+      "level": "code",
+      "views": [
+        "cascade-watchdog-code",
+        "cascade-epic-code",
+        "cascade-feature-code",
+        "cascade-task-code",
+        "cascade-teams-code",
+        "cascade-boss-code",
+        "cascade-workspace-code",
+        "cascade-dashboard-code",
+        "cascade-war-room-http-code"
+      ],
+      "owner_design": "Corresponding subsystem designs and shared publication design",
+      "source_symbols": [
+        "reconcile_open_review_health",
+        "_route_actionable_review_health",
+        "_route_epic_conflict",
+        "resolve_owned_review_conflict",
+        "preview_owned_merge",
+        "publish_team_review_resolution",
+        "reconcile_open_review_repair",
+        "refresh_epic_review_snapshot",
+        "list_open_reviews"
+      ],
+      "review_result": "Native model, views and synchronized source contract validate for the partial checkout. Actual UI traversal, Level up, deep links, pinned source, stale-symbol and warm reuse evidence require the delivered final implementation and child receipts."
+    },
+    {
+      "level": "supplementary behavior",
+      "owner_design": "cascade/DESIGN.md; cascade/watchdog/DESIGN.md; tier designs",
+      "review_result": "Delivered flow diagrams distinguish owner merge/checkpoint readiness, validation, leased source publication, waits and independent postcheck. Final normal/failure/restart source and execution proof remains pending."
+    }
+  ],
+  "verification": {
+    "c4": "validate_c4_workspace passed: 428 elements, 540 relationships, 25 views.",
+    "links": "31 distinct file-link targets added in the six changed owning designs resolve from this checkout. This check does not claim anchor or rendered navigation verification.",
+    "publication": "Repeated identical committed arguments from epic_062_architecture_publication.json. Cascade confirmed existing plan-only no_diagram_change review architecture-review-0a518726118f34963a25cf8d63de832b92f1b5e85294492b1f3782e50293b769. No new implementation architecture publication was requested.",
+    "behavior_tests": "No new behavioral tests, render jobs or browser/performance checks were run for this evidence-only planning turn."
+  },
+  "handoff": [
+    "Supervisor must finish the pending Feature 003 review integration and canonical reconciliation before final Epic closeout review.",
+    "After integration, Epic reviewers must inspect the combined diff and exact child design/model/publication references, real-Git two-tier proof, independent postchecks, failure/restart/concurrency coverage, native navigation/pinned source and measured warm reuse/render bounds.",
+    "Canonical dependency outcome is satisfied and declared software checks are ready. The supplied package-closure review remains incomplete with acquisition_incomplete; it is a separate evidence dimension, not installation authority."
+  ],
+  "limits": "No child worktree or delegated implementation edits, dependency installation, board spec change, new architecture decision, or Epic completion. No Task scope restriction was bypassed."
+}
