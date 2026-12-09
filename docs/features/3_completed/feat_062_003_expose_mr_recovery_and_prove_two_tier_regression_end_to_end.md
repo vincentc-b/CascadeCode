@@ -2,7 +2,7 @@
 id: feat_062_003
 title: Expose MR recovery and prove two-tier regression end to end
 tier: feature
-status: active
+status: completed
 parent: epic_062
 children:
 - task_062_003_001
