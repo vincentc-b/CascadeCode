@@ -972,9 +972,20 @@ def _accepted_publication_tasks(product: Path, feature: str, review: object) -> 
     parents = _git(product, "show", "-s", "--format=%P", merge, check=False)
     if parents.returncode or parents.stdout.split()[1:] != [accepted]:
         return ()
-    if any(_git(product, "merge-base", "--is-ancestor", older, newer, check=False).returncode
-           for older, newer in ((published, accepted), (merge, target))):
+    if _git(product, "merge-base", "--is-ancestor", published, accepted, check=False).returncode:
         return ()
+    if _git(product, "merge-base", "--is-ancestor", merge, target, check=False).returncode:
+        # The intermediate stacked target can be retired at an older local
+        # head; prove its accepted merge through the closed predecessor chain.
+        from cascade.board.store import read_doc_in_worktree
+        try:
+            parent = read_doc_in_worktree(feature, product, rev=accepted).meta.parent
+        except (GitError, NotFound, ValueError):
+            return ()
+        if not parent or not _closed_stacked_review_matches(
+            product, _review_records(product), feature, f"epic/{parent}"
+        ):
+            return ()
     try:
         return validate_feature_publication(
             feature, source_root=product, source_ref=published, base_ref=base,
