@@ -778,8 +778,13 @@ name, generation and normalized-payload bounds to current rows and to legacy,
 repair-request and verification-postcheck fallbacks. It returns at most twenty
 sorted checks plus an omitted count. An invalid fallback cannot retain green,
 verified or fresh presentation and instead names `refresh_review_observation`;
-Board, Feature-room and HTTP consumers receive that same result without a forge,
+Board, Feature/Epic-room and HTTP consumers receive that same result without a forge,
 provider, lifecycle or ledger write.
+The same bulk review reader includes Epic-to-trunk rows, joins the exact
+generation and remote pair to the Epic-owned action, and keeps operator-local
+trunk synchronization separate from MR recovery. The
+[War Room projection contract](war_room/DESIGN.md#accountable-open-review-projection)
+owns the presentation; no runtime boundary or recovery authority is added.
 Affected queued Task actions in same-Epic dependent Features retain the upstream
 blocker, exact review route and material evidence generation through the
 [Task delivery fence](task/DESIGN.md#durable-delivery-collaborators).

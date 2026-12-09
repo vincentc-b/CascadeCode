@@ -32,7 +32,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
         }
 
-        dashboard = component "Dashboard and audit reads" "Owns the safe recovery-progress entry contract and shows work state, immediate lifecycle-action feedback, routing summaries, team transcripts and published projections." "cascade.war_room" {
+        dashboard = component "Dashboard and audit reads" "Owns the safe recovery-progress entry contract and shows work state, immediate lifecycle-action feedback, routing summaries, accountable Feature and Epic review recovery, team transcripts and published projections." "cascade.war_room" {
             properties {
                 "cascade.semanticId" "element.component.dashboard"
                 "cascade.designPath" "cascade/war_room/DESIGN.md"
@@ -1961,12 +1961,21 @@ code_dashboard_board_columns = element "board_view_from_index" "Function" "Proje
     }
 }
 
-code_dashboard_review_projection = element "feature_review_views" "Function" "Builds shared board, room, and open-review projections with original identity, accountable owners, delivery phase, row-capped CI/feedback evidence, and typed prerequisites; string generations retain input length." {
+code_dashboard_review_projection = element "feature_review_views" "Function" "Builds shared Feature and Epic board, room, and open-review projections with original identity, accountable owners, delivery phase, row-capped CI/feedback evidence, and typed prerequisites; string generations retain input length." {
     properties {
         "cascade.semanticId" "element.code.dashboard.review-projection"
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "feature_review_views"
+    }
+}
+
+code_dashboard_epic_recovery = element "_epic_recovery_projection" "Function" "Joins persisted Epic original route, exact heads and generation to its canonical owner action, distinguishing admission, execution and independent verification." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.epic-recovery"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_epic_recovery_projection"
     }
 }
 
@@ -2109,6 +2118,12 @@ dashboard_open_reviews_to_review_projection = code_dashboard_open_reviews -> cod
 http_review_get_to_delivery_projection = code_http_review_get -> code_dashboard_delivery_projection "Reads only the bounded persisted projection" {
     properties {
         "cascade.semanticId" "relationship.code-http-review-get-to-delivery-projection"
+    }
+}
+
+dashboard_review_projection_to_epic_recovery = code_dashboard_review_projection -> code_dashboard_epic_recovery "Joins Epic review recovery evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-review-projection-to-epic-recovery"
     }
 }
 

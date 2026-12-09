@@ -719,7 +719,8 @@ def _route_epic_conflict(
             f"with action_id {admission.action_id}."
         ),
         evidence={"review_id": review_id, "review_url": url, "source_ref": source,
-                  "target_ref": target, "source_sha": source_sha, "target_sha": target_sha},
+                  "target_ref": target, "source_sha": source_sha, "target_sha": target_sha,
+                  "review_generation": record.get("current_generation", 0)},
         owning_team={"kind": "epic_team", "work_id": owner.id},
     )
     return {"owner_id": owner.id, "action_id": admission.action_id, "outcome": "routed"}
