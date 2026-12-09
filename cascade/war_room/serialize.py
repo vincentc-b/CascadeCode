@@ -155,13 +155,17 @@ def work_meta_to_dict(
     if meta.tier == "epic":
         value["plan_approved"] = meta.plan_approved_at is not None
         if root is not None:
-            from cascade.review import epic_review_snapshot
+            from cascade.review import epic_review_snapshot, feature_review_view
             from cascade.epic.dependency_status import project_dependency_status
 
             snapshot = epic_review_snapshot(meta.id, root=root)
             value["implementation_review"] = (
                 epic_review_snapshot_to_dict(snapshot) if snapshot is not None else None
             )
+            if value["implementation_review"] is not None:
+                value["implementation_review"]["recovery"] = (
+                    review if sidecars_preloaded else feature_review_view(meta.id, root=root)
+                )
             if meta.path.parent.name == "2_active":
                 # Software setup approvals are separate from work-item dependency status.
                 value["software_dependency_status"] = project_dependency_status(
@@ -1185,7 +1189,7 @@ def board_view_from_index(board, *, root: Path) -> dict:
         {meta.id for meta in metas if meta.tier == "task"}, root=root
     )
     reviews = feature_review_views(
-        {meta.id for meta in metas if meta.tier == "feature"},
+        {meta.id for meta in metas if meta.tier in {"feature", "epic"}},
         root=root,
         board_snapshot=board,
     )

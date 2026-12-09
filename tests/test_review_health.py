@@ -932,3 +932,354 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "waiting"
     monkeypatch.setattr(integration_worktree, "get_integration_worktree", lambda *a: None)
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
+
+
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    epic = "epic_035"
+    source = f"epic/{epic}"
+    from datetime import datetime, timezone
+    from cascade.board import read_doc, write_doc
+
+    add_doc(root, id=epic, title="Epic", tier="epic", status="active")
+    doc = read_doc(epic, root=root)
+    doc.meta.plan_approved_at = datetime.now(timezone.utc)
+    write_doc(doc, root=root)
+    (root / ".gitignore").write_text(".cascade/\n")
+    (root / "shared.txt").write_text("base")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "base")
+    checkout = integration_worktree_path("epic", epic, trunk=root)
+    _git(root, "branch", "-m", "release")
+    _git(root, "worktree", "add", "-b", source, str(checkout))
+    for path, content in ((root, "target"), (checkout, "source")):
+        (path / "shared.txt").write_text(content)
+        _git(path, "add", "shared.txt")
+        _git(path, "commit", "-m", content)
+    source_sha = _git(checkout, "rev-parse", "HEAD")
+    target_sha = _git(root, "rev-parse", "HEAD")
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True)
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "origin", source, "release")
+    save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, source_sha)])
+    record = {
+        "url": "https://github.com/example/project/pull/147", "number": "147",
+        "forge": "github", "kind": "epic_close", "stage": "implementation_review_pending", "verified_closure": False, "current_generation": 0, "source_branch": source, "target_branch": "release",
+        "source_head": source_sha, "target_head": target_sha,
+    }
+    (root / ".cascade" / "reviews.json").write_text(json.dumps({epic: record}))
+    material = {"conflict": False, "policy_error": "offline", "conclusion": None}
+    transport_calls = []
+
+    def normalized(repo, mr):
+        runner = _github_evidence_runner(
+            mr, policy={"contexts": ["build"]},
+            policy_error=material["policy_error"], target_sha=target_sha,
+            checks=[{"id": 17, "name": "build", "head_sha": source_sha,
+                     "conclusion": material["conclusion"], "status": "in_progress"}],
+        )
+
+        def transport(args, runner_root):
+            transport_calls.append(args)
+            result = runner(args, runner_root)
+            if args[:3] == ["gh", "pr", "view"]:
+                payload = json.loads(result.stdout)
+                payload["commits"] = [{"oid": source_sha}]
+                if material["conflict"]:
+                    payload.update(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+                return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
+            return result
+
+        return tracking.merge_request_snapshot(repo, mr, runner=transport)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", normalized)
+    assert reconcile_open_review_health(root)[0]["reason"] == "required_check_policy_unavailable"
+    material["policy_error"] = None
+    assert reconcile_open_review_health(root)[0]["outcome"] == "waiting"
+    material["conclusion"] = "success"
+    assert reconcile_open_review_health(root)[0]["outcome"] == "healthy"
+    assert not read_events(epic, 0, root=root)[0]
+    material["conflict"] = True
+
+    (checkout / "dirty.txt").write_text("preserve")
+    assert reconcile_open_review_health(root)[0]["reason"] == "repair_checkout_dirty_or_unreadable"
+    (checkout / "dirty.txt").unlink()
+    # Forge target observation is stale relative to origin.
+    _git(root, "commit", "--allow-empty", "-m", "advance target")
+    _git(root, "push", "origin", "release")
+    assert reconcile_open_review_health(root)[0]["reason"] == "review_remote_heads_changed_or_unavailable"
+    target_sha = _git(root, "rev-parse", "HEAD")
+    assert not read_events(epic, 0, root=root)[0]
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda _: reconcile_open_review_health(root)[0], range(2)))
+    first = next((row for row in outcomes if row["outcome"] == "routed"), outcomes[0])
+    assert first["outcome"] == "routed", outcomes
+    # Reload process-local module state; only persisted action identity matters.
+    import importlib
+    importlib.reload(review_health)
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", normalized)
+    second = review_health.reconcile_open_review_health(root)[0]
+    assert second["action_id"] == first["action_id"]
+    action = load_action(first["action_id"], root=root)
+    assert action["action_kind"] == "review_rebase"
+    assert action["recovery"]["owning_team"] == {"kind": "epic_team", "work_id": epic}
+    events, _ = read_events(epic, 0, root=root)
+    assert len([event for event in events if event.type == "BranchActionRecoveryRequested"]) == 1
+
+    # The same admitted action is consumed by the owner, not a fabricated
+    # second resolution request. A semantic decision precedes publication.
+    from cascade.epic.review_recovery import publish_review_resolution
+    from cascade.task.incident_budget import read_incident_budget
+    action_id = first["action_id"]
+    from cascade.review import list_open_reviews
+    from cascade.war_room.serialize import board_view_from_index, work_doc_to_dict
+    from cascade.workspace.integration_worktree import merged_board_readonly
+
+    assert read_incident_budget(action_id, root=root) is None
+    reads_before = len(transport_calls)
+    registry_before = (root / ".cascade/reviews.json").read_bytes()
+    row = list_open_reviews(root=root)[0]
+    assert row.context.feature_id is None
+    assert row.details["repair"]["action_id"] == action_id
+    board = board_view_from_index(merged_board_readonly(root), root=root)
+    epic_row = next(row for rows in board["epics"].values() for row in rows if row["id"] == epic)
+    room = work_doc_to_dict(read_doc(epic, root=root), root=root)
+    assert epic_row["implementation_review"]["recovery"] == row.details
+    assert room["meta"]["implementation_review"]["recovery"] == row.details
+    assert (root / ".cascade/reviews.json").read_bytes() == registry_before
+    assert len(transport_calls) == reads_before
+    assert publish_review_resolution(
+        action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"]
+    )["reason"] == "semantic_conflict_requires_decision"
+    (checkout / "shared.txt").write_text("source and target")
+    _git(checkout, "add", "shared.txt")
+    _git(checkout, "commit", "-m", "semantic resolution")
+    resolved = _git(checkout, "rev-parse", "HEAD")
+    (root / "cascade.toml").write_text(
+        '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
+        'review_timeout_seconds = 10\n'
+    )
+    published = publish_review_resolution(action_id, epic_id=epic, root=root)
+    assert published["recovery_state"] == "completed", published
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
+    assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
+    budget = read_incident_budget(action_id, root=root)
+    assert budget["charged"]["tool_attempts"] == 1
+    assert budget["charged"]["paid_turns"] == 0
+    assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
+    assert read_incident_budget(action_id, root=root) == budget
+
+    # Forge acceptance is a distinct real commit on the configured target.
+    from cascade import review
+    from cascade.boss.epic_complete import _merged_epic_review_landed
+    merger = tmp_path / "forge-merge"
+    _git(tmp_path, "clone", "-b", "release", str(remote), str(merger))
+    _git(merger, "config", "user.name", "Forge")
+    _git(merger, "config", "user.email", "forge@example.test")
+    _git(merger, "merge", "--no-ff", f"origin/{source}", "-m", "accept original review")
+    merge_sha = _git(merger, "rev-parse", "HEAD")
+    _git(merger, "push", "origin", "release")
+    mr = tracking.MergeRequest(record["url"], "147", "github", source, "release", False)
+    merge_conclusion = None
+
+    def merged_snapshot(repo, original):
+        def runner(args, runner_root):
+            endpoint = args[-1]
+            if args[:3] == ["gh", "pr", "view"]:
+                payload = {
+                    "state": "MERGED", "url": mr.url, "headRefName": source,
+                    "baseRefName": "release", "commits": [{"oid": resolved}],
+                    "mergeCommit": {"oid": merge_sha}, "mergeable": "MERGEABLE",
+                    "mergeStateStatus": "CLEAN", "comments": [], "reviews": [],
+                }
+            elif endpoint.endswith("/branches/release"):
+                payload = {"commit": {"sha": merge_sha}}
+            elif endpoint.endswith("/protection/required_status_checks"):
+                payload = {"contexts": ["build"]}
+            elif "/check-runs" in endpoint:
+                sha = merge_sha if merge_sha in endpoint else resolved
+                payload = {"check_runs": [
+                    {"id": 19 if sha == merge_sha else 18, "name": "build",
+                     "head_sha": sha, "conclusion": merge_conclusion if sha == merge_sha else "success",
+                     "status": "completed" if merge_conclusion or sha == resolved else "in_progress"}
+                ]}
+            elif "/status" in endpoint:
+                payload = {"statuses": []}
+            elif endpoint.endswith("/comments"):
+                payload = []
+            else:
+                raise AssertionError(args)
+            return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
+        return tracking.merge_request_snapshot(repo, original, runner=runner)
+
+    monkeypatch.setattr(review, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review, "merge_request_snapshot", merged_snapshot)
+    observed = review.refresh_epic_review_snapshot(epic, root=root)
+    assert observed.accepted_merge_sha == merge_sha
+    assert observed.post_merge_ci["state"] != "green"
+    assert _merged_epic_review_landed(epic, mr, root) is None
+    assert _git(root, "rev-parse", "HEAD") == target_sha
+    merge_conclusion = "success"
+    observed = review.refresh_epic_review_snapshot(epic, root=root)
+    assert observed.post_merge_ci["state"] == "green"
+    # Untracked operator work must not be discarded to make sync look green.
+    (root / ".git/info/exclude").write_text("cascade.toml\ndocs/_queue/\n")
+    (root / "operator-notes.txt").write_text("preserve")
+    assert _merged_epic_review_landed(epic, mr, root) is None
+    blocked = review.epic_review_snapshot(epic, root=root)
+    assert blocked.blocker.code.startswith("trunk_sync_"), blocked
+    assert blocked.board_fingerprint
+    assert not blocked.verified_closure
+    board = board_view_from_index(merged_board_readonly(root), root=root)
+    epic_row = next(row for rows in board["epics"].values() for row in rows if row["id"] == epic)
+    delivery = epic_row["implementation_review"]["delivery"]
+    assert delivery["merge_ci"]["state"] == "green"
+    assert delivery["physical_board"]["state"] == "verified"
+    assert delivery["trunk_sync"]["state"] == "failed"
+    assert delivery["verified_closure"]["verified"] is False
+    assert (root / "operator-notes.txt").read_text() == "preserve"
+    (root / "operator-notes.txt").unlink()
+    assert _merged_epic_review_landed(epic, mr, root) is not None
+    assert review.epic_review_snapshot(epic, root=root).verified_closure
+    assert _git(root, "rev-parse", "HEAD") == merge_sha
+    assert read_incident_budget(action_id, root=root) == budget
+
+
+def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from cascade.board import read_doc, write_doc
+    from cascade.feature.repair import feature_repair_actions
+    from cascade.watchdog.incident_postcheck import reconcile_open_review_repair
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    epic, feature = "epic_035", "feat_035_001"
+    source, target = f"feat/{feature}", f"epic/{epic}"
+    add_doc(root, id=epic, title="Epic", tier="epic", status="active")
+    add_doc(root, id=feature, title="Feature", tier="feature", status="active", parent=epic)
+    doc = read_doc(feature, root=root)
+    doc.meta.approved_at = datetime.now(timezone.utc)
+    write_doc(doc, root=root)
+    (root / ".gitignore").write_text(".cascade/\n")
+    (root / "shared.txt").write_text("base")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "base")
+    base = _git(root, "rev-parse", "HEAD")
+    entries = []
+    for tier, owner, branch, content in (
+        ("epic", epic, target, "target"), ("feature", feature, source, "source"),
+    ):
+        checkout = integration_worktree_path(tier, owner, trunk=root)
+        checkout.parent.mkdir(parents=True, exist_ok=True)
+        _git(root, "worktree", "add", "-b", branch, str(checkout), base)
+        (checkout / "shared.txt").write_text(content)
+        _git(checkout, "commit", "-am", content)
+        entries.append(IntegrationWorktree(tier, owner, branch, checkout, base))
+    source_sha = _git(entries[1].path, "rev-parse", "HEAD")
+    target_sha = _git(entries[0].path, "rev-parse", "HEAD")
+    remote = tmp_path / "origin.git"
+    _git(tmp_path, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "origin", source, target)
+    save_registry(root, entries)
+    url = "https://gitlab.example/group/project/-/merge_requests/4"
+    (root / ".cascade" / "reviews.json").write_text(json.dumps({feature: {
+        "url": url, "number": "4", "forge": "gitlab", "source_branch": source,
+        "target_branch": target, "source_head": source_sha, "target_head": target_sha,
+    }}))
+    conflict = False
+
+    def runner(args, repo):
+        endpoint = args[-1]
+        if args[:3] == ["glab", "mr", "view"]:
+            payload = {
+                "state": "opened", "web_url": url, "source_branch": source,
+                "target_branch": target, "sha": source_sha, "notes": [],
+                "merge_status": "cannot_be_merged" if conflict else "can_be_merged",
+                "detailed_merge_status": "conflict" if conflict else "mergeable",
+            }
+        elif "/repository/branches/" in endpoint:
+            payload = {"commit": {"sha": target_sha}}
+        elif endpoint == "projects/group%2Fproject":
+            payload = {"only_allow_merge_if_pipeline_succeeds": False}
+        elif endpoint.endswith("/pipelines"):
+            payload = []
+        elif endpoint.endswith("/approval_state"):
+            payload = {"rules": []}
+        else:
+            raise AssertionError(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "gitlab")
+    monkeypatch.setattr(review_health, "merge_request_snapshot",
+                        lambda repo, mr: tracking.merge_request_snapshot(repo, mr, runner=runner))
+    # Keep provider execution outside the fixture; admission and queue storage
+    # are real, including the durable authorization event.
+    wakeups = []
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_graph_queue_event",
+                        lambda owner, **kw: wakeups.append(owner) or True)
+    assert reconcile_open_review_health(root)[0]["outcome"] == "healthy"
+    assert not feature_repair_actions(feature, root=root)
+    assert not wakeups
+    conflict = True
+    first = reconcile_open_review_health(root)[0]
+    assert first["outcome"] == "routed", repr(first)
+    # The owner has been scheduled but no provider has been invoked. Reload
+    # the observer, then rejoin the persisted generation from two callers.
+    import importlib
+    from concurrent.futures import ThreadPoolExecutor
+    importlib.reload(review_health)
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "gitlab")
+    monkeypatch.setattr(review_health, "merge_request_snapshot",
+                        lambda repo, mr: tracking.merge_request_snapshot(repo, mr, runner=runner))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        repeated = list(pool.map(lambda _: review_health.reconcile_open_review_health(root)[0], range(2)))
+    for row in repeated:
+        if "action_id" in row:
+            assert row["action_id"] == first["action_id"]
+        else:
+            # Concurrent observation fencing may refuse one stale writer.
+            assert row["reason"] == "review_evidence_persistence_failed", row
+    second = review_health.reconcile_open_review_health(root)[0]
+    assert second["action_id"] == first["action_id"]
+    assert second["repair_generation"] == first["repair_generation"]
+    assert wakeups == [feature]
+    actions = feature_repair_actions(feature, root=root)
+    assert len(actions) == 1
+    assert actions[0]["review_url"] == url
+    assert actions[0]["source_head"] == source_sha
+    assert actions[0]["target_head"] == target_sha
+    events, _ = read_events(feature, 0, root=root)
+    assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
+    pending = reconcile_open_review_repair(feature, root=root)
+    assert pending["verified"] is False
+    assert pending["next_prerequisite"]
+    from cascade.review import list_open_reviews
+    from cascade.war_room.serialize import board_view_from_index, work_doc_to_dict
+    from cascade.workspace.integration_worktree import merged_board_readonly
+    registry_before = (root / ".cascade/reviews.json").read_bytes()
+    row = list_open_reviews(root=root)[0]
+    assert row.context.feature_id == feature and row.context.epic_id == epic
+    assert row.details["repair"]["action_id"] == first["action_id"]
+    board = board_view_from_index(merged_board_readonly(root), root=root)
+    feature_row = next(row for rows in board["features"].values() for row in rows if row["id"] == feature)
+    assert feature_row["review"] == row.details
+    room = work_doc_to_dict(read_doc(feature, root=entries[1].path), root=root)
+    assert room["meta"]["review"] == row.details
+    assert (root / ".cascade/reviews.json").read_bytes() == registry_before
+    assert wakeups == [feature]
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == source_sha
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{target}").split()[0] == target_sha

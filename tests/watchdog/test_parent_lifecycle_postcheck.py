@@ -319,6 +319,7 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
         lambda *_args, **_kwargs: record,
     )
     forge_calls: list[str] = []
+    merge_generation = 23
     monkeypatch.setattr(
         "cascade.tracking.merge_request_snapshot",
         lambda *_args, **_kwargs: (
@@ -369,7 +370,7 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
                             "tests": {
                                 "status": "success",
                                 "source_head": "merge",
-                                "generation": 23,
+                                "generation": merge_generation,
                             }
                         },
                     },
@@ -402,6 +403,22 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
     assert replay["required_check_results"] == verified["required_check_results"]
     assert forge_calls == ["read", "read"]
     assert len(git_calls) == 8
+
+    # A cached verified repair must not survive a missing exact-merge generation.
+    merge_generation = None
+    stale = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
+    assert stale["verified"] is False
+    assert stale["reason"] == "required_checks_not_green"
+    assert action["phase"] == "verified"
+
+    # Restart must not fall back to the older verified action when a newer
+    # generation is blocked or superseded.
+    newer = dict(action, generation=3, phase="blocked_owner")
+    monkeypatch.setattr("cascade.feature.repair.feature_repair_actions",
+                        lambda *_a, **_k: [action, newer])
+    pending = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
+    assert pending["verified"] is False
+    assert pending["reason"] == "repair_generation_not_actionable"
 
 
 def test_open_review_postcheck_retains_generation_when_check_policy_is_missing(

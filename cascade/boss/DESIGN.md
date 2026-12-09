@@ -309,3 +309,11 @@ Epic completion returns a retryable retirement blocker until Workspace has verif
 A merged Feature keeps its completion receipt for the accepted review generation when its event queue is pruned. An externally advanced review remains pending until its current independent integration and Feature completion evidence are present. Once all child deliveries qualify, the operator can submit the Epic for its own review. The Boss publishes Epic completion after verifying the accepted trunk merge, synchronizing trunk, and retiring the Epic worktree. A retirement failure leaves closeout retryable.
 
 If verification resumes after retirement, the verifier reads the Epic plan from the exact source commit identified by the merged review. The post-merge verifier compares the fetched board directly with the accepted merge’s first parent in one history pass. Concurrent forge refreshes must match the persisted stage and verification status before writing.
+
+In `cascade-boss-code`, [refresh_epic_review_snapshot](../review.py) re-observes
+a retained Epic's original review; [the independent landed verifier](epic_complete.py)
+compares the full observation identity and matches the settled resolution
+publication receipt before admitting closure. Missing resolution request identity
+for a registered Epic action refuses closure rather than treating it as an
+ordinary review. The retirement boundary repeats
+this verification instead of treating the persisted verified flag as permission.

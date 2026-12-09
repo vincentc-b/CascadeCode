@@ -28,12 +28,20 @@
     evidence.textContent =
       "Accepted: " + (accepted.merge_sha || accepted.state || "pending") +
       " · Merge CI: " + (mergeCi.state || "unavailable") +
-      " · Trunk: " + (sync.state || "pending") +
+      " · Operator-local Trunk: " + (sync.state || "pending") +
       " (local " + (sync.local_sha || "unavailable") +
       ", remote " + (sync.remote_sha || "unavailable") + ")" +
       " · Board: " + (physicalBoard.state || "pending") +
       " · Closure: " + (closure.state || "pending");
     row.appendChild(evidence);
+    if (review.recovery && globalThis.OpenReviewsPane) {
+      var recovery = document.createElement("div");
+      recovery.className = "epic-review-recovery";
+      recovery.textContent = "Accountable Epic: " + review.recovery.accountable_epic_id +
+        " · " + globalThis.OpenReviewsPane.recoverySummary(review.recovery) +
+        " · Next: " + (review.recovery.next_prerequisite || "unknown");
+      row.appendChild(recovery);
+    }
 
     if (delivery.next_prerequisite) {
       var next = document.createElement("div");

@@ -621,10 +621,12 @@ def synchronize_operator_trunk(
         final_sha = head_sha(trunk)
         # A caller may be interrupted after Git updates the ref but before it
         # observes command completion. The exact final head is authoritative,
-        # making the restarted operation idempotent.
+        # making the restarted operation idempotent. Report that final head,
+        # not the pre-admission head: Boss binds successful sync to the exact
+        # accepted target before constructing its verified closure receipt.
         if final_sha == remote_sha:
             return OperatorTrunkSyncResult(
-                True, configured, local_sha, remote_sha, "fast_forwarded",
+                True, configured, final_sha, remote_sha, "fast_forwarded",
                 board_fingerprint=fingerprint,
             )
         return OperatorTrunkSyncResult(

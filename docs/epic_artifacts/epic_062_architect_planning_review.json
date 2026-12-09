@@ -1,0 +1,325 @@
+{
+  "work_id": "epic_062",
+  "role": "epic_architect",
+  "phase": "planning_review",
+  "plan_revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+  "reviewed_checkout_revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+  "architecture_impact": "no_diagram_change",
+  "scope": "Plan-only review. Existing implementation and current design/model bytes are unchanged; restoration and all implementation reconciliations remain delegated to Feature Tasks.",
+  "references": [
+    {
+      "path": "DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "ef6d55a1225b91777261b43a6b904c7e668ad78cdaac67045a0c7daeadbdbcee"
+    },
+    {
+      "path": "cascade/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "e987f1135552d807fe8012660ed49c13fb7c39f04214bf72f8205b7ae6910c9a"
+    },
+    {
+      "path": "cascade/watchdog/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "017721a33a873a7b6d91eb30987351bd46c834b3c8eb4cf6ea52da915dd2a693"
+    },
+    {
+      "path": "cascade/epic/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "3d3fc6dadd0e084226334c09e51ab63ca040e0872ebacbefe34bc5aff379874c"
+    },
+    {
+      "path": "cascade/feature/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "22a92a22aa61096b94f10868c2d5fcf18663e1f426e5cb51529355ce87e97522"
+    },
+    {
+      "path": "cascade/war_room/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "2b7a917aef9781fd20bfeef9fec21ea47e5632459936e68d4aafa89efee66ace"
+    },
+    {
+      "path": "cascade/workspace/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "5b0541023bc4aba0d7b3b420969b4404c5144f6e7f9a6642bac3b7a9ef946bd8"
+    },
+    {
+      "path": "cascade/task/DESIGN.md",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "12b8dd4875bdee38c7d284ec165460f4a8abcc0ae757f54d361472a40a455039"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "94949e25407ad72e53c10528e4c35bab8ae668075896f0c84f851066f1af6191"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "9e021fd62dd62ea91a45ff5122ff0cf4c83a0c58349c2bbb15ec6d0201a9a6cb"
+    },
+    {
+      "path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+      "revision": "299b54aa1c9ff121d848eaa957a31427393059a9",
+      "sha256": "6661b4a3d3e38bf91f2cc2cad1da92b2a96acd91ed0a575a928b9986f80ad279"
+    }
+  ],
+  "native_source_checks": [
+    {
+      "symbol": "reconcile_open_review_health",
+      "path": "cascade/review_health.py",
+      "line": 125,
+      "semantic_id": "element.code.watchdog.review-health",
+      "component": "element.component.watchdog",
+      "kind": "Function"
+    },
+    {
+      "symbol": "_route_actionable_review_health",
+      "path": "cascade/review_health.py",
+      "line": 644,
+      "semantic_id": "element.code.watchdog.actionable-review-health",
+      "component": "element.component.watchdog",
+      "kind": "Function"
+    },
+    {
+      "symbol": "merge_request_snapshot",
+      "path": "cascade/tracking.py",
+      "line": 361,
+      "semantic_id": "element.code.watchdog.review-snapshot",
+      "component": "element.component.watchdog",
+      "kind": "Function"
+    },
+    {
+      "symbol": "record_feature_review_evidence",
+      "path": "cascade/review.py",
+      "line": 960,
+      "semantic_id": "element.code.watchdog.review-evidence-record",
+      "component": "element.component.watchdog",
+      "kind": "Function"
+    },
+    {
+      "symbol": "request_feature_review_repair",
+      "path": "cascade/team_supervision.py",
+      "line": 200,
+      "semantic_id": "element.code.epic.review-repair-request",
+      "component": "element.component.epic-team",
+      "kind": "Function"
+    },
+    {
+      "symbol": "publish_team_review_resolution",
+      "path": "cascade/team_review_recovery.py",
+      "line": 125,
+      "semantic_id": "element.code.teams.publication",
+      "component": "element.component.teams",
+      "kind": "Function"
+    },
+    {
+      "symbol": "check_and_publish_review_rebase",
+      "path": "cascade/review_rebase.py",
+      "line": 213,
+      "semantic_id": "element.code.teams.validate_publish",
+      "component": "element.component.teams",
+      "kind": "Function"
+    },
+    {
+      "symbol": "reconcile_open_review_repair",
+      "path": "cascade/watchdog/incident_postcheck.py",
+      "line": 21,
+      "semantic_id": "element.code.watchdog.repair-postcheck",
+      "component": "element.component.watchdog",
+      "kind": "Function"
+    },
+    {
+      "symbol": "handle_get_open_reviews",
+      "path": "cascade/war_room/review_routes.py",
+      "line": 49,
+      "semantic_id": "element.code.http.review-get",
+      "component": "element.component.war-room-http",
+      "kind": "Function"
+    },
+    {
+      "symbol": "handle_get_open_reviews",
+      "path": "cascade/war_room/review_routes.py",
+      "line": 49,
+      "semantic_id": "element.code.dashboard.open-reviews",
+      "component": "element.component.dashboard",
+      "kind": "Function"
+    }
+  ],
+  "diagram_impact_inventory": [
+    {
+      "level": "landscape/context",
+      "views": [
+        "cascade-landscape",
+        "cascade-context"
+      ],
+      "design": "DESIGN.md",
+      "source_boundary": "Operator, local Cascade service, product repository and forge",
+      "owner": "feat_062_003 final integration review",
+      "required_change": "No present source change. Existing people/systems cover original-review conflict recovery. Reconcile if the delivered diff changes external interactions; verify actual Context navigation."
+    },
+    {
+      "level": "containers",
+      "views": [
+        "cascade-containers"
+      ],
+      "designs": [
+        "DESIGN.md",
+        "cascade/DESIGN.md"
+      ],
+      "source_boundary": "Supervisor, War Room, repository, forge and durable registry/action/queue/checkpoint state",
+      "owner": "feat_062_002; feat_062_003 final traversal",
+      "required_change": "No new runtime or persistence boundary is proposed. Preserve current containers; verify final communication and storage ownership, with no claimed OS isolation."
+    },
+    {
+      "level": "components",
+      "views": [
+        "cascade-supervisor-components",
+        "cascade-team-components",
+        "cascade-war-room-components"
+      ],
+      "designs": [
+        "cascade/watchdog/DESIGN.md",
+        "cascade/epic/DESIGN.md",
+        "cascade/feature/DESIGN.md",
+        "cascade/war_room/DESIGN.md"
+      ],
+      "source_boundary": "Deterministic observation, owner admission, receiving team, guarded publisher, independent postcheck and persisted GET projection",
+      "owner": "feat_062_001 observation/admission; feat_062_002 publication/postcheck; feat_062_003 reads",
+      "required_change": "Reconcile owner-aware routing and read projection relationships with actual code; preserve one original review and existing authority boundaries."
+    },
+    {
+      "level": "code",
+      "views": [
+        "cascade-watchdog-code",
+        "cascade-epic-code",
+        "cascade-feature-code",
+        "cascade-teams-code",
+        "cascade-workspace-code",
+        "cascade-war-room-http-code",
+        "cascade-dashboard-code"
+      ],
+      "designs": [
+        "cascade/DESIGN.md",
+        "cascade/watchdog/DESIGN.md",
+        "cascade/epic/DESIGN.md",
+        "cascade/feature/DESIGN.md",
+        "cascade/workspace/DESIGN.md",
+        "cascade/war_room/DESIGN.md"
+      ],
+      "source_symbols": [
+        "reconcile_open_review_health",
+        "_route_actionable_review_health",
+        "merge_request_snapshot",
+        "record_feature_review_evidence",
+        "request_feature_review_repair",
+        "publish_team_review_resolution",
+        "check_and_publish_review_rebase",
+        "reconcile_open_review_repair",
+        "handle_get_open_reviews",
+        "handle_get_open_reviews",
+        "admit_resolution_action",
+        "capture_and_route_action_failure"
+      ],
+      "owner": "feat_062_001 routing; feat_062_002 owner/queue/publication/postcheck; feat_062_003 projection and cross-view integration",
+      "required_change": "Feature-only normalized-routing description must change with the implemented fix. Reconcile responsibilities and collaborators even for unchanged function names. Keep semantic IDs, native declaration kind, component ownership, real source paths/symbols and contract synchronized; verify Explore, Code, Level up, deep links, pinned source, renamed/deleted symbols, warm artifact reuse and render bounds. No future UI result is claimed."
+    },
+    {
+      "level": "supplementary behavior",
+      "designs": [
+        "cascade/DESIGN.md",
+        "cascade/watchdog/DESIGN.md",
+        "cascade/epic/DESIGN.md",
+        "cascade/feature/DESIGN.md",
+        "cascade/workspace/DESIGN.md"
+      ],
+      "owner": "feat_062_001 normal classification; feat_062_002 mutation/restart/postcheck; feat_062_003 integrated proof",
+      "required_change": "Plan contains a proposed normal/refusal/restart flow. Current design behavior remains unchanged. Task acceptance requires source-linked normal and failure/resume flow and exact registry, resolution/repair ledger, queue, checkpoint and incident-budget ownership."
+    }
+  ],
+  "current_source_traces": [
+    {
+      "scenario": "normalized Epic conflict regression",
+      "path": [
+        "cascade/review_health.py:125 reconcile_open_review_health reads and persists the normalized snapshot",
+        "cascade/review_health.py:227 confirmed conflict selects _route_actionable_review_health",
+        "cascade/review_health.py:655 non-Feature owner returns owner_unavailable / feature_repair_owner_missing"
+      ],
+      "evidence": "Direct read-only call reproduced the exact Epic refusal. This is a baseline reproduction, not the future real-forge/queue acceptance proof assigned to feat_062_001 and feat_062_003."
+    },
+    {
+      "scenario": "existing owner resolution and publication",
+      "path": [
+        "cascade/review_health.py:265 legacy conflicting observation resolves registered checkout and fetches original heads",
+        "cascade/resolution_actions.py:339 resolve_review_context matches original durable identity and route",
+        "cascade/resolution_actions.py:605 _evaluate_admission checks current ownership, exact refs/heads and checkout state; resolution_actions.json persists admission",
+        "cascade/team_review_recovery.py:125 publish_team_review_resolution consumes the owner-checked admission and existing incident budget",
+        "cascade/review_rebase.py:213 check_and_publish_review_rebase validates exact material and physical board",
+        "cascade/review_rebase.py:408 re-read both remote heads and durable authorization before exact source lease push"
+      ],
+      "limitation": "Existing legacy and Feature paths do not establish successful production-normalized Epic routing. Approval/cancellation and single-writer checks must be traced at all actual mutation boundaries by feat_062_002."
+    },
+    {
+      "scenario": "failure and resume",
+      "path": [
+        "cascade/team_review_recovery.py:125 completed historical replay authenticates action kind and owner before using mutable checkout authority",
+        "cascade/review_rebase.py:416 source or target remote movement returns a typed refusal without push",
+        "cascade/watchdog/incident_postcheck.py:21 reconcile_open_review_repair observes outside the lifecycle lock and rechecks generation, evidence digest, current claim and target integration inside it",
+        "cascade/war_room/review_routes.py:49 handle_get_open_reviews serializes persisted rows only"
+      ],
+      "limitation": "The named repair postcheck is Feature-specific. feat_062_002 must prove the existing Epic resolution/incident postcheck and verified integration gates separately; it must not treat Feature receipt shape or publication completion as Epic delivery proof. Claims, finite budget and exact review/action identities must survive restart."
+    }
+  ],
+  "verification": {
+    "source_contract": "validate_c4_workspace passed: 418 elements, 529 relationships, 25 views.",
+    "file_links": 665,
+    "missing_file_links": [],
+    "plan_heading_anchors": "All local plan heading anchors resolve.",
+    "cited_views": "All 13 listed view keys exist in native views.dsl.",
+    "representative_native_nodes": "Nine source entry points (ten native nodes) exist by AST, with Function declaration kind; source path, semantic ID and declared component are recorded above.",
+    "tests": [
+      {
+        "command": "python -m pytest -q tests/test_review_health.py -k 'normalized_non_actionable_health_is_a_typed_wait_without_recovery_event or open_mergeable_github_review_reaches_healthy_path_with_supported_fields or completed_review_replay_authenticates_before_mutable_authority'",
+        "result": "7 passed, 23 deselected in 3.24s"
+      },
+      {
+        "command": "python -m pytest -q tests/test_review_health.py -k 'monitor_publishes_an_already_resolved_owned_review or validation_and_publication_failures_remain_owned_and_retryable or failed_check_reuses_material_repair_identity_and_changed_run_reevaluates_once'",
+        "result": "3 passed, 27 deselected in 6.50s"
+      }
+    ]
+  },
+  "design_review": {
+    "reviewed": [
+      "DESIGN.md",
+      "cascade/DESIGN.md",
+      "cascade/watchdog/DESIGN.md",
+      "cascade/epic/DESIGN.md",
+      "cascade/feature/DESIGN.md",
+      "cascade/war_room/DESIGN.md",
+      "cascade/workspace/DESIGN.md",
+      "cascade/task/DESIGN.md"
+    ],
+    "edits": "None. The scoped diff changes the work plan and planning evidence only. Existing normalized Feature-only design/model statements match current code; proposed restoration remains in the work record until implementation. No changed DESIGN prose, headings, tables or diagram labels contain delivery attribution to remove.",
+    "current_gaps_routed": [
+      "feat_062_001 must reconcile DEC-WATCHDOG-REVIEW-001 and normalized owner-routing description with implemented behavior.",
+      "feat_062_002 must reconcile Epic/Feature receiving interfaces, source-only publication, persistent budget and independent postcheck coverage.",
+      "feat_062_003 must reconcile Feature-oriented War Room review contract for Epic projections and final cross-level native navigation. Verify the two current handle_get_open_reviews native nodes retain justified component ownership rather than claiming a one-to-one implementation owner from validator success."
+    ]
+  },
+  "limits": [
+    "No live forge mutation, dependency installation, product code change or delegated Task implementation performed.",
+    "No new render/browser/performance result claimed for the unchanged model. Future integrated Code/navigation verification, exact-head two-tier real-Git/queue acceptance, restart and concurrent admission remain Task requirements.",
+    "Canonical software prerequisites are ready. Package-closure acquisition remains incomplete for existing-installation source descriptions; it is not an evidenced empty closure."
+  ],
+  "publication": {
+    "expected_generation": null,
+    "lineage": "epic:epic_062",
+    "generation_evidence": "ArchitectureReviewStore(ProjectContext.colocated(canonical repository)).resolve_current at the registered owner revision returned None. Empty accepted baseline is explicit.",
+    "impact_reason": "Only the work plan and planning evidence changed. Current C4 context, containers, component boundaries and real implementation nodes still describe the existing code; the normalized Epic refusal is recorded rather than presented as implemented recovery. The plan assigns owner-aware routing description/relationships, receiving publication/postcheck interfaces and War Room projection changes plus synchronized native Code verification to Feature Tasks. This planning no-diagram decision does not waive final implemented diagram changes."
+  },
+  "handoff": "Epic Manager must review and re-sign plan revision 299b54aa1c9ff121d848eaa957a31427393059a9. Feature planners must copy the exact architecture acceptance assignments into their Tasks before execution; final integration requires actual verification evidence."
+}

@@ -11,7 +11,7 @@ import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 from cascade.review_validation import review_validation_command as validation_command
 from cascade.review_validation import (
@@ -154,6 +154,58 @@ class ReviewRebaseRecovery:
     blocker: ReviewRebaseBlocker | None = None
 
 
+def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = None) -> tuple[str, ...] | None:
+    """Inspect conflict paths in a disposable clone, not the owner's index."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="cascade-owned-merge-") as directory:
+        clone = Path(directory) / "preview"
+        result = subprocess.run(
+            ["git", "clone", "--no-local", "--no-checkout", str(turn.worktree), str(clone)],
+            capture_output=True,
+        )
+        if result.returncode:
+            return None
+        # The target can be advertised but absent from the owner's local refs.
+        remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
+        if remote_url is None:
+            return None
+        fetched = subprocess.run(
+            ["git", "fetch", "--no-tags", remote_url,
+             f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
+            cwd=clone, capture_output=True,
+        )
+        if fetched.returncode:
+            return None
+        if subprocess.run(
+            ["git", "checkout", "--detach", turn.observed_source_sha],
+            cwd=clone, capture_output=True,
+        ).returncode:
+            return None
+        result = subprocess.run(
+            ["git", "-c", "user.name=Cascade", "-c", "user.email=cascade@localhost",
+             "merge", "--no-commit", "--no-ff", turn.observed_target_sha],
+            cwd=clone, capture_output=True,
+        )
+        unmerged = subprocess.run(
+            ["git", "diff", "--name-only", "--diff-filter=U", "-z"],
+            cwd=clone, capture_output=True,
+        )
+        if unmerged.returncode:
+            return None
+        conflicts = tuple(path for path in unmerged.stdout.decode("utf-8").split("\0") if path)
+        if result.returncode and not conflicts:
+            return None
+        if resolved_head is not None:
+            delta = subprocess.run(
+                ["git", "diff", "--cached", "--no-renames", "--name-only", "-z", resolved_head],
+                cwd=clone, capture_output=True,
+            )
+            if delta.returncode or not set(delta.stdout.decode("utf-8").split("\0")) - {""} <= set(conflicts):
+                return None
+        return conflicts
+
+
 def execute_review_rebase(
     turn: ReviewRebaseTurn, *, authorized_paths: tuple[str, ...] | list[str]
 ) -> ReviewRebaseExecution:
@@ -217,6 +269,7 @@ def check_and_publish_review_rebase(
     validation_operation: ReviewValidationOperation | None = None,
     validation_material: ExactValidationMaterial | None = None,
     reusable_receipt: Mapping[str, object] | None = None,
+    authority_current: Callable[[], bool] | None = None,
 ) -> ReviewRebasePublication:
     """Run the bounded regression check and lease-protect source publication.
 
@@ -240,6 +293,9 @@ def check_and_publish_review_rebase(
         return _publication_blocked("source_head", "source_head_changed", "The rebased source head changed before checks; publication was not attempted.", worktree)
     if _dirty_paths(worktree):
         return _publication_blocked("worktree_clean", "dirty_unrelated_paths", "The authorized worktree has uncommitted paths; they were left untouched.", worktree)
+
+    if authority_current is not None and not authority_current():
+        return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before checks.", worktree)
 
     try:
         trunk = locate_trunk(worktree)
@@ -429,6 +485,21 @@ def check_and_publish_review_rebase(
         or not _push_credentials_available(trunk, current_action)
     ):
         return _publication_blocked("credentials", "push_credentials_unavailable", "Push credentials are not explicitly available for this review.", checks=(check,), observed_remote_source_sha=source_remote_sha)
+
+    if authority_current is not None and not authority_current():
+        return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before publication.", worktree, checks=(check,))
+    if (
+        _git(worktree, "rev-parse", "--verify", "HEAD^{commit}") != execution.source_head
+        or _git(worktree, "branch", "--show-current") != turn.source_ref
+        or _dirty_paths(worktree)
+    ):
+        return _publication_blocked("worktree_clean", "source_checkout_changed", "The source checkout changed before publication.", worktree, checks=(check,))
+
+    if authority_current is not None and (
+        _remote_head(worktree, turn.remote, turn.source_ref) != turn.observed_source_sha
+        or _remote_head(worktree, turn.remote, turn.target_ref) != turn.observed_target_sha
+    ):
+        return _publication_blocked("remote_heads", "remote_heads_changed", "The original remote heads changed before publication.", worktree, checks=(check,))
 
     push = subprocess.run(
         [

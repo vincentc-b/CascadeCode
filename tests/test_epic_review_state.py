@@ -552,6 +552,7 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     assert module._finish_epic_retirement("epic_001", tmp_path, verified) == blocked
     assert calls == []
     monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: None)
+    monkeypatch.setattr(module, "epic_review_snapshot", lambda *_a, **_k: verified)
     assert module._finish_epic_retirement("epic_001", tmp_path, verified).ok
     assert calls == [("persist", verified), ("event", None)]
 
@@ -561,3 +562,63 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     calls.clear()
     assert module.confirm_epic_complete_result("epic_001", "human", root=root).ok
     assert calls == [("persist", verified), ("event", None)]
+
+
+def test_retained_epic_verified_snapshot_rechecks_original_route(tmp_path, monkeypatch):
+    root = make_repo(tmp_path)
+    snapshot = EpicReviewSnapshot(
+        stage="completed", review_url="https://github.com/acme/project/pull/17",
+        source_branch="epic/epic_001", target_branch="main", forge_state="merged",
+        generation=3, observation_identity="observation-3",
+        accepted_merge_sha="a" * 40, observed_target_sha="b" * 40,
+        post_merge_ci=_green_post_merge_ci("a" * 40, "b" * 40),
+        board_fingerprint="board-proof",
+        sync_receipt={"ok": True, "local_sha": "b" * 40, "remote_sha": "b" * 40,
+                      "board_fingerprint": "sync-board-proof"},
+        verified_closure=True,
+    )
+    assert persist_epic_review_snapshot("epic_001", snapshot, root=root)
+    monkeypatch.setattr("cascade.review.get_integration_worktree", lambda *_a: object())
+    monkeypatch.setattr("cascade.review.detect_forge", lambda *_a: "github")
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_a: {
+        "state": "merged", "url": snapshot.review_url,
+        "source_branch": snapshot.source_branch, "target_branch": "different",
+    })
+    refreshed = refresh_epic_review_snapshot("epic_001", root=root)
+    assert refreshed.stage == "blocked"
+    assert refreshed.blocker.code == "review_route_changed"
+    assert not epic_review_snapshot("epic_001", root=root).verified_closure
+
+
+def test_epic_resolution_receipt_cannot_release_changed_accepted_source(tmp_path, monkeypatch):
+    from cascade.boss.epic_complete import _epic_resolution_publication_matches
+    from cascade.review_validation import exact_material_fingerprint
+    from cascade.tracking import MergeRequest
+
+    review = MergeRequest("https://github.com/acme/project/pull/17", "17", "github",
+                          "epic/epic_001", "main", False)
+    request = {"review_url": review.url, "source_ref": review.source_branch,
+               "target_ref": review.target_branch, "observed_target_head": "b" * 40}
+    identity = {"review": request, "candidate": {
+        "source_sha": "a" * 40, "target_sha": "b" * 40}}
+    action = {
+        "action_kind": "review_rebase", "action_id": "resolution",
+        "recovery_state": "completed",
+        "recovery": {"owning_team": {"kind": "epic_team", "work_id": "epic_001"}},
+        "review_publication_generations": [{"identity": {
+            "source_head": "a" * 40,
+            "exact_validation_material": identity,
+            "exact_validation_fingerprint": exact_material_fingerprint(identity),
+        }}],
+    }
+    monkeypatch.setattr("cascade.task.action_recovery.recovery_actions", lambda **_: [action])
+    monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: {"request": request})
+    monkeypatch.setattr("cascade.review_validation.match_review_validation_receipt",
+                        lambda *_a, **_k: ("matching_green", {"operation_id": "validation"}))
+    assert _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+    assert not _epic_resolution_publication_matches("epic_001", review, "c" * 40, tmp_path)
+    action["recovery_state"] = "running"
+    assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+
+    monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: None)
+    assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)

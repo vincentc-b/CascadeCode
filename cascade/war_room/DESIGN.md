@@ -108,8 +108,8 @@ audit fixtures do not establish post-deployment live acceptance.
 
 `REQ-WARROOM-REVIEW-001`: Board rows, Feature room metadata, and
 `GET /api/open-reviews` expose one consistent read-only projection of an original
-Feature review. The projection identifies the review URL and number, accountable
-Feature and Epic, source implementation status, delivery phase, bounded CI and
+Feature or Epic review. The projection identifies the review URL and number, accountable
+Feature and Epic (Epic-only for an Epic-to-trunk review), source/target refs and pinned heads, source implementation status, delivery phase, bounded CI and
 feedback evidence with freshness, latest repair request and generation, typed
 admission/execution/verification flags, and the next prerequisite. A completed
 Feature with an open review remains `review_pending` and visible as awaiting
@@ -118,7 +118,9 @@ review; a review without generation metadata is represented as generation zero.
 `REQ-WARROOM-REVIEW-002`: Missing policy, check, feedback, occurrence-time, or
 Feature metadata remains explicit `unknown` or `unavailable`. Presentation does
 not infer green checks from an empty set or infer freshness without a persisted
-observation time. Check detail is limited to twenty sorted, single-line rows and
+observation time. An Epic conflict action requires a current persisted observation,
+a nonempty action identity and an exact integer generation before displaying
+admission. Check detail is limited to twenty sorted, single-line rows and
 reports the omitted count. Check names and string generations retain exact
 identity through 256 UTF-8 bytes; integer generations retain at most 64 decimal
 digits, including zero. A normalized persisted observation is at most 32 KiB.
@@ -185,7 +187,15 @@ review registry and Feature delivery projection with
 [`latest_feature_repair_records`](../feature/repair.py). The latter performs one
 canonical action-ledger read for a request and retains the latest waiting,
 active, refused, or verified open-review generation for explanation without
-granting execution authority. A request superseded before admission remains visible in repair history. The board uses the original review generation for delivery, CI and team closure. After the completed Epic queue is pruned, the physically completed Feature and its accepted commit in the verified Epic merge preserve the closure evidence. [`handle_get_open_reviews`](review_routes.py),
+granting execution authority. A request superseded before admission remains visible in repair history. The board uses the original review generation for delivery, CI and team closure.
+For Epic reviews the same bulk reader joins canonical review-rebase evidence by
+owner, URL, exact remote pair and review generation through
+[`_epic_recovery_projection`](../review.py). Missing or ambiguous identity cannot
+display admission or execution; completed action state is not independent
+verification. An Epic card is informational and cannot submit the Feature repair
+form. Operator-local trunk sync failure remains in the Epic close receipt rather
+than a second MR conflict. The Epic room renders the same close and recovery
+dimensions from the board. After the completed Epic queue is pruned, the physically completed Feature and its accepted commit in the verified Epic merge preserve the closure evidence. [`handle_get_open_reviews`](review_routes.py),
 board serialization, and Feature document serialization consume that shared
 projection. They do not call tracking transport, refresh forge evidence, start a
 provider, enqueue work, or publish recovery progress. Product-root review
@@ -199,6 +209,8 @@ generation and its bounded prospective, acceptance and merge-CI payload without
 Git or forge observation. [`epic_review_snapshot_to_dict`](serialize.py) applies
 the same fail-closed presentation rule to the Epic close receipt, including
 local/remote heads, sync result, physical-board fingerprint and closure flag.
+Epic recovery route identities are checked without truncation; a malformed or
+oversized route cannot establish owner admission.
 Malformed, incomplete or oversized evidence becomes unavailable with a refresh
 prerequisite; a mismatched generation or revision becomes stale. The typed
 [`EpicReviewSnapshot`](../review.py) refuses new incomplete verified receipts,
@@ -213,7 +225,7 @@ and delegates once to
 [`request_feature_review_repair`](../team_supervision.py). The route does not
 create a launcher, ledger, replacement review or browser authority. Board and
 room rendering and [`createOpenReviewsPane`](static/open_reviews_pane.js) show
-the accountable Feature, original review, implementation/delivery distinction,
+the accountable Feature or Epic, original review, implementation/delivery distinction,
 CI/feedback freshness, repair generation and typed next prerequisite. Only the
 explicit form submits POST. Refresh and background reconciliation use the
 read-only open-review GET, and response tokens prevent an older GET or action
@@ -223,7 +235,7 @@ The authoritative [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b3276
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 represent this path in `cascade-war-room-components` and
 `cascade-dashboard-code` as router → open-review handler → shared review
-projection → canonical repair projection. `cascade-war-room-http-code` connects
+projection → canonical Feature repair or exact Epic recovery projection. `cascade-war-room-http-code` connects
 the authenticated repair handler to the existing operator verifier and durable
 team-supervision adapter.
 
@@ -233,7 +245,7 @@ sequenceDiagram
     participant R as Shared review projection
     participant V as Durable review registry
     participant A as Canonical repair action ledger
-    UI->>R: Read requested Feature rows
+    UI->>R: Read requested Feature or Epic rows
     R->>V: Load persisted review identities and generations
     R->>A: Load latest open-review repairs once
     R-->>UI: Exact revisions, independent delivery dimensions and typed prerequisite
