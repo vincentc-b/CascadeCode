@@ -31,7 +31,7 @@ custom "cascade-epic-code" {
         "cascade.codeComponent" "element.component.epic-team"
     }
     include code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
-    include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
+    include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_dependency_resume
     include code_epic_dependency_runner
     include code_epic_dependency_environment
@@ -58,7 +58,7 @@ custom "cascade-task-code" {
         "cascade.codeComponent" "element.component.task-team"
     }
     include code_task_boot code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
-    include code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_validation code_task_revalidation
+    include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_validation code_task_revalidation
     include code_task_generation
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
     include code_task_ack code_task_claim code_task_finalize code_task_action_checkpoint code_task_transition_receipt code_task_execution_start code_task_transition_notify code_task_executor_live_identity

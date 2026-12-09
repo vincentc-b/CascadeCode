@@ -768,3 +768,44 @@ def test_current_feature_repair_records_batch_preserves_highest_live_generation(
     result = repair.current_feature_repair_records({'feat_001', 'feat_002'}, root=root)
     assert len(calls) == 1
     assert result == {'feat_001': actions['b'], 'feat_002': actions['d']}
+
+
+def test_normalized_feedback_poll_reuses_durable_repair_generation(tmp_path, monkeypatch):
+    import cascade.review_health as health
+    import cascade.workspace.kickoff as kickoff
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    head = repair.head_sha(root)
+    route = {
+        "url": "https://example.test/pulls/7",
+        "source_branch": "feat/feat_001",
+        "target_branch": "epic/epic_001",
+    }
+    review._update_record(root, "feat_001", {
+        **route, "forge": "github", "source_head": head, "target_head": head,
+        "current_generation": 3, "closed": False, "state": "open",
+    }, create=True)
+    snapshot = {
+        **route, "state": "open", "mergeability": "mergeable",
+        "source_revision": head, "target_revision": head,
+        "review_feedback": {"available": True, "actionable": True,
+                            "actionable_reviewers": ["reviewer"]},
+        "review_health": {"state": "actionable_human_feedback", "reason": "changes_requested"},
+    }
+    monkeypatch.setattr(health, "detect_forge", lambda *_: "github")
+    monkeypatch.setattr(health, "merge_request_snapshot", lambda *_: snapshot)
+    monkeypatch.setattr(kickoff, "kickoff_graph_queue_event", lambda *_a, **_kw: True)
+    first = health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert first["outcome"] == "routed", first
+    replay = health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert replay["action_id"] == first["action_id"]
+    assert replay["repair_generation"] == first["repair_generation"] == 1
+    action, = repair.feature_repair_actions("feat_001", root=root)
+    assert action["review_generation"] == 3
+    assert action["review_url"] == route["url"]
+    assert action["source_ref"] == route["source_branch"]
+    assert action["target_ref"] == route["target_branch"]
+    assert action["source_head"] == action["target_head"] == head
+    events, _ = read_events("feat_001", 0, root=root)
+    assert [event.type for event in events] == ["FeatureRepairAuthorized"]

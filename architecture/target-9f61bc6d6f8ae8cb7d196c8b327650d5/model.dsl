@@ -6893,3 +6893,39 @@ rel_dashboard_to_epic_team = dashboard -> epic_team "Consumes persisted review t
         "cascade.semanticId" "relationship.rel-dashboard-to-epic-team"
     }
 }
+
+code_epic_resolution_admit = element "admit_resolution_action" "Function" "Persist exact Epic review context admission or refusal under the durable request identity." {
+    properties {
+        "cascade.semanticId" "element.code.epic.resolution-admit"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/resolution_actions.py"
+        "cascade.sourceSymbol" "admit_resolution_action"
+    }
+}
+
+code_task_capture_recovery = element "capture_and_route_action_failure" "Function" "Persist an action failure and deduplicate its owner inquiry across queue append interruption." {
+    properties {
+        "cascade.semanticId" "element.code.task.capture-recovery"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "capture_and_route_action_failure"
+    }
+}
+
+watchdog_routes_epic_review = watchdog_component -> epic_team "Routes exact persisted Epic conflict to the Epic admission owner" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-routes-epic-review"
+    }
+}
+
+code_watchdog_conflict_to_epic_admit = code_watchdog_epic_conflict -> code_epic_resolution_admit "Admits the exact observed review and owner" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-epic-admit"
+    }
+}
+
+code_watchdog_conflict_to_task_capture = code_watchdog_epic_conflict -> code_task_capture_recovery "Persists one owning Epic recovery inquiry after admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-task-capture"
+    }
+}

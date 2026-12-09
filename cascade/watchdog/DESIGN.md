@@ -388,13 +388,12 @@ reports clean mergeability. Pending or missing checks, stale evidence, unknown
 policy, approval-only waits and transient forge failures remain typed waits and
 cannot enqueue a provider turn.
 
-`DEC-WATCHDOG-REVIEW-001`: Route all actionable evidence for one Feature review
-through its existing generation-bound Feature repair owner. The durable request
-evidence binds the original review and route, source/target head pair, failing
-check generation or feedback identity, and repair generation. An identical poll
-or restart rejoins that action and retains its attempts and budgets. Changed
-material evidence receives one new content-addressed request identity, still
-subject to the single-writer and ordinary repair gates.
+`DEC-WATCHDOG-REVIEW-001`: Reuse the Epic resolution-action handoff for a
+confirmed Epic-to-trunk conflict and the generation-bound Feature repair writer
+for actionable Feature observations. Neither evidence classification nor a queue
+acknowledgement grants execution authority. Identical material rejoins the
+durable action; changed material must pass fresh admission and the existing
+single-writer and incident-budget gates.
 
 [reconcile_open_review_health](../review_health.py) reads registered reviews and
 uses [merge_request_snapshot](../tracking.py) for the normalized original-review
@@ -425,11 +424,55 @@ a provider. Exact pairs join the existing [resolution action admission](../resol
 and [durable review rebase recovery](../task/action_recovery.py), which queues one
 request for the Epic team across polls and restart.
 For Feature reviews the router constructs the material identity and calls
-[request_feature_review_repair](../team_supervision.py), whose existing action
-ledger and single-writer gate retain repair ownership across restart. The Feature
-owner creates any repair Task and uses the guarded resolution publication path;
-the observer never reruns CI, executes forge text, opens another review or merges
-the original review.
+[request_feature_review_repair](../team_supervision.py). It checks the direct
+Epic parent (or separately authenticated human) and joins a live owner rather
+than starting a competing writer. [admit_open_review_repair](../feature/repair.py)
+checks the original URL, forge, generation, route, remote heads, local owner
+pins, approval, dependencies and governing comments before introducing the
+active repair and appending its stable `FeatureRepairAuthorized` event. An
+open stack with a predecessor target is not authority to repair against that
+predecessor: the supported native retarget must first establish the owning Epic
+route. A changed or unrelated target cannot inherit the old request.
+
+### Owner handoff, restart and verification
+
+The Epic [admit_resolution_action](../resolution_actions.py) stores the exact
+request and admission/refusal under its idempotency key.
+[capture_and_route_action_failure](../task/action_recovery.py) persists the
+recovery episode and deduplicates the owning team's inquiry by investigation ID,
+including interruption between queue append and routing-marker write.
+Feature admission similarly persists request digest, action generation,
+introduction evidence and event identity before
+[kickoff_graph_queue_event](../workspace/kickoff.py) schedules delivery.
+[deliver_queue_kickoffs](../workspace/kickoff.py) and
+[_run_queue_delivery_locked](../workspace/kickoff.py) recheck eligibility and the
+queue cursor under graph ownership. The [Epic checkpoint](../epic/checkpoint.py),
+[Feature checkpoint](../feature/checkpoint.py) and durable queue retain role progress and cursor; a new process resumes eligible
+interrupted work rather than treating an unread event as a new repair generation.
+
+[bind_incident_budget](../task/incident_budget.py) and
+[admit_provider_turn](../agent/provider_metering.py) retain the original
+Task-owned cumulative allowance and reserve a paid turn before incident-related
+dispatch. The observer owns neither allowance nor a provider launcher.
+Missing authority, dirty/divergent owner state, stale heads, unavailable evidence,
+an incompatible active writer or exhausted allowance cannot authorize a new
+provider turn. The registry, resolution action, repair ledger, queue, checkpoints
+and charged operation receipts survive restart; process-local wakeups and locks
+do not constitute durable execution or a new permit.
+
+The owner uses [publish_team_review_resolution](../team_review_recovery.py) and
+[check_and_publish_review_rebase](../review_rebase.py), which require exact
+candidate material, board/history proof, bounded validation, current authority
+and matching remote heads/source lease. Drift preserves the owned work and
+requires fresh evidence. A push is not acceptance or verification.
+[reconcile_open_review_repair](incident_postcheck.py) rereads the original Feature
+review, exact corrected source, current check policy/results and intended target
+integration before [mark_feature_repair_verified](../feature/repair.py) records
+the matching receipt. Epic acceptance and independent target verification remain
+under the [Boss closeout contract](../boss/DESIGN.md#delivery-and-closeout).
+The observer never reruns CI, executes forge text, opens another review or
+merges the original review.
+
 
 The same actionable observation calls the Task-owned
 [record_upstream_review_observation](../task_rollup.py) boundary for queued
@@ -458,12 +501,21 @@ flowchart TD
     Classify -->|Epic conflict| EpicPair[Prove owner, trunk route and exact heads]
     EpicPair -->|stale or unavailable| Wait
     EpicPair -->|clean owned source| EpicAction[Admit one resolution action; queue Epic review_rebase]
-    Repair --> Publish[Guarded exact-head publication]
+    EpicAction --> Queue[Durable owner event]
+    Repair --> Queue
+    Queue --> Checkpoint[Eligible cursor and checkpoint replay]
+    Checkpoint --> Budget[Task incident allowance and execution gates]
+    Budget -->|refused| Wait
+    Budget -->|permit| Publish[Owner guarded exact-head publication]
+    Publish -->|drift or refusal| Wait
+    Publish -->|leased push| Postcheck[Independent acceptance and target postcheck]
+    Postcheck -->|not proven| Wait
+    Postcheck -->|exact proof| Verified[Record verified obligation]
     Publish --> Pending[New head checks pending]
     Classify -->|pending, missing, stale, unknown, approval or transient| Wait[Typed wait; no provider]
     Pending --> Snapshot
     Classify -->|current green| Human[Human-controlled original review merge]
-    Classify -->|unchanged after restart| Repair
+    Classify -->|same actionable material| Queue
 ```
 
 Green observation does not merge a review or prove intended-target integration.
