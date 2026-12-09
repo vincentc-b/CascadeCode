@@ -751,10 +751,11 @@ forge identity, atomic persistence and stale-generation replay. The integrated W
 [`cascade-watchdog-code`](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 and its source contract pins both normalization and classification symbols.
 The [Watchdog open-review contract](watchdog/DESIGN.md#open-review-observation)
-owns the next boundary: actionable normalized evidence joins one Feature repair
-generation, while pending, missing, stale, approval-only and unavailable evidence
-remains a non-provider wait. The existing team adapter and Feature action ledger
-own admission and restart deduplication; this package boundary adds no scheduler,
+owns the next boundary: actionable normalized Feature evidence joins one Feature repair
+generation; confirmed Epic conflicts join the exact-pair resolution action for the
+registered Epic team on the product trunk route. Pending, missing, stale, approval-only and unavailable evidence
+remains a non-provider wait. The resolution-action ledger, existing team adapter and Feature action ledger
+own their respective admission and restart deduplication; this package boundary adds no scheduler,
 CI runner, provider launcher or merge authority.
 Watchdog bounds each current normalized observation and persists it in the
 canonical review registry before classification can route work. The
@@ -778,7 +779,7 @@ postcheck remains the only release evidence.
 After restart the registry and action ledger remain the only inputs to this
 passive path. [`_review_health`](tracking.py) requires the exact review identity,
 head pair and a non-boolean generation-bearing result for every required check;
-[`_route_actionable_review_health`](review_health.py) binds those facts to one
+[`_route_actionable_review_health`](review_health.py) binds those facts to the owning Epic resolution action or Feature
 repair generation. [`_required_checks`](watchdog/incident_postcheck.py) repeats
 the exact-head and generation checks against fresh forge evidence, and
 [`mark_feature_repair_verified`](feature/repair.py) accepts only its matching

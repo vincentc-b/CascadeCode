@@ -932,3 +932,83 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "waiting"
     monkeypatch.setattr(integration_worktree, "get_integration_worktree", lambda *a: None)
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
+
+
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    epic = "epic_035"
+    source = f"epic/{epic}"
+    add_doc(root, id=epic, title="Epic", tier="epic")
+    (root / ".gitignore").write_text(".cascade/\n")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "base")
+    checkout = integration_worktree_path("epic", epic, trunk=root)
+    _git(root, "branch", "-m", "release")
+    _git(root, "worktree", "add", "-b", source, str(checkout))
+    for path, content in ((root, "target"), (checkout, "source")):
+        (path / "shared.txt").write_text(content)
+        _git(path, "add", "shared.txt")
+        _git(path, "commit", "-m", content)
+    source_sha = _git(checkout, "rev-parse", "HEAD")
+    target_sha = _git(root, "rev-parse", "HEAD")
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True)
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "origin", source, "release")
+    save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, source_sha)])
+    record = {
+        "url": "https://forge.example/repo/pull/147", "number": "147",
+        "forge": "github", "source_branch": source, "target_branch": "release",
+        "source_head": source_sha, "target_head": target_sha,
+    }
+    (root / ".cascade" / "reviews.json").write_text(json.dumps({epic: record}))
+    snapshot = {
+        "state": "open", "mergeability": "conflicting",
+        "url": record["url"], "source_branch": source, "target_branch": "release",
+        "source_revision": source_sha, "target_revision": target_sha,
+        "review_identity": {key: record[key] for key in ("url", "source_branch", "target_branch")},
+    }
+    snapshot["review_health"] = tracking._review_health(snapshot)
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", lambda *_: snapshot)
+    # Passive/pending observations cannot issue a recovery event.
+    conflict_health = snapshot["review_health"]
+    snapshot["review_health"] = {"state": "pending", "reason": "checks_pending"}
+    assert reconcile_open_review_health(root)[0]["outcome"] == "waiting"
+    assert not read_events(epic, 0, root=root)[0]
+    snapshot["review_health"] = conflict_health
+
+    (checkout / "dirty.txt").write_text("preserve")
+    assert reconcile_open_review_health(root)[0]["reason"] == "repair_checkout_dirty_or_unreadable"
+    (checkout / "dirty.txt").unlink()
+    # Forge target observation is stale relative to origin.
+    _git(root, "commit", "--allow-empty", "-m", "advance target")
+    _git(root, "push", "origin", "release")
+    assert reconcile_open_review_health(root)[0]["reason"] == "review_remote_heads_changed_or_unavailable"
+    target_sha = _git(root, "rev-parse", "HEAD")
+    snapshot["target_revision"] = target_sha
+    _git(checkout, "commit", "--allow-empty", "-m", "clean local descendant")
+    assert not read_events(epic, 0, root=root)[0]
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda _: reconcile_open_review_health(root)[0], range(2)))
+    first = next((row for row in outcomes if row["outcome"] == "routed"), outcomes[0])
+    assert first["outcome"] == "routed", outcomes
+    # Reload process-local module state; only persisted action identity matters.
+    import importlib
+    importlib.reload(review_health)
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", lambda *_: snapshot)
+    second = review_health.reconcile_open_review_health(root)[0]
+    assert second["action_id"] == first["action_id"]
+    action = load_action(first["action_id"], root=root)
+    assert action["action_kind"] == "review_rebase"
+    assert action["recovery"]["owning_team"] == {"kind": "epic_team", "work_id": epic}
+    events, _ = read_events(epic, 0, root=root)
+    assert len([event for event in events if event.type == "BranchActionRecoveryRequested"]) == 1

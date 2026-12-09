@@ -5603,12 +5603,21 @@ code_watchdog_review_health = element "reconcile_open_review_health" "Function" 
     }
 }
 
-code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Bind original review, remote exact heads, local owner pins for confirmed conflicts, check-run or feedback identity and repair generation before joining the durable Feature repair action." {
+code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Dispatch normalized Epic conflicts to exact trunk admission; bind Feature check-run, feedback or conflict identity to the durable Feature repair action." {
     properties {
         "cascade.semanticId" "element.code.watchdog.actionable-review-health"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/review_health.py"
         "cascade.sourceSymbol" "_route_actionable_review_health"
+    }
+}
+
+code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Prove the registered Epic checkout, configured trunk route, persisted and fetched exact heads and clean source lineage; admit one resolution action and route durable review_rebase recovery to the Epic team." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-conflict"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_route_epic_conflict"
     }
 }
 
@@ -5774,6 +5783,12 @@ code_watchdog_health_to_accepted_review = code_watchdog_review_health -> code_wa
 code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> code_watchdog_review_snapshot "Refreshes accepted identity and exact merge-SHA checks without mutation authority" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-accepted-review-to-snapshot"
+    }
+}
+
+code_watchdog_actionable_review_to_epic_conflict = code_watchdog_actionable_review -> code_watchdog_epic_conflict "Admits only confirmed normalized Epic conflicts on the exact trunk route" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-epic-conflict"
     }
 }
 
@@ -6876,5 +6891,41 @@ rel_dashboard_board_columns_to_dashboard_review_serialization = code_dashboard_b
 rel_dashboard_to_epic_team = dashboard -> epic_team "Consumes persisted review through Epic-owned status without acquiring evidence" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-to-epic-team"
+    }
+}
+
+code_epic_resolution_admit = element "admit_resolution_action" "Function" "Persist exact Epic review context admission or refusal under the durable request identity." {
+    properties {
+        "cascade.semanticId" "element.code.epic.resolution-admit"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/resolution_actions.py"
+        "cascade.sourceSymbol" "admit_resolution_action"
+    }
+}
+
+code_task_capture_recovery = element "capture_and_route_action_failure" "Function" "Persist an action failure and deduplicate its owner inquiry across queue append interruption." {
+    properties {
+        "cascade.semanticId" "element.code.task.capture-recovery"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "capture_and_route_action_failure"
+    }
+}
+
+watchdog_routes_epic_review = watchdog_component -> epic_team "Routes exact persisted Epic conflict to the Epic admission owner" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-routes-epic-review"
+    }
+}
+
+code_watchdog_conflict_to_epic_admit = code_watchdog_epic_conflict -> code_epic_resolution_admit "Admits the exact observed review and owner" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-epic-admit"
+    }
+}
+
+code_watchdog_conflict_to_task_capture = code_watchdog_epic_conflict -> code_task_capture_recovery "Persists one owning Epic recovery inquiry after admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-task-capture"
     }
 }

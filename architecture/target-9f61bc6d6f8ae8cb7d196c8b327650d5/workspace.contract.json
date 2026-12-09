@@ -1,5 +1,7 @@
 {
   "elements": [
+    {"dsl_identifier": "code_task_capture_recovery", "semantic_id": "element.code.task.capture-recovery", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_resolution_admit", "semantic_id": "element.code.epic.resolution-admit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_review_context", "semantic_id": "element.code.epic.review-context", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_review_visibility", "semantic_id": "element.code.dashboard.review-visibility", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_review_actions", "semantic_id": "element.code.dashboard.review-actions", "fragment": "model.dsl"},
@@ -88,6 +90,7 @@
     {"dsl_identifier": "code_workspace_delivery_locked", "semantic_id": "element.code.workspace.delivery-locked", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_retained_feature", "semantic_id": "element.code.workspace.retained-feature-delivery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_review_health", "semantic_id": "element.code.watchdog.review-health", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_epic_conflict", "semantic_id": "element.code.watchdog.epic-conflict", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_actionable_review", "semantic_id": "element.code.watchdog.actionable-review-health", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_accepted_review", "semantic_id": "element.code.watchdog.accepted-review-health", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_review_snapshot", "semantic_id": "element.code.watchdog.review-snapshot", "fragment": "model.dsl"},
@@ -425,6 +428,9 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_watchdog_conflict_to_task_capture", "semantic_id": "relationship.code-watchdog-conflict-to-task-capture", "fragment": "model.dsl", "source": "code_watchdog_epic_conflict", "destination": "code_task_capture_recovery"},
+    {"dsl_identifier": "code_watchdog_conflict_to_epic_admit", "semantic_id": "relationship.code-watchdog-conflict-to-epic-admit", "fragment": "model.dsl", "source": "code_watchdog_epic_conflict", "destination": "code_epic_resolution_admit"},
+    {"dsl_identifier": "watchdog_routes_epic_review", "semantic_id": "relationship.watchdog-routes-epic-review", "fragment": "model.dsl", "source": "watchdog_component", "destination": "epic_team"},
     {"dsl_identifier": "rel_dashboard_to_epic_team", "semantic_id": "relationship.rel-dashboard-to-epic-team", "fragment": "model.dsl", "source": "dashboard", "destination": "epic_team"},
     {"dsl_identifier": "rel_dashboard_board_columns_to_dashboard_review_serialization", "semantic_id": "relationship.rel-dashboard-board-columns-to-dashboard-review-serialization", "fragment": "model.dsl", "source": "code_dashboard_board_columns", "destination": "code_dashboard_review_serialization"},
     {"dsl_identifier": "rel_epic_review_author_to_epic_review_context", "semantic_id": "relationship.rel-epic-review-author-to-epic-review-context", "fragment": "model.dsl", "source": "code_epic_review_author", "destination": "code_epic_review_context"},
@@ -534,6 +540,7 @@
     {"dsl_identifier": "code_watchdog_health_to_actionable_review", "semantic_id": "relationship.code-watchdog-health-to-actionable-review", "fragment": "model.dsl", "source": "code_watchdog_review_health", "destination": "code_watchdog_actionable_review"},
     {"dsl_identifier": "code_watchdog_health_to_accepted_review", "semantic_id": "relationship.code-watchdog-health-to-accepted-review", "fragment": "model.dsl", "source": "code_watchdog_review_health", "destination": "code_watchdog_accepted_review"},
     {"dsl_identifier": "code_watchdog_accepted_review_to_snapshot", "semantic_id": "relationship.code-watchdog-accepted-review-to-snapshot", "fragment": "model.dsl", "source": "code_watchdog_accepted_review", "destination": "code_watchdog_review_snapshot"},
+    {"dsl_identifier": "code_watchdog_actionable_review_to_epic_conflict", "semantic_id": "relationship.code-watchdog-actionable-review-to-epic-conflict", "fragment": "model.dsl", "source": "code_watchdog_actionable_review", "destination": "code_watchdog_epic_conflict"},
     {"dsl_identifier": "code_watchdog_actionable_review_to_feature_request", "semantic_id": "relationship.code-watchdog-actionable-review-to-feature-request", "fragment": "model.dsl", "source": "code_watchdog_actionable_review", "destination": "code_epic_review_repair_request"},
     {"dsl_identifier": "code_watchdog_actionable_review_to_task_fence", "semantic_id": "relationship.code-watchdog-actionable-review-to-task-fence", "fragment": "model.dsl", "source": "code_watchdog_actionable_review", "destination": "code_task_upstream_review_fence"},
     {"dsl_identifier": "code_watchdog_snapshot_to_evidence_health", "semantic_id": "relationship.code-watchdog-snapshot-to-review-evidence-health", "fragment": "model.dsl", "source": "code_watchdog_review_snapshot", "destination": "code_watchdog_review_evidence_health"},
