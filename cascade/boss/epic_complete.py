@@ -510,6 +510,13 @@ def _epic_resolution_publication_matches(epic_id, review, source_revision, repo)
     return False
 
 
+def _preserves_completed_epic_body(accepted: str, current: str) -> bool:
+    """Allow integrated historical annotations, never removal or replacement."""
+    remaining = iter(current.splitlines())
+    return all(any(line == candidate for candidate in remaining)
+               for line in accepted.splitlines())
+
+
 def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     """Return the reviewed remote doc only after CI, board and sync verification."""
 
@@ -717,6 +724,25 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
                 and remote_doc.meta.children == source_doc.meta.children
                 and remote_doc.body == source_doc.body
             )
+            if not accepted and remote_doc.meta.path.parent.name == "3_completed":
+                # An approved later trunk PR can append historical evidence to
+                # a completed Epic. Prove the original accepted document at
+                # the exact merge, not by comparing two moving checkouts.
+                try:
+                    reviewed_doc = read_doc_in_worktree(epic_id, checkout, rev=source_revision)
+                    merged_doc = read_doc_in_worktree(epic_id, checkout, rev=merge_sha)
+                    accepted = (
+                        reviewed_doc.meta.status == merged_doc.meta.status == "completed"
+                        and merged_doc.meta.path.parent.name == "3_completed"
+                        and source_doc.meta.title == reviewed_doc.meta.title
+                        == merged_doc.meta.title == remote_doc.meta.title
+                        and source_doc.meta.children == reviewed_doc.meta.children
+                        == merged_doc.meta.children == remote_doc.meta.children
+                        and source_doc.body == reviewed_doc.body == merged_doc.body
+                        and _preserves_completed_epic_body(merged_doc.body, remote_doc.body)
+                    )
+                except (GitError, NotFound, ValueError):
+                    accepted = False
             if not accepted:
                 _persist_epic_verification_blocker(
                     epic_id, repo, "epic_document_mismatch",

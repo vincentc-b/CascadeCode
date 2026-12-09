@@ -202,7 +202,9 @@ target, unavailable split-root ownership, malformed/duplicate board, or reopened
 terminal descendant returns no accepted document and leaves the closeout
 obligation pending. It then checks the Epic document: an active document must
 match the source blob, while a completed document must match title, children and
-body. Missing registration, unavailable forge evidence, wrong route, absent merge
+body. Later integrated historical annotations may add lines without replacing or
+removing accepted content: the exact reviewed source and accepted merge must
+first match the retained source, title, children and completed status. Missing registration, unavailable forge evidence, wrong route, absent merge
 ancestry or document mismatch also returns no accepted document. Completed-document
 mismatch persists an actionable `epic_document_mismatch` blocker with the board
 and synchronization evidence instead of silently waiting. Large GitHub PRs use
