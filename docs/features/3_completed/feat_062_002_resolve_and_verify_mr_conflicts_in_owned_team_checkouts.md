@@ -2,7 +2,7 @@
 id: feat_062_002
 title: Resolve and verify MR conflicts in owned team checkouts
 tier: feature
-status: active
+status: completed
 parent: epic_062
 children:
 - task_062_002_001
