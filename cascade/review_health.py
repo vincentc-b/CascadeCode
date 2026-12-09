@@ -641,6 +641,90 @@ def _existing_repair_identity(
     return None
 
 
+def _route_epic_conflict(
+    root: Path, owner: Any, record: Mapping[str, object],
+    snapshot: Mapping[str, object], *, forge: str,
+) -> dict[str, object]:
+    """Admit a normalized Epic conflict against the exact remote trunk pair."""
+    from cascade.workspace.errors import WorkspaceError
+    from cascade.workspace.trunk import resolve_product_trunk
+
+    try:
+        target = resolve_product_trunk(root)
+        source = f"epic/{owner.id}"
+        entry = get_integration_worktree(root, "epic", owner.id)
+        checkout = resolve_mutation_owner(owner.id, trunk=root, tier="epic")
+    except (WorkspaceError, GitError, OSError, ValueError):
+        return _health_wait(owner.id, "owner_unavailable", "epic_checkout_or_trunk_unavailable")
+    if entry is None or entry.path.resolve() != checkout.resolve() or entry.branch != source:
+        return _health_wait(owner.id, "owner_unavailable", "epic_checkout_identity_changed")
+    url = record.get("url")
+    source_sha, target_sha = record.get("source_head"), record.get("target_head")
+    if not (
+        snapshot.get("state") == "open"
+        and snapshot.get("mergeability") == "conflicting"
+        and isinstance(url, str) and url
+        and snapshot.get("url") == url
+        and record.get("forge", forge) == forge
+        and snapshot.get("source_branch") == record.get("source_branch") == source
+        and snapshot.get("target_branch") == record.get("target_branch") == target
+        and isinstance(source_sha, str) and source_sha
+        and isinstance(target_sha, str) and target_sha
+        and snapshot.get("source_revision") == source_sha
+        and snapshot.get("target_revision") == target_sha
+        and isinstance(record.get("review_health"), Mapping)
+        and record["review_health"].get("state") == "conflict_or_moving_target"
+        and record["review_health"].get("reason") == "merge_conflict"
+        and not record.get("closed")
+    ):
+        return _health_wait(owner.id, "evidence_unavailable", "review_route_or_heads_changed")
+    if _git(checkout, "status", "--porcelain") != "":
+        return _health_wait(owner.id, "owner_unavailable", "repair_checkout_dirty_or_unreadable")
+    if _fetch_review_heads(checkout, source, target) != (source_sha, target_sha):
+        return _health_wait(owner.id, "evidence_unavailable", "review_remote_heads_changed_or_unavailable")
+    local_head = _git(checkout, "rev-parse", "HEAD")
+    if not local_head or not _is_ancestor(checkout, source_sha, local_head):
+        return _health_wait(owner.id, "evidence_unavailable", "review_local_source_drift")
+    if _is_ancestor(checkout, target_sha, source_sha):
+        return _health_wait(owner.id, "evidence_unavailable", "review_conflict_stale")
+    current = review_record_for_feature(owner.id, root=root) or {}
+    if any(current.get(key) != record.get(key) for key in (
+        "url", "number", "forge", "source_branch", "target_branch", "source_head",
+        "target_head", "current_generation", "closed", "review_health",
+    )):
+        return _health_wait(owner.id, "evidence_unavailable", "review_observation_changed")
+    review_id = str(record.get("number") or url.rstrip("/").rsplit("/", 1)[-1])
+    try:
+        request = normalize_epic_031_recovery_request({
+            "review": {"id": review_id, "url": url, "source_branch": source,
+                       "target_branch": target, "state": "open"},
+            "source_sha": source_sha, "target_sha": target_sha,
+            "actor": "supervisor:review_health",
+            "assignment": {"owner": f"epic:{owner.id}"},
+        })
+    except ValueError:
+        return _health_wait(owner.id, "evidence_unavailable", "review_identity_invalid")
+    admission = admit_resolution_action(request, root=root)
+    if admission.action.get("status") != "mutation_ready":
+        blocker = admission.action.get("blocker") or {}
+        return _health_wait(owner.id, "review_admission_refused", str(blocker.get("code") or "unknown"))
+    _reconcile_completed_review(owner.id, root, reason="review_recovery_admitted",
+                                health_only=True, successor=admission.action_id)
+    capture_and_route_action_failure(
+        admission.action_id, "review_rebase", affected_work_id=owner.id,
+        intended_target_ref=target, root=root, failure_code="review_conflict",
+        safe_summary=(
+            f"Open review {url} conflicts with {target}. Resolve it in the owned "
+            f"worktree, run relevant checks, then call publish_review_resolution "
+            f"with action_id {admission.action_id}."
+        ),
+        evidence={"review_id": review_id, "review_url": url, "source_ref": source,
+                  "target_ref": target, "source_sha": source_sha, "target_sha": target_sha},
+        owning_team={"kind": "epic_team", "work_id": owner.id},
+    )
+    return {"owner_id": owner.id, "action_id": admission.action_id, "outcome": "routed"}
+
+
 def _route_actionable_review_health(
     root: Path,
     owner: Any,
@@ -650,8 +734,10 @@ def _route_actionable_review_health(
     *,
     forge: str,
 ) -> dict[str, object]:
-    """Join actionable evidence to one generation-bound Feature repair writer."""
+    """Route confirmed Epic conflicts or join the Feature repair writer."""
 
+    if owner.tier == "epic" and health.get("reason") == "merge_conflict":
+        return _route_epic_conflict(root, owner, record, snapshot, forge=forge)
     if owner.tier != "feature" or not owner.parent:
         return _health_wait(
             owner.id, "owner_unavailable", "feature_repair_owner_missing"

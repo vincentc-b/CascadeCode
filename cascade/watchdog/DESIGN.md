@@ -416,8 +416,15 @@ source head and a nonempty, non-boolean generation; a status-only green map is
 stale evidence. The independent repair postcheck repeats that rule for the fresh
 source/target pair before the Feature ledger can record verification. Integer
 zero remains a valid generation.
-[_route_actionable_review_health](../review_health.py) constructs the material
-identity and calls
+[_route_actionable_review_health](../review_health.py) dispatches normalized Epic
+conflicts to [_route_epic_conflict](../review_health.py). That path checks the
+registered Epic checkout and resolved product trunk route, matches persisted and
+fetched remote heads to the forge observation, and permits only clean local source
+descendants. Unavailable or stale evidence yields a typed wait without launching
+a provider. Exact pairs join the existing [resolution action admission](../resolution_actions.py)
+and [durable review rebase recovery](../task/action_recovery.py), which queues one
+request for the Epic team across polls and restart.
+For Feature reviews the router constructs the material identity and calls
 [request_feature_review_repair](../team_supervision.py), whose existing action
 ledger and single-writer gate retain repair ownership across restart. The Feature
 owner creates any repair Task and uses the guarded resolution publication path;
@@ -447,7 +454,10 @@ flowchart TD
     Classify -->|red check, feedback or conflict| Identity[Material review and repair identity]
     Identity --> Fence[Prove route and dependency; record affected queued Tasks]
     Fence --> Task[Task-owned generation comparison and verified release]
-    Identity --> Repair[Join one Feature repair generation]
+    Identity -->|Feature| Repair[Join one Feature repair generation]
+    Classify -->|Epic conflict| EpicPair[Prove owner, trunk route and exact heads]
+    EpicPair -->|stale or unavailable| Wait
+    EpicPair -->|clean owned source| EpicAction[Admit one resolution action; queue Epic review_rebase]
     Repair --> Publish[Guarded exact-head publication]
     Publish --> Pending[New head checks pending]
     Classify -->|pending, missing, stale, unknown, approval or transient| Wait[Typed wait; no provider]

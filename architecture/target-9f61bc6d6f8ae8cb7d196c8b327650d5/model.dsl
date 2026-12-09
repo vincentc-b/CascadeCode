@@ -5603,12 +5603,21 @@ code_watchdog_review_health = element "reconcile_open_review_health" "Function" 
     }
 }
 
-code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Bind original review, remote exact heads, local owner pins for confirmed conflicts, check-run or feedback identity and repair generation before joining the durable Feature repair action." {
+code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Dispatch normalized Epic conflicts to exact trunk admission; bind Feature check-run, feedback or conflict identity to the durable Feature repair action." {
     properties {
         "cascade.semanticId" "element.code.watchdog.actionable-review-health"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/review_health.py"
         "cascade.sourceSymbol" "_route_actionable_review_health"
+    }
+}
+
+code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Prove the registered Epic checkout, configured trunk route, persisted and fetched exact heads and clean source lineage; admit one resolution action and route durable review_rebase recovery to the Epic team." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-conflict"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_route_epic_conflict"
     }
 }
 
@@ -5774,6 +5783,12 @@ code_watchdog_health_to_accepted_review = code_watchdog_review_health -> code_wa
 code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> code_watchdog_review_snapshot "Refreshes accepted identity and exact merge-SHA checks without mutation authority" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-accepted-review-to-snapshot"
+    }
+}
+
+code_watchdog_actionable_review_to_epic_conflict = code_watchdog_actionable_review -> code_watchdog_epic_conflict "Admits only confirmed normalized Epic conflicts on the exact trunk route" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-epic-conflict"
     }
 }
 
