@@ -1677,3 +1677,26 @@ def test_cancelled_descendant_requires_matching_cleaned_up_history(tmp_path):
     assert not _same_terminal_descendant(source, replace(source, cancellation_step="pending"))
     assert not _same_terminal_descendant(source, replace(source, cancellation_reason="different"))
     assert not _same_terminal_descendant(source, None)
+
+
+def test_stacked_retirement_requires_closed_accepted_merge_chain(tmp_path):
+    from cascade.workspace.integration_worktree import _closed_stacked_review_matches
+    root = make_repo(tmp_path)
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "accepted"], cwd=root, check=True)
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    receipt = {"url": "review-1", "target_branch": "feat/feat_002",
+               "generation": 0, "merge_sha": sha, "source_revision": sha}
+    row = {"closed": True, "reconciliation_status": "accepted",
+           "source_branch": "feat/feat_001", "target_branch": "feat/feat_002",
+           "accepted_merge_sha": sha, "accepted_source_head": sha,
+           "url": "review-1", "stacked_acceptance": receipt}
+    upstream = {"closed": True, "reconciliation_status": "accepted",
+                "source_branch": "feat/feat_002", "target_branch": "HEAD",
+                "accepted_merge_sha": sha}
+    rows = {"feat_001": row, "feat_002": upstream}
+    assert _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+    upstream["closed"] = False
+    assert not _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+    upstream["closed"] = True
+    upstream["accepted_merge_sha"] = "a" * 40
+    assert not _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")

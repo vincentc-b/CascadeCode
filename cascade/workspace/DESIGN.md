@@ -733,6 +733,9 @@ if both terminal documents and forge merge evidence already exist. The same
 Boss child-repair gate protects Epic closeout and its terminal fast path.
 Every required descendant must then be canonically terminal; completed
 descendants require Task merge or Feature completion/review provenance.
+Closed stacked Feature reviews prove their accepted merge ancestry through each
+closed predecessor review to the intended Epic, rather than requiring a direct
+Epic-targeted review.
 The exact parent owner is the only persistence destination: absent completed
 descendants are committed there. Cleanup-complete cancelled descendants must
 already have matching parent, children, cancellation reason and timestamp at

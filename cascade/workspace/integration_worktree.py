@@ -921,6 +921,7 @@ def _terminal_provenance_refusal(
                 product, integration_branch("feature", meta.id), target
             )
             proven = proven or _closed_review_matches(review, target)
+            proven = proven or _closed_stacked_review_matches(product, reviews, meta.id, target)
             event_type = "FeatureCompleted"
             payload_key = "feature_id"
         else:
@@ -1012,6 +1013,9 @@ def _registered_parent_proven(
         target = f"epic/{parent_id}"
         proven = _branch_merged_into(product, branch, target)
         proven = proven or _closed_review_matches(review, target)
+        proven = proven or _closed_stacked_review_matches(
+            product, _review_records(product), work_id, target
+        )
         proven = proven or any(
             _completion_event_exists(
                 root, parent_id, "FeatureCompleted", "feature_id", work_id
@@ -1041,6 +1045,42 @@ def _closed_review_matches(review: object, target: str) -> bool:
         and review.get("closed") is True
         and review.get("target_branch") == target
     )
+
+
+def _closed_stacked_review_matches(
+    product: Path, reviews: dict[str, object], feature_id: str, target: str
+) -> bool:
+    """Prove a closed stacked review's exact accepted merge reached its Epic."""
+    from cascade.review import _stacked_acceptance
+
+    seen: set[str] = set()
+    previous_merge: str | None = None
+    while feature_id not in seen:
+        seen.add(feature_id)
+        row = reviews.get(feature_id)
+        if (not isinstance(row, dict) or row.get("closed") is not True
+                or row.get("reconciliation_status") != "accepted"
+                or row.get("source_branch") != f"feat/{feature_id}"):
+            return False
+        merge = row.get("accepted_merge_sha")
+        if not isinstance(merge, str) or len(merge) != 40:
+            return False
+        if previous_merge and _git(
+            product, "merge-base", "--is-ancestor", previous_merge, merge, check=False
+        ).returncode:
+            return False
+        route = row.get("target_branch")
+        if route == target:
+            return previous_merge is not None and _git(
+                product, "merge-base", "--is-ancestor", merge, target, check=False
+            ).returncode == 0
+        receipt = _stacked_acceptance(row)
+        if (not receipt or receipt.get("merge_sha") != merge
+                or receipt.get("source_revision") != row.get("accepted_source_head")):
+            return False
+        previous_merge = merge
+        feature_id = str(route).removeprefix("feat/")
+    return False
 
 
 def _completion_event_exists(
