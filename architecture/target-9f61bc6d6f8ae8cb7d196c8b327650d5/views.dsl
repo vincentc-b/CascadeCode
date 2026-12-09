@@ -30,7 +30,7 @@ custom "cascade-epic-code" {
     properties {
         "cascade.codeComponent" "element.component.epic-team"
     }
-    include code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
+    include code_epic_owned_resolution code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_dependency_resume
     include code_epic_dependency_runner
@@ -46,7 +46,7 @@ custom "cascade-feature-code" {
         "cascade.codeComponent" "element.component.feature-team"
     }
     include code_feature_receipt_write code_feature_receipt_read code_feature_revision code_feature_readiness code_feature_approval_eligibility
-    include code_feature_boot code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
+    include code_feature_owned_resolution code_feature_boot code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
     include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify
     include code_feature_dirty_target_status
     autoLayout lr

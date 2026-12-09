@@ -154,6 +154,58 @@ class ReviewRebaseRecovery:
     blocker: ReviewRebaseBlocker | None = None
 
 
+def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = None) -> tuple[str, ...] | None:
+    """Inspect conflict paths in a disposable clone, not the owner's index."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="cascade-owned-merge-") as directory:
+        clone = Path(directory) / "preview"
+        result = subprocess.run(
+            ["git", "clone", "--no-local", "--no-checkout", str(turn.worktree), str(clone)],
+            capture_output=True,
+        )
+        if result.returncode:
+            return None
+        # The target can be advertised but absent from the owner's local refs.
+        remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
+        if remote_url is None:
+            return None
+        fetched = subprocess.run(
+            ["git", "fetch", "--no-tags", remote_url,
+             f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
+            cwd=clone, capture_output=True,
+        )
+        if fetched.returncode:
+            return None
+        if subprocess.run(
+            ["git", "checkout", "--detach", turn.observed_source_sha],
+            cwd=clone, capture_output=True,
+        ).returncode:
+            return None
+        result = subprocess.run(
+            ["git", "-c", "user.name=Cascade", "-c", "user.email=cascade@localhost",
+             "merge", "--no-commit", "--no-ff", turn.observed_target_sha],
+            cwd=clone, capture_output=True,
+        )
+        unmerged = subprocess.run(
+            ["git", "diff", "--name-only", "--diff-filter=U", "-z"],
+            cwd=clone, capture_output=True,
+        )
+        if unmerged.returncode:
+            return None
+        conflicts = tuple(path for path in unmerged.stdout.decode("utf-8").split("\0") if path)
+        if result.returncode and not conflicts:
+            return None
+        if resolved_head is not None:
+            delta = subprocess.run(
+                ["git", "diff", "--cached", "--no-renames", "--name-only", "-z", resolved_head],
+                cwd=clone, capture_output=True,
+            )
+            if delta.returncode or not set(delta.stdout.decode("utf-8").split("\0")) - {""} <= set(conflicts):
+                return None
+        return conflicts
+
+
 def execute_review_rebase(
     turn: ReviewRebaseTurn, *, authorized_paths: tuple[str, ...] | list[str]
 ) -> ReviewRebaseExecution:

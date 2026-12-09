@@ -6,6 +6,7 @@ import subprocess
 import tomllib
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Mapping
@@ -21,6 +22,7 @@ from cascade.task.action_recovery import (
     create_or_load_action,
     load_action,
     record_owner_decision,
+    record_action_checkpoint,
     record_owner_resolution,
     resume_action,
     admit_review_publication_generation,
@@ -101,6 +103,138 @@ def _authorization(
     return Path(worktree_raw).resolve(), refs[0], refs[1], (shas[0], shas[1])
 
 
+def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: str, trunk: Path):
+    """Refresh the original admission against the canonical registered owner."""
+    from cascade.board import list_board
+    from cascade.workspace.errors import MutationOwnerError
+    from cascade.workspace.integration_worktree import get_integration_worktree, resolve_mutation_owner
+    from cascade.resolution_actions import normalize_operator_request, resolve_review_context
+    from cascade.review_rebase import _review_records
+
+    worktree, source, target, heads = _authorization(
+        action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
+    )
+    kind = team_kind.removesuffix("_team")
+    entry = get_integration_worktree(trunk, kind, team_id)
+    action = resolution_action(action_id, root=trunk)
+    request = action["request"]
+    context = resolve_review_context(normalize_operator_request(request), root=trunk).context
+    record = _review_records(trunk).get(team_id, {})
+    if (
+        entry is None or entry.path.resolve() != worktree or entry.branch != source
+        or context is None or context.review_owner_id != team_id
+        or context.worktree is None or context.worktree.resolve() != worktree
+        or record.get("url", record.get("review_url")) != request.get("review_url")
+        or str(record.get("number")) != str(request.get("review_id"))
+        or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in heads)
+        or (record.get("source_head"), record.get("target_head")) != heads
+        or any(record.get(flag) is False for flag in (
+            "resolution_permitted", "permissions_available", "can_resolve",
+            "credentials_available", "credential_available", "push_credentials_available",
+        ))
+        or _git(worktree, "rev-parse", "--show-toplevel") != str(worktree)
+        or _git(worktree, "branch", "--show-current") != source
+    ):
+        raise PermissionError("original review or registered checkout changed")
+    try:
+        owner_root = resolve_mutation_owner(team_id, trunk=trunk, tier=kind)
+    except MutationOwnerError as exc:
+        raise PermissionError(str(exc)) from exc
+    owner = list_board(owner_root).by_id.get(team_id)
+    if (
+        owner is None or owner.status not in {"active", "blocked"}
+        or owner.cancelled_at is not None
+        or not (owner.approved_at if kind == "feature" else owner.plan_approved_at)
+    ):
+        raise PermissionError("owner lifecycle or approval no longer permits resolution")
+    return worktree, source, target, heads
+
+
+def resolve_owned_review_conflict(
+    action_id: str, *, team_kind: TeamKind, team_id: str, root: Path,
+    authorized_paths: list[str],
+) -> dict[str, object]:
+    """Start one exact merge, leaving semantic edits to the registered owner.
+
+    A restart never resets, aborts or repeats an in-progress merge.
+    """
+    from cascade.review_rebase import preview_owned_merge, _normalized_authorized_paths, _remote_head, ReviewRebaseTurn, WorktreeSnapshot
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    trunk = locate_trunk(root)
+
+    def wait(reason: str) -> dict[str, object]:
+        return {"action_id": action_id, "recovery_state": "awaiting_owner_decision", "reason": reason}
+
+    with task_lifecycle_lock(root=trunk):
+        try:
+            worktree, source, target, heads = _current_owner_authority(
+                action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
+            )
+        except (PermissionError, ValueError, RuntimeError):
+            return wait("owner_authority_changed")
+        authorized = _normalized_authorized_paths(authorized_paths)
+        if authorized is None:
+            return wait("authorized_paths_invalid")
+        existing = load_action(action_id, root=trunk)
+        if existing is not None:
+            if existing.get("action_kind") != "review_rebase" or existing.get("recovery", {}).get("owning_team") != {"kind": team_kind, "work_id": team_id}:
+                return wait("owner_authority_changed")
+            if existing.get("recovery_state") in {"running", "completed"}:
+                return wait("writer_unavailable")
+        if _git(worktree, "status", "--porcelain", "--untracked-files=all") != "" or _git(worktree, "rev-parse", "--verify", "MERGE_HEAD"):
+            return wait("preserve_unresolved_or_dirty_work")
+        head = _git(worktree, "rev-parse", "HEAD")
+        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
+            return wait("remote_heads_changed")
+        if head and all(_is_ancestor(worktree, sha, head) for sha in heads):
+            if local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
+                return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
+            return wait("local_resolution_not_ready")
+        if head != heads[0]:
+            return wait("source_head_changed")
+        turn = ReviewRebaseTurn(
+            action_id, "", worktree, "origin", source, target, *heads,
+            WorktreeSnapshot(head, source, (), heads), heads,
+        )
+        preview = preview_owned_merge(turn)
+        if preview is None:
+            return wait("merge_preview_unavailable")
+        conflicts = preview
+        if not set(conflicts).issubset(authorized):
+            return wait("conflict_path_not_authorized")
+        preflight = prepare_review_rebase_turn(action_id, root=trunk)
+        if preflight.turn is None:
+            return wait(preflight.blocker.code)
+        try:
+            _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
+        except (PermissionError, ValueError, RuntimeError):
+            return wait("owner_authority_changed")
+        if _git(worktree, "status", "--porcelain", "--untracked-files=all") != "" or _git(worktree, "rev-parse", "HEAD") != heads[0]:
+            return wait("source_checkout_changed")
+        create_or_load_action(
+            action_id, "review_rebase", root=trunk, attempt_bound=3,
+            owning_team={"kind": team_kind, "work_id": team_id},
+            evidence={"affected_work_id": team_id, "source_ref": source, "target_ref": target},
+        )
+        record_action_checkpoint(
+            action_id, "owned-merge", root=trunk,
+            refs={"source": source, "target": target},
+            shas={"source": heads[0], "target": heads[1]},
+            affected_paths=conflicts,
+            resume_instructions="Resolve only the pinned conflict paths; retain both parents and commit the merge.",
+        )
+        result = subprocess.run(
+            ["git", "merge", "--no-ff", "--no-edit", heads[1]],
+            cwd=worktree, capture_output=True, text=True,
+        )
+        if result.returncode:
+            return wait("semantic_conflict_requires_decision" if conflicts else "merge_failed")
+        if not local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
+            return wait("local_resolution_not_ready")
+        return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
+
+
 def local_review_resolution_ready(
     action_id: str, *, team_kind: TeamKind, team_id: str, root: Path
 ) -> bool:
@@ -110,11 +244,32 @@ def local_review_resolution_ready(
     worktree, source_ref, _target_ref, heads = _authorization(
         action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
     )
+    existing = load_action(action_id, root=trunk) or {}
+    checkpoint = next((row for row in existing.get("checkpoints", []) if row.get("checkpoint_id") == "owned-merge"), None)
+    if checkpoint is not None:
+        try:
+            _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
+        except PermissionError:
+            return False
+        from cascade.review_rebase import _remote_head
+        if tuple(_remote_head(worktree, "origin", ref) for ref in (source_ref, _target_ref)) != heads:
+            return False
     if _git(worktree, "rev-parse", "--abbrev-ref", "HEAD") != source_ref:
         return False
     if _dirty_paths(worktree):
         return False
     local_head = _git(worktree, "rev-parse", "--verify", "HEAD^{commit}")
+    if checkpoint is not None and _git(worktree, "status", "--porcelain", "--untracked-files=all") != "":
+        return False
+    if checkpoint is not None and local_head:
+        from cascade.review_rebase import preview_owned_merge, ReviewRebaseTurn, WorktreeSnapshot
+        turn = ReviewRebaseTurn(
+            action_id, "", worktree, "origin", source_ref, _target_ref, *heads,
+            WorktreeSnapshot(local_head, source_ref, (), heads), heads,
+        )
+        paths = preview_owned_merge(turn, resolved_head=local_head)
+        if paths is None or set(paths) != set(checkpoint["affected_paths"]):
+            return False
     return bool(
         local_head
         and _is_ancestor(worktree, heads[0], local_head)
@@ -507,7 +662,8 @@ def publish_team_review_resolution(
         turn = preflight.turn
         local_head = _git(worktree, "rev-parse", "--verify", "HEAD^{commit}")
         if (
-            not local_head
+            not local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk)
+            or not local_head
             or local_head != generation["source_head"]
             or not all(_is_ancestor(worktree, head, local_head) for head in heads)
         ):

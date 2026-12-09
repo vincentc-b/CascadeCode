@@ -555,3 +555,93 @@ def test_publication_rechecks_effective_scoped_validation_policy(tmp_path: Path,
     assert publication.published is True, (publication.blocker, publication.checks)
     assert publication.checks[0].command[-1] == "tests/test_source.py"
     assert _git(root, "rev-parse", "origin/feat/feat_035_001") == rebased.source_head
+
+@pytest.mark.parametrize("kind", ["epic", "feature"])
+def test_owned_resolution_conflict_and_restart(tmp_path, kind):
+    from datetime import datetime, timezone
+    from cascade.board import read_doc, write_doc
+    from cascade.workspace.integration_worktree import integration_worktree_path
+    from cascade.team_review_recovery import local_review_resolution_ready
+    from tests.support import make_repo, add_doc
+
+    root = make_repo(tmp_path)
+    owner = "epic_035" if kind == "epic" else "feat_035_001"
+    source = "epic/epic_035" if kind == "epic" else "feat/feat_035_001"
+    target = "main" if kind == "epic" else "epic/epic_035"
+    add_doc(root, id="epic_035", title="Epic", tier="epic", status="active")
+    if kind == "feature":
+        add_doc(root, id=owner, title="Feature", tier="feature", parent="epic_035", status="active")
+    doc = read_doc(owner, root=root)
+    setattr(doc.meta, "plan_approved_at" if kind == "epic" else "approved_at", datetime.now(timezone.utc))
+    write_doc(doc, root=root)
+    (root / "shared.txt").write_text("base\n")
+    _git(root, "add", "shared.txt")
+    _git(root, "commit", "-m", "base")
+    base = _git(root, "rev-parse", "HEAD")
+    if target != _git(root, "branch", "--show-current"):
+        _git(root, "checkout", "-b", target)
+    (root / "shared.txt").write_text("target\n")
+    _git(root, "commit", "-am", "target")
+    target_sha = _git(root, "rev-parse", "HEAD")
+    checkout = integration_worktree_path(kind, owner, trunk=root)
+    checkout.parent.mkdir(parents=True, exist_ok=True)
+    _git(root, "worktree", "add", "-b", source, str(checkout), base)
+    (checkout / "shared.txt").write_text("source\n")
+    _git(checkout, "commit", "-am", "source")
+    source_sha = _git(checkout, "rev-parse", "HEAD")
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "origin", source, target)
+    save_registry(root, [IntegrationWorktree(kind, owner, source, checkout, base)])
+    url = "https://forge.example/repo/pull/147"
+    (root / ".cascade" / "reviews.json").write_text(json.dumps({owner: {
+        "url": url, "number": "147", "source_branch": source, "target_branch": target,
+        "source_head": source_sha, "target_head": target_sha, "resolution_permitted": True,
+    }}))
+    action = admit_resolution_action(normalize_operator_request({
+        "review_id": "147", "review_url": url, "source_ref": source, "target_ref": target,
+        "observed_source_head": source_sha, "observed_target_head": target_sha,
+        "requester": "operator:test", "assignee": f"{kind}:{owner}",
+    }), root=root)
+    assert action.action["status"] == "mutation_ready"
+    if kind == "epic":
+        from cascade.epic.review_recovery import publish_review_resolution
+    else:
+        from cascade.feature.review_recovery import publish_review_resolution
+    kwargs = {f"{kind}_id": owner, "root": root}
+    def resolve(paths):
+        return publish_review_resolution(action.action_id, authorized_paths=paths, **kwargs)
+    assert publish_review_resolution(action.action_id, authorized_paths=["shared.txt"],
+                                     **{**kwargs, f"{kind}_id": "other"})["reason"] == "owner_authority_changed"
+    (checkout / "dirty.txt").write_text("preserve")
+    assert resolve(["shared.txt"])["reason"] == "preserve_unresolved_or_dirty_work"
+    assert (checkout / "dirty.txt").read_text() == "preserve"
+    (checkout / "dirty.txt").unlink()
+    _git(checkout, "checkout", "--detach")
+    assert resolve(["shared.txt"])["reason"] == "owner_authority_changed"
+    _git(checkout, "checkout", source)
+    _git(root, "push", "origin", f"{source_sha}:refs/heads/{target}", "--force")
+    assert resolve(["shared.txt"])["reason"] == "remote_heads_changed"
+    _git(root, "push", "origin", f"{target_sha}:refs/heads/{target}", "--force")
+    owner_path = checkout / doc.meta.path.relative_to(root)
+    original = owner_path.read_text()
+    owner_path.write_text(original.replace("status: active", "status: cancelling"))
+    assert resolve(["shared.txt"])["reason"] == "owner_authority_changed"
+    owner_path.write_text(original)
+    assert resolve(["other.txt"])["reason"] == "conflict_path_not_authorized"
+    assert _git(checkout, "status", "--porcelain") == ""
+    assert resolve(["shared.txt"])["reason"] == "semantic_conflict_requires_decision"
+    (checkout / "shared.txt").write_text("semantic resolution\n")
+    assert resolve(["shared.txt"])["reason"] == "preserve_unresolved_or_dirty_work"
+    assert (checkout / "shared.txt").read_text() == "semantic resolution\n"
+    _git(checkout, "add", "shared.txt")
+    _git(checkout, "commit", "-m", "resolve")
+    assert local_review_resolution_ready(action.action_id, team_kind=f"{kind}_team", team_id=owner, root=root)
+    assert resolve(["shared.txt"])["recovery_state"] == "local_resolution_ready"
+    assert _git(checkout, "rev-parse", "HEAD^1") == source_sha
+    assert _git(checkout, "rev-parse", "HEAD^2") == target_sha
+    (checkout / "unrelated.txt").write_text("unrelated")
+    _git(checkout, "add", "unrelated.txt")
+    _git(checkout, "commit", "-m", "unrelated")
+    assert not local_review_resolution_ready(action.action_id, team_kind=f"{kind}_team", team_id=owner, root=root)

@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_epic_owned_resolution", "semantic_id": "element.code.epic.owned-resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_owned_resolution", "semantic_id": "element.code.feature.owned-resolution", "fragment": "model.dsl"},
+
     {"dsl_identifier": "code_task_capture_recovery", "semantic_id": "element.code.task.capture-recovery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_resolution_admit", "semantic_id": "element.code.epic.resolution-admit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_review_context", "semantic_id": "element.code.epic.review-context", "fragment": "model.dsl"},

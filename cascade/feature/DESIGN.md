@@ -401,3 +401,13 @@ A green merged forge review continues to report closeout pending until lifecycle
 After Feature retirement, exact delivery approval resolves the surviving Epic-owned plan. A stale copy in a sibling checkout cannot change the approved revision.
 
 A health poll updates observed target and CI evidence while preserving the verified generation, source, first parent and tree of an already accepted merge.
+
+## Owned review conflict resolution
+
+The registered Feature entry point [publish_review_resolution](review_recovery.py)
+accepts an explicit conflict-path list to start a local merge rather than publish.
+The shared [owner-resolution contract](../DESIGN.md#owned-review-conflict-resolution)
+checks current canonical ownership and approval, the exact original review and
+remote head pair. Semantic conflicts remain in the owner checkout for decision;
+restart does not abort or replace the merge. The native `cascade-feature-code`
+view links the actual entry point. See [real Git tests](../../tests/test_review_rebase.py).

@@ -6929,3 +6929,21 @@ code_watchdog_conflict_to_task_capture = code_watchdog_epic_conflict -> code_tas
         "cascade.semanticId" "relationship.code-watchdog-conflict-to-task-capture"
     }
 }
+
+code_epic_owned_resolution = element "Epic: publish_review_resolution" "Function" "Registered owner entry for exact-pair local merge admission and preserved semantic conflict decisions." {
+    properties {
+        "cascade.semanticId" "element.code.epic.owned-resolution"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/review_recovery.py"
+        "cascade.sourceSymbol" "publish_review_resolution"
+    }
+}
+
+code_feature_owned_resolution = element "Feature: publish_review_resolution" "Function" "Registered owner entry for exact-pair local merge admission and preserved semantic conflict decisions." {
+    properties {
+        "cascade.semanticId" "element.code.feature.owned-resolution"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/review_recovery.py"
+        "cascade.sourceSymbol" "publish_review_resolution"
+    }
+}

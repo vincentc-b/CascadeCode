@@ -984,3 +984,38 @@ Verification: [supervision tests](../tests/test_planning_manifest_and_team_contr
 [late-repair convergence test](../tests/test_late_repair_convergence.py) injects
 the post-push/pre-receipt stop and checks unavailable, changed and exact replay
 evidence across colocated and split roots.
+
+## Owned review conflict resolution
+
+`REQ-REVIEW-OWNER-001`: The registered Epic or Feature owner may start a
+local exact-pair merge through [resolve_owned_review_conflict](team_review_recovery.py).
+Canonical ownership, active lifecycle and approval, original review URL and refs,
+clean checkout and observed remote heads precede a private merge preview.
+Only explicitly authorized conflict paths may require semantic edits. The
+lifecycle lock serializes the start; the immutable action checkpoint pins the
+head pair and conflict paths. Restart preserves dirty and unresolved edits.
+Readiness requires clean ancestry of both observed heads and, for checkpointed
+merges, a fresh preview comparison limiting semantic changes to the pinned paths.
+This is not publication or independent verification.
+
+```mermaid
+flowchart TD
+  A[Registered owner and original review] --> B{Current authority and clean source?}
+  B -->|no| W[Preserve and wait]
+  B -->|yes| C[Private exact merge preview]
+  C -->|unauthorized| W
+  C -->|authorized| D[Persist checkpoint and merge exact target]
+  D -->|conflict| E[Owner semantic decision]
+  E -->|restart or dirty| W
+  E -->|committed| F[Recheck authority, ancestry and paths]
+  D -->|clean merge| F
+  F -->|current| G[Local readiness only]
+  F -->|drift| W
+```
+
+The [Epic](epic/DESIGN.md#owned-review-conflict-resolution) and
+[Feature](feature/DESIGN.md#owned-review-conflict-resolution) tools delegate to
+the same shared function; [preview_owned_merge](review_rebase.py) uses a
+temporary clone, not the owner's index. No new runtime or persistence
+boundary is introduced. The existing exact-candidate board/history and lease
+checks remain independent publication prerequisites.
