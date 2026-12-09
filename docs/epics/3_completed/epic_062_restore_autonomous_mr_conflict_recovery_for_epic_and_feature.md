@@ -2,7 +2,7 @@
 id: epic_062
 title: Restore autonomous MR conflict recovery for Epic and Feature Teams
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_062_001
@@ -15,7 +15,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-07'
-updated: '2026-12-08'
+updated: '2026-12-09'
 provider: codex
 flex_mode: false
 models:
