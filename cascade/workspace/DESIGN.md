@@ -62,7 +62,10 @@ This proof establishes board-history retention, not accepted-merge CI.
 
 [`synchronize_operator_trunk`](branch_synchronization.py) returns a bounded
 `OperatorTrunkSyncResult` with local and fetched SHAs, proof fingerprint, sync
-result, owner and prerequisite. It refuses staged, unstaged or untracked changes,
+result, owner and prerequisite. On success, the local SHA is the observed
+**final** HEAD (including after a fast-forward), not the pre-admission head;
+Boss compares it to the fetched SHA and exact review observation. On refusal,
+the local SHA represents the preserved checkout. It refuses staged, unstaged or untracked changes,
 wrong branch, divergence, unavailable history and target/owner movement. After a
 second fetch and physical proof it merges the proven commit object with
 `--ff-only`; it never resets, force-pushes or resolves conflicts. Equal heads and

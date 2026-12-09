@@ -6257,7 +6257,7 @@ code_workspace_closeout_history = element "VerifiedTrunkWorkspace.verify_history
     }
 }
 
-code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Return exact local/remote heads and physical proof; fast-forward only a clean configured trunk after a second fetch/proof fence, otherwise preserve it with an owner prerequisite." {
+code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Return the observed final local HEAD and exact remote head on success, plus physical proof; fast-forward only a clean configured trunk after a second fetch/proof fence, otherwise preserve it with an owner prerequisite." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-sync"
         "cascade.parent" "element.component.workspace"
