@@ -142,7 +142,7 @@ def test_operator_trunk_sync_fast_forwards_exact_proven_target_idempotently(
     result = synchronize_operator_trunk(root=root)
 
     assert result.ok
-    assert result.local_sha == local
+    assert result.local_sha == remote != local
     assert result.remote_sha == remote
     assert result.sync_result == "fast_forwarded"
     assert result.board_fingerprint

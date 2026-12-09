@@ -63,6 +63,21 @@
     return state + (next ? " · Next: " + next : "");
   }
 
+  function recoverySummary(review) {
+    const identity = review.repair_identity || {};
+    const repair = review.repair || {};
+    const evidence = review.evidence || {};
+    return "Route: " + (identity.source_ref || "unknown") + " → " + (identity.target_ref || "unknown") +
+      " · Source: " + (identity.observed_source_head || "unknown") +
+      " · Target: " + (identity.observed_target_head || "unknown") +
+      " · Observation: " + (evidence.health_reason || evidence.health_state || "unknown") +
+      " · Action: " + (repair.action_id || "none") +
+      " · Generation: " + String(repair.generation || 0) +
+      " · Admission: " + (repair.admitted ? "admitted" : "not admitted") +
+      " · Execution: " + (repair.executing ? "executing" : (repair.phase || "not observed")) +
+      " · Verification: " + (repair.verified ? "verified" : "not verified");
+  }
+
   function repairIdentityComplete(review) {
     const identity = review.repair_identity || {};
     return ["review_url", "review_forge", "source_ref", "target_ref",
@@ -81,13 +96,13 @@
     const title = document.createElement("h3");
     title.className = "open-review-feature-title";
     const ctx = review.context || {};
-    title.textContent = ctx.feature_title || review.id || "Feature";
+    title.textContent = ctx.feature_title || ctx.epic_title || review.id || "Review";
     li.appendChild(title);
 
     const meta = document.createElement("p");
     meta.className = "open-review-context";
-    const epicLabel = ctx.epic_title || ctx.epic_id || "—";
-    const featureId = ctx.feature_id || review.id || "";
+    const epicLabel = [ctx.epic_id, ctx.epic_title].filter(Boolean).join(" · ") || "—";
+    const featureId = ctx.feature_id || "";
     meta.textContent =
       (featureId ? featureId + " · " : "") + "Epic: " + epicLabel;
     li.appendChild(meta);
@@ -110,6 +125,11 @@
     health.textContent = evidenceSummary(review);
     li.appendChild(health);
 
+    const recovery = document.createElement("p");
+    recovery.className = "open-review-recovery";
+    recovery.textContent = recoverySummary(review);
+    li.appendChild(recovery);
+
     const deliveryEvidence = document.createElement("p");
     deliveryEvidence.className = "open-review-delivery-evidence";
     deliveryEvidence.textContent = deliverySummary(review);
@@ -128,6 +148,8 @@
       missing.textContent = "Review URL unavailable.";
       li.appendChild(missing);
     }
+
+    if (review.accountable_feature_id === null) return li;
 
     const form = document.createElement("form");
     form.className = "open-review-repair-form";
@@ -306,6 +328,7 @@
   return {
     createOpenReviewsPane,
     renderOpenReviews,
+    recoverySummary,
     renderOpenReviewCard,
     reviewStateLabel,
     deliverySummary,

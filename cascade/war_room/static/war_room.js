@@ -62,6 +62,7 @@
     flightPanel: document.getElementById("flight-report-panel"),
     flightBody: document.getElementById("flight-report-body"),
     featurePlaceholder: document.getElementById("feature-room-placeholder"),
+    epicRoomReviewState: document.getElementById("epic-room-review-state"),
     featureRoomReviewState: document.getElementById("feature-room-review-state"),
     amendmentPane: document.getElementById("amendment-pane"),
     amendmentPaneStatus: document.getElementById("amendment-pane-status"),
@@ -2323,7 +2324,9 @@
     details.className = compact ? "feature-review-accountability feature-review-accountability-compact" :
       "feature-review-accountability";
     const lines = [
-      "Accountable Feature: " + (review.accountable_feature_id || "unknown"),
+      "Accountable Feature: " + (review.accountable_feature_id || "unknown") +
+        " · Epic: " + (review.accountable_epic_id || "unknown"),
+      globalThis.OpenReviewsPane ? globalThis.OpenReviewsPane.recoverySummary(review) : "",
       "Implementation: " + (review.implementation_complete ? "complete" : (review.implementation_status || "unknown")) +
         " · Delivery: " + (review.delivery_status || "unknown"),
       "CI: " + (evidence.health_state || "unknown") +
@@ -2354,6 +2357,19 @@
   }
 
   function renderFeatureRoomReview(view) {
+    if (el.epicRoomReviewState) {
+      el.epicRoomReviewState.innerHTML = "";
+      const epic = Object.values((view && view.epics) || {}).flat().find(function (item) {
+        return item.id === focusGraphId;
+      });
+      if (epic && epic.implementation_review && globalThis.EpicCloseReviewUi) {
+        const links = document.createElement("div");
+        globalThis.EpicCloseReviewUi.append(document, el.epicRoomReviewState, links,
+          epic.implementation_review, { actionLink: actionLink,
+            actionButton: function () { return document.createElement("span"); } });
+        el.epicRoomReviewState.appendChild(links);
+      }
+    }
     if (!el.featureRoomReviewState) return;
     el.featureRoomReviewState.innerHTML = "";
     if (!focusGraphId || focusGraphId.indexOf("feat_") !== 0 || !view || !view.features) return;
@@ -3621,6 +3637,11 @@
         const membership = Object.values(view.features || {}).flat()
           .filter(function (row) { return row.review && row.review.state === "awaiting_review"; })
           .map(function (row) { return [row.id, row.review.url]; })
+          .concat(Object.values(view.epics || {}).flat()
+            .filter(function (row) {
+              return row.implementation_review && row.implementation_review.forge_state === "open";
+            })
+            .map(function (row) { return [row.id, row.implementation_review.review_url]; }))
           .sort();
         const signature = JSON.stringify(membership);
         if (openReviewMembership !== null && signature !== openReviewMembership) {
