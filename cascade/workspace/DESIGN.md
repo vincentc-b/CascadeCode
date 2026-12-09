@@ -731,9 +731,12 @@ second parent, and the target must contain that merge.
 Epic retirement additionally refuses any current unverified child repair, even
 if both terminal documents and forge merge evidence already exist. The same
 Boss child-repair gate protects Epic closeout and its terminal fast path.
-Every required descendant must then be canonically terminal and have Task merge
-or Feature completion/review provenance. The exact parent owner is the only
-persistence destination: absent terminal descendants are committed there and
+Every required descendant must then be canonically terminal; completed
+descendants require Task merge or Feature completion/review provenance.
+The exact parent owner is the only persistence destination: absent completed
+descendants are committed there. Cleanup-complete cancelled descendants must
+already have matching parent, children, cancellation reason and timestamp at
+the authorized destination and require no implementation merge. Records are
 re-read before removal, while nonterminal, conflicting, ambiguous, unmerged, or
 unresolved-review state returns a reason and owner action without changing the
 branch, checkout, or registry. Repeated proof after an interrupted commit reuses

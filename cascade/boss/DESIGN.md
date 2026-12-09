@@ -214,7 +214,8 @@ the authoritative PR head, not the last row of a bounded commit listing.
 `_merged_epic_review_landed` requires the accepted identity and post-merge CI to
 name the same merge SHA and freshly fetched target, then consumes Workspace's
 physical-board fingerprint and `OperatorTrunkSyncResult` independently. The
-registry retains the observation generation, accepted SHA, observed target,
+registry compares normalized snapshots atomically, so an invalid historical
+verified bit cannot lock out fresh verification. It retains the observation generation, accepted SHA, observed target,
 post-merge result, board proof, local/remote heads and sync result. Only matching
 green CI with complete policy and newest generation-bearing result evidence, a
 valid board, and equal observed, remote and local trunk heads set

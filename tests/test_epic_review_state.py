@@ -650,3 +650,18 @@ def test_health_poll_cannot_replace_verified_epic_closeout_tuple(tmp_path):
         "review_health": {"checks": "malformed"},
     }, root=root)
     assert epic_review_snapshot("epic_001", root=root) == verified
+
+
+def test_invalid_legacy_verified_bit_does_not_deadlock_fresh_observation(tmp_path):
+    from cascade.review import _update_record
+
+    root = make_repo(tmp_path, git=False)
+    observed = _observed_epic_snapshot(1)
+    assert persist_epic_review_snapshot("epic_001", observed, root=root)
+    assert _update_record(root, "epic_001", {"verified_closure": True})
+    corrupt = epic_review_snapshot("epic_001", root=root)
+    assert not corrupt.verified_closure
+    fresh = _observed_epic_snapshot(2)
+    assert persist_epic_review_snapshot("epic_001", fresh, root=root, expected=corrupt)
+    assert epic_review_snapshot("epic_001", root=root) == fresh
+    assert not persist_epic_review_snapshot("epic_001", observed, root=root, expected=corrupt)

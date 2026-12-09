@@ -738,8 +738,19 @@ def prove_terminal_retirement(
     if refusal is not None:
         return TerminalRetirementProof(False, refusal[0], refusal[1])
     required = tuple(meta.id for meta in closure)
+    # Cancelled descendants have no implementation merge by design. They
+    # must already have identical, cleanup-complete history at the authorized
+    # destination; retirement must never manufacture that history.
+    for meta in closure:
+        if meta.status == "cancelled" and not _same_terminal_descendant(
+            meta, list_board(destination).by_id.get(meta.id)
+        ):
+            return TerminalRetirementProof(
+                False, f"authorized destination lacks matching cancellation {meta.id}",
+                f"reconcile cancellation history for {meta.id} before retirement", required,
+            )
     provenance_refusal = _terminal_provenance_refusal(
-        ([parent] if kind == "task" else []) + closure,
+        ([parent] if kind == "task" else []) + [m for m in closure if m.status != "cancelled"],
         product=product,
         evidence_roots=(product, source_root, destination),
     )
@@ -753,9 +764,7 @@ def prove_terminal_retirement(
         for meta in closure:
             destination_meta = list_board(destination).by_id.get(meta.id)
             if destination_meta is not None:
-                if not _terminal_meta(destination_meta, meta.tier) or (
-                    destination_meta.parent != meta.parent
-                ):
+                if not _same_terminal_descendant(meta, destination_meta):
                     return TerminalRetirementProof(
                         False,
                         f"authorized destination has conflicting record {meta.id}",
@@ -764,6 +773,12 @@ def prove_terminal_retirement(
                         tuple(persisted),
                     )
                 continue
+            if meta.status == "cancelled":
+                return TerminalRetirementProof(
+                    False, f"authorized destination lost cancellation {meta.id}",
+                    f"restore matching cancellation history for {meta.id} before retirement",
+                    required, tuple(persisted),
+                )
             doc = copy.deepcopy(parse_doc(meta.path))
             doc.sha = None
             doc.meta.status = "completed"
@@ -784,7 +799,7 @@ def prove_terminal_retirement(
     reread = list_board(destination)
     for meta in closure:
         copied = reread.by_id.get(meta.id)
-        if not _terminal_meta(copied, meta.tier) or copied.parent != meta.parent:
+        if not _same_terminal_descendant(meta, copied):
             return TerminalRetirementProof(
                 False,
                 f"canonical readback is missing terminal descendant {meta.id}",
@@ -806,6 +821,29 @@ def _terminal_meta(meta: WorkMeta | None, tier: str) -> bool:
         and meta.status == "completed"
         and meta.path.parent.name == "3_completed"
     )
+
+
+def _cancelled_terminal_meta(meta: WorkMeta | None) -> bool:
+    return bool(
+        meta is not None and meta.status == "cancelled"
+        and meta.path.parent.name == "3_completed"
+        and meta.cancellation_step == "complete"
+        and meta.cancelled_at is not None and meta.cancellation_reason
+        and not meta.cancellation_error
+    )
+
+
+def _same_terminal_descendant(source: WorkMeta, destination: WorkMeta | None) -> bool:
+    if destination is None or destination.parent != source.parent or destination.tier != source.tier:
+        return False
+    if source.status == "cancelled":
+        return bool(
+            _cancelled_terminal_meta(source) and _cancelled_terminal_meta(destination)
+            and source.cancelled_at == destination.cancelled_at
+            and source.cancellation_reason == destination.cancellation_reason
+            and source.children == destination.children
+        )
+    return _terminal_meta(destination, source.tier)
 
 
 def _required_terminal_descendants(
@@ -842,7 +880,7 @@ def _required_terminal_descendants(
                 f"required descendant {child_id} has ambiguous parent lineage",
                 f"reconcile the parent of {child_id} before retirement",
             )
-        if not _terminal_meta(child, child.tier):
+        if not (_terminal_meta(child, child.tier) or _cancelled_terminal_meta(child)):
             return [], (
                 f"required descendant {child_id} is not canonically terminal",
                 f"complete {child_id} in its owning checkout before retirement",

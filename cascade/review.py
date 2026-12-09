@@ -269,7 +269,10 @@ def validate_review_url(url: str) -> None:
 def epic_review_snapshot(epic_id: str, *, root: Path) -> EpicReviewSnapshot | None:
     """Load an epic snapshot, accepting records written before typed fields existed."""
 
-    record = _load(locate_trunk(root)).get(epic_id)
+    return _epic_review_snapshot_from_record(_load(locate_trunk(root)).get(epic_id))
+
+
+def _epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | None:
     if not isinstance(record, dict):
         return None
     kind = record.get("kind")
@@ -429,29 +432,13 @@ def persist_epic_review_snapshot(
             "owner": blocker.owner,
             "prerequisite": blocker.prerequisite,
         }
-    expected_identity = None
-    expected_generation = None
-    expected_url = None
-    if expected is not None:
-        expected_generation = expected.generation
-        expected_url = expected.review_url
-        expected_identity = {
-            "kind": "epic_close",
-            "stage": expected.stage,
-            "verified_closure": expected.verified_closure,
-            "source_branch": expected.source_branch,
-            "target_branch": expected.target_branch,
-            "observation_identity": expected.observation_identity,
-        }
     return (
         _update_record(
             locate_trunk(root),
             epic_id,
             record,
             create=expected is None,
-            expected_generation=expected_generation,
-            expected_url=expected_url,
-            expected_identity=expected_identity,
+            expected_epic_snapshot=expected,
         )
         is not None
     )
@@ -1992,6 +1979,7 @@ def _update_record(
     expected_url: object = None,
     expected_evidence_revision: int | None = None,
     expected_identity: Mapping[str, object] | None = None,
+    expected_epic_snapshot: EpicReviewSnapshot | None = None,
 ) -> dict[str, object] | None:
     """Merge one feature's fields into the latest registry without losing peers."""
 
@@ -2004,6 +1992,12 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
+        # Compare the same normalized representation used by the reader.
+        # A stale raw verified bit with incomplete evidence is not verified
+        # authority, and must not prevent a fresh exact proof from replacing it.
+        if (expected_epic_snapshot is not None
+                and _epic_review_snapshot_from_record(existing) != expected_epic_snapshot):
+            return None
         if expected_generation is not None and (
             int(existing.get("current_generation") or 0) != expected_generation
             or existing.get("url") != expected_url

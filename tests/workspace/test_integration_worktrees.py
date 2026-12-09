@@ -1658,3 +1658,22 @@ def test_normalized_task_proof_requires_the_accepted_native_merge(tmp_path: Path
     for stale in ({"closed": False}, {"accepted_source_head": published},
                   {"accepted_merge_sha": accepted}, {"source_branch": "feat/feat_002"}):
         assert _accepted_publication_tasks(root, "feat_001", {**review, **stale}) == ()
+
+
+def test_cancelled_descendant_requires_matching_cleaned_up_history(tmp_path):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+    from cascade.workspace.integration_worktree import _same_terminal_descendant
+    from cascade.board.store import read_doc_in_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Cancelled", tier="feature", status="completed", parent="epic_001")
+    original = read_doc_in_worktree("feat_001", root).meta
+    source = replace(original, status="cancelled", cancellation_reason="reduced scope",
+                     cancelled_at=datetime.now(timezone.utc), cancellation_step="complete")
+    assert _same_terminal_descendant(source, replace(source))
+    assert not _same_terminal_descendant(source, original)
+    assert not _same_terminal_descendant(source, replace(source, cancellation_step="pending"))
+    assert not _same_terminal_descendant(source, replace(source, cancellation_reason="different"))
+    assert not _same_terminal_descendant(source, None)
