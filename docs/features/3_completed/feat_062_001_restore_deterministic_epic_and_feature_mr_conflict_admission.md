@@ -2,7 +2,7 @@
 id: feat_062_001
 title: Restore deterministic Epic and Feature MR conflict admission
 tier: feature
-status: active
+status: completed
 parent: epic_062
 children:
 - task_062_001_001
