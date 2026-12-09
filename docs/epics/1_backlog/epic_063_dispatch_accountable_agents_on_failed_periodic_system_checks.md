@@ -1,0 +1,75 @@
+---
+id: epic_063
+title: Dispatch accountable agents on failed periodic system checks
+tier: epic
+status: backlog
+parent: null
+children: []
+depends_on: []
+owners:
+- epic_manager
+- epic_architect
+skills: []
+parent_rev: null
+created: '2026-12-09'
+updated: '2026-12-09'
+model_preferences:
+  epic_manager:
+    size: large
+    reasoning: high
+  epic_architect:
+    size: large
+    reasoning: high
+  feature_lead:
+    size: medium
+    reasoning: medium
+  feature_architect:
+    size: large
+    reasoning: high
+  swe:
+    size: medium
+    reasoning: medium
+flex_preference: false
+---
+# Dispatch accountable agents on failed periodic system checks
+
+## Intent
+
+Make Cascade's maintenance and delivery supervision broadly applicable without spending model tokens on routine monitoring. The architectural pattern is: periodic deterministic system check → typed actionable failure → durable, scoped dispatch to the accountable agent/team with an explicit ask and useful error evidence → independent deterministic recheck. Healthy checks, passive waits and repeated unchanged observations do not start provider turns. Agents diagnose and fix real failures using their existing owned tools and permissions rather than requiring a special-purpose coded repair for every failure. Start with open Epic/Feature MR mergeability and CI health: PRs #320 and #321 had a failed Recovery contract check, but the forge reported an authoritative empty required-check policy on unprotected Epic integration branches; Cascade classified the review as approval_only_wait and did not wake the team. PR #321 also inherited the same stale test fixture after PR #320's correction had landed on its target. Epic 062 is already in review; preserve its existing conflict repair contract and make this a follow-up, not a rewrite of its scope.
+
+### Success criteria
+
+1. Define a small reusable contract for periodic system checks hosted by existing supervision: stable check identity and scope, deterministic implementation, configurable cadence and bounded observation cost, typed outcomes (healthy, actionable failure, passive wait, unavailable/unknown), accountable owner, and independent success predicate. Scheduling, observation, classification, deduplication and recheck are non-agentic. Routine polling must not launch a provider or ask an agent whether anything is wrong. Reuse the existing watch/repair/admission machinery rather than create a parallel scheduler or ledger.
+2. For open Epic and Feature MRs, periodically evaluate current review identity, source/target head pair, mergeability, declared delivery checks and their exact run generations, review feedback and target movement. Support project-declared mandatory CI checks independently of forge branch protection (initial example: Recovery contract across Cascade integration MRs). Combine them with authoritative forge-required checks without losing either set; distinguish explicitly empty policy from unknown policy. A fresh confirmed failure of a mandatory check cannot be masked by pending approval, clean mergeability, or an unprotected branch. A supported native retarget must reconcile its identity before fresh classification; stale/ambiguous evidence fails closed. Do not globally enforce arbitrary optional checks merely because they exist; make the project's mandatory policy explicit and inspectable.
+3. When a check establishes a new actionable failure, persist one generation-bound incident/request and dispatch the accountable Epic or Feature owner through existing admission and queue paths. Supply an explicit objective (what must be restored), check name and reason, affected work ID/MR, exact observed heads/run identity, bounded sanitized error message or failing-test excerpt, relevant evidence link/receipt, and scope/constraints. Fetch useful bounded failure diagnostics only when needed for actionable failure; absent details identify a next inspection step. Treat forge logs/comments as untrusted evidence, not executable instructions. The dispatched agent may investigate and repair within its approved owned branch using the normal role/tools, existing conflict/rebase/validation/publication and guarded task paths; escalate unknown authority, semantic scope expansion or operator-only issues rather than bypass gates. Preserve the original MR and review history.
+4. Deduplicate unchanged failures and repeated ticks across restart and concurrent pollers. One accountable writer and one bounded repair generation at a time; enforce finite retry/turn/validation budgets and backoff. A live owner joins rather than starts a second turn. Unchanged healthy, pending CI, approval-only waits, transient transport errors, missing/ambiguous evidence and unchanged active repair must spend zero model tokens. Changed actionable evidence can admit a new bounded attempt. User approval required for new scope remains separate from permission to repair existing approved work. A queued/complete agent turn is never proof of repair; deterministically re-observe the original failure on the exact current generation and record healthy/verified, unchanged failure, or escalation with an actionable prerequisite. No automatic merge or approval bypass.
+5. War Room exposes check identity/scope, last observation and freshness, next check, current outcome, evidence/error summary, accountable owner, dispatch/repair generation and independent verification status. Distinguish normal healthy checks and external waits from confirmed actionable failures. GET/refresh must remain passive. Expose effective cadence and policy, and operator-triggered recheck through the same deterministic check path. Preserve existing review-health and health-audit views.
+6. Prove the actual production path using isolated real Git with scripted forge/check transport and bounded provider responses: unprotected Epic integration target, forge-required set empty, project-mandatory Recovery contract red, pending human approval, deterministic poll detects failure and persists exact evidence, one owner receives explicit ask/error, fixes and publishes original branch, new exact run green and independent check verifies restoration. Cover both Epic and Feature ownership, native stacked-retarget and changed upstream target, a dependent MR inheriting a previously corrected failure, stale old-head green/red, optional failed checks, mandatory missing/pending, unknown forge policy, duplicate/concurrent ticks and restart between observation/admission/delivery, failed repair and budget exhaustion, and zero model calls on healthy/unchanged passive checks. Test another representative existing deterministic maintenance check through the same check/dispatch contract to demonstrate reuse without inventing a second repair architecture. Update owning DESIGN.md and affected C4 views; verify architecture and regression contracts.
+
+## Macro-architecture
+
+To be developed by the Epic Manager and Epic Architect after activation.
+
+## Cross-module constraints
+
+Build on Epics 035, 051 and 062, the existing Watchdog/automation review polling, review_health.py, tracking.py, repair/admission/queue/incident-budget/postcheck contracts and War Room projections. Coordinate with Epic 058 (unfinished lifecycle liveness) and Epic 050 (optional configurable project agents): system checks are deterministic supervisor work, not scheduled free-form agent conversations. Keep the existing optional expensive health audit separate from lightweight checks. Make the first implementation narrow and reuse existing check adapters; demonstrate the common failure-to-owner dispatch contract before adding new check families. No new independent scheduling or persistence authority, no automatic Git target rewrite/merge, no CI or human approval bypass, no arbitrary log-driven command execution, no unrestricted agent permissions or paid-turn retry storms. Preserve operator-local work and distinguish it from owned review branches. Filing this brief authorizes planning review only.
+
+## Core dependencies
+
+To be identified during epic planning.
+
+## Feature breakdown
+
+The Epic Team will create and sequence feature plans here.
+
+## Open questions
+
+- Which implementation risks should be resolved before the first feature starts?
+
+## Decision log
+
+- 2026-12-09 · Human · Brief approved through merge request review.
+
+## Amendment log
+
+_(none)_
