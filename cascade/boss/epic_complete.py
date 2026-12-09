@@ -256,7 +256,7 @@ def _finish_epic_completion_result(
     epic_id: WorkId, *, root: Path | None = None
 ) -> EpicCompleteResult:
     repo = resolve_root(root)
-    from cascade.workspace.integration_worktree import locate_trunk, merged_board
+    from cascade.workspace.integration_worktree import get_integration_worktree, locate_trunk, merged_board
 
     board = merged_board(locate_trunk(repo))
     if epic_id not in board.by_id:
@@ -272,7 +272,10 @@ def _finish_epic_completion_result(
             review_state = epic_review_snapshot(epic_id, root=repo)
             # The independently verified receipt is durable before retirement.
             # A retry after checkout removal must not require that checkout again.
-            if review_state is not None and not review_state.verified_closure:
+            if review_state is not None and (
+                not review_state.verified_closure
+                or get_integration_worktree(locate_trunk(repo), "epic", epic_id) is not None
+            ):
                 review_state = refresh_epic_review_snapshot(epic_id, root=repo)
                 if (
                     review_state is None
@@ -390,8 +393,6 @@ def _finish_epic_completion_result(
             )
         trunk = locate_trunk(repo)
         if remote_doc.meta.status == "completed":
-            from cascade.workspace.integration_worktree import get_integration_worktree
-
             entry = get_integration_worktree(trunk, "epic", epic_id)
             if entry is None:
                 return EpicCompleteResult(ok=False, reason="checkout_missing")
@@ -449,13 +450,75 @@ def _epic_review_result(snapshot: EpicReviewSnapshot) -> EpicCompleteResult:
     )
 
 
+def _epic_resolution_publication_matches(epic_id, review, source_revision, repo):
+    """For a resolved Epic review, require its settled exact publication receipt."""
+
+    from cascade.task.action_recovery import recovery_actions
+    from cascade.resolution_actions import resolution_action
+    from cascade.review_validation import (
+        ExactValidationMaterial, exact_material_fingerprint, match_review_validation_receipt,
+    )
+
+    relevant = []
+    for action in recovery_actions(root=repo):
+        if action.get("action_kind") != "review_rebase":
+            continue
+        owner = (action.get("recovery") or {}).get("owning_team")
+        if owner != {"kind": "epic_team", "work_id": epic_id}:
+            continue
+        admitted = resolution_action(action["action_id"], root=repo) or {}
+        request = admitted.get("request") or {}
+        if not request.get("review_url"):
+            return False
+        if request.get("review_url") == review.url:
+            relevant.append((action, request))
+    if not relevant:
+        return True
+    for action, request in relevant:
+        if (
+            action.get("recovery_state") != "completed"
+            or request.get("source_ref") != review.source_branch
+            or request.get("target_ref") != review.target_branch
+        ):
+            continue
+        generations = action.get("review_publication_generations") or []
+        generation = (generations[-1].get("identity") or {}) if generations else {}
+        if generation.get("source_head") != source_revision:
+            continue
+        identity = generation.get("exact_validation_material")
+        fingerprint = generation.get("exact_validation_fingerprint")
+        if (
+            not isinstance(identity, dict) or not isinstance(fingerprint, str)
+            or exact_material_fingerprint(identity) != fingerprint
+        ):
+            continue
+        route = identity.get("review") or {}
+        candidate = identity.get("candidate") or {}
+        if (
+            route.get("review_url") != review.url
+            or route.get("source_ref") != review.source_branch
+            or route.get("target_ref") != review.target_branch
+            or candidate.get("source_sha") != source_revision
+            or candidate.get("target_sha") != request.get("observed_target_head")
+        ):
+            continue
+        state, receipt = match_review_validation_receipt(
+            action["action_id"], ExactValidationMaterial(identity, fingerprint), root=repo
+        )
+        if state == "matching_green" and receipt is not None:
+            return True
+    return False
+
+
 def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     """Return the reviewed remote doc only after CI, board and sync verification."""
 
     import subprocess
 
     from cascade.board.store import read_doc_in_worktree
-    from cascade.review import merge_request_snapshot
+    from cascade.review import (
+        _epic_merge_observation, epic_post_merge_ci_evidence_complete, merge_request_snapshot,
+    )
     from cascade.workspace.branch_synchronization import synchronize_operator_trunk
     from cascade.workspace.closeout import create_pinned_trunk_workspace
     from cascade.workspace.integration_worktree import (
@@ -505,6 +568,10 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             or not isinstance(accepted, dict)
             or accepted.get("available") is not True
             or accepted.get("merge_sha") != merge_sha
+            or accepted.get("review_url") != review.url
+            or accepted.get("source_branch") != review.source_branch
+            or accepted.get("target_branch") != review.target_branch
+            or accepted.get("source_revision") != snapshot.get("source_revision")
             or not isinstance(post_merge, dict)
             or post_merge.get("state") != "green"
             or post_merge.get("merge_sha") != merge_sha
@@ -514,6 +581,9 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             or observed_review.accepted_merge_sha != merge_sha
             or observed_review.observed_target_sha != workspace.revision
             or observed_review.post_merge_ci != post_merge
+            or _epic_merge_observation(observed_review, snapshot).get("observation_identity")
+            != observed_review.observation_identity
+            or not epic_post_merge_ci_evidence_complete(observed_review)
             or snapshot.get("url") != observed_review.review_url
             or snapshot.get("source_branch") != observed_review.source_branch
             or snapshot.get("target_branch") != observed_review.target_branch
@@ -567,6 +637,8 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             return None
         source_revision = snapshot.get("source_revision")
         if not isinstance(source_revision, str) or len(source_revision) != 40:
+            return None
+        if not _epic_resolution_publication_matches(epic_id, review, source_revision, repo):
             return None
         try:
             board_fingerprint = workspace.verify_history(
@@ -627,6 +699,12 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
                 source_doc = read_doc_in_worktree(epic_id, checkout, rev=source_revision)
             else:
                 source_root = entry.path
+                status = subprocess.run(
+                    ["git", "status", "--porcelain", "--untracked-files=all"],
+                    cwd=source_root, capture_output=True, text=True,
+                )
+                if status.returncode or status.stdout.strip():
+                    return None
                 source_doc = read_doc_in_worktree(epic_id, source_root)
             source_path = source_doc.meta.path.relative_to(source_root).as_posix()
             remote_doc = read_doc_in_worktree(epic_id, checkout)
@@ -873,6 +951,10 @@ def _finish_epic_retirement(
     retirement = _retire_epic_worktree(epic_id, repo)
     if retirement is not None:
         return retirement
+    if review is not None:
+        review = epic_review_snapshot(epic_id, root=repo)
+        if review is None or not review.verified_closure:
+            return EpicCompleteResult(ok=False, reason="verification_pending")
     if review is not None and review.stage != "completed":
         if not persist_epic_review_snapshot(
             epic_id, _completed_epic_snapshot(review), root=repo, expected=review,

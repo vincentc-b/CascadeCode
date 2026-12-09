@@ -370,3 +370,9 @@ checks current canonical ownership and approval, the exact original review and
 remote head pair. Semantic conflicts remain in the owner checkout for decision;
 restart does not abort or replace the merge. The native `cascade-epic-code`
 view links the actual entry point. See [real Git tests](../../tests/test_review_rebase.py).
+
+For Epic conflict resolution, [Boss](../boss/epic_complete.py) independently
+matches the accepted source to the original resolution action and its settled
+exact publication receipt. Fresh review observation, landed physical history
+and operator-trunk convergence are independent gates. The Feature postcheck
+does not establish Epic closure; see the Boss Code view for the release path.

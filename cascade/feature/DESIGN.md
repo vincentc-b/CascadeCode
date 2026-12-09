@@ -411,3 +411,9 @@ checks current canonical ownership and approval, the exact original review and
 remote head pair. Semantic conflicts remain in the owner checkout for decision;
 restart does not abort or replace the merge. The native `cascade-feature-code`
 view links the actual entry point. See [real Git tests](../../tests/test_review_rebase.py).
+
+The independent postcheck in [Watchdog](../watchdog/incident_postcheck.py)
+requires actual merge-SHA policy and generation-bearing results in addition to
+corrected source checks. Boss joins the returned action identity to the current
+registry's accepted source, merge and route before closeout; a verified repair
+phase alone does not authorize retirement.

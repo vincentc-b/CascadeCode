@@ -923,3 +923,9 @@ Pinned C4 review verifies the renderer settings stored with the binding. A whole
 Feature retirement preserves comment threads alongside the transcript. Epic retirement also transfers its child Feature transcripts and comment histories to the surviving checkout before removing the registry entry. Matching histories replay idempotently. Colliding comment IDs retain their original source records in the tracking archive and receive distinct destination IDs with replies attached to their original thread.
 
 Historical architecture replay reads the accepted generation for each exact review unit, including earlier generations on an Epic branch. Reconciliation records a design cited by both parent and child once under the child’s leaf designs.
+
+[Terminal retirement proof](integration_worktree.py) re-observes retained
+Feature open-review repairs and Epic reviewed closure independently before
+terminal descendant persistence. A dirty or missing checkout, changed review
+route or unavailable current merge evidence prevents removal. The Epic path
+uses Boss's exact merge, physical-board and operator-trunk synchronization gate.

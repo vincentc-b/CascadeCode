@@ -623,7 +623,12 @@ def prove_terminal_retirement(
         from cascade.review import feature_delivery_view, review_record_for_feature
 
         review = review_record_for_feature(work_id, root=product)
-        if isinstance(review, dict) and review.get("external_source_observations"):
+        from cascade.feature.repair import feature_repair_actions
+
+        if (isinstance(review, dict) and review.get("external_source_observations")) or any(
+            action.get("repair_route") == "open_review"
+            for action in feature_repair_actions(work_id, root=product)
+        ):
             from cascade.watchdog.incident_postcheck import (
                 reconcile_open_review_repair,
             )
@@ -661,6 +666,32 @@ def prove_terminal_retirement(
             )
     if kind == "epic":
         from cascade.boss.epic_complete import _unverified_child_repair_blocker
+
+        from cascade.review import epic_review_snapshot, refresh_epic_review_snapshot
+        from cascade.tracking import MergeRequest, detect_forge
+        from cascade.boss.epic_complete import _merged_epic_review_landed
+
+        persisted = epic_review_snapshot(work_id, root=product)
+        if persisted is not None:
+            fresh = refresh_epic_review_snapshot(work_id, root=product)
+            forge = detect_forge(product)
+            if (
+                fresh is None or fresh.forge_state != "merged" or fresh.stage == "blocked"
+                or forge is None
+                or _merged_epic_review_landed(
+                    work_id,
+                    MergeRequest(
+                        url=fresh.review_url or "", number=None, forge=forge,
+                        source_branch=fresh.source_branch or "",
+                        target_branch=fresh.target_branch or "", draft=False,
+                    ),
+                    product,
+                ) is None
+            ):
+                return TerminalRetirementProof(
+                    False, "Epic acceptance evidence is not current",
+                    "verify exact accepted merge, physical boards and operator trunk",
+                )
 
         blocker = _unverified_child_repair_blocker(work_id, repo=product, board=source_board)
         if blocker is not None:

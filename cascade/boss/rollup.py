@@ -352,6 +352,13 @@ def _current_open_review_postcheck_matches(
                 current is not None
                 and postcheck.get("repair_action_id") == current.get("action_id")
                 and postcheck.get("repair_generation") == current.get("generation")
+                and isinstance(record, dict)
+                and record.get("current_generation") == current.get("generation")
+                and record.get("action_id") == current.get("action_id")
+                and postcheck.get("source_head") == record.get("accepted_source_head")
+                and postcheck.get("accepted_merge_sha") == record.get("accepted_merge_sha")
+                and record.get("url") == current.get("review_url")
+                and record.get("target_branch") == current.get("target_ref")
             )
             or (
                 current is None

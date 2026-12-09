@@ -1029,3 +1029,28 @@ the same shared function; [preview_owned_merge](review_rebase.py) uses a
 temporary clone, not the owner's index. No new runtime or persistence
 boundary is introduced. The existing exact-candidate board/history and lease
 checks remain independent publication prerequisites.
+
+### Accepted conflict resolution release
+
+A retained Epic checkout requires a fresh original-review observation even
+when its previous closure receipt is verified. The observation identity binds
+the accepted source and forge identity as well as the target and merge checks.
+The [Boss verifier](boss/epic_complete.py) matches a resolved Epic review to its
+settled exact-candidate publication receipt before physical history and
+operator-trunk synchronization. Feature release instead consumes Watchdog's
+generation-bound original-review postcheck; its source checks cannot substitute
+for the required checks on the actual accepted merge.
+
+```mermaid
+flowchart TD
+    Publication[Settled original-source publication] --> Observe[Fresh original review]
+    Observe --> Feature{Feature repair?}
+    Feature -->|yes| Watchdog[Current action, owner, merge checks and Epic target]
+    Feature -->|no| Epic[Exact accepted Epic source and merge checks]
+    Epic --> History[Physical history and independent trunk sync]
+    Watchdog --> Fence{Current evidence?}
+    History --> Fence
+    Fence -->|yes| Release[Existing closeout gates]
+    Fence -->|no| Retain[Retain checkout and action]
+    Release --> Retirement[Repeat verification before retirement]
+```
