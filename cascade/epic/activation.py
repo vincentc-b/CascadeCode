@@ -64,6 +64,7 @@ def activate_epic_on_worktree(
     *,
     trunk: Path,
     epic_wt: IntegrationWorktree,
+    snapshot_candidate: WorkDoc | None = None,
 ) -> None:
     """Move the live epic doc into the epic worktree; leave a trunk pointer."""
 
@@ -96,8 +97,10 @@ def activate_epic_on_worktree(
     reviewed_snapshot = visible is not None and visible.path.resolve().is_relative_to(
         snapshot_root(trunk).resolve()
     )
-    if is_snapshot_only_epic(work_id, trunk=trunk) or reviewed_snapshot:
-        _activate_snapshot_epic_on_worktree(work_id, trunk=trunk, epic_wt=epic_wt)
+    if snapshot_candidate is not None or is_snapshot_only_epic(work_id, trunk=trunk) or reviewed_snapshot:
+        _activate_snapshot_epic_on_worktree(
+            work_id, trunk=trunk, epic_wt=epic_wt, snapshot_candidate=snapshot_candidate
+        )
         return
 
     live_root = epic_wt.path
@@ -142,6 +145,7 @@ def _activate_snapshot_epic_on_worktree(
     *,
     trunk: Path,
     epic_wt: IntegrationWorktree,
+    snapshot_candidate: WorkDoc | None = None,
 ) -> None:
     """Materialize a remote backlog epic on its integration worktree without trunk commits."""
 
@@ -151,7 +155,7 @@ def _activate_snapshot_epic_on_worktree(
     # This path is selected only when the reviewed snapshot is authoritative;
     # read it directly so a preserved local backlog copy cannot reintroduce
     # its old provider or model pins.
-    doc = read_doc(work_id, root=snapshot_root(trunk))
+    doc = snapshot_candidate or read_doc(work_id, root=snapshot_root(trunk))
     old_name = doc.meta.path.name
 
     live = WorkDoc(meta=doc.meta, body=_plan_body(doc.body), sha=None)

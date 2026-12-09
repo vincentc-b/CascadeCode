@@ -75,7 +75,10 @@ admission retain the explicit legacy resolver for compatibility.
 The integrated [accepted-selection lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
 exercises activation persistence, unchanged descendant handoff, all three boot
 consumers, restart replay, and readiness-fingerprint refusal without launching a
-provider turn.
+provider turn. Execution preflight reads the resolved canonical live work
+document rather than a retained historical trunk backlog copy; stale launch
+pins still fail closed. Inventory identity binds normalized capabilities rather
+than the refresh timestamp; freshness is checked separately at admission.
 
 ## Implementation and navigation
 

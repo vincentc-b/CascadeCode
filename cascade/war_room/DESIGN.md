@@ -53,7 +53,17 @@ identities with provider-specific role defaults and explicit model, reasoning,
 and Flex capabilities. The [activation dialog](static/activation_dialog_ui.js)
 requires the operator to review all five role selections and the team-wide Flex
 choice. Reads and refreshes create no activation event, worktree, queue
-authorization, persistence write, or provider turn.
+authorization, persistence write, or provider turn. A provider-neutral backlog Epic has no reviewed
+provider configuration yet; the board reports `selection_required` rather than
+checking the legacy project-default provider. Activation inventory binds a
+remote backlog snapshot to its verified approved Git revision and offers only
+providers whose explicit role/size mappings pass current inventory admission.
+When none is admissible, the dialog disables activation and renders concrete
+mapping or availability refusals, clearing stale role choices on reopen.
+A matching catalog refresh does not invalidate a selection solely by changing
+its observation timestamp; stale inventory still fails closed. On confirmation,
+the exact accepted selection is materialized in the owned Epic worktree without
+rewriting the read-only snapshot or an unrelated local brief.
 
 `REQ-WARROOM-ACTIVATION-002`: `POST /api/activate_epic` remains the existing
 lifecycle boundary. The dialog submits the document, inventory, and

@@ -46,7 +46,11 @@ from cascade.watchdog.skills import (
     rewrite_skills_section,
 )
 from cascade.watchdog.types import DispatchResult, Event, Principal
-from cascade.workspace.backlog_snapshot import resolve_validated_epic_activation_sha
+from cascade.workspace.backlog_snapshot import (
+    bind_snapshot_revision,
+    resolve_validated_epic_activation_sha,
+    snapshot_root,
+)
 from cascade.workspace.integration_worktree import (
     create_integration_worktree,
     doc_filesystem_root,
@@ -243,8 +247,25 @@ def _activate_epic(
             return _existing_activation_refusal()
     if not _deps_met(board, meta, root=root):
         return _fail("unmet_deps")
+    snapshot_candidate = None
     if accepted_selection is not None:
-        candidate_doc = read_doc(work_id, root=root)
+        from cascade.workspace.doc_root import read_doc_resolved
+
+        candidate_doc = bind_snapshot_revision(
+            read_doc_resolved(work_id, root=root), trunk=root
+        )
+        if (
+            accepted_selection.selection_fingerprint
+            and accepted_selection.selection_fingerprint != activation_selection_fingerprint(
+                accepted_selection.provider,
+                accepted_selection.models,
+                accepted_selection.reasoning,
+                accepted_selection.flex_mode,
+            )
+        ):
+            raise ActivationReadinessError(
+                "malformed_selection", "The activation selection fingerprint is invalid"
+            )
         candidate_doc.meta = _meta_with_activation_selection(
             candidate_doc.meta, accepted_selection
         )
@@ -264,6 +285,8 @@ def _activate_epic(
                 roles=exc.result.affected_roles,
                 admission=exc,
             ) from exc
+        if candidate_doc.meta.path.resolve().is_relative_to(snapshot_root(root)):
+            snapshot_candidate = candidate_doc
     elif refusal := _provider_preflight_refusal(meta, by=by, root=root):
         return refusal
     if returning:
@@ -305,7 +328,7 @@ def _activate_epic(
         return _fail("brief_not_on_trunk")
     if head_sha(root) is None:
         return _fail("bad_state")
-    if accepted_selection is not None:
+    if accepted_selection is not None and snapshot_candidate is None:
         _persist_activation_selection(
             work_id,
             accepted_selection,
@@ -319,6 +342,10 @@ def _activate_epic(
         if persisted_base_sha is None:
             return _fail("brief_not_on_trunk")
         base_sha = persisted_base_sha
+    if snapshot_candidate is not None and snapshot_candidate.sha != base_sha:
+        raise ActivationReadinessError(
+            "stale_document_revision", "The Epic document changed; refresh and confirm again"
+        )
     branch = integration_branch("epic", work_id)
     if existing is not None:
         epic_wt = resume_unstarted_epic_worktree(
@@ -338,7 +365,9 @@ def _activate_epic(
             trunk=root,
             prepare=prepare_epic_checkout,
         )
-    activate_epic_on_worktree(work_id, trunk=root, epic_wt=epic_wt)
+    activate_epic_on_worktree(
+        work_id, trunk=root, epic_wt=epic_wt, snapshot_candidate=snapshot_candidate
+    )
     run_id = _begin_epic_activation_run(work_id, root)
     event = _emit(
         root, work_id, "EpicActivated", {"epic_id": work_id, "by": by, "run_id": run_id}

@@ -208,3 +208,18 @@ def test_unavailable_legacy_provider_requires_explicit_replacement(tmp_path: Pat
     )
     assert replaced.provider == "codex"
     assert set(replaced.models) == set(MODEL_PREFERENCE_ROLES)
+
+
+def test_inventory_identity_tracks_capabilities_not_refresh_time() -> None:
+    from dataclasses import replace
+
+    inventory = _inventory()
+    freshness = replace(
+        inventory.freshness,
+        fetched_at=inventory.freshness.fetched_at + 120,
+        expires_at=inventory.freshness.expires_at + 120,
+    )
+    assert inventory_identity(inventory) == inventory_identity(
+        replace(inventory, freshness=freshness)
+    )
+    assert inventory_identity(inventory) != inventory_identity(_inventory(model="other"))

@@ -581,3 +581,28 @@ def test_preview_keeps_missing_compatibility_evidence_unknown(
 
     assert preview.outcome == "transient"
     assert preview.reason_code == "capability_unknown"
+
+
+def test_execution_preflight_uses_live_epic_not_retained_backlog(tmp_path, monkeypatch):
+    from cascade.board.store import move_doc, read_doc_in_worktree
+    from cascade.workspace.integration_worktree import ensure_integration_worktree
+    from cascade.board.types import MODEL_PREFERENCE_ROLES
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_028", title="Epic", tier="epic", status="backlog")
+    old = read_doc("epic_028", root=root)
+    old.meta.provider = "codex"
+    old.meta.models = dict.fromkeys(MODEL_PREFERENCE_ROLES, "old-model")
+    write_doc(old, root=root)
+    wt = ensure_integration_worktree("epic", "epic_028", branch="epic/epic_028", base_ref="main", trunk=root).path
+    move_doc("epic_028", "active", root=wt)
+    live = read_doc_in_worktree("epic_028", wt)
+    live.meta.models = dict.fromkeys(MODEL_PREFERENCE_ROLES, "live-model")
+    write_doc(live, root=wt)
+    assert read_doc("epic_028", root=root).meta.models["epic_manager"] == "old-model"
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory_models("old-model", "live-model"))
+    monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility", lambda _: ProviderCompatibilityEvidence(True, True, True))
+    selections = tuple(ProviderSelection(role, "codex", "live-model") for role in MODEL_PREFERENCE_ROLES)
+    result = recheck_provider_capability("epic_028", tier="epic", root=root, selections=selections)
+    assert result.supported, result.to_dict()
+    assert all("2_active" in check.result.document_path for check in result.checks)

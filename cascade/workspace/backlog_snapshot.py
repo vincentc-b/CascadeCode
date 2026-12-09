@@ -15,7 +15,7 @@ from cascade.board.gitutil import _run as git_run, path_for_work_id, read_blob
 from cascade.board.parse import parse_text
 from cascade.board.paths import column_for_status
 from cascade.board.store import list_board
-from cascade.board.types import BoardIndex
+from cascade.board.types import BoardIndex, WorkDoc
 from cascade.workspace.integration_worktree import invalidate_merged_board, load_registry
 
 _SNAPSHOT_DIR = "backlog_snapshot"
@@ -87,6 +87,21 @@ def snapshot_board(trunk: Path) -> BoardIndex:
     if not docs.is_dir():
         return BoardIndex(by_id={})
     return list_board(root)
+
+
+def bind_snapshot_revision(doc: WorkDoc, *, trunk: Path) -> WorkDoc:
+    """Bind a materialized brief to its approved Git revision, not the cache directory."""
+    root = snapshot_root(trunk)
+    if not doc.meta.path.resolve().is_relative_to(root):
+        return doc
+    provenance = read_provenance(trunk)
+    rel = doc.meta.path.resolve().relative_to(root).as_posix()
+    if provenance is None or not _object_exists(trunk, provenance.sha):
+        raise GitError("Backlog snapshot revision is unavailable")
+    if read_blob(trunk, provenance.sha, rel) != doc.meta.path.read_text(encoding="utf-8"):
+        raise GitError("Backlog snapshot differs from its approved revision")
+    doc.sha = provenance.sha
+    return doc
 
 
 def resolve_epic_brief_base_sha(work_id: str, *, trunk: Path) -> str | None:

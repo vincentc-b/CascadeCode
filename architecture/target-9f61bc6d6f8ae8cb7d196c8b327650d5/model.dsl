@@ -1254,7 +1254,7 @@ code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn a
     }
 }
 
-code_agent_preflight = element "recheck_provider_capability" "Function" "Refreshes provider discovery and records durable capability blockers." {
+code_agent_preflight = element "recheck_provider_capability" "Function" "Resolves the canonical live document, refreshes provider discovery and records durable capability blockers." {
     properties {
         "cascade.semanticId" "element.code.agent.preflight"
         "cascade.parent" "element.component.agent"
@@ -1689,7 +1689,7 @@ code_http_brief_template = element "brief_template" "Function" "Returns provider
     }
 }
 
-code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped capability-aware activation choices and opaque evidence identities." {
+code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped capability-aware activation choices with verified snapshot revision and opaque evidence identities." {
     properties {
         "cascade.semanticId" "element.code.http.activation-inventory"
         "cascade.parent" "element.component.war-room-http"
@@ -1952,7 +1952,7 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Read
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Projects observed merged Features into the collapsed Merged section, with outstanding delivery and live-team attention separate from canonical lifecycle status. Open or closed-unmerged reviews remain Active." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Projects observed merged Features into the collapsed Merged section, with outstanding delivery and live-team attention separate from canonical lifecycle status. Open or closed-unmerged reviews remain Active. Provider-neutral Epic briefs show selection required until activation." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"

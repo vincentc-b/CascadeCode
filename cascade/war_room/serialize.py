@@ -354,6 +354,17 @@ def _provider_readiness_view(
 
     from cascade.agent.selection_preflight import evaluate_work_selection
 
+    # Provider-neutral authoring preferences are not a selected configuration.
+    # Do not resolve them through legacy project-default provider/tier pins.
+    if (meta.tier == "epic" and meta.status in {"backlog", "ready_to_plan"}
+            and meta.model_preferences is not None and meta.accepted_selection is None):
+        return {
+            "outcome": "selection_required", "supported": False,
+            "action": "readiness", "checks": [],
+            "message": "Choose and confirm a provider and all role models at activation.",
+            "inventory_freshness": inventory_freshness_to_dict(inventory.freshness),
+        }
+
     result = evaluate_work_selection(
         meta,
         root=root,

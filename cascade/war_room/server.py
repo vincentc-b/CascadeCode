@@ -833,13 +833,21 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             )
             provider = _required_activation_string(body, "provider")
             models = _complete_activation_roles(body.get("models"))
-            reasoning = _complete_activation_roles(body.get("reasoning"), allow_empty=True)
+            reasoning = {
+                role: level for role, level in _complete_activation_roles(
+                    body.get("reasoning"), allow_empty=True
+                ).items() if level
+            }
             flex_mode = body.get("flex_mode")
             if not isinstance(flex_mode, bool):
                 raise ActivationReadinessError(
                     "malformed_selection", "The activation selection is malformed"
                 )
-            doc = read_doc_resolved(work_id, root=self.server.root)
+            from cascade.workspace.backlog_snapshot import bind_snapshot_revision
+
+            doc = bind_snapshot_revision(
+                read_doc_resolved(work_id, root=self.server.root), trunk=self.server.root
+            )
             selection = resolve_activation_selection(
                 doc,
                 root=self.server.root,

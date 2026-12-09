@@ -113,6 +113,14 @@
     const stale = !readiness.inventory_freshness ||
       readiness.inventory_freshness.stale === true ||
       readiness.inventory_freshness.fetched_at == null;
+    if (readiness.outcome === "selection_required") {
+      return {
+        kind: "unknown",
+        label: "Select configuration at activation",
+        detail: readiness.message || "No provider has been selected yet.",
+        freshness: freshnessLabel(readiness.inventory_freshness),
+      };
+    }
     if (readiness.outcome === "supported") {
       return {
         kind: stale ? "unknown" : "ready",

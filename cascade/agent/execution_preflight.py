@@ -26,7 +26,7 @@ from cascade.agent.flex_continuation_contract import (
 )
 from cascade.agent.selection_preflight import RuntimeSelection, evaluate_work_selection
 from cascade.board.context import resolve_root
-from cascade.board.store import read_doc
+from cascade.workspace.doc_root import read_doc_resolved
 from cascade.watchdog.lock import process_lock
 
 # Compatibility name for callers constructing non-secret launch arguments.
@@ -47,7 +47,9 @@ def recheck_provider_capability(
     """
 
     repo = resolve_root(root)
-    doc = read_doc(work_id, root=repo)
+    # A snapshot activation can retain a historical backlog copy on trunk.
+    # Execution must check the same canonical live document as the team.
+    doc = read_doc_resolved(work_id, root=repo)
     if doc.meta.tier != tier:
         raise ValueError(f"work tier mismatch for {work_id}")
     result = evaluate_work_selection(
