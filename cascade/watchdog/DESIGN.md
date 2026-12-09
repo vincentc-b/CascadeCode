@@ -558,7 +558,7 @@ review. Historical work comprises completed Epic reviews and closed Feature
 reviews with an accepted merge SHA whose parent Epic review has completed.
 The worker advances through those IDs in sorted order and wraps around, so
 late post-merge CI stays observable as the archive grows. An explicit check
-for one owner goes directly to that review.
+for one owner goes directly to that review. Historical Epic health observations are stored separately from the exact independent closeout tuple; a later target movement, missing forge response or malformed observation cannot overwrite the verified merge CI, synced target or accepted identity. A genuinely changed pre-retirement observation still requires fresh verification at the closeout boundary.
 
 The independent `reconcile_open_review_repair` postcheck also requires green
 post-merge CI bound to the accepted merge and observed target, current exact

@@ -163,7 +163,7 @@ deleting one.
 candidate and one full pinned accepted revision. It requires every accepted work
 ID and declared child to remain present, prevents completed or cancelled records
 from reopening, and preserves cancellation reason, timestamp, cleanup outcome,
-and exact parent feedback/disposition. Valid lifecycle path and frontmatter
+and exact previously accepted parent feedback/disposition. New feedback for a previously nonterminal parent is admitted only when it is append-only and bound to an actual cancelled child with matching identity, reason and timestamp. Valid lifecycle path and frontmatter
 transitions, including managed Epic activation pointers, do not require byte
 equality. Unrelated accepted specifications remain retained.
 `inspect_exact_validation_material` binds the fresh history-proof fingerprint,

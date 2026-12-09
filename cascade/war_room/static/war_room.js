@@ -1086,6 +1086,7 @@
     const loadError = el.board.querySelector(".load-deadline");
     if (loadError) loadError.remove();
     reconcileFeatureAttention(view);
+    const previousBoardView = lastBoardView;
     lastBoardView = view;
     reconcileLifecycleActions();
     updateAttentionStatus();
@@ -1120,7 +1121,7 @@
     if (backlogEpicPriorityUi) backlogEpicPriorityUi.syncBoard(view);
     reconcileRecoveryIncidentToasts(view);
     if (BoardFocusApi && boardFocus) {
-      boardFocus = BoardFocusApi.reconcileFocusWithLens(view, boardFocus);
+      boardFocus = BoardFocusApi.reconcileFocusWithLens(view, boardFocus, previousBoardView);
     }
     const visibleView = visibleBoardView(view);
     const featuresLensEmpty =

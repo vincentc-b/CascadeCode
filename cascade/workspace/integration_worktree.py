@@ -738,8 +738,19 @@ def prove_terminal_retirement(
     if refusal is not None:
         return TerminalRetirementProof(False, refusal[0], refusal[1])
     required = tuple(meta.id for meta in closure)
+    # Cancelled descendants have no implementation merge by design. They
+    # must already have identical, cleanup-complete history at the authorized
+    # destination; retirement must never manufacture that history.
+    for meta in closure:
+        if meta.status == "cancelled" and not _same_terminal_descendant(
+            meta, list_board(destination).by_id.get(meta.id)
+        ):
+            return TerminalRetirementProof(
+                False, f"authorized destination lacks matching cancellation {meta.id}",
+                f"reconcile cancellation history for {meta.id} before retirement", required,
+            )
     provenance_refusal = _terminal_provenance_refusal(
-        ([parent] if kind == "task" else []) + closure,
+        ([parent] if kind == "task" else []) + [m for m in closure if m.status != "cancelled"],
         product=product,
         evidence_roots=(product, source_root, destination),
     )
@@ -753,9 +764,7 @@ def prove_terminal_retirement(
         for meta in closure:
             destination_meta = list_board(destination).by_id.get(meta.id)
             if destination_meta is not None:
-                if not _terminal_meta(destination_meta, meta.tier) or (
-                    destination_meta.parent != meta.parent
-                ):
+                if not _same_terminal_descendant(meta, destination_meta):
                     return TerminalRetirementProof(
                         False,
                         f"authorized destination has conflicting record {meta.id}",
@@ -764,6 +773,12 @@ def prove_terminal_retirement(
                         tuple(persisted),
                     )
                 continue
+            if meta.status == "cancelled":
+                return TerminalRetirementProof(
+                    False, f"authorized destination lost cancellation {meta.id}",
+                    f"restore matching cancellation history for {meta.id} before retirement",
+                    required, tuple(persisted),
+                )
             doc = copy.deepcopy(parse_doc(meta.path))
             doc.sha = None
             doc.meta.status = "completed"
@@ -784,7 +799,7 @@ def prove_terminal_retirement(
     reread = list_board(destination)
     for meta in closure:
         copied = reread.by_id.get(meta.id)
-        if not _terminal_meta(copied, meta.tier) or copied.parent != meta.parent:
+        if not _same_terminal_descendant(meta, copied):
             return TerminalRetirementProof(
                 False,
                 f"canonical readback is missing terminal descendant {meta.id}",
@@ -806,6 +821,29 @@ def _terminal_meta(meta: WorkMeta | None, tier: str) -> bool:
         and meta.status == "completed"
         and meta.path.parent.name == "3_completed"
     )
+
+
+def _cancelled_terminal_meta(meta: WorkMeta | None) -> bool:
+    return bool(
+        meta is not None and meta.status == "cancelled"
+        and meta.path.parent.name == "3_completed"
+        and meta.cancellation_step == "complete"
+        and meta.cancelled_at is not None and meta.cancellation_reason
+        and not meta.cancellation_error
+    )
+
+
+def _same_terminal_descendant(source: WorkMeta, destination: WorkMeta | None) -> bool:
+    if destination is None or destination.parent != source.parent or destination.tier != source.tier:
+        return False
+    if source.status == "cancelled":
+        return bool(
+            _cancelled_terminal_meta(source) and _cancelled_terminal_meta(destination)
+            and source.cancelled_at == destination.cancelled_at
+            and source.cancellation_reason == destination.cancellation_reason
+            and source.children == destination.children
+        )
+    return _terminal_meta(destination, source.tier)
 
 
 def _required_terminal_descendants(
@@ -842,7 +880,7 @@ def _required_terminal_descendants(
                 f"required descendant {child_id} has ambiguous parent lineage",
                 f"reconcile the parent of {child_id} before retirement",
             )
-        if not _terminal_meta(child, child.tier):
+        if not (_terminal_meta(child, child.tier) or _cancelled_terminal_meta(child)):
             return [], (
                 f"required descendant {child_id} is not canonically terminal",
                 f"complete {child_id} in its owning checkout before retirement",
@@ -883,6 +921,7 @@ def _terminal_provenance_refusal(
                 product, integration_branch("feature", meta.id), target
             )
             proven = proven or _closed_review_matches(review, target)
+            proven = proven or _closed_stacked_review_matches(product, reviews, meta.id, target)
             event_type = "FeatureCompleted"
             payload_key = "feature_id"
         else:
@@ -933,16 +972,58 @@ def _accepted_publication_tasks(product: Path, feature: str, review: object) -> 
     parents = _git(product, "show", "-s", "--format=%P", merge, check=False)
     if parents.returncode or parents.stdout.split()[1:] != [accepted]:
         return ()
-    if any(_git(product, "merge-base", "--is-ancestor", older, newer, check=False).returncode
-           for older, newer in ((published, accepted), (merge, target))):
+    if _git(product, "merge-base", "--is-ancestor", published, accepted, check=False).returncode:
         return ()
+    if _git(product, "merge-base", "--is-ancestor", merge, target, check=False).returncode:
+        # The intermediate stacked target can be retired at an older local
+        # head; prove its accepted merge through the closed predecessor chain.
+        from cascade.board.store import read_doc_in_worktree
+        try:
+            parent = read_doc_in_worktree(feature, product, rev=accepted).meta.parent
+        except (GitError, NotFound, ValueError):
+            return ()
+        if not parent or not _closed_stacked_review_matches(
+            product, _review_records(product), feature, f"epic/{parent}"
+        ):
+            return ()
     try:
         return validate_feature_publication(
             feature, source_root=product, source_ref=published, base_ref=base,
             expected_task_ids=None,
         ).task_ids
     except GitError:
-        return ()
+        # Older approved Feature reviews can contain extra integration/docs
+        # commits. Do not loosen current publication admission. Recover only
+        # unique individual normalized Task commits from the pinned accepted
+        # publication, with the matching completed child in the accepted tree.
+        from cascade.feature.publication import _task_trailers
+        from cascade.board.store import read_doc_in_worktree
+
+        rows = _git(product, "rev-list", f"{base}..{published}", check=False)
+        if rows.returncode:
+            return ()
+        candidates: dict[str, list[str]] = {}
+        for sha in rows.stdout.splitlines():
+            message = _git(product, "show", "-s", "--format=%B", sha, check=False)
+            if message.returncode:
+                return ()
+            for task_id in _task_trailers(message.stdout):
+                candidates.setdefault(task_id, []).append(sha)
+        proven = []
+        for task_id, commits in candidates.items():
+            if len(commits) != 1:
+                continue
+            try:
+                validate_feature_publication(
+                    feature, source_root=product, source_ref=commits[0],
+                    base_ref=f"{commits[0]}^", expected_task_ids=[task_id],
+                )
+                doc = read_doc_in_worktree(task_id, product, rev=accepted)
+                if doc.meta.parent == feature and _terminal_meta(doc.meta, "task"):
+                    proven.append(task_id)
+            except (GitError, NotFound, ValueError):
+                continue
+        return tuple(proven)
 
 
 def _registered_parent_proven(
@@ -974,6 +1055,9 @@ def _registered_parent_proven(
         target = f"epic/{parent_id}"
         proven = _branch_merged_into(product, branch, target)
         proven = proven or _closed_review_matches(review, target)
+        proven = proven or _closed_stacked_review_matches(
+            product, _review_records(product), work_id, target
+        )
         proven = proven or any(
             _completion_event_exists(
                 root, parent_id, "FeatureCompleted", "feature_id", work_id
@@ -1003,6 +1087,42 @@ def _closed_review_matches(review: object, target: str) -> bool:
         and review.get("closed") is True
         and review.get("target_branch") == target
     )
+
+
+def _closed_stacked_review_matches(
+    product: Path, reviews: dict[str, object], feature_id: str, target: str
+) -> bool:
+    """Prove a closed stacked review's exact accepted merge reached its Epic."""
+    from cascade.review import _stacked_acceptance
+
+    seen: set[str] = set()
+    previous_merge: str | None = None
+    while feature_id not in seen:
+        seen.add(feature_id)
+        row = reviews.get(feature_id)
+        if (not isinstance(row, dict) or row.get("closed") is not True
+                or row.get("reconciliation_status") != "accepted"
+                or row.get("source_branch") != f"feat/{feature_id}"):
+            return False
+        merge = row.get("accepted_merge_sha")
+        if not isinstance(merge, str) or len(merge) != 40:
+            return False
+        if previous_merge and _git(
+            product, "merge-base", "--is-ancestor", previous_merge, merge, check=False
+        ).returncode:
+            return False
+        route = row.get("target_branch")
+        if route == target:
+            return previous_merge is not None and _git(
+                product, "merge-base", "--is-ancestor", merge, target, check=False
+            ).returncode == 0
+        receipt = _stacked_acceptance(row)
+        if (not receipt or receipt.get("merge_sha") != merge
+                or receipt.get("source_revision") != row.get("accepted_source_head")):
+            return False
+        previous_merge = merge
+        feature_id = str(route).removeprefix("feat/")
+    return False
 
 
 def _completion_event_exists(

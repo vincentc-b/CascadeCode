@@ -1658,3 +1658,73 @@ def test_normalized_task_proof_requires_the_accepted_native_merge(tmp_path: Path
     for stale in ({"closed": False}, {"accepted_source_head": published},
                   {"accepted_merge_sha": accepted}, {"source_branch": "feat/feat_002"}):
         assert _accepted_publication_tasks(root, "feat_001", {**review, **stale}) == ()
+
+
+def test_cancelled_descendant_requires_matching_cleaned_up_history(tmp_path):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+    from cascade.workspace.integration_worktree import _same_terminal_descendant
+    from cascade.board.store import read_doc_in_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Cancelled", tier="feature", status="completed", parent="epic_001")
+    original = read_doc_in_worktree("feat_001", root).meta
+    source = replace(original, status="cancelled", cancellation_reason="reduced scope",
+                     cancelled_at=datetime.now(timezone.utc), cancellation_step="complete")
+    assert _same_terminal_descendant(source, replace(source))
+    assert not _same_terminal_descendant(source, original)
+    assert not _same_terminal_descendant(source, replace(source, cancellation_step="pending"))
+    assert not _same_terminal_descendant(source, replace(source, cancellation_reason="different"))
+    assert not _same_terminal_descendant(source, None)
+
+
+def test_stacked_retirement_requires_closed_accepted_merge_chain(tmp_path):
+    from cascade.workspace.integration_worktree import _closed_stacked_review_matches
+    root = make_repo(tmp_path)
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "accepted"], cwd=root, check=True)
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    receipt = {"url": "review-1", "target_branch": "feat/feat_002",
+               "generation": 0, "merge_sha": sha, "source_revision": sha}
+    row = {"closed": True, "reconciliation_status": "accepted",
+           "source_branch": "feat/feat_001", "target_branch": "feat/feat_002",
+           "accepted_merge_sha": sha, "accepted_source_head": sha,
+           "url": "review-1", "stacked_acceptance": receipt}
+    upstream = {"closed": True, "reconciliation_status": "accepted",
+                "source_branch": "feat/feat_002", "target_branch": "HEAD",
+                "accepted_merge_sha": sha}
+    rows = {"feat_001": row, "feat_002": upstream}
+    assert _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+    upstream["closed"] = False
+    assert not _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+    upstream["closed"] = True
+    upstream["accepted_merge_sha"] = "a" * 40
+    assert not _closed_stacked_review_matches(root, rows, "feat_001", "HEAD")
+
+
+def test_historical_task_provenance_survives_extra_accepted_commits(tmp_path):
+    from cascade.workspace.integration_worktree import _accepted_publication_tasks
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001",
+            status="completed")
+    commit_board(root)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-b", "feat/feat_001")
+    (root / "implementation.py").write_text("implemented = True\n")
+    git("add", "implementation.py")
+    git("commit", "-m", "Deliver Task", "-m", "Cascade-Task: task_001")
+    git("commit", "--allow-empty", "-m", "Historical integration annotation")
+    head = git("rev-parse", "HEAD")
+    git("checkout", "-b", "epic/epic_001", base)
+    git("merge", "--no-ff", "feat/feat_001", "-m", "Accept Feature")
+    review = {"closed": True, "source_branch": "feat/feat_001",
+              "target_branch": "epic/epic_001", "accepted_merge_sha": git("rev-parse", "HEAD"),
+              "accepted_source_head": head, "source_head": head, "target_head": base}
+    assert _accepted_publication_tasks(root, "feat_001", review) == ("task_001",)

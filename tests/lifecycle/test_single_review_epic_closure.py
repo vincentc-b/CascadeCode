@@ -310,3 +310,14 @@ def test_close_api_reconstructs_and_blocks_without_replacing_review(
     assert _epic_row(board, "epic_001")["implementation_review"] == failed
 
     assert created_reviews == [review]
+
+
+def test_completed_epic_body_preserves_historical_annotations():
+    from cascade.boss.epic_complete import _preserves_completed_epic_body
+
+    accepted = "Original decision\n\n## Decision log\n- accepted\n"
+    assert _preserves_completed_epic_body(
+        accepted, "Original decision\n\n## Later evidence\nVerified correction\n\n## Decision log\n- accepted\n"
+    )
+    assert not _preserves_completed_epic_body(accepted, accepted.replace("Original decision", "Changed"))
+    assert not _preserves_completed_epic_body(accepted, accepted.replace("- accepted", ""))

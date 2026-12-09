@@ -1528,9 +1528,33 @@ def prove_accepted_terminal_history(
             if current_cancel != accepted_cancel:
                 affected.add(work_id)
                 issues.append(f"{work_id} cancellation reason/timestamp/cleanup outcome changed")
-            if _feedback_identity(current) != _feedback_identity(accepted):
-                affected.add(work_id)
-                issues.append(f"{work_id} accepted parent feedback/disposition changed")
+            before_feedback = _feedback_identity(accepted)
+            after_feedback = _feedback_identity(current)
+            if after_feedback != before_feedback:
+                additions = [row for row in after_feedback if row not in before_feedback]
+                # New cancellation feedback is legal on a previously nonterminal
+                # parent. Preserve every existing accepted entry exactly and
+                # prove additions against the actual cancelled child.
+                append_only = (
+                    accepted.status not in {"completed", "cancelled"}
+                    and len(after_feedback) == len(before_feedback) + len(additions)
+                    and all(row in after_feedback for row in before_feedback)
+                    and len({row[0] for row in after_feedback}) == len(after_feedback)
+                    and all(
+                        (child := candidate_board.by_id.get(row[0])) is not None
+                        and row[0] in current.children
+                        and child.parent == work_id == row[2]
+                        and child.tier == row[1]
+                        and child.status == "cancelled"
+                        and child.cancellation_reason == row[3]
+                        and child.cancelled_at is not None
+                        and child.cancelled_at.isoformat() == row[4]
+                        for row in additions
+                    )
+                )
+                if not append_only:
+                    affected.add(work_id)
+                    issues.append(f"{work_id} accepted parent feedback/disposition changed")
 
         if issues:
             owners, prerequisites, unavailable = _history_repair_previews(
