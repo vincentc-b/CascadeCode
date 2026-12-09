@@ -815,6 +815,9 @@ def test_open_review_repair_journey_in_real_browser(ui_server):
             page.goto(base)
             card = page.locator('.open-review-card[data-review-id="feat_001"]')
             playwright.expect(card).to_contain_text("CI: pending", timeout=15000)
+            playwright.expect(card).to_contain_text("Route: feat/feat_001 → epic/epic_002")
+            playwright.expect(card).to_contain_text("Source: " + "a" * 40)
+            playwright.expect(card).to_contain_text("Verification: not verified")
 
             page.get_by_role("button", name="Refresh", exact=True).click()
             playwright.expect(card).to_contain_text("CI: failed")

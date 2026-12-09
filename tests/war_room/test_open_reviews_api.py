@@ -1026,3 +1026,72 @@ def test_review_repair_post_rejects_unauthenticated_and_changed_envelopes(
     assert status == HTTPStatus.UNAUTHORIZED
     assert changed_status == HTTPStatus.BAD_REQUEST
     assert "unsupported review repair fields" in changed_payload["error"]
+
+
+def test_epic_conflict_projection_shared_and_exact_pair_fenced(war_room_server):
+    base, root = war_room_server
+    url = "https://github.example/o/r/pull/10"
+    source, target = "a" * 40, "b" * 40
+    reviews = _representative_registry()
+    reviews["epic_001"] = {
+        "kind": "epic_close", "stage": "implementation_review_pending",
+        "forge_state": "open", "url": url, "forge": "github",
+        "source_branch": "epic/epic_001", "target_branch": "main",
+        "source_head": source, "target_head": target, "current_generation": 3,
+        "review_health": {"state": "conflict_or_moving_target", "reason": "merge_conflict"},
+        "review_observed_at": "2026-12-09T00:00:00+00:00",
+    }
+    _write_reviews(root, reviews)
+    action = {
+        "action_id": "epic-review-action", "action_kind": "review_rebase",
+        "recovery_state": "awaiting_owner_decision",
+        "recovery": {
+            "owning_team": {"kind": "epic_team", "work_id": "epic_001"},
+            "evidence": {
+                "affected_work_id": "epic_001", "review_url": url,
+                "source_ref": "epic/epic_001", "target_ref": "main",
+                "source_sha": source, "target_sha": target, "review_generation": 3,
+            },
+        },
+    }
+    _write_repair(root, action)
+    _, payload = _get_json(f"{base}/api/open-reviews")
+    row = next(row for row in payload["reviews"] if row["id"] == "epic_001")
+    assert row["accountable_feature_id"] is None
+    assert row["accountable_epic_id"] == "epic_001"
+    assert row["repair"]["action_id"] == "epic-review-action"
+    assert row["repair"]["admitted"] and not row["repair"]["verified"]
+    assert row["evidence"]["health_reason"] == "merge_conflict"
+    _, doc = _get_json(f"{base}/api/doc/epic_001")
+    assert doc["meta"]["implementation_review"]["recovery"]["repair"] == row["repair"]
+    _, board = _get_json(f"{base}/api/board")
+    epic = next(item for column in board["epics"].values()
+                for item in column if item["id"] == "epic_001")
+    assert epic["implementation_review"]["recovery"]["repair"] == row["repair"]
+    reviews["epic_001"]["target_head"] = "c" * 40
+    _write_reviews(root, reviews)
+    _, payload = _get_json(f"{base}/api/open-reviews")
+    stale = next(row for row in payload["reviews"] if row["id"] == "epic_001")
+    assert not stale["repair"]["admitted"]
+    assert not stale["repair"]["verified"]
+    # An otherwise matching receipt cannot establish admission without a
+    # persisted observation timestamp.
+    reviews["epic_001"]["target_head"] = target
+    del reviews["epic_001"]["review_observed_at"]
+    _write_reviews(root, reviews)
+    for _ in range(2):
+        _, payload = _get_json(f"{base}/api/open-reviews")
+        unknown = next(row for row in payload["reviews"] if row["id"] == "epic_001")
+        assert not unknown["repair"]["admitted"]
+        assert unknown["next_prerequisite"] == "refresh_review_observation"
+    # Malformed persisted route identity must remain bounded and must not
+    # authorize the otherwise matching action.
+    reviews["epic_001"]["review_observed_at"] = "2026-12-09T00:00:00+00:00"
+    reviews["epic_001"]["source_branch"] = "x" * 257
+    _write_reviews(root, reviews)
+    _, payload = _get_json(f"{base}/api/open-reviews")
+    invalid = next(row for row in payload["reviews"] if row["id"] == "epic_001")
+    assert invalid["repair_identity"]["source_ref"] is None
+    assert not invalid["repair"]["admitted"]
+    assert invalid["evidence"]["freshness"] == "unknown"
+    assert invalid["next_prerequisite"] == "refresh_review_observation"

@@ -62,7 +62,7 @@ _REVIEW_EVIDENCE_UNAVAILABLE = "review_evidence_out_of_bounds"
 
 @dataclass(frozen=True)
 class OpenReviewContext:
-    feature_id: str
+    feature_id: str | None
     epic_id: str | None
     feature_title: str | None
     epic_title: str | None
@@ -674,7 +674,8 @@ def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenRevie
         for feature_id in sorted(state)
         if isinstance(state[feature_id], dict)
         and not state[feature_id].get("closed")
-        and state[feature_id].get("kind") != "epic_close"
+        and state[feature_id].get("forge_state") not in {"closed", "merged"}
+        and state[feature_id].get("stage") != "completed"
         and state[feature_id].get("observed_review_state") not in {"closed", "merged"}
         and _stacked_acceptance(state[feature_id]) is None
         and _forge_acceptance(state[feature_id]) is None
@@ -687,17 +688,20 @@ def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenRevie
     for feature_id in open_ids:
         record = state[feature_id]
         url = str(record.get("url") or "").strip()
-        epic_id = _review_target_epic(record)
-        feature_meta = board.by_id.get(feature_id)
+        is_epic = record.get("kind") == "epic_close"
+        epic_id = feature_id if is_epic else _review_target_epic(record)
+        feature_meta = None if is_epic else board.by_id.get(feature_id)
         epic_meta = board.by_id.get(epic_id) if epic_id else None
         projection = projections.get(feature_id) or {}
+        if is_epic:
+            url = str(projection.get("url") or "")
         rows.append(
             OpenReview(
                 id=feature_id,
                 url=url,
                 state=str(projection.get("state") or "awaiting_review"),
                 context=OpenReviewContext(
-                    feature_id=feature_id,
+                    feature_id=None if is_epic else feature_id,
                     epic_id=epic_id,
                     feature_title=feature_meta.title if feature_meta else None,
                     epic_title=epic_meta.title if epic_meta else None,
@@ -1297,6 +1301,24 @@ def record_feature_review_evidence(
         return False
     if refresh_target:
         observation.update(target_branch=live_target, target_head=live_head)
+    # Epic review records initially have only the original route. Pin the
+    # first complete observation without replacing an existing source pin.
+    live_identity = snapshot.get("review_identity")
+    if (
+        expected.get("kind") == "epic_close"
+        and snapshot.get("state") == "open"
+        and snapshot.get("url") == expected.get("url")
+        and snapshot.get("source_branch") == expected.get("source_branch")
+        and live_target == expected.get("target_branch")
+        and isinstance(live_identity, Mapping)
+        and live_identity.get("forge") in {"github", "gitlab"}
+        and (not expected.get("forge") or expected.get("forge") == live_identity.get("forge"))
+        and all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
+                for sha in (snapshot.get("source_revision"), live_head))
+        and not expected.get("source_head")
+    ):
+        observation.update(source_head=snapshot["source_revision"], target_head=live_head,
+                           forge=live_identity["forge"], number=live_identity.get("number"))
     return _update_record(
         trunk, feature_id, observation,
         expected_generation=expected_generation,
@@ -3115,7 +3137,7 @@ def _review_evidence_projection(
         policy = {"available": False}
         results = {"available": False}
 
-    stale = health_state == "conflict_or_moving_target" or bool(
+    stale = (health_state == "conflict_or_moving_target" and health_reason != "merge_conflict") or bool(
         health_reason and "stale" in health_reason
     )
     observed = _bounded_text(observed_at, limit=64)
@@ -3233,6 +3255,7 @@ def _accountable_review_projection(
         evidence.get("next_prerequisite")
         or post_merge_delivery.get("next_prerequisite")
         or repair_view.get("next_prerequisite")
+        or (_review_recovery_prerequisite(evidence) if evidence.get("health_state") != "unknown" else None)
         or delivery.get("next_prerequisite")
     )
     if record.get("closed") and delivery.get("blocker") in {
@@ -3244,6 +3267,19 @@ def _accountable_review_projection(
             "message": "Merged; current repair generation is not independently verified",
         }
         next_prerequisite = delivery.get("next_prerequisite")
+    if repair and not record.get("closed") and any(
+        repair.get(action_key) is not None and repair.get(action_key) != record.get(record_key)
+        for action_key, record_key in (
+            ("review_url", "url"), ("source_ref", "source_branch"),
+            ("target_ref", "target_branch"), ("review_generation", "current_generation"),
+            ("source_head", "source_head"), ("target_head", "target_head"),
+        )
+    ):
+        evidence = _review_evidence_projection(record, None)
+        repair_view = {**repair_view, "verified": False, "executing": False,
+                       "admitted": False, "waiting": True,
+                       "next_prerequisite": "refresh_review_observation"}
+        next_prerequisite = "refresh_review_observation"
     if evidence.get("health_state") == "unavailable" and repair_view.get("verified"):
         repair_view = {
             **repair_view,
@@ -3354,6 +3390,116 @@ def feature_review_view(feature_id: str, *, root: Path) -> dict[str, object] | N
     return feature_review_views([feature_id], root=root)[feature_id]
 
 
+def _epic_recovery_projection(
+    epic_id: str, record: Mapping[str, object], actions: list[dict],
+) -> dict[str, object]:
+    """Join only an owner- and exact remote-pair-matched durable review action."""
+    evidence = _review_evidence_projection(record, None)
+    identity = {
+        "review_url": record.get("url"),
+        "review_forge": record.get("forge"),
+        "source_ref": record.get("source_branch"),
+        "target_ref": record.get("target_branch"),
+        "observed_source_head": record.get("source_head"),
+        "observed_target_head": record.get("target_head"),
+        "observed_review_generation": record.get("current_generation", 0),
+    }
+    # Exact identities must never be shortened into a different review route.
+    malformed_identity = False
+    for field, limit in (
+        ("review_url", 2048), ("review_forge", 32),
+        ("source_ref", 256), ("target_ref", 256),
+        ("observed_source_head", 40), ("observed_target_head", 40),
+    ):
+        try:
+            identity[field] = _delivery_identity(identity[field], limit=limit)
+        except (ValueError, UnicodeError):
+            identity[field] = None
+            malformed_identity = True
+    generation = identity["observed_review_generation"]
+    if type(generation) is not int or not 0 <= generation <= 2**63 - 1:
+        identity["observed_review_generation"] = None
+        malformed_identity = True
+    pair = {key: identity[field] for key, field in (
+        ("review_url", "review_url"), ("source_ref", "source_ref"),
+        ("target_ref", "target_ref"), ("source_sha", "observed_source_head"),
+        ("target_sha", "observed_target_head"),
+    )}
+    complete = (
+        not malformed_identity
+        and all(isinstance(value, str) and value for value in pair.values())
+        and all(re.fullmatch(r"[0-9a-f]{40}", str(pair[key])) for key in ("source_sha", "target_sha"))
+        and type(identity["observed_review_generation"]) is int
+        and identity["observed_review_generation"] >= 0
+    )
+    matched = []
+    if complete:
+        for action in actions:
+            recovery = action.get("recovery") or {}
+            if not isinstance(recovery, Mapping):
+                continue
+            facts = recovery.get("evidence") or {}
+            owner = recovery.get("owning_team") or {}
+            if not all(isinstance(item, Mapping) for item in (recovery, facts, owner)):
+                continue
+            if (action.get("action_kind") == "review_rebase"
+                and owner.get("work_id") == epic_id
+                and owner.get("kind") == "epic_team"
+                and facts.get("affected_work_id") == epic_id
+                and type(facts.get("review_generation")) is int
+                and facts.get("review_generation") == identity["observed_review_generation"]
+                and isinstance(action.get("action_id"), str) and 0 < len(action["action_id"]) <= 512
+                and all(facts.get(key) == value for key, value in pair.items())):
+                matched.append(action)
+    repair = _repair_projection(None)
+    prerequisite = _review_recovery_prerequisite(evidence)
+    if (len(matched) == 1 and evidence.get("freshness") == "current"
+        and evidence.get("health_reason") == "merge_conflict"):
+        action = matched[0]
+        phase = action.get("recovery_state")
+        repair.update(action_id=action.get("action_id"), generation=identity["observed_review_generation"],
+                      phase=phase, requested=True, admitted=True,
+                      executing=phase == "running", waiting=phase != "running")
+        prerequisite = "independent_review_verification" if phase == "completed" else "owner_review_resolution"
+    elif not complete or len(matched) > 1 or evidence.get("freshness") != "current":
+        prerequisite = "refresh_review_observation"
+    elif evidence.get("health_reason") == "merge_conflict":
+        prerequisite = "await_owner_admission"
+    prospective = record.get("prospective_result")
+    if isinstance(prospective, Mapping) and (
+        prospective.get("source_sha") != pair["source_sha"]
+        or prospective.get("observed_target_sha") != pair["target_sha"]
+    ):
+        evidence = {**evidence, "freshness": "stale", "health_state": "unknown"}
+        repair = _repair_projection(None)
+        prerequisite = "refresh_review_observation"
+    if malformed_identity:
+        evidence = {**evidence, "freshness": "unknown", "health_state": "unknown"}
+    repair["next_prerequisite"] = prerequisite
+    return {
+        "state": "awaiting_review" if record.get("forge_state") != "merged" else "awaiting_closeout",
+        "url": identity["review_url"],
+        "original_review": {"url": identity["review_url"], "number": _bounded_text(record.get("number"), limit=32)},
+        "accountable_feature_id": None, "accountable_epic_id": epic_id,
+        "implementation_status": "completed", "implementation_complete": True,
+        "delivery_status": "review_pending" if record.get("forge_state") != "merged" else "merge_verification_pending",
+        "repair_identity": identity,
+        "evidence": evidence, "repair": repair, "next_prerequisite": prerequisite,
+    }
+
+
+def _review_recovery_prerequisite(evidence: Mapping[str, object]) -> str | None:
+    """Explain passive waits without turning observations into admission."""
+    state, reason = evidence.get("health_state"), evidence.get("health_reason")
+    if reason == "merge_conflict":
+        return "owner_review_resolution"
+    if state in {"green", "failed", "actionable_human_feedback"}:
+        return None
+    if state in {"unknown", "unavailable", "transient_outage", "conflict_or_moving_target"}:
+        return "refresh_review_observation"
+    return str(reason or state or "refresh_review_observation")
+
+
 def feature_review_views(
     feature_ids: list[str] | tuple[str, ...] | set[str],
     *,
@@ -3370,6 +3516,13 @@ def feature_review_views(
 
     board = board_snapshot or merged_board_readonly(trunk)
     repairs = latest_feature_repair_records(ids, root=trunk)
+    epic_actions = []
+    if any(isinstance(state.get(work_id), dict) and state[work_id].get("kind") == "epic_close" for work_id in ids):
+        from cascade.task.action_recovery import recovery_actions, ActionRecoveryUnavailable
+        try:
+            epic_actions = recovery_actions(root=trunk)
+        except ActionRecoveryUnavailable:
+            pass
     reviews_enabled = review_enabled(trunk)
     missing = [feature_id for feature_id in ids if feature_id not in state]
     enabled = bool(missing) and reviews_enabled
@@ -3381,7 +3534,10 @@ def feature_review_views(
     views: dict[str, dict[str, object] | None] = {}
     for feature_id in ids:
         record = state.get(feature_id)
-        if record is not None:
+        if isinstance(record, dict) and record.get("kind") == "epic_close":
+            views[feature_id] = _epic_recovery_projection(feature_id, record, epic_actions)
+            continue
+        if isinstance(record, dict):
             repair = repairs.get(feature_id)
             repair_view = _repair_projection(repair)
             if repair and repair.get("phase") == "superseded_unexecuted":
