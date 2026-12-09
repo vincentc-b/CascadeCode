@@ -58,6 +58,8 @@ provider configuration yet; the board reports `selection_required` rather than
 checking the legacy project-default provider. Activation inventory binds a
 remote backlog snapshot to its verified approved Git revision and offers only
 providers whose explicit role/size mappings pass current inventory admission.
+When none is admissible, the dialog disables activation and renders concrete
+mapping or availability refusals, clearing stale role choices on reopen.
 A matching catalog refresh does not invalidate a selection solely by changing
 its observation timestamp; stale inventory still fails closed. On confirmation,
 the exact accepted selection is materialized in the owned Epic worktree without

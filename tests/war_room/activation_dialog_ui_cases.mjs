@@ -57,7 +57,8 @@ let posted;
 let confirmed = 0;
 options.onConfirmed = () => { confirmed++; };
 options.apiPost = async (_path, body) => { posted = body; return { body: { ok: true } }; };
-await ui.mount(options).open("epic_001");
+const dialog = ui.mount(options);
+await dialog.open("epic_001");
 const models = options.roles.querySelectorAll("select[data-role]");
 assert.equal(models[0].children[0].textContent, "Flex Model");
 assert.equal(models[0].children[1].textContent, "Standard · medium");
@@ -89,3 +90,21 @@ options.provider.value = "mixed";
 await options.provider.fire("change");
 assert.equal(options.flex.disabled, true);
 assert.equal(options.flex.checked, false);
+
+
+// An unavailable configuration is actionable, and stale controls never remain visible.
+options.apiGet = async () => ({ document_revision: "revision", providers: [],
+  refusals: [{ provider: "codex", message: "No configured model mapping exists" }],
+  unavailable_providers: ["cursor"] });
+await dialog.open("epic_002");
+assert.equal(options.provider.disabled, true);
+assert.equal(options.provider.children.length, 0);
+assert.equal(options.roles.children.length, 0);
+assert.equal(options.submit.disabled, true);
+assert.match(options.status.textContent, /codex: No configured model mapping exists/);
+assert.match(options.status.textContent, /Unavailable: cursor/);
+options.apiGet = async () => ({ document_revision: "revision", providers: [capable] });
+await dialog.open("epic_002");
+assert.equal(options.provider.disabled, false);
+assert.equal(options.roles.querySelectorAll("select[data-role]").length, 5);
+assert.equal(options.submit.disabled, false);

@@ -13,21 +13,36 @@
     const form = options.form;
     let inventory = null;
 
+    function readinessMessage() {
+      if (!inventory.providers.length) {
+        const details = (inventory.refusals || []).map(function (refusal) {
+          return refusal.provider + ": " + refusal.message;
+        });
+        if ((inventory.unavailable_providers || []).length) {
+          details.push("Unavailable: " + inventory.unavailable_providers.join(", "));
+        }
+        return "No provider is ready." + (details.length ? " " + details.join("; ") : " Refresh inventory and check provider configuration.");
+      }
+      if (!inventory.document_revision) return "The Epic document revision is unavailable. Activation cannot be confirmed.";
+      if (inventory.legacy_replacement_required) return "The saved legacy provider is unavailable. Explicitly choose and confirm a replacement.";
+      return "Review every role and explicitly confirm this selection.";
+    }
+
     async function open(workId) {
       inventory = null;
+      options.provider.replaceChildren();
+      options.provider.disabled = true;
+      options.roles.replaceChildren();
+      options.flex.checked = false;
+      options.flex.disabled = true;
+      if (options.flexNote) options.flexNote.textContent = "";
       options.submit.disabled = true;
       options.status.textContent = "Reading fresh provider inventory…";
       if (!dialog.open) dialog.showModal();
       try {
         inventory = await options.apiGet(INVENTORY_PATH + "?work_id=" + encodeURIComponent(workId));
         renderProvider();
-        options.status.textContent = inventory.legacy_replacement_required
-          ? "The saved legacy provider is unavailable. Explicitly choose and confirm a replacement."
-          : !inventory.document_revision
-          ? "The Epic document revision is unavailable. Activation cannot be confirmed."
-          : inventory.providers.length
-          ? "Review every role and explicitly confirm this selection."
-          : "No provider is ready. Resolve the listed mapping or availability refusal and reopen.";
+        options.status.textContent = readinessMessage();
       } catch (err) {
         options.status.textContent = err.message || String(err);
       }
@@ -35,6 +50,7 @@
 
     function renderProvider() {
       options.provider.replaceChildren();
+      options.provider.disabled = !inventory.providers.length;
       inventory.providers.forEach(function (provider) {
         const opt = document.createElement("option");
         opt.value = provider.id;
@@ -116,7 +132,7 @@
       options.status.textContent = refusal.message + " Refreshing activation choices…";
       inventory = (await options.apiPost(REFRESH_PATH, { work_id: inventory.work_id })).body;
       renderProvider();
-      options.status.textContent = refusal.message + " Review the refreshed choices and confirm again.";
+      options.status.textContent = refusal.message + " " + readinessMessage();
     }
 
     options.provider.addEventListener("change", renderRoles);
