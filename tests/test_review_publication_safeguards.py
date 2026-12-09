@@ -794,3 +794,23 @@ def test_exact_candidate_conflict_and_malformed_board_refuse_before_spawn(tmp_pa
     assert result.outcome == "fixture_environment"
     assert "lifecycle documents" in result.owner_action
     assert not marker.exists()
+
+
+def test_revoked_owner_after_green_checks_never_pushes(tmp_path, monkeypatch):
+    root, turn = _execution_ready_turn(tmp_path)
+    execution = review_rebase.execute_review_rebase(
+        turn, authorized_paths=("source.txt",)
+    )
+    monkeypatch.setattr(
+        review_rebase, "validation_command", lambda r: (sys.executable, "-c", "pass")
+    )
+    authority = iter((True, False))
+    result = review_rebase.check_and_publish_review_rebase(
+        turn, execution, authority_current=lambda: next(authority)
+    )
+    assert not result.published
+    assert result.blocker.code == "owner_authority_changed"
+    for ref, head in ((turn.source_ref, turn.observed_source_sha),
+                      (turn.target_ref, turn.observed_target_sha)):
+        assert _git(root, "ls-remote", "origin", f"refs/heads/{ref}").split()[0] == head
+    assert _git(root, "rev-parse", "HEAD") == execution.source_head

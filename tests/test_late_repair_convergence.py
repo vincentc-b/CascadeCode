@@ -244,12 +244,31 @@ class DeterministicForge:
                 "merge_sha": self.current_merge_sha,
                 "observed_target_head": self.current_target_head,
             }
+            # The accepted merge is a distinct commit with its own required
+            # check policy and run generation, not the PR head's check results.
             snapshot["post_merge_ci"] = {
                 "state": "green",
                 "merge_sha": self.current_merge_sha,
                 "observed_target_sha": self.current_target_head,
-                "policy": self.required_check_policy,
-                "results": self.required_check_results,
+                "required_check_policy": {
+                    "available": True,
+                    "source_head": self.current_merge_sha,
+                    "target_head": self.current_target_head,
+                    "required": ["product"],
+                },
+                "required_check_results": {
+                    "available": True,
+                    "source_head": self.current_merge_sha,
+                    "target_head": self.current_target_head,
+                    "statuses": {"product": "success"},
+                    "checks": {
+                        "product": {
+                            "status": "success",
+                            "source_head": self.current_merge_sha,
+                            "generation": 3,
+                        },
+                    },
+                },
             }
         return snapshot
 

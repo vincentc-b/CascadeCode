@@ -1518,7 +1518,7 @@ code_boss_feature = element "try_complete_feature" "Function" "Allows scoped rep
     }
 }
 
-code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require a fresh receipt for the greatest active repair or the exact externally advanced original merge before closeout side effects." {
+code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matches" "Function" "Require a fresh receipt matching the current repair and registry accepted source, merge and route before closeout side effects." {
     properties {
         "cascade.semanticId" "element.code.boss.repair-postcheck-gate"
         "cascade.parent" "element.component.boss"
@@ -2533,7 +2533,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Rechecks external Feature acceptance, normalized Task publication in its accepted native merge, and Epic child repair before terminal descendant readback." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Rechecks original Feature repair or external acceptance and independently refreshes Epic merge closure before terminal descendant readback." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -2875,7 +2875,7 @@ code_watchdog_postcheck = element "reconcile_parent_lifecycle_incident" "Functio
     }
 }
 
-code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh the original review, target, exact merge-SHA CI, approval and architecture gates, routing active repairs and externally advanced originals independently before closeout." {
+code_watchdog_repair_postcheck = element "reconcile_open_review_repair" "Function" "Refresh original review and exact accepted merge check generations; fence owner, action, registry evidence and intended Epic target before closeout." {
     properties {
         "cascade.semanticId" "element.code.watchdog.repair-postcheck"
         "cascade.parent" "element.component.watchdog"
@@ -3933,7 +3933,7 @@ code_teams_review_identity = element "exact_review_identity" "Function" "Canonic
     }
 }
 
-code_teams_validate_publish = element "check_and_publish_review_rebase" "Function" "Validate immutable source then recheck policy, remote heads and authority before leased push." {
+code_teams_validate_publish = element "check_and_publish_review_rebase" "Function" "Validate immutable source and history receipt, refresh the owned resolution authority and remote heads, then lease-push only the original source." {
     properties {
         "cascade.semanticId" "element.code.teams.validate_publish"
         "cascade.parent" "element.component.teams"
@@ -5603,12 +5603,21 @@ code_watchdog_review_health = element "reconcile_open_review_health" "Function" 
     }
 }
 
-code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Bind original review, remote exact heads, local owner pins for confirmed conflicts, check-run or feedback identity and repair generation before joining the durable Feature repair action." {
+code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Dispatch normalized Epic conflicts to exact trunk admission; bind Feature check-run, feedback or conflict identity to the durable Feature repair action." {
     properties {
         "cascade.semanticId" "element.code.watchdog.actionable-review-health"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/review_health.py"
         "cascade.sourceSymbol" "_route_actionable_review_health"
+    }
+}
+
+code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Prove the registered Epic checkout, configured trunk route, persisted and fetched exact heads and clean source lineage; admit one resolution action and route durable review_rebase recovery to the Epic team." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-conflict"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_route_epic_conflict"
     }
 }
 
@@ -5774,6 +5783,12 @@ code_watchdog_health_to_accepted_review = code_watchdog_review_health -> code_wa
 code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> code_watchdog_review_snapshot "Refreshes accepted identity and exact merge-SHA checks without mutation authority" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-accepted-review-to-snapshot"
+    }
+}
+
+code_watchdog_actionable_review_to_epic_conflict = code_watchdog_actionable_review -> code_watchdog_epic_conflict "Admits only confirmed normalized Epic conflicts on the exact trunk route" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-epic-conflict"
     }
 }
 
@@ -6191,7 +6206,7 @@ code_teams_history_refusal = element "TerminalHistoryRefusal" "Dataclass" "Carry
     }
 }
 
-code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins fresh accepted identity, complete exact merge-SHA green CI, first-parent board proof, equal local and remote trunk heads and matching Epic document before conditionally persisting verified closure. Persists a named blocker on completed-document mismatch." {
+code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins fresh accepted identity, exact resolution receipt, merge-SHA green CI, first-parent board proof, clean owner, equal local and remote trunk heads and matching Epic document before persisting verified closure." {
     properties {
         "cascade.semanticId" "element.code.boss.merged-epic"
         "cascade.parent" "element.component.boss"
@@ -6876,5 +6891,146 @@ rel_dashboard_board_columns_to_dashboard_review_serialization = code_dashboard_b
 rel_dashboard_to_epic_team = dashboard -> epic_team "Consumes persisted review through Epic-owned status without acquiring evidence" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-to-epic-team"
+    }
+}
+
+code_epic_resolution_admit = element "admit_resolution_action" "Function" "Persist exact Epic review context admission or refusal under the durable request identity." {
+    properties {
+        "cascade.semanticId" "element.code.epic.resolution-admit"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/resolution_actions.py"
+        "cascade.sourceSymbol" "admit_resolution_action"
+    }
+}
+
+code_task_capture_recovery = element "capture_and_route_action_failure" "Function" "Persist an action failure and deduplicate its owner inquiry across queue append interruption." {
+    properties {
+        "cascade.semanticId" "element.code.task.capture-recovery"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "capture_and_route_action_failure"
+    }
+}
+
+watchdog_routes_epic_review = watchdog_component -> epic_team "Routes exact persisted Epic conflict to the Epic admission owner" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-routes-epic-review"
+    }
+}
+
+code_watchdog_conflict_to_epic_admit = code_watchdog_epic_conflict -> code_epic_resolution_admit "Admits the exact observed review and owner" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-epic-admit"
+    }
+}
+
+code_watchdog_conflict_to_task_capture = code_watchdog_epic_conflict -> code_task_capture_recovery "Persists one owning Epic recovery inquiry after admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-conflict-to-task-capture"
+    }
+}
+
+code_epic_owned_resolution = element "Epic: publish_review_resolution" "Function" "Registered owner publishes exact local resolution; Boss independently matches its settled receipt before accepted closure." {
+    properties {
+        "cascade.semanticId" "element.code.epic.owned-resolution"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/review_recovery.py"
+        "cascade.sourceSymbol" "publish_review_resolution"
+    }
+}
+
+code_feature_owned_resolution = element "Feature: publish_review_resolution" "Function" "Registered owner publishes exact local resolution; Watchdog independently rechecks merge-SHA results before release." {
+    properties {
+        "cascade.semanticId" "element.code.feature.owned-resolution"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/review_recovery.py"
+        "cascade.sourceSymbol" "publish_review_resolution"
+    }
+}
+
+code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Start the exact owned merge under lifecycle authority; preserve semantic conflicts and checkpoint their authorized paths." {
+    properties {
+        "cascade.semanticId" "element.code.teams.owned-resolution"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "resolve_owned_review_conflict"
+    }
+}
+
+code_teams_merge_preview = element "preview_owned_merge" "Function" "Preview conflicts in a private clone and compare the resolved tree against the allowed conflict paths." {
+    properties {
+        "cascade.semanticId" "element.code.teams.merge-preview"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review_rebase.py"
+        "cascade.sourceSymbol" "preview_owned_merge"
+    }
+}
+
+code_teams_owner_authority = element "_current_owner_authority" "Function" "Refresh registered owner, approval, lifecycle, original review and checkout before publication." {
+    properties {
+        "cascade.semanticId" "element.code.teams.owner-authority"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "_current_owner_authority"
+    }
+}
+
+code_teams_owned_resolution_to_merge_preview = code_teams_owned_resolution -> code_teams_merge_preview "Preview and fence conflict paths" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-merge-preview"
+    }
+}
+
+code_teams_owned_resolution_to_owner_authority = code_teams_owned_resolution -> code_teams_owner_authority "Refresh owner before merge" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-owner-authority"
+    }
+}
+
+code_teams_publication_to_owner_authority = code_teams_publication -> code_teams_owner_authority "Refresh owner before validation and lease push" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-owner-authority"
+    }
+}
+
+code_boss_epic_resolution_receipt = element "_epic_resolution_publication_matches" "Function" "Matches original Epic resolution action and settled exact candidate receipt to accepted source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-resolution-receipt"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_epic_resolution_publication_matches"
+    }
+}
+
+code_boss_epic_refresh = element "refresh_epic_review_snapshot" "Function" "Re-observes retained Epic review route and accepted source, target and check generation; historical closure is not a retirement permit." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-refresh"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "refresh_epic_review_snapshot"
+    }
+}
+
+code_boss_landed_to_resolution_receipt = code_boss_merged_epic -> code_boss_epic_resolution_receipt "Matches settled publication for original review" {
+    properties {
+        "cascade.semanticId" "relationship.code.boss.landed-resolution-receipt"
+    }
+}
+
+code_boss_epic_to_refresh = code_boss_epic -> code_boss_epic_refresh "Refreshes current accepted review before closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code.boss.epic-refresh"
+    }
+}
+
+code_workspace_retirement_to_epic_refresh = code_workspace_descendant_proof -> code_boss_epic_refresh "Re-observes accepted Epic before retirement" {
+    properties {
+        "cascade.semanticId" "relationship.code.workspace.retirement-epic-refresh"
+    }
+}
+
+code_workspace_retirement_to_epic_landed = code_workspace_descendant_proof -> code_boss_merged_epic "Rechecks independent CI, board and sync evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code.workspace.retirement-epic-landed"
     }
 }
