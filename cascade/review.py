@@ -204,6 +204,7 @@ def epic_post_merge_ci_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
     if (
         not isinstance(required, list)
         or not all(isinstance(name, str) and name for name in required)
+        or (not required and policy.get("confirmed_empty") is not True)
         or not isinstance(statuses, Mapping)
         or not isinstance(checks, Mapping)
     ):
@@ -468,7 +469,10 @@ def refresh_epic_review_snapshot(
 
     trunk = locate_trunk(root)
     current = epic_review_snapshot(epic_id, root=trunk)
-    if current is None or current.verified_closure:
+    if current is None:
+        return current
+    if current.verified_closure and get_integration_worktree(trunk, "epic", epic_id) is None:
+        # Historical closure is not a reusable retirement permit.
         return current
     if current.review_url is None:
         return _persist_epic_review_blocker(
@@ -516,6 +520,19 @@ def refresh_epic_review_snapshot(
             code="review_lookup_failed",
             message="Retry after restoring forge connectivity and credentials.",
             retryable=True,
+        )
+
+    if any(
+        live.get(key) is not None and live.get(key) != expected
+        for key, expected in (
+            ("url", current.review_url),
+            ("source_branch", current.source_branch),
+            ("target_branch", current.target_branch),
+        )
+    ):
+        return _persist_epic_review_blocker(
+            epic_id, current, root=trunk, code="review_route_changed",
+            message="Restore the original Epic review route.", retryable=False,
         )
 
     raw_state = str(live.get("state") or "").lower()
@@ -618,6 +635,8 @@ def _epic_merge_observation(
         return {}
     material = {
         "merge_sha": merge_sha,
+        "source_revision": live.get("source_revision"),
+        "accepted_identity": dict(accepted),
         "observed_target_sha": observed_target,
         "post_merge_ci": post_merge,
         "review_url": live.get("url") or current.review_url,

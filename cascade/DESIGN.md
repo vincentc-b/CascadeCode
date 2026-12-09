@@ -168,7 +168,7 @@ transitions, including managed Epic activation pointers, do not require byte
 equality. Unrelated accepted specifications remain retained.
 `inspect_exact_validation_material` binds the fresh history-proof fingerprint,
 accepted revision and retained/terminal IDs into the immutable publication
-material before budget reservation. Post-check refresh recomputes the proof; a
+material before budget reservation. The spawned validator must match the admitted history proof as well as the candidate and runtime. Post-check refresh recomputes the proof; a
 changed target, repaired tree or unavailable split-root inventory requires new
 materialization and admission, so a prior green receipt cannot cross revisions.
 This check establishes document consistency, not full Epic acceptance. It
@@ -319,6 +319,7 @@ publication pipeline. `element.component.teams` owns that pipeline;
 
 | Source entry | Responsibility |
 |---|---|
+| [resolve_owned_review_conflict](team_review_recovery.py) / [preview_owned_merge](review_rebase.py) | Pin the registered owner and original route, preview conflicts in a disposable clone, and checkpoint authorized semantic paths without choosing a resolution. |
 | [publish_team_review_resolution](team_review_recovery.py) | Carry canonical incident, claim and validator-operation identities from material admission through publication. |
 | [admit_review_publication_generation / resume_action](task/action_recovery.py) | Preserve decisions and attempts; record material evidence without granting allowance or growing the attempt bound. |
 | [bind_incident_budget / read_incident_budget](task/incident_budget.py) | Anchor every linked action and material generation to one original incident policy and expose its bounded restart-safe projection. |
@@ -395,12 +396,16 @@ and [independent postcheck](../tests/watchdog/test_parent_lifecycle_postcheck.py
 
 ```mermaid
 flowchart TD
-    Owner[Owner publication request] --> Generation[Refresh review, source, target and profile]
+    Owner[Owner publication request] --> Owned[Registered checkout and conflict-path checkpoint]
+    Owned -->|dirty / stale / unauthorized| Preserve
+    Owned --> Generation[Refresh review, source, target and profile]
     Generation --> Candidate[Materialize exact source and target in private Git checkout]
     Candidate -->|missing / unknown / conflict| Preserve[Preserve shared state and return finite owner action]
     Candidate -->|commit and tree| Board[Parse physical candidate lifecycle documents]
     Board -->|malformed / duplicate| Preserve
-    Board -->|valid| Receipt{Exact durable receipt?}
+    Board -->|valid| History[Prove pinned accepted terminal history]
+    History -->|changed or unavailable| Preserve
+    History -->|valid| Receipt{Exact durable receipt?}
     Receipt -->|matching green| Recheck[Refresh every material and authority field]
     Receipt -->|deterministic red| Preserve
     Receipt -->|absent or changed| Budget[Reserve cumulative allowance under live claim]
@@ -409,7 +414,9 @@ flowchart TD
     Checks --> Settle[Settle exact receipt]
     Settle -->|red / timeout / interrupted| Preserve
     Settle -->|green| Recheck
-    Recheck -->|match| Push[Lease-publish tested SHA]
+    Recheck -->|match| Authority[Refresh registered owner and original remote heads]
+    Authority -->|current| Push[Lease-publish tested SHA]
+    Authority -->|changed| Preserve
     Recheck -->|drift| Preserve
     Push --> Proof[Bind exact candidate proof to review generation]
     Proof --> Accept{Fresh actual forge merge identity?}
@@ -420,7 +427,10 @@ flowchart TD
 The action ledger and review registry survive restart. A reserved operation whose
 owner disappears remains charged and cannot be replayed as a fresh permit. An
 interruption after a remote effect requires independent remote-SHA observation
-before another execution; publication evidence alone does not close the original
+before another execution. A matching settled green receipt and observed exact
+source tip containing both original heads with unchanged target returns
+`remote_publication_observed` without another attempt or budget charge; the
+action remains nonterminal pending owner reconciliation. Publication evidence alone does not close the original
 delivery obligation.
 For split product/tracking roots, planning readiness and completed-child identity
 come from the tracking owner, while immutable source history, validation, remote
@@ -984,3 +994,63 @@ Verification: [supervision tests](../tests/test_planning_manifest_and_team_contr
 [late-repair convergence test](../tests/test_late_repair_convergence.py) injects
 the post-push/pre-receipt stop and checks unavailable, changed and exact replay
 evidence across colocated and split roots.
+
+## Owned review conflict resolution
+
+`REQ-REVIEW-OWNER-001`: The registered Epic or Feature owner may start a
+local exact-pair merge through [resolve_owned_review_conflict](team_review_recovery.py).
+Canonical ownership, active lifecycle and approval, original review URL and refs,
+clean checkout and observed remote heads precede a private merge preview.
+Only explicitly authorized conflict paths may require semantic edits. The
+lifecycle lock serializes the start; the immutable action checkpoint pins the
+head pair and conflict paths. Restart preserves dirty and unresolved edits.
+Readiness requires clean ancestry of both observed heads and, for checkpointed
+merges, a fresh preview comparison limiting semantic changes to the pinned paths.
+This is not publication or independent verification.
+
+```mermaid
+flowchart TD
+  A[Registered owner and original review] --> B{Current authority and clean source?}
+  B -->|no| W[Preserve and wait]
+  B -->|yes| C[Private exact merge preview]
+  C -->|unauthorized| W
+  C -->|authorized| D[Persist checkpoint and merge exact target]
+  D -->|conflict| E[Owner semantic decision]
+  E -->|restart or dirty| W
+  E -->|committed| F[Recheck authority, ancestry and paths]
+  D -->|clean merge| F
+  F -->|current| G[Local readiness only]
+  F -->|drift| W
+```
+
+The [Epic](epic/DESIGN.md#owned-review-conflict-resolution) and
+[Feature](feature/DESIGN.md#owned-review-conflict-resolution) tools delegate to
+the same shared function; [preview_owned_merge](review_rebase.py) uses a
+temporary clone, not the owner's index. No new runtime or persistence
+boundary is introduced. The existing exact-candidate board/history and lease
+checks remain independent publication prerequisites.
+
+### Accepted conflict resolution release
+
+A retained Epic checkout requires a fresh original-review observation even
+when its previous closure receipt is verified. The observation identity binds
+the accepted source and forge identity as well as the target and merge checks.
+The [Boss verifier](boss/epic_complete.py) matches a resolved Epic review to its
+settled exact-candidate publication receipt before physical history and
+operator-trunk synchronization. Feature release instead consumes Watchdog's
+generation-bound original-review postcheck; its source checks cannot substitute
+for the required checks on the actual accepted merge.
+
+```mermaid
+flowchart TD
+    Publication[Settled original-source publication] --> Observe[Fresh original review]
+    Observe --> Feature{Feature repair?}
+    Feature -->|yes| Watchdog[Current action, owner, merge checks and Epic target]
+    Feature -->|no| Epic[Exact accepted Epic source and merge checks]
+    Epic --> History[Physical history and independent trunk sync]
+    Watchdog --> Fence{Current evidence?}
+    History --> Fence
+    Fence -->|yes| Release[Existing closeout gates]
+    Fence -->|no| Retain[Retain checkout and action]
+    Release --> Retirement[Repeat verification before retirement]
+```

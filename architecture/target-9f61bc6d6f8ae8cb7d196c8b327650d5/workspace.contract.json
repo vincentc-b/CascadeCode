@@ -1,5 +1,14 @@
 {
   "elements": [
+    {"dsl_identifier": "code_boss_epic_resolution_receipt", "semantic_id": "element.code.boss.epic-resolution-receipt", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_epic_refresh", "semantic_id": "element.code.boss.epic-refresh", "fragment": "model.dsl"},
+
+    {"dsl_identifier": "code_teams_owner_authority", "semantic_id": "element.code.teams.owner-authority", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_merge_preview", "semantic_id": "element.code.teams.merge-preview", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_owned_resolution", "semantic_id": "element.code.teams.owned-resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_owned_resolution", "semantic_id": "element.code.epic.owned-resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_owned_resolution", "semantic_id": "element.code.feature.owned-resolution", "fragment": "model.dsl"},
+
     {"dsl_identifier": "code_task_capture_recovery", "semantic_id": "element.code.task.capture-recovery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_resolution_admit", "semantic_id": "element.code.epic.resolution-admit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_review_context", "semantic_id": "element.code.epic.review-context", "fragment": "model.dsl"},
@@ -428,6 +437,14 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_boss_landed_to_resolution_receipt", "semantic_id": "relationship.code.boss.landed-resolution-receipt", "fragment": "model.dsl", "source": "code_boss_merged_epic", "destination": "code_boss_epic_resolution_receipt"},
+    {"dsl_identifier": "code_boss_epic_to_refresh", "semantic_id": "relationship.code.boss.epic-refresh", "fragment": "model.dsl", "source": "code_boss_epic", "destination": "code_boss_epic_refresh"},
+    {"dsl_identifier": "code_workspace_retirement_to_epic_refresh", "semantic_id": "relationship.code.workspace.retirement-epic-refresh", "fragment": "model.dsl", "source": "code_workspace_descendant_proof", "destination": "code_boss_epic_refresh"},
+    {"dsl_identifier": "code_workspace_retirement_to_epic_landed", "semantic_id": "relationship.code.workspace.retirement-epic-landed", "fragment": "model.dsl", "source": "code_workspace_descendant_proof", "destination": "code_boss_merged_epic"},
+
+    {"dsl_identifier": "code_teams_publication_to_owner_authority", "semantic_id": "relationship.code-teams-publication-to-owner-authority", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_owner_authority"},
+    {"dsl_identifier": "code_teams_owned_resolution_to_owner_authority", "semantic_id": "relationship.code-teams-owned-resolution-to-owner-authority", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_teams_owner_authority"},
+    {"dsl_identifier": "code_teams_owned_resolution_to_merge_preview", "semantic_id": "relationship.code-teams-owned-resolution-to-merge-preview", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_teams_merge_preview"},
     {"dsl_identifier": "code_watchdog_conflict_to_task_capture", "semantic_id": "relationship.code-watchdog-conflict-to-task-capture", "fragment": "model.dsl", "source": "code_watchdog_epic_conflict", "destination": "code_task_capture_recovery"},
     {"dsl_identifier": "code_watchdog_conflict_to_epic_admit", "semantic_id": "relationship.code-watchdog-conflict-to-epic-admit", "fragment": "model.dsl", "source": "code_watchdog_epic_conflict", "destination": "code_epic_resolution_admit"},
     {"dsl_identifier": "watchdog_routes_epic_review", "semantic_id": "relationship.watchdog-routes-epic-review", "fragment": "model.dsl", "source": "watchdog_component", "destination": "epic_team"},

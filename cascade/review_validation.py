@@ -997,7 +997,17 @@ def validate_exact_merge_candidate(
                 "result_commit": candidate.result_commit,
                 "result_tree": candidate.result_tree,
             }
-            if admitted_candidate != observed_candidate or admitted_runtime != runtime:
+            observed_history = {
+                "accepted_revision": history.accepted_revision,
+                "retained_ids": list(history.retained_ids),
+                "terminal_ids": list(history.terminal_ids),
+                "fingerprint": history.fingerprint,
+            }
+            if (
+                admitted_candidate != observed_candidate
+                or admitted_runtime != runtime
+                or operation.material.get("board_history") != observed_history
+            ):
                 return ExactCandidateValidation(
                     "unavailable", "checks", candidate, None, command, None, "", "",
                     dependency_revision, runtime,

@@ -496,7 +496,7 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "publish_review_resolution": {
         "type": "object",
-        "properties": {"action_id": {"type": "string"}},
+        "properties": {"action_id": {"type": "string"}, "authorized_paths": {"type": "array", "items": {"type": "string"}}},
         "required": ["action_id"],
     },
     "retry_integration_branch_update": {

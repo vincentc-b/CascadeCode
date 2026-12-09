@@ -40,13 +40,12 @@ def reconcile_open_review_repair(
         action
         for action in actions
         if action.get("repair_route") == "open_review"
-        and not str(action.get("phase") or "").startswith(
-            ("blocked", "refused", "superseded")
-        )
     ]
     if not candidates:
         return _recheck_original_review_acceptance(feature_id, repo)
     action = max(candidates, key=lambda row: int(row.get("generation") or 0))
+    if str(action.get("phase") or "").startswith(("blocked", "refused", "superseded")):
+        return _pending("repair_generation_not_actionable", "join_current_repair_owner")
     record = review_record_for_feature(feature_id, root=repo)
     if not isinstance(record, Mapping):
         return _pending("review_evidence_missing", "restore_review_registry")
@@ -62,9 +61,6 @@ def reconcile_open_review_repair(
                 row
                 for row in current_actions
                 if row.get("repair_route") == "open_review"
-                and not str(row.get("phase") or "").startswith(
-                    ("blocked", "refused", "superseded")
-                )
             ),
             key=lambda row: int(row.get("generation") or 0),
             default=None,
@@ -84,7 +80,7 @@ def reconcile_open_review_repair(
             is not True
         ):
             return _pending("intended_target_changed", "rerun_independent_postcheck")
-        if current.get("phase") != "verified" and not _repair_owner_and_claim_current(
+        if not _repair_owner_and_claim_current(
             repo, current
         ):
             return _pending(
@@ -143,8 +139,26 @@ def _repair_owner_and_claim_current(repo: Path, action: Mapping[str, Any]) -> bo
         ).hexdigest()
         if owner_fingerprint != expected:
             return False
+        from cascade.board.store import read_doc_in_worktree
+        from cascade.board.errors import BoardError
+        try:
+            feature = read_doc_in_worktree(str(action["feature_id"]), owner).meta
+            status = subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=all"],
+                cwd=owner, capture_output=True, text=True, timeout=5,
+            )
+        except (BoardError, OSError, ValueError, subprocess.SubprocessError):
+            return False
+        if (
+            feature.parent != action.get("epic_id")
+            or feature.status == "cancelled"
+            or feature.approved_at is None
+            or status.returncode != 0
+            or status.stdout.strip()
+        ):
+            return False
     budget_id = action.get("incident_budget_id")
-    if budget_id is None:
+    if budget_id is None or action.get("phase") == "verified":
         return True
     try:
         budgets = _read_payload(repo).get("incident_budgets")
@@ -231,8 +245,17 @@ def _observe_repair_review(
         )
     accepted_identity = snapshot.get("accepted_merge_identity")
     if (
-        isinstance(accepted_identity, Mapping)
-        and accepted_identity.get("available") is not True
+        (record.get("candidate_proof_required") is True
+         and not isinstance(accepted_identity, Mapping))
+        or (isinstance(accepted_identity, Mapping) and (
+            accepted_identity.get("available") is not True
+            or accepted_identity.get("review_url") != identity["url"]
+            or accepted_identity.get("source_branch") != identity["source_branch"]
+            or accepted_identity.get("target_branch") != identity["target_branch"]
+            or accepted_identity.get("source_revision") != source_head
+            or accepted_identity.get("merge_sha") != snapshot.get("merge_sha")
+            or accepted_identity.get("observed_target_head") != target_head
+        ))
     ):
         return _pending(
             "accepted_merge_identity_unavailable", "refresh_forge_observation"
@@ -266,6 +289,11 @@ def _observe_repair_review(
             f"post_merge_checks_{post_state or 'unknown'}",
             "wait_for_exact_merge_checks",
         )
+    merge_checks = _required_checks(post_merge, merge_sha, target_head)
+    if merge_checks.get("verified") is not True:
+        return merge_checks
+    if action.get("target_ref") != f"epic/{action.get('epic_id')}":
+        return _pending("intended_target_changed", "restore_original_review_identity")
     integrated = _intended_target_contains(
         repo, str(action["target_ref"]), target_head, merge_sha
     )
@@ -558,6 +586,7 @@ def _evidence_digest(
                 "incident_budget_id",
                 "reserved_task_id",
                 "final_validation",
+                "corrected_source_head",
             )
         },
         "review": {
@@ -580,6 +609,9 @@ def _evidence_digest(
                 "accepted_merge_sha",
                 "required_check_policy",
                 "required_check_results",
+                "exact_candidate_proof",
+                "evidence_revision",
+                "post_merge_ci",
             )
         },
         "observed": dict(observed),

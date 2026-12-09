@@ -674,7 +674,9 @@ write. Document reads may still project registered checkouts, returned graphs,
 backlog snapshots and historical copies.
 `DEC-WORKSPACE-OWNER-001`: Keep `merged_board` and `_meta_preference` as read
 projections. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
-generic worktree-path bonuses.
+generic worktree-path bonuses. An owned review conflict uses this same registered-owner
+proof before merge and before source publication; its clean branch and
+checkpointed semantic paths are checked by [Teams](../DESIGN.md#review-publication-safeguards).
 
 `REQ-WORKSPACE-HISTORY-001`: A rejected terminal-history comparison names the
 canonical mutation owner for every affected work ID before it offers a repair.
@@ -921,3 +923,9 @@ Pinned C4 review verifies the renderer settings stored with the binding. A whole
 Feature retirement preserves comment threads alongside the transcript. Epic retirement also transfers its child Feature transcripts and comment histories to the surviving checkout before removing the registry entry. Matching histories replay idempotently. Colliding comment IDs retain their original source records in the tracking archive and receive distinct destination IDs with replies attached to their original thread.
 
 Historical architecture replay reads the accepted generation for each exact review unit, including earlier generations on an Epic branch. Reconciliation records a design cited by both parent and child once under the child’s leaf designs.
+
+[Terminal retirement proof](integration_worktree.py) re-observes retained
+Feature open-review repairs and Epic reviewed closure independently before
+terminal descendant persistence. A dirty or missing checkout, changed review
+route or unavailable current merge evidence prevents removal. The Epic path
+uses Boss's exact merge, physical-board and operator-trunk synchronization gate.

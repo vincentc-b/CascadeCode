@@ -803,3 +803,11 @@ requires green exact merge-SHA CI and the ordinary closeout gates, and
 accepts a synchronized local Epic descendant only when the observed target
 and accepted merge are reachable. Other external advances and scoped repairs
 retain exact target and approval/architecture requirements.
+
+The [original review postcheck](incident_postcheck.py) verifies required
+check generations twice: against the corrected source and against the actual
+accepted merge. The evidence fence includes the candidate receipt and registry
+evidence revision. A verified repair still rechecks its accountable owner when
+the checkout is retained; missing or stale merge checks leave it unreleased.
+The newest open-review repair generation is authoritative even when blocked,
+refused or superseded; its disposition cannot expose an older verified action.
