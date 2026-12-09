@@ -1,0 +1,42 @@
+{
+  "work_id": "epic_062",
+  "role": "epic_architect",
+  "reviewed_plan_revision": "fbecf3aa16e6f45486fbb9004b2be8ffb7b7c373",
+  "feature_revision": "dae9345d505a2e424d9245402cfa53aceef1a0cb",
+  "finding": "Feature 003 covers persisted two-tier presentation and final regression proof under the approved parent contract. No Epic amendment or new architecture decision is required. Its two Tasks own implementation and final architecture reconciliation; Task acceptance content could not be reviewed.",
+  "design_review": {
+    "reviewed_paths": [
+      "cascade/DESIGN.md: approved shared review, publication and independent recovery contracts",
+      "cascade/war_room/DESIGN.md: accountable open-review projection, bounded evidence, authenticated repair and independent closeout dimensions",
+      "cascade/epic/DESIGN.md: parent inventory and unchanged receiving interface",
+      "cascade/feature/DESIGN.md: parent inventory and unchanged repair interface",
+      "cascade/watchdog/DESIGN.md: parent inventory and unchanged observation/postcheck interface",
+      "cascade/workspace/DESIGN.md: parent inventory and unchanged ownership/retirement interface"
+    ],
+    "unchanged_source_check": "git diff 299b54aa1c9ff121d848eaa957a31427393059a9 HEAD over root/shared/War Room/Epic/Feature/Watchdog/Workspace designs and architecture returned no changes. The full original planning review remains in epic_062_architect_planning_review.json.",
+    "source_trace": [
+      "cascade/war_room/review_routes.py::handle_get_open_reviews reads and serializes list_open_reviews; handle_post_review_repair authenticates and delegates the existing Feature envelope.",
+      "cascade/review.py::list_open_reviews excludes epic_close rows and constructs Feature-specific contexts in this integration revision. The receiving team must identify the actual Epic observation/action projection and preserve its distinct authority.",
+      "cascade/review.py::feature_review_views joins persisted registry rows and latest Feature repair records; it is not evidence of an implemented Epic conflict projection."
+    ],
+    "no_change_reason": "This planning handoff changes no runtime behavior, boundary, requirement ownership or implementation symbol. Existing design/model bytes still describe the current integration source. The parent inventory assigns implementation reconciliation to child teams; the planning no-diagram publication does not waive those updates."
+  },
+  "verification": {
+    "signoff": "Reread Epic plan at fbecf3aa and called sign_off_plan for that exact revision; Cascade returned already approved, so no new sign-off was recorded.",
+    "amendments": "read_architecture_amendments returned none",
+    "source_contract": "validate_c4_workspace passed against architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5: 418 elements, 529 relationships, 25 views",
+    "publication": "Repeated exact committed arguments from epic_062_architecture_publication.json; Cascade confirmed no_diagram_change and review unit architecture-review-0a518726118f34963a25cf8d63de832b92f1b5e85294492b1f3782e50293b769.",
+    "task_access": "read_doc for task_062_003_001 and task_062_003_002 returned content_access_denied. No filesystem fallback was used; Task acceptance coverage remains unverified.",
+    "handoff": "message_team enqueued epic_062:epic_062_architect_feat_003_planning_handoff_fbecf3aa; acknowledgement is not recipient execution evidence."
+  },
+  "handoff_requirements": [
+    "Map every parent diagram level, owning design, stable contract ID and real source collaborator into Task acceptance; include cascade-workspace-code when mutation ownership or retirement collaborators are affected.",
+    "Expose both tiers through one consistent bounded persisted presentation; preserve original review, exact heads, accountable actor, action generation and independent verification identity. Missing and stale evidence cannot imply success.",
+    "Prove board/room/open-review parity and no forge, Git, provider, queue or lifecycle mutation on GET/refresh. Preserve authenticated Feature POST authority and its existing envelope.",
+    "Retain separate prospective validation, accepted merge identity, exact merge-SHA CI, operator-local trunk sync, physical-board proof and independent postcheck dimensions.",
+    "Exercise both tiers with real Git, normalized scripted forge transport, real admission and queue delivery, semantic resolution, same-original-source publication, independent tier-specific postcheck, restart/deduplication and cumulative finite budgets. Cover passive zero-provider polls, concurrent admission, stale lease, failed validation and dirty/unavailable checkout.",
+    "Reconcile native Code metadata, model and contract with the final diff; verify context-to-Code navigation, Level up, restored deep links, pinned source and stale/renamed/deleted symbols. Record warm artifact reuse and measured bounded render behavior.",
+    "Review final design prose for current behavior, single contract ownership and no delivery attribution. Record actual design/model updates, checks and gaps in child closeout."
+  ],
+  "limits": "No delegated implementation, child checkout edit, new behavioral test/render/browser/performance result, dependency installation or lifecycle completion is claimed. Software prerequisite checks are ready; the supplied package-closure review remains incomplete and separate from declared dependency readiness. Child planning and implementation remain with the Feature team."
+}
