@@ -405,6 +405,27 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_b5c3b1a4c4499686fd7bbd8dfe3412f876596d1dbf6e82578f688b1b96b1b219",
+      "dependency_id": "dep_git",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:f6d7bd6430500834bd2ed2d78803eb2fb3a92a3f18caa531824cf01c80ffa0f7",
+      "recipe_revision": "sha256:526769e21106c18dedfaaf3d92f264a7c38dbe50bcc8faca4ad44a7711c0c6e2",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import pathlib,hashlib,subprocess; assert hashlib.sha256(pathlib.Path('\"'\"'/usr/bin/git'\"'\"').read_bytes()).hexdigest()=='\"'\"'458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b'\"'\"'; out=subprocess.check_output(['\"'\"'/usr/bin/git'\"'\"', '\"'\"'--version'\"'\"'],text=True); assert '\"'\"'2.34.1'\"'\"' in out; print(out.strip())'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:35.754441+00:00",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [
+        "README.md",
+        "/usr/bin/git"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
