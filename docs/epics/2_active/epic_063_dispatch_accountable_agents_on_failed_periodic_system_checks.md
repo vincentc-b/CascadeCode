@@ -87,7 +87,24 @@ Extend this same pattern to team self-health across the delivery lifecycle, not 
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The existing supervisor owns cadence, observation and recheck. Each adapter identifies its check, work scope, accountable owner, evidence generation, freshness, next eligible observation and success predicate. Persist the latest bounded observation via existing authorities. Separate the observation timestamp from the material failure identity so repeated ticks cannot replenish a budget. Bound work per pass and per evidence fetch. Unknown authority or stale evidence yields a named prerequisite; a passive wait records its reason and next check.
+
+For reviews, extend `cascade/automation.py::poll_reviews` → `cascade/review_health.py::reconcile_open_review_health` → `cascade/tracking.py::merge_request_snapshot`. Read project mandatory names from reviewed project configuration, include Recovery contract for this repository, and evaluate their union with known forge requirements. Preserve policy provenance and distinguish unknown from known-empty. Reconcile native retargets before classification. Compare the MR, both heads, check producer and current run/attempt. A fresh mandatory red with proven identity takes precedence over approval wait. Missing runs or unknown policy cannot prove success. Fetch bounded, sanitized diagnostics on a new failure only.
+
+Persist the failure and claim the existing repair generation before queue delivery. Resume an interrupted enqueue using the same idempotency key; join an active owner. The ask names the objective, allowed worktree, failing obligation and exact evidence. Carry existing admission, finite budgets and backoff through validation/publication. The postcheck rereads the original MR and fresh check generations or the outstanding team obligation. Retain failure, verification or escalation independently of agent completion.
+
+For team health, inspect canonical queue cursors, owner/admission state, review acceptance and architecture receipts. Consult the existing liveness authority when present. Before publication/finalization and after remote acceptance, capture branch, local/remote heads, ancestry, index, worktree and untracked changes. Tie system provenance to a producing operation and owned destination. Trace lifecycle and architecture writers and move misplaced system writes to their designated authority. Revalidate observations before any permitted reconciliation. Unknown provenance, mixed work or concurrent edits require one preservation prerequisite with exact heads and paths. Preserve the existing closure gate until independently verified local synchronization and delivery evidence satisfy it.
+
+### Diagram impact and verification ownership
+
+| Views | Design and source anchors | Required verification |
+|---|---|---|
+| `cascade-landscape`, `cascade-context`, `cascade-containers` | Root DESIGN.md. Existing operator, forge, local supervisor, teams and board cover both flows. | Both features check these boundaries against the final diff. Document any change in responsibility or storage destination. |
+| `cascade-supervisor-components`, `cascade-watchdog-code`, `cascade-team-components`, `cascade-epic-code`, `cascade-feature-code` | cascade/watchdog/DESIGN.md, cascade/epic/DESIGN.md and cascade/feature/DESIGN.md. Start at the review poll above and cascade/watchdog/incident_postcheck.py::reconcile_open_review_repair. | First feature models observation, admission, dispatch and recheck. Second adds handoff and restart transitions in the same views. Trace both owner routes and failure recovery. |
+| `cascade-board-code`, `cascade-workspace-code` | cascade/board/DESIGN.md and cascade/workspace/DESIGN.md. Trace lifecycle persistence and cascade/workspace/architecture_review.py::ArchitectureReviewStore to actual callers, alongside cascade/tracking.py::fast_forward_trunk. | Second feature identifies each writer, documents authoritative destinations, persistence and recovery, and proves preservation with real Git. |
+| `cascade-war-room-components`, `cascade-war-room-http-code`, `cascade-dashboard-code` | cascade/war_room/DESIGN.md. Trace stored observation to passive HTTP projection, dashboard and explicit operator recheck. | First feature owns common display and operator action. Second adds team obligations, verified remote delivery and local sync status. Count poll, dispatch and provider calls on GET/refresh. |
+
+Each Feature Lead must put its rows into implementation Task acceptance, including source-linked symbols, matching DSL and source contract, owning design IDs and normal/failure sequence diagrams. Verify context → container → component → Code, Level up, deep-link restoration and pinned source, including stale symbols and changed ownership. Record local render, warm artifact reuse and render bounds. Capture actual results and any gaps in closeout. Planning review inspected current designs, model keys and entry points. Implementation-specific model and design edits belong with each feature’s code; no changed design files presently require reconciliation.
 
 ## Cross-module constraints
 Build on Epics 035, 051 and 062, the existing Watchdog/automation review polling, review_health.py, tracking.py, repair/admission/queue/incident-budget/postcheck contracts and War Room projections. Coordinate with Epic 058 (unfinished lifecycle liveness) and Epic 050 (optional configurable project agents): system checks are deterministic supervisor work, not scheduled free-form agent conversations. Keep the existing optional expensive health audit separate from lightweight checks. Make the first implementation narrow and reuse existing check adapters; demonstrate the common failure-to-owner dispatch contract before adding new check families. No new independent scheduling or persistence authority, no automatic Git target rewrite/merge, no CI or human approval bypass, no arbitrary log-driven command execution, no unrestricted agent permissions or paid-turn retry storms. Preserve operator-local work and distinguish it from owned review branches. Filing this brief authorizes planning review only.
@@ -95,17 +112,16 @@ Team self-health must reuse the same check/admission/dispatch/postcheck contract
 
 ## Core dependencies
 
-To be identified during epic planning.
+Manifest revision 1 targets local verification in the owned checkout. Runtime and test tooling are already installed. Cascade reports ready with zero dependency blockers. Its Python package-closure review is incomplete because the manifest also identifies host executables, a browser and the pinned renderer image. Preserve this evidence gap. No install is requested. Real forge and provider services are represented by scripted transports for acceptance. Use the existing conflict repair contract. Epic 058 is in backlog: reconcile overlapping lifecycle detection and reuse any landed owner before delivery; this plan does not require that epic to ship first.
 
 ## Feature breakdown
-- feat_063_002
-- feat_063_001
 
-The Epic Team will create and sequence feature plans here.
+1. feat_063_001 delivers the common contract through review health, both owner routes, independent verification and War Room (criteria 1–6). Prove the red Recovery contract on an unprotected target with pending approval through repair, original-branch publication and a fresh green run. Exercise the full identity, policy, restart, concurrency and budget matrix from criterion 6.
+2. feat_063_002 depends on feat_063_001 and supplies the second adapter and the closeout proof (criteria 6–9). Reproduce mixed ownership and a pending team handoff, prove zero lost commits/files, close the system-only case without operator intervention, and demonstrate mixed-case closure after explicit reconciliation.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+The first feature must establish authoritative check/run identity for each supported forge before enabling dispatch. Where evidence is insufficient, expose the missing prerequisite. The second must trace actual lifecycle/evidence writers before selecting their corrected destinations. Any proposed relaxation of closeout proof or expansion of operator authority requires separate review.
 
 ## Decision log
 
