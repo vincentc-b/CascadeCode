@@ -233,6 +233,27 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e83e2dd5701f4fbcbf2b905ca985d64f5a3766bebf3abaee560f5f23c9f6be48",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:fbc08d682af0d777d6b1548e90b5c00515eba24c988a9429d5ab46ef28a2ffe0",
+      "recipe_revision": "sha256:acd461dbd141e75efdbe967ebab618b5098b15b13920ab0a2b90560f76431eda",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib, importlib.metadata as m, pathlib, hashlib; d=m.distribution('\"'\"'pytest'\"'\"'); assert d.version=='\"'\"'9.0.3'\"'\"'; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()=='\"'\"'b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7'\"'\"'; importlib.import_module('\"'\"'pytest'\"'\"'); print('\"'\"'pytest'\"'\"', d.version)'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:27.669839+00:00",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7",
+      "lock_references": [
+        "pyproject.toml",
+        "/opt/conda/lib/python3.12/site-packages/pytest-9.0.3.dist-info/RECORD"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
