@@ -127,6 +127,10 @@ The first feature must establish authoritative check/run identity for each suppo
 
 - 2026-12-09 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-10 · Epic Architect · **Feature sequencing and closure authority**
+  Chose Deliver the review-health contract first, then apply it to team self-health. Retain existing remote acceptance and local synchronization requirements for closure..
+  Rationale: A second real adapter tests reuse. Repairing persistence at its source permits system-only closure while preserving mixed operator work and its explicit reconciliation prerequisite.
+  Honors: Criteria 1–9, existing conflict repair, operator ownership and approval boundaries..
 ## Amendment log
 
 _(none)_
