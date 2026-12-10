@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_manager",
+      "plan_revision": "c5307a51238d72e3c5d563a6cd24a94248c51c35",
+      "signed_at": "2026-12-10T18:34:19.802298+00:00",
+      "evidence_snapshot_id": "evidence_c50579a1b7764aa18c14f595dbc9e3be"
+    }
+  ]
+}
