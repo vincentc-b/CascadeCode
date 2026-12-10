@@ -655,6 +655,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_1302958256d9e8af23de67ec2487093d341b91a9283a98e44d3495ecec2950aa",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:43095d43e85b5c54de7a0fa6a877918bdc875ad6a27da368d42a376d1df77daf",
+      "recipe_revision": "sha256:a45cc2cd5294fcd02883bfdb6b75864c3388edc7bda997564f854c07f736ba1c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import pathlib,hashlib; from playwright.sync_api import sync_playwright; assert hashlib.sha256(pathlib.Path('\"'\"'/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'\"'\"').read_bytes()).hexdigest()=='\"'\"'377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025'\"'\"'\nwith sync_playwright() as p:\n b=p.chromium.launch(headless=True,args=[\"--no-sandbox\"]); assert b.version==\"156.0.8078.4\"; print(b.version); b.close()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_063",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:44.064134+00:00",
+      "completed_at": "2026-12-10T18:31:50.534891+00:00",
+      "result": "succeeded",
+      "redacted_output": "156.0.8078.4\n",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
