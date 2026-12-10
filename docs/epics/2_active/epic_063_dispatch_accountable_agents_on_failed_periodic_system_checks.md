@@ -4,7 +4,8 @@ title: Dispatch accountable agents on failed periodic system checks
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_063_001
 depends_on: []
 owners:
 - epic_manager
@@ -96,6 +97,7 @@ Team self-health must reuse the same check/admission/dispatch/postcheck contract
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_063_001
 
 The Epic Team will create and sequence feature plans here.
 
