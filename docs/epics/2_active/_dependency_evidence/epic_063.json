@@ -542,6 +542,43 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_ad78d2d2a7113438604285cf7561ee34fced8ca0b0a630044dc7694e41261d88",
+      "dependency_id": "dep_docker",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:78ccd588f2fcaf448cbd9b27143a31741b30620b65d76d11bf2ea59538e9da54",
+      "recipe_revision": "sha256:39117700e677dace464dc54d236cd76f39ea573bebfc21544f50f8d552a21b8c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import pathlib,hashlib,subprocess; assert hashlib.sha256(pathlib.Path('\"'\"'/usr/bin/docker'\"'\"').read_bytes()).hexdigest()=='\"'\"'acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49'\"'\"'; out=subprocess.check_output(['\"'\"'/usr/bin/docker'\"'\"', '\"'\"'version'\"'\"', '\"'\"'--format'\"'\"', '\"'\"'{{.Server.Version}}'\"'\"'],text=True); assert '\"'\"'28.0.0'\"'\"' in out; print(out.strip())'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_063",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:39.154533+00:00",
+      "completed_at": "2026-12-10T18:31:40.246906+00:00",
+      "result": "succeeded",
+      "redacted_output": "28.0.0\n",
+      "selected_version": "28.0.0",
+      "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+      "lock_references": [
+        "README.md",
+        "/usr/bin/docker"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
