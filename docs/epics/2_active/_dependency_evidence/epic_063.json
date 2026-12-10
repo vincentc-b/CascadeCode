@@ -579,6 +579,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_0153e699942fb40e859759b59b9fafac2e70227677cb1618577820a3f28690df",
+      "dependency_id": "dep_structurizr",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:16e19bdf545ab15987a787a5950d676dff954ca95e1723107ce61fcf9576a4f4",
+      "recipe_revision": "sha256:753a91c9daf26c81ad242353ed2a16344fd68e42e92e4881990494352a7967aa",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import json,subprocess; image='\"'\"'structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c'\"'\"'; v=json.loads(subprocess.check_output([\"/usr/bin/docker\",\"image\",\"inspect\",image],text=True))[0]; assert image in v[\"RepoDigests\"]; assert v[\"Os\"]==\"linux\" and v[\"Architecture\"]==\"amd64\"; print(image)'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:41.202348+00:00",
+      "selected_version": "2026.09.19-playwright",
+      "integrity_reference": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "lock_references": [
+        "cascade/workspace/c4_render.py:STRUCTURIZR_IMAGE_DIGEST"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
