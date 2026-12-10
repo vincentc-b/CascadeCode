@@ -291,6 +291,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_297038a0291dd61a956deb71a528661342e167cad56c3b927f6ade6d778b5fb3",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:77d41c609090aabe5413d889cfa65509946130d2f059cd4ff9510e20ef63e19d",
+      "recipe_revision": "sha256:9db86137978c185b20e568875ff86e9b99939422d4e69d532a1ea60865b1b333",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib, importlib.metadata as m, pathlib, hashlib; d=m.distribution('\"'\"'playwright'\"'\"'); assert d.version=='\"'\"'1.64.0'\"'\"'; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()=='\"'\"'aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8'\"'\"'; importlib.import_module('\"'\"'playwright.sync_api'\"'\"'); print('\"'\"'playwright'\"'\"', d.version)'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:30.427774+00:00",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8",
+      "lock_references": [
+        "/home/ubuntu/.local/lib/python3.12/site-packages/playwright-1.64.0.dist-info/RECORD"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
