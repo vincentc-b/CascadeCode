@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "epic_id": "epic_063",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_8765af684bed25fa57533c7dbdcf6c2b2bd4cc107a0591fed3a9f699f69378e6",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8593250bab2aba2d93dcb87c972c761bb8d1260e703dd544ad75e3e2d0d654be",
+      "recipe_revision": "sha256:94fcd8c1f477417fc413ad4c3ea81739a65ac9c917d365c78ce802ed32ce0029",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib, importlib.metadata as m, pathlib, hashlib; d=m.distribution('\"'\"'PyYAML'\"'\"'); assert d.version=='\"'\"'6.0.3'\"'\"'; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()=='\"'\"'a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3'\"'\"'; importlib.import_module('\"'\"'yaml'\"'\"'); print('\"'\"'PyYAML'\"'\"', d.version)'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:16.100146+00:00",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3",
+      "lock_references": [
+        "pyproject.toml",
+        "/opt/conda/lib/python3.12/site-packages/pyyaml-6.0.3.dist-info/RECORD"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    }
+  ],
+  "snapshots": []
+}
