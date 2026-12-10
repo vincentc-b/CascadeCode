@@ -368,6 +368,43 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_9bededbbc57d005a88b7fc4c0b04f75ade0aea94d835f5e34ec2736c8eb6345c",
+      "dependency_id": "dep_python",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:bbbf196278a1ad12fbbc9e5641036191e635f58caa15e367d619e2750d46f291",
+      "recipe_revision": "sha256:987b6317b4f6856180c8f3cac07f309959c605926c819b26ef35688a80a92cb3",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import pathlib,hashlib,subprocess; assert hashlib.sha256(pathlib.Path('\"'\"'/opt/conda/bin/python3.12'\"'\"').read_bytes()).hexdigest()=='\"'\"'0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612'\"'\"'; out=subprocess.check_output(['\"'\"'/opt/conda/bin/python3.12'\"'\"', '\"'\"'--version'\"'\"'],text=True); assert '\"'\"'3.12.8'\"'\"' in out; print(out.strip())'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_063",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:33.091076+00:00",
+      "completed_at": "2026-12-10T18:31:34.533070+00:00",
+      "result": "succeeded",
+      "redacted_output": "Python 3.12.8\n",
+      "selected_version": "3.12.8",
+      "integrity_reference": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+      "lock_references": [
+        "README.md",
+        "/opt/conda/bin/python3.12"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
