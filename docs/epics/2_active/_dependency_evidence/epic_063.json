@@ -80,6 +80,43 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_9df275373bd841044f998f230ece989d8fb4580096f56e2eff2fbc47c193c071",
+      "dependency_id": "dep_cursor_sdk",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:6aa8e58ddb4cb38c10f3af30c402d66b6a560fd9d11182a1413a23270999fc3f",
+      "recipe_revision": "sha256:74685b5c3b88a54ed62b43a8b803a151bcc0165af6e6f3410b94ded9f1dbf438",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib, importlib.metadata as m, pathlib, hashlib; d=m.distribution('\"'\"'cursor-sdk'\"'\"'); assert d.version=='\"'\"'1.0.37'\"'\"'; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()=='\"'\"'53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58'\"'\"'; importlib.import_module('\"'\"'cursor_sdk'\"'\"'); print('\"'\"'cursor-sdk'\"'\"', d.version)'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_063",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c",
+      "admitted_at": "2026-12-10T18:31:18.679196+00:00",
+      "completed_at": "2026-12-10T18:31:20.506670+00:00",
+      "result": "succeeded",
+      "redacted_output": "cursor-sdk 1.0.37\n",
+      "selected_version": "1.0.37",
+      "integrity_reference": "sha256:53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58",
+      "lock_references": [
+        "pyproject.toml",
+        "/opt/conda/lib/python3.12/site-packages/cursor_sdk-1.0.37.dist-info/RECORD"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
