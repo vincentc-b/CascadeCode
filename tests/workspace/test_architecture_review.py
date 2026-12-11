@@ -1836,3 +1836,66 @@ def test_review_freshness_uses_one_checkout_for_a_multiowner_model(tmp_path, mon
     project.target.root.joinpath(source.reference.repository_path).write_text("changed\n")
     with pytest.raises(review.WorkspaceError):
         review._validate_current_artifacts(project, unit, lineage_revision=head)
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_runtime_review_store_preserves_committed_legacy_and_restarts(tmp_path: Path, split: bool) -> None:
+    project, plan, design, model = _review_repository(tmp_path)
+    root = project.target.root
+    if split:
+        tracking = _git_repository(tmp_path / "tracking")
+        project = ProjectContext.split(root, tracking)
+    legacy_path = root / "architecture/review-units.json"
+    legacy = ArchitectureReviewStore(project, path=legacy_path)
+    unit = replace(
+        _unit(project, plan, design, model), proposed_model=None,
+        architecture_impact="no_diagram_change", impact_reason="No model change",
+    )
+    legacy.save(unit)
+    accepted = legacy.accept(unit.review_unit_id, integration_revision=_git(root, "rev-parse", "HEAD"),
+                             expected_generation=None)
+    legacy.enable_gate_rollout(1)
+    _git(root, "add", "architecture/review-units.json")
+    _git(root, "commit", "-m", "record pinned review evidence")
+    old_bytes = legacy_path.read_bytes()
+    head = _git(root, "rev-parse", "HEAD")
+    runtime = ArchitectureReviewStore(project)
+    assert runtime.get(unit.review_unit_id) == unit
+    assert not runtime.path.exists()
+    runtime.record_review(unit.review_unit_id, reviewer="feature-team",
+                          decision="reviewed", reviewed_at="2026-11-09T12:00:00+00:00")
+    restarted = ArchitectureReviewStore(project)
+    assert restarted.gate_rollout_version() == 1
+    assert restarted.get_review(unit.review_unit_id) is not None
+    assert restarted.get(unit.review_unit_id).status == "reviewed"
+    assert restarted.latest_accepted(unit.integration_lineage) == accepted
+    assert restarted.historical_acceptance(unit) == accepted
+    if split:
+        assert not (tracking / ".cascade/architecture-review-units.json").exists()
+    assert legacy_path.read_bytes() == old_bytes
+    assert _git(root, "rev-parse", "HEAD") == head
+    assert _git(root, "status", "--porcelain", "--", "architecture/review-units.json") == ""
+    evidence = json.loads(restarted.path.read_bytes())["legacy_baseline"]
+    assert evidence["revision"] == head
+    assert evidence["sha256"] == hashlib.sha256(old_bytes).hexdigest()
+
+
+def test_runtime_review_store_refuses_unproved_dirty_legacy(tmp_path: Path) -> None:
+    project, plan, design, model = _review_repository(tmp_path)
+    root = project.target.root
+    legacy_path = root / "architecture/review-units.json"
+    legacy = ArchitectureReviewStore(project, path=legacy_path)
+    legacy.save(_unit(project, plan, design, model))
+    _git(root, "add", "architecture/review-units.json")
+    _git(root, "commit", "-m", "record pinned review evidence")
+    legacy.enable_gate_rollout(1)
+    dirty = legacy_path.read_bytes()
+    _git(root, "add", "architecture/review-units.json")
+    legacy_path.write_bytes(dirty + b"\n")
+    index = _git(root, "write-tree")
+    runtime = ArchitectureReviewStore(project)
+    with pytest.raises(WorkspaceError, match="unproved legacy"):
+        runtime.gate_rollout_version()
+    assert not runtime.path.exists()
+    assert legacy_path.read_bytes() == dirty + b"\n"
+    assert _git(root, "write-tree") == index

@@ -2473,7 +2473,7 @@ code_workspace_remote_base = element "_prove_remote_product_base" "Function" "Fe
     }
 }
 
-code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, atomically commits fingerprinted concrete selection authority, then provisions or safely resumes an unstarted Epic checkout and records activation." {
+code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, provisions or safely resumes the Epic checkout, and records exact concrete selection in its document owner." {
     properties {
         "cascade.semanticId" "element.code.watchdog.activate-epic"
         "cascade.parent" "element.component.watchdog"
@@ -7360,5 +7360,95 @@ code_workspace_delivery_locked_to_code_workspace_mandatory_queue_refresh = code_
 code_workspace_mandatory_queue_refresh_to_code_watchdog_fresh_failure = code_workspace_mandatory_queue_refresh -> code_watchdog_fresh_failure "Checks matching persisted failure freshness before queue staging" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-mandatory-queue-refresh-to-code-watchdog-fresh-failure"
+    }
+}
+
+code_board_write = element "write_doc" "Function" "Routes live writes to the registered lifecycle owner and commits only document bytes." {
+    properties {
+        "cascade.semanticId" "element.code.board.write"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/store.py"
+        "cascade.sourceSymbol" "write_doc"
+    }
+}
+
+code_board_read = element "read_doc" "Function" "Projects the live owner for automated reads while retaining exact revision and physical checkout reads." {
+    properties {
+        "cascade.semanticId" "element.code.board.read"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/store.py"
+        "cascade.sourceSymbol" "read_doc"
+    }
+}
+
+code_workspace_operator_owner = element "automated_product_checkout" "Function" "Identifies protected automated product checkout independently of the tracking role." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-owner"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
+        "cascade.sourceSymbol" "automated_product_checkout"
+    }
+}
+
+code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists mutable review tuples, gate policy and promotion journals in the product runtime authority; reads committed legacy evidence with exact source provenance." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.review-store"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "ArchitectureReviewStore"
+    }
+}
+
+code_epic_activate_owner = element "activate_epic_on_worktree" "Function" "Materializes the live Epic in the registered owner; retains operator brief for automated lifecycle." {
+    properties {
+        "cascade.semanticId" "element.code.epic.activate-owner"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/activation.py"
+        "cascade.sourceSymbol" "activate_epic_on_worktree"
+    }
+}
+
+code_watchdog_relocate = element "_relocate_active" "Function" "Places Feature lifecycle in its worktree, retaining operator source copies." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.relocate"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_relocate_active"
+    }
+}
+
+code_board_write_to_code_workspace_mutation_owner = code_board_write -> code_workspace_mutation_owner "Proves the destination before writing live lifecycle" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-write-to-code-workspace-mutation-owner"
+    }
+}
+
+code_board_read_to_code_workspace_board = code_board_read -> code_workspace_board "Reads the merged projection without granting mutation authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-read-to-code-workspace-board"
+    }
+}
+
+code_board_move_to_code_workspace_mutation_owner = code_board_move -> code_workspace_mutation_owner "Resolves the authoritative lifecycle destination" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-move-to-code-workspace-mutation-owner"
+    }
+}
+
+code_epic_activate_owner_to_code_workspace_operator_owner = code_epic_activate_owner -> code_workspace_operator_owner "Preserves protected product checkout" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-activate-owner-to-code-workspace-operator-owner"
+    }
+}
+
+code_watchdog_relocate_to_code_workspace_operator_owner = code_watchdog_relocate -> code_workspace_operator_owner "Retains the operator source instead of deleting it" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-relocate-to-code-workspace-operator-owner"
+    }
+}
+
+code_watchdog_activate_epic_to_code_epic_activate_owner = code_watchdog_activate_epic -> code_epic_activate_owner "Materializes the accepted activation in the owner" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-activate-epic-to-code-epic-activate-owner"
     }
 }

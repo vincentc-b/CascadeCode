@@ -948,3 +948,59 @@ turn (see [Agent](../agent/DESIGN.md#mandatory-review-owner-turns)).
 The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 links `_run_queue_delivery_locked` to `_mandatory_queue_refresh_pending`.
 Verification: [Feature recovery journey](../../tests/test_late_repair_convergence.py).
+
+### Lifecycle and mutable architecture evidence destinations
+
+`REQ-WORKSPACE-OWNER-002` — Preserve product-trunk commits and working/index
+bytes during automated lifecycle operations. Under
+[REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks), system provenance
+requires an exact operation, destination and matching commit/tree or content
+digest; file names, author, message and directory are not ownership evidence.
+Historical pointer and relocation commits are not retrospectively classified.
+The [Board writer contract](../board/DESIGN.md#automated-lifecycle-writer-boundary)
+owns the document-store interface.
+
+| Writer | Authority and destination |
+|---|---|
+| [activate_epic_on_worktree](../epic/activation.py) | Human admitted brief revision → registered Epic worktree, or split tracking document. Automated activation does not commit a trunk pointer. |
+| [_activate_epic / _relocate_active / _place_task_active](../watchdog/dispatch.py) | Exact admission and selected branch → integration owner; Task parent pin and active status belong to Feature. Retain operator copies rather than committing their deletion. |
+| [resolve_mutation_owner](integration_worktree.py) | Canonical registry identity, path, branch and parent → one document mutation owner. |
+| [_complete_epic_trunk_pointer](../boss/epic_complete.py) | Manual, colocated pointer completion only. Automated remote closeout retains independent acceptance and synchronization gates. |
+| [ArchitectureReviewStore](architecture_review.py) | Target workspace runtime authority `.cascade/architecture-review-units.json`; review tuples, decisions, gate policy, accepted lineage and promotion journal persist together, independent of architecture source destination. |
+| [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
+
+`DEC-WORKSPACE-OWNER-002` — Keep mutable review evidence in the existing
+target runtime directory, alongside the publication receipts. The tracked
+`architecture/review-units.json` remains inspectable historical evidence.
+If no runtime registry exists, the store permits a read-only baseline from
+matching committed legacy bytes; the first ordinary mutation records source
+repository, revision, path, digest, initialization operation and destination in
+the same registry. A dirty, staged, deleted or untracked legacy file refuses
+initialization; no legacy bytes are removed or rewritten. Restart reads the
+runtime registry, not a changing working file. Acceptance, promotion and
+publication still require the existing exact tuple and pinned artifact gates.
+
+```mermaid
+flowchart TD
+    Read[Read or mutate review state] --> Exists{Runtime registry exists?}
+    Exists -->|yes| Runtime[Read runtime registry]
+    Exists -->|no| Legacy{Legacy bytes available and exact committed match?}
+    Legacy -->|absent| Empty[Empty registry]
+    Legacy -->|exact match| Baseline[Read pinned state and bind provenance]
+    Legacy -->|unproved| Block[Preserve legacy evidence and refuse]
+    Runtime --> Gate[Existing review / acceptance gate]
+    Empty --> Gate
+    Baseline --> Gate
+    Gate -->|ordinary authorized mutation| Atomic[Atomic runtime registry replacement]
+    Atomic --> Runtime
+```
+
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links `automated_product_checkout`, `resolve_mutation_owner`, and
+`ArchitectureReviewStore`; the [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
+binds their identities. The same actors, container and process boundaries
+remain in place: the registry resides in the existing local workspace, not a
+new service or isolation boundary.
+[Review store regressions](../../tests/workspace/test_architecture_review.py)
+cover the baseline, restart, preserved dirty legacy bytes, and unchanged
+review gates.

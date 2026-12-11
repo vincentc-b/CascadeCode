@@ -728,7 +728,53 @@ class ReviewGateResult:
 class ArchitectureReviewStore:
     def __init__(self, project: ProjectContext, path: Path | None = None) -> None:
         self.project = project
-        self.path = path or project.target.root / "architecture" / "review-units.json"
+        self.path = path or project.target.root / ".cascade" / "architecture-review-units.json"
+        self.legacy_path = (
+            project.target.root / "architecture" / "review-units.json" if path is None else None
+        )
+
+    def _legacy_baseline(self) -> tuple[bytes, dict[str, str]] | None:
+        """Read only exact committed legacy evidence; never adopt dirty bytes."""
+        if self.legacy_path is None:
+            return None
+        root = self.project.target.root
+        relative = self.legacy_path.relative_to(root).as_posix()
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all", "--", relative],
+            cwd=root, capture_output=True, text=True, check=False,
+        )
+        if status.returncode != 0 and not self.legacy_path.exists():
+            return None
+        if status.returncode != 0 or status.stdout:
+            raise WorkspaceError(
+                f"unproved legacy architecture review evidence at {self.legacy_path}; "
+                "preserve and reconcile it before initializing runtime review state"
+            )
+        if not self.legacy_path.exists():
+            tracked = subprocess.run(
+                ["git", "cat-file", "-e", f"HEAD:{relative}"], cwd=root,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+            if tracked.returncode == 0:
+                raise WorkspaceError("committed legacy architecture review evidence is missing")
+            return None
+        revision = _head(root)
+        content = _git_blob(self.project.target, revision, Path(relative), "legacy review store")
+        if self.legacy_path.is_symlink() or self.legacy_path.read_bytes() != content:
+            raise WorkspaceError("legacy architecture review evidence differs from its committed bytes")
+        return content, {
+            "operation": "initialize_from_committed_review_baseline",
+            "destination": self.path.relative_to(root).as_posix(),
+            "repository_key": self.project.target.repository_key,
+            "revision": revision,
+            "path": relative,
+            "sha256": hashlib.sha256(content).hexdigest(),
+        }
+
+    def latest_accepted(self, lineage: str) -> AcceptedLineage | None:
+        """Read the last recorded acceptance without substituting another lineage."""
+        rows = self._read()["lineages"].get(lineage, [])
+        return AcceptedLineage.from_dict(rows[-1]) if rows else None
 
     def save(self, unit: ArchitectureReviewUnit) -> str:
         self._validate_unit_inputs(unit)
@@ -1481,7 +1527,8 @@ class ArchitectureReviewStore:
                            artifact.content_digest)
 
     def _read(self) -> dict[str, object]:
-        if not self.path.exists():
+        legacy = self._legacy_baseline() if not self.path.exists() else None
+        if not self.path.exists() and legacy is None:
             return {
                 "version": _SCHEMA_VERSION,
                 "review_units": {},
@@ -1500,17 +1547,19 @@ class ArchitectureReviewStore:
                 "promotion_reservations": {},
             }
         try:
-            state = json.loads(self.path.read_text(encoding="utf-8"))
+            state = json.loads(legacy[0] if legacy else self.path.read_bytes())
         except (OSError, json.JSONDecodeError) as exc:
             raise WorkspaceError(f"invalid architecture review store: {self.path}") from exc
         if (not isinstance(state, dict) or
                 not {"version", "review_units", "lineages"}.issubset(state) or
                 not set(state).issubset({"version", "review_units", "review_order", "lineages", "reviews", "diffs",
                                          "invalidations", "gate_rollout", "promotions",
-                                         "promotion_reservations"}) or
+                                         "promotion_reservations", "legacy_baseline"}) or
                 state["version"] != _SCHEMA_VERSION or not isinstance(state["review_units"], dict) or
                 not isinstance(state["lineages"], dict)):
             raise WorkspaceError(f"unsupported architecture review store: {self.path}")
+        if legacy is not None:
+            state["legacy_baseline"] = legacy[1]
         state.setdefault("reviews", {})
         state.setdefault("review_order", [])
         state.setdefault("diffs", {})
@@ -1550,6 +1599,11 @@ class ArchitectureReviewStore:
         return state
 
     def _write(self, state: dict[str, object]) -> None:
+        if self.legacy_path is not None and not self.path.exists():
+            # Fence first materialization against a changed legacy source.
+            legacy = self._legacy_baseline()
+            if state.get("legacy_baseline") != (legacy[1] if legacy else None):
+                raise WorkspaceError("legacy architecture review baseline changed before initialization")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
         try:

@@ -411,6 +411,11 @@ def _finish_epic_completion_result(
             forge_state="open",
         )
 
+    # Offline/manual promotion must carry the live terminal document when
+    # activation retained the operator brief instead of creating a pointer.
+    from cascade.workspace.integration_worktree import automated_product_checkout
+    if automated_product_checkout(locate_trunk(repo)) and epic_doc.meta.status != "completed":
+        move_doc(epic_id, "completed", root=repo)
     promote_result = promote_epic_to_trunk(epic_id, root=repo)
     if not promote_result.ok:
         if promote_result.reason == "branch_missing" and _skip_epic_promote(
@@ -1111,8 +1116,12 @@ def _complete_epic_trunk_pointer(epic_id: WorkId, *, trunk: Path) -> None:
     from cascade.board.parse import parse_doc, render_doc
     from cascade.board.paths import column_dir, status_for_column
     from cascade.board.store import list_board
-    from cascade.workspace.integration_worktree import is_trunk_pointer
+    from cascade.workspace.integration_worktree import automated_product_checkout, is_trunk_pointer
 
+    from cascade.board.context import resolve_tracking_root
+
+    if automated_product_checkout(trunk) or resolve_tracking_root(trunk) != trunk.resolve():
+        return
     board = list_board(trunk)
     meta = board.by_id.get(epic_id)
     if meta is None or not is_trunk_pointer(meta):

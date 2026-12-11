@@ -37,6 +37,7 @@ custom "cascade-epic-code" {
     include code_epic_dependency_environment
     include code_epic_dependency_executor
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
+    include code_epic_activate_owner
     autoLayout lr
 }
 
@@ -117,6 +118,8 @@ custom "cascade-board-code" {
         "cascade.codeComponent" "element.component.board"
     }
     include code_board_list code_board_index code_board_parse code_board_preferences code_board_render code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
+    include code_board_write
+    include code_board_read
     autoLayout lr
 }
 
@@ -147,6 +150,7 @@ custom "cascade-watchdog-code" {
     include code_watchdog_check_restoration
     include code_watchdog_fresh_failure
     include code_watchdog_effective_policy
+    include code_watchdog_relocate
     autoLayout lr
 }
 
@@ -239,6 +243,8 @@ custom "cascade-workspace-code" {
     include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     include code_workspace_mandatory_queue_refresh
+    include code_workspace_operator_owner
+    include code_workspace_review_store
     autoLayout lr
 }
 

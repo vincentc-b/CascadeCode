@@ -27,10 +27,15 @@ The [War Room confirmation boundary](../war_room/DESIGN.md#capability-aware-acti
 revalidates the complete five-role selection and its document, inventory, and
 configuration identities immediately before calling the Watchdog transaction.
 Inside the lifecycle lock, [`_activate_epic`](../watchdog/dispatch.py) admits the
-exact candidate against fresh capability evidence and
-[`_persist_activation_selection`](../watchdog/dispatch.py) commits its provider,
-complete model and reasoning maps, and Flex value before checkout creation,
-checkpoint rotation, the activation event, boot, or provider launch. The
+exact candidate against fresh capability evidence. For automated colocated
+activation, [`activate_epic_on_worktree`](activation.py) materializes the
+accepted provider, model and reasoning maps, and Flex value in the registered
+Epic checkout, from the exact committed brief or snapshot. For manual or split
+tracking activation, [`_persist_activation_selection`](../watchdog/dispatch.py)
+persists the selection in the applicable document owner. Both precede
+checkpoint rotation, activation event, boot, and provider launch. See
+[Workspace writer destinations](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations).
+The
 persisted concrete fields and their versioned `accepted_selection` record are
 the sole activation authority for that run;
 provider-neutral preferences remain authoring input. Legacy concrete fields use
@@ -61,7 +66,7 @@ sequenceDiagram
     alt stale, malformed, unavailable, or incompatible
         Admission-->>HTTP: Typed refusal
     else accepted
-        Admission->>Store: Compare revision/fingerprint; commit concrete selection
+        Admission->>Store: Compare revision/fingerprint; materialize and commit in owner
         Store->>Lifecycle: Read persisted authority
         Lifecycle->>Checkpoint: Begin a fresh run
         Lifecycle-->>HTTP: One EpicActivated result

@@ -52,6 +52,7 @@ from cascade.workspace.backlog_snapshot import (
     snapshot_root,
 )
 from cascade.workspace.integration_worktree import (
+    automated_product_checkout,
     create_integration_worktree,
     doc_filesystem_root,
     get_integration_worktree,
@@ -266,6 +267,16 @@ def _activate_epic(
             raise ActivationReadinessError(
                 "malformed_selection", "The activation selection fingerprint is invalid"
             )
+        from cascade.board.context import resolve_tracking_root
+        if (
+            not returning
+            and automated_product_checkout(root)
+            and has_git(root)
+            and resolve_tracking_root(root) == root.resolve()
+            and not candidate_doc.meta.path.resolve().is_relative_to(snapshot_root(root))
+        ):
+            from cascade.epic.activation import committed_lifecycle_input
+            committed_lifecycle_input(work_id, root)
         candidate_doc.meta = _meta_with_activation_selection(
             candidate_doc.meta, accepted_selection
         )
@@ -285,10 +296,22 @@ def _activate_epic(
                 roles=exc.result.affected_roles,
                 admission=exc,
             ) from exc
-        if candidate_doc.meta.path.resolve().is_relative_to(snapshot_root(root)):
+        if candidate_doc.meta.path.resolve().is_relative_to(snapshot_root(root)) or (
+            not returning and has_git(root) and automated_product_checkout(root)
+            and resolve_tracking_root(root) == root.resolve()
+        ):
             snapshot_candidate = candidate_doc
-    elif refusal := _provider_preflight_refusal(meta, by=by, root=root):
-        return refusal
+    else:
+        from cascade.board.context import resolve_tracking_root
+        if (
+            not returning and has_git(root) and automated_product_checkout(root)
+            and resolve_tracking_root(root) == root.resolve()
+            and not meta.path.resolve().is_relative_to(snapshot_root(root))
+        ):
+            from cascade.epic.activation import committed_lifecycle_input
+            committed_lifecycle_input(work_id, root)
+        if refusal := _provider_preflight_refusal(meta, by=by, root=root):
+            return refusal
     if returning:
         if accepted_selection is not None:
             _persist_activation_selection(
@@ -342,6 +365,18 @@ def _activate_epic(
         if persisted_base_sha is None:
             return _fail("brief_not_on_trunk")
         base_sha = persisted_base_sha
+    if snapshot_candidate is not None and not snapshot_candidate.meta.path.resolve().is_relative_to(snapshot_root(root)):
+        from cascade.board.store import read_doc_in_worktree
+        from cascade.board.gitutil import read_blob
+        committed = read_doc_in_worktree(work_id, root, rev=base_sha)
+        relative = committed.meta.path.relative_to(root).as_posix()
+        # Compare the entire admitted source file, not just the rendered body.
+        if read_blob(root, base_sha, relative) != snapshot_candidate.meta.path.read_text(encoding="utf-8"):
+            raise ActivationReadinessError(
+                "stale_document_revision", "Commit or reconcile the edited Epic brief before activation"
+            )
+        snapshot_candidate.meta = _meta_with_activation_selection(committed.meta, accepted_selection)
+        snapshot_candidate.sha = base_sha
     if snapshot_candidate is not None and snapshot_candidate.sha != base_sha:
         raise ActivationReadinessError(
             "stale_document_revision", "The Epic document changed; refresh and confirm again"
@@ -802,6 +837,7 @@ def _dispatch_task(
         feature_root=feat_wt.path,
     )
 
+    task_source_root = git_root_for_path(meta.path)
     feat_branch = integration_branch("feature", feat_id)
     from cascade.task.worktree import create_task_worktree
 
@@ -851,7 +887,17 @@ def _refresh_task_parent_pin(
 ) -> WorkMeta:
     """Commit the live Feature revision onto a Task before its branch is cut."""
 
-    task = read_doc(task_id, root=source_root)
+    if automated_product_checkout(source_root):
+        from cascade.epic.activation import committed_lifecycle_input
+        task = committed_lifecycle_input(task_id, source_root)
+        task.meta.path = feature_root / "docs/tasks" / task.meta.path.parent.name / task.meta.path.name
+        if task.meta.path.exists():
+            from cascade.board.errors import GitError
+            raise GitError(f"reconcile existing Task destination: {task.meta.path}")
+        task.sha = None
+        source_root = feature_root
+    else:
+        task = read_doc(task_id, root=source_root)
     feature = read_doc(feature_id, root=feature_root)
     task.meta.parent_rev = feature.sha
     write_doc(task, root=source_root)
@@ -911,7 +957,7 @@ def _place_task_active(
         board_root=board_root,
     )
     write_doc(doc, root=board_root)
-    if previous.exists() and previous != doc.meta.path.resolve():
+    if previous.exists() and previous != doc.meta.path.resolve() and not automated_product_checkout(source_root):
         previous.unlink()
         if has_git(source_root):
             commit_paths(source_root, [previous], f"docs: relocate {work_id}")
@@ -1117,7 +1163,11 @@ def _relocate_active(
 ) -> None:
     """Move a work doc into ``dest_root`` ``2_active`` and drop the prior copy."""
 
-    doc = read_doc(work_id, root=source_root)
+    if automated_product_checkout(source_root):
+        from cascade.epic.activation import committed_lifecycle_input
+        doc = committed_lifecycle_input(work_id, source_root)
+    else:
+        doc = read_doc(work_id, root=source_root)
     old_path = doc.meta.path.resolve()
     tier = doc.meta.tier
     if tier == "feature":
@@ -1136,7 +1186,7 @@ def _relocate_active(
         board_root=dest_root,
     )
     write_doc(doc, root=dest_root)
-    if old_path.exists() and old_path != doc.meta.path.resolve():
+    if old_path.exists() and old_path != doc.meta.path.resolve() and not automated_product_checkout(source_root):
         old_path.unlink()
         if has_git(source_root) and source_root.resolve() != dest_root.resolve():
             commit_paths(source_root, [old_path], f"docs: relocate {work_id}")

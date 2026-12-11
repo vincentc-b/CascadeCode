@@ -72,14 +72,20 @@ ordering admits backlog documents retained outside the Epic checkout without
 allowing a sibling copy to win by board rank, and it prevents the empty newly
 registered checkout from being mistaken for the relocation source. Tasks
 minted after this transition are owned by the Feature checkout and follow the
-ordinary Task dispatch and supervised validation path.
+ordinary Task dispatch and supervised validation path. In automated
+colocated work, a retained product-trunk source is an input only: relocation
+reads matching committed bytes and does not delete or commit the operator
+copy; dirty or ambiguous inputs refuse. A Task parent pin is written in the
+Feature owner before the execution branch is cut. Split planning remains
+in the tracking checkout. The [Workspace writer contract](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations)
+owns destination and provenance rules.
 
 The temporary-repository acceptance matrix in
 [`tests/test_late_repair_convergence.py`](../../tests/test_late_repair_convergence.py)
 crosses this transition before exercising late repair, review generation and
-parent integration. The existing supervisor component and Watchdog code views
-remain accurate: the change does not add a runtime boundary, persistent store,
-public interface or new implementation symbol.
+parent integration. The Watchdog Code view links the actual relocation
+function and Workspace's protected product-checkout predicate. Container and
+supervisor component boundaries remain unchanged.
 
 ## Feature delivery dependency gate
 

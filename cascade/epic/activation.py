@@ -9,7 +9,7 @@ from cascade.board.paths import column_dir
 from cascade.board.store import move_doc, read_doc, write_doc
 from cascade.board.types import WorkDoc
 from cascade.board.validate import missing_required_headings
-from cascade.workspace.integration_worktree import IntegrationWorktree, merged_board
+from cascade.workspace.integration_worktree import IntegrationWorktree, automated_product_checkout, merged_board
 
 _POINTER_BODY = """\
 # {title}
@@ -59,6 +59,30 @@ def prepare_epic_checkout(epic_root: Path) -> None:
     _scrub_child_specs(epic_root)
 
 
+def committed_lifecycle_input(work_id: str, checkout: Path) -> WorkDoc:
+    """Read a clean committed input without claiming historical writer ownership."""
+    import subprocess
+
+    from cascade.board.errors import GitError
+    from cascade.board.gitutil import _run, head_sha
+    from cascade.board.store import read_doc_in_worktree
+
+    revision = head_sha(checkout)
+    if revision is None:
+        raise GitError("lifecycle input has no committed revision")
+    doc = read_doc_in_worktree(work_id, checkout, rev=revision)
+    relative = doc.meta.path.relative_to(checkout).as_posix()
+    committed = subprocess.check_output(["git", "show", f"{revision}:{relative}"], cwd=checkout)
+    if (
+        _run(["status", "--porcelain", "--untracked-files=all", "--", relative], checkout).stdout
+        or doc.meta.path.is_symlink()
+        or not doc.meta.path.is_file()
+        or doc.meta.path.read_bytes() != committed
+    ):
+        raise GitError(f"preserve and reconcile dirty lifecycle input: {doc.meta.path}")
+    return doc
+
+
 def activate_epic_on_worktree(
     work_id: str,
     *,
@@ -100,6 +124,16 @@ def activate_epic_on_worktree(
     if snapshot_candidate is not None or is_snapshot_only_epic(work_id, trunk=trunk) or reviewed_snapshot:
         _activate_snapshot_epic_on_worktree(
             work_id, trunk=trunk, epic_wt=epic_wt, snapshot_candidate=snapshot_candidate
+        )
+        return
+
+    if automated_product_checkout(trunk):
+        # Use the exact committed branch base, not possibly dirty operator bytes.
+        from cascade.board.store import read_doc_in_worktree
+
+        candidate = read_doc_in_worktree(work_id, epic_wt.path, rev=epic_wt.base_sha)
+        _activate_snapshot_epic_on_worktree(
+            work_id, trunk=trunk, epic_wt=epic_wt, snapshot_candidate=candidate
         )
         return
 
@@ -197,8 +231,16 @@ def _drop_stale_copies(
         for path in folder.glob(f"{work_id}_*.md"):
             if path.resolve() == keep_resolved:
                 continue
-            path.unlink()
             removed.append(path)
+    if has_git(board_root):
+        from cascade.board.gitutil import _run
+        from cascade.board.errors import GitError
+        for path in [*removed, keep_resolved]:
+            relative = path.relative_to(board_root).as_posix()
+            if _run(["status", "--porcelain", "--untracked-files=all", "--", relative], board_root).stdout:
+                raise GitError(f"preserve and reconcile dirty lifecycle document: {path}")
+    for path in removed:
+        path.unlink()
     if removed and has_git(board_root):
         commit_paths(board_root, removed, f"docs: drop stale copies of {work_id}")
         from cascade.workspace.integration_worktree import invalidate_merged_board, locate_trunk

@@ -1587,6 +1587,17 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
     return BoardIndex(by_id=by_id)
 
 
+def automated_product_checkout(checkout: Path) -> bool:
+    """Identify the protected operator checkout, not the split planning owner."""
+    from cascade.board.context import get_project_context
+    from cascade.watchdog.config import read_automation_config
+
+    project = get_project_context()
+    checkout = checkout.resolve()
+    product = project.target.root if project is not None else locate_trunk(checkout)
+    return checkout == product and read_automation_config(product).enabled
+
+
 def resolve_mutation_owner(
     work_id: str,
     *,
