@@ -66,6 +66,7 @@ accepted_selection:
   inventory_identity: sha256:8799d902ee14ff7268829cc6a84b21755260fb0d857a2a690d49ebc613b6c5ee
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:8ab6185f16d19232991f8065172bf1e073a50590045b7c7f6199f40473c5bcf4
+plan_approved_at: '2026-12-11T06:53:59.389817+00:00'
 ---
 # Dispatch accountable agents on failed periodic system checks
 
