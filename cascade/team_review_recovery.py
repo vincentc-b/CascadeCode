@@ -142,8 +142,16 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
     except MutationOwnerError as exc:
         raise PermissionError(str(exc)) from exc
     owner = list_board(owner_root).by_id.get(team_id)
+    staged_epic = False
+    if owner is not None and kind == "epic" and request.get("check_generation"):
+        from cascade.review import epic_close_document_staged
+        staged_epic = (
+            record.get("stage") == "implementation_review_pending"
+            and not record.get("verified_closure")
+            and epic_close_document_staged(owner, root=trunk)
+        )
     if (
-        owner is None or owner.status not in {"active", "blocked"}
+        owner is None or (owner.status not in {"active", "blocked"} and not staged_epic)
         or owner.cancelled_at is not None
         or not (owner.approved_at if kind == "feature" else owner.plan_approved_at)
     ):
@@ -249,6 +257,19 @@ def local_review_resolution_ready(
     )
     existing = load_action(action_id, root=trunk) or {}
     checkpoint = next((row for row in existing.get("checkpoints", []) if row.get("checkpoint_id") == "owned-merge"), None)
+    admitted = resolution_action(action_id, root=trunk) or {}
+    request = admitted.get("request") or {}
+    if request.get("check_generation"):
+        try:
+            _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
+        except PermissionError:
+            return False
+        from cascade.review import review_record_for_feature
+        record = review_record_for_feature(team_id, root=trunk) or {}
+        if (record.get("periodic_check") or {}).get("material_generation") != request["check_generation"]:
+            return False
+        if _git(worktree, "rev-parse", "HEAD") == heads[0]:
+            return False
     if checkpoint is not None:
         if checkpoint.get("refs") != {"source": source_ref, "target": _target_ref} or checkpoint.get("shas") != {"source": heads[0], "target": heads[1]}:
             return False
@@ -633,6 +654,11 @@ def publish_team_review_resolution(
             environment_revision=dict(generation["environment_revision"]),
             profile=validation_profile,
             material=validation_material,
+            parent_operation_id=next((
+                op_id for op_id, op in (budget.get("operations") or {}).items()
+                if op_id.startswith(f"mandatory-repair:{action_id}:")
+                and op.get("state") == "reserved" and op.get("claim_id") == claim_id
+            ), None),
         )
         reusable_receipt = None
     if receipt_state != "matching_green" and validation_operation is None:
@@ -689,7 +715,7 @@ def publish_team_review_resolution(
         current = load_action(action_id, root=trunk) or {}
         if current.get("recovery_state") != "running":
             return False
-        if any(row.get("checkpoint_id") == "owned-merge" for row in current.get("checkpoints", [])):
+        if (request.get("check_generation") or any(row.get("checkpoint_id") == "owned-merge" for row in current.get("checkpoints", []))):
             try:
                 if _current_owner_authority(
                     action_id, team_kind=team_kind, team_id=team_id, trunk=trunk

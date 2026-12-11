@@ -247,6 +247,29 @@ same-generation postcheck.
 
 ## Interrupted review publication attempts
 
+`REQ-TASK-CHECK-BUDGET-001`: A mandatory review failure binds an existing
+action-generation to its Task-owned cumulative incident budget before the
+owner queue event. Epic review resolution uses its original `review_rebase`
+action; Feature uses a stable `review_repair_validation` anchor linked by its
+repair receipt. [`_mandatory_repair_turn`](../agent/graph_turn.py) resolves the
+canonical action for an owning team event and constructs an
+`IncidentProviderTurn`; [`_mandatory_child_turn`](swe_turn.py) binds the
+reserved repair Task to that same allowance using its durable attempt and
+validation-retry identity. Both entry points require a fresh actionable
+persisted observation of the same material; an expired observation cannot
+launch a paid turn even if its digest is unchanged. A fresh matching observation
+retains the same budget and claim. The provider boundary reserves the operation before
+launch. Identical operation identities, missing current evidence, backoff,
+live claims and exhausted allowance cannot mint new paid turns. The same
+claim is used by the exact review validator and guarded publication; an
+independently verified passing check is not final delivery evidence.
+The [native Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-task-code` links the reserved-child admission to the Agent provider gate.
+Verification: [owner dispatch scenarios](../../tests/test_review_health.py),
+[reserved-child journey](../../tests/test_late_repair_convergence.py) and
+[incident accounting](../../tests/task/test_incident_budget.py).
+
+
 Scoped Feature publication without an existing incident budget creates one
 stable `review_repair_validation` accounting action for the admitted repair
 generation. It uses the same exact-material admission, reservation, matching

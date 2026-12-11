@@ -617,6 +617,7 @@ Documentation ownership and semantic review requirements belong to the
   elements declare `cascade.parent`, a confined repository-relative
   `cascade.sourcePath`, and a qualified `cascade.sourceSymbol`. Stable IDs and
   the versioned source contract bind model elements, relationships and views.
+  Explicit native Code includes must name code elements owned by that view’s component.
   Source paths and scope metadata are validated before use; numeric renderer IDs
   never substitute for semantic identity.
 - `REQ-WORKSPACE-C4-002`: Rendering validates the pinned source closure, exports
@@ -932,3 +933,18 @@ Feature open-review repairs and Epic reviewed closure independently before
 terminal descendant persistence. A dirty or missing checkout, changed review
 route or unavailable current merge evidence prevents removal. The Epic path
 uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
+
+
+### Delayed mandatory review queue delivery
+
+The [locked queue delivery](kickoff.py) preserves an unread mandatory owner
+authority event when its current persisted failure has the same material
+generation but is no longer fresh. This is a read-only freshness fence, not
+new admission or queue authority. A later authoritative observation of the
+same failure lets normal cursor delivery consume the original event; changed
+material remains subject to the existing owner-generation checks. Agent and
+Task recheck freshness immediately before constructing the metered provider
+turn (see [Agent](../agent/DESIGN.md#mandatory-review-owner-turns)).
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links `_run_queue_delivery_locked` to `_mandatory_queue_refresh_pending`.
+Verification: [Feature recovery journey](../../tests/test_late_repair_convergence.py).

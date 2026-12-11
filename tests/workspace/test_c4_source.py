@@ -193,3 +193,17 @@ def test_code_views_are_native_custom_views_with_component_scope(tmp_path: Path)
     ))
     with pytest.raises(C4SourceError, match="existing component"):
         validate_c4_workspace(workspace)
+
+
+def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> None:
+    workspace = _copy_workspace(tmp_path)
+    model = workspace / "model.dsl"
+    original = model.read_text()
+    marker = 'code_agent_mandatory_owner = element'
+    before, after = original.split(marker, 1)
+    model.write_text(before + marker + after.replace(
+        '"cascade.parent" "element.component.agent"',
+        '"cascade.parent" "element.component.task-team"', 1,
+    ))
+    with pytest.raises(C4SourceError, match="owning component"):
+        validate_c4_workspace(workspace)

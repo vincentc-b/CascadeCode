@@ -288,6 +288,7 @@ def test_review_snapshot_exposes_conflicting_mergeability(tmp_path: Path) -> Non
                 json.dumps(
                     {
                         "state": "OPEN",
+                        "url": mr.url,
                         "headRefName": "epic/epic_038",
                         "baseRefName": "main",
                         "mergeCommit": None,
@@ -300,7 +301,15 @@ def test_review_snapshot_exposes_conflicting_mergeability(tmp_path: Path) -> Non
                 ),
                 "",
             )
-        return subprocess.CompletedProcess(args, 0, "[]", "")
+        if args[-1].endswith("/pulls/8"):
+            payload = {"state": "open", "html_url": mr.url,
+                       "head": {"sha": "d" * 40, "ref": mr.source_branch},
+                       "base": {"sha": "b" * 40, "ref": mr.target_branch}}
+        elif args[-1].endswith("/branches/main"):
+            payload = {"commit": {"sha": "b" * 40}}
+        else:
+            payload = []
+        return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
 
     snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
     assert snapshot["state"] == "open"
@@ -412,7 +421,7 @@ def test_gitlab_snapshot_preserves_existing_fields_and_adds_evidence(
             payload = {"commit": {"sha": target_sha}}
         elif endpoint == "projects/group%2Fproject":
             payload = {"only_allow_merge_if_pipeline_succeeds": False}
-        elif endpoint.endswith("/pipelines"):
+        elif endpoint.split("?")[0].endswith("/pipelines"):
             payload = []
         elif endpoint.endswith("/approval_state"):
             payload = {"rules": []}
@@ -438,12 +447,12 @@ def _github_evidence_runner(
     policy: object,
     checks: list[dict[str, object]],
     statuses: list[dict[str, object]] | None = None,
-    target_sha: str = "t" * 40,
+    target_sha: str = "b" * 40,
     policy_error: str | None = None,
     review_decision: str = "APPROVED",
     reviews: list[dict[str, object]] | None = None,
+    source_sha: str = "a" * 40,
 ):
-    source_sha = "s" * 40
 
     def runner(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
         if args[:3] == ["gh", "pr", "view"]:
@@ -460,19 +469,23 @@ def _github_evidence_runner(
                 "reviewDecision": review_decision,
             }
             return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
-        endpoint = args[-1]
-        if endpoint.endswith("/comments"):
+        endpoint = args[-1].split("?")[0]
+        if endpoint.endswith(f"/pulls/{mr.number}"):
+            payload = {"state": "open", "html_url": mr.url,
+                       "head": {"ref": mr.source_branch, "sha": source_sha},
+                       "base": {"ref": mr.target_branch, "sha": target_sha}}
+        elif endpoint.endswith("/comments"):
             payload = []
-        elif endpoint.endswith(f"/branches/{mr.target_branch}"):
+        elif endpoint.endswith(f"/branches/{mr.target_branch}") or "/branches/" in endpoint and "/protection/" not in endpoint:
             payload = {"commit": {"sha": target_sha}}
         elif endpoint.endswith("/protection/required_status_checks"):
             if policy_error:
                 return subprocess.CompletedProcess(args, 1, "", policy_error)
             payload = policy
         elif endpoint.endswith("/check-runs"):
-            payload = {"check_runs": checks}
+            payload = {"total_count": len(checks), "check_runs": [{"app": {"id": 42}, **row} for row in checks]}
         elif endpoint.endswith("/status"):
-            payload = {"statuses": statuses or []}
+            payload = {"sha": source_sha, "total_count": len(statuses or []), "statuses": statuses or []}
         else:
             raise AssertionError(args)
         return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
@@ -541,7 +554,7 @@ def test_github_required_result_is_missing_and_stale_heads_are_distinct(
     }
 
 
-def test_github_newer_failed_check_generation_wins_over_old_green(
+def test_github_duplicate_current_check_name_is_ambiguous(
     tmp_path: Path,
 ) -> None:
     mr = tracking.MergeRequest(
@@ -562,14 +575,14 @@ def test_github_newer_failed_check_generation_wins_over_old_green(
                 {
                     "id": 1,
                     "name": "tests",
-                    "head_sha": "s" * 40,
+                    "head_sha": "a" * 40,
                     "conclusion": "success",
                     "completed_at": "2026-01-01T00:00:00Z",
                 },
                 {
                     "id": 2,
                     "name": "tests",
-                    "head_sha": "s" * 40,
+                    "head_sha": "a" * 40,
                     "conclusion": "failure",
                     "completed_at": "2026-01-02T00:00:00Z",
                 },
@@ -577,8 +590,7 @@ def test_github_newer_failed_check_generation_wins_over_old_green(
         ),
     )
 
-    assert snapshot["required_check_results"]["checks"]["tests"]["generation"] == 2
-    assert snapshot["review_health"] == {"state": "failed", "checks": ["tests"]}
+    assert snapshot["review_health"] == {"state": "transient_outage", "reason": "ambiguous_current_check_name_or_producer"}
 
 
 def test_github_merged_ci_pages_exact_merge_and_ignores_source_green(
@@ -896,7 +908,7 @@ def test_gitlab_latest_pipeline_generation_and_approval_wait(tmp_path: Path) -> 
         "main",
         False,
     )
-    source_sha = "s" * 40
+    source_sha = "a" * 40
 
     def runner(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
         if args[:3] == ["glab", "mr", "view"]:
@@ -908,12 +920,13 @@ def test_gitlab_latest_pipeline_generation_and_approval_wait(tmp_path: Path) -> 
                 "sha": source_sha,
                 "merge_status": "can_be_merged",
                 "notes": [],
+                "head_pipeline": {"id": 10},
             }
         elif "/repository/branches/" in args[-1]:
-            payload = {"commit": {"sha": "t" * 40}}
+            payload = {"commit": {"sha": "b" * 40}}
         elif args[-1] == "projects/group%2Fproject":
             payload = {"only_allow_merge_if_pipeline_succeeds": True}
-        elif args[-1].endswith("/pipelines"):
+        elif args[-1].split("?")[0].endswith("/pipelines"):
             payload = [
                 {
                     "id": 9,
@@ -928,8 +941,8 @@ def test_gitlab_latest_pipeline_generation_and_approval_wait(tmp_path: Path) -> 
                     "updated_at": "2026-01-02T00:00:00Z",
                 },
             ]
-        elif args[-1].endswith("/pipelines/10/jobs"):
-            payload = [{"id": 100, "name": "tests", "status": "failed"}]
+        elif args[-1].split("?")[0].endswith("/pipelines/10/jobs"):
+            payload = [{"id": 100, "name": "tests", "stage": "test", "status": "failed"}]
         elif args[-1].endswith("/approval_state"):
             payload = {"rules": [{"name": "maintainers", "approved": False}]}
         else:
@@ -944,3 +957,116 @@ def test_gitlab_latest_pipeline_generation_and_approval_wait(tmp_path: Path) -> 
         "job_id": 100,
     }
     assert snapshot["review_health"] == {"state": "failed", "checks": ["pipeline"]}
+
+
+@pytest.mark.parametrize("policy, checks, expected", [
+    ({"contexts": []}, [("Recovery contract", "failure")], "failed"),
+    ({"contexts": ["build"]}, [("Recovery contract", "failure")], "failed"),
+    ({"contexts": ["build"]}, [("Recovery contract", "success"), ("build", "failure")], "failed"),
+    ({"contexts": []}, [("Recovery contract", "success"), ("optional", "failure")], "approval_only_wait"),
+    ({"contexts": []}, [("optional", "failure")], "missing"),
+    ({"contexts": []}, [("Recovery contract", "in_progress")], "pending"),
+    ({"contexts": "bad"}, [("Recovery contract", "success")], "transient_outage"),
+    ({"checks": [{"context": "Recovery contract", "app_id": 99}]},
+     [("Recovery contract", "failure")], "conflict_or_moving_target"),
+])
+def test_github_project_policy_union(tmp_path, policy, checks, expected):
+    (tmp_path / "cascade.toml").write_text('[automation]\nmandatory_review_checks = ["Recovery contract"]\n')
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "feat/x", "main", False)
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=_github_evidence_runner(
+        mr, policy=policy, review_decision="REVIEW_REQUIRED",
+        checks=[{"id": i + 1, "name": name, "head_sha": "a" * 40, "conclusion": status}
+                for i, (name, status) in enumerate(checks)],
+    ))
+    assert snapshot["review_health"]["state"] == expected
+    evidence = snapshot["required_check_policy"]
+    assert evidence["project_required"] == ["Recovery contract"]
+    if isinstance(policy.get("contexts"), list):
+        assert evidence["required"] == sorted(set(policy["contexts"]) | {"Recovery contract"})
+    if checks and snapshot["required_check_results"]["available"]:
+        first = snapshot["required_check_results"]["checks"][checks[0][0]]
+        assert first["binding"] == "source"
+        assert first["identity"]["producer_id"] == 42
+
+
+def test_github_partial_transport_and_invalid_project_policy_refuse(tmp_path):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "feat/x", "main", False)
+    path = tmp_path / "cascade.toml"
+    path.write_text('[automation]\nmandatory_review_checks = ["Recovery contract"]\n')
+    runner = _github_evidence_runner(mr, policy={"contexts": []}, checks=[])
+    def partial(args, root):
+        result = runner(args, root)
+        if "check-runs?" in args[-1]:
+            return subprocess.CompletedProcess(args, 0, '{"total_count": 2, "check_runs": []}', "")
+        return result
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=partial)
+    assert snapshot["review_health"]["reason"] == "current_check_transport_incomplete"
+    path.write_text('[automation]\nmandatory_review_checks = true\n')
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    assert snapshot["review_health"]["reason"] == "project_mandatory_review_policy_invalid"
+
+
+def test_native_retarget_does_not_stamp_new_pair_on_source_run(tmp_path):
+    (tmp_path / "cascade.toml").write_text('[automation]\nmandatory_review_checks = ["Recovery contract"]\n')
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "feat/x", "main", False)
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=_github_evidence_runner(
+        mr, policy={"contexts": []}, checks=[{"id": 2, "name": "Recovery contract",
+            "head_sha": "a" * 40, "conclusion": "failure"}]))
+    record = {"url": mr.url, "source_branch": "feat/x", "source_head": "a" * 40,
+              "target_branch": "feat/predecessor", "target_head": "d" * 40}
+    snapshot["review_identity"]["target_branch"] = "feat/predecessor"
+    reconciled = tracking.reconcile_review_observation(snapshot, record, intended_target="main")
+    assert reconciled["review_identity"]["target_branch"] == "main"
+    assert reconciled["review_health"]["reason"] == "current_candidate_pair_unproven"
+    record.update(target_branch="main", target_head="b" * 40,
+                  unproven_target_source="a" * 40)
+    assert tracking.reconcile_review_observation(snapshot | {
+        "review_identity": reconciled["review_identity"]}, record)["review_health"]["reason"] == "current_candidate_pair_unproven"
+
+
+@pytest.mark.parametrize("pipeline_sha, jobs, expected", [
+    ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "failed"}], "failed"),
+    ("a" * 40, [{"id": 13, "name": "optional", "stage": "test", "status": "failed"}], "missing"),
+    ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "running"}], "pending"),
+    ("c" * 40, [], "transient_outage"),
+    ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "failed"},
+                {"id": 14, "name": "Recovery contract", "stage": "other", "status": "success"}], "transient_outage"),
+    ("a" * 40, None, "transient_outage"),
+])
+def test_gitlab_project_requirement_without_forge_requirement(tmp_path, pipeline_sha, jobs, expected):
+    (tmp_path / "cascade.toml").write_text('[automation]\nmandatory_review_checks = ["Recovery contract"]\n')
+    mr = tracking.MergeRequest("https://gitlab.example/group/project/-/merge_requests/5",
+                               "5", "gitlab", "feat/x", "main", False)
+    def runner(args, _root):
+        endpoint = args[-1].split("?")[0]
+        if args[:3] == ["glab", "mr", "view"]:
+            payload = {"state": "opened", "web_url": mr.url, "source_branch": "feat/x",
+                       "target_branch": "main", "sha": "a" * 40, "head_pipeline": {"id": 10},
+                       "merge_status": "can_be_merged", "notes": []}
+        elif "/repository/branches/" in endpoint:
+            payload = {"commit": {"sha": "b" * 40}}
+        elif endpoint == "projects/group%2Fproject":
+            payload = {"only_allow_merge_if_pipeline_succeeds": False}
+        elif endpoint.endswith("/pipelines"):
+            payload = [{"id": 10, "sha": pipeline_sha, "status": "failed"}]
+        elif endpoint.endswith("/jobs"):
+            if jobs is None:
+                return subprocess.CompletedProcess(args, 1, "", "transport unavailable")
+            payload = jobs
+        elif endpoint.endswith("/approval_state"):
+            payload = {"rules": [{"approved": False}]}
+        else:
+            raise AssertionError(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    assert observed["required_check_policy"]["forge_policy"] == "known_empty"
+    assert observed["required_check_policy"]["required"] == ["Recovery contract"]
+    assert observed["review_health"]["state"] == expected
+    if expected == "failed":
+        check = observed["required_check_results"]["checks"]["Recovery contract"]
+        assert check["generation"] == {"pipeline_id": 10, "job_id": 13}
+        assert check["identity"]["producer"] == "group/project"
+        assert check["binding"] == "source"

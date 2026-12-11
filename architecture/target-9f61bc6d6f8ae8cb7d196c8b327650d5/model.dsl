@@ -1859,7 +1859,7 @@ code_browse_projection = element "snapshot_projection" "Function" "Builds the ve
     }
 }
 
-code_browse_resource = element "resource_bytes" "Function" "Serves approved resources from a pinned revision." {
+code_browse_resource = element "resource_bytes" "Function" "Serves approved resources from a pinned revision; refuses deleted or renamed source declarations." {
     properties {
         "cascade.semanticId" "element.code.browse.resource"
         "cascade.parent" "element.component.architecture-browser"
@@ -2006,7 +2006,7 @@ code_dashboard_epic_delivery_ui = element "append" "Function" "Renders exact acc
     }
 }
 
-code_dashboard_review_ui = element "createOpenReviewsPane" "Function" "Renders accountable review state, submits only an explicit repair POST, preserves typed action results, and uses GET for refreshes." {
+code_dashboard_review_ui = element "createOpenReviewsPane" "Function" "Renders accountable review state, submits explicit scoped repair and deterministic recheck POSTs, preserves typed action results, and uses GET for refreshes." {
     properties {
         "cascade.semanticId" "element.code.dashboard.review-ui"
         "cascade.parent" "element.component.dashboard"
@@ -2339,7 +2339,7 @@ code_workspace_store = element "ArchitectureSnapshotStore" "Class" "Pins archite
     }
 }
 
-code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment against its declared owner. Review verifies the proposing checkout and reproduces the stored render identity across equivalent whole-second timeout encodings." {
+code_workspace_closure = element "materialize_c4_source_closure" "Function" "Reads all C4 sources at one revision and checks each fragment and explicit Code include against its declared owner. Review verifies the proposing checkout and reproduces the stored render identity across equivalent whole-second timeout encodings." {
     properties {
         "cascade.semanticId" "element.code.workspace.closure"
         "cascade.parent" "element.component.workspace"
@@ -5609,6 +5609,15 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace before polling the forge and reconciling review health." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.poll-reviews"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/automation.py"
+        "cascade.sourceSymbol" "poll_reviews"
+    }
+}
+
 code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and refreshes post-merge CI while preserving the verified merge identity." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
@@ -5618,7 +5627,7 @@ code_watchdog_review_health = element "reconcile_open_review_health" "Function" 
     }
 }
 
-code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Dispatch normalized Epic conflicts to exact trunk admission; bind Feature check-run, feedback or conflict identity to the durable Feature repair action." {
+code_watchdog_actionable_review = element "_route_actionable_review_health" "Function" "Dispatch normalized Epic conflicts or mandatory failures to exact trunk admission; bind Feature check-run, feedback or conflict identity to the durable Feature repair action." {
     properties {
         "cascade.semanticId" "element.code.watchdog.actionable-review-health"
         "cascade.parent" "element.component.watchdog"
@@ -5750,6 +5759,12 @@ code_workspace_schedule_to_locked = code_workspace_schedule -> code_workspace_de
 code_workspace_delivery_to_invoke = code_workspace_delivery_locked -> code_workspace_invoke "Stages durable input then invokes an eligible role turn" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-delivery-to-invoke"
+    }
+}
+
+code_watchdog_poll_to_health = code_watchdog_poll_reviews -> code_watchdog_review_health "Checks registered reviews when the polling interval elapses" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-poll-to-health"
     }
 }
 
@@ -6927,7 +6942,7 @@ code_task_capture_recovery = element "capture_and_route_action_failure" "Functio
     }
 }
 
-watchdog_routes_epic_review = watchdog_component -> epic_team "Routes exact persisted Epic conflict to the Epic admission owner" {
+watchdog_routes_epic_review = watchdog_component -> epic_team "Routes exact persisted Epic conflict or mandatory failure to the Epic admission owner" {
     properties {
         "cascade.semanticId" "relationship.watchdog-routes-epic-review"
     }
@@ -7047,5 +7062,303 @@ code_workspace_retirement_to_epic_refresh = code_workspace_descendant_proof -> c
 code_workspace_retirement_to_epic_landed = code_workspace_descendant_proof -> code_boss_merged_epic "Rechecks independent CI, board and sync evidence" {
     properties {
         "cascade.semanticId" "relationship.code.workspace.retirement-epic-landed"
+    }
+}
+
+code_watchdog_mandatory_request = element "_mandatory_request" "Function" "Builds scoped repair objective from current persisted mandatory run evidence." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.mandatory-request"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_mandatory_request"
+    }
+}
+
+code_watchdog_mandatory_type = element "MandatoryReviewRequest" "TypedDict" "Carries original review, policy, obligation and exact runs to the owner." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.mandatory-type"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/periodic_checks.py"
+        "cascade.sourceSymbol" "MandatoryReviewRequest"
+    }
+}
+
+code_watchdog_mandatory_route = element "_route_epic_mandatory" "Function" "Admits one Epic action and retains its incident allowance and durable inquiry." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.mandatory-route"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_route_epic_mandatory"
+    }
+}
+
+code_watchdog_epic_check_publication = element "reconcile_epic_check_publication" "Function" "Matches original Epic publication and current review generation before restoration." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-check-publication"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "reconcile_epic_check_publication"
+    }
+}
+
+code_watchdog_check_restoration = element "record_mandatory_check_restoration" "Function" "Independently records fresh mandatory run restoration separately from delivery acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.check-restoration"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "record_mandatory_check_restoration"
+    }
+}
+
+code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds queued owner event to fresh failure evidence and original metered operation." {
+    properties {
+        "cascade.semanticId" "element.code.agent.mandatory-owner"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/graph_turn.py"
+        "cascade.sourceSymbol" "_mandatory_repair_turn"
+    }
+}
+
+code_task_mandatory_child = element "_mandatory_child_turn" "Function" "Fences reserved SWE child against current evidence and shared allowance." {
+    properties {
+        "cascade.semanticId" "element.code.task.mandatory-child"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/swe_turn.py"
+        "cascade.sourceSymbol" "_mandatory_child_turn"
+    }
+}
+
+code_watchdog_fresh_failure = element "current_failure_matches" "Function" "Checks serialized observation freshness and actionable material before provider admission." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.fresh-failure"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/periodic_checks.py"
+        "cascade.sourceSymbol" "current_failure_matches"
+    }
+}
+
+code_feature_mandatory_gates = element "_open_review_admission_gates" "Function" "Fences scoped Feature repair against approval, current failure evidence and exact original review." {
+    properties {
+        "cascade.semanticId" "element.code.feature.mandatory-gates"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "_open_review_admission_gates"
+    }
+}
+
+code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates one deterministic recheck of displayed review identity." {
+    properties {
+        "cascade.semanticId" "element.code.http.review-recheck"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/review_routes.py"
+        "cascade.sourceSymbol" "handle_post_review_recheck"
+    }
+}
+
+code_dashboard_periodic_check = element "_periodic_review_projection" "Function" "Read-only bounded policy, freshness and restoration projection." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.periodic-check"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_periodic_review_projection"
+    }
+}
+
+code_dashboard_periodic_ui = element "appendPeriodicCheck" "Function" "Renders stored evidence, safe links and cadence without observation." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.periodic-ui"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/open_reviews_pane.js"
+        "cascade.sourceSymbol" "appendPeriodicCheck"
+    }
+}
+
+
+code_watchdog_actionable_review_to_watchdog_mandatory_request = code_watchdog_actionable_review -> code_watchdog_mandatory_request "Builds current scoped request" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-watchdog-mandatory-request"
+    }
+}
+
+code_watchdog_mandatory_request_to_watchdog_mandatory_type = code_watchdog_mandatory_request -> code_watchdog_mandatory_type "Serializes exact mandatory obligation" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-mandatory-request-to-watchdog-mandatory-type"
+    }
+}
+
+code_watchdog_epic_conflict_to_watchdog_mandatory_route = code_watchdog_epic_conflict -> code_watchdog_mandatory_route "Routes confirmed mandatory failure separately from conflicts" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-epic-conflict-to-watchdog-mandatory-route"
+    }
+}
+
+code_watchdog_mandatory_route_to_epic_resolution_admit = code_watchdog_mandatory_route -> code_epic_resolution_admit "Uses existing exact owner admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-mandatory-route-to-epic-resolution-admit"
+    }
+}
+
+code_watchdog_mandatory_route_to_task_budget_bind = code_watchdog_mandatory_route -> code_task_budget_bind "Retains original incident allowance" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-mandatory-route-to-task-budget-bind"
+    }
+}
+
+code_watchdog_mandatory_route_to_task_capture_recovery = code_watchdog_mandatory_route -> code_task_capture_recovery "Persists one owner inquiry" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-mandatory-route-to-task-capture-recovery"
+    }
+}
+
+code_watchdog_review_health_to_watchdog_epic_check_publication = code_watchdog_review_health -> code_watchdog_epic_check_publication "Reconciles original Epic publication" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-review-health-to-watchdog-epic-check-publication"
+    }
+}
+
+code_watchdog_review_health_to_watchdog_check_restoration = code_watchdog_review_health -> code_watchdog_check_restoration "Rechecks current mandatory run independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-review-health-to-watchdog-check-restoration"
+    }
+}
+
+code_agent_mandatory_owner_to_watchdog_fresh_failure = code_agent_mandatory_owner -> code_watchdog_fresh_failure "Refuses expired or changed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-mandatory-owner-to-watchdog-fresh-failure"
+    }
+}
+
+code_agent_mandatory_owner_to_agent_provider_admit = code_agent_mandatory_owner -> code_agent_provider_admit "Binds original metered provider operation" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-mandatory-owner-to-agent-provider-admit"
+    }
+}
+
+code_task_mandatory_child_to_watchdog_fresh_failure = code_task_mandatory_child -> code_watchdog_fresh_failure "Refuses expired or changed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-mandatory-child-to-watchdog-fresh-failure"
+    }
+}
+
+code_task_mandatory_child_to_agent_provider_admit = code_task_mandatory_child -> code_agent_provider_admit "Consumes shared allowance at launch" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-mandatory-child-to-agent-provider-admit"
+    }
+}
+
+code_feature_mandatory_gates_to_watchdog_mandatory_request = code_feature_mandatory_gates -> code_watchdog_mandatory_request "Requires matching persisted mandatory material" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-mandatory-gates-to-watchdog-mandatory-request"
+    }
+}
+
+code_http_review_recheck_to_watchdog_review_health = code_http_review_recheck -> code_watchdog_review_health "Rechecks one authorized review" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-review-recheck-to-watchdog-review-health"
+    }
+}
+
+code_http_review_get_to_dashboard_periodic_check = code_http_review_get -> code_dashboard_periodic_check "Consumes persisted projection" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-review-get-to-dashboard-periodic-check"
+    }
+}
+
+code_dashboard_review_ui_to_dashboard_periodic_ui = code_dashboard_review_ui -> code_dashboard_periodic_ui "Displays stored check evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-review-ui-to-dashboard-periodic-ui"
+    }
+}
+
+code_dashboard_review_ui_to_http_review_recheck = code_dashboard_review_ui -> code_http_review_recheck "Requests explicit deterministic recheck" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-review-ui-to-http-review-recheck"
+    }
+}
+
+code_watchdog_effective_policy = element "_effective_review_policy" "Function" "Union reviewed project declaration and known forge obligations; retain provenance and unknown evidence." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.effective-policy"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/tracking.py"
+        "cascade.sourceSymbol" "_effective_review_policy"
+    }
+}
+
+code_teams_epic_check_receipt = element "record_epic_check_publication" "Function" "Compare and set review publication generation; preserve previous pins." {
+    properties {
+        "cascade.semanticId" "element.code.teams.epic-check-receipt"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "record_epic_check_publication"
+    }
+}
+
+code_watchdog_review_snapshot_to_code_watchdog_effective_policy = code_watchdog_review_snapshot -> code_watchdog_effective_policy "Normalizes effective mandatory policy" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-review-snapshot-to-code-watchdog-effective-policy"
+    }
+}
+
+code_watchdog_epic_check_publication_to_code_teams_epic_check_receipt = code_watchdog_epic_check_publication -> code_teams_epic_check_receipt "Binds current Epic review generation" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-epic-check-publication-to-code-teams-epic-check-receipt"
+    }
+}
+
+code_feature_open_review_repair_to_code_feature_mandatory_gates = code_feature_open_review_repair -> code_feature_mandatory_gates "Rechecks exact owner scope and mandatory evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-open-review-repair-to-code-feature-mandatory-gates"
+    }
+}
+
+code_epic_runtime_to_code_agent_mandatory_owner = code_epic_runtime -> code_agent_mandatory_owner "Binds canonical mandatory repair operation" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-runtime-to-code-agent-mandatory-owner"
+    }
+}
+
+code_feature_runtime_to_code_agent_mandatory_owner = code_feature_runtime -> code_agent_mandatory_owner "Binds canonical mandatory repair operation" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-runtime-to-code-agent-mandatory-owner"
+    }
+}
+
+code_task_runtime_to_code_task_mandatory_child = code_task_runtime -> code_task_mandatory_child "Binds the reserved child before launch" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-runtime-to-code-task-mandatory-child"
+    }
+}
+
+war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates explicit deterministic review observation" {
+    properties {
+        "cascade.semanticId" "relationship.war-room-http-to-watchdog-component"
+    }
+}
+
+code_dashboard_review_projection_to_code_dashboard_periodic_check = code_dashboard_review_projection -> code_dashboard_periodic_check "Projects stored review check evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-review-projection-to-code-dashboard-periodic-check"
+    }
+}
+
+code_workspace_mandatory_queue_refresh = element "_mandatory_queue_refresh_pending" "Function" "Retains a delayed mandatory authority event unread until matching evidence is refreshed." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.mandatory-queue-refresh"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "_mandatory_queue_refresh_pending"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_mandatory_queue_refresh = code_workspace_delivery_locked -> code_workspace_mandatory_queue_refresh "Keeps delayed mandatory authority unread" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-mandatory-queue-refresh"
+    }
+}
+
+code_workspace_mandatory_queue_refresh_to_code_watchdog_fresh_failure = code_workspace_mandatory_queue_refresh -> code_watchdog_fresh_failure "Checks matching persisted failure freshness before queue staging" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-mandatory-queue-refresh-to-code-watchdog-fresh-failure"
     }
 }
