@@ -406,11 +406,20 @@ owns forge/project policy normalization and check identities.
 
 
 `DEC-WATCHDOG-REVIEW-001`: Reuse the Epic resolution-action handoff for a
-confirmed Epic-to-trunk conflict and the generation-bound Feature repair writer
+confirmed Epic-to-trunk conflict or mandatory check failure and the generation-bound Feature repair writer
 for actionable Feature observations. Neither evidence classification nor a queue
 acknowledgement grants execution authority. Identical material rejoins the
 durable action; changed material must pass fresh admission and the existing
 single-writer and incident-budget gates.
+
+The [Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+includes [poll_reviews](../automation.py), the periodic entry point. When automation
+is enabled, it checks the workspace's monotonic deadline before invoking review
+reconciliation. Restart clears the in-memory cadence and preserves the review
+registry and repair claims. Each health pass rotates through at most eight live
+reviews and one historical review; an explicit owner check selects that owner.
+The default forge snapshot transport shares a 30-second deadline across its
+queries; remote pair fetches for Epic admission are limited to 15 seconds.
 
 [reconcile_open_review_health](../review_health.py) reads registered reviews and
 uses [merge_request_snapshot](../tracking.py) for the normalized original-review
@@ -433,7 +442,7 @@ stale evidence. The independent repair postcheck repeats that rule for the fresh
 source/target pair before the Feature ledger can record verification. Integer
 zero remains a valid generation.
 [_route_actionable_review_health](../review_health.py) dispatches normalized Epic
-conflicts to [_route_epic_conflict](../review_health.py). That path checks the
+conflicts and mandatory failures to [_route_epic_conflict](../review_health.py). That path checks the
 registered Epic checkout and resolved product trunk route, matches persisted and
 fetched remote heads to the forge observation, and permits only clean local source
 descendants. Unavailable or stale evidence yields a typed wait without launching
@@ -452,6 +461,34 @@ predecessor: the supported native retarget must first establish the owning Epic
 route. A changed or unrelated target cannot inherit the old request.
 
 ### Owner handoff, restart and verification
+
+`REQ-WATCHDOG-CHECK-001`: [`_mandatory_request`](../review_health.py)
+constructs a `MandatoryReviewRequest` from the persisted common observation,
+original MR identity, known effective policy, exact current pair and mandatory
+red producer/run rows. The owner receives the precise run inspection step
+instead of arbitrary forge log content; no diagnostic retrieval occurs on
+passive or repeated observations. Observation clock and diagnostic text are
+not idempotency material. [`_route_epic_mandatory`](../review_health.py)
+checks the original approved Epic scope and joins the existing resolution
+action, while Feature uses its existing direct-parent request. Both reuse the
+original budget; the Feature prepared receipt and Epic action survive a missed
+queue append. A waiting unadmitted Feature request has bounded admission
+rechecks; a live or authority-bearing owner is not replaced. Exhausted
+allowance requires original-incident reconciliation or an authorized extension.
+
+`REQ-WATCHDOG-CHECK-002`: [`record_mandatory_check_restoration`](incident_postcheck.py)
+uses a fresh persisted observation after exact publication. For Epic,
+[`reconcile_epic_check_publication`](incident_postcheck.py) joins the matching
+validator receipt and observed remote pair to
+[`record_epic_check_publication`](../review.py), a compare-and-set generation
+advance that preserves the previous pins. Feature uses the scoped publication
+receipt naming its current repair generation. The restoration receipt binds the
+original mandatory name, producer, distinct run identity, unchanged policy and
+exact published source/target; stale runs, target movement, unavailable evidence
+and continued failure retain an explicit prerequisite. This receipt has
+`delivery_verified = false`; approval-only waits do not prevent check restoration,
+and it does not release dependent Task fences, closeout or retirement.
+
 
 The Epic [admit_resolution_action](../resolution_actions.py) stores the exact
 request and admission/refusal under its idempotency key.
@@ -517,7 +554,7 @@ flowchart TD
     Identity --> Fence[Prove route and dependency; record affected queued Tasks]
     Fence --> Task[Task-owned generation comparison and verified release]
     Identity -->|Feature| Repair[Join one Feature repair generation]
-    Classify -->|Epic conflict| EpicPair[Prove owner, trunk route and exact heads]
+    Classify -->|Epic conflict or mandatory red| EpicPair[Prove owner, trunk route and exact heads]
     EpicPair -->|stale or unavailable| Wait
     EpicPair -->|clean owned source| EpicAction[Admit one resolution action; queue Epic review_rebase]
     EpicAction --> Queue[Durable owner event]
@@ -531,6 +568,9 @@ flowchart TD
     Postcheck -->|not proven| Wait
     Postcheck -->|exact proof| Verified[Record verified obligation]
     Publish --> Pending[New head checks pending]
+    Pending --> Restoration[Independent current original mandatory run recheck]
+    Restoration -->|Fresh green, approval may wait| Restored[Persist check restoration only]
+    Restoration -->|Stale, red or unavailable| Wait
     Classify -->|pending, missing, stale, unknown, approval or transient| Wait[Typed wait; no provider]
     Pending --> Snapshot
     Classify -->|current green| Human[Human-controlled original review merge]

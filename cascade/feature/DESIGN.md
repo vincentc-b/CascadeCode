@@ -175,6 +175,19 @@ after a newer one is recorded; an authority-bearing or budget-bound wait remains
 single-writer fenced. Publication and independent postcheck still require the
 current exact review identity and heads.
 
+For a mandatory-check repair, [`_open_review_admission_gates`](repair.py)
+compares the request material against the persisted current mandatory
+observation in addition to the ordinary owner, approval and head gates.
+[`_admit_or_resume`](repair.py) binds the stable
+`review_repair_validation` accounting action and original budget/claim before
+the authority event. A prepared or authority-recorded action can resume
+with the exact stored request content after interruption; unchanged active
+authority joins rather than allocates a new child. The existing reserved Task
+and scoped publisher use the same allowance and original review generation.
+The [Watchdog check restoration receipt](../watchdog/DESIGN.md#owner-handoff-restart-and-verification)
+does not mark the Feature verified or permit it to retire before the ordinary
+delivery postcheck.
+
 Delivery of the reserved repair Task authorizes entry into exact scoped
 publication, not completion. The normal review poller delegates to that
 publisher only after delivery evidence exists and the Feature owner is idle.

@@ -2180,6 +2180,28 @@ def _update_record(
         return updated
 
 
+def record_epic_check_publication(
+    root: Path, epic_id: str, record: Mapping[str, object], *,
+    source_head: str, action_id: str,
+) -> dict[str, object] | None:
+    """CAS the independently observed owned publication, preserving prior pins."""
+    with _registry_write_lock(root):
+        state = _load(root)
+        if state.get(epic_id) != record or record.get("closed"):
+            return None
+        previous = int(record.get("current_generation") or 0)
+        base = dict(record)
+        generations = dict(base.get("generations") or {})
+        generations.setdefault(str(previous), _generation_projection(base))
+        base["generations"] = generations
+        base.update(_review_evidence_unavailable_marker(datetime.now(timezone.utc).isoformat()))
+        base.update(source_head=source_head, publication_action_id=action_id)
+        updated = _versioned_review_record(base, generation=previous + 1, action_id=action_id)
+        state[epic_id] = updated
+        _save(root, state)
+        return updated
+
+
 def _store_review_generation(
     root: Path,
     feature_id: str,
@@ -3556,7 +3578,8 @@ def _epic_recovery_projection(
     repair = _repair_projection(None)
     prerequisite = _review_recovery_prerequisite(evidence)
     if (len(matched) == 1 and evidence.get("freshness") == "current"
-        and evidence.get("health_reason") == "merge_conflict"):
+        and (evidence.get("health_reason") == "merge_conflict"
+             or evidence.get("health_state") == "failed")):
         action = matched[0]
         phase = action.get("recovery_state")
         repair.update(action_id=action.get("action_id"), generation=identity["observed_review_generation"],

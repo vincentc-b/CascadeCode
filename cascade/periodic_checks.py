@@ -35,6 +35,14 @@ class CheckRequest(TypedDict):
     dedup_key: str
 
 
+class MandatoryReviewRequest(CheckRequest):
+    """Serialized original-review obligation in the existing owner action."""
+    review: dict[str, object]
+    mandatory_runs: dict[str, dict[str, object]]
+    policy: dict[str, object]
+    next_evidence_step: str
+
+
 def validate_observation(value: object) -> CheckObservation:
     """Validate the bounded serialized contract without implying repair authority."""
     if not isinstance(value, Mapping) or set(value) != set(CheckObservation.__annotations__):

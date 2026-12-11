@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,10 +44,10 @@ def _command(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _review_command(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
+def _review_command(args: list[str], root: Path, *, timeout: float = 30) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(args, cwd=root, capture_output=True, text=True,
-                              encoding="utf-8", timeout=30)
+                              encoding="utf-8", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return subprocess.CompletedProcess(args, 1, "", type(exc).__name__)
 
@@ -375,7 +376,12 @@ def merge_request_snapshot(
     """Return normalized state and discussion rows for one MR/PR."""
 
     if runner is _command:
-        runner = _review_command
+        deadline = time.monotonic() + 30
+        def runner(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return subprocess.CompletedProcess(args, 1, "", "review observation deadline exhausted")
+            return _review_command(args, cwd, timeout=remaining)
     transport = runner
     host = urlsplit(mr.url).hostname
     if host:
@@ -1756,6 +1762,8 @@ def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
             failed.append(name)
         elif statuses[name] != "success":
             pending.append(name)
+    if failed and "project_policy" in policy:
+        return {"state": "failed", "checks": failed}
     if invalid:
         return {"state": "conflict_or_moving_target", "reason": "stale_check_generation"}
     if failed:

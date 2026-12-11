@@ -10,6 +10,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import re
 import os
 import subprocess
 import tempfile
@@ -71,6 +72,7 @@ class ResolutionActionRequest:
     assignee: str
     source: ResolutionRequestSource
     review_state: str = "open"
+    check_generation: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "review_id", _required(self.review_id, "review_id"))
@@ -89,6 +91,8 @@ class ResolutionActionRequest:
         )
         object.__setattr__(self, "requester", _required(self.requester, "requester"))
         object.__setattr__(self, "assignee", _required(self.assignee, "assignee"))
+        if self.check_generation is not None and (not isinstance(self.check_generation, str) or not re.fullmatch(r"[0-9a-f]{64}", self.check_generation)):
+            raise ValueError("invalid mandatory check generation")
         if self.source not in {"operator", "epic_031_recovery"}:
             raise ValueError("source must be operator or epic_031_recovery")
         if self.source_ref == self.target_ref:
@@ -108,6 +112,8 @@ class ResolutionActionRequest:
             "observed_source_head": self.observed_source_head,
             "observed_target_head": self.observed_target_head,
         }
+        if self.check_generation is not None:
+            identity["check_generation"] = self.check_generation
         encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
         return "resolution:v1:" + hashlib.sha256(encoded).hexdigest()
 
@@ -123,6 +129,7 @@ class ResolutionActionRequest:
             "assignee": self.assignee,
             "source": self.source,
             "review_state": self.review_state,
+            **({"check_generation": self.check_generation} if self.check_generation else {}),
         }
 
 
@@ -163,6 +170,7 @@ def _normalize(
         ),  # type: ignore[arg-type]
         source=source,
         review_state=str(_field(review_data, "review_state", "state") or "open").lower(),
+        check_generation=payload.get("check_generation"),
     )
 
 
@@ -636,6 +644,21 @@ def _evaluate_admission(
             resume_action="Refresh the review context and submit its authorized ref pair.",
             paths=(registry,),
         )
+    if request.check_generation is not None:
+        common = record.get("periodic_check")
+        if (
+            not isinstance(common, Mapping)
+            or common.get("material_generation") != request.check_generation
+            or common.get("outcome") != "actionable_failure"
+            or (record.get("review_health") or {}).get("state") != "failed"
+            or record.get("source_head") != request.observed_source_head
+            or record.get("target_head") != request.observed_target_head
+        ):
+            return _admission_blocker(
+                context, checkpoint="metadata", code="stale_mandatory_check",
+                message="The original mandatory check evidence changed.",
+                resume_action="Refresh the current mandatory check observation.", paths=(registry,),
+            )
     credentials = _bool_metadata(record, "credentials_available", "credential_available")
     if credentials is False:
         return _admission_blocker(

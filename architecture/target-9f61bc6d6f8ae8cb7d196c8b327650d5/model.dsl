@@ -5609,6 +5609,15 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace before polling the forge and reconciling review health." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.poll-reviews"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/automation.py"
+        "cascade.sourceSymbol" "poll_reviews"
+    }
+}
+
 code_watchdog_review_health = element "reconcile_open_review_health" "Function" "Classifies live review health first and rotates one historical review per untargeted pass. Owner-specific checks select the requested review directly. Routes open failures and refreshes post-merge CI while preserving the verified merge identity." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-health"
@@ -5750,6 +5759,12 @@ code_workspace_schedule_to_locked = code_workspace_schedule -> code_workspace_de
 code_workspace_delivery_to_invoke = code_workspace_delivery_locked -> code_workspace_invoke "Stages durable input then invokes an eligible role turn" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-delivery-to-invoke"
+    }
+}
+
+code_watchdog_poll_to_health = code_watchdog_poll_reviews -> code_watchdog_review_health "Checks registered reviews when the polling interval elapses" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-poll-to-health"
     }
 }
 

@@ -951,7 +951,8 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
 
 
-def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
+@pytest.mark.parametrize("mandatory", [False, True])
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     from cascade.workspace.integration_worktree import (
         IntegrationWorktree, integration_worktree_path, save_registry,
     )
@@ -978,6 +979,13 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
         (path / "shared.txt").write_text(content)
         _git(path, "add", "shared.txt")
         _git(path, "commit", "-m", content)
+    if mandatory:
+        # Cleanly integrate the target before the initial review; the failure
+        # is a check, not a merge conflict.
+        _git(checkout, "merge", "-s", "ours", "release", "-m", "integrate target")
+        from cascade.board.store import move_doc
+        save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, _git(checkout, "rev-parse", "HEAD"))])
+        move_doc(epic, "completed", root=checkout)
     source_sha = _git(checkout, "rev-parse", "HEAD")
     target_sha = _git(root, "rev-parse", "HEAD")
     remote = tmp_path / "origin.git"
@@ -991,14 +999,20 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
         "source_head": source_sha, "target_head": target_sha,
     }
     (root / ".cascade" / "reviews.json").write_text(json.dumps({epic: record}))
-    material = {"conflict": False, "policy_error": "offline", "conclusion": None}
+    if mandatory:
+        (root / "cascade.toml").write_text(
+            '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
+            'review_timeout_seconds = 10\n'
+        )
+    material = {"conflict": False, "policy_error": "offline", "conclusion": None, "run": 17, "approval": "APPROVED"}
     transport_calls = []
 
     def normalized(repo, mr):
         runner = _github_evidence_runner(
             mr, policy={"contexts": ["build"]},
             policy_error=material["policy_error"], target_sha=target_sha, source_sha=source_sha,
-            checks=[{"id": 17, "name": "build", "head_sha": source_sha,
+            review_decision=material["approval"],
+            checks=[{"id": material["run"], "name": "build", "head_sha": source_sha,
                      "conclusion": material["conclusion"], "status": "in_progress"}],
         )
 
@@ -1023,16 +1037,20 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     material["conclusion"] = "success"
     assert reconcile_open_review_health(root)[0]["outcome"] == "healthy"
     assert not read_events(epic, 0, root=root)[0]
-    material["conflict"] = True
+    material["conflict"] = not mandatory
+    if mandatory:
+        material["conclusion"] = "failure"
+        material["approval"] = "REVIEW_REQUIRED"
 
     (checkout / "dirty.txt").write_text("preserve")
     assert reconcile_open_review_health(root)[0]["reason"] == "repair_checkout_dirty_or_unreadable"
     (checkout / "dirty.txt").unlink()
-    # Forge target observation is stale relative to origin.
-    _git(root, "commit", "--allow-empty", "-m", "advance target")
-    _git(root, "push", "origin", "release")
-    assert reconcile_open_review_health(root)[0]["reason"] == "review_remote_heads_changed_or_unavailable"
-    target_sha = _git(root, "rev-parse", "HEAD")
+    if not mandatory:
+        # Forge target observation is stale relative to origin.
+        _git(root, "commit", "--allow-empty", "-m", "advance target")
+        _git(root, "push", "origin", "release")
+        assert reconcile_open_review_health(root)[0]["reason"] == "review_remote_heads_changed_or_unavailable"
+        target_sha = _git(root, "rev-parse", "HEAD")
     assert not read_events(epic, 0, root=root)[0]
 
     from concurrent.futures import ThreadPoolExecutor
@@ -1062,7 +1080,17 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     from cascade.war_room.serialize import board_view_from_index, work_doc_to_dict
     from cascade.workspace.integration_worktree import merged_board_readonly
 
-    assert read_incident_budget(action_id, root=root) is None
+    if mandatory:
+        assert action["recovery"]["evidence"]["check_request"]["mandatory_runs"]["build"]["generation"] == 17
+        assert read_incident_budget(action_id, root=root)["status"] == "active"
+        from cascade.agent.graph_turn import _mandatory_repair_turn
+        event = next(e for e in events if e.type == "BranchActionRecoveryRequested")
+        turn, request = _mandatory_repair_turn(epic, {"kind": "event", "text": event.type + " " + json.dumps(event.payload)}, "epic_manager", root=root)
+        assert turn.incident_id == action_id
+        assert request["dedup_key"] == action["recovery"]["evidence"]["check_request"]["dedup_key"]
+        assert publish_review_resolution(action_id, epic_id=epic, root=root)["reason"] == "local_resolution_not_ready"
+    else:
+        assert read_incident_budget(action_id, root=root) is None
     reads_before = len(transport_calls)
     registry_before = (root / ".cascade/reviews.json").read_bytes()
     row = list_open_reviews(root=root)[0]
@@ -1075,9 +1103,10 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     assert room["meta"]["implementation_review"]["recovery"] == row.details
     assert (root / ".cascade/reviews.json").read_bytes() == registry_before
     assert len(transport_calls) == reads_before
-    assert publish_review_resolution(
-        action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"]
-    )["reason"] == "semantic_conflict_requires_decision"
+    if not mandatory:
+        assert publish_review_resolution(
+            action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"]
+        )["reason"] == "semantic_conflict_requires_decision"
     (checkout / "shared.txt").write_text("source and target")
     _git(checkout, "add", "shared.txt")
     _git(checkout, "commit", "-m", "semantic resolution")
@@ -1095,6 +1124,20 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     assert budget["charged"]["paid_turns"] == 0
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget
+
+    if mandatory:
+        source_sha = resolved
+        material["conclusion"] = "success"
+        # A stale run ID is not restoration even if stamped on the new head.
+        reconcile_open_review_health(root)
+        assert load_action(action_id, root=root)["check_restoration"]["restored"] is False
+        material["run"] = 18
+        result = reconcile_open_review_health(root)[0]
+        assert result["outcome"] == "waiting", result
+        assert result["check_restoration"]["restored"] is True
+        assert result["check_restoration"]["delivery_verified"] is False
+        assert len([e for e in read_events(epic, 0, root=root)[0] if e.type == "BranchActionRecoveryRequested"]) == 1
+        return
 
     # Forge acceptance is a distinct real commit on the configured target.
     from cascade import review
@@ -1172,7 +1215,8 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     assert read_incident_budget(action_id, root=root) == budget
 
 
-def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch):
+@pytest.mark.parametrize("mandatory", [False, True])
+def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch, mandatory):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
     from cascade.feature.repair import feature_repair_actions
@@ -1218,6 +1262,14 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         "target_branch": target, "source_head": source_sha, "target_head": target_sha,
     }}))
     conflict = False
+    pipeline_status = "success"
+    pipeline_id = 10
+    approval_wait = False
+    if mandatory:
+        (root / "cascade.toml").write_text(
+            '[validation]\nreview_command = ["python3", "-c", "assert True"]\n'
+            'review_timeout_seconds = 10\n'
+        )
 
     def runner(args, repo):
         endpoint = args[-1]
@@ -1231,11 +1283,13 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         elif "/repository/branches/" in endpoint:
             payload = {"commit": {"sha": target_sha}}
         elif endpoint == "projects/group%2Fproject":
-            payload = {"only_allow_merge_if_pipeline_succeeds": False}
+            payload = {"only_allow_merge_if_pipeline_succeeds": mandatory}
         elif endpoint.split("?")[0].endswith("/pipelines"):
+            payload = [{"id": pipeline_id, "sha": source_sha, "status": pipeline_status}] if mandatory else []
+        elif "/jobs" in endpoint:
             payload = []
         elif endpoint.endswith("/approval_state"):
-            payload = {"rules": []}
+            payload = {"rules": [{"approved": False}] if approval_wait else []}
         else:
             raise AssertionError(args)
         return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
@@ -1251,9 +1305,26 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert reconcile_open_review_health(root)[0]["outcome"] == "healthy"
     assert not feature_repair_actions(feature, root=root)
     assert not wakeups
-    conflict = True
+    conflict = not mandatory
+    pipeline_status = "failed"
+    if mandatory:
+        import cascade.feature.repair as repair_module
+        with monkeypatch.context() as live:
+            live.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda _: True)
+            assert reconcile_open_review_health(root)[0]["outcome"] == "waiting"
+        assert not feature_repair_actions(feature, root=root)
+        with monkeypatch.context() as crash:
+            def interrupted(*args, **kwargs):
+                raise OSError("simulated interruption before queue append")
+            crash.setattr(repair_module, "append_event", interrupted)
+            assert reconcile_open_review_health(root)[0]["outcome"] == "waiting"
+        prepared = feature_repair_actions(feature, root=root)
+        assert len(prepared) == 1 and prepared[0]["phase"] == "prepared"
+        assert prepared[0]["incident_budget_id"]
     first = reconcile_open_review_health(root)[0]
     assert first["outcome"] == "routed", repr(first)
+    if mandatory:
+        assert first["action_id"] == prepared[0]["action_id"]
     # The owner has been scheduled but no provider has been invoked. Reload
     # the observer, then rejoin the persisted generation from two callers.
     import importlib
@@ -1276,6 +1347,14 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert wakeups == [feature]
     actions = feature_repair_actions(feature, root=root)
     assert len(actions) == 1
+    if mandatory:
+        from cascade.task.incident_budget import read_incident_budget
+        assert actions[0]["request_evidence"]["check_request"]["mandatory_runs"]["pipeline"]["generation"] == 10
+        assert read_incident_budget(actions[0]["incident_budget_id"], root=root)["status"] == "active"
+        from cascade.agent.graph_turn import _mandatory_repair_turn
+        event = next(e for e in read_events(feature, 0, root=root)[0] if e.type == "FeatureRepairAuthorized")
+        turn, _ = _mandatory_repair_turn(feature, {"kind": "event", "text": event.type + " " + json.dumps(event.payload)}, "feature_lead", root=root)
+        assert turn.incident_id == actions[0]["incident_budget_id"]
     assert actions[0]["review_url"] == url
     assert actions[0]["source_head"] == source_sha
     assert actions[0]["target_head"] == target_sha
@@ -1300,3 +1379,38 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert wakeups == [feature]
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == source_sha
     assert _git(root, "ls-remote", "origin", f"refs/heads/{target}").split()[0] == target_sha
+
+    if mandatory:
+        # Exercise the independent Feature restoration consumer with the real
+        # scoped exact-candidate validation receipt and publication generation.
+        # Child delivery is an existing gate tested separately by the full
+        # Feature journey; synthesize its validated receipt at this boundary.
+        from cascade import review
+        from cascade.feature.repair import reserve_repair_child, mark_feature_repair_delivery_pending
+        prior = review.review_record_for_feature(feature, root=root)
+        checkout = entries[1].path
+        _git(checkout, "merge", "-s", "ours", target, "-m", "integrate target")
+        _git(checkout, "commit", "--allow-empty", "-m", "correct mandatory pipeline")
+        corrected = _git(checkout, "rev-parse", "HEAD")
+        action_id = first["action_id"]
+        reserve_repair_child(action_id, task_id="task_035_001_001", spec_digest="test-spec",
+                             request_digest="test-request", root=root)
+        mark_feature_repair_delivery_pending("task_035_001_001", {"deliverable_sha": corrected}, root=root)
+        action = feature_repair_actions(feature, root=root)[0]
+        proof = review._scoped_repair_candidate_proof(feature, action, checkout, corrected, target_sha, root=root)
+        _git(checkout, "push", "origin", source)
+        review._store_review_generation(root, feature, {
+            **prior, "source_head": corrected, "exact_candidate_proof": proof,
+            "candidate_proof_required": True,
+        }, generation=action["generation"], action_id=action_id, expected_record=prior)
+        source_sha = corrected
+        pipeline_status = "success"
+        approval_wait = True
+        stale = reconcile_open_review_health(root)[0]
+        assert not stale["check_restoration"]["restored"]
+        pipeline_id = 11
+        fresh = reconcile_open_review_health(root)[0]
+        assert fresh["outcome"] == "waiting"
+        assert fresh["check_restoration"]["restored"]
+        assert not fresh["check_restoration"]["delivery_verified"]
+        assert feature_repair_actions(feature, root=root)[0]["phase"] != "verified"

@@ -1006,6 +1006,20 @@ local descendants are the mutation fences during pre-introduction admission.
 An unadmitted stale wait may be replaced by changed material; previously issued
 authority and incident-budget ownership are not replaced by that observation.
 
+Under [REQ-ROOT-CHECK-001 and DEC-ROOT-CHECK-001](../DESIGN.md#periodic-delivery-checks),
+the [periodic check contract](periodic_checks.py) carries a
+`MandatoryReviewRequest` with the original obligation and producer/run identity,
+policy provenance, exact review generation and head pair, bounded evidence
+reference, next evidence step, approved scope and success predicate. The
+[Watchdog owner handoff](watchdog/DESIGN.md#owner-handoff-restart-and-verification)
+creates this request only from a persisted fresh failure. A check repair uses
+the existing Epic resolution or Feature scoped-child path; neither the
+observation nor its receipt expands team or Git authority. Independent check
+restoration is a separate receipt in the same action store, not merge or
+delivery acceptance. A current passing run while approval waits is evidence of
+restoration only. The ordinary delivery, dependency and closeout gates remain
+in force.
+
 Implementation ownership and integrated Code views are in
 [Workspace](workspace/DESIGN.md#work-ownership-and-retirement),
 [Boss](boss/DESIGN.md#delivery-and-closeout),

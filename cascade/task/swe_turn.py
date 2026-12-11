@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from cascade.agent import CursorAgentError, RoleResult, RoleTurn, run_role
-from cascade.agent.errors import TurnCancelledForDrain
+from cascade.agent.errors import ProviderBudgetRefusedError, TurnCancelledForDrain
 from cascade.task.swe_mcp import build_swe_custom_tools, build_swe_mcp_servers
 from cascade.task.git_tools import (
     _assert_commit_paths_allowed,
@@ -155,6 +155,35 @@ def worktree_diff_committable(
     return True
 
 
+def _mandatory_child_turn(task_id: str, *, root: Path):
+    """A reserved mandatory-check repair child spends its parent's allowance."""
+    from cascade.agent.types import IncidentProviderTurn
+    from cascade.board.store import read_doc
+    from cascade.feature.repair import feature_repair_actions
+    from cascade.task.execution import execution_view
+    from cascade.review import review_record_for_feature
+
+    parent = read_doc(task_id, root=root).meta.parent
+    repairs = feature_repair_actions(parent, root=root) if parent else []
+    repair = next((row for row in repairs if row.get("reserved_task_id") == task_id
+                   and (row.get("request_evidence") or {}).get("check_request")), None)
+    if repair is None:
+        return None
+    if (repair.get("phase") not in {"parent_enabled", "delivery_pending"}
+        or repair.get("generation") != max(row.get("generation", 0) for row in repairs)):
+        raise ProviderBudgetRefusedError("owner_decision", "repair_generation_not_actionable")
+    request = (repair.get("request_evidence") or {}).get("check_request")
+    if not isinstance(request, dict):
+        return None
+    budget, claim = repair.get("incident_budget_id"), repair.get("claim_id")
+    record = review_record_for_feature(parent, root=root) or {}
+    if not budget or not claim or (record.get("periodic_check") or {}).get("material_generation") != request["dedup_key"]:
+        raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
+    execution = execution_view(task_id, root=root) or {}
+    operation = f"mandatory-repair:{repair['action_id']}:{task_id}:{execution.get('attempt', 1)}:{execution.get('validation_failures', 0)}"
+    return IncidentProviderTurn(budget, claim, operation, root)
+
+
 async def run_swe_turn(
     task_id: str,
     *,
@@ -227,6 +256,15 @@ async def run_swe_turn(
         reasoning_level=reasoning_level,
         flex_mode=flex_mode,
     )
+    if run_role_fn is None:
+        try:
+            incident_turn = _mandatory_child_turn(task_id, root=repo)
+        except ProviderBudgetRefusedError as exc:
+            from cascade.task.failure import fail_task
+            fail_task(task_id, f"mandatory_repair_budget:{exc.reason}", root=repo)
+            return SweTurnResult(failed_closed=True, failure_reason=exc.reason)
+        if incident_turn is not None:
+            turn = replace(turn, incident_turn=incident_turn)
     invoke = run_role_fn or run_role
 
     from cascade.task.execution import heartbeat
@@ -249,6 +287,10 @@ async def run_swe_turn(
             role_result = await invoke(turn)
     except TurnCancelledForDrain:
         raise
+    except ProviderBudgetRefusedError as exc:
+        from cascade.task.failure import fail_task
+        fail_task(task_id, f"mandatory_repair_budget:{exc.reason}", root=repo)
+        return SweTurnResult(failed_closed=True, failure_reason=exc.reason)
     except CursorAgentError as exc:
         may_retry = route_swe_turn_failure(task_id, exc, root=repo)
         return SweTurnResult(

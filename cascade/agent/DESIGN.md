@@ -216,3 +216,15 @@ The owned Epic manifest authoring tool accepts an optional closed review request
 entry points and the guarded dispatch collaborator to Epic-owned authoring.
 
 A successful Epic role invocation with a missing dependency manifest returns `planning_blocked`. The graph publishes the role’s explanation and keeps dependency-gated planning actions pending. Provider execution errors use their separate diagnostic path.
+
+
+### Mandatory review owner turns
+
+For a persisted mandatory-review repair, [`_mandatory_repair_turn`](graph_turn.py)
+joins the current owner action and its Task-owned budget before passing a
+bounded `IncidentProviderTurn` to the normal planning runner. Queue payload
+identity and role distinguish the operation; provider metering refuses replay.
+The structured check request is evidence, not an executable instruction or
+new tool grant. A reserved repair child uses the
+[Task budget boundary](../task/DESIGN.md#interrupted-review-publication-attempts);
+the existing provider adapter and scoped tool guards remain authoritative.

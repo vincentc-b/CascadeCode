@@ -288,6 +288,30 @@ Libraries, provider/MCP wiring, and the precise sandbox boundaries are described
 
 The integrated Structurizr code view is `cascade-epic-code`. From the supervisor components view, Explore **Epic team**; select a code node for its pinned source. This view is the navigable implementation structure; the diagrams above supplement it with lifecycle context.
 
+## Owned mandatory review resolution
+
+`REQ-EPIC-REVIEW-CHECK-001`: The Epic owner may resolve a confirmed mandatory
+red on its original open implementation review through
+[`publish_review_resolution`](review_recovery.py). The
+[shared resolution admission](../resolution_actions.py) binds the material
+check generation to the exact review, branch pair and owner. Unlike conflict
+repair, a mandatory failure does not imply conflicting mergeability; a clean
+source with a failing run still requires an owned correction. An unchanged
+source is not a corrected publication. The owner may be a completed document
+staged in its registered Epic review worktree, with approved plan and an
+unverified open implementation review; that staging is not final closure.
+
+[`local_review_resolution_ready`](../team_review_recovery.py) and
+[`publish_team_review_resolution`](../team_review_recovery.py) retain the
+clean-checkout, source ancestry, target integration, exact candidate,
+bounded validator and lease gates. The stable owner inquiry uses the
+Task-owned allowance and normal role tools. An interrupted publication is
+observed independently against the exact matching validation receipt rather
+than replaying a push or opening a new review. Watchdog owns check restoration
+and Boss owns acceptance and target integration; see
+[owner handoff](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+Verification: [real-Git Epic review health scenarios](../../tests/test_review_health.py).
+
 ## Immediate-child recovery
 
 `cascade-epic-code` links the scoped registry to
