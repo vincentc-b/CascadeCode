@@ -18,6 +18,12 @@
       "plan_revision": "942acbd258fd0807d5f3767ed8b34dbc020f479a",
       "signed_at": "2026-12-10T18:40:19.104547+00:00",
       "evidence_snapshot_id": "evidence_350735faed4b494ca1f77a4e3b2b5445"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "b7d7dbc8923d042feb7b0bf46f623e8670f3e279",
+      "signed_at": "2026-12-11T01:31:54.819957+00:00",
+      "evidence_snapshot_id": "evidence_b039472f7ef14292a0e518bdd367fa5c"
     }
   ]
 }
