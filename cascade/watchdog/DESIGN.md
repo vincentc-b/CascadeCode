@@ -877,11 +877,12 @@ must identify its approved tuple and matching review decision.
 
 A byte-exact ordinary Feature completion move follows the
 [shared source-equivalence decision](../DESIGN.md#review-publication-safeguards).
-The independent original-review postcheck recomputes this proof from Git,
-requires green exact merge-SHA CI and the ordinary closeout gates, and
-accepts a synchronized local Epic descendant only when the observed target
-and accepted merge are reachable. Other external advances and scoped repairs
-retain exact target and approval/architecture requirements.
+The independent original-review postcheck recomputes this proof from Git and
+requires green exact merge-SHA CI. It accepts a local Epic descendant for an
+original review when the local target contains the exact observed remote head
+and that remote head contains the accepted merge. For an external code or
+plan advance, exact revision approval and architecture gates still apply.
+Scoped repairs retain their exact target requirement.
 
 The [original review postcheck](incident_postcheck.py) verifies required
 check generations twice: against the corrected source and against the actual

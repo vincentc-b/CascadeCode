@@ -146,25 +146,24 @@ def approve_delivered_feature_revision(
         approved = read_doc(feature_id, original_approval_commit, root=root)
         if (
             current.meta.tier != "feature" or current.meta.status != "completed"
-            or delivered.meta.status != "completed" or current.meta.approved_at is None
+            or delivered.meta.tier != "feature" or delivered.meta.status != "completed"
+            or approved.meta.tier != "feature" or current.meta.approved_at is None
             or expected_revision != _revision(current) or expected_revision != _revision(delivered)
             or _approval_timestamp(approved.meta) != _approval_timestamp(current.meta)
             or _approval_timestamp(delivered.meta) != _approval_timestamp(current.meta)
         ):
             raise ValueError("completed feature revision or approval timestamp changed")
-        if subprocess.run(
-            ["git", "merge-base", "--is-ancestor", original_approval_commit, "HEAD"],
-            cwd=root, timeout=10, check=False, capture_output=True,
-        ).returncode:
-            raise ValueError("original approval is outside the tracking history")
         path = _state_dir(root) / "feature_approvals.json"
         with _locked(path):
             payload = _read_json(path, {})
             original = payload.get("features", {}).get(feature_id)
+            # The saved approval authenticates the snapshot even when its
+            # planning commit only survives in a managed branch.
             if not isinstance(original, dict) or (
                 original.get("approval_mode") != "scope"
                 or original.get("approved_at") != _approval_timestamp(approved.meta)
                 or original.get("revision") != _revision(approved)
+                or original.get("scope_revision") != _revision(approved, scope=True)
             ):
                 raise ValueError("original feature approval receipt could not be verified")
             receipts = original.setdefault("delivery_approvals", {})

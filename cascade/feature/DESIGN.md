@@ -404,8 +404,10 @@ For a completed Feature whose delivered plan differs from the dispatch receipt,
 an operator can call `approve_delivered_feature_revision` with the original
 approval commit, review URL, exact source, native merge commit and reviewed full revision digest. Both Git
 documents must match the stored approval timestamp. The original approved
-document must reproduce the dispatch digest from tracking history, and the
-delivered document must exactly match the current completed revision.
+document must reproduce the full revision and scope digests in the stored
+approval. Its commit can live on a managed planning branch outside the
+current checkout's history. The delivered document must exactly match the
+current completed revision.
 The operator decision appends a dated receipt to the original approval record.
 Replays return that receipt. Dispatch keeps using its original authority, and
 CI, review identity, architecture acceptance and retirement retain their own

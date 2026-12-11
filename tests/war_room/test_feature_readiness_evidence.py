@@ -220,6 +220,8 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     def current_head():
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
 
+    subprocess.run(["git", "switch", "-qc", "planning"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "--allow-empty", "-qm", "Planning branch"], cwd=root, check=True)
     doc = read_doc("feat_001", root=root)
     doc.meta.approved_at = datetime.now(timezone.utc)
     write_doc(doc, root=root)
@@ -227,7 +229,11 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     original = current_head()
     path = root / ".cascade/feature_approvals.json"
     prior = json.loads(path.read_text())["features"]["feat_001"]
+    subprocess.run(["git", "switch", "-q", "main"], cwd=root, check=True)
     subprocess.run(["git", "switch", "-qc", "delivery"], cwd=root, check=True)
+    delivery_plan = read_doc("feat_001", root=root)
+    delivery_plan.meta.approved_at = doc.meta.approved_at
+    write_doc(delivery_plan, root=root)
     move_doc("feat_001", "active", root=root)
     move_doc("feat_001", "completed", root=root)
     delivered = read_doc("feat_001", root=root)
@@ -237,12 +243,17 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     subprocess.run(["git", "switch", "-q", "main"], cwd=root, check=True)
     subprocess.run(["git", "merge", "--no-ff", "-qm", "merge delivery", "delivery"], cwd=root, check=True)
     final = current_head()
+    assert subprocess.run(
+        ["git", "merge-base", "--is-ancestor", original, final], cwd=root
+    ).returncode == 1
     assert approval_evidence(delivered.meta, root=root)[0] == "stale"
     args = dict(root=root, original_approval_commit=original, delivery_commit=final,
                 source_commit=source, review_url="https://example.test/pulls/1",
                 expected_revision=_revision(read_doc("feat_001", root=root)))
     with pytest.raises(ValueError):
         approve_delivered_feature_revision("feat_001", **{**args, "expected_revision": "changed"})
+    with pytest.raises(ValueError, match="original feature approval receipt"):
+        approve_delivered_feature_revision("feat_001", **{**args, "original_approval_commit": source})
     from cascade.feature.readiness_evidence import delivered_revision_approved
     receipt = approve_delivered_feature_revision("feat_001", **args)
     identity = dict(root=root, merge_sha=final, source_sha=source, review_url=args["review_url"])

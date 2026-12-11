@@ -388,14 +388,11 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
     target_head = accepted.get("observed_target_head")
     lifecycle_only = _lifecycle_only_source_advance(feature_id, record, accepted, root=repo)
-    target_args = (repo, str(record.get("target_branch") or ""),
-                   str(target_head or ""), str(merge_sha or ""))
-    # Ordinary lifecycle-only closeout may synchronize a clean local Epic
-    # containing later planning commits. Prove both accepted and observed
-    # remote commits are ancestors before the normal publication step.
-    integrated = (
-        _intended_target_contains(*target_args, allow_local_descendant=True)
-        if lifecycle_only else _intended_target_contains(*target_args)
+    # The Epic may have later local planning commits. The accepted merge
+    # still has to be reachable through the exact observed remote target.
+    integrated = _intended_target_contains(
+        repo, str(record.get("target_branch") or ""),
+        str(target_head or ""), str(merge_sha or ""), allow_local_descendant=True,
     )
     if integrated is not True:
         return _pending(
