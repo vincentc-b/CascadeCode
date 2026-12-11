@@ -21,7 +21,8 @@ from cascade.team_review_recovery import (
     local_review_resolution_ready,
     publish_team_review_resolution,
 )
-from cascade.tracking import MergeRequest, detect_forge, merge_request_snapshot
+from cascade.tracking import MergeRequest, detect_forge, merge_request_snapshot, reconcile_review_observation
+from cascade.periodic_checks import material_generation
 from cascade.workspace.integration_worktree import (
     get_integration_worktree,
     locate_trunk,
@@ -187,6 +188,10 @@ def reconcile_open_review_health(
                 _health_wait(owner_id, "transient_outage", "review_snapshot_failed")
             )
             continue
+        snapshot = reconcile_review_observation(
+            snapshot, record,
+            intended_target=f"epic/{owner.parent}" if owner.tier == "feature" and owner.parent else None,
+        )
         try:
             persisted = record_feature_review_evidence(
                 owner_id, snapshot, root=trunk, expected_review=record,
@@ -489,6 +494,7 @@ def _json_identity(value: object) -> object:
         return {
             str(key): _json_identity(item)
             for key, item in sorted(value.items(), key=lambda row: str(row[0]))
+            if key not in {"observed_at", "diagnostic", "details_url", "submitted_at", "error"}
         }
     if isinstance(value, list):
         normalized = [_json_identity(item) for item in value]
@@ -550,11 +556,7 @@ def _actionable_evidence_identity(
         "health_state": state,
         "blocker": blocker,
     }
-    digest = hashlib.sha256(
-        json.dumps(
-            evidence, sort_keys=True, separators=(",", ":"), default=str
-        ).encode()
-    ).hexdigest()
+    digest = material_generation(evidence)
     return digest, evidence
 
 

@@ -709,6 +709,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     queue_task_merge("task_035_003_999", root=root)
     material = {
         "run_id": 41,
+        "observed_at": "2026-01-01T00:00:00Z",
         "source_head": turn.observed_source_sha,
         "target_head": turn.observed_target_sha,
     }
@@ -733,12 +734,15 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
                     "name": "build",
                     "head_sha": material["source_head"],
                     "conclusion": "failure",
-                    "completed_at": (
-                        f"2026-01-{material['run_id'] - 39:02d}T00:00:00Z"
-                    ),
+                    "completed_at": material["observed_at"],
+                    "details_url": f"https://github.com/example/project/actions/runs/{material['run_id']}?diagnostic={material['observed_at']}",
                 }
+            ] + [
+                {"id": 100 + i, "name": f"aaa_optional_{i:02d}",
+                 "head_sha": material["source_head"], "conclusion": "failure"}
+                for i in range(25)
             ],
-            target_sha=material["target_head"],
+            target_sha=material["target_head"], source_sha=material["source_head"],
         )
 
         def material_runner(
@@ -797,20 +801,36 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     )
 
     first = reconcile_open_review_health(root)[0]
+    initial = json.loads(review_path.read_text())["feat_035_001"]
+    material["observed_at"] = "2026-01-02T00:00:00Z"
     replay = reconcile_open_review_health(root)[0]
+    replayed = json.loads(review_path.read_text())["feat_035_001"]
+    assert initial["periodic_check"]["material_generation"] == replayed["periodic_check"]["material_generation"]
+    assert replayed["periodic_check"]["outcome"] == "actionable_failure"
+    from cascade.review import _review_evidence_projection
+    projected = _review_evidence_projection(replayed, None)
+    assert projected["common_outcome"] == "actionable_failure"
+    assert projected["check_id"] == "open_review.delivery"
+    malformed = {**replayed, "periodic_check": {**replayed["periodic_check"], "fresh_until": "invalid"}}
+    assert _review_evidence_projection(malformed, None)["health_state"] == "unavailable"
+
+    assert replayed["required_check_results"]["checks"]["build"]["details_url"].endswith("/41")
+    assert replayed["required_check_results"]["checks_omitted"] == 6
+    assert len(replayed["required_check_results"]["checks"]) == 20
+    assert replayed["required_check_policy"]["forge_policy"] == "known_required"
     first_action = load_action("task_035_002_999:queued_merge", root=root)
     first_observation = first_action["metadata"]["upstream_review_observation"]
     material["run_id"] = 42
     changed = reconcile_open_review_health(root)[0]
     changed_action = load_action("task_035_002_999:queued_merge", root=root)
     changed_observation = changed_action["metadata"]["upstream_review_observation"]
-    material["source_head"] = "t" * 40
+    material["source_head"] = "a" * 40
     source_changed = reconcile_open_review_health(root)[0]
     source_observation = load_action("task_035_002_999:queued_merge", root=root)[
         "metadata"
     ]["upstream_review_observation"]
     material["source_head"] = turn.observed_source_sha
-    material["target_head"] = "u" * 40
+    material["target_head"] = "b" * 40
     target_changed = reconcile_open_review_health(root)[0]
     target_action = load_action("task_035_002_999:queued_merge", root=root)
     target_observation = target_action["metadata"]["upstream_review_observation"]
@@ -820,7 +840,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert replay["wait_type"] == "repair_generation_reused"
     assert changed["wait_type"] == "repair_writer_active"
     assert source_changed["wait_type"] == "evidence_unavailable"
-    assert target_changed["wait_type"] == "repair_writer_active"
+    assert target_changed["reason"] == "current_candidate_pair_unproven"
     assert (
         first_observation["blocker_identity"] == changed_observation["blocker_identity"]
     )
@@ -829,15 +849,12 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
         != changed_observation["evidence_generation"]
     )
     assert source_observation == changed_observation
-    assert (
-        len(
-            {
-                changed_observation["evidence_generation"],
-                target_observation["evidence_generation"],
-            }
-        )
-        == 2
-    )
+    assert target_observation == changed_observation
+    persisted = json.loads(review_path.read_text())["feat_035_001"]
+    assert persisted["periodic_check"]["outcome"] == "unavailable"
+    assert persisted["periodic_check"]["reason"] == "current_candidate_pair_unproven"
+    assert persisted["unproven_target_source"] == turn.observed_source_sha
+    assert reconcile_open_review_health(root)[0]["reason"] == "current_candidate_pair_unproven"
     assert target_action["attempt_count"] == 0
     assert first_observation["feature_id"] == "feat_035_001"
     assert first_observation["dependent_feature_id"] == "feat_035_002"
@@ -980,7 +997,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch):
     def normalized(repo, mr):
         runner = _github_evidence_runner(
             mr, policy={"contexts": ["build"]},
-            policy_error=material["policy_error"], target_sha=target_sha,
+            policy_error=material["policy_error"], target_sha=target_sha, source_sha=source_sha,
             checks=[{"id": 17, "name": "build", "head_sha": source_sha,
                      "conclusion": material["conclusion"], "status": "in_progress"}],
         )
@@ -1215,7 +1232,7 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
             payload = {"commit": {"sha": target_sha}}
         elif endpoint == "projects/group%2Fproject":
             payload = {"only_allow_merge_if_pipeline_succeeds": False}
-        elif endpoint.endswith("/pipelines"):
+        elif endpoint.split("?")[0].endswith("/pipelines"):
             payload = []
         elif endpoint.endswith("/approval_state"):
             payload = {"rules": []}

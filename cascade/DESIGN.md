@@ -656,18 +656,32 @@ roles. These are linked requirements, not duplicate ownership declarations.
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
 source and target heads, mergeability, human approval or actionable feedback,
-and required-check policy and results. Required checks come only from the target
-branch's authoritative forge policy. An empty check listing is not an empty
-policy; an empty policy is valid only when the policy endpoint or project
-configuration confirms it. Policy, target-head, result and feedback failures
+and required-check policy and results. For open reviews, effective requirements
+are the union of known target forge obligations and the exact
+`automation.mandatory_review_checks` names from trunk configuration; provenance
+retains known-required, known-empty or unknown forge policy and the project
+configuration identity. The optional declaration defaults to an empty list,
+not to all reported checks. An empty check listing is not an empty policy;
+unknown forge policy and malformed project declarations cannot establish green.
+Policy, target-head, result and feedback failures
 remain explicit unavailable evidence. GitHub CLI commit lists can stop at 100 rows;
 at that boundary the adapter reads the PR resource's authoritative head SHA,
 checks the same source/target route and merged identity, and refuses unavailable
 or inconsistent evidence rather than treating the last listed commit as the tip.
+Open observations confirm the review URL, refs and both heads after bounded
+result reads. GitHub uses the PR resource and current branch; GitLab uses the
+MR resource and current branch.
 
 `REQ-REVIEW-EVIDENCE-002`: Check results retain their forge check-run or pipeline
-generation and source head. The newest generation for each required name wins,
-so an older green result cannot mask a newer failure. Classification distinguishes
+generation, producer and explicit source binding. GitHub uses the latest-only
+check-run result and exact check-run ID or status ID and producer; GitLab uses
+the MR head pipeline and exact pipeline/job ID, or an unambiguous single
+source pipeline. Qualified forge app constraints are retained. An ambiguous
+duplicate, malformed identity, stale source, or incomplete bounded result page
+cannot authorize repair or health. A source-only result does not establish a
+merge candidate pair; a moved target requires proven pair evidence or a newly
+published source generation. The current adapter does not establish synthetic
+merge-result pair identity. Classification distinguishes
 failed, pending, missing, stale, green, approval-only wait, actionable human
 feedback, conflicting or moving heads, transient unavailable evidence and terminal
 review disposition. Forge response text is data and is never used as a shell or
@@ -692,7 +706,13 @@ accepted SHA produce `green`.
 
 `REQ-REVIEW-EVIDENCE-004`: The review registry normalizes these dimensions to
 bounded rows and text, writes them atomically into the current generation, and
-increments an evidence revision under the registry lock. The generation, URL,
+increments an evidence revision under the registry lock. The common periodic-check record includes check ID, review work/owner, material
+generation, observation and freshness/cadence timestamps, outcome, evidence
+reference and independent success predicate. Its typed contract lives in
+[periodic_checks.py](periodic_checks.py) and is shared with the Watchdog
+[periodic observation contract](watchdog/DESIGN.md#open-review-observation).
+Timestamp and diagnostic changes alone are not material generation changes.
+The generation, URL,
 route, source and target-head fence is rechecked under that same lock for the
 final acceptance write. A proof resolved for an older generation or evidence
 revision returns a rejected update instead of closing the current row. Advancing
@@ -754,9 +774,9 @@ flowchart TD
 
 Normal evidence flow is exercised by the GitHub and GitLab scripted transport
 cases in [tracking adapter tests](../tests/test_tracking_find.py), including a
-confirmed empty target policy, exact-merge pagination and newest-generation selection. The same tests
-cover unavailable policy, a missing required result, stale source evidence and a
-newer failure after an older success; review-generation tests cover compound
+confirmed empty target policy with project obligations, exact-merge pagination,
+producer constraints, ambiguous names, incomplete transport, missing and stale
+source evidence; review-generation tests cover compound
 forge identity, atomic persistence and stale-generation replay. The integrated Watchdog Code view is
 [`cascade-watchdog-code`](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 and its source contract pins both normalization and classification symbols.
@@ -776,7 +796,9 @@ derive repair authority from an observation they cannot inspect after restart.
 The shared [`feature_review_views`](review.py) reader applies the same lossless
 name, generation and normalized-payload bounds to current rows and to legacy,
 repair-request and verification-postcheck fallbacks. It returns at most twenty
-sorted checks plus an omitted count. An invalid fallback cannot retain green,
+sorted checks plus an omitted count. Current open observations retain mandatory
+blocker rows ahead of optional rows within that bound; an unrepresentable
+mandatory blocker refuses admission. An invalid fallback cannot retain green,
 verified or fresh presentation and instead names `refresh_review_observation`;
 Board, Feature/Epic-room and HTTP consumers receive that same result without a forge,
 provider, lifecycle or ledger write.

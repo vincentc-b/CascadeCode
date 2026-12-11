@@ -388,6 +388,23 @@ reports clean mergeability. Pending or missing checks, stale evidence, unknown
 policy, approval-only waits and transient forge failures remain typed waits and
 cannot enqueue a provider turn.
 
+`REQ-WATCHDOG-REVIEW-004`: Implements the root
+[periodic delivery check contract](../../DESIGN.md#periodic-delivery-checks)
+(`REQ-ROOT-CHECK-001`). The existing review poll cadence hosts
+`open_review.delivery`. [read_mandatory_review_policy](config.py) validates
+the optional exact-name list separately from automation admission and health
+audit configuration. No additional scheduler or durable ledger is needed.
+The [shared observation and request types](../periodic_checks.py) identify
+work scope, accountable owner, bounded evidence, material generation, observation
+and freshness times, common outcome and independent predicate. These are
+observations, not owner claims. The stored outcomes are healthy, actionable
+failure, passive wait or unavailable; legacy health states remain compatible.
+A confirmed red mandatory check precedes approval and unrelated missing or
+pending checks; optional red checks do not create a mandatory repair.
+The [package evidence contract](../DESIGN.md#delivery-and-review-boundaries)
+owns forge/project policy normalization and check identities.
+
+
 `DEC-WATCHDOG-REVIEW-001`: Reuse the Epic resolution-action handoff for a
 confirmed Epic-to-trunk conflict and the generation-bound Feature repair writer
 for actionable Feature observations. Neither evidence classification nor a queue
@@ -491,7 +508,9 @@ ownership.
 ```mermaid
 flowchart TD
     Review[Tracked review] --> Snapshot[Fresh forge snapshot]
-    Snapshot --> Persist[Validate lossless bounds; persist observation]
+    Snapshot --> Policy[Trunk declaration + forge policy; exact current run]
+    Policy --> Route[Confirm heads and reconcile registered route]
+    Route --> Persist[Validate lossless bounds; persist observation]
     Persist -->|write succeeds| Classify[Normalized evidence classification]
     Persist -->|invalid identity, missing record or write fails| Unavailable[Typed evidence-unavailable wait; no provider]
     Classify -->|red check, feedback or conflict| Identity[Material review and repair identity]
@@ -526,11 +545,18 @@ native nodes in `cascade-watchdog-code`, below `cascade-supervisor-components`;
 the existing direct-parent adapter and Feature action remain visible in their
 owning team Code views in the
 [authoritative views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
-Verification: [review-health tests](../../tests/test_review_health.py).
+Verification: [review-health tests](../../tests/test_review_health.py),
+[forge transport tests](../../tests/test_tracking_find.py) and
+[configuration tests](../../tests/watchdog/test_config.py).
 For a native stack retarget, `reconcile_open_review_health` persists a
 compare-and-set refresh of the open target ref and head, only for the same
 published source and review generation and the original or accountable Epic
-target. It then routes using the refreshed record. Confirmed conflict material
+target. [reconcile_review_observation](../tracking.py) classifies against the
+reconciled route. A moved target with only source-bound check results retains
+a current-candidate-pair prerequisite for that source across repeated polls;
+native retarget cannot turn an old source run into a proven pair. The observer
+retains the registered conflict and feedback paths independently. It routes
+only after the refreshed evidence is persisted. Confirmed conflict material
 also includes the local owner heads, so an unadmitted stale observation cannot
 deduplicate a materially newer repair. The Feature admission gate independently
 checks exact local pins and ancestry; a dirty or divergent checkout still waits.
