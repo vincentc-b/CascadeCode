@@ -97,6 +97,8 @@ For team health, inspect canonical queue cursors, owner/admission state, review 
 
 ### Diagram impact and verification ownership
 
+The planning proposal updates three existing relationships in `cascade-supervisor-components` and `cascade-team-components`. Watchdog routes confirmed failures to the accountable team and independently verifies the original review for the repair generation. Boss requires remote integration and local trunk synchronization before retirement. The existing participants, storage and runtime boundaries cover these responsibilities. The source contract validated all 25 views and the pinned Structurizr static export succeeded. The feature teams own the integrated Code views and execution evidence below.
+
 | Views | Design and source anchors | Required verification |
 |---|---|---|
 | `cascade-landscape`, `cascade-context`, `cascade-containers` | Root DESIGN.md. Existing operator, forge, local supervisor, teams and board cover both flows. | Both features check these boundaries against the final diff. Document any change in responsibility or storage destination. |
