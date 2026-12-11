@@ -72,14 +72,20 @@ ordering admits backlog documents retained outside the Epic checkout without
 allowing a sibling copy to win by board rank, and it prevents the empty newly
 registered checkout from being mistaken for the relocation source. Tasks
 minted after this transition are owned by the Feature checkout and follow the
-ordinary Task dispatch and supervised validation path.
+ordinary Task dispatch and supervised validation path. In automated
+colocated work, a retained product-trunk source is an input only: relocation
+reads matching committed bytes and does not delete or commit the operator
+copy; dirty or ambiguous inputs refuse. A Task parent pin is written in the
+Feature owner before the execution branch is cut. Split planning remains
+in the tracking checkout. The [Workspace writer contract](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations)
+owns destination and provenance rules.
 
 The temporary-repository acceptance matrix in
 [`tests/test_late_repair_convergence.py`](../../tests/test_late_repair_convergence.py)
 crosses this transition before exercising late repair, review generation and
-parent integration. The existing supervisor component and Watchdog code views
-remain accurate: the change does not add a runtime boundary, persistent store,
-public interface or new implementation symbol.
+parent integration. The Watchdog Code view links the actual relocation
+function and Workspace's protected product-checkout predicate. Container and
+supervisor component boundaries remain unchanged.
 
 ## Feature delivery dependency gate
 
@@ -884,3 +890,83 @@ evidence revision. A verified repair still rechecks its accountable owner when
 the checkout is retained; missing or stale merge checks leave it unreleased.
 The newest open-review repair generation is authoritative even when blocked,
 refused or superseded; its disposition cannot expose an older verified action.
+
+## Periodic team delivery observation
+
+`REQ-WATCHDOG-CHECK-003`: Under the [root periodic-check contract](../../DESIGN.md#periodic-delivery-checks),
+[poll_reviews](../automation.py) also runs [reconcile_team_delivery](team_delivery.py)
+after ordinary review and completion reconciliation, including when forge
+observation is unavailable. The pass rotates up to eight registered or active
+Epic/Feature owners and retains unresolved original actions. It fences the
+registered branch and checkout, reads a bounded queue (1 MiB) and up to twenty
+child handoffs, and uses the checkpoint cursor rather than elapsed idle time.
+The action ledger's `periodic_team_checks` collection retains the common
+observation and bounded evidence, not a second lifecycle status or scheduler.
+The stored row also records the configured polling cadence and schedule state
+at observation; the next observation hint is bounded by the freshness window.
+The [War Room projection](../war_room/DESIGN.md#stored-team-delivery-and-operator-trunk-evidence)
+reads this evidence and uses the existing authenticated recheck without a new lane.
+
+A live writer, unread ordinary input, resumable checkpoint, missing completion
+handoff, approval, dependency, provider blocker or pending review/acceptance
+is a non-admitting wait. Unknown checkout provenance, wrong branch and operator
+trunk blockers preserve the checkout; the [Workspace synchronization contract](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+owns the operator prerequisite. Do not infer authorship from the directory.
+The actionable obligation is a missing exact reconciliation receipt when
+approved child delivery and consumed handoffs establish that closeout evidence
+is due. The request binds the branch/head, child event byte ranges and digests,
+and original material generation. Receipt validation, not a role's response,
+establishes restoration.
+
+`reconcile_owner_delivery` persists the observation under the lifecycle lock,
+then reuses the action router, original incident budget and durable event.
+Interrupted enqueue reuses the action/investigation identifier. The shared
+graph writer rechecks material before staging and the shared provider adapter
+meters a stable operation per role. Ordinary input takes precedence. If its
+batch consumes the inquiry, or a transient prerequisite suppresses staging,
+the checkpoint cursor proves that the original queue copy was consumed, not
+that the obligation was restored. After independent postcheck, an unchanged
+still-owed obligation can re-admit the exact same inquiry bytes under the
+original routing marker and unspent budget. A live or unanswered checkpoint,
+an unread copy, competing input, or any prior provider operation precludes
+re-admission. The bounded queue read validates identical copies and the original
+handoff ranges; unavailable or changed generation evidence refuses dispatch.
+Repeated polls and restart join the unread copy instead of creating a new
+claim. If ordinary reconciliation restores the original receipt, no inquiry
+is re-admitted.
+[record_team_delivery_restoration](incident_postcheck.py) verifies the original
+consumed ranges plus the exact implementation receipt and current child proofs.
+The [Workspace receipt authority](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
+supplies the live, revision-bound validator across restart; unreadable evidence
+cannot establish restoration. A reported completion without independent evidence
+retains the incident; a settled unsuccessful investigation exhausts its
+automatic allowance. Restoration
+does not mark delivery verified or grant acceptance, review, merge or retirement.
+
+```mermaid
+flowchart TD
+    Poll[Existing poll and ordinary reconciliation] --> Observe[Owner and handoff evidence]
+    Observe --> Persist[Common observation in action ledger]
+    Persist --> Gate{Current owed repair?}
+    Gate -->|Wait or unavailable| Retain[Retain prerequisite]
+    Gate -->|Exact missing receipt| Claim[Original action and budget]
+    Claim --> Queue[Durable owner inquiry]
+    Queue -->|Restart| Claim
+    Queue --> Fence[Graph writer and fresh evidence]
+    Fence -->|Ordinary input or transient wait| Consumed[Advance cursor; retain original claim]
+    Consumed --> Proof
+    Fence -->|Changed or unavailable| Retain
+    Fence -->|Current| Turn[Metered scoped owner turn]
+    Turn --> Proof[Independent original handoff and receipt check]
+    Proof -->|Unproved, same material, unspent| Claim
+    Proof -->|Changed, unavailable or spent| Retain
+    Proof -->|Proved| Restored[Restoration only]
+```
+
+The [native C4 model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and `cascade-watchdog-code` link the observation, routing, independent proof
+and metered owner admission; `cascade-workspace-code` links the graph writer
+and receipt validator. [Delivery check scenarios](../../tests/watchdog/test_team_delivery_check.py)
+exercise both tiers, a crash between enqueue and routing receipt, unchanged
+polls, competing ordinary input with and without restoration, transient waits,
+checkpoint reopen, exact cursor progress, physical paid calls and independent postcheck.

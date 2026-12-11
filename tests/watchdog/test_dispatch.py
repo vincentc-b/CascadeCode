@@ -486,10 +486,13 @@ def test_depends_on_existing_but_not_completed(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
-    add_doc(root, id="task_001", title="Dependency", tier="task", parent="feat_001")
     _open_feature(root)
+    from cascade.workspace.integration_worktree import get_integration_worktree
+    feature = get_integration_worktree(root, "feature", "feat_001")
+    assert feature is not None
+    add_doc(feature.path, id="task_001", title="Dependency", tier="task", parent="feat_001")
     add_doc(
-        root,
+        feature.path,
         id="task_002",
         title="Blocked on dep",
         tier="task",
@@ -797,3 +800,65 @@ def test_symlink_skill_outside_repo_is_bad_state(tmp_path: Path) -> None:
     assert doc.meta.skills == []
     assert doc.meta.status == "backlog"
     assert doc.meta.path.parent.name == "1_backlog"
+
+
+def test_automated_dispatch_keeps_live_lifecycle_in_registered_owners(tmp_path: Path) -> None:
+    import subprocess
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic")
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root)
+    git("add", "cascade.toml", ".gitignore")
+    git("commit", "-m", "configure automation")
+    head = git("rev-parse", "HEAD")
+    assert activate_epic("epic_001", "human", root=root).ok
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    assert epic is not None
+    add_doc(epic.path, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    approve_board_feature(root, "feat_001")
+    assert read_doc("feat_001", root=root).meta.status == "active"
+    assert dispatch_feature("feat_001", "boss", root=root).reason == "bad_state"
+    feature = get_integration_worktree(root, "feature", "feat_001")
+    assert feature is not None
+    add_doc(feature.path, id="task_001", title="Task", tier="task", parent="feat_001")
+    assert dispatch_task("task_001", "boss", root=root).ok
+    assert read_doc("task_001", root=root).meta.path.is_relative_to(feature.path)
+    assert read_doc("task_001", root=root).meta.status == "active"
+    assert git("rev-parse", "HEAD") == head
+    assert git("status", "--porcelain") == b""
+
+
+@pytest.mark.parametrize("dirty", [False, True])
+def test_automated_legacy_feature_relocation_never_deletes_operator_copy(tmp_path: Path, dirty: bool) -> None:
+    import subprocess
+    from cascade.board.errors import GitError
+    from cascade.watchdog.dispatch import _relocate_active
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic")
+    legacy = add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root)
+    git("add", "cascade.toml")
+    git("commit", "-m", "configure automation")
+    entry = create_integration_worktree("feature", "feat_001", branch="feat/feat_001",
+                                        base_ref="HEAD", trunk=root)
+    if dirty:
+        legacy.meta.path.write_bytes(legacy.meta.path.read_bytes() + b"\noperator addition\n")
+    source_bytes = legacy.meta.path.read_bytes()
+    head, index = git("rev-parse", "HEAD"), git("write-tree")
+    if dirty:
+        with pytest.raises(GitError, match="dirty lifecycle input"):
+            _relocate_active("feat_001", source_root=root, dest_root=entry.path, trunk=root)
+    else:
+        _relocate_active("feat_001", source_root=root, dest_root=entry.path, trunk=root)
+        assert read_doc("feat_001", root=root).meta.status == "active"
+    assert legacy.meta.path.read_bytes() == source_bytes
+    assert git("rev-parse", "HEAD") == head
+    assert git("write-tree") == index

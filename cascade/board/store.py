@@ -314,6 +314,7 @@ def _write_doc(doc: WorkDoc, root: Path | None) -> str | None:
     )
     doc.meta.updated = date.today()
     from cascade.workspace.integration_worktree import (
+        automated_product_checkout,
         git_root_for_path,
         invalidate_merged_board,
         locate_trunk,
@@ -321,6 +322,16 @@ def _write_doc(doc: WorkDoc, root: Path | None) -> str | None:
     )
 
     trunk = locate_trunk(repo)
+    # A caller using the product root may have read the live owner projection.
+    # Resolve that checkout before validating its SHA or committing the file;
+    # never write a retained trunk copy over an independently registered owner.
+    if automated_product_checkout(repo) and doc.meta.id in merged_board(trunk).by_id:
+        from cascade.workspace.integration_worktree import resolve_mutation_owner
+        owner = resolve_mutation_owner(doc.meta.id, trunk=trunk)
+        if owner != repo:
+            if not doc.meta.path.is_relative_to(owner):
+                raise SchemaError(f"stale write destination for {doc.meta.id}; owner is {owner}")
+            repo = owner
     # Collisions are per-checkout; merged_board also indexes other worktrees and snapshots.
     _reject_new_doc_id_collision(doc, list_board(repo), repo)
     validate_doc(doc, merged_board(trunk))
@@ -443,12 +454,20 @@ def _save_doc(doc: WorkDoc, previous_path: Path, root: Path | None) -> str | Non
     doc.meta.path = new_path
     doc.meta.updated = date.today()
     from cascade.workspace.integration_worktree import (
+        automated_product_checkout,
         invalidate_merged_board,
         locate_trunk,
         merged_board,
+        resolve_mutation_owner,
     )
 
     board = merged_board(locate_trunk(repo))
+    if automated_product_checkout(repo) and doc.meta.id in board.by_id:
+        owner = resolve_mutation_owner(doc.meta.id, trunk=repo)
+        if owner != repo:
+            if not new_path.is_relative_to(owner) or not previous.is_relative_to(owner):
+                raise SchemaError(f"stale save destination for {doc.meta.id}; owner is {owner}")
+            repo = owner
     validate_doc(doc, board)
     if new_path != previous and new_path.exists():
         raise SchemaError(f"destination already exists: {new_path}")
@@ -521,12 +540,16 @@ def read_doc(
         doc.sha = rev
         return doc
     from cascade.workspace.integration_worktree import (
+        automated_product_checkout,
         is_trunk_pointer,
         projected_doc_filesystem_root,
     )
 
     board = list_board(repo)
-    if work_id in board.by_id and is_trunk_pointer(board.by_id[work_id]):
+    if automated_product_checkout(repo):
+        # A retained operator copy is not the live plan after activation.
+        doc_root = projected_doc_filesystem_root(work_id, trunk=repo)
+    elif work_id in board.by_id and is_trunk_pointer(board.by_id[work_id]):
         doc_root = projected_doc_filesystem_root(work_id, trunk=repo)
     elif work_id in board.by_id:
         doc_root = repo

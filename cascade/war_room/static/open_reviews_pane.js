@@ -40,7 +40,7 @@
     const check = review.periodic_check || {};
     const policy = check.policy || {};
     const restoration = check.restoration || {};
-    return [
+    const lines = [
       "Check: " + (check.check_id || "open_review.delivery") + " · " + (check.outcome || "unavailable") +
         " · " + (check.reason || "periodic evidence missing"),
       "Owner: " + (check.owner_tier || "unknown") + " / " + (check.owner_id || "unknown") +
@@ -64,6 +64,19 @@
         (restoration.reason ? " · " + restoration.reason : "") + " · Not delivery acceptance",
       "Check prerequisite: " + (check.next_prerequisite || "none recorded"),
     ];
+    if (check.scope === "owned_delivery") {
+      lines.splice(3, 1, "Classification: " + (check.classification || "unavailable"));
+      const diagnostic = check.diagnostic || {};
+      lines.push("Observed checkout: " + (diagnostic.branch || "unknown") +
+        " · Head: " + (diagnostic.head || "unknown") +
+        " · Queue cursor: " + (diagnostic.cursor ?? "unavailable"));
+      const request = check.request || {};
+      lines.push("Owner request: " + (request.action_id || "none recorded") +
+        " · Generation: " + (request.generation || "unknown") +
+        " · Repair generation: " + (request.repair_generation || "unknown") +
+        " · State: " + (request.state || "not observed"));
+    }
+    return lines;
   }
 
   function safeEvidenceLink(value) {
@@ -276,6 +289,71 @@
     return li;
   }
 
+  function trunkInspectionSummary(delivery) {
+    const sync = (delivery || {}).trunk_sync || {};
+    const inspection = sync.inspection || {};
+    const accepted = (delivery || {}).accepted_merge || {};
+    const lines = [
+      "Remote acceptance: " + (accepted.state || "unavailable") +
+        " · Merge: " + (accepted.merge_sha || "unknown"),
+      "Operator-local synchronization: " + (sync.state || "unavailable") +
+        " · Local: " + (sync.local_sha || "unknown") + " · Remote: " + (sync.remote_sha || "unknown"),
+      "Stored inspection: " + (inspection.state || "unavailable") +
+        " · Branch: " + (inspection.current_branch || "unknown") +
+        " · Target: " + (inspection.remote || "unknown") + "/" + (inspection.target || "unknown") +
+        " · Ancestry: " + (inspection.ancestry || "unknown") +
+        " · Ahead: " + (inspection.ahead ?? "unknown") + " · Behind: " + (inspection.behind ?? "unknown"),
+      "Ownership: " + (inspection.ownership === "unknown" ? "unknown (mixed/unproved changes)" : (inspection.ownership || "unknown")) +
+        " · Accountable owner: " + (inspection.owner || "unknown") +
+        " · Inspection generation: " + (inspection.generation || "unknown"),
+    ];
+    (inspection.paths || []).slice(0, 20).forEach(row => lines.push(row[0] + " · " + row[1]));
+    if (inspection.omitted_paths) lines.push(inspection.omitted_paths + " paths omitted");
+    if ((inspection.operations || []).length) lines.push("Operations: " + inspection.operations.join(", "));
+    if (inspection.state === "stale" && (inspection.local_sha || inspection.remote_sha)) {
+      lines.push("Historical local: " + (inspection.local_sha || "unknown") +
+        " · Historical remote: " + (inspection.remote_sha || "unknown"));
+    }
+    if (sync.prerequisite || inspection.prerequisite) {
+      lines.push("Prerequisite: " + (sync.prerequisite || inspection.prerequisite));
+    }
+    return lines;
+  }
+
+  function renderTeamCheckCard(row, options) {
+    const li = document.createElement("li");
+    li.className = "open-review-card team-check-card";
+    li.setAttribute("data-team-check-id", row.id);
+    const title = document.createElement("h3");
+    title.textContent = "Team delivery · " + row.id;
+    li.appendChild(title);
+    appendPeriodicCheck(li, row);
+    if (row.post_merge_delivery) {
+      trunkInspectionSummary(row.post_merge_delivery).forEach(value => {
+        const line = document.createElement("p");
+        line.textContent = value;
+        li.appendChild(line);
+      });
+    }
+    const check = row.periodic_check || {};
+    if (check.recheck_token && options && options.onRecheck) {
+      const key = check.check_id;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.disabled = !!(options.recheckPending || {})[key];
+      button.textContent = button.disabled ? "Rechecking…" : "Recheck now";
+      button.addEventListener("click", () => {
+        if (!button.disabled) options.onRecheck(row);
+      });
+      li.appendChild(button);
+      const result = document.createElement("p");
+      result.setAttribute("role", "status");
+      result.textContent = (options.recheckResults || {})[key] || "";
+      li.appendChild(result);
+    }
+    return li;
+  }
+
   function renderOpenReviews(data, listEl, options) {
     if (!listEl) return;
     listEl.innerHTML = "";
@@ -285,7 +363,6 @@
       empty.className = "open-reviews-empty";
       empty.textContent = "No open merge requests.";
       listEl.appendChild(empty);
-      return;
     }
     reviews.forEach(function (review) {
       listEl.appendChild(renderOpenReviewCard(review, {
@@ -296,6 +373,18 @@
         actionResult: options && options.actionResults && options.actionResults[review.id],
       }));
     });
+    const checks = (data && data.team_checks) || [];
+    if (checks.length) {
+      const heading = document.createElement("li");
+      heading.textContent = "Stored team delivery obligations";
+      listEl.appendChild(heading);
+      checks.forEach(row => listEl.appendChild(renderTeamCheckCard(row, options)));
+    }
+    if (data && data.team_checks_omitted) {
+      const omitted = document.createElement("li");
+      omitted.textContent = data.team_checks_omitted + " team obligations omitted";
+      listEl.appendChild(omitted);
+    }
   }
 
   function createOpenReviewsPane(config) {
@@ -321,23 +410,24 @@
 
     async function submitRecheck(review) {
       const id = review.id;
-      if (recheckPending[id]) return;
-      recheckPending[id] = true;
-      recheckResults[id] = "Requesting authenticated observation…";
+      const key = review.periodic_check.scope === "owned_delivery" ? review.periodic_check.check_id : id;
+      if (recheckPending[key]) return;
+      recheckPending[key] = true;
+      recheckResults[key] = "Requesting authenticated observation…";
       if (lastData) render(lastData);
       try {
         const response = await apiPost("/api/open-reviews/recheck", {
           work_id: id, recheck_token: review.periodic_check.recheck_token,
         });
         const result = response.body || response;
-        recheckResults[id] = "Recheck: " + (result.outcome || "unknown") +
+        recheckResults[key] = "Recheck: " + (result.outcome || "unknown") +
           " · " + (result.reason || "see stored evidence") +
           (result.wait_type ? " · " + result.wait_type : "") +
           (result.next_prerequisite ? " · Next: " + result.next_prerequisite : "");
       } catch (error) {
-        recheckResults[id] = "Recheck not confirmed: " + (error.message || "request failed");
+        recheckResults[key] = "Recheck not confirmed: " + (error.message || "request failed");
       } finally {
-        delete recheckPending[id];
+        delete recheckPending[key];
         responseToken += 1;
         if (lastData) render(lastData);
         await refreshOpenReviews({ userInitiated: false });
@@ -373,8 +463,10 @@
         lastData = data;
         render(data);
         const count = ((data && data.reviews) || []).length;
+        const teamCount = ((data && data.team_checks) || []).length;
+        const reviewCountText = count === 1 ? "1 open merge request." : count + " open merge requests.";
         setOpenReviewsStatus(
-          count === 1 ? "1 open merge request." : count + " open merge requests.",
+          reviewCountText + (teamCount ? " " + teamCount + " stored team checks." : ""),
           false
         );
       } catch (err) {
@@ -443,5 +535,7 @@
     renderOpenReviewCard,
     reviewStateLabel,
     deliverySummary,
+    trunkInspectionSummary,
+    renderTeamCheckCard,
   };
 });

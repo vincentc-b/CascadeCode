@@ -236,6 +236,38 @@ def test_split_accepted_lineage_store_provides_exact_association(
     assert selection.association_evidence_id == accepted.pointer_id
     assert selection.mapping_revision == code_revision
 
+    # An implementation revision not present in the accepted lineage or
+    # promotion journal is associated only through the live receipt store.
+    from cascade.workspace.reconciliation import (
+        ReconciliationReceiptStore, record_reconciliation_receipt, validate_reconciliation_closeout,
+    )
+    from tests.support import add_doc
+    from tests.workspace.test_reconciliation_receipts import _receipt
+
+    add_doc(tracking, id="epic_034", title="Architecture", tier="epic", status="active")
+    add_doc(tracking, id="feat_034_003", title="Split design", tier="feature",
+            status="active", parent="epic_034")
+    newer = _commit(project.target.root, "implementation.py", "new implementation\n")
+    receipt = replace(
+        _receipt(project, "feat_034_003", "feature", proposal.integration_lineage,
+                 newer, split_design, pointer=accepted.pointer_id, generation=accepted.generation),
+        outcome="accepted_update", accepted_review_unit_id=proposal.review_unit_id,
+        no_change_reason=None,
+    )
+    record_reconciliation_receipt(project, receipt)
+    assert ReconciliationReceiptStore(project).path == project.target.root / ".cascade/reconciliation-receipts.json"
+    assert not (tracking / ".cascade/reconciliation-receipts.json").exists()
+    assert not (project.target.root / "architecture/reconciliation-receipts.json").exists()
+    assert validate_reconciliation_closeout(
+        project, "feat_034_003", "feature", implementation_revision=newer,
+    ) == receipt
+    selection = resolve_architecture_context(project, project.target.root)
+    assert selection.state == "ready"
+    assert selection.documentation_revision == documentation_revision
+    assert selection.association_provenance == "review"
+    assert selection.association_evidence_id == proposal.review_unit_id
+    assert selection.mapping_revision == newer
+
 
 def test_selected_context_checks_only_selected_worktree(tmp_path: Path, monkeypatch) -> None:
     root, project, main_revision, _ = _registered_contexts(tmp_path)

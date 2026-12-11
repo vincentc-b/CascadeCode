@@ -734,7 +734,10 @@ historical row.
 
 `REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
 accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
-sync receipt. Boss persists their matching observation generation and grants
+sync receipt. The [Workspace preflight](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+and [Boss publication and finalization gates](boss/DESIGN.md#epic-remote-acceptance)
+refuse unproved trunk ownership before publication and separate the local
+reconciliation prerequisite from remote delivery. Boss persists their matching observation generation and grants
 verified Epic closure only when the merge and observed target agree across all
 four dimensions. A typed verified snapshot additionally requires the complete
 required-check policy and newest generation-bearing results, equal local and
@@ -1132,3 +1135,11 @@ integration and retirement proof. [Bounded validator restart tests](../tests/tes
 verify failed and interrupted publication without resetting allowance.
 The [native architecture browsing journey](../tests/war_room/test_architecture_browsing_browser_journey.py)
 exercises the integrated model and pinned source resources.
+
+The second adapter in [Watchdog](watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the same `CheckObservation` and `CheckRequest` for unfinished owner
+delivery. The existing action ledger retains the obligation independently of
+the provider's result. Both planning tiers converge through
+[run_planning_role_turn](agent/graph_turn.py), which binds the durable owner
+event to the original metered incident (also linked from `cascade-teams-code`).
+No new roster, scheduler, approval or mutation capability is introduced.

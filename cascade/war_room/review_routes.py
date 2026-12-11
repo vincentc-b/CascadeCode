@@ -59,28 +59,42 @@ def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:
             open_review_to_dict(row) for row in reviews[:_MAX_OPEN_REVIEW_ROWS]
         ]
     }
+    from cascade.war_room.team_checks import team_delivery_views
+
+    team = team_delivery_views(handler.server.root)
+    if team["team_checks"]:
+        payload.update(team)
     if truncated:
         payload["truncated"] = True
     handler._json_response(HTTPStatus.OK, payload)
 
 
 def handle_post_review_recheck(handler: WarRoomRequestHandler, body: dict[str, object]) -> None:
-    """Authenticate a bounded original-review observation, never a repair command."""
+    """Authenticate a bounded review or team observation, never a repair command."""
     if _authenticated_human(handler) is None:
         return
     work_id, token = body.get("work_id"), body.get("recheck_token")
     if (set(body) != {"work_id", "recheck_token"}
         or not isinstance(work_id, str) or not _REVIEW_ID.fullmatch(work_id)
-        or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token)):
-        handler._json_error(HTTPStatus.BAD_REQUEST, "one registered review identity and recheck token required")
+        or not isinstance(token, str) or not re.fullmatch(r"(?:team:)?[0-9a-f]{64}", token)):
+        handler._json_error(HTTPStatus.BAD_REQUEST, "one registered owner identity and recheck token required")
         return
     from cascade.review_health import reconcile_open_review_health
     from cascade.board.errors import BoardError
+    from cascade.workspace.errors import WorkspaceError
     try:
-        outcomes = reconcile_open_review_health(handler.server.root, owner_id=work_id, recheck_token=token)
-    except (OSError, ValueError, BoardError):
+        from cascade.war_room.team_checks import recheck_team_delivery
+
+        if token.startswith("team:"):
+            outcomes = [recheck_team_delivery(handler.server.root, work_id, token)]
+        else:
+            outcomes = reconcile_open_review_health(handler.server.root, owner_id=work_id, recheck_token=token)
+    except (OSError, ValueError, BoardError, WorkspaceError):
         outcomes = []
-    result = outcomes[0] if outcomes else {"outcome": "waiting", "reason": "review_observation_unavailable"}
+    result = outcomes[0] if outcomes else {
+        "outcome": "waiting",
+        "reason": "team_observation_unavailable" if token.startswith("team:") else "review_observation_unavailable",
+    }
     # Never return raw adapter payloads, forge diagnostics or provider evidence.
     payload = {"owner_id": work_id, "outcome": result.get("outcome"),
                "reason": result.get("reason"), "wait_type": result.get("wait_type"),

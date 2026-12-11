@@ -173,8 +173,8 @@ projection retains its separate proof semantics.
 
 `REQ-WARROOM-CHECK-002`: [handle_post_review_recheck](review_routes.py) accepts
 `POST /api/open-reviews/recheck` from the request-scoped authenticated local
-human with only a stable Epic/Feature ID and the displayed registry revision
-token. The token is not authorization; it fences repeated submissions against
+human with only a stable Epic/Feature ID and the displayed observation revision
+token. For owner obligations without an open review, see the [team projection](#stored-team-delivery-and-operator-trunk-evidence). The token is not authorization; it fences repeated submissions against
 the current original review identity and observation revision. Unknown, closed,
 unowned or mismatched scope is refused. The action invokes
 [reconcile_open_review_health](../review_health.py), the same bounded
@@ -381,6 +381,83 @@ files, authenticated delegation, malformed and unauthenticated refusal.
 awaiting-review lane and the merged attention section for a completed Feature and drives a real Chromium action
 through pending, failed, admitted, executing, approval-wait and verified
 presentation while refreshes remain GET-only.
+
+## Stored team delivery and operator trunk evidence
+
+`REQ-WARROOM-CHECK-003`: Apply the [shared periodic delivery contract](../../DESIGN.md#periodic-delivery-checks)
+(`REQ-ROOT-CHECK-001`, `DEC-ROOT-CHECK-001`, `REQ-ROOT-CHECK-002`) to active
+and closing Epic/Feature owners even when there is no open merge request.
+[team_delivery_views](team_checks.py) reads the atomic tracking-root action ledger
+and product-root review registry, with at most 1 MiB per source and 100 sorted
+owner rows plus the omitted count. It uses the existing read-only board and
+registration projection to identify accountable owners. No new ledger, provider,
+Git observation, checkpoint inspection or write belongs to this GET.
+[_team_check](team_checks.py) verifies material identity, scope, owner and freshness,
+with observation time, next observation hint and configured cadence recorded by
+the existing Watchdog producer. Missing, invalid or oversized evidence is
+unavailable; expired evidence is stale, not healthy. The exact original request
+and independent postcheck are distinct from the current observation and delivery
+acceptance. An unresolved earlier generation remains visible as stale rather
+than granting authority to the new generation. The common
+[periodic evidence renderer](static/open_reviews_pane.js) includes a separate
+classification for live/join, approval, dependency, provider, external waits,
+owner failure and operator prerequisite.
+
+`REQ-WARROOM-CHECK-004`: [trunk_inspection_projection](serialize.py) allowlists
+persisted operator-trunk inspection, including current/configured branch, remote,
+local/remote heads, ancestry, ownership, operation status, up to twenty paths
+and omitted count, exact generation and preservation prerequisite. The
+[Workspace inspection](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+owns the classification; unknown ownership includes mixed/unproved changes.
+The view never infers provenance from paths and never offers repair of these
+operator changes. Remote acceptance, merge CI, local synchronization and
+physical board/closure remain separate evidence; a successful remote merge
+does not authorize a local rewrite. Missing or inconsistent sync evidence must
+not establish verified closure.
+
+`DEC-WARROOM-CHECK-002`: Reuse the authenticated POST
+`/api/open-reviews/recheck` ([handle_post_review_recheck](review_routes.py)).
+The only inputs are one work ID and one current displayed token. A namespaced team token
+binds the complete stored observation revision (including its timestamp), not a browser repair scope.
+[recheck_team_delivery](team_checks.py) revalidates it under the existing lifecycle
+lock before delegating to the bounded
+[reconcile_owner_delivery](../watchdog/team_delivery.py) adapter. Concurrent
+requests and periodic reconciliation share the original action, generation
+fence and finite owner budget. Displayed evidence grants no repair authority;
+the adapter freshly observes and applies its own admission gate. Old revisions,
+malformed identities and unregistered owners refuse without observation.
+The existing open-review and health-audit views retain their distinct routes.
+
+```mermaid
+sequenceDiagram
+    participant UI as Open reviews and team checks pane
+    participant HTTP as Authenticated War Room HTTP
+    participant Store as Stored action and review evidence
+    participant W as Existing Watchdog owner adapter
+    UI->>HTTP: GET /api/open-reviews
+    HTTP->>Store: Bounded read-only team obligation projection
+    Store-->>UI: Check, request, postcheck and separate trunk receipt
+    Note over UI,Store: Remote accepted plus local unknown/mixed = preserve heads and paths
+    UI->>HTTP: POST recheck (work identity, stored token)
+    HTTP->>Store: Validate token and owner under lifecycle lock
+    alt Current exact token
+        HTTP->>W: Observe one owner, join or admit through existing gates
+        W->>Store: Persist observation and independently verify original obligation
+        W-->>HTTP: Bounded outcome
+    else Stale, invalid or unauthorized
+        HTTP-->>UI: Refusal / refresh prerequisite, no observation
+    end
+    UI->>HTTP: GET stored evidence
+```
+
+The [C4 model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+link `cascade-war-room-components`, `cascade-war-room-http-code` and
+`cascade-dashboard-code` to the actual HTTP, lock-fenced observation, projection
+and rendering functions. See the [HTTP owner-receipt scenarios](../../tests/war_room/test_team_delivery_ui.py)
+and [real browser rendering and recheck tests](../../tests/war_room/test_ui_render.py).
+Neither a display nor a recheck result constitutes approval, delivery acceptance,
+or local synchronization authority.
 
 ## Recovery summaries and planning transcripts
 

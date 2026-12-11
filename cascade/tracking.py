@@ -279,6 +279,11 @@ def create_merge_request(
         ]
         if draft:
             args.append("--draft")
+    if remote != "origin":
+        repo = remote_repo_web_base(remote_url(root, remote) or "", forge=forge)
+        if repo is None:
+            raise GitError("configured review remote has no supported repository identity")
+        args.extend(["--repo", repo])
     result = runner(args, root)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
@@ -303,11 +308,12 @@ def find_merge_request(
     *,
     source_branch: str,
     target_branch: str,
+    remote: str = "origin",
     runner: Runner = _command,
 ) -> MergeRequest | None:
     """Find an existing review for a branch so publication survives retries."""
 
-    forge = detect_forge(root)
+    forge = detect_forge(root) if remote == "origin" else detect_forge(root, remote)
     if forge == "github":
         args = [
             "gh",
@@ -333,6 +339,11 @@ def find_merge_request(
         ]
     else:
         raise GitError("origin is not a recognized GitHub or GitLab remote")
+    if remote != "origin":
+        repo = remote_repo_web_base(remote_url(root, remote) or "", forge=forge)
+        if repo is None:
+            raise GitError("configured review remote has no supported repository identity")
+        args.extend(["--repo", repo])
     result = runner(args, root)
     if result.returncode != 0:
         raise GitError(

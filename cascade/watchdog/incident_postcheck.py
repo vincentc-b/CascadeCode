@@ -1086,3 +1086,64 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
             payload["actions"] = actions
             _write_payload(root, payload)
         return receipt
+
+
+def record_team_delivery_restoration(root, action, outcome, facts):
+    """Independently prove the original obligation, never a role's report.
+
+    Caller holds the lifecycle lock. A changed head or truncated queue cannot
+    be mistaken for restoration of the original exact obligation.
+    """
+    from cascade.watchdog.team_delivery import _queue, _observe, _inquiry_copies
+    from cascade.task.action_recovery import _actions, _read_payload, _write_payload, _refresh_incident
+    from cascade.workspace.kickoff import _queue_offset, graph_turn_owner_is_live
+    from cascade.board.context import get_project_context
+    from cascade.workspace.types import ProjectContext
+    from cascade.workspace.reconciliation import validate_reconciliation_closeout
+
+    evidence = action["recovery"]["evidence"]["obligation_evidence"]
+    owner = evidence["owner_id"]
+    reason = "original_obligation_pending"
+    verified = False
+    if not graph_turn_owner_is_live(owner):
+        try:
+            data, rows = _queue(root, owner)
+            cursor = _queue_offset(owner, evidence["tier"], root=root, feature_id=None)
+            routed = _inquiry_copies(data, rows, action)
+            handoffs = evidence["handoffs"]
+            consumed = (
+                bool(routed) and routed[0][1] <= cursor <= len(data)
+                and all(end <= cursor and hashlib.sha256(data[start:end]).hexdigest() == digest
+                        for _, start, end, digest in handoffs)
+            )
+            if not consumed:
+                reason = "original_handoff_or_request_not_consumed"
+            else:
+                outcome, _, facts = _observe(root, owner, action=action, postcheck=True)
+            if (consumed and outcome == "healthy" and facts.get("head") == evidence["head"]
+                    and facts.get("handoffs") == handoffs):
+                # Even a healthy later delivery view is not an architecture
+                # receipt for the original implementation head.
+                project = get_project_context() or ProjectContext.colocated(root)
+                validate_reconciliation_closeout(
+                    project, owner, evidence["tier"], implementation_revision=evidence["head"],
+                )
+                verified = True
+                reason = "exact_closeout_receipt_and_handoffs_proven"
+        except Exception:
+            # Canonical evidence missing/malformed, not a passing result.
+            reason = "original_obligation_evidence_unavailable"
+    receipt = {"verified": verified, "reason": reason, "delivery_verified": False,
+               "original_generation": action["recovery"]["evidence"]["team_check_request"]["dedup_key"]}
+    payload = _read_payload(root)
+    actions = _actions(payload)
+    current = actions.get(action["action_id"])
+    if current != action or current.get("check_restoration") == receipt:
+        return
+    current["check_restoration"] = receipt
+    if verified:
+        current["recovery_state"] = "completed"
+        _refresh_incident(current)
+    actions[action["action_id"]] = current
+    payload["actions"] = actions
+    _write_payload(root, payload)

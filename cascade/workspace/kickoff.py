@@ -670,6 +670,9 @@ def _run_queue_delivery_locked(
         )
 
         warn_duplicate_kickoff_if_needed(work_id, new_offset, root=repo)
+        if tier in {"epic", "feature"}:
+            from cascade.watchdog.team_delivery import filter_team_delivery_events
+            new_events = filter_team_delivery_events(work_id, new_events, root=repo)
         staged = _staged_messages_from_queue_events(new_events, repo)
         if retained_delivery is not None and not retained_actionable:
             # Polls and generic messages may advance the durable cursor for a

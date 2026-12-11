@@ -123,6 +123,11 @@ def poll_reviews(root: Path) -> None:
 
         reconcile_completion_with_prompts(root=root)
     except (GitError, OSError, WorkspaceError):
+        pass
+    from cascade.watchdog.team_delivery import reconcile_team_delivery
+    try:
+        reconcile_team_delivery(root)
+    except (GitError, OSError, WorkspaceError, ValueError):
         return
 
 

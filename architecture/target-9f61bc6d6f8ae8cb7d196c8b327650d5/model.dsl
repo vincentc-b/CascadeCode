@@ -32,7 +32,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
         }
 
-        dashboard = component "Dashboard and audit reads" "Owns the safe recovery-progress entry contract and shows work state, immediate lifecycle-action feedback, routing summaries, accountable Feature and Epic review recovery, team transcripts and published projections." "cascade.war_room" {
+        dashboard = component "Dashboard and audit reads" "Owns the safe recovery-progress entry contract and shows work state, immediate lifecycle-action feedback, routing summaries, accountable Feature and Epic review recovery, stored team obligations, independent operator trunk evidence, team transcripts and published projections." "cascade.war_room" {
             properties {
                 "cascade.semanticId" "element.component.dashboard"
                 "cascade.designPath" "cascade/war_room/DESIGN.md"
@@ -749,7 +749,7 @@ code_teams_skills = element "teams: load_role_skills_context" "Function" "Resolv
     }
 }
 
-code_teams_runtime = element "teams: run_planning_role_turn" "Function" "Builds role turns and routes provider execution through scoped tools." {
+code_teams_runtime = element "teams: run_planning_role_turn" "Function" "Builds role turns and routes provider execution through scoped tools and original incident budget." {
     properties {
         "cascade.semanticId" "element.code.teams.runtime"
         "cascade.parent" "element.component.teams"
@@ -1743,7 +1743,7 @@ code_http_review_repair = element "handle_post_review_repair" "Function" "Authen
     }
 }
 
-code_http_review_get = element "GET /api/open-reviews" "Function" "Returns a row-capped read-only projection of persisted review and post-merge delivery evidence." {
+code_http_review_get = element "GET /api/open-reviews" "Function" "Returns row-capped read-only projections of open reviews, stored owner obligations and post-merge delivery evidence." {
     properties {
         "cascade.semanticId" "element.code.http.review-get"
         "cascade.parent" "element.component.war-room-http"
@@ -2473,7 +2473,7 @@ code_workspace_remote_base = element "_prove_remote_product_base" "Function" "Fe
     }
 }
 
-code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, atomically commits fingerprinted concrete selection authority, then provisions or safely resumes an unstarted Epic checkout and records activation." {
+code_watchdog_activate_epic = element "_activate_epic" "Function" "Rechecks human and capability admission, provisions or safely resumes the Epic checkout, and records exact concrete selection in its document owner." {
     properties {
         "cascade.semanticId" "element.code.watchdog.activate-epic"
         "cascade.parent" "element.component.watchdog"
@@ -5609,7 +5609,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace before polling the forge and reconciling review health." {
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace to review, completion and team delivery observation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.poll-reviews"
         "cascade.parent" "element.component.watchdog"
@@ -6245,6 +6245,15 @@ code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins f
     }
 }
 
+code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the exact accepted target, material checkout generation and physical board fingerprint after retirement before terminal closure; observes without moving trunk." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-finalization"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_epic_finalization_blocker"
+    }
+}
+
 code_boss_epic_snapshot_write = element "persist_epic_review_snapshot" "Function" "Atomically writes verified, blocker or terminal Epic close state only while the observed generation, review URL, route and observation identity remain current; typed verified receipts require complete exact CI, sync and board evidence." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-snapshot-write"
@@ -6296,6 +6305,96 @@ code_workspace_fast_forward = element "fast_forward_trunk" "Function" "Compatibi
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/tracking.py"
         "cascade.sourceSymbol" "fast_forward_trunk"
+    }
+}
+
+code_workspace_trunk_inspection = element "OperatorTrunkInspection" "Dataclass" "Bounded fresh target and local status evidence, ownership prerequisite, material generation and acceptance reference." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.trunk-inspection"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "OperatorTrunkInspection"
+    }
+}
+
+code_workspace_inspect_trunk = element "inspect_operator_trunk" "Function" "Observes configured remote, ancestry, changed paths and in-progress operations; refuses unproved provenance without changing checkout." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.inspect-trunk"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "inspect_operator_trunk"
+    }
+}
+
+code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Persist a structured refusal before staging Epic completion or pushing the review source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.trunk-preflight"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "preflight_epic_review_trunk"
+    }
+}
+
+code_boss_publish_epic = element "ensure_epic_review" "Function" "Preflights product trunk before staging and rechecks before pushing the owned Epic source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.publish-epic"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "ensure_epic_review"
+    }
+}
+
+code_workspace_sync_to_inspection = code_workspace_operator_sync -> code_workspace_inspect_trunk "Rechecks generation before and after exact fast-forward" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-sync-to-inspection"
+    }
+}
+
+code_workspace_inspect_to_result = code_workspace_inspect_trunk -> code_workspace_trunk_inspection "Returns bounded proof or prerequisite" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-inspect-to-result"
+    }
+}
+
+code_boss_publish_to_preflight = code_boss_publish_epic -> code_boss_trunk_preflight "Requires admitted trunk before staging and pushing" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-preflight"
+    }
+}
+
+code_boss_preflight_to_inspection = code_boss_trunk_preflight -> code_workspace_inspect_trunk "Observes configured product trunk" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-preflight-to-inspection"
+    }
+}
+
+code_boss_close_to_publish = code_boss_epic -> code_boss_publish_epic "Publishes only through the gated Epic review" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-close-to-publish"
+    }
+}
+
+code_boss_landed_to_inspection = code_boss_merged_epic -> code_workspace_inspect_trunk "Fences accepted target after local sync" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-landed-to-inspection"
+    }
+}
+
+code_boss_close_to_finalization = code_boss_epic -> code_boss_epic_finalization "Fences terminal persistence after retirement" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-close-to-finalization"
+    }
+}
+
+code_boss_finalization_to_inspection = code_boss_epic_finalization -> code_workspace_inspect_trunk "Requires unchanged accepted target and checkout receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-finalization-to-inspection"
+    }
+}
+
+code_boss_finalization_to_history = code_boss_epic_finalization -> code_workspace_closeout_history "Rechecks physical board fingerprint without trunk mutation" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-finalization-to-history"
     }
 }
 
@@ -7110,7 +7209,7 @@ code_watchdog_check_restoration = element "record_mandatory_check_restoration" "
     }
 }
 
-code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds queued owner event to fresh failure evidence and original metered operation." {
+code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds review or unfinished-delivery owner event to fresh failure evidence and original metered operation." {
     properties {
         "cascade.semanticId" "element.code.agent.mandatory-owner"
         "cascade.parent" "element.component.agent"
@@ -7146,7 +7245,7 @@ code_feature_mandatory_gates = element "_open_review_admission_gates" "Function"
     }
 }
 
-code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates one deterministic recheck of displayed review identity." {
+code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates one deterministic recheck of a displayed review or team obligation identity." {
     properties {
         "cascade.semanticId" "element.code.http.review-recheck"
         "cascade.parent" "element.component.war-room-http"
@@ -7330,7 +7429,7 @@ code_task_runtime_to_code_task_mandatory_child = code_task_runtime -> code_task_
     }
 }
 
-war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates explicit deterministic review observation" {
+war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates explicit deterministic review and team obligation observation" {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-watchdog-component"
     }
@@ -7360,5 +7459,416 @@ code_workspace_delivery_locked_to_code_workspace_mandatory_queue_refresh = code_
 code_workspace_mandatory_queue_refresh_to_code_watchdog_fresh_failure = code_workspace_mandatory_queue_refresh -> code_watchdog_fresh_failure "Checks matching persisted failure freshness before queue staging" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-mandatory-queue-refresh-to-code-watchdog-fresh-failure"
+    }
+}
+
+code_board_write = element "write_doc" "Function" "Routes live writes to the registered lifecycle owner and commits only document bytes." {
+    properties {
+        "cascade.semanticId" "element.code.board.write"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/store.py"
+        "cascade.sourceSymbol" "write_doc"
+    }
+}
+
+code_board_read = element "read_doc" "Function" "Projects the live owner for automated reads while retaining exact revision and physical checkout reads." {
+    properties {
+        "cascade.semanticId" "element.code.board.read"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/store.py"
+        "cascade.sourceSymbol" "read_doc"
+    }
+}
+
+code_workspace_operator_owner = element "automated_product_checkout" "Function" "Identifies protected automated product checkout independently of the tracking role." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-owner"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
+        "cascade.sourceSymbol" "automated_product_checkout"
+    }
+}
+
+code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists mutable review tuples, gate policy and promotion journals in the product runtime authority; reads committed legacy evidence with exact source provenance." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.review-store"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "ArchitectureReviewStore"
+    }
+}
+
+code_epic_activate_owner = element "activate_epic_on_worktree" "Function" "Materializes the live Epic in the registered owner; retains operator brief for automated lifecycle." {
+    properties {
+        "cascade.semanticId" "element.code.epic.activate-owner"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/activation.py"
+        "cascade.sourceSymbol" "activate_epic_on_worktree"
+    }
+}
+
+code_watchdog_relocate = element "_relocate_active" "Function" "Places Feature lifecycle in its worktree, retaining operator source copies." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.relocate"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_relocate_active"
+    }
+}
+
+code_board_write_to_code_workspace_mutation_owner = code_board_write -> code_workspace_mutation_owner "Proves the destination before writing live lifecycle" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-write-to-code-workspace-mutation-owner"
+    }
+}
+
+code_board_read_to_code_workspace_board = code_board_read -> code_workspace_board "Reads the merged projection without granting mutation authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-read-to-code-workspace-board"
+    }
+}
+
+code_board_move_to_code_workspace_mutation_owner = code_board_move -> code_workspace_mutation_owner "Resolves the authoritative lifecycle destination" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-move-to-code-workspace-mutation-owner"
+    }
+}
+
+code_epic_activate_owner_to_code_workspace_operator_owner = code_epic_activate_owner -> code_workspace_operator_owner "Preserves protected product checkout" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-activate-owner-to-code-workspace-operator-owner"
+    }
+}
+
+code_watchdog_relocate_to_code_workspace_operator_owner = code_watchdog_relocate -> code_workspace_operator_owner "Retains the operator source instead of deleting it" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-relocate-to-code-workspace-operator-owner"
+    }
+}
+
+code_watchdog_activate_epic_to_code_epic_activate_owner = code_watchdog_activate_epic -> code_epic_activate_owner "Materializes the accepted activation in the owner" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-activate-epic-to-code-epic-activate-owner"
+    }
+}
+
+code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded periodic delivery observation in the existing review lane." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-delivery"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "reconcile_team_delivery"
+    }
+}
+
+code_watchdog_team_observe = element "_observe" "Function" "Join registered checkout and branch, cursor and child delivery proof, review and closeout evidence without opening a provider." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-observe"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe"
+    }
+}
+
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized evidence; re-admit a consumed inquiry only when the original obligation is still owed, unchanged and unspent." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-admit"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "reconcile_owner_delivery"
+    }
+}
+
+code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges, identical inquiry copies and exact reconciliation proof; restoration is not delivery acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-postcheck"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "record_team_delivery_restoration"
+    }
+}
+
+code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate current scoped evidence under lifecycle lock and bind the original provider operation." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-turn"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "team_delivery_turn"
+    }
+}
+
+code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer; ordinary batches and transient waits defer it without replaying input." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.team-filter"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "filter_team_delivery_events"
+    }
+}
+
+code_workspace_reconciliation_receipt = element "validate_reconciliation_closeout" "Function" "Verify exact implementation revision, accepted architecture and reconciled receipt independently." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.reconciliation-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "validate_reconciliation_closeout"
+    }
+}
+
+code_workspace_receipt_store = element "ReconciliationReceiptStore" "Class" "Read or initialize exact committed legacy bytes, append in target runtime atomically under the lifecycle fence; refuse unproved evidence and reopen runtime on restart." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-store"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "ReconciliationReceiptStore"
+    }
+}
+
+code_workspace_record_receipt = element "record_reconciliation_receipt" "Function" "Validate exact implementation, architecture and acceptance holds before authorized append under the lifecycle lock." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.record-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "record_reconciliation_receipt"
+    }
+}
+
+code_workspace_historical_receipts = element "_receipt_commit_map" "Function" "Read receipt commit identities only from the requested committed historical baseline; never substitute mutable runtime receipts." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.historical-receipts"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/historical_inventory.py"
+        "cascade.sourceSymbol" "_receipt_commit_map"
+    }
+}
+
+code_workspace_receipt_context = element "_target_commit_evidence" "Function" "Project reachable exact receipt-bound revisions from the live authority; unavailable evidence stays explicit." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-context"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_context.py"
+        "cascade.sourceSymbol" "_target_commit_evidence"
+    }
+}
+
+code_workspace_receipt_browse = element "_read_receipt_state" "Function" "Read current receipt history for revision associations with pinned review units." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-browse"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_browsing.py"
+        "cascade.sourceSymbol" "_read_receipt_state"
+    }
+}
+
+code_workspace_record_to_receipt_store = code_workspace_record_receipt -> code_workspace_receipt_store "Append validated identity, retaining earlier receipts" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-record-to-receipt-store"
+    }
+}
+
+code_workspace_validator_to_receipt_store = code_workspace_reconciliation_receipt -> code_workspace_receipt_store "Read exact current receipt or refuse missing or stale evidence" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-validator-to-receipt-store"
+    }
+}
+
+code_workspace_record_to_reviews = code_workspace_record_receipt -> code_workspace_review_store "Verify exact reviewed baseline and promotion hold" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-record-to-reviews"
+    }
+}
+
+code_workspace_validator_to_reviews = code_workspace_reconciliation_receipt -> code_workspace_review_store "Recheck accepted baseline, affected scope and promotion" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-validator-to-reviews"
+    }
+}
+
+code_workspace_context_to_receipt_store = code_workspace_receipt_context -> code_workspace_receipt_store "Read live receipt-bound commit evidence" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-context-to-receipt-store"
+    }
+}
+
+code_workspace_browse_to_receipt_store = code_workspace_receipt_browse -> code_workspace_receipt_store "Read the same live authority" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-browse-to-receipt-store"
+    }
+}
+
+code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Run on existing automation cadence" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery"
+    }
+}
+
+code_watchdog_team_delivery_to_code_watchdog_team_admit = code_watchdog_team_delivery -> code_watchdog_team_admit "Observe and fence bounded owners" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-delivery-to-code-watchdog-team-admit"
+    }
+}
+
+code_watchdog_team_admit_to_code_watchdog_team_observe = code_watchdog_team_admit -> code_watchdog_team_observe "Inspect exact owner obligation" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-watchdog-team-observe"
+    }
+}
+
+code_watchdog_team_admit_to_code_task_capture_recovery = code_watchdog_team_admit -> code_task_capture_recovery "Reuse durable idempotent owner inquiry" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-task-capture-recovery"
+    }
+}
+
+code_watchdog_team_admit_to_code_task_budget_bind = code_watchdog_team_admit -> code_task_budget_bind "Bind and retain original finite allowance" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-task-budget-bind"
+    }
+}
+
+code_watchdog_team_admit_to_code_watchdog_team_postcheck = code_watchdog_team_admit -> code_watchdog_team_postcheck "Recheck original proof independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-watchdog-team-postcheck"
+    }
+}
+
+code_watchdog_team_postcheck_to_code_workspace_reconciliation_receipt = code_watchdog_team_postcheck -> code_workspace_reconciliation_receipt "Verify exact owed architecture receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-postcheck-to-code-workspace-reconciliation-receipt"
+    }
+}
+
+code_watchdog_team_observe_to_code_workspace_owner_live = code_watchdog_team_observe -> code_workspace_owner_live "Join a live graph writer" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-workspace-owner-live"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_team_filter = code_workspace_delivery_locked -> code_workspace_team_filter "Fence or defer original inquiry while advancing the batch cursor" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-team-filter"
+    }
+}
+
+code_workspace_team_filter_to_code_watchdog_team_observe = code_workspace_team_filter -> code_watchdog_team_observe "Refresh original evidence before staging" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-team-filter-to-code-watchdog-team-observe"
+    }
+}
+
+code_agent_mandatory_owner_to_code_watchdog_team_turn = code_agent_mandatory_owner -> code_watchdog_team_turn "Bind team request to canonical provider budget" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-mandatory-owner-to-code-watchdog-team-turn"
+    }
+}
+
+code_watchdog_team_turn_to_code_task_budget_bind = code_watchdog_team_turn -> code_task_budget_bind "Preserve exact original incident identity" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-turn-to-code-task-budget-bind"
+    }
+}
+
+code_teams_runtime_to_code_watchdog_team_turn = code_teams_runtime -> code_watchdog_team_turn "Meter scoped delivery investigation" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-runtime-to-code-watchdog-team-turn"
+    }
+}
+
+code_http_team_recheck = element "recheck_team_delivery" "Function" "Revalidate a single stored token under the existing lifecycle lock; delegate bounded owner observation, never interpret a browser repair command." {
+    properties {
+        "cascade.semanticId" "element.code.http.team-recheck"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "recheck_team_delivery"
+    }
+}
+
+code_dashboard_team_checks = element "team_delivery_views" "Function" "Read a bounded atomic action ledger and review registry for active and closing owners including those without an open review." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.team-checks"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "team_delivery_views"
+    }
+}
+
+code_dashboard_team_projection = element "_team_check" "Function" "Validate original check identity, material, freshness and independent request restoration; unavailable evidence cannot establish health." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.team-projection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "_team_check"
+    }
+}
+
+code_dashboard_trunk_inspection = element "trunk_inspection_projection" "Function" "Project exact stored operator trunk heads, branch, ancestry, bounded paths, ownership and preservation prerequisite independently of remote acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.trunk-inspection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "trunk_inspection_projection"
+    }
+}
+
+code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render passive owner obligations and separate trunk evidence with explicit generation-bound recheck and no repair form." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.team-check-ui"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/open_reviews_pane.js"
+        "cascade.sourceSymbol" "renderTeamCheckCard"
+    }
+}
+
+code_http_review_get_to_dashboard_team_checks = code_http_review_get -> code_dashboard_team_checks "Read stored obligations including owners without open reviews" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-review-get-to-dashboard-team-checks"
+    }
+}
+
+code_dashboard_team_checks_to_team_projection = code_dashboard_team_checks -> code_dashboard_team_projection "Project bounded stored observation and original request" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-team-checks-to-team-projection"
+    }
+}
+
+code_dashboard_team_checks_to_epic_delivery = code_dashboard_team_checks -> code_dashboard_epic_delivery_projection "Decode stored remote acceptance and local sync independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-team-checks-to-epic-delivery"
+    }
+}
+
+code_dashboard_epic_delivery_to_trunk_inspection = code_dashboard_epic_delivery_projection -> code_dashboard_trunk_inspection "Validate exact bounded persisted trunk inspection" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-epic-delivery-to-trunk-inspection"
+    }
+}
+
+code_dashboard_review_ui_to_team_check_ui = code_dashboard_review_ui -> code_dashboard_team_check_ui "Render separate team obligation rows on passive refresh" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-review-ui-to-team-check-ui"
+    }
+}
+
+code_dashboard_team_check_ui_to_periodic_ui = code_dashboard_team_check_ui -> code_dashboard_periodic_ui "Reuse common periodic evidence rendering" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-team-check-ui-to-periodic-ui"
+    }
+}
+
+code_http_review_recheck_to_team_recheck = code_http_review_recheck -> code_http_team_recheck "Authenticate one current stored team token" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-review-recheck-to-team-recheck"
+    }
+}
+
+code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_watchdog_team_admit "Fence and delegate to existing bounded owner observation and admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-team-recheck-to-watchdog-team-admit"
+    }
+}
+
+code_http_team_recheck_to_team_projection = code_http_team_recheck -> code_dashboard_team_projection "Revalidate the exact display revision under lifecycle lock" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-team-recheck-to-team-projection"
     }
 }
