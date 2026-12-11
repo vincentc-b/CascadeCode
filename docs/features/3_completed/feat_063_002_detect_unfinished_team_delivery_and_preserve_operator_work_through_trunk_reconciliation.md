@@ -2,7 +2,7 @@
 id: feat_063_002
 title: Detect unfinished team delivery and preserve operator work through trunk reconciliation
 tier: feature
-status: active
+status: completed
 parent: epic_063
 children:
 - task_063_002_001
