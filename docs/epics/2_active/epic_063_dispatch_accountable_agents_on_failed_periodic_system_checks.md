@@ -147,6 +147,11 @@ The first feature must establish authoritative check/run identity for each suppo
   Chose Show owner dispatch, independent review verification and the two closeout proofs in the epic component proposal. In reply to: cmt_003..
   Rationale: These relationships can be reviewed before implementation using existing components. Code views need source symbols at the revision that implements each feature.
   Honors: REQ-ROOT-CHECK-001, DEC-ROOT-CHECK-001 and REQ-ROOT-CHECK-002.
+
+- `dec_004` · 2026-12-11 · Epic Manager · **Intent**
+  Chose Accept amd_002. Verify normal closure using the actual automated writers. Classify historical changes as system-owned only when the producing operation binds the exact content to its authorized destination..
+  Rationale: A matching path or migration record cannot establish who wrote local changes. The historical mixed-work case must preserve commits, index and files until explicit reconciliation, followed by independent verification.
+  Honors: Epic criteria 8–9 and REQ-ROOT-CHECK-002..
 ## Amendment log
 
 _(none)_
