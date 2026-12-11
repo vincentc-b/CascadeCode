@@ -2358,6 +2358,14 @@
       line.textContent = text;
       details.appendChild(line);
     });
+    if (globalThis.OpenReviewsPane) {
+      if (compact) globalThis.OpenReviewsPane.periodicSummary(review).forEach(function (text) {
+        const line = document.createElement("p");
+        line.textContent = text;
+        details.appendChild(line);
+      });
+      else globalThis.OpenReviewsPane.appendPeriodicCheck(details, review);
+    }
     if (review.url && !compact) details.appendChild(actionLink("Open original review", review.url));
     container.appendChild(details);
   }

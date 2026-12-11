@@ -924,6 +924,74 @@ def open_review_to_dict(review: OpenReview) -> dict[str, Any]:
     }
 
 
+def trunk_inspection_projection(sync: dict, *, target: str | None) -> dict:
+    """Allowlist exact stored trunk proof; no Git operation or repair authority."""
+    inspection = sync.get("inspection")
+    unavailable = {"state": "unavailable", "prerequisite": "refresh_persisted_trunk_inspection"}
+    try:
+        if not isinstance(inspection, dict) or _delivery_payload_too_large(inspection):
+            return unavailable
+        def exact(key, limit=256, optional=False):
+            value = inspection.get(key)
+            if optional and value is None:
+                return None
+            if _exact_delivery_text(value, limit) is None:
+                raise ValueError(key)
+            return value
+        def sha(key):
+            value = exact(key, 64, optional=True)
+            if value is not None and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value):
+                raise ValueError(key)
+            return value
+        local, remote = sha("local_sha"), sha("remote_sha")
+        generation = exact("generation", 64)
+        if not re.fullmatch(r"[0-9a-f]{64}", generation):
+            raise ValueError("generation")
+        branch, configured = exact("current_branch", optional=True), exact("target")
+        ownership, owner = exact("ownership"), exact("owner")
+        ok = inspection.get("ok")
+        if (ownership not in {"none", "unknown"} or owner != "operator"
+                or type(ok) is not bool or (ok != (ownership == "none"))
+                or (sync.get("ok") is True and not ok)
+                or (target is not None and configured != target)
+                or any(sync.get(key) is not None and sync[key] != value
+                       for key, value in (("local_sha", local), ("remote_sha", remote)))):
+            return unavailable
+        ahead, behind = inspection.get("ahead"), inspection.get("behind")
+        omitted = inspection.get("omitted_paths")
+        if (any(v is not None and (type(v) is not int or v < 0) for v in (ahead, behind))
+                or type(omitted) is not int or omitted < 0):
+            return unavailable
+        paths, operations = inspection["paths"], inspection["operations"]
+        if (not isinstance(paths, list) or len(paths) > 20
+                or any(not isinstance(row, list) or len(row) != 2
+                       or _exact_delivery_text(row[0], 16) is None
+                       or _exact_delivery_text(row[1], 2048) is None for row in paths)
+                or not isinstance(operations, list) or len(operations) > 20
+                or any(_exact_delivery_text(op, 64) is None for op in operations)):
+            return unavailable
+        reason = exact("reason", optional=True)
+        prerequisite = inspection.get("prerequisite")
+        if not isinstance(prerequisite, str) or len(prerequisite.encode()) > 2048:
+            return unavailable
+        if ok and (not local or not remote or ahead != 0 or behind is None
+                   or branch != configured or paths or omitted or operations or reason is not None):
+            return unavailable
+        if not ok and (not reason or not prerequisite):
+            return unavailable
+        ancestry = ("unavailable" if ahead is None or behind is None else
+                    "diverged" if ahead and behind else "local_ahead" if ahead else
+                    "local_ancestor" if behind else "equal")
+        return {"state": "observed" if ok else "blocked", "target": configured,
+                "remote": exact("remote"), "current_branch": branch,
+                "local_sha": local, "remote_sha": remote, "ahead": ahead, "behind": behind,
+                "ancestry": ancestry, "ownership": ownership, "owner": owner,
+                "paths": paths, "omitted_paths": omitted, "operations": operations,
+                "generation": generation, "reason": reason, "prerequisite": prerequisite}
+    except (KeyError, TypeError, ValueError, UnicodeError, OverflowError):
+        return unavailable
+
+
 def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]:
     """Serialize bounded persisted Epic delivery evidence without live observation."""
 
@@ -994,7 +1062,7 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
         or _delivery_payload_too_large(
             {
                 "post_merge_ci": post_merge,
-                "sync_receipt": sync,
+                "sync_receipt": {key: value for key, value in sync.items() if key != "inspection"},
                 "board_fingerprint": snapshot.board_fingerprint,
                 "review_url": snapshot.review_url,
                 "source_branch": snapshot.source_branch,
@@ -1120,6 +1188,32 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
         },
         "next_prerequisite": prerequisite,
     }
+    if "inspection" in sync:
+        inspection = trunk_inspection_projection(sync, target=snapshot.target_branch)
+        inspection_stale = bool(stale or (
+            observed_target and inspection.get("remote_sha")
+            and observed_target != inspection["remote_sha"]))
+        if delivery_unavailable or inspection_stale or inspection["state"] == "unavailable":
+            inspection = ({**inspection, "state": "stale"} if inspection_stale and inspection["state"] != "unavailable"
+                          else {"state": "unavailable"})
+            # Historical heads and paths can remain inspectable when stale,
+            # but cannot establish current synchronization or closure.
+            inspection["prerequisite"] = "refresh_persisted_trunk_inspection"
+            delivery["trunk_sync"]["state"] = inspection["state"]
+            delivery["trunk_sync"]["local_sha"] = None
+            delivery["trunk_sync"]["remote_sha"] = None
+            delivery["verified_closure"] = {"state": inspection["state"], "verified": False}
+            delivery["next_prerequisite"] = inspection["prerequisite"]
+        delivery["trunk_sync"]["inspection"] = inspection
+        delivery["trunk_sync"]["prerequisite"] = (
+            _exact_delivery_text(sync.get("prerequisite"), 2048)
+            if inspection["state"] not in {"unavailable", "stale"} else None
+        ) or inspection["prerequisite"]
+        if inspection["state"] != "unavailable" and inspection["state"] != "stale":
+            for key in ("local_sha", "remote_sha"):
+                delivery["trunk_sync"][key] = inspection[key]
+            if inspection["state"] == "blocked":
+                delivery["trunk_sync"]["state"] = "failed"
     return {
         "close_stage": snapshot.stage,
         "review_url": _exact_delivery_text(snapshot.review_url, 2048),
@@ -1175,7 +1269,7 @@ def _delivery_payload_too_large(value: object) -> bool:
                 "utf-8"
             )
         ) > 32 * 1024
-    except (TypeError, ValueError, UnicodeError):
+    except (TypeError, ValueError, UnicodeError, RecursionError):
         return True
 
 

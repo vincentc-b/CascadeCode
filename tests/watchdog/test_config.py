@@ -361,3 +361,20 @@ permissions = "yolo"
     )
     with pytest.raises(ConfigError, match="default.*yolo"):
         provider_permission_mode(root, "cursor")
+
+
+def test_mandatory_review_policy_isolated_from_automation_cadence(tmp_path):
+    from cascade.watchdog.config import (
+        ConfigError, read_automation_config, read_mandatory_review_policy,
+    )
+    assert read_mandatory_review_policy(tmp_path).names == ()
+    path = tmp_path / "cascade.toml"
+    path.write_text('[automation]\npoll_seconds = 7\nmandatory_review_checks = ["Recovery contract"]\n')
+    policy = read_mandatory_review_policy(tmp_path)
+    assert policy.names == ("Recovery contract",)
+    assert len(policy.config_identity) == 64
+    for invalid in ['"build"', '[1]', '[""]', '["build", "build"]', '[" build"]']:
+        path.write_text(f'[automation]\npoll_seconds = 7\nmandatory_review_checks = {invalid}\n')
+        assert read_automation_config(tmp_path).poll_seconds == 7
+        with pytest.raises(ConfigError):
+            read_mandatory_review_policy(tmp_path)

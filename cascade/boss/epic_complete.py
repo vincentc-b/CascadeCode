@@ -15,7 +15,7 @@ in tests to clear that set.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -274,6 +274,7 @@ def _finish_epic_completion_result(
             # A retry after checkout removal must not require that checkout again.
             if review_state is not None and (
                 not review_state.verified_closure
+                or review_state.stage != "completed"
                 or get_integration_worktree(locate_trunk(repo), "epic", epic_id) is not None
             ):
                 review_state = refresh_epic_review_snapshot(epic_id, root=repo)
@@ -287,9 +288,9 @@ def _finish_epic_completion_result(
                         if review_state is not None
                         else EpicCompleteResult(ok=False, reason="review_failed")
                     )
-                from cascade.review import detect_forge
+                from cascade.review import epic_review_forge
 
-                forge = detect_forge(repo)
+                forge = epic_review_forge(repo)
                 review = MergeRequest(
                     url=review_state.review_url or "",
                     number=None,
@@ -327,16 +328,16 @@ def _finish_epic_completion_result(
     except NotFound:
         return EpicCompleteResult(ok=False, reason="not_found")
     from cascade.boss.merge import promote_epic_to_trunk
-    from cascade.review import ensure_epic_review
+    from cascade.review import EpicTrunkPreflightError, ensure_epic_review
 
     persisted = refresh_epic_review_snapshot(epic_id, root=repo)
     review = None
-    if persisted is not None:
+    if persisted is not None and persisted.review_url is not None:
         if persisted.stage == "blocked" or persisted.forge_state != "merged":
             return _epic_review_result(persisted)
-        from cascade.review import detect_forge
+        from cascade.review import epic_review_forge
 
-        forge = detect_forge(repo)
+        forge = epic_review_forge(repo)
         if forge is None:
             # refresh would already have persisted a blocker in this case.
             return _epic_review_result(persisted)
@@ -349,10 +350,17 @@ def _finish_epic_completion_result(
             draft=False,
         )
     else:
+        if persisted is not None and not (persisted.blocker and persisted.blocker.code.startswith("trunk_preflight_")):
+            return _epic_review_result(persisted)
         from cascade.workspace.closeout import CloseoutHistoryError
 
         try:
             review = ensure_epic_review(epic_id, root=repo)
+        except EpicTrunkPreflightError:
+            latest = epic_review_snapshot(epic_id, root=repo)
+            if latest is not None:
+                return _epic_review_result(latest)
+            return EpicCompleteResult(ok=False, reason="trunk_preflight_failed")
         except CloseoutHistoryError as exc:
             return EpicCompleteResult(
                 ok=False, reason="review_failed", close_stage="blocked",
@@ -370,6 +378,9 @@ def _finish_epic_completion_result(
                     retryable=True,
                 ),
             )
+
+    if review is None and persisted is not None:
+        return _epic_review_result(persisted)
 
     # A merged review already put the epic on the product trunk upstream.  The
     # operator checkout can be dirty or behind that merge; updating it here
@@ -411,6 +422,11 @@ def _finish_epic_completion_result(
             forge_state="open",
         )
 
+    # Offline/manual promotion must carry the live terminal document when
+    # activation retained the operator brief instead of creating a pointer.
+    from cascade.workspace.integration_worktree import automated_product_checkout
+    if automated_product_checkout(locate_trunk(repo)) and epic_doc.meta.status != "completed":
+        move_doc(epic_id, "completed", root=repo)
     promote_result = promote_epic_to_trunk(epic_id, root=repo)
     if not promote_result.ok:
         if promote_result.reason == "branch_missing" and _skip_epic_promote(
@@ -519,7 +535,7 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     from cascade.review import (
         _epic_merge_observation, epic_post_merge_ci_evidence_complete, merge_request_snapshot,
     )
-    from cascade.workspace.branch_synchronization import synchronize_operator_trunk
+    from cascade.workspace.branch_synchronization import synchronize_operator_trunk, inspect_operator_trunk
     from cascade.workspace.closeout import create_pinned_trunk_workspace
     from cascade.workspace.integration_worktree import (
         get_integration_worktree,
@@ -539,10 +555,13 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
         or observed_review.target_branch != review.target_branch
     ):
         return None
+    from cascade.watchdog.config import ConfigError, read_automation_config
+
     try:
+        remote = read_automation_config(trunk).remote
         # Verify once below against the actual merge's first parent.
-        workspace = create_pinned_trunk_workspace(trunk, target=target)
-    except GitError:
+        workspace = create_pinned_trunk_workspace(trunk, target=target, remote=remote)
+    except (ConfigError, GitError):
         return None
     with workspace:
         checkout = workspace.path
@@ -657,7 +676,8 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
                 expected=observed_review,
             )
             return None
-        sync = synchronize_operator_trunk(root=trunk, target=target)
+        sync = synchronize_operator_trunk(root=trunk, target=target,
+                                          expected_remote_sha=workspace.revision, accepted_sha=merge_sha)
         if (
             not sync.ok
             or sync.remote_sha != workspace.revision
@@ -709,6 +729,19 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             source_path = source_doc.meta.path.relative_to(source_root).as_posix()
             remote_doc = read_doc_in_worktree(epic_id, checkout)
         except (NotFound, ValueError):
+            return None
+        final = inspect_operator_trunk(root=trunk, target=target, expected_remote_sha=workspace.revision, accepted_sha=merge_sha)
+        if not final.ok or final.local_sha != workspace.revision or sync.inspection is None or final.generation != sync.inspection.generation:
+            _persist_epic_verification_blocker(
+                epic_id, repo, "trunk_sync_changed",
+                final.prerequisite or "Preserve both heads and re-prove the checkout.",
+                snapshot=snapshot, board_fingerprint=board_fingerprint,
+                sync=replace(sync, ok=False, local_sha=final.local_sha, remote_sha=final.remote_sha,
+                             sync_result="refused", inspection=final, reason=final.reason or "checkout_changed",
+                             prerequisite=final.prerequisite or "recheck_current_trunk"),
+                owner=final.owner, prerequisite=final.prerequisite or "recheck_current_trunk",
+                expected=observed_review,
+            )
             return None
         if remote_doc.meta.status == "completed":
             accepted = (
@@ -786,6 +819,7 @@ def _sync_receipt(sync) -> dict[str, object]:
         "reason": sync.reason,
         "owner": sync.owner,
         "prerequisite": sync.prerequisite,
+        "inspection": sync.inspection.receipt() if getattr(sync, "inspection", None) else None,
     }
 
 
@@ -945,6 +979,76 @@ def _emit_epic_completed(epic_id: WorkId, repo: Path) -> None:
     )
 
 
+def _epic_finalization_blocker(
+    epic_id: WorkId, repo: Path, review: EpicReviewSnapshot,
+) -> EpicCompleteResult | None:
+    """Recheck the same sync and physical board receipt without moving trunk."""
+
+    from cascade.workspace.branch_synchronization import (
+        OperatorTrunkSyncResult,
+        inspect_operator_trunk,
+    )
+    from cascade.workspace.closeout import create_pinned_trunk_workspace
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    trunk = locate_trunk(repo)
+    receipt = review.sync_receipt
+    previous = receipt.get("inspection")
+    expected_generation = previous.get("generation") if isinstance(previous, dict) else None
+
+    def observe():
+        return inspect_operator_trunk(
+            root=trunk, target=review.target_branch,
+            expected_remote_sha=review.observed_target_sha,
+            accepted_sha=review.accepted_merge_sha,
+        )
+
+    inspection = observe()
+    reason = inspection.reason
+    if reason is None and (
+        inspection.local_sha != review.observed_target_sha
+        or inspection.generation != expected_generation
+    ):
+        reason = "checkout_changed"
+    if reason is None:
+        try:
+            with create_pinned_trunk_workspace(
+                trunk, target=inspection.target, remote=inspection.remote,
+            ) as workspace:
+                if (
+                    workspace.revision != review.observed_target_sha
+                    or workspace.verify_history() != receipt.get("board_fingerprint")
+                ):
+                    reason = "board_proof_changed"
+        except (GitError, OSError):
+            reason = "board_proof_unavailable"
+        latest = observe()
+        if latest.generation != inspection.generation or not latest.ok:
+            reason = latest.reason or "checkout_changed"
+        inspection = latest
+    if reason is None:
+        return None
+    prerequisite = inspection.prerequisite or (
+        f"Preserve local {inspection.local_sha} and remote {inspection.remote_sha}; "
+        "re-prove the current trunk and physical board before Epic finalization."
+    )
+    sync = OperatorTrunkSyncResult(
+        False, inspection.target, inspection.local_sha, inspection.remote_sha,
+        "refused", reason=reason, prerequisite=prerequisite, inspection=inspection,
+    )
+    _persist_epic_verification_blocker(
+        epic_id, repo, f"trunk_finalization_{reason}", prerequisite,
+        sync=sync, owner=inspection.owner, prerequisite=prerequisite, expected=review,
+    )
+    return EpicCompleteResult(
+        ok=False, reason="verification_pending", close_stage="blocked",
+        blocker=EpicCloseBlocker(
+            f"trunk_finalization_{reason}", prerequisite, True,
+            inspection.owner, prerequisite,
+        ),
+    )
+
+
 def _finish_epic_retirement(
     epic_id: WorkId, repo: Path, review: EpicReviewSnapshot | None,
 ) -> EpicCompleteResult:
@@ -956,6 +1060,9 @@ def _finish_epic_retirement(
         if review is None or not review.verified_closure:
             return EpicCompleteResult(ok=False, reason="verification_pending")
     if review is not None and review.stage != "completed":
+        blocker = _epic_finalization_blocker(epic_id, repo, review)
+        if blocker is not None:
+            return blocker
         if not persist_epic_review_snapshot(
             epic_id, _completed_epic_snapshot(review), root=repo, expected=review,
         ):
@@ -1111,8 +1218,12 @@ def _complete_epic_trunk_pointer(epic_id: WorkId, *, trunk: Path) -> None:
     from cascade.board.parse import parse_doc, render_doc
     from cascade.board.paths import column_dir, status_for_column
     from cascade.board.store import list_board
-    from cascade.workspace.integration_worktree import is_trunk_pointer
+    from cascade.workspace.integration_worktree import automated_product_checkout, is_trunk_pointer
 
+    from cascade.board.context import resolve_tracking_root
+
+    if automated_product_checkout(trunk) or resolve_tracking_root(trunk) != trunk.resolve():
+        return
     board = list_board(trunk)
     meta = board.by_id.get(epic_id)
     if meta is None or not is_trunk_pointer(meta):

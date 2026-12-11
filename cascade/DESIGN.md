@@ -656,18 +656,32 @@ roles. These are linked requirements, not duplicate ownership declarations.
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
 source and target heads, mergeability, human approval or actionable feedback,
-and required-check policy and results. Required checks come only from the target
-branch's authoritative forge policy. An empty check listing is not an empty
-policy; an empty policy is valid only when the policy endpoint or project
-configuration confirms it. Policy, target-head, result and feedback failures
+and required-check policy and results. For open reviews, effective requirements
+are the union of known target forge obligations and the exact
+`automation.mandatory_review_checks` names from trunk configuration; provenance
+retains known-required, known-empty or unknown forge policy and the project
+configuration identity. The optional declaration defaults to an empty list,
+not to all reported checks. An empty check listing is not an empty policy;
+unknown forge policy and malformed project declarations cannot establish green.
+Policy, target-head, result and feedback failures
 remain explicit unavailable evidence. GitHub CLI commit lists can stop at 100 rows;
 at that boundary the adapter reads the PR resource's authoritative head SHA,
 checks the same source/target route and merged identity, and refuses unavailable
 or inconsistent evidence rather than treating the last listed commit as the tip.
+Open observations confirm the review URL, refs and both heads after bounded
+result reads. GitHub uses the PR resource and current branch; GitLab uses the
+MR resource and current branch.
 
 `REQ-REVIEW-EVIDENCE-002`: Check results retain their forge check-run or pipeline
-generation and source head. The newest generation for each required name wins,
-so an older green result cannot mask a newer failure. Classification distinguishes
+generation, producer and explicit source binding. GitHub uses the latest-only
+check-run result and exact check-run ID or status ID and producer; GitLab uses
+the MR head pipeline and exact pipeline/job ID, or an unambiguous single
+source pipeline. Qualified forge app constraints are retained. An ambiguous
+duplicate, malformed identity, stale source, or incomplete bounded result page
+cannot authorize repair or health. A source-only result does not establish a
+merge candidate pair; a moved target requires proven pair evidence or a newly
+published source generation. The current adapter does not establish synthetic
+merge-result pair identity. Classification distinguishes
 failed, pending, missing, stale, green, approval-only wait, actionable human
 feedback, conflicting or moving heads, transient unavailable evidence and terminal
 review disposition. Forge response text is data and is never used as a shell or
@@ -677,6 +691,19 @@ validation command.
 Runner boundary in `cascade.tracking`. Fixed `gh api` and `glab api` argument
 vectors make production adapters replaceable by deterministic tests without a
 second forge client, credential store, scheduler or persistence boundary.
+
+The common periodic observation contract supports
+[REQ-ROOT-CHECK-001 and DEC-ROOT-CHECK-001](../DESIGN.md#periodic-delivery-checks).
+[`record_feature_review_evidence`](review.py) persists the typed observation
+with the effective policy, bounded check results and observation-time schedule
+configuration in the existing registry. [`feature_review_views`](review.py)
+shares that stored evidence with the board, room and open-review consumers; the
+[War Room check interface](war_room/DESIGN.md#accountable-open-review-projection)
+owns presentation and authenticated scoped recheck. Recheck delegates to
+[`reconcile_open_review_health`](review_health.py), not a direct repair or
+provider operation. The independent restoration receipt in the existing action
+ledger does not substitute for the delivery acceptance and integration proof
+described below.
 
 `REQ-REVIEW-EVIDENCE-003`: A merged review retains four independent facts:
 prospective source validation, the exact forge-accepted merge identity,
@@ -692,7 +719,13 @@ accepted SHA produce `green`.
 
 `REQ-REVIEW-EVIDENCE-004`: The review registry normalizes these dimensions to
 bounded rows and text, writes them atomically into the current generation, and
-increments an evidence revision under the registry lock. The generation, URL,
+increments an evidence revision under the registry lock. The common periodic-check record includes check ID, review work/owner, material
+generation, observation and freshness/cadence timestamps, outcome, evidence
+reference and independent success predicate. Its typed contract lives in
+[periodic_checks.py](periodic_checks.py) and is shared with the Watchdog
+[periodic observation contract](watchdog/DESIGN.md#open-review-observation).
+Timestamp and diagnostic changes alone are not material generation changes.
+The generation, URL,
 route, source and target-head fence is rechecked under that same lock for the
 final acceptance write. A proof resolved for an older generation or evidence
 revision returns a rejected update instead of closing the current row. Advancing
@@ -701,7 +734,10 @@ historical row.
 
 `REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
 accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
-sync receipt. Boss persists their matching observation generation and grants
+sync receipt. The [Workspace preflight](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+and [Boss publication and finalization gates](boss/DESIGN.md#epic-remote-acceptance)
+refuse unproved trunk ownership before publication and separate the local
+reconciliation prerequisite from remote delivery. Boss persists their matching observation generation and grants
 verified Epic closure only when the merge and observed target agree across all
 four dimensions. A typed verified snapshot additionally requires the complete
 required-check policy and newest generation-bearing results, equal local and
@@ -754,9 +790,9 @@ flowchart TD
 
 Normal evidence flow is exercised by the GitHub and GitLab scripted transport
 cases in [tracking adapter tests](../tests/test_tracking_find.py), including a
-confirmed empty target policy, exact-merge pagination and newest-generation selection. The same tests
-cover unavailable policy, a missing required result, stale source evidence and a
-newer failure after an older success; review-generation tests cover compound
+confirmed empty target policy with project obligations, exact-merge pagination,
+producer constraints, ambiguous names, incomplete transport, missing and stale
+source evidence; review-generation tests cover compound
 forge identity, atomic persistence and stale-generation replay. The integrated Watchdog Code view is
 [`cascade-watchdog-code`](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 and its source contract pins both normalization and classification symbols.
@@ -776,7 +812,9 @@ derive repair authority from an observation they cannot inspect after restart.
 The shared [`feature_review_views`](review.py) reader applies the same lossless
 name, generation and normalized-payload bounds to current rows and to legacy,
 repair-request and verification-postcheck fallbacks. It returns at most twenty
-sorted checks plus an omitted count. An invalid fallback cannot retain green,
+sorted checks plus an omitted count. Current open observations retain mandatory
+blocker rows ahead of optional rows within that bound; an unrepresentable
+mandatory blocker refuses admission. An invalid fallback cannot retain green,
 verified or fresh presentation and instead names `refresh_review_observation`;
 Board, Feature/Epic-room and HTTP consumers receive that same result without a forge,
 provider, lifecycle or ledger write.
@@ -984,6 +1022,20 @@ local descendants are the mutation fences during pre-introduction admission.
 An unadmitted stale wait may be replaced by changed material; previously issued
 authority and incident-budget ownership are not replaced by that observation.
 
+Under [REQ-ROOT-CHECK-001 and DEC-ROOT-CHECK-001](../DESIGN.md#periodic-delivery-checks),
+the [periodic check contract](periodic_checks.py) carries a
+`MandatoryReviewRequest` with the original obligation and producer/run identity,
+policy provenance, exact review generation and head pair, bounded evidence
+reference, next evidence step, approved scope and success predicate. The
+[Watchdog owner handoff](watchdog/DESIGN.md#owner-handoff-restart-and-verification)
+creates this request only from a persisted fresh failure. A check repair uses
+the existing Epic resolution or Feature scoped-child path; neither the
+observation nor its receipt expands team or Git authority. Independent check
+restoration is a separate receipt in the same action store, not merge or
+delivery acceptance. A current passing run while approval waits is evidence of
+restoration only. The ordinary delivery, dependency and closeout gates remain
+in force.
+
 Implementation ownership and integrated Code views are in
 [Workspace](workspace/DESIGN.md#work-ownership-and-retirement),
 [Boss](boss/DESIGN.md#delivery-and-closeout),
@@ -1060,82 +1112,34 @@ flowchart TD
     Release --> Retirement[Repeat verification before retirement]
 ```
 
-### Two-tier recovery regression and final Feature diagram reconciliation
+### Two-tier review recovery verification
 
-Task `task_062_003_002` exercises the delivery boundary in
-[real Git review-health tests](../tests/test_review_health.py). The Epic journey
-uses a bare origin with a non-default `release` target and scripted GitHub
-API command responses, not mocked normalized health. It observes unavailable
-policy, pending checks and green checks without an admission, refuses dirty
-owner and stale target evidence, joins concurrent/reloaded admission, consumes
-the sole owner event's action, resolves a real merge conflict, validates the
-candidate and publishes only the original source. A separately created Git
-merge stands for forge acceptance. Source green is insufficient for merge CI;
-fresh exact merge-SHA green permits the physical-board check but not a dirty
-operator trunk. The latter's prerequisite preserves local changes and remote
-heads. Removing the operator change permits the actual fast-forward and
-independent Boss verification. The test discovered that successful
-`synchronize_operator_trunk` reported the *previous* local head, causing Boss
-to reject the otherwise valid closure receipt. The corrected receipt reports
-the observed final head. No new authority is granted.
+The mandatory-review handoff is inspectable through the [native team and
+supervisor Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+[Watchdog](watchdog/DESIGN.md#owner-handoff-restart-and-verification) owns
+observation and restoration; Tier teams retain the compare-and-set Epic
+publication receipt, and Agent and Task own the metered launch checks.
+[War Room](war_room/DESIGN.md) consumes persisted policy and check evidence;
+its explicit authenticated recheck reaches the same deterministic observer.
+No additional persistence destination or provider authority is implied.
 
-The GitLab Feature fixture exercises actual original-review observation,
-registered source and direct owning Epic, Feature action admission, durable
-queue event, replay and independent refusal before publication. Its wakeup
-boundary is scripted; it does not establish successful Feature execution or
-postcheck. Complementary real Git paths are
-[owned semantic resolution and publication](../tests/test_review_rebase.py),
-[bounded validator and restart](../tests/test_review_recovery_journey.py) and
-[Feature repair delivery](../tests/test_late_repair_convergence.py).
-The latter is a separate journey, not evidence that the new GitLab action was
-executed. The full Feature conflict-to-verified-retirement journey remains an
-integration gap.
+The [real Git review-health scenarios](../tests/test_review_health.py)
+exercise exact original-review identity, mandatory policy provenance,
+owner admission, conflict and current-run restoration. The
+[Feature repair delivery journey](../tests/test_late_repair_convergence.py)
+crosses durable queue delivery, reserved Task validation and guarded original
+review publication. [Publication safeguards](../tests/test_review_publication_safeguards.py)
+and the [independent postcheck](../tests/watchdog/test_parent_lifecycle_postcheck.py)
+verify that a green source run is distinct from the accepted merge, target
+integration and retirement proof. [Bounded validator restart tests](../tests/test_review_recovery_journey.py)
+verify failed and interrupted publication without resetting allowance.
+The [native architecture browsing journey](../tests/war_room/test_architecture_browsing_browser_journey.py)
+exercises the integrated model and pinned source resources.
 
-Reconciled against the integrated Feature diff from `8337a8bb`, using the
-[model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl),
-[views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) and
-[source contract](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
-Code nodes below are native Function declarations; the semantic ID identifies
-the declaration independently of label. Source/path and parent properties are
-the contract, not a line number.
-
-| View | Owning design and integrated reconciliation |
-| --- | --- |
-| `cascade-landscape`, `cascade-context` | This design: same operator, configured forge, model provider and Git boundary; no new actor or external system from persisted reads or sync receipt correction. |
-| `cascade-containers` | This design: same War Room, supervisor and repository; no new runtime or persistence boundary. |
-| `cascade-war-room-components` | [War Room](war_room/DESIGN.md): existing `element.component.dashboard` now explicitly describes accountable Epic and Feature reads; existing HTTP component retains mutation gate. |
-| `cascade-supervisor-components`, `cascade-team-components` | This design and [Watchdog](watchdog/DESIGN.md), [Feature](feature/DESIGN.md), [Epic](epic/DESIGN.md): no component authority moves; observation-generation evidence joins the existing owner, queue, validator and postcheck. |
-| `cascade-dashboard-code` | [War Room](war_room/DESIGN.md): Dashboard-owned `element.code.dashboard.review-projection` ([feature_review_views](review.py)) now covers both tiers; added `element.code.dashboard.epic-recovery` ([_epic_recovery_projection](review.py)) and `relationship.code-dashboard-review-projection-to-epic-recovery`. Existing board and room serializer paths consume the same projection. |
-| `cascade-war-room-http-code` | [War Room](war_room/DESIGN.md): unchanged `element.code.http.review-get` and `element.code.http.review-repair` ([review_routes.py](war_room/review_routes.py)); read projection changed, not the GET or authenticated POST entry and authority. |
-| `cascade-feature-code` | [Feature](feature/DESIGN.md): unchanged `element.code.feature.open-review-repair` ([admit_open_review_repair](feature/repair.py)); no Feature write or repair authority added by the Epic projection. |
-| `cascade-epic-code` | [Epic](epic/DESIGN.md): unchanged `element.code.epic.owned-resolution` ([publish_review_resolution](epic/review_recovery.py)); same owner and exact-pair publication contract. |
-| `cascade-watchdog-code` | [Watchdog](watchdog/DESIGN.md): `element.code.watchdog.epic-conflict` ([_route_epic_conflict](review_health.py)) now includes the observation generation in its existing action evidence; `element.code.watchdog.repair-postcheck` ([reconcile_open_review_repair](watchdog/incident_postcheck.py)) retains independent Feature verification. |
-| `cascade-teams-code` | This design: unchanged `element.code.teams.publication` ([publish_team_review_resolution](team_review_recovery.py)); no change to candidate admission, validation, or source lease. |
-| `cascade-boss-code` | [Boss](boss/DESIGN.md): unchanged `element.code.boss.merged-epic` ([_merged_epic_review_landed](boss/epic_complete.py)); successful sync now satisfies its existing equal-head contract instead of reporting the old local SHA. |
-| `cascade-workspace-code` | [Workspace](workspace/DESIGN.md): `element.code.workspace.operator-sync` ([synchronize_operator_trunk](workspace/branch_synchronization.py)) description now pins final local HEAD semantics. Existing relationship to Boss, declaration kind, owner and source contract unchanged. |
-
-The normal path is Watchdog observation → Epic admission/queue → Teams exact
-candidate and lease → forge accepted merge → Boss fresh exact merge CI and
-physical history → Workspace operator sync → independently verified closure.
-The failure/restart path retains the same action and receipt across reload,
-does not spend another validation on replay, and leaves the original target
-untouched until a real accepted merge. Dirty operator synchronization does
-not create a new review repair action. Board, room and open-review reads
-consume persisted recovery evidence, not the mutation path.
-
-**Validation record.** Native targeted runs passed the Epic GitHub journey
-(including read parity and true local sync), the GitLab Feature admission
-journey, and the Workspace closeout tests after updating the success
-receipt contract. The pinned renderer test passed cold generation and warm
-reuse of the same artifact and binding manifest; the test enforces a
-180-second renderer timeout (185-second wait bound) and a 5-second warm
-wait bound, including corruption and provenance rejection. The source was
-the integrated worktree prior to the final description-only sync node edit.
-The longer existing Feature retirement journey was attempted independently
-and exceeded its 20-second background kickoff wait; no successful
-retirement is claimed from that run. Full interactive browser verification
-of every affected symbol (including stale/renamed/deleted source) and
-wall-clock warm measurements are not established by the new journey.
-
-Scoped supervised validation is requested on the clean completed commit:
-`pytest -q tests/test_review_health.py::test_normalized_epic_conflict_routes_once tests/test_review_health.py::test_gitlab_feature_conflict_admits_one_original_review_generation tests/test_review_rebase.py::test_owned_resolution_conflict_and_restart tests/test_review_rebase.py::test_failed_checks_preserve_rebased_work_and_skip_publication tests/test_review_rebase.py::test_changed_remote_source_after_checks_stops_before_lease_push tests/watchdog/test_parent_lifecycle_postcheck.py tests/workspace/test_closeout_workspace.py tests/war_room/test_open_reviews_api.py::test_epic_conflict_projection_shared_and_exact_pair_fenced tests/war_room/test_open_reviews_api.py::test_open_reviews_read_does_not_mutate_or_invoke_forge_or_provider tests/workspace/test_c4_source.py tests/architecture/test_reconstructed_design.py tests/war_room/test_architecture_tab_ui.py`.
+The second adapter in [Watchdog](watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the same `CheckObservation` and `CheckRequest` for unfinished owner
+delivery. The existing action ledger retains the obligation independently of
+the provider's result. Both planning tiers converge through
+[run_planning_role_turn](agent/graph_turn.py), which binds the durable owner
+event to the original metered incident (also linked from `cascade-teams-code`).
+No new roster, scheduler, approval or mutation capability is introduced.

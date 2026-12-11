@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import tomllib
@@ -244,6 +245,42 @@ def read_automation_config(root: Path) -> AutomationConfig:
     if not isinstance(remote, str) or not remote.strip():
         raise ConfigError("automation.remote must be a non-blank string")
     return AutomationConfig(enabled=enabled, poll_seconds=float(poll_seconds), remote=remote.strip())
+
+
+@dataclass(frozen=True)
+class MandatoryReviewPolicy:
+    names: tuple[str, ...]
+    config_identity: str
+
+
+def read_mandatory_review_policy(root: Path) -> MandatoryReviewPolicy:
+    """Read the trunk declaration separately from unrelated automation lanes."""
+    path = Path(root) / "cascade.toml"
+    try:
+        with path.open("rb") as handle:
+            content = handle.read(1024 * 1024 + 1)
+    except FileNotFoundError:
+        return MandatoryReviewPolicy((), "absent")
+    if len(content) > 1024 * 1024:
+        raise ConfigError("project configuration exceeds review policy bound")
+    try:
+        data = tomllib.loads(content.decode("utf-8"))
+    except (ValueError, UnicodeError) as exc:
+        raise ConfigError("invalid project configuration") from exc
+    automation = data.get("automation", {})
+    if not isinstance(automation, dict):
+        raise ConfigError("[automation] must be a table")
+    value = automation.get("mandatory_review_checks", [])
+    if (
+        not isinstance(value, list) or len(value) > 100
+        or any(not isinstance(name, str) or not name or name != name.strip()
+               or len(name.encode("utf-8")) > 256
+               or any(ord(c) < 32 or ord(c) == 127 for c in name)
+               for name in value)
+        or len(set(value)) != len(value)
+    ):
+        raise ConfigError("automation.mandatory_review_checks must contain unique exact check names")
+    return MandatoryReviewPolicy(tuple(sorted(value)), hashlib.sha256(content).hexdigest())
 
 
 def read_health_audit_config(root: Path) -> HealthAuditConfig:

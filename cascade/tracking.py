@@ -11,11 +11,12 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from cascade.board.errors import GitError
 
@@ -41,6 +42,14 @@ def _command(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args, cwd=root, capture_output=True, text=True, encoding="utf-8"
     )
+
+
+def _review_command(args: list[str], root: Path, *, timeout: float = 30) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(args, cwd=root, capture_output=True, text=True,
+                              encoding="utf-8", timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return subprocess.CompletedProcess(args, 1, "", type(exc).__name__)
 
 
 def _git(args: list[str], root: Path) -> subprocess.CompletedProcess[str]:
@@ -270,6 +279,11 @@ def create_merge_request(
         ]
         if draft:
             args.append("--draft")
+    if remote != "origin":
+        repo = remote_repo_web_base(remote_url(root, remote) or "", forge=forge)
+        if repo is None:
+            raise GitError("configured review remote has no supported repository identity")
+        args.extend(["--repo", repo])
     result = runner(args, root)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
@@ -294,11 +308,12 @@ def find_merge_request(
     *,
     source_branch: str,
     target_branch: str,
+    remote: str = "origin",
     runner: Runner = _command,
 ) -> MergeRequest | None:
     """Find an existing review for a branch so publication survives retries."""
 
-    forge = detect_forge(root)
+    forge = detect_forge(root) if remote == "origin" else detect_forge(root, remote)
     if forge == "github":
         args = [
             "gh",
@@ -324,6 +339,11 @@ def find_merge_request(
         ]
     else:
         raise GitError("origin is not a recognized GitHub or GitLab remote")
+    if remote != "origin":
+        repo = remote_repo_web_base(remote_url(root, remote) or "", forge=forge)
+        if repo is None:
+            raise GitError("configured review remote has no supported repository identity")
+        args.extend(["--repo", repo])
     result = runner(args, root)
     if result.returncode != 0:
         raise GitError(
@@ -366,6 +386,20 @@ def merge_request_snapshot(
 ) -> dict[str, object]:
     """Return normalized state and discussion rows for one MR/PR."""
 
+    if runner is _command:
+        deadline = time.monotonic() + 30
+        def runner(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return subprocess.CompletedProcess(args, 1, "", "review observation deadline exhausted")
+            return _review_command(args, cwd, timeout=remaining)
+    transport = runner
+    host = urlsplit(mr.url).hostname
+    if host:
+        def runner(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+            if args[:2] in (["gh", "api"], ["glab", "api"]):
+                args = [*args[:2], "--hostname", host, *args[2:]]
+            return transport(args, cwd)
     if mr.forge == "github":
         args = [
             "gh",
@@ -378,6 +412,8 @@ def merge_request_snapshot(
     else:
         args = ["glab", "mr", "view", mr.url, "--output", "json"]
     result = runner(args, root)
+    if len(result.stdout) > 4 * 1024 * 1024:
+        raise GitError("forge review response exceeds bound")
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         if re.search(
@@ -557,8 +593,108 @@ def merge_request_snapshot(
         else:
             merge_identity = {"available": True, **accepted_fields}
         out["accepted_merge_identity"] = merge_identity
+    if state in {"open", "opened"}:
+        _effective_review_policy(root, out)
+        # Confirm the same review and branch heads after the check reads.
+        if mr.forge == "github":
+            location = _github_location(mr.url)
+            if location:
+                owner, repo, number = location
+                confirmed, error, _ = _run_json(
+                    runner, ["gh", "api", f"repos/{owner}/{repo}/pulls/{number}"], root)
+            else:
+                confirmed, error = None, "review_identity_unavailable"
+            head_row = confirmed.get("head") if isinstance(confirmed, Mapping) else None
+            base_row = confirmed.get("base") if isinstance(confirmed, Mapping) else None
+            head = head_row.get("sha") if isinstance(head_row, Mapping) else None
+            confirmed_route = (
+                confirmed.get("html_url") if isinstance(confirmed, Mapping) else None,
+                head_row.get("ref") if isinstance(head_row, Mapping) else None,
+                base_row.get("ref") if isinstance(base_row, Mapping) else None,
+            )
+            if not isinstance(base_row, Mapping) or base_row.get("sha") != out.get("target_revision"):
+                error = "current_target_head_unavailable"
+        else:
+            confirmed, error, _ = _run_json(runner, args, root)
+            head = confirmed.get("sha") if isinstance(confirmed, Mapping) else None
+            confirmed_route = tuple(confirmed.get(k) for k in ("web_url", "source_branch", "target_branch")) if isinstance(confirmed, Mapping) else ()
+            if isinstance(raw.get("head_pipeline"), Mapping) and (
+                not isinstance(confirmed, Mapping) or not isinstance(confirmed.get("head_pipeline"), Mapping)
+                or confirmed["head_pipeline"].get("id") != raw["head_pipeline"].get("id")
+            ):
+                error = "current_pipeline_identity_changed"
+        if (error or not isinstance(confirmed, Mapping)
+            or str(confirmed.get("state", "")).lower() != state
+            or head != out.get("source_revision")
+            or not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head)
+            or not re.fullmatch(r"[0-9a-f]{40}", str(out.get("target_revision") or ""))
+            or confirmed_route != (observed_url, source_branch, target_branch)
+            or not _confirm_open_target(root, mr, out, runner)):
+            out["observation_prerequisite"] = "current_review_heads_unavailable"
     out["review_health"] = _review_health(out)
     return out
+
+
+def _confirm_open_target(root, mr, out, runner) -> bool:
+    target = quote(str(out.get("target_branch")), safe="")
+    if mr.forge == "github":
+        location = _github_location(mr.url)
+        if not location:
+            return False
+        owner, repo, _ = location
+        args = ["gh", "api", f"repos/{owner}/{repo}/branches/{target}"]
+    else:
+        location = _gitlab_location(mr.url)
+        if not location:
+            return False
+        project, _ = location
+        args = ["glab", "api", f"projects/{quote(project, safe='')}/repository/branches/{target}"]
+    payload, error, _ = _run_json(runner, args, root)
+    return not error and _head_from_branch_payload(payload) == out.get("target_revision")
+
+
+def _effective_review_policy(root: Path, out: dict[str, object]) -> None:
+    from cascade.watchdog.config import ConfigError, read_mandatory_review_policy
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    forge_policy = out.get("required_check_policy")
+    policy = dict(forge_policy) if isinstance(forge_policy, Mapping) else {}
+    known = policy.get("available") is True
+    names = policy.get("required") if known else []
+    policy["forge_policy"] = "known_required" if names else "known_empty" if known else "unknown"
+    policy["forge_required"] = names
+    try:
+        project = read_mandatory_review_policy(locate_trunk(root))
+    except (ConfigError, OSError):
+        policy.update(available=False, project_policy="invalid",
+                      reason="project_mandatory_review_policy_invalid")
+    else:
+        policy.update(project_policy="declared", project_required=list(project.names),
+                      project_config_identity=project.config_identity,
+                      required=sorted(set(names or []) | set(project.names)))
+    out["required_check_policy"] = policy
+
+
+def _bounded_open_results(runner, root, endpoint, *, command, container=None, expected_sha=None):
+    """Reject incomplete first pages rather than classify a truncated collection."""
+    separator = "&" if "?" in endpoint else "?"
+    payload, error, _ = _run_json(runner, [command, "api",
+        f"{endpoint}{separator}per_page=100&page=1"], root)
+    if error:
+        return None, error
+    if container and not isinstance(payload, Mapping):
+        return None, "current_check_payload_malformed"
+    if expected_sha and (not isinstance(payload, Mapping) or payload.get("sha") != expected_sha):
+        return None, "current_status_head_unavailable"
+    rows = payload.get(container) if container else payload
+    if not isinstance(rows, list) or len(rows) >= 100:
+        return None, "current_check_transport_incomplete"
+    if container and (type(payload.get("total_count")) is not int
+                      or payload["total_count"] != len(rows)):
+        return None, "current_check_transport_incomplete"
+    if any(not isinstance(row, Mapping) for row in rows):
+        return None, "current_check_payload_malformed"
+    return rows, None
 
 
 def _run_json(
@@ -566,13 +702,18 @@ def _run_json(
 ) -> tuple[object | None, str | None, int]:
     """Run a fixed forge query and retain unavailable evidence without executing output."""
 
-    result = runner(args, root)
+    try:
+        result = runner(args, root)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "forge query unavailable", 1
     if result.returncode != 0:
         return (
             None,
             (result.stderr or result.stdout).strip() or "forge query failed",
             result.returncode,
         )
+    if len(result.stdout) > 4 * 1024 * 1024:
+        return None, "forge response exceeds bound", 0
     try:
         return json.loads(result.stdout), None, 0
     except json.JSONDecodeError:
@@ -580,7 +721,7 @@ def _run_json(
 
 
 def _unavailable(reason: str) -> dict[str, object]:
-    return {"available": False, "reason": reason}
+    return {"available": False, "reason": " ".join(reason.split())[:160]}
 
 
 _FORGE_PAGE_SIZE = 100
@@ -624,6 +765,18 @@ def _paged_rows(
     return None, "forge pagination limit exceeded"
 
 
+def _diagnostic_url(value: object) -> str | None:
+    if not isinstance(value, str) or len(value) > 512 or any(ord(c) < 32 for c in value):
+        return None
+    try:
+        parts = urlsplit(value)
+        if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+            return None
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    except ValueError:
+        return None
+
+
 def _check_state(value: object) -> str:
     raw = str(value or "unknown").lower()
     if raw in {"success", "passed", "neutral", "skipped"}:
@@ -655,7 +808,7 @@ def _check_state(value: object) -> str:
 
 
 def _github_location(url: str) -> tuple[str, str, str] | None:
-    match = re.match(r"https?://github\.com/([^/]+)/([^/]+)/pull/(\d+)", url)
+    match = re.fullmatch(r"https?://github\.com/([^/]+)/([^/]+)/pull/(\d+)", url)
     return match.groups() if match else None
 
 
@@ -677,17 +830,34 @@ def _github_required_names(payload: object) -> list[str] | None:
     if "contexts" not in payload and "checks" not in payload:
         return None
     names: list[str] = []
-    contexts = payload.get("contexts")
-    if isinstance(contexts, list):
-        names.extend(str(item) for item in contexts if isinstance(item, str) and item)
-    checks = payload.get("checks")
-    if isinstance(checks, list):
-        names.extend(
-            str(item.get("context"))
-            for item in checks
-            if isinstance(item, Mapping) and isinstance(item.get("context"), str)
-        )
+    for key in ("contexts", "checks"):
+        if key not in payload:
+            continue
+        values = payload[key]
+        if not isinstance(values, list) or len(values) > 100:
+            return None
+        for item in values:
+            name = item if key == "contexts" else item.get("context") if isinstance(item, Mapping) else None
+            if (not isinstance(name, str) or not name or name != name.strip()
+                or len(name.encode("utf-8")) > 256 or any(ord(c) < 32 for c in name)):
+                return None
+            if key == "checks" and "app_id" in item and (
+                type(item["app_id"]) is not int or item["app_id"] < -1
+            ):
+                return None
+            names.append(name)
     return sorted(set(names))
+
+
+def _github_producer_constraints(payload) -> dict[str, int]:
+    constraints = {}
+    for item in payload.get("checks", []) if isinstance(payload, Mapping) else []:
+        if isinstance(item, Mapping) and isinstance(item.get("context"), str):
+            app = item.get("app_id")
+            if type(app) is int and app > 0:
+                name = item["context"]
+                constraints[name] = app if constraints.get(name, app) == app else -2
+    return constraints
 
 
 def _github_check_results(
@@ -696,6 +866,7 @@ def _github_check_results(
     *,
     source_head: str,
     target_head: str | None,
+    current: bool = False,
 ) -> dict[str, object]:
     rows: dict[str, dict[str, object]] = {}
     if not isinstance(check_payload, Mapping) or not isinstance(
@@ -711,8 +882,20 @@ def _github_check_results(
             continue
         name = item.get("name") or item.get("context")
         if not isinstance(name, str) or not name:
+            if current:
+                return _unavailable("current_check_payload_malformed")
             continue
         generation = item.get("id") or item.get("external_id") or item.get("updated_at")
+        is_run = "name" in item
+        producer = item.get("app") if is_run else item.get("creator")
+        producer_id = producer.get("id") if isinstance(producer, Mapping) else None
+        if current and (
+            not isinstance(name, str) or not name or len(name.encode("utf-8")) > 256
+            or type(item.get("id")) is not int or item["id"] <= 0
+            or type(producer_id) is not int or producer_id <= 0
+            or (is_run and not isinstance(item.get("head_sha"), str))
+        ):
+            return _unavailable("current_check_identity_unavailable")
         conclusion = str(
             item.get("conclusion")
             or item.get("state")
@@ -741,7 +924,15 @@ def _github_check_results(
                 ),
             },
             "_order": (order, numeric),
+            **({"binding": "source", "details_url": _diagnostic_url(item.get("details_url") or item.get("target_url")), "identity": {
+                 "name": name, "producer": "github_app" if is_run else "github_status_creator",
+                 "producer_id": producer_id, "run_id": generation,
+                 "app_id": producer_id if is_run else None,
+            }} if current else {}),
         }
+        if current and name in rows:
+            # The latest-only endpoint must identify one unambiguous check per name.
+            return _unavailable("ambiguous_current_check_name_or_producer")
         if name not in rows or candidate["_order"] >= rows[name]["_order"]:
             rows[name] = candidate
     normalized = {
@@ -918,6 +1109,8 @@ def _add_github_review_evidence(
         out["review_feedback"] = _unavailable("review_identity_unavailable")
         return
     owner, repo, _number = location
+    if mr.number and str(mr.number) != _number:
+        out["observation_prerequisite"] = "review_number_mismatch"
     target_branch = str(out.get("target_branch") or mr.target_branch)
     target_path = quote(target_branch, safe="")
     branch, branch_error, _ = _run_json(
@@ -943,6 +1136,7 @@ def _add_github_review_evidence(
             "target_head": target_head,
             "required": required,
             "confirmed_empty": not required,
+            "producer_constraints": _github_producer_constraints(policy_payload),
         }
     elif (
         policy_code != 0
@@ -963,18 +1157,23 @@ def _add_github_review_evidence(
         policy = _unavailable(branch_error or "target_head_unavailable")
         policy.update(source_head=source_head, target_head=None)
     out["required_check_policy"] = policy
-    check_payload, check_error, _ = _run_json(
-        runner,
-        ["gh", "api", f"repos/{owner}/{repo}/commits/{source_head}/check-runs"],
-        root,
-    )
-    status_payload, status_error, _ = _run_json(
-        runner,
-        ["gh", "api", f"repos/{owner}/{repo}/commits/{source_head}/status"],
-        root,
-    )
+    current = out.get("state") in {"open", "opened"}
+    if current:
+        check_rows, check_error = _bounded_open_results(
+            runner, root, f"repos/{owner}/{repo}/commits/{source_head}/check-runs?filter=latest",
+            command="gh", container="check_runs")
+        status_rows, status_error = _bounded_open_results(
+            runner, root, f"repos/{owner}/{repo}/commits/{source_head}/status",
+            command="gh", container="statuses", expected_sha=source_head)
+        check_payload, status_payload = {"check_runs": check_rows}, {"statuses": status_rows}
+    else:
+        check_payload, check_error, _ = _run_json(
+            runner, ["gh", "api", f"repos/{owner}/{repo}/commits/{source_head}/check-runs"], root)
+        status_payload, status_error, _ = _run_json(
+            runner, ["gh", "api", f"repos/{owner}/{repo}/commits/{source_head}/status"], root)
     results = _github_check_results(
-        check_payload, status_payload, source_head=source_head, target_head=target_head
+        check_payload, status_payload, source_head=source_head, target_head=target_head,
+        current=current,
     )
     if check_error or status_error:
         results = _unavailable(
@@ -1058,7 +1257,7 @@ def _add_github_review_evidence(
 
 
 def _gitlab_location(url: str) -> tuple[str, str] | None:
-    match = re.match(r"https?://[^/]+/(.+)/-/merge_requests/(\d+)", url)
+    match = re.fullmatch(r"https?://[^/]+/(.+)/-/merge_requests/(\d+)", url)
     return match.groups() if match else None
 
 
@@ -1081,6 +1280,8 @@ def _add_gitlab_review_evidence(
             out[key] = _unavailable("review_identity_unavailable")
         return
     project, iid = location
+    if mr.number and str(mr.number) != iid:
+        out["observation_prerequisite"] = "review_number_mismatch"
     project_id = quote(project, safe="")
     target_branch = str(out.get("target_branch") or mr.target_branch)
     branch, branch_error, _ = _run_json(
@@ -1125,11 +1326,18 @@ def _add_gitlab_review_evidence(
             "source_head": source_head,
             "target_head": target_head,
         }
-    pipelines, pipeline_error, _ = _run_json(
-        runner,
-        ["glab", "api", f"projects/{project_id}/merge_requests/{iid}/pipelines"],
-        root,
-    )
+    current = out.get("state") in {"open", "opened"}
+    if current:
+        pipelines, pipeline_error = _bounded_open_results(
+            runner, root, f"projects/{project_id}/merge_requests/{iid}/pipelines", command="glab")
+        if pipelines is not None and any(
+            type(item.get("id")) is not int or item["id"] <= 0
+            or not isinstance(item.get("sha"), str) for item in pipelines
+        ):
+            pipelines, pipeline_error = None, "current_pipeline_identity_unavailable"
+    else:
+        pipelines, pipeline_error, _ = _run_json(
+            runner, ["glab", "api", f"projects/{project_id}/merge_requests/{iid}/pipelines"], root)
     matching = (
         [
             item
@@ -1139,12 +1347,21 @@ def _add_gitlab_review_evidence(
         if isinstance(pipelines, list)
         else []
     )
+    if current and matching:
+        head_pipeline = raw.get("head_pipeline")
+        if isinstance(head_pipeline, Mapping):
+            matching = [item for item in matching if item.get("id") == head_pipeline.get("id")]
+            if len(matching) != 1:
+                pipeline_error = "current_pipeline_identity_unavailable"
+        elif len(matching) != 1:
+            pipeline_error = "ambiguous_current_pipeline_identity"
     matching.sort(
         key=lambda item: (
-            str(item.get("updated_at") or item.get("created_at") or ""),
+            "" if current else str(item.get("updated_at") or item.get("created_at") or ""),
             int(item.get("id") or 0),
         )
     )
+    jobs_error = None
     if pipeline_error:
         results = {
             **_unavailable(pipeline_error),
@@ -1172,23 +1389,35 @@ def _add_gitlab_review_evidence(
             else "unknown"
         )
         pipeline_id = latest.get("id")
-        jobs, jobs_error, _ = _run_json(
-            runner,
-            ["glab", "api", f"projects/{project_id}/pipelines/{pipeline_id}/jobs"],
-            root,
-        )
+        if current:
+            jobs, jobs_error = _bounded_open_results(
+                runner, root, f"projects/{project_id}/pipelines/{pipeline_id}/jobs?include_retried=false", command="glab")
+        else:
+            jobs, jobs_error, _ = _run_json(
+                runner, ["glab", "api", f"projects/{project_id}/pipelines/{pipeline_id}/jobs"], root)
         checks: dict[str, dict[str, object]] = {
             "pipeline": {
                 "status": status,
                 "generation": pipeline_id,
                 "source_head": source_head,
                 "observed_at": latest.get("updated_at") or latest.get("created_at"),
+                **({"binding": "source", "details_url": _diagnostic_url(latest.get("web_url")), "identity": {
+                    "name": "pipeline", "producer": project, "pipeline_id": pipeline_id,
+                }} if current else {}),
             }
         }
         if jobs_error is None and isinstance(jobs, list):
             for job in jobs:
-                if not isinstance(job, Mapping) or not isinstance(job.get("name"), str):
+                if not isinstance(job, Mapping) or not isinstance(job.get("name"), str) or not job.get("name"):
+                    if current:
+                        jobs_error = "current_job_payload_malformed"
+                        break
                     continue
+                if current and (job["name"] in checks or type(job.get("id")) is not int
+                                or job["id"] <= 0 or not isinstance(job.get("stage"), str)
+                                or not job["stage"]):
+                    jobs_error = "ambiguous_or_unavailable_current_job_identity"
+                    break
                 job_status = str(job.get("status") or "unknown").lower()
                 normalized_status = (
                     "success"
@@ -1212,6 +1441,10 @@ def _add_gitlab_review_evidence(
                     "generation": {"pipeline_id": pipeline_id, "job_id": job.get("id")},
                     "source_head": source_head,
                     "observed_at": job.get("finished_at") or job.get("started_at"),
+                    **({"binding": "source", "details_url": _diagnostic_url(job.get("web_url")), "identity": {
+                        "name": str(job["name"]), "producer": project,
+                        "stage": job.get("stage"), "pipeline_id": pipeline_id, "job_id": job.get("id"),
+                    }} if current else {}),
                 }
         results = {
             "available": True,
@@ -1228,6 +1461,10 @@ def _add_gitlab_review_evidence(
             "statuses": {},
             "checks": {},
         }
+    if current and matching and jobs_error:
+        results = _unavailable(jobs_error)
+    if current and not matching and pipelines:
+        results = _unavailable("current_source_pipeline_unavailable")
     out["required_check_results"] = results
     if str(out.get("state") or "") == "merged":
         merge_sha = out.get("merge_sha")
@@ -1404,6 +1641,54 @@ def _add_gitlab_review_evidence(
         )
 
 
+def reconcile_review_observation(snapshot: Mapping[str, object], record: Mapping[str, object],
+                                 *, intended_target: str | None = None) -> dict[str, object]:
+    """Reclassify only the registered route or a proven native retarget."""
+    out = dict(snapshot)
+    policy = out.get("required_check_policy")
+    if out.get("state") not in {"open", "opened"} or not isinstance(policy, Mapping) or "project_policy" not in policy:
+        return out
+    identity = out.get("review_identity")
+    target = out.get("target_branch")
+    if (isinstance(identity, Mapping) and out.get("url") == record.get("url")
+        and out.get("source_branch") == record.get("source_branch")
+        and out.get("source_revision") == record.get("source_head")
+        and target == intended_target and target != record.get("target_branch")):
+        out["review_identity"] = {**identity, "target_branch": target}
+    moved = (record.get("target_head") and record.get("target_head") != out.get("target_revision")
+             or record.get("target_branch") != target
+             or record.get("unproven_target_source") == out.get("source_revision"))
+    if moved:
+        out["unproven_target_source"] = out.get("source_revision")
+    health = _review_health(out)
+    if out.get("unproven_target_source") and policy.get("required") and health.get("state") in {"green", "failed", "missing", "pending", "approval_only_wait"}:
+        health = {"state": "conflict_or_moving_target", "reason": "current_candidate_pair_unproven"}
+    out["review_health"] = health
+    return out
+
+
+def _current_run_identity(name: str, row: Mapping[str, object], generation: object) -> bool:
+    identity = row.get("identity")
+    if not isinstance(identity, Mapping) or identity.get("name") != name or row.get("binding") != "source":
+        return False
+    producer = identity.get("producer")
+    def positive_id(value):
+        return type(value) is int and value > 0
+    if not isinstance(producer, str) or not producer:
+        return False
+    if producer in {"github_app", "github_status_creator"}:
+        return (positive_id(identity.get("producer_id")) and positive_id(generation)
+                and generation == identity.get("run_id"))
+    pipeline_id = identity.get("pipeline_id")
+    if not positive_id(pipeline_id):
+        return False
+    if name == "pipeline":
+        return generation == pipeline_id and positive_id(generation)
+    return (isinstance(identity.get("stage"), str) and bool(identity["stage"])
+            and positive_id(identity.get("job_id"))
+            and generation == {"pipeline_id": pipeline_id, "job_id": identity["job_id"]})
+
+
 def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
     state = str(snapshot.get("state") or "unknown").lower()
     if state not in {"open", "opened"}:
@@ -1421,6 +1706,11 @@ def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
             "state": "conflict_or_moving_target",
             "reason": "review_identity_changed",
         }
+    if snapshot.get("observation_prerequisite"):
+        return {"state": "transient_outage", "reason": snapshot["observation_prerequisite"]}
+    project_policy = snapshot.get("required_check_policy")
+    if isinstance(project_policy, Mapping) and project_policy.get("project_policy") == "invalid":
+        return {"state": "transient_outage", "reason": "project_mandatory_review_policy_invalid"}
     if snapshot.get("mergeability") == "conflicting":
         return {"state": "conflict_or_moving_target", "reason": "merge_conflict"}
     feedback = snapshot.get("review_feedback")
@@ -1433,7 +1723,7 @@ def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
     if not isinstance(policy, Mapping) or policy.get("available") is not True:
         return {
             "state": "transient_outage",
-            "reason": "required_check_policy_unavailable",
+            "reason": "project_mandatory_review_policy_invalid" if isinstance(policy, Mapping) and policy.get("project_policy") == "invalid" else "required_check_policy_unavailable",
         }
     if policy.get("source_head") != snapshot.get("source_revision") or policy.get(
         "target_head"
@@ -1442,7 +1732,7 @@ def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
     if not isinstance(results, Mapping) or results.get("available") is not True:
         return {
             "state": "transient_outage",
-            "reason": "required_check_results_unavailable",
+            "reason": results.get("reason") if isinstance(results, Mapping) and str(results.get("reason", "")).startswith(("current_", "ambiguous_")) else "required_check_results_unavailable",
         }
     if results.get("source_head") != snapshot.get("source_revision"):
         return {
@@ -1453,26 +1743,44 @@ def _review_health(snapshot: Mapping[str, object]) -> dict[str, object]:
     statuses = results.get("statuses")
     if not isinstance(required, list) or not isinstance(statuses, Mapping):
         return {"state": "transient_outage", "reason": "check_evidence_malformed"}
-    missing = [name for name in required if name not in statuses]
-    if missing:
-        return {"state": "missing", "checks": missing}
+    if any(not isinstance(name, str) or not name for name in required):
+        return {"state": "transient_outage", "reason": "check_evidence_malformed"}
+    if "target_head" in results and results.get("target_head") != snapshot.get("target_revision"):
+        return {"state": "conflict_or_moving_target", "reason": "stale_head_pair"}
     checks = results.get("checks")
-    if not isinstance(checks, Mapping) or any(
-        not isinstance(checks.get(name), Mapping)
-        or checks[name].get("source_head") != snapshot.get("source_revision")
-        or checks[name].get("generation") is None
-        or checks[name].get("generation") == ""
-        or isinstance(checks[name].get("generation"), bool)
-        for name in required
-    ):
-        return {
-            "state": "conflict_or_moving_target",
-            "reason": "stale_check_generation",
-        }
-    failed = [name for name in required if statuses.get(name) == "failure"]
+    constraints = policy.get("producer_constraints", {})
+    if not isinstance(checks, Mapping) or not isinstance(constraints, Mapping):
+        return {"state": "transient_outage", "reason": "check_evidence_malformed"}
+    missing, invalid, failed, pending = [], [], [], []
+    for name in required:
+        if name not in statuses:
+            missing.append(name)
+            continue
+        row = checks.get(name)
+        generation = row.get("generation") if isinstance(row, Mapping) else None
+        identity = row.get("identity") if isinstance(row, Mapping) else None
+        if (not isinstance(row, Mapping) or row.get("source_head") != snapshot.get("source_revision")
+            or generation is None or generation == "" or isinstance(generation, bool)
+            or ("project_policy" in policy and not _current_run_identity(name, row, generation))
+            or (name in constraints and (not isinstance(identity, Mapping)
+                or identity.get("producer") != "github_app"
+                or identity.get("producer_id") != constraints[name]))
+            or not isinstance(statuses[name], str)
+            or statuses[name] not in {"success", "failure", "pending"}
+            or ("status" in row and row["status"] != statuses[name])):
+            invalid.append(name)
+        elif statuses[name] == "failure":
+            failed.append(name)
+        elif statuses[name] != "success":
+            pending.append(name)
+    if failed and "project_policy" in policy:
+        return {"state": "failed", "checks": failed}
+    if invalid:
+        return {"state": "conflict_or_moving_target", "reason": "stale_check_generation"}
     if failed:
         return {"state": "failed", "checks": failed}
-    pending = [name for name in required if statuses.get(name) != "success"]
+    if missing:
+        return {"state": "missing", "checks": missing}
     if pending:
         return {"state": "pending", "checks": pending}
     if isinstance(feedback, Mapping) and feedback.get("approval_state") == "waiting":

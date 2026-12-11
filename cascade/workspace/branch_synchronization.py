@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import json
+import os
+import subprocess
+import time
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Literal
 
 from cascade.board.context import resolve_root
 from cascade.board.errors import GitError, SchemaError
-from cascade.board.gitutil import _run, has_git, head_sha
+from cascade.board.gitutil import _env, _run, has_git, head_sha
 from cascade.board.parse import parse_doc
 from cascade.board.paths import column_for_status
 from cascade.board.types import WorkMeta, WorkTier
@@ -74,6 +80,7 @@ class OperatorTrunkSyncResult:
     owner: str = "operator"
     prerequisite: str = ""
     detail: str = ""
+    inspection: OperatorTrunkInspection | None = None
 
 
 def inspect_branch_synchronization(
@@ -492,149 +499,261 @@ def preflight_epic_trunk_promotion(
     return BranchSyncUpdateResult(ok=True)
 
 
-def synchronize_operator_trunk(
-    *,
-    root: Path | None = None,
-    target: str | None = None,
-    remote: str = "origin",
-) -> OperatorTrunkSyncResult:
-    """Fetch, prove, and fast-forward one clean configured trunk checkout.
+@dataclass(frozen=True)
+class OperatorTrunkInspection:
+    """Bounded observation; never authority to discard or publish local work."""
 
-    Refusals are structured so a caller can persist a bounded reconciliation
-    preview.  Fetching may refresh the remote-tracking ref, but the local branch,
-    HEAD, index, files and worktree registrations are not mutated on refusal.
+    target: str
+    remote: str
+    current_branch: str | None
+    local_sha: str | None
+    remote_sha: str | None
+    ahead: int | None
+    behind: int | None
+    paths: tuple[tuple[str, str], ...]
+    omitted_paths: int
+    operations: tuple[str, ...]
+    ownership: Literal["none", "unknown"]
+    generation: str
+    reason: str | None
+    prerequisite: str
+    accepted_sha: str | None = None
+    expected_remote_sha: str | None = None
+    owner: str = "operator"
+
+    @property
+    def ok(self) -> bool:
+        return self.reason is None
+
+    def receipt(self) -> dict[str, object]:
+        return {**asdict(self), "paths": [list(row) for row in self.paths], "operations": list(self.operations), "ok": self.ok}
+
+
+def inspect_operator_trunk(
+    *, root: Path | None = None, target: str | None = None,
+    remote: str | None = None, expected_remote_sha: str | None = None,
+    accepted_sha: str | None = None,
+) -> OperatorTrunkInspection:
+    """Inspect fresh configured trunk without changing branch, index or files.
+
+    Automated writers now use their registered owners, not product trunk.
+    The legacy architecture baseline receipt proves a *read* into runtime
+    storage, not authorship of any trunk change. No extant writer receipt
+    authorizes integrating an otherwise unknown local commit.
     """
+    from cascade.watchdog.config import ConfigError, read_automation_config
+    from cascade.workspace.closeout import _fetch_target
 
+    trunk = locate_trunk(resolve_root(root))
+    deadline = time.monotonic() + 20
+    local = remote_sha = current = None
+    ahead = behind = None
+    rows: list[tuple[str, str]] = []
+    operations: list[str] = []
+    material = hashlib.sha256()
+    reason = None
+    configured = target or ""
+    selected_remote = remote or ""
+
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", "--no-optional-locks", *args], cwd=trunk,
+                                env=_env(trunk), capture_output=True, text=True, errors="surrogateescape",
+                                timeout=max(0.01, deadline - time.monotonic()))
+        if result.returncode or len(result.stdout) > 1024 * 1024:
+            raise GitError("trunk inspection evidence unavailable or oversized")
+        return result.stdout
+
+    try:
+        configured = resolve_product_trunk(trunk)
+        selected_remote = remote or read_automation_config(trunk).remote
+        if not selected_remote or selected_remote.startswith("-") or any(c.isspace() for c in selected_remote):
+            raise GitError("invalid configured remote name")
+        current = git("branch", "--show-current").strip() or None
+        local = git("rev-parse", "HEAD").strip()
+        if target is not None and target != configured:
+            reason = "wrong_target"
+        else:
+            material.update(os.fsencode(git("remote", "get-url", selected_remote)))
+            remote_sha = _fetch_target(trunk, selected_remote, configured)
+            ahead, behind = map(int, git("rev-list", "--left-right", "--count",
+                                          f"{local}...{remote_sha}").split())
+            for operation in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD",
+                              "REBASE_HEAD", "rebase-merge", "rebase-apply",
+                              "sequencer", "BISECT_START"):
+                path = Path(git("rev-parse", "--git-path", operation).strip())
+                if (trunk / path).exists():
+                    operations.append(operation)
+            status = git("status", "--porcelain=v1", "-z", "--no-renames",
+                         "--untracked-files=all")
+            material.update(os.fsencode(status))
+            # Include staged object identity and working bytes, not just XY
+            # status (two edits to the same path are different generations).
+            remaining = 8 * 1024 * 1024
+            for entry in filter(None, status.split("\0")):
+                if time.monotonic() >= deadline:
+                    raise GitError("working evidence inspection timed out")
+                code, path = entry[:2], entry[3:]
+                rows.append((code, path))
+                if "U" in code or code in {"AA", "DD"}:
+                    operations.append("unmerged")
+                if code[0] not in {" ", "?"}:
+                    material.update(os.fsencode(git("ls-files", "--stage", "-z", "--", path)))
+                file = trunk / path
+                if file.is_symlink():
+                    material.update(os.fsencode(os.readlink(file)))
+                elif file.is_file():
+                    with file.open("rb") as stream:
+                        data = stream.read(remaining + 1)
+                    if len(data) > remaining:
+                        raise GitError("working evidence exceeds inspection budget")
+                    remaining -= len(data)
+                    material.update(hashlib.sha256(data).digest())
+                elif file.exists():
+                    raise GitError("working evidence is not a regular file")
+            if ahead:
+                changed = git("log", "--format=", "--name-only", "-z", "--no-renames",
+                              f"{remote_sha}..{local}")
+                rows.extend(("commit", path) for path in changed.split("\0") if path)
+            if expected_remote_sha is not None and remote_sha != expected_remote_sha:
+                reason = "target_changed"
+            elif current != configured:
+                reason = "wrong_branch"
+            elif operations:
+                reason = "conflict"
+            elif accepted_sha is not None:
+                # An acceptance reference is evidence only if its exact commit
+                # is reachable from the freshly fetched target. Never resolve
+                # a mutable ref or allow a missing object to pass as accepted.
+                try:
+                    if (
+                        len(accepted_sha) not in {40, 64}
+                        or any(c not in "0123456789abcdef" for c in accepted_sha)
+                        or git("rev-parse", "--verify", f"{accepted_sha}^{{commit}}").strip() != accepted_sha
+                    ):
+                        raise GitError("accepted reference is not an exact commit")
+                    git("merge-base", "--is-ancestor", accepted_sha, remote_sha)
+                except GitError:
+                    reason = "accepted_merge_unavailable"
+            if reason is None and status:
+                reason = "dirty_checkout"
+            elif reason is None and ahead:
+                reason = "diverged"
+            if git("rev-parse", "HEAD").strip() != local or (
+                git("branch", "--show-current").strip() or None
+            ) != current:
+                reason = "checkout_changed"
+    except (ConfigError, GitError, WorkspaceError, OSError, ValueError, subprocess.SubprocessError):
+        reason = reason or "inspection_unavailable"
+
+    rows = sorted(set(rows), key=lambda row: (row[1], row[0]))
+    operations = sorted(set(operations))
+    material.update(json.dumps([configured, selected_remote, current, local,
+                                remote_sha, ahead, behind, rows, operations,
+                                reason, accepted_sha], ensure_ascii=True).encode())
+    action = {
+        "dirty_checkout": "retain the listed staged, unstaged and untracked work in an operator-owned checkout or reviewed branch",
+        "diverged": "integrate the preserved local commits through a reviewed branch so trunk can fast-forward",
+        "wrong_branch": "preserve the current checkout and return to the configured trunk",
+        "conflict": "finish or explicitly reconcile the in-progress Git operation without discarding work",
+        "wrong_target": "restore the configured review target or explicitly reconcile its route",
+        "target_changed": "refresh remote acceptance and physical board evidence",
+        "accepted_merge_unavailable": "re-prove the exact accepted merge on the configured remote target",
+        "inspection_unavailable": "restore bounded Git and remote evidence",
+    }.get(reason, "refresh the preserved checkout and remote proof")
+    prerequisite = (
+        f"Preserve local {local or 'unknown'} and remote {remote_sha or 'unknown'}; "
+        f"{action} on configured {configured or 'trunk'} and retry"
+        if reason else ""
+    )
+    return OperatorTrunkInspection(
+        configured, selected_remote, current, local, remote_sha, ahead, behind,
+        tuple((code, path[:512]) for code, path in rows[:20]), max(0, len(rows) - 20), tuple(operations),
+        "unknown" if reason else "none", material.hexdigest(), reason,
+        prerequisite, accepted_sha, expected_remote_sha,
+    )
+
+
+def synchronize_operator_trunk(
+    *, root: Path | None = None, target: str | None = None,
+    remote: str | None = None, expected_remote_sha: str | None = None,
+    accepted_sha: str | None = None,
+) -> OperatorTrunkSyncResult:
+    """Prove and fast-forward only an exact, clean configured trunk."""
     from cascade.workspace.closeout import create_verified_trunk_workspace
 
     trunk = locate_trunk(resolve_root(root))
-    local_sha = head_sha(trunk)
-    try:
-        configured = resolve_product_trunk(trunk)
-    except WorkspaceError as exc:
-        return OperatorTrunkSyncResult(
-            False, target or "", local_sha, None, "refused",
-            reason="ambiguous_trunk",
-            prerequisite="configure one product trunk and retry",
-            detail=str(exc),
-        )
-    if target is not None and target != configured:
-        return OperatorTrunkSyncResult(
-            False, target, local_sha, None, "refused", reason="wrong_target",
-            prerequisite=f"request the configured trunk {configured!r}",
-            detail=f"requested target {target!r} is not configured trunk {configured!r}",
-        )
+    with process_lock:
+        initial = inspect_operator_trunk(root=trunk, target=target, remote=remote,
+                                         expected_remote_sha=expected_remote_sha,
+                                         accepted_sha=accepted_sha)
 
-    try:
-        workspace = create_verified_trunk_workspace(
-            trunk, target=configured, remote=remote
-        )
-    except (GitError, OSError) as exc:
-        return OperatorTrunkSyncResult(
-            False, configured, local_sha, None, "refused",
-            reason="board_proof_unavailable",
-            prerequisite="restore remote access and canonical board evidence, then retry",
-            detail=str(exc),
-        )
+        def refused(observation, reason=None, fingerprint=None):
+            prerequisite = observation.prerequisite
+            if not prerequisite and reason == "fast_forward_failed":
+                prerequisite = (
+                    f"Preserve local {observation.local_sha} and remote {observation.remote_sha}; "
+                    "reconcile any ignored files overlapping incoming tracked paths or Git checkout "
+                    "errors before retrying the exact fast-forward"
+                )
+            return OperatorTrunkSyncResult(
+                False, observation.target, observation.local_sha,
+                observation.remote_sha, "refused", board_fingerprint=fingerprint,
+                reason=reason or observation.reason,
+                prerequisite=prerequisite or
+                "Preserve both heads and re-prove the current checkout and board before retrying",
+                detail=prerequisite, inspection=observation,
+            )
 
-    with workspace:
-        remote_sha = workspace.revision
+        if not initial.ok:
+            return refused(initial)
         try:
-            fingerprint = workspace.verify_history()
-        except (GitError, OSError) as exc:
-            return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                reason="board_proof_stale",
-                prerequisite="fetch and prove the current physical board again",
-                detail=str(exc),
+            workspace = create_verified_trunk_workspace(
+                trunk, target=initial.target, remote=initial.remote)
+        except (GitError, OSError, subprocess.SubprocessError):
+            return refused(initial, "board_proof_unavailable")
+        with workspace:
+            if workspace.revision != initial.remote_sha:
+                return refused(initial, "target_changed")
+            try:
+                fingerprint = workspace.verify_history()
+            except (GitError, OSError, subprocess.SubprocessError):
+                return refused(initial, "target_changed")
+            fenced = inspect_operator_trunk(
+                root=trunk, target=initial.target, remote=remote,
+                expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
             )
-
-        current = _current_branch(trunk)
-        if current != configured:
-            return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                board_fingerprint=fingerprint, reason="wrong_branch",
-                prerequisite=f"check out clean branch {configured!r} and retry",
-                detail=f"operator checkout is on {current or 'detached HEAD'}",
+            if fenced.generation != initial.generation or not fenced.ok:
+                return refused(fenced, fenced.reason or "checkout_changed", fingerprint)
+            if initial.local_sha != initial.remote_sha:
+                # Git normally overwrites ignored untracked files when a merge
+                # would track them, and merge.autostash may be enabled locally.
+                # Neither is permitted at this operator preservation boundary.
+                _run(
+                    ["merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", initial.remote_sha],
+                    trunk, check=False,
+                )
+            final = inspect_operator_trunk(
+                root=trunk, target=initial.target, remote=remote,
+                expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
             )
-        status = _run(
-            ["status", "--porcelain", "--untracked-files=all"], trunk, check=False
-        )
-        if status.returncode != 0 or status.stdout:
-            return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                board_fingerprint=fingerprint, reason="dirty_checkout",
-                prerequisite="commit, stash, or otherwise reconcile operator changes and retry",
-                detail="operator checkout contains staged, unstaged, or untracked changes",
+            if not final.ok or final.local_sha != initial.remote_sha:
+                return refused(final, final.reason or "fast_forward_failed", fingerprint)
+            try:
+                if workspace.verify_history() != fingerprint:
+                    return refused(final, "board_proof_changed", fingerprint)
+            except (GitError, OSError, subprocess.SubprocessError):
+                return refused(final, "board_proof_stale", fingerprint)
+            latest = inspect_operator_trunk(
+                root=trunk, target=initial.target, remote=remote,
+                expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
             )
-        if local_sha is None or head_sha(trunk) != local_sha:
+            if latest.generation != final.generation or not latest.ok:
+                return refused(latest, latest.reason or "checkout_changed", fingerprint)
             return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                board_fingerprint=fingerprint, reason="local_target_changed",
-                prerequisite="refresh the checkout and retry",
-                detail="operator HEAD changed during admission",
+                True, final.target, final.local_sha, final.remote_sha,
+                "current" if initial.local_sha == initial.remote_sha else "fast_forwarded",
+                board_fingerprint=fingerprint, inspection=final,
             )
-        if local_sha == remote_sha:
-            return OperatorTrunkSyncResult(
-                True, configured, local_sha, remote_sha, "current",
-                board_fingerprint=fingerprint,
-            )
-        if _run(
-            ["merge-base", "--is-ancestor", local_sha, remote_sha],
-            trunk,
-            check=False,
-        ).returncode != 0:
-            return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                board_fingerprint=fingerprint, reason="diverged",
-                prerequisite="reconcile the preserved local and remote heads, then retry",
-                detail=f"local {local_sha} cannot fast-forward to remote {remote_sha}",
-            )
-
-        # Mutation fence: refresh the remote and physical owner proof once more,
-        # then recheck every local precondition before merging the proven object.
-        try:
-            fingerprint = workspace.verify_history()
-        except (GitError, OSError) as exc:
-            return OperatorTrunkSyncResult(
-                False, configured, local_sha, remote_sha, "refused",
-                reason="target_changed",
-                prerequisite="fetch the moved target and prove a new board snapshot",
-                detail=str(exc),
-            )
-        status = _run(
-            ["status", "--porcelain", "--untracked-files=all"], trunk, check=False
-        )
-        if (
-            _current_branch(trunk) != configured
-            or head_sha(trunk) != local_sha
-            or status.returncode != 0
-            or bool(status.stdout)
-        ):
-            return OperatorTrunkSyncResult(
-                False, configured, head_sha(trunk), remote_sha, "refused",
-                board_fingerprint=fingerprint, reason="checkout_changed",
-                prerequisite="restore a clean configured trunk and retry",
-                detail="operator checkout changed after admission",
-            )
-        advanced = _run(["merge", "--ff-only", remote_sha], trunk, check=False)
-        final_sha = head_sha(trunk)
-        # A caller may be interrupted after Git updates the ref but before it
-        # observes command completion. The exact final head is authoritative,
-        # making the restarted operation idempotent. Report that final head,
-        # not the pre-admission head: Boss binds successful sync to the exact
-        # accepted target before constructing its verified closure receipt.
-        if final_sha == remote_sha:
-            return OperatorTrunkSyncResult(
-                True, configured, final_sha, remote_sha, "fast_forwarded",
-                board_fingerprint=fingerprint,
-            )
-        return OperatorTrunkSyncResult(
-            False, configured, final_sha, remote_sha, "refused",
-            board_fingerprint=fingerprint, reason="fast_forward_failed",
-            prerequisite="inspect the preserved Git state and retry after reconciliation",
-            detail=(advanced.stderr or advanced.stdout).strip(),
-        )
 
 
 def merge_lifecycle_source(

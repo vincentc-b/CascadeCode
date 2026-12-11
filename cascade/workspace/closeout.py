@@ -191,7 +191,10 @@ def create_pinned_trunk_workspace(
     )
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    try:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired as exc:
+        raise GitError("closeout Git observation timed out") from exc
 
 
 def _fetch_target(repo: Path, remote: str, branch: str) -> str:

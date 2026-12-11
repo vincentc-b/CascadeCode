@@ -314,39 +314,26 @@ def _belongs_to_epic(meta: Any, epic_id: str, board: Any) -> bool:
 
 
 def _accepted_baseline(epic_id: str, root: Path) -> dict[str, Any] | None:
-    path = root / "architecture" / "review-units.json"
-    if not path.is_file():
-        return None
+    from cascade.board.context import get_project_context
+    from cascade.workspace.architecture_review import ArchitectureReviewStore
+    from cascade.workspace.errors import WorkspaceError
+    from cascade.workspace.types import ProjectContext
+
+    project = get_project_context() or ProjectContext.colocated(root)
     try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-        entries = state.get("lineages", {}).get(f"epic:{epic_id}", [])
-        latest = entries[-1] if entries else None
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError) as exc:
+        latest = ArchitectureReviewStore(project).latest_accepted(f"epic:{epic_id}")
+    except (WorkspaceError, OSError, ValueError, TypeError, KeyError) as exc:
         raise EpicImpactDecisionError("accepted architecture lineage is unreadable") from exc
     if latest is None:
         return None
-    if not isinstance(latest, dict):
-        raise EpicImpactDecisionError("accepted architecture lineage is malformed")
-    required = (
-        "generation",
-        "accepted_review_unit_id",
-        "accepted_tuple_digest",
-        "accepted_code_head",
-        "accepted_documentation_head",
-    )
-    if any(field not in latest for field in required):
-        raise EpicImpactDecisionError("accepted architecture lineage is malformed")
-    pointer_digest = hashlib.sha256(
-        json.dumps(latest, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
     return {
-        "lineage": f"epic:{epic_id}",
-        "generation": latest["generation"],
-        "accepted_review_unit_id": latest["accepted_review_unit_id"],
-        "accepted_tuple_digest": latest["accepted_tuple_digest"],
-        "accepted_code_head": latest["accepted_code_head"],
-        "accepted_documentation_head": latest["accepted_documentation_head"],
-        "pointer_id": f"accepted-lineage-{pointer_digest}",
+        "lineage": latest.lineage,
+        "generation": latest.generation,
+        "accepted_review_unit_id": latest.accepted_review_unit_id,
+        "accepted_tuple_digest": latest.accepted_tuple_digest,
+        "accepted_code_head": latest.accepted_code_head,
+        "accepted_documentation_head": latest.accepted_documentation_head,
+        "pointer_id": latest.pointer_id,
     }
 
 

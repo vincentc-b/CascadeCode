@@ -60,6 +60,27 @@ checkout's branch, index or files. Fetch, target mismatch, board/history refusal
 and worktree creation failures raise `GitError` without admitting a workspace.
 This proof establishes board-history retention, not accepted-merge CI.
 
+[`inspect_operator_trunk`](branch_synchronization.py) returns
+`OperatorTrunkInspection` under [REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks):
+the configured branch and remote, checked-out branch and head, freshly fetched
+head, local-only and remote-only commit counts, changed path/status pairs (20
+rows, with omitted count), in-progress Git operations, and an optional accepted
+merge reference, which must identify an exact commit reachable from the freshly
+fetched target. The material generation hashes the heads, remote identity,
+status, staged identities and bounded changed-file bytes. Inspection uses no
+optional index locks; it may refresh remote-tracking refs but neither stages
+nor changes operator files or branch. Unavailable or oversized evidence
+refuses. Clean equal or ancestor heads are admissible; wrong target, branch,
+conflict, local-only history or unknown working changes require reconciliation.
+The automatic writers in [lifecycle and mutable architecture evidence destinations](#lifecycle-and-mutable-architecture-evidence-destinations)
+do not write product trunk. Their exact committed inputs and the architecture
+baseline migration receipt establish input/destination evidence, not authorship
+of a legacy trunk change. In the absence of an exact producing-operation receipt
+for a local change, ownership is unknown; do not infer ownership from a path,
+author or message. The operator retains all such work and uses ordinary reviewed
+integration to preserve needed commits before retrying; there is no automatic
+trunk reset or push.
+
 [`synchronize_operator_trunk`](branch_synchronization.py) returns a bounded
 `OperatorTrunkSyncResult` with local and fetched SHAs, proof fingerprint, sync
 result, owner and prerequisite. On success, the local SHA is the observed
@@ -68,11 +89,16 @@ Boss compares it to the fetched SHA and exact review observation. On refusal,
 the local SHA represents the preserved checkout. It refuses staged, unstaged or untracked changes,
 wrong branch, divergence, unavailable history and target/owner movement. After a
 second fetch and physical proof it merges the proven commit object with
-`--ff-only`; it never resets, force-pushes or resolves conflicts. Equal heads and
+`--ff-only --no-autostash --no-overwrite-ignore`; ignored local files that
+would become tracked are preserved, and local Git autostash preferences cannot
+authorize stashing. It never resets, force-pushes or resolves conflicts. Equal heads and
 a restart after an already-applied fast-forward are idempotent. The compatibility
 [`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
 raises `GitError` with the reconciliation prerequisite. These interfaces do not
 establish exact merged-revision CI and do not own a second receipt store.
+[Boss finalization](../boss/DESIGN.md#delivery-and-closeout) consumes the same
+inspection generation and board fingerprint after retirement, using read-only
+trunk inspection and a pinned board workspace rather than another fast-forward.
 
 Epic checkout creation and interrupted clean-checkout resume fetch a configured
 product remote when one exists and require the approved base to equal that fresh
@@ -88,10 +114,16 @@ flowchart TD
     History -->|yes| Caller[Boss checks forge acceptance and document identity]
     History -->|no| Refuse
     Caller --> Cleanup[Remove only private worktree]
-    Target -->|sync request| SyncProof[Fetch and prove physical board]
+    Target -->|preflight or sync| Inspect[Inspect heads, paths and provenance]
+    Inspect -->|unknown / mixed / conflict| Refuse
+    Inspect -->|clean equal or ancestor| SyncProof[Fetch and prove physical board]
     SyncProof --> Branch{Clean configured branch and ancestor head?}
     Branch -->|yes| Fence[Refetch and re-prove]
     Fence --> FF[Equal head or exact-SHA fast-forward only]
+    FF --> Final[Reinspect exact head and board]
+    Final -->|unchanged proof| Receipt[Return independent sync receipt]
+    Final -->|changed| Refuse
+    Refuse -->|operator reconciles and retries| Inspect
     Branch -->|no| Refuse[Structured preview; preserve operator work]
     Fence -->|moved or unavailable| Refuse
     FF -->|Git refusal| Refuse
@@ -617,6 +649,7 @@ Documentation ownership and semantic review requirements belong to the
   elements declare `cascade.parent`, a confined repository-relative
   `cascade.sourcePath`, and a qualified `cascade.sourceSymbol`. Stable IDs and
   the versioned source contract bind model elements, relationships and views.
+  Explicit native Code includes must name code elements owned by that view’s component.
   Source paths and scope metadata are validated before use; numeric renderer IDs
   never substitute for semantic identity.
 - `REQ-WORKSPACE-C4-002`: Rendering validates the pinned source closure, exports
@@ -932,3 +965,134 @@ Feature open-review repairs and Epic reviewed closure independently before
 terminal descendant persistence. A dirty or missing checkout, changed review
 route or unavailable current merge evidence prevents removal. The Epic path
 uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
+
+
+### Delayed mandatory review queue delivery
+
+The [locked queue delivery](kickoff.py) preserves an unread mandatory owner
+authority event when its current persisted failure has the same material
+generation but is no longer fresh. This is a read-only freshness fence, not
+new admission or queue authority. A later authoritative observation of the
+same failure lets normal cursor delivery consume the original event; changed
+material remains subject to the existing owner-generation checks. Agent and
+Task recheck freshness immediately before constructing the metered provider
+turn (see [Agent](../agent/DESIGN.md#mandatory-review-owner-turns)).
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links `_run_queue_delivery_locked` to `_mandatory_queue_refresh_pending`.
+Verification: [Feature recovery journey](../../tests/test_late_repair_convergence.py).
+
+### Lifecycle and mutable architecture evidence destinations
+
+`REQ-WORKSPACE-OWNER-002` — Preserve product-trunk commits and working/index
+bytes during automated lifecycle operations. Under
+[REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks), system provenance
+requires an exact operation, destination and matching commit/tree or content
+digest; file names, author, message and directory are not ownership evidence.
+Historical pointer and relocation commits are not retrospectively classified.
+The [Board writer contract](../board/DESIGN.md#automated-lifecycle-writer-boundary)
+owns the document-store interface.
+
+| Writer | Authority and destination |
+|---|---|
+| [activate_epic_on_worktree](../epic/activation.py) | Human admitted brief revision → registered Epic worktree, or split tracking document. Automated activation does not commit a trunk pointer. |
+| [_activate_epic / _relocate_active / _place_task_active](../watchdog/dispatch.py) | Exact admission and selected branch → integration owner; Task parent pin and active status belong to Feature. Retain operator copies rather than committing their deletion. |
+| [resolve_mutation_owner](integration_worktree.py) | Canonical registry identity, path, branch and parent → one document mutation owner. |
+| [_complete_epic_trunk_pointer](../boss/epic_complete.py) | Manual, colocated pointer completion only. Automated remote closeout retains independent acceptance and synchronization gates. |
+| [ArchitectureReviewStore](architecture_review.py) | Target workspace runtime authority `.cascade/architecture-review-units.json`; review tuples, decisions, gate policy, accepted lineage and promotion journal persist together, independent of architecture source destination. |
+| [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
+| [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
+
+`DEC-WORKSPACE-OWNER-002` — Keep mutable review and reconciliation evidence in the existing
+target runtime directory, alongside the publication receipts. The tracked
+`architecture/review-units.json` and `architecture/reconciliation-receipts.json`
+remain inspectable historical evidence.
+If no runtime registry exists, the store permits a read-only baseline from
+matching committed legacy bytes; the first ordinary mutation records source
+repository, revision, path, digest, initialization operation and destination in
+the same registry. A dirty, staged, deleted or untracked legacy file refuses
+initialization; no legacy bytes are removed or rewritten. Restart reads the
+runtime registry, not a changing working file. Acceptance, promotion and
+publication still require the existing exact tuple and pinned artifact gates.
+
+```mermaid
+flowchart TD
+    Read[Read or mutate review / receipt state] --> Exists{Runtime store exists?}
+    Exists -->|yes| Runtime[Read runtime store]
+    Exists -->|no| Legacy{Legacy bytes available and exact committed match?}
+    Legacy -->|absent| Empty[Empty store]
+    Legacy -->|exact match| Baseline[Read pinned state and bind provenance]
+    Legacy -->|unproved| Block[Preserve legacy evidence and refuse]
+    Runtime --> Gate[Existing review / acceptance / reconciliation gate]
+    Empty --> Gate
+    Baseline --> Gate
+    Gate -->|ordinary authorized mutation| Atomic[Atomic runtime store replacement]
+    Atomic --> Runtime
+```
+
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links `automated_product_checkout`, `resolve_mutation_owner`,
+`ArchitectureReviewStore`, `ReconciliationReceiptStore`,
+`record_reconciliation_receipt` and `validate_reconciliation_closeout`; the [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
+binds their identities. The same actors, container and process boundaries
+remain in place: the registry resides in the existing local workspace, not a
+new service or isolation boundary.
+[Review store regressions](../../tests/workspace/test_architecture_review.py)
+cover the baseline, restart, preserved dirty legacy bytes, and unchanged
+review gates.
+
+### Revision-bound reconciliation receipt authority
+
+`REQ-WORKSPACE-RECONCILIATION-001` — The authorized
+[record_reconciliation_receipt](reconciliation.py) writer validates the exact
+implementation, inspected designs, lineage, baseline, affected C4 views and
+promotion holds under the existing lifecycle lock. Its
+[ReconciliationReceiptStore](reconciliation.py) retains earlier and stale
+receipts in order and atomically appends a distinct receipt. Identical replay
+is idempotent; the first authorized append (including a replay of a committed
+receipt) initializes the runtime store. Explicitly injected paths do not
+consult a second store or perform default legacy initialization.
+
+Before initialization, an exact regular committed legacy blob must agree
+with the target index and worktree bytes. Absent legacy evidence means an
+empty store; malformed, untracked (including ignored), conflicting, dirty,
+staged or missing committed bytes refuse without altering the source or index.
+Passive reads do not initialize. The first write rechecks the baseline and
+retains its source repository, path, commit, SHA-256 digest, operation and
+runtime destination. This is read/initialization provenance, not proof of
+ownership of historical operator-trunk changes. Once initialized, runtime
+state is authoritative across restart regardless of later legacy changes.
+
+| Consumer | Evidence boundary |
+|---|---|
+| [validate_reconciliation_closeout](reconciliation.py), [lifecycle gate](../lifecycle_review_gate.py) | Exact current implementation receipt, rollout policy, accepted baseline and promotion gates; missing, stale or mismatch evidence cannot establish closure. |
+| [Architecture context](architecture_context.py) (`_target_commit_evidence`) | Live receipt-bound commits that remain reachable; unreadable evidence is unavailable. |
+| [Architecture browsing](architecture_browsing.py) (`_read_receipt_state`) | Same live receipts for revision associations with pinned review units; not a second authority. |
+| [Watchdog postcheck](../watchdog/incident_postcheck.py) (`record_team_delivery_restoration`) | Independently invokes the validator for the original owed head; restoration does not establish delivery acceptance. |
+| [Historical inventory](historical_inventory.py) (`_receipt_commit_map`) | Reads `architecture/reconciliation-receipts.json` from the requested committed historical revision only; runtime append cannot change pinned inventory evidence. |
+
+The native [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-workspace-code`) binds the store, authorized writer, validator, live
+context and browsing readers, and separate pinned historical reader. The
+Watchdog Code postcheck invokes the same validator. Verification:
+[receipt persistence and refusal](../../tests/workspace/test_reconciliation_receipts.py),
+[historical inventory](../../tests/workspace/test_historical_inventory.py),
+[team postcheck](../../tests/watchdog/test_team_delivery_receipt_journey.py)
+and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_closure_journey.py).
+
+## Periodic delivery queue fence
+
+[The existing graph delivery writer](kickoff.py) calls
+[filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
+team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
+inquiry is revalidated under the lifecycle fence against its original material
+and unspent budget. The byte cursor remains the durable consumption authority:
+ordinary input advances the full batch once, without replay. A suppressed
+inquiry can be re-admitted by the [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+only after the original obligation is independently checked; an unread copy
+or pending graph checkpoint joins existing delivery. Restart reopens the same
+cursor and claim, not the ordinary input. [validate_reconciliation_closeout](reconciliation.py)
+validates the exact owed implementation revision and applicable architecture
+evidence; advancing the queue offset cannot substitute for this proof. These
+entry points are included in `cascade-workspace-code`. The
+[Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+retains unproved obligations after interruption.

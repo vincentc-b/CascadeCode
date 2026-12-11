@@ -1313,6 +1313,28 @@ def _admit_or_resume(
             )
         if action.get("phase") not in {"prepared", "authority_recorded"}:
             return _result(action, replayed=True)
+        check_request = (action.get("request_evidence") or {}).get("check_request")
+        if isinstance(check_request, Mapping) and not action.get("incident_budget_id"):
+            from cascade.task.action_recovery import create_or_load_action
+            from cascade.task.incident_budget import bind_incident_budget
+
+            budget_id = f"{action_id}:publication-budget"
+            anchor = create_or_load_action(
+                budget_id, "review_repair_validation", root=repo, attempt_bound=3,
+                owning_team={"kind": "feature_team", "work_id": feature_id},
+                evidence={"repair_action_id": action_id, "repair_generation": action["generation"],
+                          "check_request": check_request, "affected_work_id": feature_id},
+            )
+            budget = bind_incident_budget(budget_id, budget_id, anchor["incident"]["authoritative_generation"], {}, root=repo)
+            if budget.get("status") != "active":
+                return _typed_refusal(action_id, _FeatureRepairRefusal(
+                    "incident_budget_unavailable", "reconcile_or_extend_original_incident_budget"), action=action)
+            action.update(incident_budget_id=budget_id, claim_id=f"{budget_id}:validator")
+            payload = _read_payload(repo)
+            actions = _actions(payload)
+            actions[action_id] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
         event_id = str(
             action.get("authority_event_id") or f"{action_id}:g{action['generation']}"
         )
@@ -1665,6 +1687,15 @@ def _open_review_admission_gates(
         raise _FeatureRepairRefusal(
             "stale_review_evidence", "refresh_review_observation"
         )
+    request = (action.get("request_evidence") or {}).get("check_request")
+    if isinstance(request, Mapping) and action.get("phase") in {"prepared", "authority_recorded", "waiting"}:
+        from cascade.review_health import _mandatory_request
+        current = _mandatory_request(doc.meta, record)
+        if not current or any(
+            current.get(key) != request.get(key)
+            for key in current if key != "observation"
+        ):
+            raise _FeatureRepairRefusal("stale_mandatory_check", "refresh_current_mandatory_check")
     if action.get("source_ref") != integration_branch("feature", doc.meta.id) or action.get(
         "target_ref"
     ) != integration_branch("epic", str(doc.meta.parent)):

@@ -36,6 +36,79 @@
       " · freshness: " + (evidence.freshness || "unknown");
   }
 
+  function periodicSummary(review) {
+    const check = review.periodic_check || {};
+    const policy = check.policy || {};
+    const restoration = check.restoration || {};
+    const lines = [
+      "Check: " + (check.check_id || "open_review.delivery") + " · " + (check.outcome || "unavailable") +
+        " · " + (check.reason || "periodic evidence missing"),
+      "Owner: " + (check.owner_tier || "unknown") + " / " + (check.owner_id || "unknown") +
+        " · Scope: " + (check.scope || "unavailable"),
+      "Observed: " + (check.observed_at || "unavailable") + " · Freshness: " + (check.freshness || "unknown") +
+        " · Fresh until: " + (check.fresh_until || "unavailable") + " · Next observation estimate: " +
+        (check.next_check_at || "unavailable") + " · Configured cadence: " +
+        (check.cadence_seconds == null ? "unavailable" : check.cadence_seconds + "s") +
+        " · Schedule at observation: " + (check.schedule_enabled === true ? "enabled" : check.schedule_enabled === false ? "disabled" : "unknown"),
+      "Policy: forge " + (policy.forge_policy || "unknown") + " · project " + (policy.project_policy || "unknown") +
+        " · config " + (policy.project_config_identity || "unknown") +
+        " · mandatory: " + ((policy.required || []).join(", ") || (policy.available ? "none" : "unknown")) +
+        (policy.required_omitted ? " (+" + policy.required_omitted + " omitted)" : "") +
+        " · project: " + ((policy.project_required || []).join(", ") || "none recorded") +
+        (policy.project_required_omitted ? " (+" + policy.project_required_omitted + " omitted)" : "") +
+        " · forge: " + ((policy.forge_required || []).join(", ") || "none recorded") +
+        (policy.forge_required_omitted ? " (+" + policy.forge_required_omitted + " omitted)" : "") +
+        (policy.reason ? " · " + policy.reason : ""),
+      "Evidence: " + (check.evidence_ref || "unavailable") + " · Generation: " + (check.material_generation || "unknown"),
+      "Independent check restoration: " + (restoration.state || "not observed") +
+        (restoration.reason ? " · " + restoration.reason : "") + " · Not delivery acceptance",
+      "Check prerequisite: " + (check.next_prerequisite || "none recorded"),
+    ];
+    if (check.scope === "owned_delivery") {
+      lines.splice(3, 1, "Classification: " + (check.classification || "unavailable"));
+      const diagnostic = check.diagnostic || {};
+      lines.push("Observed checkout: " + (diagnostic.branch || "unknown") +
+        " · Head: " + (diagnostic.head || "unknown") +
+        " · Queue cursor: " + (diagnostic.cursor ?? "unavailable"));
+      const request = check.request || {};
+      lines.push("Owner request: " + (request.action_id || "none recorded") +
+        " · Generation: " + (request.generation || "unknown") +
+        " · Repair generation: " + (request.repair_generation || "unknown") +
+        " · State: " + (request.state || "not observed"));
+    }
+    return lines;
+  }
+
+  function safeEvidenceLink(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+    } catch (_) { return false; }
+  }
+
+  function appendPeriodicCheck(container, review) {
+    periodicSummary(review).forEach(function (value) {
+      const line = document.createElement("p");
+      line.className = "open-review-periodic-check";
+      line.textContent = value;
+      container.appendChild(line);
+    });
+    const check = review.periodic_check || {};
+    (check.checks || []).slice(0, 20).forEach(function (run) {
+      const line = document.createElement("p");
+      line.textContent = run.name + " · " + run.status + " · " +
+        JSON.stringify(run.identity || {}) + " · run " + JSON.stringify(run.generation) +
+        " · binding " + (run.binding || "unknown") + " · source " + (run.source_head || "unknown");
+      if (safeEvidenceLink(run.details_url)) line.appendChild(actionLink("Run evidence", run.details_url));
+      container.appendChild(line);
+    });
+    if (check.checks_omitted) {
+      const line = document.createElement("p");
+      line.textContent = check.checks_omitted + " check results omitted";
+      container.appendChild(line);
+    }
+  }
+
   function deliverySummary(review) {
     const delivery = review.post_merge_delivery || {};
     const prospective = delivery.prospective_validation || {};
@@ -149,6 +222,22 @@
       li.appendChild(missing);
     }
 
+    appendPeriodicCheck(li, review);
+    const check = review.periodic_check || {};
+    if (check.recheck_token && typeof options.onRecheck === "function") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = options.recheckPending ? "Rechecking…" : "Recheck now";
+      button.disabled = !!options.recheckPending;
+      button.addEventListener("click", function () {
+        if (!button.disabled) options.onRecheck(review);
+      });
+      li.appendChild(button);
+      const result = document.createElement("p");
+      result.setAttribute("role", "status");
+      result.textContent = options.recheckResult || "";
+      li.appendChild(result);
+    }
     if (review.accountable_feature_id === null) return li;
 
     const form = document.createElement("form");
@@ -200,6 +289,71 @@
     return li;
   }
 
+  function trunkInspectionSummary(delivery) {
+    const sync = (delivery || {}).trunk_sync || {};
+    const inspection = sync.inspection || {};
+    const accepted = (delivery || {}).accepted_merge || {};
+    const lines = [
+      "Remote acceptance: " + (accepted.state || "unavailable") +
+        " · Merge: " + (accepted.merge_sha || "unknown"),
+      "Operator-local synchronization: " + (sync.state || "unavailable") +
+        " · Local: " + (sync.local_sha || "unknown") + " · Remote: " + (sync.remote_sha || "unknown"),
+      "Stored inspection: " + (inspection.state || "unavailable") +
+        " · Branch: " + (inspection.current_branch || "unknown") +
+        " · Target: " + (inspection.remote || "unknown") + "/" + (inspection.target || "unknown") +
+        " · Ancestry: " + (inspection.ancestry || "unknown") +
+        " · Ahead: " + (inspection.ahead ?? "unknown") + " · Behind: " + (inspection.behind ?? "unknown"),
+      "Ownership: " + (inspection.ownership === "unknown" ? "unknown (mixed/unproved changes)" : (inspection.ownership || "unknown")) +
+        " · Accountable owner: " + (inspection.owner || "unknown") +
+        " · Inspection generation: " + (inspection.generation || "unknown"),
+    ];
+    (inspection.paths || []).slice(0, 20).forEach(row => lines.push(row[0] + " · " + row[1]));
+    if (inspection.omitted_paths) lines.push(inspection.omitted_paths + " paths omitted");
+    if ((inspection.operations || []).length) lines.push("Operations: " + inspection.operations.join(", "));
+    if (inspection.state === "stale" && (inspection.local_sha || inspection.remote_sha)) {
+      lines.push("Historical local: " + (inspection.local_sha || "unknown") +
+        " · Historical remote: " + (inspection.remote_sha || "unknown"));
+    }
+    if (sync.prerequisite || inspection.prerequisite) {
+      lines.push("Prerequisite: " + (sync.prerequisite || inspection.prerequisite));
+    }
+    return lines;
+  }
+
+  function renderTeamCheckCard(row, options) {
+    const li = document.createElement("li");
+    li.className = "open-review-card team-check-card";
+    li.setAttribute("data-team-check-id", row.id);
+    const title = document.createElement("h3");
+    title.textContent = "Team delivery · " + row.id;
+    li.appendChild(title);
+    appendPeriodicCheck(li, row);
+    if (row.post_merge_delivery) {
+      trunkInspectionSummary(row.post_merge_delivery).forEach(value => {
+        const line = document.createElement("p");
+        line.textContent = value;
+        li.appendChild(line);
+      });
+    }
+    const check = row.periodic_check || {};
+    if (check.recheck_token && options && options.onRecheck) {
+      const key = check.check_id;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.disabled = !!(options.recheckPending || {})[key];
+      button.textContent = button.disabled ? "Rechecking…" : "Recheck now";
+      button.addEventListener("click", () => {
+        if (!button.disabled) options.onRecheck(row);
+      });
+      li.appendChild(button);
+      const result = document.createElement("p");
+      result.setAttribute("role", "status");
+      result.textContent = (options.recheckResults || {})[key] || "";
+      li.appendChild(result);
+    }
+    return li;
+  }
+
   function renderOpenReviews(data, listEl, options) {
     if (!listEl) return;
     listEl.innerHTML = "";
@@ -209,14 +363,28 @@
       empty.className = "open-reviews-empty";
       empty.textContent = "No open merge requests.";
       listEl.appendChild(empty);
-      return;
     }
     reviews.forEach(function (review) {
       listEl.appendChild(renderOpenReviewCard(review, {
         onRepair: options && options.onRepair,
+        onRecheck: options && options.onRecheck,
+        recheckPending: options && options.recheckPending && options.recheckPending[review.id],
+        recheckResult: options && options.recheckResults && options.recheckResults[review.id],
         actionResult: options && options.actionResults && options.actionResults[review.id],
       }));
     });
+    const checks = (data && data.team_checks) || [];
+    if (checks.length) {
+      const heading = document.createElement("li");
+      heading.textContent = "Stored team delivery obligations";
+      listEl.appendChild(heading);
+      checks.forEach(row => listEl.appendChild(renderTeamCheckCard(row, options)));
+    }
+    if (data && data.team_checks_omitted) {
+      const omitted = document.createElement("li");
+      omitted.textContent = data.team_checks_omitted + " team obligations omitted";
+      listEl.appendChild(omitted);
+    }
   }
 
   function createOpenReviewsPane(config) {
@@ -229,6 +397,42 @@
     let lastData = null;
     const actionTokens = {};
     const actionResults = {};
+    const recheckPending = Object.create(null);
+    const recheckResults = Object.create(null);
+
+    function render(data) {
+      renderOpenReviews(data, paneEl.openReviewsList, {
+        onRepair: submitRepair, actionResults: actionResults,
+        onRecheck: typeof apiPost === "function" ? submitRecheck : null,
+        recheckPending: recheckPending, recheckResults: recheckResults,
+      });
+    }
+
+    async function submitRecheck(review) {
+      const id = review.id;
+      const key = review.periodic_check.scope === "owned_delivery" ? review.periodic_check.check_id : id;
+      if (recheckPending[key]) return;
+      recheckPending[key] = true;
+      recheckResults[key] = "Requesting authenticated observation…";
+      if (lastData) render(lastData);
+      try {
+        const response = await apiPost("/api/open-reviews/recheck", {
+          work_id: id, recheck_token: review.periodic_check.recheck_token,
+        });
+        const result = response.body || response;
+        recheckResults[key] = "Recheck: " + (result.outcome || "unknown") +
+          " · " + (result.reason || "see stored evidence") +
+          (result.wait_type ? " · " + result.wait_type : "") +
+          (result.next_prerequisite ? " · Next: " + result.next_prerequisite : "");
+      } catch (error) {
+        recheckResults[key] = "Recheck not confirmed: " + (error.message || "request failed");
+      } finally {
+        delete recheckPending[key];
+        responseToken += 1;
+        if (lastData) render(lastData);
+        await refreshOpenReviews({ userInitiated: false });
+      }
+    }
 
     function setOpenReviewsStatus(msg, isError) {
       const statusEl = paneEl.openReviewsStatus;
@@ -257,13 +461,12 @@
         const data = await apiGet("/api/open-reviews");
         if (token !== responseToken) return;
         lastData = data;
-        renderOpenReviews(data, paneEl.openReviewsList, {
-          onRepair: submitRepair,
-          actionResults: actionResults,
-        });
+        render(data);
         const count = ((data && data.reviews) || []).length;
+        const teamCount = ((data && data.team_checks) || []).length;
+        const reviewCountText = count === 1 ? "1 open merge request." : count + " open merge requests.";
         setOpenReviewsStatus(
-          count === 1 ? "1 open merge request." : count + " open merge requests.",
+          reviewCountText + (teamCount ? " " + teamCount + " stored team checks." : ""),
           false
         );
       } catch (err) {
@@ -307,10 +510,7 @@
       if (actionTokens[featureId] !== token) return;
       actionResults[featureId] = response && response.body ? response.body : response;
       if (lastData) {
-        renderOpenReviews(lastData, paneEl.openReviewsList, {
-          onRepair: submitRepair,
-          actionResults: actionResults,
-        });
+        render(lastData);
       }
       await refreshOpenReviews({ userInitiated: false });
     }
@@ -322,6 +522,7 @@
       renderOpenReviewCard,
       reviewStateLabel,
       submitRepair,
+      submitRecheck,
     };
   }
 
@@ -329,8 +530,12 @@
     createOpenReviewsPane,
     renderOpenReviews,
     recoverySummary,
+    periodicSummary,
+    appendPeriodicCheck,
     renderOpenReviewCard,
     reviewStateLabel,
     deliverySummary,
+    trunkInspectionSummary,
+    renderTeamCheckCard,
   };
 });

@@ -1247,6 +1247,7 @@ button:disabled {
 
 .open-review-lifecycle,
 .open-review-evidence,
+.open-review-periodic-check,
 .open-review-prerequisite,
 .feature-review-accountability p {
   margin: 0.2rem 0;
@@ -1254,8 +1255,13 @@ button:disabled {
 }
 
 .open-review-evidence,
+.open-review-periodic-check,
 .feature-review-accountability {
   color: var(--muted);
+}
+
+.open-review-periodic-check {
+  overflow-wrap: anywhere;
 }
 
 .open-review-repair-form {

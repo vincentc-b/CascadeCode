@@ -105,7 +105,7 @@ def test_merged_stale_review_is_not_closed_or_completed(tmp_path: Path, monkeypa
     assert load_action("feat_002:stacked_review_integration_gap", root=root) is not None
 
 
-def test_forge_retargeted_merged_review_closes_without_false_gap(
+def test_forge_retargeted_merged_review_reconciles_route_without_false_gap(
     tmp_path: Path, monkeypatch
 ) -> None:
     root = make_repo(tmp_path, git=False)
@@ -118,7 +118,7 @@ def test_forge_retargeted_merged_review_closes_without_false_gap(
     )
     targets: list[str] = []
 
-    def finalize(_feature_id, _record, mr, *, trunk):
+    def finalize(_feature_id, _record, mr, *, trunk, snapshot=None):
         targets.append(mr.target_branch)
         return True
 
@@ -129,7 +129,8 @@ def test_forge_retargeted_merged_review_closes_without_false_gap(
     updated = review.review_record_for_feature("feat_002", root=root)
     assert updated is not None
     assert updated["target_branch"] == "epic/epic_001"
-    assert updated["closed"] is True
+    # A route-only mock does not record an exact accepted-merge receipt.
+    assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
     assert load_action("feat_002:stacked_review_integration_gap", root=root) is None
 
@@ -145,7 +146,7 @@ def test_restart_reconcile_uses_forge_retargeted_base(tmp_path: Path, monkeypatc
     )
     targets: list[str] = []
 
-    def finalize(_feature_id, _record, mr, *, trunk):
+    def finalize(_feature_id, _record, mr, *, trunk, snapshot=None):
         targets.append(mr.target_branch)
         return True
 
@@ -156,7 +157,8 @@ def test_restart_reconcile_uses_forge_retargeted_base(tmp_path: Path, monkeypatc
     updated = review.review_record_for_feature("feat_002", root=root)
     assert updated is not None
     assert updated["target_branch"] == "epic/epic_001"
-    assert updated["closed"] is True
+    # A route-only mock does not record an exact accepted-merge receipt.
+    assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
 
 

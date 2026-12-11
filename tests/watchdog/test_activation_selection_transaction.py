@@ -171,3 +171,41 @@ def test_malformed_selection_fingerprint_refuses_before_write(tmp_path: Path) ->
         )
     assert caught.value.code == "malformed_selection"
     assert read_doc("epic_001", root=root).meta.models is None
+
+
+def test_automated_activation_keeps_operator_head_index_and_brief(tmp_path: Path) -> None:
+    import subprocess
+
+    from cascade.board.store import move_doc, read_doc_in_worktree
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    root = make_repo(tmp_path)
+    brief = add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root)
+    git("add", "cascade.toml", ".gitignore")
+    git("commit", "-m", "configure automation")
+    # Both staged and unstaged operator changes survive activation.
+    (root / "operator.txt").write_text("staged")
+    git("add", "operator.txt")
+    (root / "operator.txt").write_text("unstaged")
+    head = git("rev-parse", "HEAD")
+    index = git("write-tree")
+    brief_bytes = brief.meta.path.read_bytes()
+
+    assert _activate_epic("epic_001", "human", root, accepted_selection=_selection()).ok
+    entry = get_integration_worktree(root, "epic", "epic_001")
+    assert entry is not None
+    live = read_doc("epic_001", root=root)
+    assert live.meta.path.is_relative_to(entry.path)
+    assert live.meta.accepted_selection is not None
+    assert read_doc_in_worktree("epic_001", root).meta.status == "ready_to_plan"
+    move_doc("epic_001", "completed", root=root)
+    assert read_doc("epic_001", root=root).meta.status == "completed"
+    assert git("rev-parse", "HEAD") == head
+    assert git("write-tree") == index
+    assert (root / "operator.txt").read_text() == "unstaged"
+    assert brief.meta.path.read_bytes() == brief_bytes
+    assert not list((root / "docs/epics/2_active").glob("*.md"))

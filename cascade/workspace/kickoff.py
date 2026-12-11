@@ -659,12 +659,20 @@ def _run_queue_delivery_locked(
         new_events, new_offset = read_events(work_id, before, root=repo)
         if not new_events:
             return
+        if tier in {"epic", "feature"} and _mandatory_queue_refresh_pending(work_id, new_events, root=repo):
+            # Leave the authority event unread. A later deterministic review
+            # observation can refresh its material without replacing the
+            # durable request, cursor, claim or paid-turn identity.
+            return
         from cascade.workspace.queue_observability import (
             note_batch_delivered,
             warn_duplicate_kickoff_if_needed,
         )
 
         warn_duplicate_kickoff_if_needed(work_id, new_offset, root=repo)
+        if tier in {"epic", "feature"}:
+            from cascade.watchdog.team_delivery import filter_team_delivery_events
+            new_events = filter_team_delivery_events(work_id, new_events, root=repo)
         staged = _staged_messages_from_queue_events(new_events, repo)
         if retained_delivery is not None and not retained_actionable:
             # Polls and generic messages may advance the durable cursor for a
@@ -719,6 +727,47 @@ def _retained_feature_deliveries(board, *, root: Path) -> dict[str, dict]:
         work_id: delivery for work_id, delivery in feature_delivery_views(ids, root=root).items()
         if delivery.get("phase") not in {"verified_integrated", "terminal_cancelled", "terminal_closed"}
     }
+
+
+def _mandatory_queue_refresh_pending(work_id: str, events: list, *, root: Path) -> bool:
+    """Keep a delayed mandatory repair event unread while its evidence expires."""
+    from cascade.periodic_checks import current_failure_matches
+    from cascade.review import review_record_for_feature
+    from cascade.task.action_recovery import load_action
+
+    for event in events:
+        if event.type not in {"FeatureRepairAuthorized", "BranchActionRecoveryRequested"}:
+            continue
+        action_id = event.payload.get("action_id")
+        if not isinstance(action_id, str):
+            continue
+        if event.type == "FeatureRepairAuthorized":
+            from cascade.feature.repair import feature_repair_actions
+            action = next((row for row in feature_repair_actions(work_id, root=root)
+                           if row.get("action_id") == action_id), {})
+            if action.get("phase") not in {"parent_enabled", "delivery_pending", "review_pending"}:
+                continue
+            request = (action.get("request_evidence") or {}).get("check_request")
+        else:
+            action = load_action(action_id, root=root) or {}
+            if action.get("recovery_state") == "completed":
+                continue
+            recovery = action.get("recovery") or {}
+            if (recovery.get("owning_team") or {}).get("work_id") != work_id:
+                continue
+            request = (recovery.get("evidence") or {}).get("check_request")
+        if not isinstance(request, dict):
+            continue
+        record = review_record_for_feature(work_id, root=root) or {}
+        observation = record.get("periodic_check") or {}
+        generation = request.get("dedup_key")
+        # A changed generation is handled by the normal supersession and
+        # owner fences; only this same-material delay retains the queue batch.
+        if (isinstance(generation, str) and isinstance(observation, dict)
+                and observation.get("material_generation") == generation
+                and not current_failure_matches(observation, generation)):
+            return True
+    return False
 
 
 def _retained_feature_delivery(meta: WorkMeta | None, *, root: Path) -> dict | None:

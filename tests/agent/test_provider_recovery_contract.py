@@ -629,3 +629,40 @@ def test_durable_reconciliation_uses_the_shared_provider_vocabulary() -> None:
     assert launch.outcome == "safe_retry"
     assert launch.evidence["affected_paths"] == ["source.py"]
     assert launch.evidence["resume_instructions"] == "resume safely"
+
+
+def test_metered_provider_exhaustion_refuses_physical_launch(tmp_path, monkeypatch):
+    """Exhaust the original paid-turn allowance with actual adapter invocations."""
+    from dataclasses import replace
+    from cascade.agent import adapter
+    from cascade.task.incident_budget import DEFAULT_LIMITS
+
+    incident = _incident_turn(tmp_path)
+    calls = []
+
+    async def scripted_transport(turn, **kwargs):
+        calls.append(turn.incident_turn.operation_id)
+        return RoleResult(text="scripted completion", status="finished")
+
+    monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+    monkeypatch.setattr(adapter, "resolve_credential", lambda _: _Credential())
+    monkeypatch.setattr(adapter, "_dispatch_role", scripted_transport)
+
+    async def invoke(index):
+        bounded = replace(incident, operation_id=f"repair-provider:{index}")
+        return await run_role(RoleTurn(
+            role="feature_lead", provider="codex", model_id="scripted",
+            prompt="restore the current mandatory review check", cwd=incident.root,
+            incident_turn=bounded,
+        ))
+
+    count = DEFAULT_LIMITS["paid_turns"]
+    for index in range(count):
+        assert asyncio.run(invoke(index)).status == "finished"
+    with pytest.raises(ProviderBudgetRefusedError) as refused:
+        asyncio.run(invoke(count))
+    assert refused.value.state == "exhausted"
+    assert calls == [f"repair-provider:{index}" for index in range(count)]
+    budget = read_incident_budget(incident.incident_id, root=incident.root)
+    assert budget["charged"]["paid_turns"] == count
+    assert len(budget["operations"]) == count

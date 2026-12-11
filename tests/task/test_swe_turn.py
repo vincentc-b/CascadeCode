@@ -129,7 +129,7 @@ def test_failed_fresh_check_does_not_mark_task_running(
     admitted = []
     monkeypatch.setattr(
         "cascade.task.swe_turn.resolve_swe_task_run",
-        lambda _task_id: SimpleNamespace(),
+        lambda _task_id, **_kwargs: SimpleNamespace(),
     )
     monkeypatch.setattr(
         "cascade.agent.execution_preflight.recheck_provider_capability",

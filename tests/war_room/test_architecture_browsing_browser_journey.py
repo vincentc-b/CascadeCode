@@ -1131,3 +1131,125 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
             _stop(server, thread)
     finally:
         set_project_context(None)
+
+
+@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery"])
+def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
+    tmp_path: Path, real_browser, family,
+) -> None:
+    """Browse the real authored views, not a substitute fixture model."""
+    import time
+
+    root = make_repo(tmp_path)
+    project = ProjectContext.colocated(root)
+    resolve_design_ownership(project, ".")
+    project.editable_architecture_root.mkdir(parents=True, exist_ok=True)
+    for name in ("workspace.dsl", "workspace.contract.json", "model.dsl", "views.dsl"):
+        shutil.copy2(VERSIONED_MODEL / name, project.editable_architecture_root / name)
+    actual = VERSIONED_MODEL.parents[1]
+    shutil.copytree(actual / "cascade", root / "cascade",
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    revision = _commit(root, "source-linked review check architecture")
+    server, thread, base = _start(root)
+    try:
+        page = real_browser.new_page(viewport={"width": 1440, "height": 1000})
+        started = time.monotonic()
+        page.goto(base + "/?tab=architecture", wait_until="domcontentloaded")
+        _wait_for_snapshot(page)
+        cold = time.monotonic() - started
+        view = page.locator("#architecture-view")
+        context = next(i for i, label in enumerate(view.locator("option").all_text_contents())
+                       if "cascade-context" in label)
+        view.select_option(index=context)
+        def target(semantic_id):
+            return page.locator(f'[aria-label="element {semantic_id}"]')
+
+        current_container = None
+
+        def inspect(component, code_view, semantic_id, symbol, container, *, leave):
+            nonlocal current_container
+            if container != current_container:
+                view.select_option(index=context)
+                target("element.system.cascade").click()
+                assert "cascade-containers" in view.input_value()
+                target(container).click()
+                assert "components" in view.input_value()
+                current_container = container
+            if code_view not in view.input_value():
+                target(component).click()
+            assert code_view in view.input_value()
+            target(semantic_id).click()
+            assert symbol in page.locator("#architecture-target-detail").inner_text()
+            if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+                "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
+            }:
+                link = page.url
+                page.reload(wait_until="domcontentloaded")
+                _wait_for_snapshot(page, timeout=30_000)
+                assert page.url == link
+                assert target(semantic_id).get_attribute("aria-pressed") == "true"
+            page.locator("#architecture-target-detail button", has_text="Open pinned source").click()
+            preview = page.locator("#architecture-document-preview-body")
+            preview.filter(has_text=symbol).wait_for()
+            assert symbol in preview.inner_text()
+            assert revision in page.locator("#architecture-provenance-list").inner_text()
+            page.locator("#architecture-document-preview-close").click()
+            if leave:
+                page.locator("#architecture-back").click()
+                assert "components" in view.input_value()
+
+        warm = time.monotonic()
+        if family == "mandatory-review":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
+                ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
+                ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),
+                ("epic-team", "epic", "epic.resolution-admit", "admit_resolution_action"),
+                ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
+                ("workspace", "workspace", "workspace.mandatory-queue-refresh", "_mandatory_queue_refresh_pending"),
+                ("teams", "teams", "teams.epic-check-receipt", "record_epic_check_publication"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
+                ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
+            )
+        else:
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
+                ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
+                ("workspace", "workspace", "workspace.team-filter", "filter_team_delivery_events"),
+                ("workspace", "workspace", "workspace.receipt-store", "ReconciliationReceiptStore"),
+                ("workspace", "workspace", "workspace.record-receipt", "record_reconciliation_receipt"),
+                ("workspace", "workspace", "workspace.reconciliation-receipt", "validate_reconciliation_closeout"),
+                ("workspace", "workspace", "workspace.historical-receipts", "_receipt_commit_map"),
+                ("workspace", "workspace", "workspace.receipt-context", "_target_commit_evidence"),
+                ("workspace", "workspace", "workspace.receipt-browse", "_read_receipt_state"),
+                ("boss", "boss", "boss.epic-finalization", "_epic_finalization_blocker"),
+                ("board", "board", "board.write", "write_doc"),
+                ("epic-team", "epic", "epic.activate-owner", "activate_epic_on_worktree"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.team-recheck", "recheck_team_delivery"),
+                ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
+            )
+        for container, representatives in (("supervisor", nodes), ("war-room", war_room_nodes)):
+            for i, (component, code_view, semantic, symbol) in enumerate(representatives):
+                # Inspect consecutive nodes in the same native view without
+                # repeatedly reopening its graph. Level up after the group.
+                leave = i + 1 == len(representatives) or representatives[i + 1][0] != component
+                inspect("element.component." + component, "cascade-" + code_view + "-code",
+                        "element.code." + semantic, symbol, "element.container." + container,
+                        leave=leave)
+        operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
+        assert len(operations) == 1
+        operation, = operations.values()
+        assert operation["attempts"] == 1 and operation["status"] == "ready", operation
+        from tests.workspace.test_c4_render import _assert_cascade_view_coverage
+
+        _assert_cascade_view_coverage(Path(operation["artifact"]["semantic_workspace"]))
+        assert operation["settings"] == C4RenderSettings().cache_payload()
+        # Record measured navigation, not a universal latency claim.
+        print(f"{family} architecture {revision}: cold={cold:.2f}s warm traversal={time.monotonic()-warm:.2f}s")
+        page.close()
+    finally:
+        _stop(server, thread)
