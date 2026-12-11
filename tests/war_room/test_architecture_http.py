@@ -375,6 +375,19 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
             assert collected_targets == {
                 target["semantic_id"]: target for target in payload["targets"]
             }
+            # Project comparisons compose the complete bounded snapshot,
+            # rather than silently losing later views to the HTTP page budget.
+            from cascade.workspace.architecture_snapshots import ArchitectureSnapshotStore
+            with ArchitectureSnapshotStore(
+                project, root, scheduler=server.architecture_scheduler()
+            ) as store:
+                snapshot = architecture_routes._authorized_snapshot(store, snapshot_id)
+                complete = architecture_routes._snapshot_projection(
+                    store, snapshot, cursor=0, limit=100, complete_for_comparison=True
+                )
+            assert complete["pagination"]["next_cursor"] is None
+            assert complete["views"] == payload["views"]
+            assert complete["targets"] == payload["targets"]
             # Documentation resolves a selected view beyond the first bounded
             # page as well. Its independent final response cap still applies.
             status, raw, _ = _get(

@@ -3126,6 +3126,7 @@
     var refreshInFlight = false;
     var stopped = false;
     var draftRequested = false;
+    var latestDraftRequested = false;
     var draftError = null;
     var draftConflict = false;
     host.hidden = false;
@@ -3948,12 +3949,27 @@
     }
 
     function renderComparison(parent, view, status) {
-      var side = view.combined;
-      var sideName = "combined";
-      var card = node("section", "paired-c4-side paired-c4-side-combined");
+      if (!view.combined && !view.combined_empty && payload.project_comparison &&
+          (view.current || view.proposed)) {
+        // The independent source renders are already verified. Keep the
+        // classified changes visible while the derived union layout renders.
+        parent.classList.remove("c4-single-diagram");
+        ["current", "proposed"].forEach(function (name) {
+          renderComparisonSide(parent, view, status, name);
+        });
+        return;
+      }
+      renderComparisonSide(parent, view, status, "combined");
+    }
+
+    function renderComparisonSide(parent, view, status, sideName) {
+      var side = view[sideName];
+      var combined = sideName === "combined";
+      var card = node("section", "paired-c4-side paired-c4-side-" + sideName);
       card.setAttribute("data-side", sideName);
-      card.appendChild(node("h3", "paired-c4-side-heading", "Architecture changes"));
-      ["current", "proposed"].forEach(function (name) {
+      card.appendChild(node("h3", "paired-c4-side-heading", combined ? "Architecture changes" :
+        sideName === "current" ? "Current" : "Proposed"));
+      (combined ? ["current", "proposed"] : [sideName]).forEach(function (name) {
         if (view[name]) card.appendChild(node("p", "paired-c4-revision",
           name + ": " + view[name].repository_key + " @ " + view[name].revision));
       });
@@ -3963,8 +3979,10 @@
         return;
       }
       if (!side) {
-        card.appendChild(node("p", "paired-c4-loading", payload.summary ||
-          "Combined diagram is unavailable. Open the project comparison to render changes."));
+        card.appendChild(node("p", combined ? "paired-c4-loading" : "paired-c4-empty",
+          combined ? payload.comparison_render_message || payload.summary ||
+          "Combined diagram is unavailable. Open the project comparison to render changes." :
+          "Not present in this revision."));
         parent.appendChild(card);
         return;
       }
@@ -3985,8 +4003,8 @@
         selection: navigation.state.selection && (function () {
           var selected = side.targets.find(function (target) {
             return target.kind === navigation.state.selection.kind &&
-              target.selection_id === navigation.state.selection.semantic_id &&
-              target.source_side === navigation.state.selection.source_side;
+              (target.selection_id || target.semantic_id) === navigation.state.selection.semantic_id &&
+              (target.source_side || sideName) === navigation.state.selection.source_side;
           });
           return selected && { kind: selected.kind, semantic_id: selected.semantic_id };
         })(),
@@ -3994,7 +4012,8 @@
         loadSvg: options.loadSvg,
         DOMParser: options.DOMParser,
         onSelect: function (detail) {
-          var result = navigation.select(detail.kind, detail.target.selection_id, detail.target.source_side);
+          var result = navigation.select(detail.kind, detail.target.selection_id || detail.target.semantic_id,
+            detail.target.source_side || sideName);
           if (!result.ok) {
             status.textContent = result.error;
             status.classList.add("error");
@@ -4007,10 +4026,12 @@
           render();
         },
         onDrill: function (detail) {
-          var choice = preferredDrillChoice(detail.choices, navigation.views, detail.target.source_side);
+          var sourceSide = detail.target.source_side || sideName;
+          var selectionId = detail.target.selection_id || detail.target.semantic_id;
+          var choice = preferredDrillChoice(detail.choices, navigation.views, sourceSide);
           if (choice) {
             var moved = navigation.drill(
-              detail.target.source_side, detail.kind, detail.target.selection_id, choice.view_key, choice.level
+              sourceSide, detail.kind, selectionId, choice.view_key, choice.level
             );
             if (moved.ok) {
               pendingDrill = null;
@@ -4019,7 +4040,7 @@
             return;
           }
           pendingDrill = Object.assign({}, detail, {
-            side: detail.target.source_side, semantic_id: detail.target.selection_id,
+            side: sourceSide, semantic_id: selectionId,
           });
           render();
           var drillRequest = pendingDrill;
@@ -4092,7 +4113,26 @@
           ". Proposed: the current project with this work's committed architecture proposal applied."));
       }
       if (payload.newer_revision_available) {
-        host.appendChild(node("p", "paired-c4-status", "The project or proposal has advanced. Refresh to compare the latest revisions."));
+        var outdated = node("p", "paired-c4-status", "The project or proposal has advanced. This comparison is pinned to an older revision pair.");
+        if (typeof options.loadDraft === "function") {
+          var latest = node("button", "paired-c4-refresh-latest", "Compare latest revisions");
+          latest.type = "button";
+          latest.disabled = latestDraftRequested;
+          latest.addEventListener("click", function () {
+            latest.disabled = true;
+            latestDraftRequested = true;
+            draftRequested = true;
+            draftConflict = false;
+            refresh();
+          });
+          outdated.appendChild(latest);
+        }
+        host.appendChild(outdated);
+      }
+      if (payload.comparison_render_message) {
+        status.textContent = payload.comparison_render_message;
+      } else if (payload.state === "pending") {
+        status.textContent = payload.summary || "Preparing pinned architecture diagrams…";
       }
 
       if (payload.state === "error") {
@@ -4393,7 +4433,11 @@
         return Promise.resolve(null);
       }
       refreshInFlight = true;
-      return Promise.resolve().then(function () { return loader(); }).then(function (nextPayload) {
+      var latest = loader === options.loadDraft && latestDraftRequested;
+      if (latest) latestDraftRequested = false;
+      return Promise.resolve().then(function () {
+        return latest ? loader({ latest: true }) : loader();
+      }).then(function (nextPayload) {
         // A publication request may have started before the user opened C4.
         // Never let that response replace the project comparison.
         if (draftRequested && loader !== options.loadDraft) return options.loadDraft();
@@ -4430,7 +4474,8 @@
         return null;
       }).finally(function () {
         refreshInFlight = false;
-        scheduleRefresh();
+        if (latestDraftRequested && !stopped) refresh();
+        else scheduleRefresh();
       });
     }
     function stopRefresh() {
@@ -4518,7 +4563,8 @@
     }
 
     var draftSnapshots = null;
-    function loadDraftForWork() {
+    function loadDraftForWork(options) {
+      if (options && options.latest) draftSnapshots = null;
       var request = { work_id: workId };
       if (draftSnapshots) request.snapshot_ids = draftSnapshots;
       return postJson("/api/architecture/plan-preview", request, 65000).then(function (value) {

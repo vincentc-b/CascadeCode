@@ -288,7 +288,9 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
                 payload["summary"] = f"{side.title()} diagram: {snapshot.message or snapshot.state}"
                 return payload
             if snapshot.state == "ready":
-                projections[side] = _snapshot_projection(store, snapshot, cursor=0, limit=100)
+                projections[side] = _snapshot_projection(
+                    store, snapshot, cursor=0, limit=100, complete_for_comparison=True
+                )
                 artifacts[side] = store.scheduler.get_semantic_artifact(
                     snapshot.render_operation_id, artifact_ref=snapshot.snapshot_id)
         base = snapshots["current"].descriptor["revisions"]["code"]

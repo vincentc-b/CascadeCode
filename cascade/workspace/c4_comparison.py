@@ -317,19 +317,29 @@ def attach_comparison(
         for side in ("current", "proposed")
         if view.get(side)
     )
-    with tempfile.TemporaryDirectory(prefix="cascade-comparison-") as directory:
-        closure = comparison_source(
-            views,
-            Path(directory),
-            owner=payload["owner_work_id"],
-            evidence=evidence,
-            repository_key=repository_key,
-        )
-        operation = scheduler.admit(
-            closure,
-            owner=payload["owner_work_id"],
-            snapshot_id="comparison:" + evidence,
-        )
+    from cascade.workspace.c4_scheduler import C4RenderAdmissionError
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="cascade-comparison-") as directory:
+            closure = comparison_source(
+                views,
+                Path(directory),
+                owner=payload["owner_work_id"],
+                evidence=evidence,
+                repository_key=repository_key,
+            )
+            operation = scheduler.admit(
+                closure,
+                owner=payload["owner_work_id"],
+                snapshot_id="comparison:" + evidence,
+            )
+    except (ValueError, C4RenderAdmissionError) as exc:
+        # This optional derived layout cannot invalidate the already verified
+        # independent diagrams and semantic diff.
+        payload["state"] = "render_failed"
+        payload["comparison_render_state"] = "rejected"
+        payload["comparison_render_message"] = f"Combined diagram unavailable: {exc}"
+        return
     scheduled = operation.snapshot()
     payload["comparison_render_operation_id"] = operation.operation_id
     payload["comparison_render_state"] = scheduled.status
@@ -337,7 +347,7 @@ def attach_comparison(
         payload["state"] = (
             "pending" if scheduled.status in {"pending", "running"} else "render_failed"
         )
-        payload["summary"] = (
+        payload["comparison_render_message"] = (
             "Laying out the combined architecture changes…"
             if payload["state"] == "pending"
             else "Combined diagram unavailable: "
