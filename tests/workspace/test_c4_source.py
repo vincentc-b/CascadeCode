@@ -207,3 +207,38 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
     ))
     with pytest.raises(C4SourceError, match="owning component"):
         validate_c4_workspace(workspace)
+
+
+def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path) -> None:
+    workspace = _copy_workspace(tmp_path)
+    model = workspace / "model.dsl"
+    before, after = model.read_text().split("code_watchdog_team_admit = element", 1)
+    model.write_text(before + "code_watchdog_team_admit = element" + after.replace(
+        '"cascade.parent" "element.component.watchdog"',
+        '"cascade.parent" "element.component.boss"', 1,
+    ))
+    with pytest.raises(C4SourceError, match="owning component"):
+        validate_c4_workspace(workspace)
+
+
+@pytest.mark.parametrize("mutation", ["renamed", "deleted"])
+def test_pinned_team_delivery_symbol_rejects_stale_source(mutation) -> None:
+    import ast
+
+    from cascade.war_room.architecture_routes import ArchitectureHTTPError, _require_pinned_source_symbol
+
+    path = "cascade/watchdog/team_delivery.py"
+    source = (_VERSIONED_WORKSPACE.parents[1] / path).read_bytes()
+    symbol = "reconcile_owner_delivery"
+    _require_pinned_source_symbol(source, path, symbol)
+    declaration = next(node for node in ast.parse(source).body
+                       if isinstance(node, ast.FunctionDef) and node.name == symbol)
+    lines = source.splitlines(keepends=True)
+    if mutation == "deleted":
+        del lines[declaration.lineno - 1:declaration.end_lineno]
+    else:
+        lines[declaration.lineno - 1] = lines[declaration.lineno - 1].replace(
+            symbol.encode(), b"renamed_owner_delivery",
+        )
+    with pytest.raises(ArchitectureHTTPError, match="pinned source declaration is unavailable"):
+        _require_pinned_source_symbol(b"".join(lines), path, symbol)

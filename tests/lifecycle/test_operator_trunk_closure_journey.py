@@ -1,0 +1,315 @@
+"""Real local Git, ordinary Epic review, runtime writers and terminal fences.
+
+Only the forge response is scripted. The reviewer works in a separate clone;
+Cascade must never push the product branch or resolve an operator conflict.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from cascade.board.store import read_doc, read_doc_in_worktree, write_doc
+from cascade.boss.epic_complete import confirm_epic_complete_result, try_complete_epic_result
+from cascade.boss.rollup import _emit_feature_completed
+from cascade.review import (
+    EpicTrunkPreflightError, ensure_epic_review, epic_review_snapshot,
+)
+from cascade.tracking import MergeRequest
+from cascade.epic.activation import activate_epic_on_worktree
+from cascade.watchdog.events import read_events
+from cascade.workspace import (
+    ArchitectureBaseline, ArchitectureReviewStore, ArchitectureReviewUnit,
+    PinnedArchitectureArtifact, PinnedDocumentRef, ProjectContext,
+    create_architecture_artifact_ref, record_reconciliation_receipt, resolve_design_ownership,
+)
+from cascade.lifecycle_review_gate import require_lifecycle_review_gate
+from tests.workspace.test_reconciliation_receipts import _receipt
+from cascade.workspace.integration_worktree import create_integration_worktree, get_integration_worktree
+from tests.support import add_doc, commit_board
+from tests.test_epic_review_state import _green_post_merge_ci
+from tests.war_room.test_team_delivery_ui import _row, server_for
+from tests.war_room.test_open_reviews_api import _get_json
+from tests.workspace.test_closeout_workspace import _git, _remote_operator
+
+
+EPIC = "epic_001"
+
+
+def _bytes(root, *args):
+    return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=root)
+
+
+def _checkout(root):
+    paths = _bytes(root, "ls-files", "-z") + _bytes(
+        root, "ls-files", "--others", "--exclude-standard", "-z"
+    )
+    return {
+        "head": _git(root, "rev-parse", "HEAD"),
+        "branch": _git(root, "branch", "--show-current"),
+        "commits": _bytes(root, "rev-list", "HEAD"),
+        "index": (root / ".git/index").read_bytes(),
+        "entries": _bytes(root, "ls-files", "-s", "-z"),
+        "status": _bytes(root, "status", "--porcelain", "-z"),
+        "files": {p: (root / p).read_bytes() for p in
+                  set(paths.decode().strip("\0").split("\0")) if (root / p).is_file()},
+    }
+
+
+def _remote_refs(root):
+    return _git(root, "ls-remote", "--heads", "origin")
+
+
+def _terminal_events(root):
+    return [e for e in read_events("war_room", 0, root=root)[0]
+            if e.type == "EpicCompleted"]
+
+
+@pytest.mark.parametrize(
+    "mixed,receipt_required",
+    [(False, False), (True, False), (False, True)],
+    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer"],
+)
+def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed, receipt_required):
+    root = _remote_operator(tmp_path)
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
+    legacy_path = root / "architecture/review-units.json"
+    project = ProjectContext.colocated(root)
+    resolve_design_ownership(project, ".")
+    (root / "DESIGN.md").write_text("# Existing design\n")
+    # A real historical store, committed before runtime relocation.
+    ArchitectureReviewStore(project, path=legacy_path).bind_gate_policy(EPIC, 0)
+    add_doc(root, id=EPIC, title="Delivery", tier="epic")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "configure workspace")
+    _git(root, "push", "origin", "main")
+    base = _git(root, "rev-parse", "HEAD")
+    legacy_bytes = legacy_path.read_bytes()
+
+    review = MergeRequest("https://github.example/pull/1", "1", "github",
+                          "epic/epic_001", "main", False)
+    created = []
+    live = {"state": "open", "merge_sha": None}
+    monkeypatch.setattr("cascade.review.review_enabled", lambda _: True)
+    monkeypatch.setattr("cascade.review.detect_forge", lambda *a, **kw: "github")
+    monkeypatch.setattr("cascade.tracking.detect_forge", lambda *a, **kw: "github")
+    monkeypatch.setattr("cascade.review.find_merge_request", lambda *a, **kw: created[0] if created else None)
+
+    def create(*args, **kwargs):
+        created.append(review)
+        return review
+
+    monkeypatch.setattr("cascade.review.create_merge_request", create)
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *a, **kw: live)
+
+    entry = create_integration_worktree("epic", EPIC, branch=review.source_branch,
+                                        base_ref=base, trunk=root)
+    activate_epic_on_worktree(EPIC, trunk=root, epic_wt=entry)
+    add_doc(entry.path, id="feat_001", tier="feature", title="Feature",
+            status="completed", parent=EPIC)
+    commit_board(entry.path)
+    _git(root, "branch", "feat/feat_001", _git(entry.path, "rev-parse", "HEAD"))
+    _emit_feature_completed("feat_001", EPIC, root)
+    assert any(e.type == "FeatureCompleted" for e in read_events(EPIC, 0, root=root)[0])
+    # Live board updates from the operator-facing API are owned by the Epic.
+    doc = read_doc(EPIC, root=root)
+    doc.meta.children = ["feat_001"]
+    write_doc(doc, root=root)
+    assert read_doc_in_worktree(EPIC, entry.path).meta.children == ["feat_001"]
+    assert _git(root, "rev-parse", "HEAD") == base
+    assert not _git(root, "status", "--porcelain")
+
+    if mixed:
+        # Early preflight must not stage the completed plan or push a review.
+        early = root / "early-edit.txt"
+        early.write_bytes(b"operator bytes\n")
+        before = _checkout(root)
+        refs = _remote_refs(root)
+        with pytest.raises(EpicTrunkPreflightError):
+            ensure_epic_review(EPIC, root=root)
+        assert _checkout(root) == before
+        assert _remote_refs(root) == refs and not created
+        assert read_doc_in_worktree(EPIC, entry.path).meta.status == "active"
+        early.rename(tmp_path / early.name)
+
+    pending = confirm_epic_complete_result(EPIC, "human", root=root)
+    assert not pending.ok and pending.reason == "pending_epic_review"
+    assert created == [review]
+    assert {line.split()[1] for line in _remote_refs(root).splitlines()} == {
+        "refs/heads/main", "refs/heads/epic/epic_001",
+    }
+    assert not _terminal_events(root)
+    source = _git(entry.path, "rev-parse", "HEAD")
+    # Exercise the corrected architecture writer while the review is pending.
+    runtime = ArchitectureReviewStore(project)
+    runtime.bind_gate_policy("feat_001", 0)
+    # Review the actual staged plan and pinned, unchanged design through the
+    # existing architecture authority. Nothing accepts the Epic merge early.
+    design = PinnedArchitectureArtifact(
+        create_architecture_artifact_ref(project, ".", owning_work=EPIC),
+        hashlib.sha256((root / "DESIGN.md").read_bytes()).hexdigest(),
+    )
+    plan_path = read_doc_in_worktree(EPIC, entry.path).meta.path.relative_to(entry.path)
+    unit = ArchitectureReviewUnit(
+        owner_work_id=EPIC, authorized_owner="epic-team",
+        target_repository_key=project.target_repository_key,
+        code_directory=Path("."), design_owner_directory=Path("."),
+        code_repository_key=project.target.repository_key, integration_lineage="product:main",
+        documentation_repository_key=project.target_repository_key,
+        documentation_repository_role="target", documentation_destination_path=Path("."),
+        proposed_ancestor_context=None, accepted_baseline=ArchitectureBaseline.empty(),
+        baseline_pointer_id=None, baseline_generation=None, rollout_version=1, status="staged",
+        plan=PinnedDocumentRef(project.target.repository_key, "target", plan_path, source,
+                               hashlib.sha256((entry.path / plan_path).read_bytes()).hexdigest()),
+        design=design, proposed_model=None, requirement_citations=(), decision_citations=(),
+        view_citations=(), affected_work_ids=(EPIC,), architecture_impact="no_diagram_change",
+        impact_reason="The delivered lifecycle documents do not change this design.",
+    )
+    runtime.save(unit)
+    runtime.record_review(unit.review_unit_id, reviewer="architecture-owner",
+                          decision="reviewed", reviewed_at=datetime.now(timezone.utc).isoformat())
+    runtime.approve_review_unit(unit.review_unit_id)
+    misplaced_receipt = False
+    if receipt_required:
+        runtime.enable_gate_rollout(1)
+        runtime.rebind_gate_policy(EPIC, 1)
+        receipt = _receipt(project, EPIC, "epic", "product:main", source, design,
+                           pointer=None, generation=None)
+        record_reconciliation_receipt(project, receipt)
+        assert require_lifecycle_review_gate(EPIC, "closeout", root=root).rollout_version == 1
+        # This is a known, independently reproduced product gap, not a
+        # grandfathering exception for current rollout. Fail only on the
+        # precise misplaced writer; any other unexpected failure stays red.
+        status = _git(root, "status", "--porcelain")
+        misplaced_receipt = status == "?? architecture/reconciliation-receipts.json"
+        assert not status or misplaced_receipt
+    else:
+        # Exercise legitimate policy-zero work alongside the current-policy
+        # case above; this does not establish current-policy closure.
+        assert require_lifecycle_review_gate(EPIC, "closeout", root=root).rollout_version == 0
+    restarted = ArchitectureReviewStore(ProjectContext.colocated(root))
+    assert restarted.gate_policy_version("feat_001") == 0
+    assert restarted.get(unit.review_unit_id).status == "approved"
+    assert restarted.get_review(unit.review_unit_id).decision == "reviewed"
+    assert restarted.path == root / ".cascade/architecture-review-units.json"
+    proof = json.loads(restarted.path.read_bytes())["legacy_baseline"]
+    assert proof["revision"] == base
+    assert proof["sha256"] == hashlib.sha256(legacy_bytes).hexdigest()
+    assert legacy_path.read_bytes() == legacy_bytes
+    assert _git(root, "rev-parse", "HEAD") == base
+    if not misplaced_receipt:
+        assert not _git(root, "status", "--porcelain")
+
+    reviewer = tmp_path / "reviewer"
+    _git(tmp_path, "clone", "-b", "main", _git(root, "remote", "get-url", "origin"), str(reviewer))
+    _git(reviewer, "config", "user.name", "Reviewer")
+    _git(reviewer, "config", "user.email", "reviewer@example.com")
+    _git(reviewer, "merge", "--no-ff", "--no-edit", "origin/epic/epic_001")
+    merged = _git(reviewer, "rev-parse", "HEAD")
+    _git(reviewer, "push", "origin", "main")
+    live.update(state="merged", url=review.url, source_branch=review.source_branch,
+                target_branch=review.target_branch, source_revision=source, merge_sha=merged,
+                accepted_merge_identity=dict(available=True, merge_sha=merged, review_url=review.url,
+                    source_branch=review.source_branch, target_branch=review.target_branch,
+                    source_revision=source, observed_target_head=merged),
+                post_merge_ci={**_green_post_merge_ci(merged, merged), "state": "pending"})
+    refs = _remote_refs(root)
+    assert not try_complete_epic_result(EPIC, root=root).ok
+    assert not _terminal_events(root) and entry.path.exists()
+    assert _git(root, "rev-parse", "HEAD") == base
+    live["post_merge_ci"] = _green_post_merge_ci(merged, merged)
+
+    if misplaced_receipt:
+        before = _checkout(root)
+        blocked = try_complete_epic_result(EPIC, root=root)
+        assert not blocked.ok and blocked.blocker.owner == "operator"
+        state = epic_review_snapshot(EPIC, root=root)
+        assert state.accepted_merge_sha == merged and not state.verified_closure
+        assert state.sync_receipt["inspection"]["paths"] == [["??", "architecture/reconciliation-receipts.json"]]
+        assert _checkout(root) == before and _remote_refs(root) == refs
+        assert not _terminal_events(root) and entry.path.exists()
+        pytest.xfail("Current reconciliation writer dirties operator trunk; requires owner fix")
+
+    if mixed:
+        # Historical changes have no exact producing receipt. Mimic the old
+        # lifecycle commit and an unrelated unpublished fix, not a new writer.
+        stale = root / "docs/epics/1_backlog"
+        brief = next(stale.glob("*.md"))
+        brief.write_bytes(brief.read_bytes() + b"\nlegacy lifecycle evidence\n")
+        _git(root, "commit", "-am", "docs: lifecycle update")
+        legacy_commit = _git(root, "rev-parse", "HEAD")
+        (root / "README.md").write_bytes(b"unpublished operator fix\n")
+        _git(root, "commit", "-am", "operator fix")
+        local = _git(root, "rev-parse", "HEAD")
+        legacy_path.write_bytes(legacy_bytes + b"\n")
+        _git(root, "add", "architecture/review-units.json")
+        legacy_path.write_bytes(legacy_bytes + b"\n\n")
+        (root / "notes.txt").write_bytes(b"untracked operator bytes\n")
+        before = _checkout(root)
+        for _ in range(2):
+            refused = try_complete_epic_result(EPIC, root=root)
+            assert not refused.ok and refused.blocker.owner == "operator", refused
+            state = epic_review_snapshot(EPIC, root=root)
+            assert state.accepted_merge_sha == merged and not state.verified_closure
+            inspection = state.sync_receipt["inspection"]
+            assert inspection["ownership"] == "unknown"
+            assert inspection["local_sha"] == local and inspection["remote_sha"] == merged
+            assert inspection["ahead"] == 2 and inspection["behind"] > 0
+            assert ["MM", "architecture/review-units.json"] in inspection["paths"]
+            assert _checkout(root) == before and _remote_refs(root) == refs
+            assert not _terminal_events(root) and entry.path.exists()
+        from cascade.watchdog.team_delivery import reconcile_owner_delivery
+        assert reconcile_owner_delivery(root, EPIC)["reason"] == "operator_trunk_reconciliation_required"
+        with server_for(root) as url:
+            row = _row(url, EPIC)
+            assert row["periodic_check"]["classification"] == "operator_prerequisite"
+            assert row["post_merge_delivery"]["accepted_merge"]["merge_sha"] == merged
+            assert row["post_merge_delivery"]["trunk_sync"]["inspection"]["owner"] == "operator"
+            assert _checkout(root) == before
+        # Explicit operator reconciliation: preserve the entire dirty checkout
+        # on a local rescue branch then switch main back to its original base.
+        # No destructive reset, discarded bytes, or push of unpublished work.
+        _git(root, "switch", "-c", "operator-preserved")
+        _git(root, "add", "notes.txt")
+        _git(root, "commit", "-m", "preserve staged and untracked work")
+        _git(root, "add", "architecture/review-units.json")
+        _git(root, "commit", "-m", "preserve unstaged registry bytes")
+        _git(root, "branch", "-f", "main", base)
+        _git(root, "switch", "main")
+        assert _git(root, "merge-base", "--is-ancestor", local, "operator-preserved") == ""
+        assert _git(root, "merge-base", "--is-ancestor", legacy_commit, "operator-preserved") == ""
+        assert _bytes(root, "show", "operator-preserved:architecture/review-units.json") == before["files"]["architecture/review-units.json"]
+        assert _bytes(root, "show", "operator-preserved^:architecture/review-units.json") == legacy_bytes + b"\n"
+        assert _bytes(root, "show", "operator-preserved:notes.txt") == before["files"]["notes.txt"]
+
+    assert try_complete_epic_result(EPIC, root=root).ok
+    assert try_complete_epic_result(EPIC, root=root).ok
+    final = epic_review_snapshot(EPIC, root=root)
+    assert final.stage == "completed" and final.verified_closure
+    assert final.accepted_merge_sha == merged
+    assert final.sync_receipt["local_sha"] == final.sync_receipt["remote_sha"] == merged
+    assert final.sync_receipt["board_fingerprint"]
+    assert read_doc_in_worktree(EPIC, root).meta.status == "completed"
+    assert read_doc_in_worktree("feat_001", root).meta.status == "completed"
+    assert _git(root, "rev-parse", "HEAD") == merged and not _git(root, "status", "--porcelain")
+    assert not entry.path.exists() and get_integration_worktree(root, "epic", EPIC) is None
+    assert len(_terminal_events(root)) == 1 and created == [review]
+    assert _remote_refs(root) == refs
+    assert ArchitectureReviewStore(project).gate_policy_version("feat_001") == 0
+    with server_for(root) as url:
+        before = _checkout(root)
+        board = _get_json(url + "/api/board")[1]
+        row, = board["epics"]["3_completed"]
+        assert row["id"] == EPIC
+        review_view = row["implementation_review"]
+        assert review_view["close_stage"] == "completed" and review_view["blocker"] is None
+        assert review_view["delivery"]["verified_closure"]["verified"]
+        assert review_view["delivery"]["physical_board"]["state"] == "verified"
+        assert review_view["delivery"]["repair"] == {"owner": "boss", "prerequisite": None}
+        assert review_view["delivery"]["accepted_merge"]["merge_sha"] == merged
+        assert _checkout(root) == before

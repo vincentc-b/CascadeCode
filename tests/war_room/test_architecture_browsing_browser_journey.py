@@ -1133,8 +1133,9 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
+@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery"])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
-    tmp_path: Path, real_browser,
+    tmp_path: Path, real_browser, family,
 ) -> None:
     """Browse the real authored views, not a substitute fixture model."""
     import time
@@ -1163,17 +1164,22 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         def target(semantic_id):
             return page.locator(f'[aria-label="element {semantic_id}"]')
 
+        current_container = None
+
         def inspect(component, code_view, semantic_id, symbol, container):
-            view.select_option(index=context)
-            target("element.system.cascade").click()
-            assert "cascade-containers" in view.input_value()
-            target(container).click()
-            assert "components" in view.input_value()
+            nonlocal current_container
+            if container != current_container:
+                view.select_option(index=context)
+                target("element.system.cascade").click()
+                assert "cascade-containers" in view.input_value()
+                target(container).click()
+                assert "components" in view.input_value()
+                current_container = container
             target(component).click()
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if component == "element.component.agent":
+            if component in {"element.component.agent", "element.component.watchdog"}:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
                 _wait_for_snapshot(page, timeout=30_000)
@@ -1188,33 +1194,46 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert "components" in view.input_value()
 
         warm = time.monotonic()
-        for component, code_view, semantic, symbol in (
-            ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
-            ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
-            ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),
-            ("epic-team", "epic", "epic.resolution-admit", "admit_resolution_action"),
-            ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
-        ):
-            inspect("element.component." + component, "cascade-" + code_view + "-code",
-                    "element.code." + semantic, symbol, "element.container.supervisor")
-        inspect("element.component.workspace", "cascade-workspace-code",
-                "element.code.workspace.mandatory-queue-refresh", "_mandatory_queue_refresh_pending",
-                "element.container.supervisor")
-        inspect("element.component.teams", "cascade-teams-code",
-                "element.code.teams.epic-check-receipt", "record_epic_check_publication",
-                "element.container.supervisor")
-        inspect("element.component.war-room-http", "cascade-war-room-http-code",
-                "element.code.http.review-recheck", "handle_post_review_recheck",
-                "element.container.war-room")
-        inspect("element.component.dashboard", "cascade-dashboard-code",
-                "element.code.dashboard.periodic-ui", "appendPeriodicCheck",
-                "element.container.war-room")
+        if family == "mandatory-review":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
+                ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
+                ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),
+                ("epic-team", "epic", "epic.resolution-admit", "admit_resolution_action"),
+                ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
+                ("workspace", "workspace", "workspace.mandatory-queue-refresh", "_mandatory_queue_refresh_pending"),
+                ("teams", "teams", "teams.epic-check-receipt", "record_epic_check_publication"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
+                ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
+            )
+        else:
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
+                ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
+                ("boss", "boss", "boss.epic-finalization", "_epic_finalization_blocker"),
+                ("board", "board", "board.write", "write_doc"),
+                ("epic-team", "epic", "epic.activate-owner", "activate_epic_on_worktree"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.team-recheck", "recheck_team_delivery"),
+                ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
+            )
+        for container, representatives in (("supervisor", nodes), ("war-room", war_room_nodes)):
+            for component, code_view, semantic, symbol in representatives:
+                inspect("element.component." + component, "cascade-" + code_view + "-code",
+                        "element.code." + semantic, symbol, "element.container." + container)
         operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
         assert len(operations) == 1
         operation, = operations.values()
         assert operation["attempts"] == 1 and operation["status"] == "ready", operation
+        from tests.workspace.test_c4_render import _assert_cascade_view_coverage
+
+        _assert_cascade_view_coverage(Path(operation["artifact"]["semantic_workspace"]))
+        assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
-        print(f"review-check architecture {revision}: cold={cold:.2f}s warm traversal={time.monotonic()-warm:.2f}s")
+        print(f"{family} architecture {revision}: cold={cold:.2f}s warm traversal={time.monotonic()-warm:.2f}s")
         page.close()
     finally:
         _stop(server, thread)
