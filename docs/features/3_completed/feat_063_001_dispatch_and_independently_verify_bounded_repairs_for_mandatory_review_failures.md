@@ -2,7 +2,7 @@
 id: feat_063_001
 title: Dispatch and independently verify bounded repairs for mandatory review failures
 tier: feature
-status: active
+status: completed
 parent: epic_063
 children:
 - task_063_001_001
