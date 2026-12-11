@@ -890,3 +890,62 @@ evidence revision. A verified repair still rechecks its accountable owner when
 the checkout is retained; missing or stale merge checks leave it unreleased.
 The newest open-review repair generation is authoritative even when blocked,
 refused or superseded; its disposition cannot expose an older verified action.
+
+## Periodic team delivery observation
+
+`REQ-WATCHDOG-CHECK-003`: Under the [root periodic-check contract](../../DESIGN.md#periodic-delivery-checks),
+[poll_reviews](../automation.py) also runs [reconcile_team_delivery](team_delivery.py)
+after ordinary review and completion reconciliation, including when forge
+observation is unavailable. The pass rotates up to eight registered or active
+Epic/Feature owners and retains unresolved original actions. It fences the
+registered branch and checkout, reads a bounded queue (1 MiB) and up to twenty
+child handoffs, and uses the checkpoint cursor rather than elapsed idle time.
+The action ledger's `periodic_team_checks` collection retains the common
+observation and bounded evidence, not a second lifecycle status or scheduler.
+
+A live writer, unread ordinary input, resumable checkpoint, missing completion
+handoff, approval, dependency, provider blocker or pending review/acceptance
+is a non-admitting wait. Unknown checkout provenance, wrong branch and operator
+trunk blockers preserve the checkout; the [Workspace synchronization contract](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+owns the operator prerequisite. Do not infer authorship from the directory.
+The actionable obligation is a missing exact reconciliation receipt when
+approved child delivery and consumed handoffs establish that closeout evidence
+is due. The request binds the branch/head, child event byte ranges and digests,
+and original material generation. Receipt validation, not a role's response,
+establishes restoration.
+
+`reconcile_owner_delivery` persists the observation under the lifecycle lock,
+then reuses the action router, original incident budget and durable event.
+Interrupted enqueue reuses the action/investigation identifier. The shared
+graph writer rechecks material before staging and the shared provider adapter
+meters a stable operation per role. Another ordinary event takes precedence;
+a changed owner generation does not replenish an unresolved incident.
+[record_team_delivery_restoration](incident_postcheck.py) verifies the original
+consumed ranges plus the exact implementation receipt and current child proofs.
+A reported completion without independent evidence retains the incident; a
+settled unsuccessful investigation exhausts its automatic allowance. Restoration
+does not mark delivery verified or grant acceptance, review, merge or retirement.
+
+```mermaid
+flowchart TD
+    Poll[Existing poll and ordinary reconciliation] --> Observe[Owner and handoff evidence]
+    Observe --> Persist[Common observation in action ledger]
+    Persist --> Gate{Current owed repair?}
+    Gate -->|Wait or unavailable| Retain[Retain prerequisite]
+    Gate -->|Exact missing receipt| Claim[Original action and budget]
+    Claim --> Queue[Durable owner inquiry]
+    Queue -->|Restart| Claim
+    Queue --> Fence[Graph writer and fresh evidence]
+    Fence -->|Changed or ordinary input| Retain
+    Fence -->|Current| Turn[Metered scoped owner turn]
+    Turn --> Proof[Independent original handoff and receipt check]
+    Proof -->|Unproved| Retain
+    Proof -->|Proved| Restored[Restoration only]
+```
+
+The [native C4 model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and `cascade-watchdog-code` link the observation, routing, independent proof
+and metered owner admission; `cascade-workspace-code` links the graph writer
+and receipt validator. [Delivery check scenarios](../../tests/watchdog/test_team_delivery_check.py)
+exercise both tiers, a crash between enqueue and routing receipt, unchanged
+polls, admission refusal, paid calls and independent postcheck.

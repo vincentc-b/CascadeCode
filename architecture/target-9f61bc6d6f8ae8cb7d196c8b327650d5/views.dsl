@@ -151,6 +151,11 @@ custom "cascade-watchdog-code" {
     include code_watchdog_fresh_failure
     include code_watchdog_effective_policy
     include code_watchdog_relocate
+    include code_watchdog_team_delivery
+    include code_watchdog_team_observe
+    include code_watchdog_team_admit
+    include code_watchdog_team_postcheck
+    include code_watchdog_team_turn
     autoLayout lr
 }
 
@@ -245,6 +250,8 @@ custom "cascade-workspace-code" {
     include code_workspace_mandatory_queue_refresh
     include code_workspace_operator_owner
     include code_workspace_review_store
+    include code_workspace_team_filter
+    include code_workspace_reconciliation_receipt
     autoLayout lr
 }
 

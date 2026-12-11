@@ -1135,3 +1135,11 @@ integration and retirement proof. [Bounded validator restart tests](../tests/tes
 verify failed and interrupted publication without resetting allowance.
 The [native architecture browsing journey](../tests/war_room/test_architecture_browsing_browser_journey.py)
 exercises the integrated model and pinned source resources.
+
+The second adapter in [Watchdog](watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the same `CheckObservation` and `CheckRequest` for unfinished owner
+delivery. The existing action ledger retains the obligation independently of
+the provider's result. Both planning tiers converge through
+[run_planning_role_turn](agent/graph_turn.py), which binds the durable owner
+event to the original metered incident (also linked from `cascade-teams-code`).
+No new roster, scheduler, approval or mutation capability is introduced.

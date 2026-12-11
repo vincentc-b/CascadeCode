@@ -1,5 +1,12 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_team_delivery", "semantic_id": "element.code.watchdog.team-delivery", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_observe", "semantic_id": "element.code.watchdog.team-observe", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_admit", "semantic_id": "element.code.watchdog.team-admit", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_postcheck", "semantic_id": "element.code.watchdog.team-postcheck", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_turn", "semantic_id": "element.code.watchdog.team-turn", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_team_filter", "semantic_id": "element.code.workspace.team-filter", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_reconciliation_receipt", "semantic_id": "element.code.workspace.reconciliation-receipt", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_trunk_inspection", "semantic_id": "element.code.workspace.trunk-inspection", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_inspect_trunk", "semantic_id": "element.code.workspace.inspect-trunk", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_trunk_preflight", "semantic_id": "element.code.boss.trunk-preflight", "fragment": "model.dsl"},
@@ -465,6 +472,19 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_watchdog_poll_reviews_to_code_watchdog_team_delivery", "semantic_id": "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery", "source": "code_watchdog_poll_reviews", "destination": "code_watchdog_team_delivery", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_delivery_to_code_watchdog_team_admit", "semantic_id": "relationship.code-watchdog-team-delivery-to-code-watchdog-team-admit", "source": "code_watchdog_team_delivery", "destination": "code_watchdog_team_admit", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_admit_to_code_watchdog_team_observe", "semantic_id": "relationship.code-watchdog-team-admit-to-code-watchdog-team-observe", "source": "code_watchdog_team_admit", "destination": "code_watchdog_team_observe", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_admit_to_code_task_capture_recovery", "semantic_id": "relationship.code-watchdog-team-admit-to-code-task-capture-recovery", "source": "code_watchdog_team_admit", "destination": "code_task_capture_recovery", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_admit_to_code_task_budget_bind", "semantic_id": "relationship.code-watchdog-team-admit-to-code-task-budget-bind", "source": "code_watchdog_team_admit", "destination": "code_task_budget_bind", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_admit_to_code_watchdog_team_postcheck", "semantic_id": "relationship.code-watchdog-team-admit-to-code-watchdog-team-postcheck", "source": "code_watchdog_team_admit", "destination": "code_watchdog_team_postcheck", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_postcheck_to_code_workspace_reconciliation_receipt", "semantic_id": "relationship.code-watchdog-team-postcheck-to-code-workspace-reconciliation-receipt", "source": "code_watchdog_team_postcheck", "destination": "code_workspace_reconciliation_receipt", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_observe_to_code_workspace_owner_live", "semantic_id": "relationship.code-watchdog-team-observe-to-code-workspace-owner-live", "source": "code_watchdog_team_observe", "destination": "code_workspace_owner_live", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_delivery_locked_to_code_workspace_team_filter", "semantic_id": "relationship.code-workspace-delivery-locked-to-code-workspace-team-filter", "source": "code_workspace_delivery_locked", "destination": "code_workspace_team_filter", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_team_filter_to_code_watchdog_team_observe", "semantic_id": "relationship.code-workspace-team-filter-to-code-watchdog-team-observe", "source": "code_workspace_team_filter", "destination": "code_watchdog_team_observe", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_agent_mandatory_owner_to_code_watchdog_team_turn", "semantic_id": "relationship.code-agent-mandatory-owner-to-code-watchdog-team-turn", "source": "code_agent_mandatory_owner", "destination": "code_watchdog_team_turn", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_team_turn_to_code_task_budget_bind", "semantic_id": "relationship.code-watchdog-team-turn-to-code-task-budget-bind", "source": "code_watchdog_team_turn", "destination": "code_task_budget_bind", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_runtime_to_code_watchdog_team_turn", "semantic_id": "relationship.code-teams-runtime-to-code-watchdog-team-turn", "source": "code_teams_runtime", "destination": "code_watchdog_team_turn", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_sync_to_inspection", "semantic_id": "relationship.code-workspace-sync-to-inspection", "fragment": "model.dsl", "source": "code_workspace_operator_sync", "destination": "code_workspace_inspect_trunk"},
     {"dsl_identifier": "code_workspace_inspect_to_result", "semantic_id": "relationship.code-workspace-inspect-to-result", "fragment": "model.dsl", "source": "code_workspace_inspect_trunk", "destination": "code_workspace_trunk_inspection"},
     {"dsl_identifier": "code_boss_publish_to_preflight", "semantic_id": "relationship.code-boss-publish-to-preflight", "fragment": "model.dsl", "source": "code_boss_publish_epic", "destination": "code_boss_trunk_preflight"},

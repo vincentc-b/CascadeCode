@@ -35,6 +35,12 @@ class CheckRequest(TypedDict):
     dedup_key: str
 
 
+class TeamDeliveryRequest(CheckRequest):
+    """Original owner checkout, completion ranges, and owed receipt evidence."""
+
+    obligation_evidence: dict[str, object]
+
+
 class MandatoryReviewRequest(CheckRequest):
     """Serialized original-review obligation in the existing owner action."""
     review: dict[str, object]

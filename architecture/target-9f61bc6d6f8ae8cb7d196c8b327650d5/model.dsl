@@ -749,7 +749,7 @@ code_teams_skills = element "teams: load_role_skills_context" "Function" "Resolv
     }
 }
 
-code_teams_runtime = element "teams: run_planning_role_turn" "Function" "Builds role turns and routes provider execution through scoped tools." {
+code_teams_runtime = element "teams: run_planning_role_turn" "Function" "Builds role turns and routes provider execution through scoped tools and original incident budget." {
     properties {
         "cascade.semanticId" "element.code.teams.runtime"
         "cascade.parent" "element.component.teams"
@@ -5609,7 +5609,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace before polling the forge and reconciling review health." {
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace to review, completion and team delivery observation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.poll-reviews"
         "cascade.parent" "element.component.watchdog"
@@ -7209,7 +7209,7 @@ code_watchdog_check_restoration = element "record_mandatory_check_restoration" "
     }
 }
 
-code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds queued owner event to fresh failure evidence and original metered operation." {
+code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds review or unfinished-delivery owner event to fresh failure evidence and original metered operation." {
     properties {
         "cascade.semanticId" "element.code.agent.mandatory-owner"
         "cascade.parent" "element.component.agent"
@@ -7549,5 +7549,146 @@ code_watchdog_relocate_to_code_workspace_operator_owner = code_watchdog_relocate
 code_watchdog_activate_epic_to_code_epic_activate_owner = code_watchdog_activate_epic -> code_epic_activate_owner "Materializes the accepted activation in the owner" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-activate-epic-to-code-epic-activate-owner"
+    }
+}
+
+code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded periodic delivery observation in the existing review lane." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-delivery"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "reconcile_team_delivery"
+    }
+}
+
+code_watchdog_team_observe = element "_observe" "Function" "Join registered checkout and branch, cursor and child delivery proof, review and closeout evidence without opening a provider." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-observe"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe"
+    }
+}
+
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized team evidence, fence material, and route one metered owner inquiry through the existing action ledger." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-admit"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "reconcile_owner_delivery"
+    }
+}
+
+code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges and exact reconciliation proof; restoration is not delivery acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-postcheck"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/incident_postcheck.py"
+        "cascade.sourceSymbol" "record_team_delivery_restoration"
+    }
+}
+
+code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate current scoped evidence under lifecycle lock and bind the original provider operation." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-turn"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "team_delivery_turn"
+    }
+}
+
+code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate team inquiry under the graph writer; ordinary batch delivery takes precedence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.team-filter"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "filter_team_delivery_events"
+    }
+}
+
+code_workspace_reconciliation_receipt = element "validate_reconciliation_closeout" "Function" "Verify exact implementation revision, accepted architecture and reconciled receipt independently." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.reconciliation-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "validate_reconciliation_closeout"
+    }
+}
+
+code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Run on existing automation cadence" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery"
+    }
+}
+
+code_watchdog_team_delivery_to_code_watchdog_team_admit = code_watchdog_team_delivery -> code_watchdog_team_admit "Observe and fence bounded owners" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-delivery-to-code-watchdog-team-admit"
+    }
+}
+
+code_watchdog_team_admit_to_code_watchdog_team_observe = code_watchdog_team_admit -> code_watchdog_team_observe "Inspect exact owner obligation" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-watchdog-team-observe"
+    }
+}
+
+code_watchdog_team_admit_to_code_task_capture_recovery = code_watchdog_team_admit -> code_task_capture_recovery "Reuse durable idempotent owner inquiry" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-task-capture-recovery"
+    }
+}
+
+code_watchdog_team_admit_to_code_task_budget_bind = code_watchdog_team_admit -> code_task_budget_bind "Bind and retain original finite allowance" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-task-budget-bind"
+    }
+}
+
+code_watchdog_team_admit_to_code_watchdog_team_postcheck = code_watchdog_team_admit -> code_watchdog_team_postcheck "Recheck original proof independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-admit-to-code-watchdog-team-postcheck"
+    }
+}
+
+code_watchdog_team_postcheck_to_code_workspace_reconciliation_receipt = code_watchdog_team_postcheck -> code_workspace_reconciliation_receipt "Verify exact owed architecture receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-postcheck-to-code-workspace-reconciliation-receipt"
+    }
+}
+
+code_watchdog_team_observe_to_code_workspace_owner_live = code_watchdog_team_observe -> code_workspace_owner_live "Join a live graph writer" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-workspace-owner-live"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_team_filter = code_workspace_delivery_locked -> code_workspace_team_filter "Fence or suppress delayed team request" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-team-filter"
+    }
+}
+
+code_workspace_team_filter_to_code_watchdog_team_observe = code_workspace_team_filter -> code_watchdog_team_observe "Refresh original evidence before staging" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-team-filter-to-code-watchdog-team-observe"
+    }
+}
+
+code_agent_mandatory_owner_to_code_watchdog_team_turn = code_agent_mandatory_owner -> code_watchdog_team_turn "Bind team request to canonical provider budget" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-mandatory-owner-to-code-watchdog-team-turn"
+    }
+}
+
+code_watchdog_team_turn_to_code_task_budget_bind = code_watchdog_team_turn -> code_task_budget_bind "Preserve exact original incident identity" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-turn-to-code-task-budget-bind"
+    }
+}
+
+code_teams_runtime_to_code_watchdog_team_turn = code_teams_runtime -> code_watchdog_team_turn "Meter scoped delivery investigation" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-runtime-to-code-watchdog-team-turn"
     }
 }

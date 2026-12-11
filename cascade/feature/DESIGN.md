@@ -434,3 +434,14 @@ requires actual merge-SHA policy and generation-bearing results in addition to
 corrected source checks. Boss joins the returned action identity to the current
 registry's accepted source, merge and route before closeout; a verified repair
 phase alone does not authorize retirement.
+
+## Periodic delivery handoff
+
+The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+binds Feature child TaskMerged byte ranges to the consumed checkpoint cursor,
+intended Feature branch and reachable merge commits. Child delivery leases and
+ordinary durable queue input take precedence over an additional inquiry.
+The `cascade-feature-code` runtime and checkpoint nodes retain the existing
+graph writer and shared provider admission. Only independent reconciliation
+proof can restore the original receipt obligation; existing Feature acceptance
+and integration evidence still govern dependency release and retirement.

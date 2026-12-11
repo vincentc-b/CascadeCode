@@ -1036,3 +1036,16 @@ new service or isolation boundary.
 [Review store regressions](../../tests/workspace/test_architecture_review.py)
 cover the baseline, restart, preserved dirty legacy bytes, and unchanged
 review gates.
+
+## Periodic delivery queue fence
+
+[The existing graph delivery writer](kickoff.py) calls
+[filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
+team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
+inquiry is revalidated under the lifecycle fence. The byte cursor remains the
+durable consumption authority. [validate_reconciliation_closeout](reconciliation.py)
+validates the exact owed implementation revision and applicable architecture
+evidence; advancing the queue offset cannot substitute for this proof. These
+entry points are included in `cascade-workspace-code`. The
+[Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+retains unproved obligations after interruption.

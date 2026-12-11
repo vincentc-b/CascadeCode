@@ -407,3 +407,15 @@ matches the accepted source to the original resolution action and its settled
 exact publication receipt. Fresh review observation, landed physical history
 and operator-trunk convergence are independent gates. The Feature postcheck
 does not establish Epic closure; see the Boss Code view for the release path.
+
+## Periodic delivery handoff
+
+The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the Epic's consumed FeatureCompleted events and current independently
+verified child delivery, not mere board completion, before requesting missing
+closeout reconciliation evidence. The Epic graph and its checkpoint remain the
+writer and restart authority; the shared planning role runner meters the scoped
+owner inquiry. Open or merged-but-unverified review and operator trunk sync
+blockers remain separate prerequisites. The `cascade-epic-code` runtime and
+checkpoint nodes lead to the shared provider admission; no Epic closeout gate
+is released by a successful investigation.

@@ -468,3 +468,12 @@ flowchart LR
     Retry -->|green| Queue
     Retry -->|red or interrupted| Retain
 ```
+
+The [team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the existing action and incident-budget collaborators in
+`cascade-task-code`, even though its accountable owner is an Epic or Feature.
+One durable recovery inquiry binds its original action ID and evidence; a stable
+provider operation per role shares the same finite allowance and replay
+refuses another physical launch. An unsuccessful settled owner investigation
+retains its original escalation rather than starting another incident while
+the receipt remains unproved. Task validation and merge authority are unchanged.
