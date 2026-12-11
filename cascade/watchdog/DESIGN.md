@@ -936,8 +936,11 @@ claim. If ordinary reconciliation restores the original receipt, no inquiry
 is re-admitted.
 [record_team_delivery_restoration](incident_postcheck.py) verifies the original
 consumed ranges plus the exact implementation receipt and current child proofs.
-A reported completion without independent evidence retains the incident; a
-settled unsuccessful investigation exhausts its automatic allowance. Restoration
+The [Workspace receipt authority](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
+supplies the live, revision-bound validator across restart; unreadable evidence
+cannot establish restoration. A reported completion without independent evidence
+retains the incident; a settled unsuccessful investigation exhausts its
+automatic allowance. Restoration
 does not mark delivery verified or grant acceptance, review, merge or retirement.
 
 ```mermaid

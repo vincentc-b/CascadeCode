@@ -116,8 +116,13 @@ class ReconciliationReceipt:
             raise WorkspaceError("reconciled design paths must be unique")
         if (self.baseline_pointer_id is None) != (self.baseline_generation is None):
             raise WorkspaceError("baseline pointer and generation must be recorded together")
+        if any(value is not None and not isinstance(value, str) for value in (
+            self.baseline_pointer_id, self.accepted_review_unit_id,
+            self.promotion_operation_id, self.no_change_reason,
+        )):
+            raise WorkspaceError("invalid reconciliation evidence reference")
         if self.baseline_generation is not None and (
-            isinstance(self.baseline_generation, bool) or self.baseline_generation < 1
+            type(self.baseline_generation) is not int or self.baseline_generation < 1
         ):
             raise WorkspaceError("invalid reconciliation baseline generation")
         if self.semantic_artifact_digest is not None and not _DIGEST.fullmatch(
@@ -210,15 +215,93 @@ class ReconciliationReceiptStore:
 
     def __init__(self, project: ProjectContext, path: Path | None = None) -> None:
         self.project = project
-        self.path = path or project.target.root / "architecture" / "reconciliation-receipts.json"
+        self.path = path or project.target.root / ".cascade" / "reconciliation-receipts.json"
+        self.legacy_path = (
+            project.target.root / "architecture" / "reconciliation-receipts.json"
+            if path is None else None
+        )
+
+    def _legacy_baseline(self) -> tuple[bytes, dict[str, str]] | None:
+        """Inspect the target's exact committed legacy file without changing Git."""
+        if self.legacy_path is None:
+            return None
+        root = self.project.target.root
+        relative = self.legacy_path.relative_to(root).as_posix()
+        error = f"unproved legacy reconciliation evidence at {self.legacy_path}; preserve and reconcile it"
+
+        def git(*args: str) -> bytes:
+            result = subprocess.run(
+                ["git", "--no-optional-locks", *args], cwd=root,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False,
+            )
+            if result.returncode != 0:
+                raise WorkspaceError(error)
+            return result.stdout
+
+        # Compare the commit and index explicitly: status alone may hide
+        # assume-unchanged/skip-worktree entries or ignored untracked bytes.
+        head = subprocess.run(
+            ["git", "--no-optional-locks", "rev-parse", "--verify", "HEAD^{commit}"],
+            cwd=root, capture_output=True, check=False,
+        )
+        if head.returncode == 0:
+            revision = head.stdout.decode().strip()
+            tree = git("ls-tree", "-z", revision, "--", relative)
+        else:
+            # A genuinely unborn branch has no committed legacy blob. A
+            # detached, corrupt or otherwise unavailable revision is unproved.
+            ref = git("symbolic-ref", "--quiet", "HEAD").decode().strip()
+            exists = subprocess.run(
+                ["git", "show-ref", "--verify", "--quiet", ref],
+                cwd=root, capture_output=True, check=False,
+            )
+            if not ref.startswith("refs/heads/") or exists.returncode != 1:
+                raise WorkspaceError(error)
+            tree = b""
+        index = git("ls-files", "--stage", "-z", "--", relative)
+        status = git("status", "--porcelain", "--untracked-files=all", "--", relative)
+        if status or self.legacy_path.is_symlink() or self.legacy_path.parent.is_symlink():
+            raise WorkspaceError(error)
+        if not tree:
+            if index or self.legacy_path.exists():
+                raise WorkspaceError(error)
+            return None
+        # Only one ordinary committed blob with an identical stage-zero entry
+        # is a baseline. A directory, symlink, submodule or conflict is not.
+        match = re.fullmatch(rb"(100644|100755) blob ([0-9a-f]+)\t" +
+                             re.escape(relative.encode()) + rb"\x00", tree)
+        if not match or index != (
+            match[1] + b" " + match[2] + b" 0\t" + relative.encode() + b"\x00"
+        ):
+            raise WorkspaceError(error)
+        content = git("cat-file", "blob", match[2].decode())
+        try:
+            if not self.legacy_path.is_file() or self.legacy_path.read_bytes() != content:
+                raise WorkspaceError(error)
+        except OSError as exc:
+            raise WorkspaceError(error) from exc
+        return content, {
+            "operation": "initialize_from_committed_reconciliation_baseline",
+            "destination": self.path.relative_to(root).as_posix(),
+            "repository_key": self.project.target.repository_key,
+            "revision": revision,
+            "path": relative,
+            "sha256": hashlib.sha256(content).hexdigest(),
+        }
 
     def save(self, receipt: ReconciliationReceipt) -> None:
-        state = self._read()
-        rows = state["receipts"].setdefault(receipt.work_id, [])
-        encoded = receipt.to_dict()
-        if encoded not in rows:
-            rows.append(encoded)
-            self._write(state)
+        from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+        with task_lifecycle_lock(root=self.project.target.root):
+            initialized = self.path.exists()
+            state = self._read()
+            rows = state["receipts"].setdefault(receipt.work_id, [])
+            encoded = receipt.to_dict()
+            if encoded not in rows:
+                rows.append(encoded)
+            elif initialized:
+                return
+            self._write(state, initializing=not initialized)
 
     def for_work(self, work_id: str) -> tuple[ReconciliationReceipt, ...]:
         return tuple(
@@ -227,25 +310,63 @@ class ReconciliationReceiptStore:
         )
 
     def _read(self) -> dict[str, object]:
-        if not self.path.exists():
-            return {"version": _SCHEMA_VERSION, "receipts": {}}
-        try:
-            state = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise WorkspaceError(f"invalid reconciliation receipt store: {self.path}") from exc
-        if (
-            not isinstance(state, dict) or set(state) != {"version", "receipts"}
-            or state["version"] != _SCHEMA_VERSION or not isinstance(state["receipts"], dict)
+        if self.legacy_path is not None and (
+            self.path.is_symlink() or self.path.parent.is_symlink()
         ):
-            raise WorkspaceError(f"unsupported reconciliation receipt store: {self.path}")
+            raise WorkspaceError(f"invalid reconciliation receipt store: {self.path}")
+        legacy = self._legacy_baseline() if not self.path.exists() else None
+        if not self.path.exists() and legacy is None:
+            return {"version": _SCHEMA_VERSION, "receipts": {}}
+
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate reconciliation field")
+                result[key] = value
+            return result
+
+        try:
+            state = json.loads(
+                legacy[0] if legacy else self.path.read_bytes(),
+                object_pairs_hook=unique_object,
+            )
+            allowed = {"version", "receipts"}
+            if legacy is None:
+                allowed.add("legacy_baseline")
+            if (
+                not isinstance(state, dict) or not {"version", "receipts"} <= set(state)
+                or not set(state) <= allowed
+                or type(state["version"]) is not int or state["version"] != _SCHEMA_VERSION
+                or not isinstance(state["receipts"], dict)
+            ):
+                raise ValueError("unsupported store")
+            for work_id, rows in state["receipts"].items():
+                if not isinstance(rows, list):
+                    raise ValueError("invalid receipt history")
+                for row in rows:
+                    receipt = ReconciliationReceipt.from_dict(row)
+                    if receipt.work_id != work_id or receipt.to_dict() != row:
+                        raise ValueError("invalid receipt identity")
+        except (OSError, UnicodeError, ValueError, WorkspaceError) as exc:
+            raise WorkspaceError(f"invalid reconciliation receipt store: {self.path}") from exc
+        if legacy is not None:
+            state["legacy_baseline"] = legacy[1]
         return state
 
-    def _write(self, state: dict[str, object]) -> None:
+    def _write(self, state: dict[str, object], *, initializing: bool) -> None:
+        if self.legacy_path is not None and initializing:
+            # First materialization must still have the same committed source.
+            legacy = self._legacy_baseline()
+            if self.path.exists() or state.get("legacy_baseline") != (legacy[1] if legacy else None):
+                raise WorkspaceError("legacy reconciliation baseline changed before initialization")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(json.dumps(state, indent=2, sort_keys=True) + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
             os.replace(temporary, self.path)
         finally:
             if os.path.exists(temporary):

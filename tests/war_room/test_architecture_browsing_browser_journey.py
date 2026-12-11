@@ -1166,7 +1166,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
 
         current_container = None
 
-        def inspect(component, code_view, semantic_id, symbol, container):
+        def inspect(component, code_view, semantic_id, symbol, container, *, leave):
             nonlocal current_container
             if container != current_container:
                 view.select_option(index=context)
@@ -1175,11 +1175,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 target(container).click()
                 assert "components" in view.input_value()
                 current_container = container
-            target(component).click()
+            if code_view not in view.input_value():
+                target(component).click()
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if component in {"element.component.agent", "element.component.watchdog"}:
+            if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+                "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
+            }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
                 _wait_for_snapshot(page, timeout=30_000)
@@ -1190,8 +1193,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            page.locator("#architecture-back").click()
-            assert "components" in view.input_value()
+            page.locator("#architecture-document-preview-close").click()
+            if leave:
+                page.locator("#architecture-back").click()
+                assert "components" in view.input_value()
 
         warm = time.monotonic()
         if family == "mandatory-review":
@@ -1213,6 +1218,12 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
                 ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
                 ("workspace", "workspace", "workspace.team-filter", "filter_team_delivery_events"),
+                ("workspace", "workspace", "workspace.receipt-store", "ReconciliationReceiptStore"),
+                ("workspace", "workspace", "workspace.record-receipt", "record_reconciliation_receipt"),
+                ("workspace", "workspace", "workspace.reconciliation-receipt", "validate_reconciliation_closeout"),
+                ("workspace", "workspace", "workspace.historical-receipts", "_receipt_commit_map"),
+                ("workspace", "workspace", "workspace.receipt-context", "_target_commit_evidence"),
+                ("workspace", "workspace", "workspace.receipt-browse", "_read_receipt_state"),
                 ("boss", "boss", "boss.epic-finalization", "_epic_finalization_blocker"),
                 ("board", "board", "board.write", "write_doc"),
                 ("epic-team", "epic", "epic.activate-owner", "activate_epic_on_worktree"),
@@ -1222,9 +1233,13 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
             )
         for container, representatives in (("supervisor", nodes), ("war-room", war_room_nodes)):
-            for component, code_view, semantic, symbol in representatives:
+            for i, (component, code_view, semantic, symbol) in enumerate(representatives):
+                # Inspect consecutive nodes in the same native view without
+                # repeatedly reopening its graph. Level up after the group.
+                leave = i + 1 == len(representatives) or representatives[i + 1][0] != component
                 inspect("element.component." + component, "cascade-" + code_view + "-code",
-                        "element.code." + semantic, symbol, "element.container." + container)
+                        "element.code." + semantic, symbol, "element.container." + container,
+                        leave=leave)
         operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
         assert len(operations) == 1
         operation, = operations.values()

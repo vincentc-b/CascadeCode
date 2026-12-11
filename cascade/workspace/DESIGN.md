@@ -999,11 +999,13 @@ owns the document-store interface.
 | [resolve_mutation_owner](integration_worktree.py) | Canonical registry identity, path, branch and parent → one document mutation owner. |
 | [_complete_epic_trunk_pointer](../boss/epic_complete.py) | Manual, colocated pointer completion only. Automated remote closeout retains independent acceptance and synchronization gates. |
 | [ArchitectureReviewStore](architecture_review.py) | Target workspace runtime authority `.cascade/architecture-review-units.json`; review tuples, decisions, gate policy, accepted lineage and promotion journal persist together, independent of architecture source destination. |
+| [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
 | [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
 
-`DEC-WORKSPACE-OWNER-002` — Keep mutable review evidence in the existing
+`DEC-WORKSPACE-OWNER-002` — Keep mutable review and reconciliation evidence in the existing
 target runtime directory, alongside the publication receipts. The tracked
-`architecture/review-units.json` remains inspectable historical evidence.
+`architecture/review-units.json` and `architecture/reconciliation-receipts.json`
+remain inspectable historical evidence.
 If no runtime registry exists, the store permits a read-only baseline from
 matching committed legacy bytes; the first ordinary mutation records source
 repository, revision, path, digest, initialization operation and destination in
@@ -1014,28 +1016,68 @@ publication still require the existing exact tuple and pinned artifact gates.
 
 ```mermaid
 flowchart TD
-    Read[Read or mutate review state] --> Exists{Runtime registry exists?}
-    Exists -->|yes| Runtime[Read runtime registry]
+    Read[Read or mutate review / receipt state] --> Exists{Runtime store exists?}
+    Exists -->|yes| Runtime[Read runtime store]
     Exists -->|no| Legacy{Legacy bytes available and exact committed match?}
-    Legacy -->|absent| Empty[Empty registry]
+    Legacy -->|absent| Empty[Empty store]
     Legacy -->|exact match| Baseline[Read pinned state and bind provenance]
     Legacy -->|unproved| Block[Preserve legacy evidence and refuse]
-    Runtime --> Gate[Existing review / acceptance gate]
+    Runtime --> Gate[Existing review / acceptance / reconciliation gate]
     Empty --> Gate
     Baseline --> Gate
-    Gate -->|ordinary authorized mutation| Atomic[Atomic runtime registry replacement]
+    Gate -->|ordinary authorized mutation| Atomic[Atomic runtime store replacement]
     Atomic --> Runtime
 ```
 
 The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-links `automated_product_checkout`, `resolve_mutation_owner`, and
-`ArchitectureReviewStore`; the [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
+links `automated_product_checkout`, `resolve_mutation_owner`,
+`ArchitectureReviewStore`, `ReconciliationReceiptStore`,
+`record_reconciliation_receipt` and `validate_reconciliation_closeout`; the [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
 binds their identities. The same actors, container and process boundaries
 remain in place: the registry resides in the existing local workspace, not a
 new service or isolation boundary.
 [Review store regressions](../../tests/workspace/test_architecture_review.py)
 cover the baseline, restart, preserved dirty legacy bytes, and unchanged
 review gates.
+
+### Revision-bound reconciliation receipt authority
+
+`REQ-WORKSPACE-RECONCILIATION-001` — The authorized
+[record_reconciliation_receipt](reconciliation.py) writer validates the exact
+implementation, inspected designs, lineage, baseline, affected C4 views and
+promotion holds under the existing lifecycle lock. Its
+[ReconciliationReceiptStore](reconciliation.py) retains earlier and stale
+receipts in order and atomically appends a distinct receipt. Identical replay
+is idempotent; the first authorized append (including a replay of a committed
+receipt) initializes the runtime store. Explicitly injected paths do not
+consult a second store or perform default legacy initialization.
+
+Before initialization, an exact regular committed legacy blob must agree
+with the target index and worktree bytes. Absent legacy evidence means an
+empty store; malformed, untracked (including ignored), conflicting, dirty,
+staged or missing committed bytes refuse without altering the source or index.
+Passive reads do not initialize. The first write rechecks the baseline and
+retains its source repository, path, commit, SHA-256 digest, operation and
+runtime destination. This is read/initialization provenance, not proof of
+ownership of historical operator-trunk changes. Once initialized, runtime
+state is authoritative across restart regardless of later legacy changes.
+
+| Consumer | Evidence boundary |
+|---|---|
+| [validate_reconciliation_closeout](reconciliation.py), [lifecycle gate](../lifecycle_review_gate.py) | Exact current implementation receipt, rollout policy, accepted baseline and promotion gates; missing, stale or mismatch evidence cannot establish closure. |
+| [Architecture context](architecture_context.py) (`_target_commit_evidence`) | Live receipt-bound commits that remain reachable; unreadable evidence is unavailable. |
+| [Architecture browsing](architecture_browsing.py) (`_read_receipt_state`) | Same live receipts for revision associations with pinned review units; not a second authority. |
+| [Watchdog postcheck](../watchdog/incident_postcheck.py) (`record_team_delivery_restoration`) | Independently invokes the validator for the original owed head; restoration does not establish delivery acceptance. |
+| [Historical inventory](historical_inventory.py) (`_receipt_commit_map`) | Reads `architecture/reconciliation-receipts.json` from the requested committed historical revision only; runtime append cannot change pinned inventory evidence. |
+
+The native [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-workspace-code`) binds the store, authorized writer, validator, live
+context and browsing readers, and separate pinned historical reader. The
+Watchdog Code postcheck invokes the same validator. Verification:
+[receipt persistence and refusal](../../tests/workspace/test_reconciliation_receipts.py),
+[historical inventory](../../tests/workspace/test_historical_inventory.py),
+[team postcheck](../../tests/watchdog/test_team_delivery_receipt_journey.py)
+and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_closure_journey.py).
 
 ## Periodic delivery queue fence
 

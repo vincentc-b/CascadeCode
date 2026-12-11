@@ -23,8 +23,9 @@ from cascade.tracking import MergeRequest
 from cascade.epic.activation import activate_epic_on_worktree
 from cascade.watchdog.events import read_events
 from cascade.workspace import (
-    ArchitectureBaseline, ArchitectureReviewStore, ArchitectureReviewUnit,
-    PinnedArchitectureArtifact, PinnedDocumentRef, ProjectContext,
+    ArchitectureBaseline, ArchitectureProposalError, ArchitectureReviewStore, ArchitectureReviewUnit,
+    PinnedArchitectureArtifact, PinnedDocumentRef, ProjectContext, ReconciliationReceiptStore,
+    validate_reconciliation_closeout,
     create_architecture_artifact_ref, record_reconciliation_receipt, resolve_design_ownership,
 )
 from cascade.lifecycle_review_gate import require_lifecycle_review_gate
@@ -174,20 +175,24 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     runtime.record_review(unit.review_unit_id, reviewer="architecture-owner",
                           decision="reviewed", reviewed_at=datetime.now(timezone.utc).isoformat())
     runtime.approve_review_unit(unit.review_unit_id)
-    misplaced_receipt = False
     if receipt_required:
         runtime.enable_gate_rollout(1)
         runtime.rebind_gate_policy(EPIC, 1)
+        with pytest.raises(ArchitectureProposalError, match="missing_reconciliation"):
+            require_lifecycle_review_gate(EPIC, "closeout", root=root)
         receipt = _receipt(project, EPIC, "epic", "product:main", source, design,
                            pointer=None, generation=None)
         record_reconciliation_receipt(project, receipt)
         assert require_lifecycle_review_gate(EPIC, "closeout", root=root).rollout_version == 1
-        # This is a known, independently reproduced product gap, not a
-        # grandfathering exception for current rollout. Fail only on the
-        # precise misplaced writer; any other unexpected failure stays red.
-        status = _git(root, "status", "--porcelain")
-        misplaced_receipt = status == "?? architecture/reconciliation-receipts.json"
-        assert not status or misplaced_receipt
+        reopened = ProjectContext.colocated(root)
+        receipts = ReconciliationReceiptStore(reopened)
+        assert receipts.path == root / ".cascade/reconciliation-receipts.json"
+        assert receipts.for_work(EPIC) == (receipt,)
+        assert validate_reconciliation_closeout(
+            reopened, EPIC, "epic", implementation_revision=source,
+        ) == receipt
+        assert not (root / "architecture/reconciliation-receipts.json").exists()
+        assert require_lifecycle_review_gate(EPIC, "closeout", root=root).rollout_version == 1
     else:
         # Exercise legitimate policy-zero work alongside the current-policy
         # case above; this does not establish current-policy closure.
@@ -202,8 +207,7 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert proof["sha256"] == hashlib.sha256(legacy_bytes).hexdigest()
     assert legacy_path.read_bytes() == legacy_bytes
     assert _git(root, "rev-parse", "HEAD") == base
-    if not misplaced_receipt:
-        assert not _git(root, "status", "--porcelain")
+    assert not _git(root, "status", "--porcelain")
 
     reviewer = tmp_path / "reviewer"
     _git(tmp_path, "clone", "-b", "main", _git(root, "remote", "get-url", "origin"), str(reviewer))
@@ -223,17 +227,6 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert not _terminal_events(root) and entry.path.exists()
     assert _git(root, "rev-parse", "HEAD") == base
     live["post_merge_ci"] = _green_post_merge_ci(merged, merged)
-
-    if misplaced_receipt:
-        before = _checkout(root)
-        blocked = try_complete_epic_result(EPIC, root=root)
-        assert not blocked.ok and blocked.blocker.owner == "operator"
-        state = epic_review_snapshot(EPIC, root=root)
-        assert state.accepted_merge_sha == merged and not state.verified_closure
-        assert state.sync_receipt["inspection"]["paths"] == [["??", "architecture/reconciliation-receipts.json"]]
-        assert _checkout(root) == before and _remote_refs(root) == refs
-        assert not _terminal_events(root) and entry.path.exists()
-        pytest.xfail("Current reconciliation writer dirties operator trunk; requires owner fix")
 
     if mixed:
         # Historical changes have no exact producing receipt. Mimic the old
@@ -279,6 +272,7 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
         _git(root, "commit", "-m", "preserve staged and untracked work")
         _git(root, "add", "architecture/review-units.json")
         _git(root, "commit", "-m", "preserve unstaged registry bytes")
+        preserved_head = _git(root, "rev-parse", "HEAD")
         _git(root, "branch", "-f", "main", base)
         _git(root, "switch", "main")
         assert _git(root, "merge-base", "--is-ancestor", local, "operator-preserved") == ""
@@ -292,6 +286,9 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     final = epic_review_snapshot(EPIC, root=root)
     assert final.stage == "completed" and final.verified_closure
     assert final.accepted_merge_sha == merged
+    assert final.post_merge_ci["state"] == "green"
+    assert final.post_merge_ci["merge_sha"] == merged
+    assert final.post_merge_ci["observed_target_sha"] == merged
     assert final.sync_receipt["local_sha"] == final.sync_receipt["remote_sha"] == merged
     assert final.sync_receipt["board_fingerprint"]
     assert read_doc_in_worktree(EPIC, root).meta.status == "completed"
@@ -300,7 +297,12 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert not entry.path.exists() and get_integration_worktree(root, "epic", EPIC) is None
     assert len(_terminal_events(root)) == 1 and created == [review]
     assert _remote_refs(root) == refs
+    if mixed:
+        assert _git(root, "rev-parse", "operator-preserved") == preserved_head
     assert ArchitectureReviewStore(project).gate_policy_version("feat_001") == 0
+    if receipt_required:
+        assert ReconciliationReceiptStore(ProjectContext.colocated(root)).for_work(EPIC) == (receipt,)
+        assert ArchitectureReviewStore(project).gate_policy_version(EPIC) == 1
     with server_for(root) as url:
         before = _checkout(root)
         board = _get_json(url + "/api/board")[1]

@@ -209,12 +209,14 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
         validate_c4_workspace(workspace)
 
 
-def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path) -> None:
+@pytest.mark.parametrize("marker", ["code_watchdog_team_admit", "code_workspace_receipt_store"])
+def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str) -> None:
     workspace = _copy_workspace(tmp_path)
     model = workspace / "model.dsl"
-    before, after = model.read_text().split("code_watchdog_team_admit = element", 1)
-    model.write_text(before + "code_watchdog_team_admit = element" + after.replace(
-        '"cascade.parent" "element.component.watchdog"',
+    before, after = model.read_text().split(marker + " = element", 1)
+    component = "watchdog" if marker == "code_watchdog_team_admit" else "workspace"
+    model.write_text(before + marker + " = element" + after.replace(
+        f'"cascade.parent" "element.component.{component}"',
         '"cascade.parent" "element.component.boss"', 1,
     ))
     with pytest.raises(C4SourceError, match="owning component"):
@@ -222,17 +224,20 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
-def test_pinned_team_delivery_symbol_rejects_stale_source(mutation) -> None:
+@pytest.mark.parametrize(("path", "symbol"), [
+    ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
+    ("cascade/workspace/reconciliation.py", "record_reconciliation_receipt"),
+    ("cascade/workspace/reconciliation.py", "ReconciliationReceiptStore"),
+])
+def test_pinned_team_delivery_symbol_rejects_stale_source(mutation, path, symbol) -> None:
     import ast
 
     from cascade.war_room.architecture_routes import ArchitectureHTTPError, _require_pinned_source_symbol
 
-    path = "cascade/watchdog/team_delivery.py"
     source = (_VERSIONED_WORKSPACE.parents[1] / path).read_bytes()
-    symbol = "reconcile_owner_delivery"
     _require_pinned_source_symbol(source, path, symbol)
     declaration = next(node for node in ast.parse(source).body
-                       if isinstance(node, ast.FunctionDef) and node.name == symbol)
+                       if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name == symbol)
     lines = source.splitlines(keepends=True)
     if mutation == "deleted":
         del lines[declaration.lineno - 1:declaration.end_lineno]

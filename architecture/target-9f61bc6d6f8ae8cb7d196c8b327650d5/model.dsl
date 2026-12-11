@@ -7615,6 +7615,87 @@ code_workspace_reconciliation_receipt = element "validate_reconciliation_closeou
     }
 }
 
+code_workspace_receipt_store = element "ReconciliationReceiptStore" "Class" "Read or initialize exact committed legacy bytes, append in target runtime atomically under the lifecycle fence; refuse unproved evidence and reopen runtime on restart." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-store"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "ReconciliationReceiptStore"
+    }
+}
+
+code_workspace_record_receipt = element "record_reconciliation_receipt" "Function" "Validate exact implementation, architecture and acceptance holds before authorized append under the lifecycle lock." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.record-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/reconciliation.py"
+        "cascade.sourceSymbol" "record_reconciliation_receipt"
+    }
+}
+
+code_workspace_historical_receipts = element "_receipt_commit_map" "Function" "Read receipt commit identities only from the requested committed historical baseline; never substitute mutable runtime receipts." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.historical-receipts"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/historical_inventory.py"
+        "cascade.sourceSymbol" "_receipt_commit_map"
+    }
+}
+
+code_workspace_receipt_context = element "_target_commit_evidence" "Function" "Project reachable exact receipt-bound revisions from the live authority; unavailable evidence stays explicit." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-context"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_context.py"
+        "cascade.sourceSymbol" "_target_commit_evidence"
+    }
+}
+
+code_workspace_receipt_browse = element "_read_receipt_state" "Function" "Read current receipt history for revision associations with pinned review units." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.receipt-browse"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_browsing.py"
+        "cascade.sourceSymbol" "_read_receipt_state"
+    }
+}
+
+code_workspace_record_to_receipt_store = code_workspace_record_receipt -> code_workspace_receipt_store "Append validated identity, retaining earlier receipts" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-record-to-receipt-store"
+    }
+}
+
+code_workspace_validator_to_receipt_store = code_workspace_reconciliation_receipt -> code_workspace_receipt_store "Read exact current receipt or refuse missing or stale evidence" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-validator-to-receipt-store"
+    }
+}
+
+code_workspace_record_to_reviews = code_workspace_record_receipt -> code_workspace_review_store "Verify exact reviewed baseline and promotion hold" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-record-to-reviews"
+    }
+}
+
+code_workspace_validator_to_reviews = code_workspace_reconciliation_receipt -> code_workspace_review_store "Recheck accepted baseline, affected scope and promotion" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-validator-to-reviews"
+    }
+}
+
+code_workspace_context_to_receipt_store = code_workspace_receipt_context -> code_workspace_receipt_store "Read live receipt-bound commit evidence" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-context-to-receipt-store"
+    }
+}
+
+code_workspace_browse_to_receipt_store = code_workspace_receipt_browse -> code_workspace_receipt_store "Read the same live authority" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-browse-to-receipt-store"
+    }
+}
+
 code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Run on existing automation cadence" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery"

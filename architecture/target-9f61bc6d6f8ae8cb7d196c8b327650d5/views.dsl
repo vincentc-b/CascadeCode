@@ -257,6 +257,7 @@ custom "cascade-workspace-code" {
     include code_workspace_review_store
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
+    include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     autoLayout lr
 }
 

@@ -1,5 +1,10 @@
 {
   "elements": [
+    {"dsl_identifier": "code_workspace_receipt_browse", "semantic_id": "element.code.workspace.receipt-browse", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_receipt_context", "semantic_id": "element.code.workspace.receipt-context", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_historical_receipts", "semantic_id": "element.code.workspace.historical-receipts", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_record_receipt", "semantic_id": "element.code.workspace.record-receipt", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_receipt_store", "semantic_id": "element.code.workspace.receipt-store", "fragment": "model.dsl"},
     {"dsl_identifier": "code_http_team_recheck", "semantic_id": "element.code.http.team-recheck", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_team_checks", "semantic_id": "element.code.dashboard.team-checks", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_team_projection", "semantic_id": "element.code.dashboard.team-projection", "fragment": "model.dsl"},
@@ -477,6 +482,12 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_workspace_browse_to_receipt_store", "semantic_id": "relationship.workspace-browse-to-receipt-store", "source": "code_workspace_receipt_browse", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_context_to_receipt_store", "semantic_id": "relationship.workspace-context-to-receipt-store", "source": "code_workspace_receipt_context", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_validator_to_reviews", "semantic_id": "relationship.workspace-validator-to-reviews", "source": "code_workspace_reconciliation_receipt", "destination": "code_workspace_review_store", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_record_to_reviews", "semantic_id": "relationship.workspace-record-to-reviews", "source": "code_workspace_record_receipt", "destination": "code_workspace_review_store", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_validator_to_receipt_store", "semantic_id": "relationship.workspace-validator-to-receipt-store", "source": "code_workspace_reconciliation_receipt", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_record_to_receipt_store", "semantic_id": "relationship.workspace-record-to-receipt-store", "source": "code_workspace_record_receipt", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
     {"dsl_identifier": "code_http_review_get_to_dashboard_team_checks", "semantic_id": "relationship.code-http-review-get-to-dashboard-team-checks", "source": "code_http_review_get", "destination": "code_dashboard_team_checks", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_team_checks_to_team_projection", "semantic_id": "relationship.code-dashboard-team-checks-to-team-projection", "source": "code_dashboard_team_checks", "destination": "code_dashboard_team_projection", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_team_checks_to_epic_delivery", "semantic_id": "relationship.code-dashboard-team-checks-to-epic-delivery", "source": "code_dashboard_team_checks", "destination": "code_dashboard_epic_delivery_projection", "fragment": "model.dsl"},
