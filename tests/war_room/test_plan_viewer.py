@@ -210,3 +210,46 @@ def test_post_plan_method_not_allowed(war_room_server):
     with pytest.raises(urllib.error.HTTPError) as exc_info:
         urllib.request.urlopen(req)
     assert exc_info.value.code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+def test_active_epic_plan_and_comment_use_one_read_snapshot(tmp_path, monkeypatch):
+    """A posted comment must not force repeated authoritative board refreshes."""
+    from cascade.comments.store import comment
+    from cascade.epic import plan_readiness
+    from cascade.board import store
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Active epic", tier="epic", status="active")
+    comment("epic_001", "global", "Keep this review visible", author="human", root=root)
+    port = _free_port()
+    server = serve(root=root, host="127.0.0.1", port=port)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+
+    original = plan_readiness.project_epic_plan_readiness
+    projected = []
+
+    def project(*args, **kwargs):
+        assert store._board_scan_snapshot.get() is not None
+        projected.append(kwargs["board"])
+        return original(*args, **kwargs)
+
+    def unexpected_action_read(*args, **kwargs):
+        pytest.fail("GET /api/doc must not run authoritative readiness admission")
+
+    monkeypatch.setattr(plan_readiness, "project_epic_plan_readiness", project)
+    monkeypatch.setattr(plan_readiness, "compute_epic_plan_readiness", unexpected_action_read)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        status, raw, _ = _get_html(f"{base}/api/doc/epic_001")
+        assert status == HTTPStatus.OK
+        payload = json.loads(raw)
+        assert payload["meta"]["plan_readiness"] == payload["plan_readiness"]
+        assert projected and all(board is projected[0] for board in projected)
+        status, raw, _ = _get_html(f"{base}/api/comments/epic_001")
+        assert status == HTTPStatus.OK
+        assert [row["body"] for row in json.loads(raw)["comments"]] == ["Keep this review visible"]
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

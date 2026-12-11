@@ -376,7 +376,9 @@ def _provider_readiness_view(
     return result
 
 
-def work_doc_to_dict(doc: WorkDoc, *, root: Path | None = None) -> dict:
+def work_doc_to_dict(
+    doc: WorkDoc, *, root: Path | None = None, board_snapshot: BoardIndex | None = None
+) -> dict:
     incident = None
     progress_meta = None
     if root is not None:
@@ -394,6 +396,7 @@ def work_doc_to_dict(doc: WorkDoc, *, root: Path | None = None) -> dict:
             root=root,
             recovery_incident=incident,
             recovery_progress=progress_meta,
+            board_snapshot=board_snapshot,
         ),
         "body": doc.body,
         "sha": doc.sha,
