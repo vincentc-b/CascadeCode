@@ -125,6 +125,14 @@ Manifest revision 1 targets local verification in the owned checkout. Runtime an
 1. feat_063_001 delivers the common contract through review health, both owner routes, independent verification and War Room (criteria 1–6). Prove the red Recovery contract on an unprotected target with pending approval through repair, original-branch publication and a fresh green run. Exercise the full identity, policy, restart, concurrency and budget matrix from criterion 6.
 2. feat_063_002 depends on feat_063_001 and supplies the second adapter and the closeout proof (criteria 6–9). Reproduce mixed ownership and a pending team handoff, prove zero lost commits/files, close the system-only case without operator intervention, and demonstrate mixed-case closure after explicit reconciliation.
 
+## Epic integration review
+
+Both child Features are marked complete. Their merges are present on the Epic branch at `b0e4403b` and `a31b7062`. Root design correction `9499c16a` reconciles §9.4 and the read-location table with `activate_epic_on_worktree`, `resolve_doc_worktree`, and the Board, Workspace, Epic and Watchdog designs. Automated colocated activation retains the operator brief, manual activation from a trunk brief writes a pointer, and split planning writes belong to tracking.
+
+The correction changes only the operator-facing description. The landscape and context retain the same operator and systems. The containers and components retain their existing runtime and storage responsibilities. Board and Workspace Code views already identify the integrated activation and read owners. The [final writer and navigation evidence](../../task_artifacts/task_063_002_007_closeout.md) records pinned-source browser traversal, Level up, deep-link restoration and warm artifact reuse on the tested model.
+
+At Epic revision `9499c16a`, 33 checks passed across `tests/watchdog/test_activation_selection_transaction.py`, `tests/lifecycle/test_operator_trunk_closure_journey.py`, `tests/watchdog/test_team_delivery_receipt_journey.py` and `tests/workspace/test_c4_source.py`. Another 17 passed across the failed-check generation reuse scenario in `tests/test_review_health.py` and `tests/watchdog/test_parent_lifecycle_postcheck.py`. These cover real-Git clean and mixed checkout journeys, restart, and independent recheck. Exact Epic review acceptance, landed CI and local trunk synchronization remain live closeout gates.
+
 ## Open questions
 
 The first feature must establish authoritative check/run identity for each supported forge before enabling dispatch. Where evidence is insufficient, expose the missing prerequisite. The second must trace actual lifecycle/evidence writers before selecting their corrected destinations. Any proposed relaxation of closeout proof or expansion of operator authority requires separate review.
