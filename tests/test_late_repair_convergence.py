@@ -454,11 +454,17 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             assert "Recovery contract" in turn.prompt
             return RoleResult(text="acknowledged", status="finished")
         monkeypatch.setattr(adapter, "_dispatch_role", planning_transport)
+        # A fresh runner can have less uptime than the polling interval.
+        monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: 10.0))
+
         def tick():
             automation._last_review_poll.pop(str(root.resolve()), None)
             automation.poll_reviews(root)
             assert wait_for_background_kickoffs(20)
         tick()
+        assert len(calls) == 1
+        automation.poll_reviews(root)
+        assert len(calls) == 1
         assert not feature_repair_actions("feat_001", root=root)
         assert not provider_turns
         observed["conclusion"] = "failure"
