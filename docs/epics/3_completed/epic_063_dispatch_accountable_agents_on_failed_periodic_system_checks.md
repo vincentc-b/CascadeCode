@@ -2,7 +2,7 @@
 id: epic_063
 title: Dispatch accountable agents on failed periodic system checks
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_063_001
