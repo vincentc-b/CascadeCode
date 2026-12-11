@@ -1105,10 +1105,11 @@ review publication or silently moving the previously pinned snapshot pair.
 sides, with previous IDs inheriting reviewed rename state. Descendant-change
 markers are derived for navigation without mutating the review payload. Viewer
 installation removes exported inline pixel dimensions so the container controls
-SVG sizing while the viewBox controls zoom, pan and Fit. While the derived
-combined layout is pending or unavailable, display the already validated source
-diagrams with their exact change colors and the separate render status; never
-publish a partial combined artifact.
+SVG sizing while the viewBox controls zoom, pan and Fit. The plan retains a
+single combined diagram for each view. While the derived layout is pending or
+unavailable, show its separate render status instead of switching to a
+side-by-side current/proposed layout or publishing a partial combined artifact.
+The semantic change summary and complete changed-view navigation remain available.
 
 Verification: [comparison tests](../../tests/war_room/test_plan_comparison.py)
 cover ownership, multi-commit document context, design inventory, project integration,

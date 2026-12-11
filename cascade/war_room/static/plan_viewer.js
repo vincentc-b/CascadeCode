@@ -3949,27 +3949,12 @@
     }
 
     function renderComparison(parent, view, status) {
-      if (!view.combined && !view.combined_empty && payload.project_comparison &&
-          (view.current || view.proposed)) {
-        // The independent source renders are already verified. Keep the
-        // classified changes visible while the derived union layout renders.
-        parent.classList.remove("c4-single-diagram");
-        ["current", "proposed"].forEach(function (name) {
-          renderComparisonSide(parent, view, status, name);
-        });
-        return;
-      }
-      renderComparisonSide(parent, view, status, "combined");
-    }
-
-    function renderComparisonSide(parent, view, status, sideName) {
-      var side = view[sideName];
-      var combined = sideName === "combined";
-      var card = node("section", "paired-c4-side paired-c4-side-" + sideName);
+      var side = view.combined;
+      var sideName = "combined";
+      var card = node("section", "paired-c4-side paired-c4-side-combined");
       card.setAttribute("data-side", sideName);
-      card.appendChild(node("h3", "paired-c4-side-heading", combined ? "Architecture changes" :
-        sideName === "current" ? "Current" : "Proposed"));
-      (combined ? ["current", "proposed"] : [sideName]).forEach(function (name) {
+      card.appendChild(node("h3", "paired-c4-side-heading", "Architecture changes"));
+      ["current", "proposed"].forEach(function (name) {
         if (view[name]) card.appendChild(node("p", "paired-c4-revision",
           name + ": " + view[name].repository_key + " @ " + view[name].revision));
       });
@@ -3979,10 +3964,8 @@
         return;
       }
       if (!side) {
-        card.appendChild(node("p", combined ? "paired-c4-loading" : "paired-c4-empty",
-          combined ? payload.comparison_render_message || payload.summary ||
-          "Combined diagram is unavailable. Open the project comparison to render changes." :
-          "Not present in this revision."));
+        card.appendChild(node("p", "paired-c4-loading", payload.comparison_render_message ||
+          payload.summary || "Preparing the combined architecture changes…"));
         parent.appendChild(card);
         return;
       }
@@ -4003,8 +3986,8 @@
         selection: navigation.state.selection && (function () {
           var selected = side.targets.find(function (target) {
             return target.kind === navigation.state.selection.kind &&
-              (target.selection_id || target.semantic_id) === navigation.state.selection.semantic_id &&
-              (target.source_side || sideName) === navigation.state.selection.source_side;
+              target.selection_id === navigation.state.selection.semantic_id &&
+              target.source_side === navigation.state.selection.source_side;
           });
           return selected && { kind: selected.kind, semantic_id: selected.semantic_id };
         })(),
@@ -4012,8 +3995,7 @@
         loadSvg: options.loadSvg,
         DOMParser: options.DOMParser,
         onSelect: function (detail) {
-          var result = navigation.select(detail.kind, detail.target.selection_id || detail.target.semantic_id,
-            detail.target.source_side || sideName);
+          var result = navigation.select(detail.kind, detail.target.selection_id, detail.target.source_side);
           if (!result.ok) {
             status.textContent = result.error;
             status.classList.add("error");
@@ -4026,12 +4008,10 @@
           render();
         },
         onDrill: function (detail) {
-          var sourceSide = detail.target.source_side || sideName;
-          var selectionId = detail.target.selection_id || detail.target.semantic_id;
-          var choice = preferredDrillChoice(detail.choices, navigation.views, sourceSide);
+          var choice = preferredDrillChoice(detail.choices, navigation.views, detail.target.source_side);
           if (choice) {
             var moved = navigation.drill(
-              sourceSide, detail.kind, selectionId, choice.view_key, choice.level
+              detail.target.source_side, detail.kind, detail.target.selection_id, choice.view_key, choice.level
             );
             if (moved.ok) {
               pendingDrill = null;
@@ -4040,7 +4020,7 @@
             return;
           }
           pendingDrill = Object.assign({}, detail, {
-            side: sourceSide, semantic_id: selectionId,
+            side: detail.target.source_side, semantic_id: detail.target.selection_id,
           });
           render();
           var drillRequest = pendingDrill;

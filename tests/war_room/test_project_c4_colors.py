@@ -192,7 +192,7 @@ def test_project_tab_never_displays_publication_empty_baseline(publication_fails
             browser.close()
 
 
-def test_pending_combined_layout_keeps_colors_and_latest_revision_action():
+def test_pending_layout_never_switches_to_side_by_side_and_latest_combines_colors():
     playwright = pytest.importorskip('playwright.sync_api')
     assets = Path(__file__).parents[2] / 'cascade/war_room/static'
     with playwright.sync_playwright() as runtime:
@@ -203,36 +203,57 @@ def test_pending_combined_layout_keeps_colors_and_latest_revision_action():
             page.add_style_tag(path=str(assets / 'plan_viewer.css'))
             page.add_script_tag(path=str(assets / 'plan_viewer.js'))
             page.evaluate('''() => {
-                const side = (id, state) => ({
-                  revision: 'revision', repository_key: 'repo',
-                  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g data-cascade-semantic-id="' +
-                    id + '" data-cascade-model-kind="element"><rect x="5" y="5" width="90" height="90"/></g></svg>',
-                  targets: [{kind:'element', semantic_id:id, state}],
+                const target = (id, state) => ({kind:'element', semantic_id:id, state});
+                const side = targets => ({
+                  revision: 'revision', repository_key: 'repo', targets,
+                  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100">' +
+                    targets.map((t,i) => '<g data-cascade-semantic-id="' + t.semantic_id +
+                    '" data-cascade-model-kind="element"><rect x="' + (5+i*100) +
+                    '" y="5" width="90" height="90"/></g>').join('') + '</svg>',
                 });
-                const payload = {project_comparison:true, state:'pending', summary:'2 changed identities',
+                const current = side([target('gone','removed'),target('edited','changed')]);
+                const proposed = side([target('new','added'),target('edited','changed')]);
+                const payload = {project_comparison:true, state:'pending', summary:'3 changed identities',
                   comparison_render_message:'Laying out the combined architecture changes…',
                   newer_revision_available:true, owner_work_id:'epic_063',
-                  views:[{key:'components', level:'componentViews', state:'changed',
-                    current:side('gone','removed'), proposed:side('new','added')}],
+                  views:[{key:'components', level:'componentViews', state:'changed', current, proposed}],
                   changed_views:[['components','componentViews']], diffs:{}};
                 window.calls = [];
                 window.review = PlanViewer.initPairedC4Review(structuredClone(payload), {
                   document, host:document.getElementById('review'),
                   loadDraft: options => {
-                    calls.push(Boolean(options && options.latest === true));
-                    return Promise.resolve({...structuredClone(payload), newer_revision_available: !(options && options.latest)});
+                    const latest = Boolean(options && options.latest === true);
+                    calls.push(latest);
+                    const next = structuredClone(payload);
+                    if (latest) {
+                      next.state = 'ready';
+                      next.newer_revision_available = false;
+                      delete next.comparison_render_message;
+                      next.views[0].combined = side([
+                        {...target('gone','removed'),source_side:'current',selection_id:'gone'},
+                        {...target('new','added'),source_side:'proposed',selection_id:'new'},
+                        {...target('edited','changed'),source_side:'proposed',selection_id:'edited'},
+                      ]);
+                    }
+                    return Promise.resolve(next);
                   }
                 });
             }''')
             page.locator('[data-review-tab="c4"]').click()
-            page.locator('.paired-c4-side-current [data-cascade-diff-state="removed"]').wait_for()
-            page.locator('.paired-c4-side-proposed [data-cascade-diff-state="added"]').wait_for()
-            assert page.locator('.paired-c4-side-current [data-cascade-diff-state="removed"]').evaluate(
-                '(node) => getComputedStyle(node).outlineColor') == 'rgb(207, 34, 46)'
+            page.locator('.paired-c4-side-combined .paired-c4-loading').wait_for()
+            assert page.locator('.paired-c4-side-current,.paired-c4-side-proposed').count() == 0
+            assert page.locator('.semantic-c4-svg').count() == 0
             assert 'Laying out the combined' in page.locator('#review').inner_text()
             page.get_by_role('button', name='Compare latest revisions').click()
             page.wait_for_function('calls.includes(true)')
-            page.wait_for_function('!document.querySelector(".paired-c4-refresh-latest")')
+            page.locator('.paired-c4-side-combined .semantic-c4-svg').wait_for()
+            assert page.locator('.semantic-c4-svg').count() == 1
+            for state, color in [('removed','rgb(207, 34, 46)'), ('added','rgb(35, 134, 54)'),
+                                 ('changed','rgb(191, 135, 0)')]:
+                hit = page.locator(f'.paired-c4-side-combined [data-cascade-diff-state="{state}"]')
+                assert hit.count() == 1
+                assert hit.evaluate('(node) => getComputedStyle(node).outlineColor') == color
+            assert page.locator('.paired-c4-side-current,.paired-c4-side-proposed').count() == 0
             assert page.evaluate('calls') == [False, True]
             page.evaluate('review.stopRefresh()')
         finally:
