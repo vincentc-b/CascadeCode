@@ -402,7 +402,7 @@ def _mandatory_repair_turn(scope_id, latest, role, *, root):
     """Bind an owner queue event to its canonical incident and stable paid turn."""
     import json
     from cascade.agent.types import IncidentProviderTurn
-    from cascade.periodic_checks import material_generation
+    from cascade.periodic_checks import current_failure_matches, material_generation
     from cascade.task.action_recovery import load_action, recovery_actions
     from cascade.feature.repair import feature_repair_actions
     from cascade.task.incident_budget import bind_incident_budget
@@ -463,7 +463,7 @@ def _mandatory_repair_turn(scope_id, latest, role, *, root):
         if event in {"FeatureRepairAuthorized", "BranchActionRecoveryRequested"}:
             raise ProviderBudgetRefusedError("owner_decision", "await_independent_check_restoration")
         return None, None
-    if (record.get("periodic_check") or {}).get("material_generation") != request["dedup_key"]:
+    if not current_failure_matches(record.get("periodic_check"), request["dedup_key"]):
         raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
     budget = bind_incident_budget(budget_id, budget_id, anchor["incident"]["authoritative_generation"], {}, root=root)
     if budget.get("status") != "active":

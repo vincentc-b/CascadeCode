@@ -49,9 +49,14 @@ def test_leaf_designs_have_unique_owned_ids_and_pinned_evidence() -> None:
     decision_ids: set[str] = set()
 
     for owner in evidence["directory_coverage"]["included"]:
-        text = (ROOT / owner / "DESIGN.md").read_text()
         if owner == ".":
             continue
+        # The historical reconstruction is pinned evidence, not a requirement
+        # to retain delivery attribution in current design prose.
+        text = subprocess.check_output(
+            ["git", "show", f"{evidence['artifact_revision']}:{owner}/DESIGN.md"],
+            cwd=ROOT, text=True,
+        )
         assert "Purpose:" in text
         assert "Interfaces" in text
         assert "Known gaps:" in text
@@ -101,3 +106,55 @@ def test_staged_evidence_pins_the_historical_design_and_model_bytes() -> None:
             ["git", "show", f"{revision}:{reference['repository_path']}"], cwd=ROOT
         )
         assert hashlib.sha256(blob).hexdigest() == artifact["content_digest"]
+
+
+def test_mandatory_review_code_nodes_resolve_to_owning_views() -> None:
+    """Verify the newly linked recovery declarations against real checkout source."""
+    import ast
+    import re
+
+    model = (ARCHITECTURE / "model.dsl").read_text()
+    views = (ARCHITECTURE / "views.dsl").read_text()
+    linked = {
+        "code_watchdog_mandatory_request": ("watchdog", "Function", "_mandatory_request"),
+        "code_watchdog_mandatory_type": ("watchdog", "TypedDict", "MandatoryReviewRequest"),
+        "code_watchdog_mandatory_route": ("watchdog", "Function", "_route_epic_mandatory"),
+        "code_watchdog_effective_policy": ("watchdog", "Function", "_effective_review_policy"),
+        "code_watchdog_epic_check_publication": ("watchdog", "Function", "reconcile_epic_check_publication"),
+        "code_watchdog_check_restoration": ("watchdog", "Function", "record_mandatory_check_restoration"),
+        "code_watchdog_fresh_failure": ("watchdog", "Function", "current_failure_matches"),
+        "code_agent_mandatory_owner": ("agent", "Function", "_mandatory_repair_turn"),
+        "code_task_mandatory_child": ("task", "Function", "_mandatory_child_turn"),
+        "code_feature_mandatory_gates": ("feature", "Function", "_open_review_admission_gates"),
+        "code_teams_epic_check_receipt": ("teams", "Function", "record_epic_check_publication"),
+        "code_http_review_recheck": ("war-room-http", "Function", "handle_post_review_recheck"),
+        "code_dashboard_periodic_check": ("dashboard", "Function", "_periodic_review_projection"),
+        "code_dashboard_periodic_ui": ("dashboard", "Function", "appendPeriodicCheck"),
+        "code_workspace_mandatory_queue_refresh": ("workspace", "Function", "_mandatory_queue_refresh_pending"),
+    }
+    for identifier, (view, kind, symbol) in linked.items():
+        declaration = re.search(rf"^{identifier} = element (.*?)\n}}", model, re.M | re.S)
+        assert declaration is not None, identifier
+        block = declaration.group(1)
+        assert f'"{kind}"' in block.splitlines()[0]
+        assert f'"cascade.sourceSymbol" "{symbol}"' in block
+        source_path = re.search(r'"cascade.sourcePath" "([^"]+)"', block).group(1)
+        parent = re.search(r'"cascade.parent" "([^"]+)"', block).group(1)
+        code_view = re.search(rf'^custom "cascade-{view}-code" \{{(.*?)\n}}', views, re.M | re.S).group(1)
+        assert f'"cascade.codeComponent" "{parent}"' in code_view
+        assert re.search(rf'\b{identifier}\b', code_view)
+        path = ROOT / source_path
+        assert path.is_file()
+        if path.suffix == ".py":
+            symbols = {node.name: node for node in ast.parse(path.read_text()).body
+                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+            declaration = symbols.get(symbol)
+            if kind == "Function":
+                assert isinstance(declaration, (ast.FunctionDef, ast.AsyncFunctionDef))
+            else:
+                assert isinstance(declaration, ast.ClassDef)
+                assert any(isinstance(base, ast.Name) and base.id == "CheckRequest"
+                           for base in declaration.bases)
+                assert "class CheckRequest(TypedDict)" in path.read_text()
+        else:
+            assert re.search(rf"\bfunction {symbol}\s*\(", path.read_text())

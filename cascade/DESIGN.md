@@ -1109,82 +1109,26 @@ flowchart TD
     Release --> Retirement[Repeat verification before retirement]
 ```
 
-### Two-tier recovery regression and final Feature diagram reconciliation
+### Two-tier review recovery verification
 
-Task `task_062_003_002` exercises the delivery boundary in
-[real Git review-health tests](../tests/test_review_health.py). The Epic journey
-uses a bare origin with a non-default `release` target and scripted GitHub
-API command responses, not mocked normalized health. It observes unavailable
-policy, pending checks and green checks without an admission, refuses dirty
-owner and stale target evidence, joins concurrent/reloaded admission, consumes
-the sole owner event's action, resolves a real merge conflict, validates the
-candidate and publishes only the original source. A separately created Git
-merge stands for forge acceptance. Source green is insufficient for merge CI;
-fresh exact merge-SHA green permits the physical-board check but not a dirty
-operator trunk. The latter's prerequisite preserves local changes and remote
-heads. Removing the operator change permits the actual fast-forward and
-independent Boss verification. The test discovered that successful
-`synchronize_operator_trunk` reported the *previous* local head, causing Boss
-to reject the otherwise valid closure receipt. The corrected receipt reports
-the observed final head. No new authority is granted.
+The mandatory-review handoff is inspectable through the [native team and
+supervisor Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+[Watchdog](watchdog/DESIGN.md#owner-handoff-restart-and-verification) owns
+observation and restoration; Tier teams retain the compare-and-set Epic
+publication receipt, and Agent and Task own the metered launch checks.
+[War Room](war_room/DESIGN.md) consumes persisted policy and check evidence;
+its explicit authenticated recheck reaches the same deterministic observer.
+No additional persistence destination or provider authority is implied.
 
-The GitLab Feature fixture exercises actual original-review observation,
-registered source and direct owning Epic, Feature action admission, durable
-queue event, replay and independent refusal before publication. Its wakeup
-boundary is scripted; it does not establish successful Feature execution or
-postcheck. Complementary real Git paths are
-[owned semantic resolution and publication](../tests/test_review_rebase.py),
-[bounded validator and restart](../tests/test_review_recovery_journey.py) and
-[Feature repair delivery](../tests/test_late_repair_convergence.py).
-The latter is a separate journey, not evidence that the new GitLab action was
-executed. The full Feature conflict-to-verified-retirement journey remains an
-integration gap.
-
-Reconciled against the integrated Feature diff from `8337a8bb`, using the
-[model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl),
-[views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) and
-[source contract](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
-Code nodes below are native Function declarations; the semantic ID identifies
-the declaration independently of label. Source/path and parent properties are
-the contract, not a line number.
-
-| View | Owning design and integrated reconciliation |
-| --- | --- |
-| `cascade-landscape`, `cascade-context` | This design: same operator, configured forge, model provider and Git boundary; no new actor or external system from persisted reads or sync receipt correction. |
-| `cascade-containers` | This design: same War Room, supervisor and repository; no new runtime or persistence boundary. |
-| `cascade-war-room-components` | [War Room](war_room/DESIGN.md): existing `element.component.dashboard` now explicitly describes accountable Epic and Feature reads; existing HTTP component retains mutation gate. |
-| `cascade-supervisor-components`, `cascade-team-components` | This design and [Watchdog](watchdog/DESIGN.md), [Feature](feature/DESIGN.md), [Epic](epic/DESIGN.md): no component authority moves; observation-generation evidence joins the existing owner, queue, validator and postcheck. |
-| `cascade-dashboard-code` | [War Room](war_room/DESIGN.md): Dashboard-owned `element.code.dashboard.review-projection` ([feature_review_views](review.py)) now covers both tiers; added `element.code.dashboard.epic-recovery` ([_epic_recovery_projection](review.py)) and `relationship.code-dashboard-review-projection-to-epic-recovery`. Existing board and room serializer paths consume the same projection. |
-| `cascade-war-room-http-code` | [War Room](war_room/DESIGN.md): unchanged `element.code.http.review-get` and `element.code.http.review-repair` ([review_routes.py](war_room/review_routes.py)); read projection changed, not the GET or authenticated POST entry and authority. |
-| `cascade-feature-code` | [Feature](feature/DESIGN.md): unchanged `element.code.feature.open-review-repair` ([admit_open_review_repair](feature/repair.py)); no Feature write or repair authority added by the Epic projection. |
-| `cascade-epic-code` | [Epic](epic/DESIGN.md): unchanged `element.code.epic.owned-resolution` ([publish_review_resolution](epic/review_recovery.py)); same owner and exact-pair publication contract. |
-| `cascade-watchdog-code` | [Watchdog](watchdog/DESIGN.md): `element.code.watchdog.epic-conflict` ([_route_epic_conflict](review_health.py)) now includes the observation generation in its existing action evidence; `element.code.watchdog.repair-postcheck` ([reconcile_open_review_repair](watchdog/incident_postcheck.py)) retains independent Feature verification. |
-| `cascade-teams-code` | This design: unchanged `element.code.teams.publication` ([publish_team_review_resolution](team_review_recovery.py)); no change to candidate admission, validation, or source lease. |
-| `cascade-boss-code` | [Boss](boss/DESIGN.md): unchanged `element.code.boss.merged-epic` ([_merged_epic_review_landed](boss/epic_complete.py)); successful sync now satisfies its existing equal-head contract instead of reporting the old local SHA. |
-| `cascade-workspace-code` | [Workspace](workspace/DESIGN.md): `element.code.workspace.operator-sync` ([synchronize_operator_trunk](workspace/branch_synchronization.py)) description now pins final local HEAD semantics. Existing relationship to Boss, declaration kind, owner and source contract unchanged. |
-
-The normal path is Watchdog observation → Epic admission/queue → Teams exact
-candidate and lease → forge accepted merge → Boss fresh exact merge CI and
-physical history → Workspace operator sync → independently verified closure.
-The failure/restart path retains the same action and receipt across reload,
-does not spend another validation on replay, and leaves the original target
-untouched until a real accepted merge. Dirty operator synchronization does
-not create a new review repair action. Board, room and open-review reads
-consume persisted recovery evidence, not the mutation path.
-
-**Validation record.** Native targeted runs passed the Epic GitHub journey
-(including read parity and true local sync), the GitLab Feature admission
-journey, and the Workspace closeout tests after updating the success
-receipt contract. The pinned renderer test passed cold generation and warm
-reuse of the same artifact and binding manifest; the test enforces a
-180-second renderer timeout (185-second wait bound) and a 5-second warm
-wait bound, including corruption and provenance rejection. The source was
-the integrated worktree prior to the final description-only sync node edit.
-The longer existing Feature retirement journey was attempted independently
-and exceeded its 20-second background kickoff wait; no successful
-retirement is claimed from that run. Full interactive browser verification
-of every affected symbol (including stale/renamed/deleted source) and
-wall-clock warm measurements are not established by the new journey.
-
-Scoped supervised validation is requested on the clean completed commit:
-`pytest -q tests/test_review_health.py::test_normalized_epic_conflict_routes_once tests/test_review_health.py::test_gitlab_feature_conflict_admits_one_original_review_generation tests/test_review_rebase.py::test_owned_resolution_conflict_and_restart tests/test_review_rebase.py::test_failed_checks_preserve_rebased_work_and_skip_publication tests/test_review_rebase.py::test_changed_remote_source_after_checks_stops_before_lease_push tests/watchdog/test_parent_lifecycle_postcheck.py tests/workspace/test_closeout_workspace.py tests/war_room/test_open_reviews_api.py::test_epic_conflict_projection_shared_and_exact_pair_fenced tests/war_room/test_open_reviews_api.py::test_open_reviews_read_does_not_mutate_or_invoke_forge_or_provider tests/workspace/test_c4_source.py tests/architecture/test_reconstructed_design.py tests/war_room/test_architecture_tab_ui.py`.
+The [real Git review-health scenarios](../tests/test_review_health.py)
+exercise exact original-review identity, mandatory policy provenance,
+owner admission, conflict and current-run restoration. The
+[Feature repair delivery journey](../tests/test_late_repair_convergence.py)
+crosses durable queue delivery, reserved Task validation and guarded original
+review publication. [Publication safeguards](../tests/test_review_publication_safeguards.py)
+and the [independent postcheck](../tests/watchdog/test_parent_lifecycle_postcheck.py)
+verify that a green source run is distinct from the accepted merge, target
+integration and retirement proof. [Bounded validator restart tests](../tests/test_review_recovery_journey.py)
+verify failed and interrupted publication without resetting allowance.
+The [native architecture browsing journey](../tests/war_room/test_architecture_browsing_browser_journey.py)
+exercises the integrated model and pinned source resources.

@@ -406,7 +406,7 @@ owns forge/project policy normalization and check identities.
 
 
 `DEC-WATCHDOG-REVIEW-001`: Reuse the Epic resolution-action handoff for a
-confirmed Epic-to-trunk conflict or mandatory check failure and the generation-bound Feature repair writer
+confirmed Epic-to-trunk conflict or current mandatory check failure or mandatory check failure and the generation-bound Feature repair writer
 for actionable Feature observations. Neither evidence classification nor a queue
 acknowledgement grants execution authority. Identical material rejoins the
 durable action; changed material must pass fresh admission and the existing
@@ -463,7 +463,7 @@ route. A changed or unrelated target cannot inherit the old request.
 ### Owner handoff, restart and verification
 
 `REQ-WATCHDOG-CHECK-001`: [`_mandatory_request`](../review_health.py)
-constructs a `MandatoryReviewRequest` from the persisted common observation,
+constructs a [MandatoryReviewRequest](../periodic_checks.py) from the persisted common observation,
 original MR identity, known effective policy, exact current pair and mandatory
 red producer/run rows. The owner receives the precise run inspection step
 instead of arbitrary forge log content; no diagnostic retrieval occurs on
@@ -475,6 +475,10 @@ original budget; the Feature prepared receipt and Epic action survive a missed
 queue append. A waiting unadmitted Feature request has bounded admission
 rechecks; a live or authority-bearing owner is not replaced. Exhausted
 allowance requires original-incident reconciliation or an authorized extension.
+The native `cascade-watchdog-code` view includes the effective policy, scoped
+request, Epic admission and restoration entry points. The common observation and
+request types are adapter-independent; a separate team-health adapter can reuse
+that interface without introducing a second scheduler or incident ledger.
 
 `REQ-WATCHDOG-CHECK-002`: [`record_mandatory_check_restoration`](incident_postcheck.py)
 uses a fresh persisted observation after exact publication. For Epic,
@@ -560,11 +564,14 @@ flowchart TD
     EpicAction --> Queue[Durable owner event]
     Repair --> Queue
     Queue --> Checkpoint[Eligible cursor and checkpoint replay]
-    Checkpoint --> Budget[Task incident allowance and execution gates]
+    Checkpoint --> Fresh{Current actionable observation for mandatory repair?}
+    Fresh -->|expired or unavailable| Wait
+    Fresh -->|fresh matching material or non-mandatory repair| Budget[Task incident allowance and execution gates]
     Budget -->|refused| Wait
     Budget -->|permit| Publish[Owner guarded exact-head publication]
     Publish -->|drift or refusal| Wait
-    Publish -->|leased push| Postcheck[Independent acceptance and target postcheck]
+    Publish -->|leased push| Restore[Independent fresh mandatory check restoration]
+    Restore --> Postcheck[Separate acceptance and target postcheck]
     Postcheck -->|not proven| Wait
     Postcheck -->|exact proof| Verified[Record verified obligation]
     Publish --> Pending[New head checks pending]

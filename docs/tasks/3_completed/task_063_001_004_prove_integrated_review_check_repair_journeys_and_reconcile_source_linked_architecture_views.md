@@ -2,7 +2,7 @@
 id: task_063_001_004
 title: Prove integrated review-check repair journeys and reconcile source-linked architecture views
 tier: task
-status: backlog
+status: completed
 parent: feat_063_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 1f93b9bf753db2bb10b4158cc52ea6e133d969c3
+parent_rev: 4cf2abe0a0d27d18b63d19598c1ba792c0208c2a
 created: '2026-12-11'
 updated: '2026-12-11'
 provider: codex
@@ -66,6 +66,8 @@ TBD.
 - Reconcile actual implementation diff against the design skill's architecture inventory in parent. Update integrated Structurizr model.dsl, views.dsl and workspace.contract.json together with actual semantic IDs, supported native custom Code views and correct declaration kinds. Review cascade-supervisor-components, cascade-watchdog-code, cascade-team-components, cascade-epic-code, cascade-feature-code, cascade-teams-code, cascade-task-code, cascade-war-room-components, cascade-war-room-http-code, cascade-dashboard-code; add/update source symbols and relationships for observation/policy, admission/delivery, budget/resume/postcheck and passive UI/action. Check landscape/context/container and board/workspace/Boss views; concrete unchanged reason or reconcile actual changed boundary. Every code node belongs to its real component, resolves checkout-relative sourcePath/sourceSymbol and declaration metadata; same meaning/IDs in contract. Follow existing mapping and revision-pinned review flow; do not overwrite accepted snapshots.
 - Review owning root, cascade package, watchdog, Epic, Feature, Task and War Room DESIGNS against implementation and parent requirements. Preserve single requirement ownership, current-rule prose, normal/failure/restart and persistent state flows, links to model/rendered view and verification paths. Fix actual violations in owned design scope; route any cross-owner material gap. Review board/workspace/Boss interfaces to ensure no weakened delivery proof or new persistence/deployment destination. Do not invent components for minor helpers.
 - Run source-contract validation and pinned local rendering with existing authorized image/browser. Prove via actual UI context→container→component→Code exploration, Level up, deep-link restoration and representative pinned source opens across affected owners; stale renamed/deleted source and changed component ownership fail closed. Check warm navigation artifact reuse, no new per-view startup and existing render bounds; record measured results, limitations. A successful static render alone is insufficient.
+- Reconcile Task 002's additional Agent/Task execution boundary: prove expired persisted failure evidence cannot launch a delayed owner or reserved SWE turn, even if its material digest is unchanged. Resume only after fresh authoritative observation of the same material, using the existing action/claim/budget; no new authority or allowance. Test actual metered provider admission (not only construction of IncidentProviderTurn), including replay and exhaustion, using scripted provider transport. Fix narrowly scoped gaps demonstrated by these tests.
+- Add `cascade/agent/DESIGN.md` and `cascade-agent-code` to the impact reconciliation. Trace `_mandatory_repair_turn`, `_mandatory_child_turn`, provider metering, `MandatoryReviewRequest`, `_route_epic_mandatory`, `reconcile_epic_check_publication` and `record_mandatory_check_restoration` through their real component ownership, source links, persistence and normal/interrupted flows. Apply the existing integrated navigation and pinned-source checks to the additional Agent view. No new component or runtime boundary is implied.
 - Record actual revision/checks/scenarios, view keys, source symbols, design paths, ownership and unresolved gaps in Task closeout/work record (not in DESIGN.md), including one normal and one interrupted/restart repair traced against code, no historical delivery attribution in design.
 
 ## Files likely touched

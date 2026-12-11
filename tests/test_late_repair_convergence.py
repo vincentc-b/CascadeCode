@@ -312,8 +312,9 @@ def _assert_same_incident_budget(
     assert set(dict(original["operations"])) <= set(dict(current["operations"]))
 
 
+@pytest.mark.parametrize("mandatory", [False, True], ids=["parent-request", "periodic-mandatory"])
 def test_parent_requested_open_review_repair_reuses_identity_until_verified_retirement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mandatory: bool
 ) -> None:
     """Follow one real Feature repair from parent request through retirement.
 
@@ -332,6 +333,12 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     from cascade.workspace.kickoff import deferred_kickoffs, wait_for_background_kickoffs
     from cascade.workspace.integration_worktree import retire_terminal_registered_worktrees
 
+    if mandatory:
+        # The fixture's initial lifecycle boot has no reviewed repair yet.
+        # Refuse provider preflight deterministically instead of consulting
+        # a real provider inventory before the scripted repair transport is installed.
+        monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory",
+                            lambda: _inventory("not-the-reviewed-model"))
     root, feature_entry, original_task_id = _completed_feature(
         tmp_path, role_skills=True
     )
@@ -357,7 +364,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     original_target = _git(epic_entry.path, "rev-parse", "HEAD")
     _git(feature_entry.path, "push", "-u", "origin", "feat/feat_001")
     original_review = MergeRequest(
-        "https://forge.example/pulls/original",
+        "https://github.com/example/project/pull/1" if mandatory else "https://forge.example/pulls/original",
         "1",
         "github",
         "feat/feat_001",
@@ -391,9 +398,10 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         return f"{role} acknowledged the durable repair request"
 
     clear_feature_graph_sessions()
-    monkeypatch.setattr(
-        "cascade.feature.graph.run_planning_role_turn", scripted_planning_provider
-    )
+    if not mandatory:
+        monkeypatch.setattr(
+            "cascade.feature.graph.run_planning_role_turn", scripted_planning_provider
+        )
     request = {
         "reason": "Repair the current failed check without replacing the review",
         "evidence": {"comment_id": "review-thread-7", "check": "product"},
@@ -407,42 +415,137 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         "observed_target_head": original_target,
         "observed_review_generation": 0,
     }
-    admitted = request_feature_review_repair(
-        "feat_001",
-        "review-fix:thread-7",
-        root=root,
-        requesting_parent_id="epic_001",
-        **request,
-    )
-    assert admitted["admitted"] is True
-    assert admitted["wakeup_acknowledged"] is True
-    assert admitted["verified"] is False
-    assert provider_turns == ["feature_lead", "feature_architect"]
-    checkpoint_after_admission = ensure_feature_graph("feat_001", root=root).get_state(
-        feature_thread_config("feat_001")
-    )
-    admitted_history = list((checkpoint_after_admission.values or {}).get("messages", []))
+    if mandatory:
+        from cascade import automation, review_health, tracking
+        from cascade.agent import adapter
+        from cascade.agent.providers import ProviderStatus
+        from types import SimpleNamespace
+        from tests.test_tracking_find import _github_evidence_runner
 
-    replay = request_feature_review_repair(
-        "feat_001",
-        "review-fix:thread-7",
-        root=root,
-        requesting_parent_id="epic_001",
-        **request,
-    )
-    assert replay["action_id"] == admitted["action_id"]
-    assert replay["generation"] == admitted["generation"] == 1
-    assert provider_turns == ["feature_lead", "feature_architect"]
-    checkpoint = ensure_feature_graph("feat_001", root=root).get_state(
-        feature_thread_config("feat_001")
-    )
-    assert list((checkpoint.values or {}).get("messages", [])) == admitted_history
+        (root / "cascade.toml").write_text(
+            '[automation]\nenabled = true\npoll_seconds = 120\nmandatory_review_checks = ["Recovery contract"]\n'
+            '[validation]\nreview_command = ["python3", "-m", "pytest", "test_product.py", "-q"]\n'
+        )
+        observed = {"source": original_source, "run": 41, "conclusion": "success"}
+        calls = []
+        def snapshot(repo, mr):
+            calls.append(observed.copy())
+            return tracking.merge_request_snapshot(repo, mr, runner=_github_evidence_runner(
+                mr, policy={"contexts": []}, source_sha=observed["source"],
+                target_sha=original_target, review_decision="REVIEW_REQUIRED",
+                checks=[{"id": observed["run"], "name": "Recovery contract",
+                         "head_sha": observed["source"], "status": "completed",
+                         "conclusion": observed["conclusion"]}],
+            ))
+        monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+        monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+        monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+        monkeypatch.setattr(review, "review_enabled", lambda _: True)
+        # No separate review-callback/completion automation is needed to
+        # exercise the deterministic health producer on the same registry.
+        monkeypatch.setattr(review, "poll_feature_reviews", lambda *_: None)
+        monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts", lambda **_: None)
+        monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
+        monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+        monkeypatch.setattr(adapter, "resolve_credential", lambda _: SimpleNamespace(token="scripted"))
+        async def planning_transport(turn, **kwargs):
+            provider_turns.append(turn.role)
+            assert turn.incident_turn is not None
+            assert "Recovery contract" in turn.prompt
+            return RoleResult(text="acknowledged", status="finished")
+        monkeypatch.setattr(adapter, "_dispatch_role", planning_transport)
+        def tick():
+            automation._last_review_poll.pop(str(root.resolve()), None)
+            automation.poll_reviews(root)
+            assert wait_for_background_kickoffs(20)
+        tick()
+        assert not feature_repair_actions("feat_001", root=root)
+        assert not provider_turns
+        observed["conclusion"] = "failure"
+        # Simulate losing the process between canonical observation and
+        # admission. No request or allowance exists until the next poll.
+        with monkeypatch.context() as interrupted:
+            def lost_after_persistence(*args, **kwargs):
+                raise OSError("interrupted before admission")
+            interrupted.setattr(review_health, "_route_actionable_review_health", lost_after_persistence)
+            tick()
+        persisted = review.review_record_for_feature("feat_001", root=root)
+        assert persisted["periodic_check"]["outcome"] == "actionable_failure"
+        assert not feature_repair_actions("feat_001", root=root)
+        assert not provider_turns
+        from cascade.workspace import kickoff
+        from cascade import periodic_checks
+        from tests.test_review_recovery_journey import _budget_clock
+        from datetime import timedelta
+        # A process stops after admission and event append, before delivery.
+        with monkeypatch.context() as interrupted:
+            interrupted.setattr(kickoff, "kickoff_graph_queue_event", lambda *_a, **_kw: False)
+            tick()
+        actions = feature_repair_actions("feat_001", root=root)
+        assert len(actions) == 1
+        action = actions[0]
+        admitted = {"action_id": action["action_id"], "generation": action["generation"]}
+        request_id = action["request_id"]
+        assert action["request_evidence"]["check_request"]["mandatory_runs"]["Recovery contract"]["generation"] == 41
+        assert action["request_evidence"]["check_request"]["policy"]["forge_policy"] == "known_empty"
+        assert action["request_evidence"]["check_request"]["dedup_key"] == persisted["periodic_check"]["material_generation"]
+        assert not provider_turns
+        expiry = datetime.fromisoformat(review.review_record_for_feature("feat_001", root=root)["periodic_check"]["fresh_until"])
+        prior_budget = read_incident_budget(action["incident_budget_id"], root=root)
+        with monkeypatch.context() as expired:
+            expired.setattr(periodic_checks, "datetime", _budget_clock(expiry + timedelta(seconds=1)))
+            kickoff.kickoff_graph_queue_event("feat_001", root=root)
+        assert not provider_turns
+        assert read_incident_budget(action["incident_budget_id"], root=root) == prior_budget
+        before_refresh = review.review_record_for_feature("feat_001", root=root)["periodic_check"]
+        # Re-observe same exact material and resume the retained queue event.
+        tick()
+        after_refresh = review.review_record_for_feature("feat_001", root=root)["periodic_check"]
+        assert after_refresh["observed_at"] != before_refresh["observed_at"]
+        assert after_refresh["material_generation"] == before_refresh["material_generation"]
+        kickoff.kickoff_graph_queue_event("feat_001", root=root)
+        assert wait_for_background_kickoffs(20)
+        assert provider_turns == ["feature_lead", "feature_architect"], json.dumps(ensure_feature_graph("feat_001", root=root).get_state(feature_thread_config("feat_001")).values.get("messages"))
+        tick()
+        assert provider_turns == ["feature_lead", "feature_architect"]
+    else:
+        request_id = "review-fix:thread-7"
+        admitted = request_feature_review_repair(
+            "feat_001",
+            "review-fix:thread-7",
+            root=root,
+            requesting_parent_id="epic_001",
+            **request,
+        )
+        assert admitted["admitted"] is True
+        assert admitted["wakeup_acknowledged"] is True
+        assert admitted["verified"] is False
+        assert provider_turns == ["feature_lead", "feature_architect"]
+        checkpoint_after_admission = ensure_feature_graph("feat_001", root=root).get_state(
+            feature_thread_config("feat_001")
+        )
+        admitted_history = list((checkpoint_after_admission.values or {}).get("messages", []))
+
+        replay = request_feature_review_repair(
+            "feat_001",
+            "review-fix:thread-7",
+            root=root,
+            requesting_parent_id="epic_001",
+            **request,
+        )
+        assert replay["action_id"] == admitted["action_id"]
+        assert replay["generation"] == admitted["generation"] == 1
+        assert provider_turns == ["feature_lead", "feature_architect"]
+        checkpoint = ensure_feature_graph("feat_001", root=root).get_state(
+            feature_thread_config("feat_001")
+        )
+        assert list((checkpoint.values or {}).get("messages", [])) == admitted_history
 
     def mint_repair() -> str:
         return mint_task(
             "Repair current review checks",
             body_stub="Change product.py to VALUE = 2 and validate test_product.py.",
-            repair_request_id="review-fix:thread-7",
+            repair_request_id=request_id,
             feature_id="feat_001",
             root=root,
         )
@@ -520,12 +623,35 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     monkeypatch.setattr(wiring, "_wiring_root", None)
     monkeypatch.setattr(worktree, "_root", None)
     wiring.install_task_wiring(root)
-    set_task_run_role_fn(scripted_swe_provider)
+    if mandatory:
+        from cascade.agent.errors import ProviderBudgetRefusedError
+        from cascade.task.swe_turn import _mandatory_child_turn
+        action = feature_repair_actions("feat_001", root=root)[0]
+        budget_id = action["incident_budget_id"]
+        original_budget = read_incident_budget(budget_id, root=root)
+        expiry = datetime.fromisoformat(review.review_record_for_feature("feat_001", root=root)["periodic_check"]["fresh_until"])
+        with monkeypatch.context() as expired:
+            expired.setattr(periodic_checks, "datetime", _budget_clock(expiry + timedelta(seconds=1)))
+            with pytest.raises(ProviderBudgetRefusedError, match="refresh_current_mandatory_check"):
+                _mandatory_child_turn(repair_task_id, root=root)
+        assert read_incident_budget(budget_id, root=root) == original_budget
+        tick()
+        child = _mandatory_child_turn(repair_task_id, root=root)
+        assert child.incident_id == budget_id and child.claim_id == action["claim_id"]
+        async def repair_transport(turn, **kwargs):
+            assert turn.incident_turn is not None
+            assert turn.incident_turn.incident_id == child.incident_id
+            assert turn.incident_turn.claim_id == child.claim_id
+            return await scripted_swe_provider(turn)
+        monkeypatch.setattr(adapter, "_dispatch_role", repair_transport)
+        set_task_run_role_fn(None)
+    else:
+        set_task_run_role_fn(scripted_swe_provider)
     with deferred_kickoffs():
         assert dispatch_task(repair_task_id, "human", root=root).ok
         repair_run = get_task_run(repair_task_id)
         assert repair_run is not None and repair_run.state != "booting"
-    assert wait_for_background_kickoffs(20)
+    assert wait_for_background_kickoffs(90)
     if physical_task_turns != [repair_task_id]:
         from cascade.task.execution import execution_view
 
@@ -549,7 +675,8 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert repair_action["action_id"] == admitted["action_id"]
     assert repair_action["reserved_task_id"] == repair_task_id
     assert repair_action["final_validation"] == current_validation
-    assert repair_action["approval_reference"] == "approved-feature-plan"
+    if not mandatory:
+        assert repair_action["approval_reference"] == "approved-feature-plan"
 
     forge = DeterministicForge(
         original_review, "open", historical_is_current=True
@@ -557,8 +684,11 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     forge.current_source_head = original_source
     forge.current_target_head = original_target
     monkeypatch.setattr(review, "review_enabled", lambda _root: True)
-    monkeypatch.setattr(review, "merge_request_snapshot", forge.snapshot)
-    monkeypatch.setattr("cascade.tracking.merge_request_snapshot", forge.snapshot)
+    if not mandatory:
+        monkeypatch.setattr(review, "merge_request_snapshot", forge.snapshot)
+        monkeypatch.setattr("cascade.tracking.merge_request_snapshot", forge.snapshot)
+    else:
+        monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
     monkeypatch.setattr(review, "find_merge_request", forge.find)
     monkeypatch.setattr(review, "create_merge_request", forge.create)
     published = review.ensure_feature_review("feat_001", root=root)
@@ -569,6 +699,32 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert corrected_source != original_source
     assert current_review["action_id"] == admitted["action_id"]
     assert len(forge.created) == 0
+    if mandatory:
+        observed.update(source=corrected_source, conclusion="success")
+        tick()
+        assert review.feature_review_view("feat_001", root=root)["periodic_check"]["restoration"]["state"] != "restored"
+        observed["run"] = 42
+        tick()
+        projected = review.feature_review_view("feat_001", root=root)
+        assert projected["periodic_check"]["restoration"]["state"] == "restored", projected
+        assert calls[-1] == {"source": corrected_source, "run": 42, "conclusion": "success"}
+        assert not projected["repair"]["verified"]
+        assert len(feature_repair_actions("feat_001", root=root)) == 1
+        assert provider_turns == ["feature_lead", "feature_architect"]
+        budget = read_incident_budget(budget_id, root=root)
+        assert budget["charged"]["paid_turns"] == 3
+        assert budget["charged"]["tool_attempts"] == 1
+        assert len(budget["operations"]) == 4
+        assert all(operation["state"] == "settled" for operation in budget["operations"].values())
+        authority = [event for event in read_events("feat_001", 0, root=root)[0]
+                     if event.type == "FeatureRepairAuthorized"]
+        assert len(authority) == 1
+        assert authority[0].payload["action_id"] == admitted["action_id"]
+        assert authority[0].payload["incident_budget_id"] == budget_id
+        assert authority[0].payload["claim_id"] == child.claim_id
+        assert physical_task_turns == [repair_task_id]
+        assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == corrected_source
+        return
     forge.comments = [
         {
             "id": "review-thread-7",

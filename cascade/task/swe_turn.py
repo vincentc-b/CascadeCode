@@ -162,6 +162,7 @@ def _mandatory_child_turn(task_id: str, *, root: Path):
     from cascade.feature.repair import feature_repair_actions
     from cascade.task.execution import execution_view
     from cascade.review import review_record_for_feature
+    from cascade.periodic_checks import current_failure_matches
 
     parent = read_doc(task_id, root=root).meta.parent
     repairs = feature_repair_actions(parent, root=root) if parent else []
@@ -177,7 +178,7 @@ def _mandatory_child_turn(task_id: str, *, root: Path):
         return None
     budget, claim = repair.get("incident_budget_id"), repair.get("claim_id")
     record = review_record_for_feature(parent, root=root) or {}
-    if not budget or not claim or (record.get("periodic_check") or {}).get("material_generation") != request["dedup_key"]:
+    if not budget or not claim or not current_failure_matches(record.get("periodic_check"), request["dedup_key"]):
         raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
     execution = execution_view(task_id, root=root) or {}
     operation = f"mandatory-repair:{repair['action_id']}:{task_id}:{execution.get('attempt', 1)}:{execution.get('validation_failures', 0)}"

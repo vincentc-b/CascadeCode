@@ -1131,3 +1131,90 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
             _stop(server, thread)
     finally:
         set_project_context(None)
+
+
+def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
+    tmp_path: Path, real_browser,
+) -> None:
+    """Browse the real authored views, not a substitute fixture model."""
+    import time
+
+    root = make_repo(tmp_path)
+    project = ProjectContext.colocated(root)
+    resolve_design_ownership(project, ".")
+    project.editable_architecture_root.mkdir(parents=True, exist_ok=True)
+    for name in ("workspace.dsl", "workspace.contract.json", "model.dsl", "views.dsl"):
+        shutil.copy2(VERSIONED_MODEL / name, project.editable_architecture_root / name)
+    actual = VERSIONED_MODEL.parents[1]
+    shutil.copytree(actual / "cascade", root / "cascade",
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    revision = _commit(root, "source-linked review check architecture")
+    server, thread, base = _start(root)
+    try:
+        page = real_browser.new_page(viewport={"width": 1440, "height": 1000})
+        started = time.monotonic()
+        page.goto(base + "/?tab=architecture", wait_until="domcontentloaded")
+        _wait_for_snapshot(page)
+        cold = time.monotonic() - started
+        view = page.locator("#architecture-view")
+        context = next(i for i, label in enumerate(view.locator("option").all_text_contents())
+                       if "cascade-context" in label)
+        view.select_option(index=context)
+        def target(semantic_id):
+            return page.locator(f'[aria-label="element {semantic_id}"]')
+
+        def inspect(component, code_view, semantic_id, symbol, container):
+            view.select_option(index=context)
+            target("element.system.cascade").click()
+            assert "cascade-containers" in view.input_value()
+            target(container).click()
+            assert "components" in view.input_value()
+            target(component).click()
+            assert code_view in view.input_value()
+            target(semantic_id).click()
+            assert symbol in page.locator("#architecture-target-detail").inner_text()
+            if component == "element.component.agent":
+                link = page.url
+                page.reload(wait_until="domcontentloaded")
+                _wait_for_snapshot(page, timeout=30_000)
+                assert page.url == link
+                assert target(semantic_id).get_attribute("aria-pressed") == "true"
+            page.locator("#architecture-target-detail button", has_text="Open pinned source").click()
+            preview = page.locator("#architecture-document-preview-body")
+            preview.filter(has_text=symbol).wait_for()
+            assert symbol in preview.inner_text()
+            assert revision in page.locator("#architecture-provenance-list").inner_text()
+            page.locator("#architecture-back").click()
+            assert "components" in view.input_value()
+
+        warm = time.monotonic()
+        for component, code_view, semantic, symbol in (
+            ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
+            ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
+            ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),
+            ("epic-team", "epic", "epic.resolution-admit", "admit_resolution_action"),
+            ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
+        ):
+            inspect("element.component." + component, "cascade-" + code_view + "-code",
+                    "element.code." + semantic, symbol, "element.container.supervisor")
+        inspect("element.component.workspace", "cascade-workspace-code",
+                "element.code.workspace.mandatory-queue-refresh", "_mandatory_queue_refresh_pending",
+                "element.container.supervisor")
+        inspect("element.component.teams", "cascade-teams-code",
+                "element.code.teams.epic-check-receipt", "record_epic_check_publication",
+                "element.container.supervisor")
+        inspect("element.component.war-room-http", "cascade-war-room-http-code",
+                "element.code.http.review-recheck", "handle_post_review_recheck",
+                "element.container.war-room")
+        inspect("element.component.dashboard", "cascade-dashboard-code",
+                "element.code.dashboard.periodic-ui", "appendPeriodicCheck",
+                "element.container.war-room")
+        operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
+        assert len(operations) == 1
+        operation, = operations.values()
+        assert operation["attempts"] == 1 and operation["status"] == "ready", operation
+        # Record measured navigation, not a universal latency claim.
+        print(f"review-check architecture {revision}: cold={cold:.2f}s warm traversal={time.monotonic()-warm:.2f}s")
+        page.close()
+    finally:
+        _stop(server, thread)

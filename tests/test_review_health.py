@@ -958,7 +958,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     )
     from tests.support import make_repo
 
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=mandatory)
     epic = "epic_035"
     source = f"epic/{epic}"
     from datetime import datetime, timezone
@@ -967,6 +967,9 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     add_doc(root, id=epic, title="Epic", tier="epic", status="active")
     doc = read_doc(epic, root=root)
     doc.meta.plan_approved_at = datetime.now(timezone.utc)
+    if mandatory:
+        doc.meta.provider = "codex"
+        doc.meta.models = {role: "offered" for role in ("epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe")}
     write_doc(doc, root=root)
     (root / ".gitignore").write_text(".cascade/\n")
     (root / "shared.txt").write_text("base")
@@ -1001,7 +1004,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     (root / ".cascade" / "reviews.json").write_text(json.dumps({epic: record}))
     if mandatory:
         (root / "cascade.toml").write_text(
-            '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
+            ('[automation]\nenabled = true\nmandatory_review_checks = ["Recovery contract"]\n' if mandatory else '') + '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
             'review_timeout_seconds = 10\n'
         )
     material = {"conflict": False, "policy_error": "offline", "conclusion": None, "run": 17, "approval": "APPROVED"}
@@ -1009,10 +1012,10 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
 
     def normalized(repo, mr):
         runner = _github_evidence_runner(
-            mr, policy={"contexts": ["build"]},
+            mr, policy={"contexts": [] if mandatory else ["build"]},
             policy_error=material["policy_error"], target_sha=target_sha, source_sha=source_sha,
             review_decision=material["approval"],
-            checks=[{"id": material["run"], "name": "build", "head_sha": source_sha,
+            checks=[{"id": material["run"], "name": "Recovery contract" if mandatory else "build", "head_sha": source_sha,
                      "conclusion": material["conclusion"], "status": "in_progress"}],
         )
 
@@ -1053,6 +1056,12 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         target_sha = _git(root, "rev-parse", "HEAD")
     assert not read_events(epic, 0, root=root)[0]
 
+    if mandatory:
+        from cascade import automation
+        monkeypatch.setattr("cascade.review.poll_feature_reviews", lambda *_: None)
+        monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts", lambda **_: None)
+        automation._last_review_poll.pop(str(root.resolve()), None)
+        automation.poll_reviews(root)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(lambda _: reconcile_open_review_health(root)[0], range(2)))
@@ -1081,14 +1090,39 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     from cascade.workspace.integration_worktree import merged_board_readonly
 
     if mandatory:
-        assert action["recovery"]["evidence"]["check_request"]["mandatory_runs"]["build"]["generation"] == 17
+        assert action["recovery"]["evidence"]["check_request"]["mandatory_runs"]["Recovery contract"]["generation"] == 17
         assert read_incident_budget(action_id, root=root)["status"] == "active"
         from cascade.agent.graph_turn import _mandatory_repair_turn
         event = next(e for e in events if e.type == "BranchActionRecoveryRequested")
         turn, request = _mandatory_repair_turn(epic, {"kind": "event", "text": event.type + " " + json.dumps(event.payload)}, "epic_manager", root=root)
         assert turn.incident_id == action_id
         assert request["dedup_key"] == action["recovery"]["evidence"]["check_request"]["dedup_key"]
+        assert request["policy"]["forge_policy"] == "known_empty"
+        assert request["policy"]["project_required"] == ["Recovery contract"]
+        assert request["objective"]
         assert publish_review_resolution(action_id, epic_id=epic, root=root)["reason"] == "local_resolution_not_ready"
+        # Expiry is independent of the stable failure digest. The original
+        # persisted queue event must not spend allowance until re-observed.
+        from cascade.agent.errors import ProviderBudgetRefusedError
+        from cascade import periodic_checks, automation
+        from datetime import timedelta
+        from tests.test_review_recovery_journey import _budget_clock
+        latest = {"kind": "event", "text": event.type + " " + json.dumps(event.payload)}
+        original_budget = read_incident_budget(action_id, root=root)
+        expiry = datetime.fromisoformat(review_record_for_feature(epic, root=root)["periodic_check"]["fresh_until"])
+        with monkeypatch.context() as expired:
+            expired.setattr(periodic_checks, "datetime", _budget_clock(expiry + timedelta(seconds=1)))
+            with pytest.raises(ProviderBudgetRefusedError, match="refresh_current_mandatory_check"):
+                _mandatory_repair_turn(epic, latest, "epic_manager", root=root)
+        assert read_incident_budget(action_id, root=root) == original_budget
+        # Restart the periodic cadence; use the actual monitor entry point.
+        # The unrelated merge-comment and completion paths are exercised by
+        # their own integration tests, with no live forge transport here.
+        automation._last_review_poll.pop(str(root.resolve()), None)
+        automation.poll_reviews(root)
+        resumed, refreshed = _mandatory_repair_turn(epic, latest, "epic_manager", root=root)
+        assert resumed == turn
+        assert refreshed["dedup_key"] == request["dedup_key"]
     else:
         assert read_incident_budget(action_id, root=root) is None
     reads_before = len(transport_calls)
@@ -1107,21 +1141,68 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         assert publish_review_resolution(
             action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"]
         )["reason"] == "semantic_conflict_requires_decision"
-    (checkout / "shared.txt").write_text("source and target")
-    _git(checkout, "add", "shared.txt")
-    _git(checkout, "commit", "-m", "semantic resolution")
+    def repair_owned_checkout():
+        (checkout / "shared.txt").write_text("source and target")
+        _git(checkout, "add", "shared.txt")
+        _git(checkout, "commit", "-m", "semantic resolution")
+
+    if mandatory:
+        import asyncio
+        from cascade.agent import adapter
+        from cascade.agent.types import RoleResult
+        from cascade.agent.providers import ProviderStatus
+        from cascade.epic.graph import seed_epic_role_models, clear_epic_graph_sessions
+        from cascade.watchdog.model_resolve import ResolvedBackend, ResolvedModel
+        from cascade.workspace.kickoff import kickoff_graph_queue_event
+        from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+        from tests.test_approval_selection_gate import _inventory
+        from types import SimpleNamespace
+        calls = []
+        publication = []
+
+        async def scripted_provider(role_turn, **kwargs):
+            calls.append(role_turn)
+            assert role_turn.incident_turn == resumed
+            assert "Recovery contract" in role_turn.prompt and request["objective"] in role_turn.prompt
+            assert source_sha in role_turn.prompt and target_sha in role_turn.prompt
+            assert json.dumps(request["mandatory_runs"], sort_keys=True) in role_turn.prompt
+            repair_owned_checkout()
+            publication.append(publish_review_resolution(action_id, epic_id=epic, root=root))
+            return RoleResult(text="corrected original mandatory check", status="finished")
+
+        monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
+        monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility",
+                            lambda _: ProviderCompatibilityEvidence(True, True, True))
+        monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+        monkeypatch.setattr(adapter, "resolve_credential", lambda _: SimpleNamespace(token="scripted"))
+        monkeypatch.setattr(adapter, "_dispatch_role", scripted_provider)
+        clear_epic_graph_sessions()
+        seed_epic_role_models(
+            epic, root=root,
+            manager=ResolvedBackend("codex", "document", ResolvedModel("epic_manager", "offered", "document-role"), flex_mode=False),
+            architect=ResolvedBackend("codex", "document", ResolvedModel("epic_architect", "offered", "document-role"), flex_mode=False),
+        )
+        assert kickoff_graph_queue_event(epic, root=root)
+        assert len(calls) == 1
+        published, = publication
+        # Replaying the exact physical operation cannot spend again.
+        with pytest.raises(ProviderBudgetRefusedError, match="operation_identity_replayed"):
+            asyncio.run(adapter.run_role(calls[0]))
+        assert len(calls) == 1
+    else:
+        repair_owned_checkout()
+        (root / "cascade.toml").write_text(
+            '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
+            'review_timeout_seconds = 10\n'
+        )
+        published = publish_review_resolution(action_id, epic_id=epic, root=root)
     resolved = _git(checkout, "rev-parse", "HEAD")
-    (root / "cascade.toml").write_text(
-        '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
-        'review_timeout_seconds = 10\n'
-    )
-    published = publish_review_resolution(action_id, epic_id=epic, root=root)
     assert published["recovery_state"] == "completed", published
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
     assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
     budget = read_incident_budget(action_id, root=root)
     assert budget["charged"]["tool_attempts"] == 1
-    assert budget["charged"]["paid_turns"] == 0
+    assert budget["charged"]["paid_turns"] == int(mandatory)
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget
 

@@ -2,7 +2,7 @@
 id: task_063_001_002
 title: Route bounded mandatory-check repair to Epic and Feature owners and independently verify restoration
 tier: task
-status: active
+status: completed
 parent: feat_063_001
 children: []
 depends_on:

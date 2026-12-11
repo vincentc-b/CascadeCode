@@ -184,6 +184,9 @@ returns a refresh wait. The periodic schedule is independent of manual
 admission. Durable repair admission, generation deduplication, budget, backoff,
 approval and publication gates remain with the existing supervisor and owner;
 the HTTP result reports observation/coordination, never accepted delivery.
+The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+link the authenticated recheck route, persisted projection, and
+[open-review pane](static/open_reviews_pane.js) evidence display.
 
 ```mermaid
 flowchart TD
@@ -1051,7 +1054,10 @@ assert requirement coverage. Snapshot discovery/refresh is explicit, and diagram
 exclude uncommitted changes.
 
 [architecture_routes.py](architecture_routes.py) projects authorized snapshots,
-view scopes, design resources and pinned code resources.
+view scopes, design resources and pinned code resources. A code resource binds
+the declared symbol as well as the pinned path; on-demand reading refuses a
+missing file or declaration. Validation uses the fetched pinned bytes without
+additional Git probes during view navigation.
 [architecture_tab.js](static/architecture_tab.js) coordinates navigation and
 previews; [plan_viewer.js](static/plan_viewer.js) owns shared SVG interaction.
 Rendering and identity guarantees belong to

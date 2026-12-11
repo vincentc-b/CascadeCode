@@ -310,7 +310,9 @@ observed independently against the exact matching validation receipt rather
 than replaying a push or opening a new review. Watchdog owns check restoration
 and Boss owns acceptance and target integration; see
 [owner handoff](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).
-Verification: [real-Git Epic review health scenarios](../../tests/test_review_health.py).
+The [Epic Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-epic-code` links the owner admission to the Watchdog mandatory route
+and the Agent metered turn. Verification: [real-Git Epic review health scenarios](../../tests/test_review_health.py).
 
 ## Immediate-child recovery
 

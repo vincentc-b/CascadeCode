@@ -2,7 +2,7 @@
 id: task_063_001_003
 title: Expose stored periodic review checks and authenticated deterministic recheck in War Room
 tier: task
-status: backlog
+status: completed
 parent: feat_063_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 1b42ada65abec48f39e1fa74fd6c93ce0af921de
+parent_rev: 29b2101a2ce4d10ff91a78d728a9079caa11a55b
 created: '2026-12-11'
 updated: '2026-12-11'
 provider: codex

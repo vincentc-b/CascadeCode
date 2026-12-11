@@ -184,6 +184,10 @@ the authority event. A prepared or authority-recorded action can resume
 with the exact stored request content after interruption; unchanged active
 authority joins rather than allocates a new child. The existing reserved Task
 and scoped publisher use the same allowance and original review generation.
+The [Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-feature-code` links the admission gate to the Watchdog request contract;
+[Task](../task/DESIGN.md#interrupted-review-publication-attempts) owns the
+reserved child execution gate.
 The [Watchdog check restoration receipt](../watchdog/DESIGN.md#owner-handoff-restart-and-verification)
 does not mark the Feature verified or permit it to retire before the ordinary
 delivery postcheck.

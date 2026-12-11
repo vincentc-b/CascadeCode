@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, TypedDict
 
 CheckOutcome = Literal["healthy", "actionable_failure", "passive_wait", "unavailable"]
@@ -59,6 +59,21 @@ def validate_observation(value: object) -> CheckObservation:
     if any(time.utcoffset() is None for time in times) or not times[0] <= times[1] <= times[2]:
         raise ValueError("invalid periodic check freshness")
     return dict(value)  # type: ignore[return-value]
+
+
+def current_failure_matches(value: object, generation: str) -> bool:
+    """Require a current authoritative failure, not merely matching material."""
+    try:
+        observation = validate_observation(value)
+    except (ValueError, TypeError, OverflowError):
+        return False
+    now = datetime.now(timezone.utc)
+    return (
+        observation["outcome"] == "actionable_failure"
+        and observation["material_generation"] == generation
+        and datetime.fromisoformat(observation["observed_at"]) <= now
+        < datetime.fromisoformat(observation["fresh_until"])
+    )
 
 
 def material_generation(value: object) -> str:

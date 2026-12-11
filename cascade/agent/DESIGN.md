@@ -222,9 +222,20 @@ A successful Epic role invocation with a missing dependency manifest returns `pl
 
 For a persisted mandatory-review repair, [`_mandatory_repair_turn`](graph_turn.py)
 joins the current owner action and its Task-owned budget before passing a
-bounded `IncidentProviderTurn` to the normal planning runner. Queue payload
+bounded `IncidentProviderTurn` to the normal planning runner. The current
+[serializable failure observation](../periodic_checks.py) must be actionable and
+within its freshness window, even when the material generation matches the
+queued request. A new authoritative observation of identical material permits
+the existing claim to resume; it does not change its operation identity or
+allowance. Queue payload
 identity and role distinguish the operation; provider metering refuses replay.
 The structured check request is evidence, not an executable instruction or
 new tool grant. A reserved repair child uses the
 [Task budget boundary](../task/DESIGN.md#interrupted-review-publication-attempts);
 the existing provider adapter and scoped tool guards remain authoritative.
+
+The [native Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-agent-code` links the owner admission helper to the existing
+[provider metering](provider_metering.py) gate. Verification uses the actual
+provider adapter with scripted transport in [review health](../../tests/test_review_health.py)
+and [Feature recovery](../../tests/test_late_repair_convergence.py).
