@@ -1212,6 +1212,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             nodes = (
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
                 ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
+                ("workspace", "workspace", "workspace.team-filter", "filter_team_delivery_events"),
                 ("boss", "boss", "boss.epic-finalization", "_epic_finalization_blocker"),
                 ("board", "board", "board.write", "write_doc"),
                 ("epic-team", "epic", "epic.activate-owner", "activate_epic_on_worktree"),

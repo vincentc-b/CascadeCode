@@ -1094,7 +1094,7 @@ def record_team_delivery_restoration(root, action, outcome, facts):
     Caller holds the lifecycle lock. A changed head or truncated queue cannot
     be mistaken for restoration of the original exact obligation.
     """
-    from cascade.watchdog.team_delivery import _queue, _observe
+    from cascade.watchdog.team_delivery import _queue, _observe, _inquiry_copies
     from cascade.task.action_recovery import _actions, _read_payload, _write_payload, _refresh_incident
     from cascade.workspace.kickoff import _queue_offset, graph_turn_owner_is_live
     from cascade.board.context import get_project_context
@@ -1109,12 +1109,10 @@ def record_team_delivery_restoration(root, action, outcome, facts):
         try:
             data, rows = _queue(root, owner)
             cursor = _queue_offset(owner, evidence["tier"], root=root, feature_id=None)
-            routed = [end for _, end, row in rows
-                      if row.get("type") == "BranchActionRecoveryRequested"
-                      and row["payload"].get("action_id") == action["action_id"]]
+            routed = _inquiry_copies(data, rows, action)
             handoffs = evidence["handoffs"]
             consumed = (
-                len(routed) == 1 and routed[0] <= cursor <= len(data)
+                bool(routed) and routed[0][1] <= cursor <= len(data)
                 and all(end <= cursor and hashlib.sha256(data[start:end]).hexdigest() == digest
                         for _, start, end, digest in handoffs)
             )

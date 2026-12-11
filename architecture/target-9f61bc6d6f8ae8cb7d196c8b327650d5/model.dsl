@@ -7570,7 +7570,7 @@ code_watchdog_team_observe = element "_observe" "Function" "Join registered chec
     }
 }
 
-code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized team evidence, fence material, and route one metered owner inquiry through the existing action ledger." {
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized evidence; re-admit a consumed inquiry only when the original obligation is still owed, unchanged and unspent." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-admit"
         "cascade.parent" "element.component.watchdog"
@@ -7579,7 +7579,7 @@ code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persis
     }
 }
 
-code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges and exact reconciliation proof; restoration is not delivery acceptance." {
+code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges, identical inquiry copies and exact reconciliation proof; restoration is not delivery acceptance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-postcheck"
         "cascade.parent" "element.component.watchdog"
@@ -7597,7 +7597,7 @@ code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate curr
     }
 }
 
-code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate team inquiry under the graph writer; ordinary batch delivery takes precedence." {
+code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer; ordinary batches and transient waits defer it without replaying input." {
     properties {
         "cascade.semanticId" "element.code.workspace.team-filter"
         "cascade.parent" "element.component.workspace"
@@ -7663,7 +7663,7 @@ code_watchdog_team_observe_to_code_workspace_owner_live = code_watchdog_team_obs
     }
 }
 
-code_workspace_delivery_locked_to_code_workspace_team_filter = code_workspace_delivery_locked -> code_workspace_team_filter "Fence or suppress delayed team request" {
+code_workspace_delivery_locked_to_code_workspace_team_filter = code_workspace_delivery_locked -> code_workspace_team_filter "Fence or defer original inquiry while advancing the batch cursor" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-team-filter"
     }

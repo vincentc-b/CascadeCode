@@ -72,7 +72,9 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
     from cascade.workspace.integration_worktree import (
         load_registry_readonly, integration_branch, integration_worktree_path, merged_board_readonly,
     )
-    from cascade.workspace.kickoff import graph_turn_owner_is_live, _queue_offset, _graph_has_inflight_turn
+    from cascade.workspace.kickoff import (
+        graph_turn_owner_is_live, _queue_offset, _graph_has_inflight_turn, _unanswered_staged_input,
+    )
     from cascade.epic.return_graph import holds_turn
 
     facts = {"owner_id": owner_id}
@@ -178,12 +180,17 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
         # An interrupted enqueue may have left just this action unread. It is
         # not a new material failure and must not prevent refreshing its lease.
         own_key = action and action["action_id"]
+        if action and action["recovery"].get("routing_marker"):
+            _inquiry_copies(data, rows, action)
         ordinary = [(start, end, row) for start, end, row in rows
                     if not (own_key and row.get("type") == "BranchActionRecoveryRequested"
                             and row["payload"].get("action_id") == own_key)]
         if any(end > cursor for _, end, _ in ordinary):
             return "passive_wait", "resume_durable_queue", facts
-        if not executing and _graph_has_inflight_turn(owner_id, tier, root=root, feature_id=None):
+        if not executing and (
+            _graph_has_inflight_turn(owner_id, tier, root=root, feature_id=None)
+            or _unanswered_staged_input(owner_id, tier, root=root, feature_id=None)
+        ):
             return "passive_wait", "resume_durable_checkpoint", facts
         event_type, child_key = ("FeatureCompleted", "feature_id") if tier == "epic" else ("TaskMerged", "task_id")
         proofs = []
@@ -357,8 +364,62 @@ def reconcile_owner_delivery(root, owner_id, *, deadline=None):
             root=root, failure_code=reason, attempt_bound=1,
             safe_summary=request["objective"], evidence=action["recovery"]["evidence"], owning_team=team,
         )
-        bind_incident_budget(key, key, routed["incident"]["authoritative_generation"], {}, root=root)
+        budget = bind_incident_budget(key, key, routed["incident"]["authoritative_generation"], {}, root=root)
+        if (original and routed.get("recovery_state") == "awaiting_owner_decision"
+                and budget["status"] == "active" and not budget["operations"]
+                and not graph_turn_owner_is_live(owner_id)):
+            if not _readmit_consumed_inquiry(root, owner_id, routed, facts["cursor"]):
+                common = _common(owner_id, "unavailable", "original_inquiry_evidence_unavailable",
+                                 facts, now=datetime.now(timezone.utc))
+                _persist(root, owner_id, common, facts)
         return common
+
+
+def _inquiry_copies(data, rows, action):
+    """Return identical copies of the canonical routed inquiry, or fail closed."""
+    marker = action["recovery"]["routing_marker"]
+    owner = action["recovery"]["owning_team"]["work_id"]
+    routed = [(start, end, row) for start, end, row in rows
+              if row.get("type") == "BranchActionRecoveryRequested"
+              and row["payload"].get("action_id") == action["action_id"]]
+    if not routed:
+        return []
+    start, end, row = routed[0]
+    if (row["payload"].get("investigation_id") != marker["investigation_id"]
+            or row["payload"].get("action_kind") != _KIND
+            or row["payload"].get("owner_work_id") != owner
+            or row.get("dest") != owner
+            or any(data[a:b] != data[start:end] for a, b, _ in routed)):
+        raise ValueError("original_inquiry_evidence_unavailable")
+    return routed
+
+
+def _readmit_consumed_inquiry(root, owner_id, action, cursor) -> bool:
+    """Requeue the same unspent claim, never ordinary input or a new investigation.
+
+    Called under the lifecycle lock after the independent restoration and
+    material fences. The checkpoint cursor is the disposition: an unread
+    copy joins existing delivery; only a fully consumed copy may be retried.
+    """
+    from cascade.watchdog.events import append_event, _decode_line
+
+    try:
+        data, rows = _queue(root, owner_id)
+        if cursor > len(data):
+            return False  # Truncation is unavailable evidence.
+        if cursor < len(data):
+            return True  # Concurrent input wins, including a newly routed copy.
+        routed = _inquiry_copies(data, rows, action)
+        if not routed:
+            raise ValueError("original_inquiry_missing")
+        start, end, _ = routed[0]
+        if len(data) + end - start > _MAX_QUEUE:
+            raise ValueError("queue_evidence_unavailable")
+        event = _decode_line(data[start:end])
+    except (OSError, ValueError, TypeError):
+        return False
+    append_event(owner_id, event, root=root)
+    return True
 
 
 def team_delivery_turn(scope_id, action_id, role, *, root):
@@ -398,6 +459,7 @@ def filter_team_delivery_events(work_id, events, *, root):
     if len(events) != 1:
         return []
     event = events[0]
+    from cascade.task.incident_budget import read_incident_budget
     with task_lifecycle_lock(root=root):
         action = load_action(event.payload.get("action_id", ""), root=root)
         if not action or action.get("action_kind") != _KIND:
@@ -405,6 +467,9 @@ def filter_team_delivery_events(work_id, events, *, root):
         request = action["recovery"]["evidence"]["team_check_request"]
         if (action.get("recovery_state") != "awaiting_owner_decision"
                 or (action["recovery"].get("owning_team") or {}).get("work_id") != work_id):
+            return []
+        budget = read_incident_budget(action["action_id"], root=root)
+        if not budget or budget["status"] != "active" or budget["operations"]:
             return []
         outcome, reason, facts = _observe(root, work_id, action=action, executing=True)
         current = _common(work_id, outcome, reason, facts, now=datetime.now(timezone.utc))

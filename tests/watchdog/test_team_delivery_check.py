@@ -25,8 +25,8 @@ from tests.agent.test_provider_recovery_contract import _Credential
 @pytest.fixture(params=["feature", "epic"])
 def delivery(tmp_path, monkeypatch, request):
     tier = request.param
-    root = make_repo(tmp_path)
-    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
+    root = make_repo(tmp_path, role_skills=True)
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\ndocs/_war_room/chat/*.jsonl\n")
     owner, child = ("feat_001", "task_001") if tier == "feature" else ("epic_001", "feat_001")
     if tier == "feature":
         add_doc(root, id="epic_001", title="parent", tier="epic", status="active", children=[owner])
@@ -174,3 +174,131 @@ def test_team_delivery_code_links_resolve():
         assert any(isinstance(node, ast.FunctionDef) and node.name == symbol for node in source.body)
         view = views.split(f'custom "cascade-{component}-code" {{', 1)[1].split("\n}", 1)[0]
         assert f"include {name}" in view
+
+
+@pytest.mark.parametrize("ordinary_result", ["still_owed", "restored", "changed"])
+def test_production_queue_preserves_original_inquiry(delivery, monkeypatch, ordinary_result):
+    from types import SimpleNamespace
+    from cascade.task.incident_budget import read_incident_budget
+    from cascade.watchdog.team_delivery import _queue
+    from cascade.workspace.kickoff import _run_queue_delivery, _graph_state, _queue_offset, _graph_lock
+    from cascade.epic import graph as epic_graph, checkpoint as epic_checkpoint
+    from cascade.feature import graph as feature_graph, checkpoint as feature_checkpoint
+
+    root, owner, tier, entry, state, _ = delivery
+    module, checkpoint = (epic_graph, epic_checkpoint) if tier == "epic" else (feature_graph, feature_checkpoint)
+    ensure = module.ensure_epic_graph if tier == "epic" else module.ensure_feature_graph
+    clear = module.clear_epic_graph_sessions if tier == "epic" else module.clear_feature_graph_sessions
+    roles = ("epic_manager", "epic_architect") if tier == "epic" else ("feature_lead", "feature_architect")
+    ensure(owner, root=root).update_state(checkpoint.thread_config(owner), {
+        "model_ids": dict.fromkeys(roles, "scripted"),
+        "provider_ids": dict.fromkeys(roles, "codex"),
+    })
+    monkeypatch.setattr("cascade.agent.execution_preflight.recheck_provider_capability",
+                        lambda *a, **kw: SimpleNamespace(supported=True))
+    calls = []
+    async def transport(turn, **kwargs):
+        calls.append((turn.role, turn.incident_turn))
+        if not turn.incident_turn and ordinary_result == "restored":
+            state["receipt"] = True
+        return RoleResult(text="scripted provider reply", status="finished")
+    monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+    monkeypatch.setattr(adapter, "resolve_credential", lambda _: _Credential())
+    monkeypatch.setattr(adapter, "_dispatch_role", transport)
+
+    def cursor():
+        return _queue_offset(owner, tier, root=root, feature_id=None)
+    def deliver():
+        _run_queue_delivery(owner, tier, root, None)
+    common = reconcile_owner_delivery(root, owner)
+    assert common["outcome"] == "actionable_failure", common
+    original, = recovery_actions(root=root)
+    key = original["action_id"]
+    original_budget = read_incident_budget(key, root=root)
+    original_evidence = original["recovery"]["evidence"]["obligation_evidence"]
+    first_data, _ = _queue(root, owner)
+    append_event(owner, Event(type="TeamMessage", ts=datetime.now(timezone.utc),
+                             dest=owner, payload={"body": "ordinary competing input"}), root=root)
+    ordinary_data, _ = _queue(root, owner)
+    deliver()
+    assert cursor() == len(ordinary_data)
+    assert calls == [(role, None) for role in roles]
+    assert not read_incident_budget(key, root=root)["operations"]
+
+    # Reload graph and SQLite checkpoint, keeping only durable admission facts.
+    clear()
+    checkpoint_key = str(checkpoint.checkpoint_path(owner, root=root).resolve())
+    checkpoint._savers.pop(checkpoint_key)
+    checkpoint._connections.pop(checkpoint_key).close()
+    assert cursor() == len(ordinary_data)
+    if ordinary_result == "changed":
+        subprocess.run(["git", "commit", "--allow-empty", "-m", "changed generation"], cwd=entry.path, check=True)
+    if ordinary_result != "still_owed":
+        for _ in range(2):
+            reconcile_owner_delivery(root, owner)
+            deliver()
+        assert _queue(root, owner)[0] == ordinary_data
+        assert len(calls) == 2
+        assert len(recovery_actions(root=root)) == 1
+        assert not read_incident_budget(key, root=root)["operations"]
+        action = load_action(key, root=root)
+        assert action["recovery"]["evidence"]["obligation_evidence"] == original_evidence
+        receipt = action["check_restoration"]
+        assert receipt["verified"] == (ordinary_result == "restored")
+        assert receipt["original_generation"] == common["material_generation"]
+        assert not receipt["delivery_verified"]
+        return
+
+    # The original claim survives a concurrent graph owner and a passive wait.
+    from concurrent.futures import ThreadPoolExecutor
+    with _graph_lock(owner), ThreadPoolExecutor(max_workers=1) as pool:
+        waiting = pool.submit(reconcile_owner_delivery, root, owner).result(timeout=10)
+        assert waiting["reason"] == "live_owner"
+        assert _queue(root, owner)[0] == ordinary_data
+    # An admitted but not yet delivered retry can encounter a temporary wait.
+    assert reconcile_owner_delivery(root, owner)["material_generation"] == common["material_generation"]
+    queued, _ = _queue(root, owner)
+    assert queued == ordinary_data + first_data[original_evidence["cursor"]:]
+    (entry.path / "temporary.txt").write_text("preserve")
+    deliver()
+    assert cursor() == len(queued)
+    for _ in range(2):
+        assert reconcile_owner_delivery(root, owner)["outcome"] == "passive_wait"
+        assert _queue(root, owner)[0] == queued
+    assert len(calls) == 2
+    (entry.path / "temporary.txt").unlink()
+    assert reconcile_owner_delivery(root, owner)["material_generation"] == common["material_generation"]
+    retry, _ = _queue(root, owner)
+    assert retry == queued + first_data[original_evidence["cursor"]:]
+    for _ in range(2):
+        reconcile_owner_delivery(root, owner)
+        assert _queue(root, owner)[0] == retry
+    deliver()
+    assert cursor() == len(retry)
+    assert len(calls) == 4, calls
+    assert [role for role, _ in calls[2:]] == list(roles)
+    assert all(turn.incident_id == key for _, turn in calls[2:])
+    current = read_incident_budget(key, root=root)
+    assert current["original_admitted_at"] == original_budget["original_admitted_at"]
+    assert current["policy"] == original_budget["policy"]
+    assert len(current["operations"]) == 2
+    assert current["charged"]["paid_turns"] == 2
+    assert len(recovery_actions(root=root)) == 1
+    assert load_action(key, root=root)["recovery"]["evidence"]["obligation_evidence"] == original_evidence
+    messages = _graph_state(owner, tier, root=root, feature_id=None)["messages"]
+    assert sum("ordinary competing input" in m.get("content", "") for m in messages if m["role"] == "event") == 1
+    assert sum(m.get("name") == "BranchActionRecoveryRequested" for m in messages) == 1
+
+    reconcile_owner_delivery(root, owner)
+    assert not load_action(key, root=root)["check_restoration"]["verified"]
+    assert read_incident_budget(key, root=root)["status"] == "exhausted"
+    for _ in range(2):
+        reconcile_owner_delivery(root, owner)
+        deliver()
+    assert len(calls) == 4
+    assert _queue(root, owner)[0] == retry
+    state["receipt"] = True
+    reconcile_owner_delivery(root, owner)
+    receipt = load_action(key, root=root)["check_restoration"]
+    assert receipt["verified"] and not receipt["delivery_verified"]
+    assert receipt["original_generation"] == common["material_generation"]

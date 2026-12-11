@@ -922,8 +922,18 @@ establishes restoration.
 then reuses the action router, original incident budget and durable event.
 Interrupted enqueue reuses the action/investigation identifier. The shared
 graph writer rechecks material before staging and the shared provider adapter
-meters a stable operation per role. Another ordinary event takes precedence;
-a changed owner generation does not replenish an unresolved incident.
+meters a stable operation per role. Ordinary input takes precedence. If its
+batch consumes the inquiry, or a transient prerequisite suppresses staging,
+the checkpoint cursor proves that the original queue copy was consumed, not
+that the obligation was restored. After independent postcheck, an unchanged
+still-owed obligation can re-admit the exact same inquiry bytes under the
+original routing marker and unspent budget. A live or unanswered checkpoint,
+an unread copy, competing input, or any prior provider operation precludes
+re-admission. The bounded queue read validates identical copies and the original
+handoff ranges; unavailable or changed generation evidence refuses dispatch.
+Repeated polls and restart join the unread copy instead of creating a new
+claim. If ordinary reconciliation restores the original receipt, no inquiry
+is re-admitted.
 [record_team_delivery_restoration](incident_postcheck.py) verifies the original
 consumed ranges plus the exact implementation receipt and current child proofs.
 A reported completion without independent evidence retains the incident; a
@@ -940,10 +950,13 @@ flowchart TD
     Claim --> Queue[Durable owner inquiry]
     Queue -->|Restart| Claim
     Queue --> Fence[Graph writer and fresh evidence]
-    Fence -->|Changed or ordinary input| Retain
+    Fence -->|Ordinary input or transient wait| Consumed[Advance cursor; retain original claim]
+    Consumed --> Proof
+    Fence -->|Changed or unavailable| Retain
     Fence -->|Current| Turn[Metered scoped owner turn]
     Turn --> Proof[Independent original handoff and receipt check]
-    Proof -->|Unproved| Retain
+    Proof -->|Unproved, same material, unspent| Claim
+    Proof -->|Changed, unavailable or spent| Retain
     Proof -->|Proved| Restored[Restoration only]
 ```
 
@@ -952,4 +965,5 @@ and `cascade-watchdog-code` link the observation, routing, independent proof
 and metered owner admission; `cascade-workspace-code` links the graph writer
 and receipt validator. [Delivery check scenarios](../../tests/watchdog/test_team_delivery_check.py)
 exercise both tiers, a crash between enqueue and routing receipt, unchanged
-polls, admission refusal, paid calls and independent postcheck.
+polls, competing ordinary input with and without restoration, transient waits,
+checkpoint reopen, exact cursor progress, physical paid calls and independent postcheck.

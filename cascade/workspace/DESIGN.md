@@ -1042,8 +1042,13 @@ review gates.
 [The existing graph delivery writer](kickoff.py) calls
 [filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
 team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
-inquiry is revalidated under the lifecycle fence. The byte cursor remains the
-durable consumption authority. [validate_reconciliation_closeout](reconciliation.py)
+inquiry is revalidated under the lifecycle fence against its original material
+and unspent budget. The byte cursor remains the durable consumption authority:
+ordinary input advances the full batch once, without replay. A suppressed
+inquiry can be re-admitted by the [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+only after the original obligation is independently checked; an unread copy
+or pending graph checkpoint joins existing delivery. Restart reopens the same
+cursor and claim, not the ordinary input. [validate_reconciliation_closeout](reconciliation.py)
 validates the exact owed implementation revision and applicable architecture
 evidence; advancing the queue offset cannot substitute for this proof. These
 entry points are included in `cascade-workspace-code`. The
