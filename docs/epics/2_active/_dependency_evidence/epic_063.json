@@ -1057,6 +1057,97 @@
           "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
         }
       ]
+    },
+    {
+      "snapshot_id": "evidence_0cbe739ba3064b3a855513e8fda72199",
+      "manifest_revision": 1,
+      "created_at": "2026-12-11T01:35:09.500085+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_8765af684bed25fa57533c7dbdcf6c2b2bd4cc107a0591fed3a9f699f69378e6",
+          "entry_revision": "sha256:8593250bab2aba2d93dcb87c972c761bb8d1260e703dd544ad75e3e2d0d654be",
+          "recipe_revision": "sha256:94fcd8c1f477417fc413ad4c3ea81739a65ac9c917d365c78ce802ed32ce0029",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_9df275373bd841044f998f230ece989d8fb4580096f56e2eff2fbc47c193c071",
+          "entry_revision": "sha256:6aa8e58ddb4cb38c10f3af30c402d66b6a560fd9d11182a1413a23270999fc3f",
+          "recipe_revision": "sha256:74685b5c3b88a54ed62b43a8b803a151bcc0165af6e6f3410b94ded9f1dbf438",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_d1d87c5b6db77e862f9b3e3f68921e03f3d5563a99a4a644998b2aac2452360c",
+          "entry_revision": "sha256:42ed03785b4e114bbebf1705057dcca9542002af94e3d5efade31aebe38d6094",
+          "recipe_revision": "sha256:e0ff746c167d8ccf20ff00a94076bbd72ab3744e0bb3602ced4f33b229afc558",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_langgraph_checkpoint_sqlite",
+          "attempt_id": "attempt_resume_35ebf5358124ee05b35eb247bd0526070bd31d5a4d549e5d604b5211357064c4",
+          "entry_revision": "sha256:a2367c74faf510262b459db65733c24303900cc04d16f97db59ce83433f16f08",
+          "recipe_revision": "sha256:086a77043f8be79493b96b8548f4d2456ae54f2c7aa878e8e266de5bf56a99f0",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_e83e2dd5701f4fbcbf2b905ca985d64f5a3766bebf3abaee560f5f23c9f6be48",
+          "entry_revision": "sha256:fbc08d682af0d777d6b1548e90b5c00515eba24c988a9429d5ab46ef28a2ffe0",
+          "recipe_revision": "sha256:acd461dbd141e75efdbe967ebab618b5098b15b13920ab0a2b90560f76431eda",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_297038a0291dd61a956deb71a528661342e167cad56c3b927f6ade6d778b5fb3",
+          "entry_revision": "sha256:77d41c609090aabe5413d889cfa65509946130d2f059cd4ff9510e20ef63e19d",
+          "recipe_revision": "sha256:9db86137978c185b20e568875ff86e9b99939422d4e69d532a1ea60865b1b333",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_9bededbbc57d005a88b7fc4c0b04f75ade0aea94d835f5e34ec2736c8eb6345c",
+          "entry_revision": "sha256:bbbf196278a1ad12fbbc9e5641036191e635f58caa15e367d619e2750d46f291",
+          "recipe_revision": "sha256:987b6317b4f6856180c8f3cac07f309959c605926c819b26ef35688a80a92cb3",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_b5c3b1a4c4499686fd7bbd8dfe3412f876596d1dbf6e82578f688b1b96b1b219",
+          "entry_revision": "sha256:f6d7bd6430500834bd2ed2d78803eb2fb3a92a3f18caa531824cf01c80ffa0f7",
+          "recipe_revision": "sha256:526769e21106c18dedfaaf3d92f264a7c38dbe50bcc8faca4ad44a7711c0c6e2",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_623818a4758630031d6613e35fc7bb3ecd3b713230839e73a851d03801a874f3",
+          "entry_revision": "sha256:31c5ed65f0e2e7ba1ca80fef67739beafc86e1c205d72afc5186e5c63c5dca5b",
+          "recipe_revision": "sha256:6b324950596f72a4f569468867386278bb40dca2c8fb1c84a26c2824ed6b13a9",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_ad78d2d2a7113438604285cf7561ee34fced8ca0b0a630044dc7694e41261d88",
+          "entry_revision": "sha256:78ccd588f2fcaf448cbd9b27143a31741b30620b65d76d11bf2ea59538e9da54",
+          "recipe_revision": "sha256:39117700e677dace464dc54d236cd76f39ea573bebfc21544f50f8d552a21b8c",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_0153e699942fb40e859759b59b9fafac2e70227677cb1618577820a3f28690df",
+          "entry_revision": "sha256:16e19bdf545ab15987a787a5950d676dff954ca95e1723107ce61fcf9576a4f4",
+          "recipe_revision": "sha256:753a91c9daf26c81ad242353ed2a16344fd68e42e92e4881990494352a7967aa",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_1302958256d9e8af23de67ec2487093d341b91a9283a98e44d3495ecec2950aa",
+          "entry_revision": "sha256:43095d43e85b5c54de7a0fa6a877918bdc875ad6a27da368d42a376d1df77daf",
+          "recipe_revision": "sha256:a45cc2cd5294fcd02883bfdb6b75864c3388edc7bda997564f854c07f736ba1c",
+          "actual_environment_fingerprint": "sha256:aaaebb7d4b0356cadfc2608b5ce827e4e704e7b49f512ff87382c7185fa5cc4c"
+        }
+      ]
     }
   ]
 }
