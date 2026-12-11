@@ -596,6 +596,13 @@ legacy provenance, and `detail_truncated` without opening a recovery ledger.
 
 ## Refresh latency and coherent read projections
 
+Plan document GETs reuse a request-local physical board scan and merged board
+snapshot across document resolution, metadata, readiness and comparison
+projections. The top-level Epic readiness field reuses the metadata projection
+rather than executing another authoritative planning readiness read. The
+10-second read deadline is unchanged; comment and plan reads do not acquire
+approval authority, and mutation boundaries still perform fresh validation.
+
 `REQ-WARROOM-LIFECYCLE-FEEDBACK-001`: Activating an Epic team and approving
 Epic plans or individual Features acknowledge the first operator click immediately, with a disabled
 pending control that survives board redraws. A successful write shows an

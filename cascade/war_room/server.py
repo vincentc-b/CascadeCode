@@ -29,7 +29,7 @@ from cascade.agent.activation_readiness import (
 )
 from cascade.agent.discovery.inventory import get_provider_inventory
 from cascade.board.errors import NotFound
-from cascade.board.types import MODEL_PREFERENCE_ROLES
+from cascade.board.types import BoardIndex, MODEL_PREFERENCE_ROLES
 from cascade.workspace.doc_root import read_doc_resolved
 from cascade.workspace.integration_worktree import merged_board, merged_board_snapshot
 from cascade.workspace.launcher_protocol import ProtocolPrerequisite
@@ -1815,12 +1815,23 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         )
 
     def _handle_doc(self, work_id: str) -> None:
+        # Like the board route, keep all read-only projections on one request
+        # snapshot. A plan load must not re-scan every registered checkout
+        # for every metadata, dependency and architecture look-up.
+        from cascade.board.store import board_scan_snapshot
+
+        with board_scan_snapshot():
+            board = merged_board(self.server.root)
+            with merged_board_snapshot(self.server.root, board):
+                self._handle_doc_with_snapshot(work_id, board)
+
+    def _handle_doc_with_snapshot(self, work_id: str, board: BoardIndex) -> None:
         try:
             doc = read_doc_resolved(work_id, root=self.server.root)
         except NotFound:
             self._json_error(HTTPStatus.NOT_FOUND, f"not found: {work_id}")
             return
-        payload = work_doc_to_dict(doc, root=self.server.root)
+        payload = work_doc_to_dict(doc, root=self.server.root, board_snapshot=board)
         from cascade.war_room.plan_comparison import plan_comparison
 
         payload["comparison"] = plan_comparison(self.server.root, work_id)
@@ -1842,20 +1853,17 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             and meta.plan_approved_at is None
             and meta.path.parent.name == "2_active"
         ):
-            from cascade.epic.plan_readiness import (
-                compute_epic_plan_readiness,
-                epic_plan_readiness_to_dict,
-            )
-
-            readiness = compute_epic_plan_readiness(meta.id, root=self.server.root)
+            # The metadata already includes the request-local readiness
+            # projection. Keep the top-level compatibility field identical.
+            readiness = payload["meta"].get("plan_readiness")
             if readiness is not None:
-                payload["plan_readiness"] = epic_plan_readiness_to_dict(readiness)
+                payload["plan_readiness"] = readiness
         elif meta.tier == "feature" and meta.path.parent.name == "1_backlog":
             # Keep the plan page on the exact projection used by GET /api/board.
             # This preserves receipt-backed approval and typed prerequisite
             # evidence without introducing a second readiness interpretation.
             board_view = board_view_from_index(
-                merged_board(self.server.root), root=self.server.root
+                board, root=self.server.root
             )
             for column in ("1_backlog", "2_active", "3_completed"):
                 row = next(
