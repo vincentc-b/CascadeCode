@@ -133,6 +133,11 @@ The first feature must establish authoritative check/run identity for each suppo
   Chose Deliver the review-health contract first, then apply it to team self-health. Retain existing remote acceptance and local synchronization requirements for closure.
   Rationale: A second real adapter tests reuse. Repairing persistence at its source permits system-only closure while preserving mixed operator work and its explicit reconciliation prerequisite.
   Honors: Criteria 1–9, existing conflict repair, operator ownership and approval boundaries.
+
+- `dec_002` · 2026-12-11 · Epic Manager · **Macro-architecture**
+  Chose Give the shared periodic delivery check requirements and owner-dispatch decision one home in root DESIGN.md. In reply to: cmt_001..
+  Rationale: Project policy can require repair on an unprotected branch, and a successful remote merge can leave a local synchronization obligation. Both cross subsystem boundaries and must be reviewable before implementation.
+  Honors: REQ-ROOT-CHECK-001, DEC-ROOT-CHECK-001 and REQ-ROOT-CHECK-002. Feature teams own local implementation contracts and verification..
 ## Amendment log
 
 _(none)_
