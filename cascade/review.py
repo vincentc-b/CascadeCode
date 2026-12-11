@@ -274,7 +274,11 @@ def validate_review_url(url: str) -> None:
 def epic_review_snapshot(epic_id: str, *, root: Path) -> EpicReviewSnapshot | None:
     """Load an epic snapshot, accepting records written before typed fields existed."""
 
-    record = _load(locate_trunk(root)).get(epic_id)
+    return epic_review_snapshot_from_record(_load(locate_trunk(root)).get(epic_id))
+
+
+def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | None:
+    """Decode a stored Epic receipt without reading another registry revision."""
     if not isinstance(record, dict):
         return None
     kind = record.get("kind")

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import subprocess
 import time
@@ -243,7 +244,19 @@ def _saved(root, owner_id):
 def _persist(root, owner_id, common, facts):
     payload = _read_payload(root)
     checks = payload.setdefault("periodic_team_checks", {})
-    checks[owner_id] = {"observation": common, "evidence": facts}
+    from cascade.watchdog.config import ConfigError, read_automation_config
+    cadence = None
+    enabled = None
+    try:
+        config = read_automation_config(root)
+        if math.isfinite(config.poll_seconds):
+            cadence, enabled = config.poll_seconds, config.enabled
+            observed = datetime.fromisoformat(common["observed_at"])
+            common["next_check_at"] = (observed + timedelta(seconds=min(cadence, 60))).isoformat()
+    except (ConfigError, OSError, ValueError):
+        pass
+    checks[owner_id] = {"observation": common, "evidence": facts,
+                        "cadence_seconds": cadence, "schedule_enabled": enabled}
     _write_payload(root, payload)
 
 

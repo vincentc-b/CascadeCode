@@ -34,6 +34,13 @@
       " · Board: " + (physicalBoard.state || "pending") +
       " · Closure: " + (closure.state || "pending");
     row.appendChild(evidence);
+    if (sync.inspection && globalThis.OpenReviewsPane) {
+      globalThis.OpenReviewsPane.trunkInspectionSummary(delivery).slice(2).forEach(function (value) {
+        var line = document.createElement("div");
+        line.textContent = value;
+        row.appendChild(line);
+      });
+    }
     if (review.recovery && globalThis.OpenReviewsPane) {
       var recovery = document.createElement("div");
       recovery.className = "epic-review-recovery";

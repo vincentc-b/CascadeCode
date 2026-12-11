@@ -1,5 +1,10 @@
 {
   "elements": [
+    {"dsl_identifier": "code_http_team_recheck", "semantic_id": "element.code.http.team-recheck", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_checks", "semantic_id": "element.code.dashboard.team-checks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_projection", "semantic_id": "element.code.dashboard.team-projection", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_trunk_inspection", "semantic_id": "element.code.dashboard.trunk-inspection", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_check_ui", "semantic_id": "element.code.dashboard.team-check-ui", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_delivery", "semantic_id": "element.code.watchdog.team-delivery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_observe", "semantic_id": "element.code.watchdog.team-observe", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_admit", "semantic_id": "element.code.watchdog.team-admit", "fragment": "model.dsl"},
@@ -472,6 +477,15 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_http_review_get_to_dashboard_team_checks", "semantic_id": "relationship.code-http-review-get-to-dashboard-team-checks", "source": "code_http_review_get", "destination": "code_dashboard_team_checks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_checks_to_team_projection", "semantic_id": "relationship.code-dashboard-team-checks-to-team-projection", "source": "code_dashboard_team_checks", "destination": "code_dashboard_team_projection", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_checks_to_epic_delivery", "semantic_id": "relationship.code-dashboard-team-checks-to-epic-delivery", "source": "code_dashboard_team_checks", "destination": "code_dashboard_epic_delivery_projection", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_epic_delivery_to_trunk_inspection", "semantic_id": "relationship.code-dashboard-epic-delivery-to-trunk-inspection", "source": "code_dashboard_epic_delivery_projection", "destination": "code_dashboard_trunk_inspection", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_review_ui_to_team_check_ui", "semantic_id": "relationship.code-dashboard-review-ui-to-team-check-ui", "source": "code_dashboard_review_ui", "destination": "code_dashboard_team_check_ui", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_team_check_ui_to_periodic_ui", "semantic_id": "relationship.code-dashboard-team-check-ui-to-periodic-ui", "source": "code_dashboard_team_check_ui", "destination": "code_dashboard_periodic_ui", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_http_review_recheck_to_team_recheck", "semantic_id": "relationship.code-http-review-recheck-to-team-recheck", "source": "code_http_review_recheck", "destination": "code_http_team_recheck", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_http_team_recheck_to_watchdog_team_admit", "semantic_id": "relationship.code-http-team-recheck-to-watchdog-team-admit", "source": "code_http_team_recheck", "destination": "code_watchdog_team_admit", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_http_team_recheck_to_team_projection", "semantic_id": "relationship.code-http-team-recheck-to-team-projection", "source": "code_http_team_recheck", "destination": "code_dashboard_team_projection", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_poll_reviews_to_code_watchdog_team_delivery", "semantic_id": "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery", "source": "code_watchdog_poll_reviews", "destination": "code_watchdog_team_delivery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_delivery_to_code_watchdog_team_admit", "semantic_id": "relationship.code-watchdog-team-delivery-to-code-watchdog-team-admit", "source": "code_watchdog_team_delivery", "destination": "code_watchdog_team_admit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_admit_to_code_watchdog_team_observe", "semantic_id": "relationship.code-watchdog-team-admit-to-code-watchdog-team-observe", "source": "code_watchdog_team_admit", "destination": "code_watchdog_team_observe", "fragment": "model.dsl"},

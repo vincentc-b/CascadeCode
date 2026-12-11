@@ -155,7 +155,8 @@ def _declaration_kind(path: Path, symbol: str) -> str:
         return "Function"
 
     assert path.suffix == ".py", path
-    declaration = ast.parse(source)
+    module = ast.parse(source)
+    declaration = module
     for name in symbol.split("."):
         matches = [item for item in declaration.body if getattr(item, "name", None) == name]
         assert len(matches) == 1, (path, symbol)
@@ -166,8 +167,18 @@ def _declaration_kind(path: Path, symbol: str) -> str:
     bases = {ast.unparse(base).split(".")[-1] for base in declaration.bases}
     if "Protocol" in bases:
         return "Interface"
-    if "TypedDict" in bases:
-        return "TypedDict"
+    # A local TypedDict subclass remains a TypedDict even without spelling
+    # TypedDict in its own bases (e.g. a more specific check request).
+    local_classes = {node.name: node for node in module.body if isinstance(node, ast.ClassDef)}
+    pending = list(declaration.bases)
+    seen = set()
+    while pending:
+        base = pending.pop()
+        if ast.unparse(base).split(".")[-1] == "TypedDict":
+            return "TypedDict"
+        if isinstance(base, ast.Name) and base.id in local_classes and base.id not in seen:
+            seen.add(base.id)
+            pending.extend(local_classes[base.id].bases)
     for decorator in declaration.decorator_list:
         target = decorator.func if isinstance(decorator, ast.Call) else decorator
         if ast.unparse(target).split(".")[-1] == "dataclass":

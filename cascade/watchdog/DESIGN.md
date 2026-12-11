@@ -902,6 +902,10 @@ registered branch and checkout, reads a bounded queue (1 MiB) and up to twenty
 child handoffs, and uses the checkpoint cursor rather than elapsed idle time.
 The action ledger's `periodic_team_checks` collection retains the common
 observation and bounded evidence, not a second lifecycle status or scheduler.
+The stored row also records the configured polling cadence and schedule state
+at observation; the next observation hint is bounded by the freshness window.
+The [War Room projection](../war_room/DESIGN.md#stored-team-delivery-and-operator-trunk-evidence)
+reads this evidence and uses the existing authenticated recheck without a new lane.
 
 A live writer, unread ordinary input, resumable checkpoint, missing completion
 handoff, approval, dependency, provider blocker or pending review/acceptance

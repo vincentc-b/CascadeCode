@@ -189,6 +189,7 @@ custom "cascade-war-room-http-code" {
     include code_http_dependency_ping
     include code_http_dependency_approval
     include code_http_review_recheck
+    include code_http_team_recheck
     autoLayout lr
 }
 
@@ -213,6 +214,10 @@ custom "cascade-dashboard-code" {
     include code_dashboard_review_serialization code_dashboard_review_panel code_dashboard_review_packages code_dashboard_review_actions code_dashboard_review_visibility
     include code_dashboard_periodic_check
     include code_dashboard_periodic_ui
+    include code_dashboard_team_checks
+    include code_dashboard_team_projection
+    include code_dashboard_trunk_inspection
+    include code_dashboard_team_check_ui
     autoLayout lr
 }
 
