@@ -60,6 +60,27 @@ checkout's branch, index or files. Fetch, target mismatch, board/history refusal
 and worktree creation failures raise `GitError` without admitting a workspace.
 This proof establishes board-history retention, not accepted-merge CI.
 
+[`inspect_operator_trunk`](branch_synchronization.py) returns
+`OperatorTrunkInspection` under [REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks):
+the configured branch and remote, checked-out branch and head, freshly fetched
+head, local-only and remote-only commit counts, changed path/status pairs (20
+rows, with omitted count), in-progress Git operations, and an optional accepted
+merge reference, which must identify an exact commit reachable from the freshly
+fetched target. The material generation hashes the heads, remote identity,
+status, staged identities and bounded changed-file bytes. Inspection uses no
+optional index locks; it may refresh remote-tracking refs but neither stages
+nor changes operator files or branch. Unavailable or oversized evidence
+refuses. Clean equal or ancestor heads are admissible; wrong target, branch,
+conflict, local-only history or unknown working changes require reconciliation.
+The automatic writers in [lifecycle and mutable architecture evidence destinations](#lifecycle-and-mutable-architecture-evidence-destinations)
+do not write product trunk. Their exact committed inputs and the architecture
+baseline migration receipt establish input/destination evidence, not authorship
+of a legacy trunk change. In the absence of an exact producing-operation receipt
+for a local change, ownership is unknown; do not infer ownership from a path,
+author or message. The operator retains all such work and uses ordinary reviewed
+integration to preserve needed commits before retrying; there is no automatic
+trunk reset or push.
+
 [`synchronize_operator_trunk`](branch_synchronization.py) returns a bounded
 `OperatorTrunkSyncResult` with local and fetched SHAs, proof fingerprint, sync
 result, owner and prerequisite. On success, the local SHA is the observed
@@ -68,11 +89,16 @@ Boss compares it to the fetched SHA and exact review observation. On refusal,
 the local SHA represents the preserved checkout. It refuses staged, unstaged or untracked changes,
 wrong branch, divergence, unavailable history and target/owner movement. After a
 second fetch and physical proof it merges the proven commit object with
-`--ff-only`; it never resets, force-pushes or resolves conflicts. Equal heads and
+`--ff-only --no-autostash --no-overwrite-ignore`; ignored local files that
+would become tracked are preserved, and local Git autostash preferences cannot
+authorize stashing. It never resets, force-pushes or resolves conflicts. Equal heads and
 a restart after an already-applied fast-forward are idempotent. The compatibility
 [`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
 raises `GitError` with the reconciliation prerequisite. These interfaces do not
 establish exact merged-revision CI and do not own a second receipt store.
+[Boss finalization](../boss/DESIGN.md#delivery-and-closeout) consumes the same
+inspection generation and board fingerprint after retirement, using read-only
+trunk inspection and a pinned board workspace rather than another fast-forward.
 
 Epic checkout creation and interrupted clean-checkout resume fetch a configured
 product remote when one exists and require the approved base to equal that fresh
@@ -88,10 +114,16 @@ flowchart TD
     History -->|yes| Caller[Boss checks forge acceptance and document identity]
     History -->|no| Refuse
     Caller --> Cleanup[Remove only private worktree]
-    Target -->|sync request| SyncProof[Fetch and prove physical board]
+    Target -->|preflight or sync| Inspect[Inspect heads, paths and provenance]
+    Inspect -->|unknown / mixed / conflict| Refuse
+    Inspect -->|clean equal or ancestor| SyncProof[Fetch and prove physical board]
     SyncProof --> Branch{Clean configured branch and ancestor head?}
     Branch -->|yes| Fence[Refetch and re-prove]
     Fence --> FF[Equal head or exact-SHA fast-forward only]
+    FF --> Final[Reinspect exact head and board]
+    Final -->|unchanged proof| Receipt[Return independent sync receipt]
+    Final -->|changed| Refuse
+    Refuse -->|operator reconciles and retries| Inspect
     Branch -->|no| Refuse[Structured preview; preserve operator work]
     Fence -->|moved or unavailable| Refuse
     FF -->|Git refusal| Refuse

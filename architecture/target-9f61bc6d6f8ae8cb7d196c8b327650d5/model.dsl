@@ -6245,6 +6245,15 @@ code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins f
     }
 }
 
+code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the exact accepted target, material checkout generation and physical board fingerprint after retirement before terminal closure; observes without moving trunk." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-finalization"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_epic_finalization_blocker"
+    }
+}
+
 code_boss_epic_snapshot_write = element "persist_epic_review_snapshot" "Function" "Atomically writes verified, blocker or terminal Epic close state only while the observed generation, review URL, route and observation identity remain current; typed verified receipts require complete exact CI, sync and board evidence." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-snapshot-write"
@@ -6296,6 +6305,96 @@ code_workspace_fast_forward = element "fast_forward_trunk" "Function" "Compatibi
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/tracking.py"
         "cascade.sourceSymbol" "fast_forward_trunk"
+    }
+}
+
+code_workspace_trunk_inspection = element "OperatorTrunkInspection" "Dataclass" "Bounded fresh target and local status evidence, ownership prerequisite, material generation and acceptance reference." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.trunk-inspection"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "OperatorTrunkInspection"
+    }
+}
+
+code_workspace_inspect_trunk = element "inspect_operator_trunk" "Function" "Observes configured remote, ancestry, changed paths and in-progress operations; refuses unproved provenance without changing checkout." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.inspect-trunk"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "inspect_operator_trunk"
+    }
+}
+
+code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Persist a structured refusal before staging Epic completion or pushing the review source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.trunk-preflight"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "preflight_epic_review_trunk"
+    }
+}
+
+code_boss_publish_epic = element "ensure_epic_review" "Function" "Preflights product trunk before staging and rechecks before pushing the owned Epic source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.publish-epic"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "ensure_epic_review"
+    }
+}
+
+code_workspace_sync_to_inspection = code_workspace_operator_sync -> code_workspace_inspect_trunk "Rechecks generation before and after exact fast-forward" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-sync-to-inspection"
+    }
+}
+
+code_workspace_inspect_to_result = code_workspace_inspect_trunk -> code_workspace_trunk_inspection "Returns bounded proof or prerequisite" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-inspect-to-result"
+    }
+}
+
+code_boss_publish_to_preflight = code_boss_publish_epic -> code_boss_trunk_preflight "Requires admitted trunk before staging and pushing" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-preflight"
+    }
+}
+
+code_boss_preflight_to_inspection = code_boss_trunk_preflight -> code_workspace_inspect_trunk "Observes configured product trunk" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-preflight-to-inspection"
+    }
+}
+
+code_boss_close_to_publish = code_boss_epic -> code_boss_publish_epic "Publishes only through the gated Epic review" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-close-to-publish"
+    }
+}
+
+code_boss_landed_to_inspection = code_boss_merged_epic -> code_workspace_inspect_trunk "Fences accepted target after local sync" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-landed-to-inspection"
+    }
+}
+
+code_boss_close_to_finalization = code_boss_epic -> code_boss_epic_finalization "Fences terminal persistence after retirement" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-close-to-finalization"
+    }
+}
+
+code_boss_finalization_to_inspection = code_boss_epic_finalization -> code_workspace_inspect_trunk "Requires unchanged accepted target and checkout receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-finalization-to-inspection"
+    }
+}
+
+code_boss_finalization_to_history = code_boss_epic_finalization -> code_workspace_closeout_history "Rechecks physical board fingerprint without trunk mutation" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-finalization-to-history"
     }
 }
 

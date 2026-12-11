@@ -191,6 +191,16 @@ and retirement against real temporary Git repositories.
 
 ## Epic remote acceptance
 
+Under [REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks),
+[`ensure_epic_review`](../review.py) invokes Workspace inspection before moving
+the Epic document or pushing its integration branch to the configured remote.
+Forge lookup and creation bind non-default remote repository identity. A blocked publication
+persists a typed prerequisite and exact inspection in the existing review
+registry, without inventing a review URL or accepted merge. Resume re-observes
+the checkout and only publishes after the prerequisite is satisfied. The
+publication route continues to require normal human review; an open review
+is not a finalization permit.
+
 Under `REQ-BOSS-001`, [`_merged_epic_review_landed`](epic_complete.py) requires
 the expected Epic source and configured trunk target. It obtains a
 [fresh detached remote-trunk workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization),
@@ -223,6 +233,36 @@ URL, route and observation identity under the registry lock. An intervening
 observation therefore remains current and unverified instead of inheriting stale
 proof. A dirty, diverged, wrong-branch or moved checkout is
 preserved and records its operator prerequisite.
+Remote delivery remains a separate dimension from the local inspection:
+the accepted merge and CI observation survive a blocked synchronization.
+Boss passes the exact observed target and merge to the sync fence and checks
+local head and material generation again before persisting verified closure.
+A restart between verification and retirement repeats the accepted proof.
+After retirement, [`_epic_finalization_blocker`](epic_complete.py) independently
+rechecks the same observed target, accepted merge, checkout material generation
+and synchronization board fingerprint without moving trunk. Any changed or
+unavailable evidence preserves the remote delivery and blocks terminal
+persistence and notification until a fresh verification succeeds. Historical
+completed receipts remain inspectable.
+
+```mermaid
+flowchart TD
+    Close[Human close / resumed close request] --> Preflight{Fresh product trunk inspection}
+    Preflight -->|blocked| Receipt[Persist owner and prerequisite; no publication]
+    Receipt -->|explicit reconciliation then retry| Preflight
+    Preflight -->|clean ancestor or equal| Publish[Stage and publish owned Epic branch]
+    Publish --> Review[Normal human review and remote merge]
+    Review --> Remote[Accepted identity, CI and physical board]
+    Remote --> Sync{Exact fenced local synchronization}
+    Sync -->|mixed / unknown / changed| Pending[Retain remote delivery; persist local blocker]
+    Pending -->|reconcile and restart| Remote
+    Sync -->|proved| Verified[Persist matching independent proof]
+    Verified --> Retirement[Existing retirement gates]
+    Retirement --> Finalize{Same trunk and board receipt?}
+    Finalize -->|changed or unavailable| Pending
+    Finalize -->|proved| Complete[Completion event]
+```
+
 The shared typed snapshot rejects a newly produced verified receipt when any of
 those exact identities or either board proof is absent. Incomplete persisted
 legacy flags are downgraded on load, so Boss and passive readers cannot treat a

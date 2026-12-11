@@ -734,7 +734,10 @@ historical row.
 
 `REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
 accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
-sync receipt. Boss persists their matching observation generation and grants
+sync receipt. The [Workspace preflight](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+and [Boss publication and finalization gates](boss/DESIGN.md#epic-remote-acceptance)
+refuse unproved trunk ownership before publication and separate the local
+reconciliation prerequisite from remote delivery. Boss persists their matching observation generation and grants
 verified Epic closure only when the merge and observed target agree across all
 four dimensions. A typed verified snapshot additionally requires the complete
 required-check policy and newest generation-bearing results, equal local and

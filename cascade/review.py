@@ -448,6 +448,8 @@ def persist_epic_review_snapshot(
             "target_branch": expected.target_branch,
             "observation_identity": expected.observation_identity,
         }
+        if expected.sync_receipt:
+            expected_identity["sync_receipt"] = expected.sync_receipt
     return (
         _update_record(
             locate_trunk(root),
@@ -460,6 +462,17 @@ def persist_epic_review_snapshot(
         )
         is not None
     )
+
+
+def epic_review_forge(root: Path):
+    """Resolve the forge for the currently configured product remote."""
+    from cascade.watchdog.config import ConfigError, read_automation_config
+
+    try:
+        remote = read_automation_config(root).remote
+    except ConfigError:
+        return None
+    return detect_forge(root) if remote == "origin" else detect_forge(root, remote)
 
 
 def refresh_epic_review_snapshot(
@@ -476,10 +489,12 @@ def refresh_epic_review_snapshot(
     current = epic_review_snapshot(epic_id, root=trunk)
     if current is None:
         return current
-    if current.verified_closure and get_integration_worktree(trunk, "epic", epic_id) is None:
+    if current.stage == "completed" and current.verified_closure and get_integration_worktree(trunk, "epic", epic_id) is None:
         # Historical closure is not a reusable retirement permit.
         return current
     if current.review_url is None:
+        if current.blocker and current.blocker.code.startswith("trunk_preflight_"):
+            return current
         return _persist_epic_review_blocker(
             epic_id,
             current,
@@ -488,7 +503,7 @@ def refresh_epic_review_snapshot(
             message="Restore the stored review URL before retrying epic close.",
             retryable=False,
         )
-    forge = detect_forge(trunk)
+    forge = epic_review_forge(trunk)
     if forge is None:
         return _persist_epic_review_blocker(
             epic_id,
@@ -545,6 +560,7 @@ def refresh_epic_review_snapshot(
         raw_state if raw_state in {"open", "merged", "closed"} else "unknown"
     )  # type: ignore[assignment]
     evidence = _epic_merge_observation(current, live)
+    evidence["sync_receipt"] = dict(current.sync_receipt)
     if forge_state == "open":
         refreshed = EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -3869,14 +3885,59 @@ def epic_has_pending_feature_review(epic_id: str, *, root: Path) -> bool:
     return False
 
 
+class EpicTrunkPreflightError(GitError):
+    """Publication was refused with a durable trunk reconciliation receipt."""
+
+
+def preflight_epic_review_trunk(
+    epic_id: str, *, root: Path, expected_remote_sha: str | None = None,
+    expected_generation: str | None = None,
+):
+    """Persist an actionable publication refusal without staging any documents."""
+    from cascade.workspace.branch_synchronization import inspect_operator_trunk
+
+    current = epic_review_snapshot(epic_id, root=root)
+    inspection = inspect_operator_trunk(
+        root=root, expected_remote_sha=expected_remote_sha,
+        target=current.target_branch if current else None,
+        accepted_sha=current.accepted_merge_sha if current else None,
+    )
+    if inspection.ok and expected_generation is not None and inspection.generation != expected_generation:
+        inspection = replace(inspection, reason="checkout_changed",
+                             prerequisite="Preserve the changed checkout and recheck publication prerequisites.")
+    if not inspection.ok:
+        blocker = EpicCloseBlocker(
+            "trunk_preflight_" + str(inspection.reason),
+            inspection.prerequisite, True, inspection.owner, inspection.prerequisite,
+        )
+        base = current or EpicReviewSnapshot(stage="blocked", blocker=blocker,
+                                             target_branch=inspection.target or None,
+                                             source_branch=f"epic/{epic_id}")
+        persist_epic_review_snapshot(
+            epic_id, replace(base, stage="blocked", blocker=blocker,
+                             verified_closure=False,
+                             sync_receipt={"ok": False, "inspection": inspection.receipt(),
+                                           "reason": inspection.reason, "owner": inspection.owner,
+                                           "prerequisite": inspection.prerequisite}),
+            root=root, expected=current,
+        )
+        raise EpicTrunkPreflightError(inspection.prerequisite)
+    return inspection
+
+
 def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
     """Publish a completed epic line to the product trunk for human review."""
 
     trunk = locate_trunk(root)
-    if not review_enabled(trunk):
-        return None
-    from cascade.workspace.trunk import resolve_product_trunk
+    from cascade.watchdog.config import ConfigError, read_automation_config
 
+    try:
+        remote = read_automation_config(trunk).remote
+    except ConfigError as exc:
+        raise GitError("configured Epic review remote is unavailable") from exc
+    if not (review_enabled(trunk) if remote == "origin" else forge_ready(trunk, remote)):
+        return None
+    inspection = preflight_epic_review_trunk(epic_id, root=trunk)
     entry = get_integration_worktree(trunk, "epic", epic_id)
     if entry is None or not entry.path.is_dir():
         raise GitError(f"epic worktree missing: {epic_id}")
@@ -3888,11 +3949,15 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
     elif doc.meta.status != "completed" or doc.meta.path.parent.name != "3_completed":
         raise GitError(f"{epic_id} must be active or completed before review")
     source = integration_branch("epic", epic_id)
-    target = resolve_product_trunk(trunk)
-    _restore_unrelated_specs_for_epic_review(entry.path, trunk, epic_id)
-    push_branch(entry.path, source)
+    target = inspection.target
+    _restore_unrelated_specs_for_epic_review(entry.path, trunk, epic_id, remote=inspection.remote)
+    inspection = preflight_epic_review_trunk(
+        epic_id, root=trunk, expected_remote_sha=inspection.remote_sha,
+        expected_generation=inspection.generation,
+    )
+    push_branch(entry.path, source, remote=inspection.remote)
     existing = find_merge_request(
-        entry.path, source_branch=source, target_branch=target
+        entry.path, source_branch=source, target_branch=target, remote=inspection.remote
     )
     if existing is not None:
         persist_epic_review_snapshot(
@@ -3903,6 +3968,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
                 source_branch=existing.source_branch,
                 target_branch=existing.target_branch,
                 forge_state="open",
+                sync_receipt={"ok": False, "inspection": inspection.receipt()},
             ),
             root=trunk,
         )
@@ -3914,6 +3980,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
         source_branch=source,
         target_branch=target,
         draft=False,
+        remote=inspection.remote,
     )
     persist_epic_review_snapshot(
         epic_id,
@@ -3923,6 +3990,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
             source_branch=created.source_branch,
             target_branch=created.target_branch,
             forge_state="open",
+            sync_receipt={"ok": False, "inspection": inspection.receipt()},
         ),
         root=trunk,
     )
@@ -3930,7 +3998,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
 
 
 def _restore_unrelated_specs_for_epic_review(
-    epic_root: Path, trunk: Path, epic_id: str
+    epic_root: Path, trunk: Path, epic_id: str, *, remote: str = "origin"
 ) -> None:
     """Keep activation's spec scrub from deleting remote trunk's other specs."""
 
@@ -3946,7 +4014,7 @@ def _restore_unrelated_specs_for_epic_review(
 
     if git(["status", "--porcelain", "--untracked-files=no"], epic_root):
         raise GitError(f"epic worktree has uncommitted changes: {epic_id}")
-    with create_verified_trunk_workspace(trunk) as workspace:
+    with create_verified_trunk_workspace(trunk, remote=remote) as workspace:
         changed = git(
             [
                 "diff",
