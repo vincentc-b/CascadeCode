@@ -204,7 +204,7 @@ watchdog_reads_board = watchdog_component -> board_component "Observes lifecycle
         "cascade.semanticId" "relationship.watchdog-reads-board"
     }
 }
-watchdog_dispatches_teams = watchdog_component -> team_component "Dispatches work after lifecycle and integration-required delivery gates" {
+watchdog_dispatches_teams = watchdog_component -> team_component "Dispatches eligible work and routes confirmed failures to the accountable team" {
     properties {
         "cascade.semanticId" "relationship.watchdog-dispatches-teams"
     }
@@ -3734,7 +3734,7 @@ code_watchdog_repair_postcheck_to_feature_verify = code_watchdog_repair_postchec
     }
 }
 
-boss_uses_workspace = boss_component -> workspace_component "Checks merge targets and retires worktrees" {
+boss_uses_workspace = boss_component -> workspace_component "Verifies remote integration and local trunk sync before retiring worktrees" {
     properties {
         "cascade.semanticId" "relationship.boss-uses-workspace"
     }
@@ -3764,7 +3764,7 @@ boss_uses_watchdog_postcheck = boss_component -> watchdog_component "Requests in
     }
 }
 
-watchdog_verifies_feature_repair = watchdog_component -> feature_team "Fences and persists the exact repair verification receipt" {
+watchdog_verifies_feature_repair = watchdog_component -> feature_team "Independently rechecks the original review and records proof for the repair generation" {
     properties {
         "cascade.semanticId" "relationship.watchdog-verifies-feature-repair"
     }
