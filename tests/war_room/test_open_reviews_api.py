@@ -1095,3 +1095,167 @@ def test_epic_conflict_projection_shared_and_exact_pair_fenced(war_room_server):
     assert not invalid["repair"]["admitted"]
     assert invalid["evidence"]["freshness"] == "unknown"
     assert invalid["next_prerequisite"] == "refresh_review_observation"
+
+
+def _periodic_snapshot(record, *, status="success", approval="waiting"):
+    source, target = record["source_head"], record["target_head"]
+    name = "Recovery contract"
+    return {
+        "state": "open", "mergeability": "mergeable",
+        "url": record["url"], "source_branch": record["source_branch"],
+        "target_branch": record["target_branch"],
+        "source_revision": source, "target_revision": target,
+        "review_identity": {key: record[key] for key in ("url", "source_branch", "target_branch")},
+        "required_check_policy": {
+            "available": True, "source_head": source, "target_head": target,
+            "required": [name], "project_required": [name], "forge_required": [],
+            "project_policy": "declared", "forge_policy": "known_empty",
+            "project_config_identity": "f" * 64,
+        },
+        "required_check_results": {
+            "available": True, "source_head": source, "target_head": target,
+            "statuses": {name: status},
+            "checks": {name: {"status": status, "source_head": source, "binding": "source",
+                              "generation": 41, "identity": {"name": name, "producer": "github_app",
+                                      "producer_id": 8, "run_id": 41},
+                              "details_url": "https://example.com/runs/41?token=secret"}},
+        },
+        "review_feedback": {"available": True, "approval_state": approval, "actionable": False},
+    }
+
+
+def test_periodic_projection_cadence_provenance_and_passive_refresh(war_room_server, monkeypatch):
+    base, root = war_room_server
+    (root / "cascade.toml").write_text("[automation]\nenabled = false\npoll_seconds = 37\n")
+    records = _representative_registry()
+    record = records["feat_001"]
+    record.update(source_head="a" * 40, target_head="b" * 40)
+    _write_reviews(root, records)
+    assert record_feature_review_evidence("feat_001", _periodic_snapshot(record), root=root)
+    state = root / ".cascade/reviews.json"
+    before = state.read_bytes()
+    counters = dict(forge=0, git=0, provider=0, write=0)
+
+    def forbidden(kind):
+        def call(*args, **kwargs):
+            counters[kind] += 1
+            pytest.fail("passive refresh called " + kind)
+        return call
+
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", forbidden("forge"))
+    monkeypatch.setattr("cascade.review_health.merge_request_snapshot", forbidden("forge"))
+    monkeypatch.setattr("cascade.tracking._git", forbidden("git"))
+    monkeypatch.setattr("cascade.review._git_ref_ancestor", forbidden("git"))
+    monkeypatch.setattr("cascade.agent.discovery.inventory.get_provider_inventory", forbidden("provider"))
+    monkeypatch.setattr("cascade.review._update_record", forbidden("write"))
+    for _ in range(2):
+        _, payload = _get_json(base + "/api/open-reviews")
+        row = next(row for row in payload["reviews"] if row["id"] == "feat_001")
+        check = row["periodic_check"]
+        assert check["outcome"] == "passive_wait"
+        assert check["cadence_seconds"] == 37
+        assert check["owner_id"] == "feat_001"
+        assert check["policy"]["project_required"] == ["Recovery contract"]
+        assert check["policy"]["forge_policy"] == "known_empty"
+        assert check["checks"][0]["status"] == "success"
+        assert check["checks"][0]["details_url"] == "https://example.com/runs/41"
+        assert "secret" not in json.dumps(check)
+        assert check["restoration"]["state"] == "not_observed"
+        assert row["delivery_status"] == "review_pending"
+    assert state.read_bytes() == before
+    assert counters == dict(forge=0, git=0, provider=0, write=0)
+
+
+def test_authenticated_recheck_shares_supervisor_and_coalesces(tmp_path, monkeypatch):
+    from cascade import review_health
+    from concurrent.futures import ThreadPoolExecutor
+
+    root = make_repo(tmp_path, git=False)
+    _seed_board(root)
+    records = _representative_registry()
+    record = records["feat_001"]
+    record.update(source_head="a" * 40, target_head="b" * 40)
+    _write_reviews(root, records)
+    entered, release = threading.Event(), threading.Event()
+    observed = []
+
+    def snapshot(checkout, review):
+        observed.append(review.url)
+        entered.set()
+        assert release.wait(10)
+        return _periodic_snapshot(record)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda root: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    token = "recheck-auth-token"
+    server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
+    try:
+        _, rows = _get_json(base)
+        check = rows["reviews"][0]["periodic_check"]
+        body = {"work_id": "feat_001", "recheck_token": check["recheck_token"]}
+        assert _post_json(base + "/recheck", body)[0] == 401
+        assert _post_json(base + "/recheck", {**body, "url": "https://other.test"}, token=token)[0] == 400
+        _, refused = _post_json(base + "/recheck", {**body, "work_id": "feat_002"}, token=token)
+        assert refused["outcome"] == "refused"
+        assert not observed
+        with ThreadPoolExecutor(1) as pool:
+            first = pool.submit(_post_json, base + "/recheck", body, token=token)
+            try:
+                assert entered.wait(10)
+                _, duplicate = _post_json(base + "/recheck", body, token=token)
+                assert duplicate["wait_type"] == "coalesced"
+                assert review_health.reconcile_open_review_health(root) == []
+            finally:
+                release.set()
+            assert first.result()[1]["outcome"] == "waiting"
+        _, replay = _post_json(base + "/recheck", body, token=token)
+        assert replay["wait_type"] == "coalesced"
+        assert observed == [record["url"]]
+        _, rows = _get_json(base)
+        assert rows["reviews"][0]["periodic_check"]["outcome"] == "passive_wait"
+        assert rows["reviews"][0]["periodic_check"]["recheck_token"] != body["recheck_token"]
+    finally:
+        release.set()
+        server.shutdown()
+        server.server_close()
+        thread.join(5)
+
+
+@pytest.mark.parametrize("status,approval,outcome", [
+    ("failure", "waiting", "actionable_failure"),
+    ("pending", "waiting", "passive_wait"),
+    ("success", "approved", "healthy"),
+])
+def test_periodic_projection_outcomes_and_stale_malformed_evidence(war_room_server, status, approval, outcome):
+    from datetime import datetime, timedelta, timezone
+    base, root = war_room_server
+    records = _representative_registry()
+    record = records["feat_001"]
+    record.update(source_head="a" * 40, target_head="b" * 40)
+    _write_reviews(root, records)
+
+    def check():
+        _, body = _get_json(base + "/api/open-reviews")
+        return body["reviews"][0]["periodic_check"]
+
+    assert check()["outcome"] == "unavailable"
+    assert record_feature_review_evidence("feat_001", _periodic_snapshot(record, status=status, approval=approval), root=root)
+    assert check()["outcome"] == outcome
+    records = json.loads((root / ".cascade/reviews.json").read_text())
+    record = records["feat_001"]
+    common = record["periodic_check"]
+    now = datetime.now(timezone.utc) - timedelta(hours=1)
+    common.update(observed_at=now.isoformat(), next_check_at=(now + timedelta(seconds=15)).isoformat(),
+                  fresh_until=(now + timedelta(seconds=30)).isoformat())
+    record["review_observed_at"] = common["observed_at"]
+    _write_reviews(root, records)
+    assert check()["outcome"] == "unavailable"
+    assert check()["freshness"] == "stale"
+    common["owner_id"] = "feat_004"
+    _write_reviews(root, records)
+    assert check()["outcome"] == "unavailable"
+    assert check()["reason"] == "periodic_check_evidence_invalid"

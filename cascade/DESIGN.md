@@ -692,6 +692,19 @@ Runner boundary in `cascade.tracking`. Fixed `gh api` and `glab api` argument
 vectors make production adapters replaceable by deterministic tests without a
 second forge client, credential store, scheduler or persistence boundary.
 
+The common periodic observation contract supports
+[REQ-ROOT-CHECK-001 and DEC-ROOT-CHECK-001](../DESIGN.md#periodic-delivery-checks).
+[`record_feature_review_evidence`](review.py) persists the typed observation
+with the effective policy, bounded check results and observation-time schedule
+configuration in the existing registry. [`feature_review_views`](review.py)
+shares that stored evidence with the board, room and open-review consumers; the
+[War Room check interface](war_room/DESIGN.md#accountable-open-review-projection)
+owns presentation and authenticated scoped recheck. Recheck delegates to
+[`reconcile_open_review_health`](review_health.py), not a direct repair or
+provider operation. The independent restoration receipt in the existing action
+ledger does not substitute for the delivery acceptance and integration proof
+described below.
+
 `REQ-REVIEW-EVIDENCE-003`: A merged review retains four independent facts:
 prospective source validation, the exact forge-accepted merge identity,
 post-merge CI for that merge SHA, and the freshly observed target SHA. GitHub

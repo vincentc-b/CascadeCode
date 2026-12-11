@@ -36,6 +36,66 @@
       " · freshness: " + (evidence.freshness || "unknown");
   }
 
+  function periodicSummary(review) {
+    const check = review.periodic_check || {};
+    const policy = check.policy || {};
+    const restoration = check.restoration || {};
+    return [
+      "Check: " + (check.check_id || "open_review.delivery") + " · " + (check.outcome || "unavailable") +
+        " · " + (check.reason || "periodic evidence missing"),
+      "Owner: " + (check.owner_tier || "unknown") + " / " + (check.owner_id || "unknown") +
+        " · Scope: " + (check.scope || "unavailable"),
+      "Observed: " + (check.observed_at || "unavailable") + " · Freshness: " + (check.freshness || "unknown") +
+        " · Fresh until: " + (check.fresh_until || "unavailable") + " · Next observation estimate: " +
+        (check.next_check_at || "unavailable") + " · Configured cadence: " +
+        (check.cadence_seconds == null ? "unavailable" : check.cadence_seconds + "s") +
+        " · Schedule at observation: " + (check.schedule_enabled === true ? "enabled" : check.schedule_enabled === false ? "disabled" : "unknown"),
+      "Policy: forge " + (policy.forge_policy || "unknown") + " · project " + (policy.project_policy || "unknown") +
+        " · config " + (policy.project_config_identity || "unknown") +
+        " · mandatory: " + ((policy.required || []).join(", ") || (policy.available ? "none" : "unknown")) +
+        (policy.required_omitted ? " (+" + policy.required_omitted + " omitted)" : "") +
+        " · project: " + ((policy.project_required || []).join(", ") || "none recorded") +
+        (policy.project_required_omitted ? " (+" + policy.project_required_omitted + " omitted)" : "") +
+        " · forge: " + ((policy.forge_required || []).join(", ") || "none recorded") +
+        (policy.forge_required_omitted ? " (+" + policy.forge_required_omitted + " omitted)" : "") +
+        (policy.reason ? " · " + policy.reason : ""),
+      "Evidence: " + (check.evidence_ref || "unavailable") + " · Generation: " + (check.material_generation || "unknown"),
+      "Independent check restoration: " + (restoration.state || "not observed") +
+        (restoration.reason ? " · " + restoration.reason : "") + " · Not delivery acceptance",
+      "Check prerequisite: " + (check.next_prerequisite || "none recorded"),
+    ];
+  }
+
+  function safeEvidenceLink(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash;
+    } catch (_) { return false; }
+  }
+
+  function appendPeriodicCheck(container, review) {
+    periodicSummary(review).forEach(function (value) {
+      const line = document.createElement("p");
+      line.className = "open-review-periodic-check";
+      line.textContent = value;
+      container.appendChild(line);
+    });
+    const check = review.periodic_check || {};
+    (check.checks || []).slice(0, 20).forEach(function (run) {
+      const line = document.createElement("p");
+      line.textContent = run.name + " · " + run.status + " · " +
+        JSON.stringify(run.identity || {}) + " · run " + JSON.stringify(run.generation) +
+        " · binding " + (run.binding || "unknown") + " · source " + (run.source_head || "unknown");
+      if (safeEvidenceLink(run.details_url)) line.appendChild(actionLink("Run evidence", run.details_url));
+      container.appendChild(line);
+    });
+    if (check.checks_omitted) {
+      const line = document.createElement("p");
+      line.textContent = check.checks_omitted + " check results omitted";
+      container.appendChild(line);
+    }
+  }
+
   function deliverySummary(review) {
     const delivery = review.post_merge_delivery || {};
     const prospective = delivery.prospective_validation || {};
@@ -149,6 +209,22 @@
       li.appendChild(missing);
     }
 
+    appendPeriodicCheck(li, review);
+    const check = review.periodic_check || {};
+    if (check.recheck_token && typeof options.onRecheck === "function") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = options.recheckPending ? "Rechecking…" : "Recheck now";
+      button.disabled = !!options.recheckPending;
+      button.addEventListener("click", function () {
+        if (!button.disabled) options.onRecheck(review);
+      });
+      li.appendChild(button);
+      const result = document.createElement("p");
+      result.setAttribute("role", "status");
+      result.textContent = options.recheckResult || "";
+      li.appendChild(result);
+    }
     if (review.accountable_feature_id === null) return li;
 
     const form = document.createElement("form");
@@ -214,6 +290,9 @@
     reviews.forEach(function (review) {
       listEl.appendChild(renderOpenReviewCard(review, {
         onRepair: options && options.onRepair,
+        onRecheck: options && options.onRecheck,
+        recheckPending: options && options.recheckPending && options.recheckPending[review.id],
+        recheckResult: options && options.recheckResults && options.recheckResults[review.id],
         actionResult: options && options.actionResults && options.actionResults[review.id],
       }));
     });
@@ -229,6 +308,41 @@
     let lastData = null;
     const actionTokens = {};
     const actionResults = {};
+    const recheckPending = Object.create(null);
+    const recheckResults = Object.create(null);
+
+    function render(data) {
+      renderOpenReviews(data, paneEl.openReviewsList, {
+        onRepair: submitRepair, actionResults: actionResults,
+        onRecheck: typeof apiPost === "function" ? submitRecheck : null,
+        recheckPending: recheckPending, recheckResults: recheckResults,
+      });
+    }
+
+    async function submitRecheck(review) {
+      const id = review.id;
+      if (recheckPending[id]) return;
+      recheckPending[id] = true;
+      recheckResults[id] = "Requesting authenticated observation…";
+      if (lastData) render(lastData);
+      try {
+        const response = await apiPost("/api/open-reviews/recheck", {
+          work_id: id, recheck_token: review.periodic_check.recheck_token,
+        });
+        const result = response.body || response;
+        recheckResults[id] = "Recheck: " + (result.outcome || "unknown") +
+          " · " + (result.reason || "see stored evidence") +
+          (result.wait_type ? " · " + result.wait_type : "") +
+          (result.next_prerequisite ? " · Next: " + result.next_prerequisite : "");
+      } catch (error) {
+        recheckResults[id] = "Recheck not confirmed: " + (error.message || "request failed");
+      } finally {
+        delete recheckPending[id];
+        responseToken += 1;
+        if (lastData) render(lastData);
+        await refreshOpenReviews({ userInitiated: false });
+      }
+    }
 
     function setOpenReviewsStatus(msg, isError) {
       const statusEl = paneEl.openReviewsStatus;
@@ -257,10 +371,7 @@
         const data = await apiGet("/api/open-reviews");
         if (token !== responseToken) return;
         lastData = data;
-        renderOpenReviews(data, paneEl.openReviewsList, {
-          onRepair: submitRepair,
-          actionResults: actionResults,
-        });
+        render(data);
         const count = ((data && data.reviews) || []).length;
         setOpenReviewsStatus(
           count === 1 ? "1 open merge request." : count + " open merge requests.",
@@ -307,10 +418,7 @@
       if (actionTokens[featureId] !== token) return;
       actionResults[featureId] = response && response.body ? response.body : response;
       if (lastData) {
-        renderOpenReviews(lastData, paneEl.openReviewsList, {
-          onRepair: submitRepair,
-          actionResults: actionResults,
-        });
+        render(lastData);
       }
       await refreshOpenReviews({ userInitiated: false });
     }
@@ -322,6 +430,7 @@
       renderOpenReviewCard,
       reviewStateLabel,
       submitRepair,
+      submitRecheck,
     };
   }
 
@@ -329,6 +438,8 @@
     createOpenReviewsPane,
     renderOpenReviews,
     recoverySummary,
+    periodicSummary,
+    appendPeriodicCheck,
     renderOpenReviewCard,
     reviewStateLabel,
     deliverySummary,

@@ -842,6 +842,7 @@ def _review_evidence_unavailable_marker(observed_at: str) -> dict[str, object]:
         "observed_target_sha": None,
         "review_observed_at": observed_at,
         "periodic_check": None,
+        "review_poll_enabled": None,
     }
 
 
@@ -1320,9 +1321,10 @@ def record_feature_review_evidence(
         if "project_policy" in policy_raw:
             from cascade.watchdog.config import ConfigError, read_automation_config
             try:
-                cadence = read_automation_config(trunk).poll_seconds
+                config = read_automation_config(trunk)
+                cadence = config.poll_seconds
             except (ConfigError, OSError):
-                cadence = 15.0
+                raise ValueError("review observation cadence unavailable")
             if not math.isfinite(cadence) or cadence < 1:
                 raise ValueError("invalid review observation cadence")
             now = datetime.fromisoformat(observed_at)
@@ -1354,9 +1356,11 @@ def record_feature_review_evidence(
                 "success_predicate": "open_review.current_mandatory_checks_green",
             }
             observation["periodic_check"] = validate_observation(common)
+            observation["review_poll_enabled"] = config.enabled
             observation["unproven_target_source"] = snapshot.get("unproven_target_source")
         elif expected.get("periodic_check") is not None:
             observation["periodic_check"] = None
+            observation["review_poll_enabled"] = None
             observation["unproven_target_source"] = None
         if external_observation is not None:
             observation["external_source_observations"] = [external_observation]
@@ -2279,6 +2283,7 @@ def _store_review_generation(
             "observed_target_sha",
             "review_evidence_revision",
             "periodic_check",
+            "review_poll_enabled",
             "unproven_target_source",
             "accepted_source_head",
             "accepted_target_head",
@@ -3103,7 +3108,7 @@ def _review_evidence_projection(
         "review_observed_at": observed_at,
     }
 
-    if repair is not None:
+    if repair is not None and record.get("periodic_check") is None:
         postcheck = repair.get("verification_postcheck")
         request_evidence = repair.get("request_evidence")
         request_health = (
@@ -3323,6 +3328,127 @@ def _review_evidence_projection(
     }
 
 
+def review_recheck_token(record: Mapping[str, object]) -> str:
+    """Bind a human recheck to the displayed registry identity/revision."""
+    return material_generation({key: record.get(key) for key in (
+        "url", "forge", "source_branch", "target_branch", "source_head",
+        "target_head", "current_generation", "review_evidence_revision",
+    )})
+
+
+def _periodic_review_projection(
+    work_id: str, record: Mapping[str, object], evidence: Mapping[str, object],
+    action: Mapping[str, object] | None,
+) -> dict[str, object]:
+    """Project the latest check, not historical request evidence or delivery proof."""
+    view: dict[str, object] = {
+        "check_id": "open_review.delivery", "work_id": work_id,
+        "owner_id": work_id, "owner_tier": "epic" if work_id.startswith("epic_") else "feature",
+        "scope": _bounded_text(record.get("url"), limit=512),
+        "outcome": "unavailable", "reason": "periodic_check_evidence_missing",
+        "freshness": "unknown", "recheck_token": review_recheck_token(record),
+        "next_prerequisite": "refresh_review_observation",
+        "restoration": {"state": "not_observed"},
+    }
+    try:
+        common = validate_observation(record.get("periodic_check"))
+        if (common["work_id"] != work_id or common["owner_id"] != work_id
+            or common["owner_tier"] != view["owner_tier"]
+            or common["check_id"] != view["check_id"]
+            or common["scope"] != record.get("url")
+            or common["success_predicate"] != "open_review.current_mandatory_checks_green"
+            or common["evidence_ref"] != f"reviews.json:{work_id}:{record.get('current_generation') or 0}:{record.get('review_evidence_revision')}"
+            or datetime.fromisoformat(common["observed_at"]) > datetime.now(timezone.utc)
+            or evidence.get("check_id") != common["check_id"]
+            or evidence.get("health_reason") == _REVIEW_EVIDENCE_UNAVAILABLE):
+            raise ValueError("mismatched periodic review")
+        policy = record.get("required_check_policy")
+        results = record.get("required_check_results")
+        if not isinstance(policy, Mapping) or not isinstance(results, Mapping):
+            raise ValueError("missing policy or results")
+        if not _review_evidence_payload_within_bound({"check": common, "policy": policy, "results": results}):
+            raise ValueError("oversized periodic check")
+        if policy.get("forge_policy") not in {"known_empty", "known_required", "unknown"} or policy.get("project_policy") not in {"declared", "invalid"}:
+            raise ValueError("missing policy provenance")
+        provenance = {}
+        for key in ("required", "project_required", "forge_required"):
+            names = policy.get(key, [])
+            if not isinstance(names, list):
+                raise ValueError("malformed policy names")
+            names = [_review_evidence_name(name) for name in names]
+            count = policy.get("required_omitted", 0) if key == "required" else 0
+            if type(count) is not int or count < 0:
+                raise ValueError("malformed required count")
+            provenance[key] = names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]
+            provenance[key + "_omitted"] = count + max(0, len(names) - _REVIEW_EVIDENCE_MAX_CHECK_ROWS)
+        from cascade.tracking import _current_run_identity, _diagnostic_url
+        raw_checks = results.get("checks")
+        if not isinstance(raw_checks, Mapping):
+            raise ValueError("missing current run details")
+        if common["outcome"] == "healthy" or evidence.get("health_state") == "approval_only_wait":
+            if (policy.get("forge_policy") == "unknown" or policy.get("project_policy") != "declared"
+                or policy.get("available") is not True or results.get("available") is not True
+                or any(part.get(key) != record.get(key) for part in (policy, results)
+                       for key in ("source_head", "target_head"))):
+                raise ValueError("green check without current effective policy")
+            if not provenance["required_omitted"] and set(policy.get("required", [])) != (
+                set(policy.get("project_required", [])) | set(policy.get("forge_required", []))
+            ):
+                raise ValueError("incomplete mandatory policy")
+            for name in policy.get("required", []):
+                run = raw_checks.get(name)
+                if (not isinstance(run, Mapping) or run.get("status") != "success"
+                    or run.get("source_head") != record.get("source_head")
+                    or not _current_run_identity(name, run, run.get("generation"))):
+                    raise ValueError("missing current green mandatory run")
+        rows = []
+        for row in evidence["ci"]["checks"]:
+            raw = raw_checks.get(row["name"], {})
+            rows.append({**row,
+                "identity": {k: v for k, v in _review_evidence_identity(
+                    raw.get("identity"), fallback=row["name"]).items()
+                    if k in {"name", "producer", "producer_id", "run_id", "pipeline_id", "job_id", "stage"}},
+                "binding": _bounded_text(raw.get("binding"), limit=40),
+                "source_head": _bounded_text(raw.get("source_head"), limit=80),
+                "details_url": _diagnostic_url(raw.get("details_url")),
+            })
+        view.update(common)
+        view.update(
+            freshness=evidence.get("freshness"),
+            schedule_enabled=record.get("review_poll_enabled") if type(record.get("review_poll_enabled")) is bool else None,
+            cadence_seconds=(datetime.fromisoformat(common["next_check_at"]) -
+                             datetime.fromisoformat(common["observed_at"])).total_seconds(),
+            policy={**provenance, "available": policy.get("available") is True,
+                    "forge_policy": policy["forge_policy"], "project_policy": policy["project_policy"],
+                    "project_config_identity": _bounded_text(policy.get("project_config_identity")),
+                    "reason": _bounded_text(policy.get("reason") or policy.get("error"))},
+            checks=rows, checks_omitted=evidence["ci"]["omitted"],
+            next_prerequisite=None,
+        )
+        if evidence.get("freshness") != "current" or evidence.get("common_outcome") == "unavailable":
+            view.update(outcome="unavailable", reason=evidence.get("health_reason") or common["reason"],
+                        next_prerequisite="refresh_review_observation")
+        elif common["outcome"] == "passive_wait":
+            view["next_prerequisite"] = common["reason"]
+        receipt = action.get("check_restoration") if action else None
+        if isinstance(receipt, Mapping):
+            current = (action.get("action_id") == record.get("publication_action_id")
+                and receipt.get("source_head") == record.get("source_head")
+                and receipt.get("target_head") == record.get("target_head")
+                and receipt.get("check_generation") == common["material_generation"]
+                and view["freshness"] == "current" and view["outcome"] != "unavailable")
+            view["restoration"] = {
+                "state": ("restored" if receipt.get("restored") is True else "pending") if current else "stale",
+                "reason": _bounded_text(receipt.get("reason")) if current else "refresh_check_restoration",
+                "delivery_verified": False,
+            }
+    except (TypeError, ValueError, UnicodeError, KeyError, AttributeError, OverflowError):
+        if record.get("periodic_check") is not None:
+            view.update(outcome="unavailable", reason="periodic_check_evidence_invalid",
+                        freshness="unknown", next_prerequisite="refresh_review_observation")
+    return view
+
+
 def _repair_projection(repair: Mapping[str, object] | None) -> dict[str, object]:
     if repair is None:
         return {
@@ -3411,8 +3537,14 @@ def _accountable_review_projection(
             "waiting": True,
             "next_prerequisite": "refresh_review_observation",
         }
+    periodic = _periodic_review_projection(feature_id, record, evidence, repair)
+    if record.get("periodic_check") is not None and periodic["outcome"] == "unavailable":
+        if repair_view.get("verified") and periodic["freshness"] != "current":
+            repair_view = {**repair_view, "verified": False, "waiting": True}
+        next_prerequisite = periodic.get("next_prerequisite") or next_prerequisite
     projection.update(
         {
+            "periodic_check": periodic,
             "original_review": {
                 "url": str(record.get("url") or ""),
                 "number": record.get("number"),
@@ -3600,8 +3732,18 @@ def _epic_recovery_projection(
         prerequisite = "refresh_review_observation"
     if malformed_identity:
         evidence = {**evidence, "freshness": "unknown", "health_state": "unknown"}
+    publication = next((a for a in actions if a.get("action_id") == record.get("publication_action_id")
+                        and isinstance(a.get("recovery"), Mapping)
+                        and a["recovery"].get("owning_team") == {"kind": "epic_team", "work_id": epic_id}), None)
+    periodic = _periodic_review_projection(epic_id, record, evidence, publication)
+    if publication and periodic["restoration"]["state"] in {"restored", "pending"}:
+        repair.update(action_id=publication["action_id"], generation=identity["observed_review_generation"],
+                      requested=True, admitted=True, phase=publication.get("recovery_state"))
+    if record.get("periodic_check") is not None and (periodic["outcome"] == "unavailable" or not prerequisite):
+        prerequisite = periodic.get("next_prerequisite") or prerequisite
     repair["next_prerequisite"] = prerequisite
     return {
+        "periodic_check": periodic,
         "state": "awaiting_review" if record.get("forge_state") != "merged" else "awaiting_closeout",
         "url": identity["review_url"],
         "original_review": {"url": identity["review_url"], "number": _bounded_text(record.get("number"), limit=32)},
@@ -3648,8 +3790,8 @@ def feature_review_views(
             epic_actions = recovery_actions(root=trunk)
         except ActionRecoveryUnavailable:
             pass
-    reviews_enabled = review_enabled(trunk)
     missing = [feature_id for feature_id in ids if feature_id not in state]
+    reviews_enabled = bool(missing) and review_enabled(trunk)
     enabled = bool(missing) and reviews_enabled
     entries = {
         entry.work_id: entry

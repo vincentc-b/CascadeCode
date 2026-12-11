@@ -1136,6 +1136,11 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         assert result["outcome"] == "waiting", result
         assert result["check_restoration"]["restored"] is True
         assert result["check_restoration"]["delivery_verified"] is False
+        from cascade.review import feature_review_view
+        projected = feature_review_view(epic, root=root)
+        assert projected["periodic_check"]["restoration"]["state"] == "restored"
+        assert projected["periodic_check"]["outcome"] == "passive_wait"
+        assert not projected["repair"]["verified"]
         assert len([e for e in read_events(epic, 0, root=root)[0] if e.type == "BranchActionRecoveryRequested"]) == 1
         return
 
@@ -1414,3 +1419,7 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         assert fresh["check_restoration"]["restored"]
         assert not fresh["check_restoration"]["delivery_verified"]
         assert feature_repair_actions(feature, root=root)[0]["phase"] != "verified"
+        projected = review.feature_review_view(feature, root=root)
+        assert projected["periodic_check"]["restoration"]["state"] == "restored"
+        assert projected["periodic_check"]["outcome"] == "passive_wait"
+        assert not projected["repair"]["verified"]

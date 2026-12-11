@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 
 
 _MAX_OPEN_REVIEW_ROWS = 100
+REVIEW_RECHECK_PATH = "/api/open-reviews/recheck"
+_REVIEW_ID = re.compile(r"(?:feat|epic)_[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 REVIEW_REPAIR_PATH = "/api/open-reviews/repair"
 _FEATURE_ID = re.compile(r"feat_[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _REQUIRED_REPAIR_FIELDS = frozenset(
@@ -44,6 +46,7 @@ _OPTIONAL_REPAIR_FIELDS = frozenset(
 def register_review_routes(handler_cls: type[WarRoomRequestHandler]) -> None:
     handler_cls.register_get_route("/api/open-reviews", handle_get_open_reviews)
     handler_cls.register_post_route(REVIEW_REPAIR_PATH, handle_post_review_repair)
+    handler_cls.register_post_route(REVIEW_RECHECK_PATH, handle_post_review_recheck)
 
 
 def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:
@@ -58,6 +61,33 @@ def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:
     }
     if truncated:
         payload["truncated"] = True
+    handler._json_response(HTTPStatus.OK, payload)
+
+
+def handle_post_review_recheck(handler: WarRoomRequestHandler, body: dict[str, object]) -> None:
+    """Authenticate a bounded original-review observation, never a repair command."""
+    if _authenticated_human(handler) is None:
+        return
+    work_id, token = body.get("work_id"), body.get("recheck_token")
+    if (set(body) != {"work_id", "recheck_token"}
+        or not isinstance(work_id, str) or not _REVIEW_ID.fullmatch(work_id)
+        or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token)):
+        handler._json_error(HTTPStatus.BAD_REQUEST, "one registered review identity and recheck token required")
+        return
+    from cascade.review_health import reconcile_open_review_health
+    from cascade.board.errors import BoardError
+    try:
+        outcomes = reconcile_open_review_health(handler.server.root, owner_id=work_id, recheck_token=token)
+    except (OSError, ValueError, BoardError):
+        outcomes = []
+    result = outcomes[0] if outcomes else {"outcome": "waiting", "reason": "review_observation_unavailable"}
+    # Never return raw adapter payloads, forge diagnostics or provider evidence.
+    payload = {"owner_id": work_id, "outcome": result.get("outcome"),
+               "reason": result.get("reason"), "wait_type": result.get("wait_type"),
+               "next_prerequisite": result.get("next_prerequisite")}
+    for key in ("outcome", "reason", "wait_type", "next_prerequisite"):
+        value = payload[key]
+        payload[key] = value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_:-]{1,160}", value) else None
     handler._json_response(HTTPStatus.OK, payload)
 
 
@@ -129,7 +159,7 @@ def _authenticated_human(
     if not isinstance(human, AuthenticatedHuman):
         handler._json_error(
             HTTPStatus.UNAUTHORIZED,
-            "review repair requires an authenticated local human",
+            "review action requires an authenticated local human",
         )
         return None
     return human

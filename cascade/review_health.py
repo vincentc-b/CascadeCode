@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import hashlib
 import subprocess
+import threading
 from datetime import datetime, timezone
 from bisect import bisect_right
 from pathlib import Path
@@ -134,8 +135,57 @@ def _poll_order(
     return live
 
 
+# The HTTP server and periodic supervisor share this process. Do not hold a
+# lifecycle lock across forge I/O; durable repair admission remains authoritative.
+_review_pass_locks: dict[Path, threading.Lock] = {}
+_review_pass_guard = threading.Lock()
+_manual_review_passes: set[Path] = set()
+
+
 def reconcile_open_review_health(
-    root: Path, *, owner_id: str | None = None
+    root: Path, *, owner_id: str | None = None, recheck_token: str | None = None,
+) -> list[dict[str, object]]:
+    """Share one deterministic observation pass with explicit human rechecks."""
+    trunk = locate_trunk(root)
+    manual = recheck_token is not None
+    with _review_pass_guard:
+        lock = _review_pass_locks.setdefault(trunk, threading.Lock())
+        if manual:
+            if not lock.acquire(blocking=False):
+                return [_health_wait(owner_id, "coalesced", "review_observation_in_progress")]
+            _manual_review_passes.add(trunk)
+        elif trunk in _manual_review_passes:
+            return [_health_wait(owner_id, "coalesced", "review_observation_in_progress")] if owner_id else []
+    if not manual:
+        lock.acquire()
+    try:
+        if recheck_token is not None:
+            from cascade.review import review_recheck_token
+            from cascade.workspace.integration_worktree import merged_board_readonly
+            record = review_record_for_feature(owner_id, root=trunk)
+            owner = merged_board_readonly(trunk).by_id.get(owner_id)
+            if (not record or not owner or owner.tier not in {"feature", "epic"}
+                or record.get("closed") or record.get("stage") == "completed"
+                or any(record.get(key) in {"closed", "merged"} for key in
+                       ("state", "forge_state", "observed_review_state"))
+                or record.get("forge_acceptance") or record.get("stacked_acceptance")
+                or not record.get("url") or not record.get("target_branch")
+                or record.get("source_branch") != f"{'feat' if owner.tier == 'feature' else 'epic'}/{owner_id}"
+                or (owner.tier == "epic") != (record.get("kind") == "epic_close")):
+                return [{"owner_id": owner_id, "outcome": "refused",
+                         "reason": "registered_open_review_required"}]
+            if review_recheck_token(record) != recheck_token:
+                return [_health_wait(owner_id, "coalesced", "review_observation_changed_refresh")]
+        return _reconcile_open_review_health(trunk, owner_id=owner_id, recheck_token=recheck_token)
+    finally:
+        with _review_pass_guard:
+            if manual:
+                _manual_review_passes.discard(trunk)
+            lock.release()
+
+
+def _reconcile_open_review_health(
+    root: Path, *, owner_id: str | None = None, recheck_token: str | None = None
 ) -> list[dict[str, object]]:
     """Admit each conflicting open review and route or publish it exactly once."""
 
@@ -153,6 +203,12 @@ def reconcile_open_review_health(
     for owner_id in owners:
         record = records[owner_id]
         owner = board.by_id.get(owner_id)
+        if recheck_token is not None:
+            from cascade.review import review_recheck_token
+            if review_recheck_token(record) != recheck_token or record.get("closed") or record.get("stage") == "completed" or any(
+                record.get(key) in ("closed", "merged") for key in ("state", "forge_state", "observed_review_state")
+            ):
+                return [_health_wait(owner_id, "coalesced", "review_observation_changed_refresh")]
         if (
             record.get("stage") == "completed"
             or str(record.get("state") or record.get("forge_state") or "").lower()

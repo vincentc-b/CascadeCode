@@ -41,6 +41,7 @@
         " · " + globalThis.OpenReviewsPane.recoverySummary(review.recovery) +
         " · Next: " + (review.recovery.next_prerequisite || "unknown");
       row.appendChild(recovery);
+      globalThis.OpenReviewsPane.appendPeriodicCheck(row, review.recovery);
     }
 
     if (delivery.next_prerequisite) {
