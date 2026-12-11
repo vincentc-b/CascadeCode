@@ -215,7 +215,7 @@ def test_pending_and_failed_renders_do_not_publish_partial_diagrams():
     scheduler.status = "failed"
     attach_comparison(payload, scheduler)
     assert payload["state"] == "render_failed"
-    assert "render stopped" in payload["summary"]
+    assert "render stopped" in payload["comparison_render_message"]
     assert "combined" not in source
 
 

@@ -1094,13 +1094,21 @@ proposal. It delegates rendering to the bounded snapshot scheduler. Draft payloa
 have no approval context or reviewed tuple. Staged publications in
 [review-units.json](../../architecture/review-units.json) retain their original
 accepted baselines and pinned references; the project comparison does not
-rewrite publication evidence or establish acceptance of working-tree edits.
+rewrite publication evidence or establish acceptance of working-tree edits. The
+internal comparison consumes the complete validated snapshot (up to 100 views
+and 5,000 target memberships per side), not the first transport-sized metadata
+page. Over-limit comparisons refuse explicitly. When the project or proposal
+advances, the operator can compare the latest revisions without changing the
+review publication or silently moving the previously pinned snapshot pair.
 
 `DEC-WARROOM-COMPARE-003`: Semantic target classification is shared across both
 sides, with previous IDs inheriting reviewed rename state. Descendant-change
 markers are derived for navigation without mutating the review payload. Viewer
 installation removes exported inline pixel dimensions so the container controls
-SVG sizing while the viewBox controls zoom, pan and Fit.
+SVG sizing while the viewBox controls zoom, pan and Fit. While the derived
+combined layout is pending or unavailable, display the already validated source
+diagrams with their exact change colors and the separate render status; never
+publish a partial combined artifact.
 
 Verification: [comparison tests](../../tests/war_room/test_plan_comparison.py)
 cover ownership, multi-commit document context, design inventory, project integration,

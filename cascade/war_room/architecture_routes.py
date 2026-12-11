@@ -201,6 +201,7 @@ def _snapshot_projection(
     view_key: str | None = None,
     level: str | None = None,
     semantic_target: str | None = None,
+    complete_for_comparison: bool = False,
 ) -> dict[str, object]:
     descriptor = snapshot.descriptor
     payload: dict[str, object] = {
@@ -394,6 +395,18 @@ def _snapshot_projection(
             "next_cursor": cursor + len(page) if cursor + len(page) < len(views) else None,
         },
     })
+    if complete_for_comparison:
+        # Internal composition needs every view, not the transport-sized first
+        # page. Keep the same bounded model limits as combined rendering and
+        # refuse oversize comparisons instead of silently hiding later views.
+        if cursor != 0 or payload["pagination"]["next_cursor"] is not None:
+            raise ValueError("Architecture comparison exceeds the 100-view limit")
+        if sum(len(view["target_ids"]) for view in views) > 5000:
+            raise ValueError("Architecture comparison exceeds the 5000-target limit")
+        if len(json.dumps(payload, separators=(",", ":")).encode()) > 8 * 1024 * 1024:
+            raise ValueError("Architecture comparison metadata exceeds 8 MiB")
+        return payload
+
     # The requested limit is a maximum. A large, valid model can fit its shared
     # target metadata while the requested view list pushes the page over budget.
     # Keep continuation lossless and retain the hard error when even one view

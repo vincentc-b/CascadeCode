@@ -2094,10 +2094,17 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             self._json_error(HTTPStatus.BAD_REQUEST, "Invalid preview snapshot identities")
             return
         try:
-            payload = draft_diagrams(
-                self.server.root, body["work_id"], scheduler=self.server.architecture_scheduler(),
-                snapshot_ids=snapshots
-            )
+            from cascade.board.store import board_scan_snapshot
+
+            # Snapshot creation pins Git revisions independently. Reuse board
+            # lookups only for the surrounding read-only planning projection.
+            with board_scan_snapshot():
+                board = merged_board(self.server.root)
+                with merged_board_snapshot(self.server.root, board):
+                    payload = draft_diagrams(
+                        self.server.root, body["work_id"], scheduler=self.server.architecture_scheduler(),
+                        snapshot_ids=snapshots
+                    )
             self._json_response(HTTPStatus.OK, payload)
         except ProjectProjectionConflict as exc:
             self._json_error(HTTPStatus.CONFLICT, str(exc))
