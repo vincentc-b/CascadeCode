@@ -833,7 +833,7 @@ cascade up   [--root PATH] [--host 127.0.0.1] [--port 8765]
 
 Registry: `.cascade/worktrees.json`. Paths: `.cascade/worktrees/epic_{id}`, `.cascade/worktrees/feat_{id}`, `.cascade/worktrees/task_{id}`. Each team's live board is that worktree's `docs/` tree, not the operator checkout.
 
-After **`activate_epic`**, the trunk copy of the epic becomes a **pointer** (`integration_branch` + `integration_worktree` frontmatter, stub body); the live spec commits on the epic worktree. Plan edits, minted features, and amendments commit there.
+[Epic activation](cascade/epic/activation.py) gives the live plan a single owner. In a colocated project, automated activation takes the reviewed snapshot or the committed brief at the integration branch base and writes the active plan in the registered Epic worktree. The operator checkout retains its brief and any local edits. Manual activation from a colocated trunk brief replaces that brief with a pointer naming the integration branch and worktree. In both colocated paths, plan edits, minted Features and amendments commit in the Epic worktree. In a split project, the tracking repository owns the planning documents and the product revision supplies the integration branch base.
 
 **Credentials and models**
 
@@ -887,10 +887,12 @@ discarding committed or uncommitted work. See [Watchdog provisioning](cascade/wa
 
 Does not create worktrees. Attach on backlog feature is refused (`dispatch the feature to open its room`). Missing epic/feature directories are repaired on attach or `up` without a new dispatch.
 
-| Work object | Resolved checkout |
+For colocated projects, the [document resolver](cascade/workspace/doc_root.py) follows the merged board and worktree registry. In split projects, planning reads use the configured tracking repository.
+
+| Work object | Colocated read location |
 |---|---|
-| Backlog epic (no pointer) | Trunk |
-| Active epic | Epic worktree |
+| Backlog Epic before activation | Reviewed backlog snapshot when the merged board selects it, otherwise the trunk brief |
+| Active Epic | Registered Epic worktree, whether the operator checkout retains the brief or contains a pointer |
 | Feature with registered `feat/{id}` worktree | Feature worktree |
 | Backlog / undispatched feature | Parent epic worktree (View plan reads minted spec there) |
 | Task spec | Parent feature worktree |
