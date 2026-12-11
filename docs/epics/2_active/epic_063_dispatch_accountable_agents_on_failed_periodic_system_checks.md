@@ -140,6 +140,11 @@ The first feature must establish authoritative check/run identity for each suppo
   Chose Give the shared periodic delivery check requirements and owner-dispatch decision one home in root DESIGN.md. In reply to: cmt_001..
   Rationale: Project policy can require repair on an unprotected branch, and a successful remote merge can leave a local synchronization obligation. Both cross subsystem boundaries and must be reviewable before implementation.
   Honors: REQ-ROOT-CHECK-001, DEC-ROOT-CHECK-001 and REQ-ROOT-CHECK-002. Feature teams own local implementation contracts and verification..
+
+- `dec_003` · 2026-12-11 · Epic Architect · **Diagram impact and verification ownership**
+  Chose Show owner dispatch, independent review verification and the two closeout proofs in the epic component proposal. In reply to: cmt_003..
+  Rationale: These relationships can be reviewed before implementation using existing components. Code views need source symbols at the revision that implements each feature.
+  Honors: REQ-ROOT-CHECK-001, DEC-ROOT-CHECK-001 and REQ-ROOT-CHECK-002.
 ## Amendment log
 
 _(none)_
