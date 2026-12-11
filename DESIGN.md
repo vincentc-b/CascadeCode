@@ -216,6 +216,39 @@ observes canonical board and recovery state, proves a concrete incident, and
 then hands an exact-generation request to an existing owner operation. It does
 not infer work from its cursor or from the passage of time.
 
+#### Periodic delivery checks
+
+`REQ-ROOT-CHECK-001` — A periodic delivery check must classify fresh evidence
+as healthy, actionable failure, passive wait or unavailable. For open reviews,
+the obligations include both project-declared mandatory checks and known forge
+requirements. An explicitly empty forge policy leaves project requirements in
+force. A current mandatory failure requires action even while approval is
+pending. An unknown policy or a stale run cannot establish success.
+
+`DEC-ROOT-CHECK-001` — Use deterministic observation and independent recheck for
+both review failures and unfinished team handoffs. A confirmed failure warrants
+one durable request to the accountable owner for the material evidence generation.
+The request must identify the obligation, evidence, permitted repair and success
+predicate. Repeated polls and restart must reuse its claim and finite budget.
+This keeps routine checks free of provider turns and lets the supervisor verify
+the outcome even when an owner stops after publishing a partial repair.
+[Watchdog](cascade/watchdog/DESIGN.md) owns observation and recheck. The
+[team handoff](cascade/DESIGN.md#team-execution) owns scoped delivery.
+
+`REQ-ROOT-CHECK-002` — Before Epic review publication or finalization, and again
+after remote merge, synchronization checks must distinguish proven system-owned
+changes from operator, mixed or unknown work. A blocked checkout must preserve
+commits and files and identify the observed heads, affected paths and action
+needed from the owner. Remote acceptance and local synchronization require
+separate evidence before closeout. See [Workspace synchronization](cascade/workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+and [Boss closeout](cascade/boss/DESIGN.md).
+
+Verification requires tracing a mandatory failure through owner dispatch to a
+fresh passing run on the original review, and tracing an accepted remote merge
+with mixed local changes through preservation and explicit reconciliation.
+The [review recovery scenarios](tests/test_review_recovery_journey.py) and
+[Boss tests](tests/boss/) cover the adjoining review and closeout paths.
+
 #### Configuration
 
 `[automation.health_audit]` accepts these keys:
