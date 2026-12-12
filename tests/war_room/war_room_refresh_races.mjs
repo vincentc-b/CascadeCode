@@ -471,3 +471,93 @@ async function testLifecycleActionSurvivesRerenders(path, label, pendingLabel, c
 
 await testLifecycleActionSurvivesRerenders("/api/activate_epic", "Activate team", "Activating…", "Activated — refreshing…", {status: "active"});
 await testLifecycleActionSurvivesRerenders("/api/approve_epic_plan", "Approve plan", "Approving…", "Approved — refreshing…", {plan_approved: true});
+
+async function testAttachedChatPostsWithoutWaitingForTranscript() {
+  const requests = [];
+  const replies = [];
+  const statuses = [];
+  const chatBody = {value: "  Operator follow-up  "};
+  let polls = 0;
+  const context = {
+    el: {chatBody},
+    apiPost(path, payload) {
+      const response = deferred();
+      requests.push({path, body: payload.body, response});
+      return response.promise;
+    },
+    countAgentChatMessages(messages) { return messages.length; },
+    pollChatSidecar() { polls += 1; },
+    waitForChatReplies(graphId, baseline) { replies.push([graphId, baseline]); },
+    setStatus(message, error) { statuses.push([message, error]); },
+  };
+  const chat = vm.runInNewContext(`
+    const LIFECYCLE_ACTION_DEADLINE_MS = 90000;
+    let attachedGraphId = "epic_064";
+    let focusGraphId = attachedGraphId;
+    let transcriptState = {graphId: "epic_064", messages: [{id: "previous-reply"}]};
+    ${section("  async function submitChatCompose", "  if (el.chatCompose)")}
+    ({ submitChatCompose, switchRoom() {
+      focusGraphId = attachedGraphId = "epic_065";
+    } });
+  `, context);
+
+  const sending = chat.submitChatCompose();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].path, "/api/chat/epic_064");
+  assert.equal(requests[0].body, "Operator follow-up");
+  assert.equal(chatBody.value, "");
+  requests[0].response.resolve();
+  await sending;
+  assert.equal(polls, 1);
+  assert.deepEqual(replies, [["epic_064", 1]]);
+
+  chatBody.value = "Draft to keep";
+  const failed = chat.submitChatCompose();
+  requests[1].response.reject(new Error("graph ingest failed"));
+  await failed;
+  assert.equal(chatBody.value, "Draft to keep");
+  assert.deepEqual(statuses, [["graph ingest failed", true]]);
+  assert.equal(polls, 1);
+  assert.equal(requests.length, 2);
+
+  const pending = chat.submitChatCompose();
+  chat.switchRoom();
+  requests[2].response.resolve();
+  await pending;
+  assert.equal(polls, 1, "refresh applies to the originating room only");
+}
+
+await testAttachedChatPostsWithoutWaitingForTranscript();
+
+async function testFeatureDispatchWithPendingTranscript() {
+  const calls = [];
+  const id = "feat_064_001";
+  const context = {
+    focusGraphId: id,
+    async apiGet(path) {
+      calls.push(path);
+      throw new Error("Historical transcript is pending publication");
+    },
+    async dispatch(path, payload) {
+      calls.push([path, payload.id]);
+      return {ok: true};
+    },
+    async attach(graphId, tier) { calls.push([graphId, tier]); },
+    waitForChatReplies(graphId, baseline) { calls.push([graphId, baseline]); },
+    countAgentChatMessages(messages) { return messages.length; },
+  };
+  const dispatchFeature = vm.runInNewContext(`
+    ${section("  function transcriptPagePath", "  function acceptTranscriptPage")}
+    ${section("  async function dispatchFeature", "  async function askBoss")}
+    dispatchFeature;
+  `, context);
+  assert.equal((await dispatchFeature(id)).ok, true);
+  assert.deepEqual(calls, [
+    "/api/transcript/v1/feat_064_001?limit=50",
+    ["/api/dispatch_feature", id],
+    [id, "feature"],
+    [id, 0],
+  ]);
+}
+
+await testFeatureDispatchWithPendingTranscript();

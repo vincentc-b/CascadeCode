@@ -398,6 +398,15 @@ code_epic_registry = element "epic: epic_tools" "Function" "Maps approved tool n
     }
 }
 
+code_epic_mint_feature = element "epic: mint_feature" "Function" "Commits backlog Feature specs in the parent Epic's canonical planning checkout and records the children on the Epic plan." {
+    properties {
+        "cascade.semanticId" "element.code.epic.mint-feature"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/mint.py"
+        "cascade.sourceSymbol" "mint_feature"
+    }
+}
+
 code_epic_guard = element "epic: tool_guard" "Function" "Checks Cascade tool paths and work scope; not an OS sandbox." {
     properties {
         "cascade.semanticId" "element.code.epic.guard"
@@ -422,6 +431,18 @@ code_epic_provider = element "epic: build_codex_argv" "Function" "Planning uses 
         "cascade.parent" "element.component.epic-team"
         "cascade.sourcePath" "cascade/agent/codex_cli.py"
         "cascade.sourceSymbol" "build_codex_argv"
+    }
+}
+
+code_epic_registry_to_mint_feature = code_epic_registry -> code_epic_mint_feature "Exposes scoped Feature creation" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-registry-to-mint-feature"
+    }
+}
+
+code_epic_mint_feature_to_guard = code_epic_mint_feature -> code_epic_guard "Enforces parent scope and backlog placement through the Epic document tool" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-mint-feature-to-guard"
     }
 }
 
@@ -2042,6 +2063,15 @@ code_dashboard_progress_ui = element "loadCurrentRecoveryProgress" "Function" "R
     }
 }
 
+code_dashboard_chat_compose = element "submitChatCompose" "Function" "Posts the draft to the attached team before refreshing Historical pages. Restores the draft after failure when the same composer is empty." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.chat-compose"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "submitChatCompose"
+    }
+}
+
 code_dashboard_transcript_ui = element "pollChatSidecar" "Function" "Polls incarnation-bound Historical pages and current progress together while merging incremental messages by durable identity without mixing history." {
     properties {
         "cascade.semanticId" "element.code.dashboard.transcript-ui"
@@ -2093,6 +2123,18 @@ code_dashboard_post = element "WarRoomRequestHandler.do_POST" "Method" "Routes o
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/server.py"
         "cascade.sourceSymbol" "WarRoomRequestHandler.do_POST"
+    }
+}
+
+dashboard_chat_compose_to_post = code_dashboard_chat_compose -> code_dashboard_post "Sends the draft to the attached graph with the lifecycle deadline" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-chat-compose-to-post"
+    }
+}
+
+dashboard_chat_compose_to_transcript_ui = code_dashboard_chat_compose -> code_dashboard_transcript_ui "Refreshes Historical after the write is acknowledged" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-chat-compose-to-transcript-ui"
     }
 }
 

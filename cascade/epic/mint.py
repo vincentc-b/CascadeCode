@@ -10,7 +10,8 @@ from cascade.board.id_reservations import release_work_id
 from cascade.board.paths import slugify
 from cascade.board.store import allocate_id
 from cascade.board.types import WorkDoc, WorkMeta
-from cascade.epic.guard import EpicToolDenied, tool_guard
+from cascade.epic.checkout import epic_checkout_root
+from cascade.epic.guard import EpicToolDenied
 from cascade.epic.registry import register_epic_tool
 from cascade.epic.scoped_docs import epic_read_doc, epic_write_doc
 from cascade.feature_attention import (
@@ -98,21 +99,19 @@ def _mint_feature(
 
     provider, models, model, reasoning = feature_backend_from_epic(epic_doc.meta)
     today = date.today()
+    checkout = epic_checkout_root(epic_id, trunk=repo)
 
     feature_id: str | None = None
     for _attempt in range(8):
         board = merged_board(repo)
         candidate = allocate_id("feature", board, parent_id=epic_id)
         path = (
-            repo
+            checkout
             / "docs"
             / "features"
             / "1_backlog"
             / f"{candidate}_{slugify(title)}.md"
         )
-        if not tool_guard(path, "write", epic_id=epic_id, root=repo):
-            release_work_id(candidate)
-            raise EpicToolDenied(f"write denied for {path}")
 
         doc = WorkDoc(
             meta=WorkMeta(
@@ -147,6 +146,9 @@ def _mint_feature(
             epic_write_doc(doc, epic_id=epic_id, root=repo)
             feature_id = candidate
             break
+        except EpicToolDenied:
+            release_work_id(candidate)
+            raise
         except SchemaError as exc:
             release_work_id(candidate)
             if "id collision" not in str(exc):
