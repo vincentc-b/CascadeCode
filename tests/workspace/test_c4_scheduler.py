@@ -144,11 +144,12 @@ def test_startup_reclaims_interruption_once_then_requires_explicit_retry(tmp_pat
         exhausted.close()
 
 
-def test_restarted_worker_fences_stale_finish_from_crashed_attempt(tmp_path: Path) -> None:
-    """A late pre-restart result cannot overwrite the recovered attempt."""
+def test_live_worker_recovers_expired_lease_and_fences_late_finish(tmp_path: Path) -> None:
+    """An existing scheduler can reclaim an expired lease and fence any late finish."""
 
     root = _git_root(tmp_path)
     old = C4RenderScheduler(root, start_worker=False)
+    existing = C4RenderScheduler(root, start_worker=False)
     operation = old.admit(
         _closure(tmp_path, "race"), owner="feature", snapshot_id="race"
     )
@@ -163,11 +164,11 @@ def test_restarted_worker_fences_stale_finish_from_crashed_attempt(tmp_path: Pat
         "pid": 99999999,
         "expires_at": time.time() - 1,
     }
+    assert existing._claim() is None  # The live attempt still owns the slot.
     ledger_path.write_text(json.dumps(ledger))
 
-    restarted = C4RenderScheduler(root, start_worker=False)
     try:
-        recovered = restarted._claim()
+        recovered = existing._claim()
         assert recovered is not None
         assert recovered["attempts"] == 2
 
@@ -181,9 +182,9 @@ def test_restarted_worker_fences_stale_finish_from_crashed_attempt(tmp_path: Pat
                 ),
             ),
         )
-        assert restarted.get(operation.operation_id).status == "running"
+        assert existing.get(operation.operation_id).status == "running"
 
-        restarted._finish(
+        existing._finish(
             operation.operation_id,
             C4RenderArtifact(
                 status="ready",
@@ -194,14 +195,14 @@ def test_restarted_worker_fences_stale_finish_from_crashed_attempt(tmp_path: Pat
                 revision="1" * 40,
             ),
         )
-        final = restarted.get(operation.operation_id)
+        final = existing.get(operation.operation_id)
         assert final.status == "ready"
         assert final.attempts == 2
         assert final.recovery_attempts == 1
         assert final.failure is None
     finally:
         old.close()
-        restarted.close()
+        existing.close()
 
 
 def _git_root(tmp_path: Path) -> Path:

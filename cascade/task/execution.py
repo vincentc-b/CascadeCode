@@ -417,10 +417,14 @@ def _execution_view_from_record(
 ) -> dict[str, Any]:
     health: str
     age_seconds: float | None = None
-    if record.get("phase") == "terminal":
+    phase = record.get("phase")
+    if phase is None and "heartbeat_at" not in record:
+        # A Feature team can revise a Task contract before its first dispatch.
+        health = "idle"
+    elif phase == "terminal":
         health = str(record.get("outcome") or "failed")
-    elif record.get("phase") in {"awaiting_merge", "merge_blocked"}:
-        health = str(record["phase"])
+    elif phase in {"awaiting_merge", "merge_blocked"}:
+        health = phase
     else:
         try:
             heartbeat_at = datetime.fromisoformat(str(record["heartbeat_at"]))
@@ -431,7 +435,7 @@ def _execution_view_from_record(
             age_seconds = None
         if age_seconds is None or age_seconds > stale_after.total_seconds():
             health = "stale"
-        elif record.get("phase") == "queued":
+        elif phase == "queued":
             health = "queued"
         else:
             health = "healthy"

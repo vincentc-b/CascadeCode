@@ -884,7 +884,7 @@ code_review_layout = element "Comparison source closure" "Function" "Builds a co
     }
 }
 
-code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders without changing review or acceptance authority." {
+code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders. Reclaims expired leases while processing queued work." {
     properties {
         "cascade.semanticId" "element.code.code-review-scheduler"
         "cascade.parent" "element.component.workspace"
@@ -3226,6 +3226,15 @@ code_task_leases = element "execution_lease_is_live" "Function" "Reject reuse wh
     }
 }
 
+code_task_execution_view = element "execution_view" "Function" "Projects idle health for pre-dispatch contract revisions and evaluates heartbeat age for queued and running Tasks." {
+    properties {
+        "cascade.semanticId" "element.code.task.execution-view"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "execution_view"
+    }
+}
+
 code_task_validation = element "swe_run_tests" "Function" "Run scoped pytest and bind a clean committed Task head to its Feature base." {
     properties {
         "cascade.semanticId" "element.code.task.validation"
@@ -3641,6 +3650,12 @@ code_task_upstream_review_fence_to_actions = code_task_upstream_review_fence -> 
 code_task_upstream_review_fence_to_dependency = code_task_upstream_review_fence -> code_task_upstream_dependency "Requires exact source/target route and current same-Epic dependency ownership" {
     properties {
         "cascade.semanticId" "relationship.code-task-upstream-review-fence-to-dependency"
+    }
+}
+
+code_task_lease_to_execution_view = code_task_leases -> code_task_execution_view "Checks the running phase and heartbeat health" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-lease-to-execution-view"
     }
 }
 
