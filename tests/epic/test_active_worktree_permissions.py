@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
 
 from cascade.agent.mcp_wrappers import ToolEffectCollector, dispatch_planning_tool
 from cascade.agent.planning_sandbox import collect_epic_readable_paths, materialize_scratch, teardown_scratch
 from cascade.agent.planning_turn import run_epic_planning_turn
 from cascade.agent.types import RoleResult, RoleTurn
-from cascade.board.store import move_doc, read_doc, write_doc
+from cascade.board.store import list_board, move_doc, read_doc, read_doc_in_worktree, write_doc
 from cascade.epic.mint import list_children, mint_feature
 from cascade.epic.scoped_docs import epic_read_doc
-from cascade.workspace.integration_worktree import ensure_integration_worktree
-from tests.support import add_doc, make_repo
+from cascade.workspace.integration_worktree import ensure_integration_worktree, resolve_mutation_owner
+from tests.support import add_doc, declare_no_dependencies, make_repo
 
 
 def test_epic_team_turn_uses_live_integration_worktree(tmp_path, monkeypatch):
@@ -81,8 +82,14 @@ def test_epic_team_reads_and_mints_from_live_worktree_with_stale_trunk_copy(tmp_
     assert "Tool edit." in read_doc("epic_028", root=worktree).body
     assert "Tool edit." not in read_doc("epic_028", root=root).body
 
+    declare_no_dependencies("epic_028", root=root)
+    trunk_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root)
     feature_id = mint_feature("New child", epic_id="epic_028", root=root)
-    child = read_doc(feature_id, root=root)
+    assert mint_feature("New child", epic_id="epic_028", root=root) == feature_id
+    child = read_doc_in_worktree(feature_id, worktree)
+    assert resolve_mutation_owner(feature_id, trunk=root) == worktree
+    assert feature_id not in list_board(root).by_id
+    assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root) == trunk_head
     assert child.meta.provider == "codex"
     assert feature_id in read_doc("epic_028", root=worktree).meta.children
     assert feature_id not in read_doc("epic_028", root=root).meta.children

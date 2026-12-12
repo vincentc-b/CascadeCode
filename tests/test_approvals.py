@@ -27,11 +27,12 @@ from cascade.agent.discovery.inventory import (
 )
 from cascade.agent.discovery.types import DiscoveredModel
 from cascade.board.errors import BoardError, GitError
-from cascade.board.store import read_doc, write_doc
+from cascade.board.store import read_doc, read_doc_in_worktree, write_doc
+from cascade.epic.mint import mint_feature
 from cascade.watchdog import activate_epic, dispatch_feature
 from cascade.watchdog.events import read_events
 from cascade.workspace.integration_worktree import integration_worktree_path
-from tests.support import add_doc, approve_epic_plan_when_ready, commit_board, make_repo
+from tests.support import add_doc, approve_epic_plan_when_ready, commit_board, declare_no_dependencies, make_repo
 
 
 @pytest.fixture(autouse=True)
@@ -275,6 +276,8 @@ def test_epic_approval_commits_docs_in_their_owning_checkouts(tmp_path: Path) ->
     commit_board(root)
     assert activate_epic("epic_001", "human", root=root).ok
     epic_root = integration_worktree_path("epic", "epic_001", trunk=root)
+    declare_no_dependencies("epic_001", root=root)
+    new_child_id = mint_feature("Planned in the live checkout", epic_id="epic_001", root=root)
     trunk_before = _head(root)
     epic_before = _head(epic_root)
 
@@ -283,6 +286,8 @@ def test_epic_approval_commits_docs_in_their_owning_checkouts(tmp_path: Path) ->
     assert _head(root) != trunk_before
     assert _head(epic_root) != epic_before
     assert feature_approved("feat_001", root=root) is True
+    assert read_doc_in_worktree(new_child_id, epic_root).meta.approved_at is not None
+    assert feature_approved(new_child_id, root=root) is True
     assert epic_plan_approved("epic_001", root=root) is True
     assert _status(root, "docs/epics", "docs/features") == ""
     assert _status(epic_root, "docs/epics", "docs/features") == ""

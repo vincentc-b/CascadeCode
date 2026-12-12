@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from cascade.board.errors import NotFound
-from cascade.board.store import read_doc, write_doc
+from cascade.board.store import read_doc, read_doc_in_worktree, write_doc
 from cascade.board.types import WorkDoc
 
 from cascade.agent.selection_admission import (
@@ -41,13 +41,15 @@ def epic_write_doc(doc: WorkDoc, *, epic_id: str, root: Path) -> str | None:
 
     if doc.meta.tier == "task":
         raise EpicToolDenied(f"epic team cannot write task {doc.meta.id}")
+    trunk = Path(root).resolve()
+    checkout = epic_checkout_root(epic_id, trunk=trunk)
     if doc.meta.tier == "feature":
         if doc.meta.parent != epic_id:
             raise EpicToolDenied(
                 f"feature {doc.meta.id} parent {doc.meta.parent!r} != epic {epic_id}"
             )
         try:
-            rel = doc.meta.path.resolve().relative_to(Path(root).resolve())
+            rel = doc.meta.path.resolve().relative_to(checkout)
         except ValueError:
             raise EpicToolDenied(f"write denied for {doc.meta.path}") from None
         parts = rel.parts
@@ -68,9 +70,8 @@ def epic_write_doc(doc: WorkDoc, *, epic_id: str, root: Path) -> str | None:
                 raise EpicToolDenied(
                     f"column move denied for {doc.meta.id}: {parts[2]!r}"
                 )
-        checkout = epic_checkout_root(epic_id, trunk=Path(root).resolve())
         try:
-            current_doc = read_doc(work_id, root=checkout)
+            current_doc = read_doc_in_worktree(work_id, checkout)
         except NotFound:
             current_doc = None
         if current_doc is not None and selection_configuration_changed(current_doc, doc):
@@ -89,6 +90,4 @@ def epic_write_doc(doc: WorkDoc, *, epic_id: str, root: Path) -> str | None:
                 raise denied from exc
     if not tool_guard(doc.meta.path, "write", epic_id=epic_id, root=root):
         raise EpicToolDenied(f"write denied for {doc.meta.path}")
-    trunk = Path(root).resolve()
-    checkout = epic_checkout_root(epic_id, trunk=trunk)
     return write_doc(doc, root=checkout if doc.meta.path.resolve().is_relative_to(checkout) else trunk)

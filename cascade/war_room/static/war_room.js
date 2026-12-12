@@ -2917,13 +2917,15 @@
 
   /** Dispatch starts the feature team's first turn (mint tasks); open its room to watch. */
   async function dispatchFeature(id) {
-    const before = await fetchChatMessages(id).catch(function () {
-      return [];
+    const before = await apiGet(transcriptPagePath(id)).catch(function () {
+      return null;
     });
     const body = await dispatch("/api/dispatch_feature", { id: id });
     if (!body.ok) return body;
     await attach(id, "feature");
-    waitForChatReplies(id, countAgentChatMessages(before));
+    const messages = before && before.graph_id === id && Array.isArray(before.items)
+      ? before.items : [];
+    if (id === focusGraphId) waitForChatReplies(id, countAgentChatMessages(messages));
     return body;
   }
 
@@ -4124,36 +4126,27 @@
     }
   }
 
-  function submitChatCompose() {
+  async function submitChatCompose() {
     if (!el.chatBody) return;
     const body = el.chatBody.value.trim();
     if (!body || !attachedGraphId) return;
     const graphId = attachedGraphId;
     const draft = body;
+    const messages = transcriptState && transcriptState.graphId === graphId
+      ? transcriptState.messages : [];
+    const baseline = countAgentChatMessages(messages);
     el.chatBody.value = "";
-    if (el.chatCompose && typeof el.chatCompose.reset === "function") {
-      el.chatCompose.reset();
+    try {
+      await apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }, LIFECYCLE_ACTION_DEADLINE_MS);
+    } catch (err) {
+      if (graphId === attachedGraphId && !el.chatBody.value.trim()) el.chatBody.value = draft;
+      setStatus(err.message || "Send failed", true);
+      return;
     }
-    fetchChatMessages(graphId)
-      .catch(function () {
-        return [];
-      })
-      .then(function (before) {
-        const baseline = countAgentChatMessages(before);
-        return apiPost("/api/chat/" + encodeURIComponent(graphId), { body: draft }, LIFECYCLE_ACTION_DEADLINE_MS).then(
-          function () {
-            pollChatSidecar();
-            return waitForChatReplies(graphId, baseline);
-          },
-          function (err) {
-            if (!el.chatBody.value.trim()) el.chatBody.value = draft;
-            throw err;
-          }
-        );
-      })
-      .catch(function (err) {
-        setStatus(err.message || "Send failed", true);
-      });
+    if (graphId === focusGraphId) {
+      pollChatSidecar();
+      waitForChatReplies(graphId, baseline);
+    }
   }
 
   if (el.chatCompose) {
