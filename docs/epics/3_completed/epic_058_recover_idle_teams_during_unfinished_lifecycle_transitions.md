@@ -2,7 +2,7 @@
 id: epic_058
 title: Recover idle teams during unfinished lifecycle transitions
 tier: epic
-status: backlog
+status: cancelled
 parent: null
 children: []
 depends_on: []
@@ -12,7 +12,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-11-27'
-updated: '2026-11-27'
+updated: '2026-12-12'
 provider: codex
 flex_mode: false
 models:
@@ -27,6 +27,9 @@ reasoning:
   feature_lead: high
   feature_architect: high
   swe: medium
+cancellation_reason: merged into epic 64
+cancelled_at: '2026-12-12T03:21:41.320312+00:00'
+cancellation_step: complete
 ---
 # Recover idle teams during unfinished lifecycle transitions
 
