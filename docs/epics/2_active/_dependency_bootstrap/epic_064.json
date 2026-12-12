@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "epic_id": "epic_064",
+  "snapshots": [
+    {
+      "revision": 1,
+      "recorded_at": "2026-12-12T04:13:28.274509+00:00",
+      "scope": {
+        "manifest_revision": 1,
+        "entries": [
+          {
+            "dependency_id": "dep_git",
+            "source": "Ubuntu jammy git 1:2.34.1-1ubuntu1.20",
+            "integrity_reference": "/usr/bin/git",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "git --version",
+            "paths": [
+              "/usr/bin/git"
+            ],
+            "destination": "/usr/bin/git",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_python",
+            "source": "https://conda.anaconda.org/conda-forge/linux-64/python-3.12.8-h9e4cc4f_1_cpython.conda",
+            "integrity_reference": "/opt/conda/bin/python3.12",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 --version",
+            "paths": [
+              "/opt/conda/bin/python3.12"
+            ],
+            "destination": "/opt/conda/bin/python3.12",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_docker",
+            "source": "Docker CE CLI Ubuntu jammy 5:28.0.0-1~ubuntu.22.04~jammy",
+            "integrity_reference": "/usr/bin/docker",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "docker --version",
+            "paths": [
+              "/usr/bin/docker"
+            ],
+            "destination": "/usr/bin/docker",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_structurizr",
+            "source": "docker.io/structurizr/structurizr",
+            "integrity_reference": "cascade/workspace/c4_render.py",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "docker image inspect structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+            "paths": [
+              "local Docker image store"
+            ],
+            "destination": "local Docker image store",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_pytest",
+            "source": "https://pypi.org/simple",
+            "integrity_reference": "/opt/conda/lib/python3.12/site-packages/pytest-9.0.3.dist-info/METADATA",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('pytest'))\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_pyyaml",
+            "source": "https://pypi.org/simple",
+            "integrity_reference": "/opt/conda/lib/python3.12/site-packages/pyyaml-6.0.3.dist-info/METADATA",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('PyYAML'))\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_cursor-sdk",
+            "source": "https://pypi.org/simple",
+            "integrity_reference": "/opt/conda/lib/python3.12/site-packages/cursor_sdk-1.0.37.dist-info/METADATA",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('cursor-sdk'))\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_langgraph",
+            "source": "https://pypi.org/simple",
+            "integrity_reference": "/opt/conda/lib/python3.12/site-packages/langgraph-1.2.14.dist-info/METADATA",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('langgraph'))\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "Read-only verification creates no installation to remove."
+          },
+          {
+            "dependency_id": "dep_langgraph-checkpoint-sqlite",
+            "source": "https://pypi.org/simple",
+            "integrity_reference": "/opt/conda/lib/python3.12/site-packages/langgraph_checkpoint_sqlite-3.1.1.dist-info/METADATA",
+            "setup_operation": "Verify existing installation",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('langgraph-checkpoint-sqlite'))\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "Read-only verification creates no installation to remove."
+          }
+        ],
+        "feasibility_artifacts": [],
+        "limits": {
+          "timeout_seconds": 180,
+          "max_attempts": 5,
+          "max_output_bytes": 32768,
+          "memory_bytes": null
+        }
+      },
+      "authorization": null,
+      "checking": false,
+      "feasibility_results": [],
+      "blockers": []
+    }
+  ]
+}
