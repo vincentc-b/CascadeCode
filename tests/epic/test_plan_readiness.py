@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 from http import HTTPStatus
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -21,6 +22,7 @@ from cascade.epic.plan_readiness import (
     require_epic_plan_ready_for_approval,
 )
 from cascade.epic.planning_signoffs import (
+    PlanSignOffError,
     canonical_plan_revision,
     sign_off_epic_plan,
 )
@@ -96,6 +98,32 @@ def test_one_sign_off_still_blocks_approval(board: Path) -> None:
 
     with pytest.raises(PlanNotReadyForApproval):
         approve_epic_plan("epic_001", root=board)
+
+
+def test_epic_sign_off_requires_and_binds_the_architecture_proposal(board, monkeypatch):
+    (board / "cascade.toml").write_text("[architecture]\nrequire_planning_evidence = true\n")
+    readiness = compute_epic_plan_readiness("epic_001", root=board)
+    assert readiness.approve_disabled_reason == "architecture_proposal_missing"
+    with pytest.raises(PlanSignOffError, match="architecture_proposal_missing"):
+        sign_off_both_planning_roles("epic_001", root=board)
+
+    current = SimpleNamespace(review_unit_id="proposal-one")
+
+    def require_current(*_args, **_kwargs):
+        return current
+
+    monkeypatch.setattr("cascade.workspace.architecture_review.require_planning_architecture", require_current)
+    monkeypatch.setattr("cascade.epic.plan_readiness.require_planning_architecture", require_current)
+    sign_off_both_planning_roles("epic_001", root=board)
+    readiness = compute_epic_plan_readiness("epic_001", root=board)
+    assert readiness.can_approve_plan
+    assert {row["architecture_review_unit_id"] for row in readiness.sign_offs.values()} == {"proposal-one"}
+    current.review_unit_id = "proposal-two"
+    readiness = compute_epic_plan_readiness("epic_001", root=board)
+    assert not readiness.can_approve_plan
+    assert readiness.sign_offs == {}
+    sign_off_both_planning_roles("epic_001", root=board)
+    assert compute_epic_plan_readiness("epic_001", root=board).can_approve_plan
 
 
 def test_open_questions_block_readiness_even_with_sign_offs(board: Path) -> None:

@@ -347,6 +347,12 @@ timestamp and current receipt. Missing, unreadable or mismatched evidence is
 unknown; changed approved scope is stale. Neither state authorizes execution.
 This implements the [shared approval boundary](../DESIGN.md#feature-approval-authority).
 
+On projects that require [planning architecture evidence](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations),
+scope approval permits the Feature team to plan in its worktree. The Feature
+Architect signs off its resulting plan by publishing the current C4 and
+DESIGN.md evidence. Task execution requires that publication even when the
+Feature's scope approval is current.
+
 `DEC-FEATURE-APPROVAL-001`: [`write_approval_evidence`](readiness_evidence.py) and
 [`approval_evidence`](readiness_evidence.py) share the tracking repository’s
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON

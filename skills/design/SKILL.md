@@ -137,7 +137,11 @@ For each affected significant subsystem:
   changed behavior; record the concrete reason in closeout.
 
 Planning managers and architects establish boundaries, diagrams, ownership and
-implementation coverage before plan sign-off. SWE updates diagrams and links
+implementation coverage before plan sign-off. Review the full C4 stack in the
+plan and commit the proposal in the owning checkout. Publish the exact plan,
+DESIGN.md and C4 references. Record a C4 impact decision and a separate reason
+if the owning DESIGN.md needs no change. Leaving out the proposal cannot record
+a no-change decision. SWE updates diagrams and links
 against the implemented code, including deviations from the plan. Reviewers and
 Boss check coverage and evidence before recommending completion; they must not
 claim completeness from the mere presence of a model or a successful render.
@@ -166,7 +170,10 @@ the diff, not a blanket "no architecture impact" claim.
 | Supplementary behavior | Normal execution, state transitions, failure/recovery and restart/resume where static relationships alone cannot explain the subsystem. Keep these diagrams in the owning design and link them from the architecture documentation. |
 
 Epic planners assign ownership and budget work for affected levels, including
-Code; Feature planners make those updates part of Task acceptance criteria.
+Code. Feature planners name the affected native Code views, existing source
+anchors or intended entry points, and normal and failure/restart flows before
+publishing their plan's evidence. Make exact source links for newly implemented
+symbols and navigation verification part of Task acceptance criteria.
 Task implementers reconcile the model, source contract, code views and owning
 designs with actual code. Reviewers and Boss verify the inventory before
 recommending completion. If required edits exceed a Task's authorized scope,

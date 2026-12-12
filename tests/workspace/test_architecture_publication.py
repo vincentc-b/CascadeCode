@@ -31,6 +31,7 @@ from cascade.workspace.architecture_review import (
     PinnedArchitectureArtifact,
     PinnedDocumentRef,
     review_architecture_proposal,
+    require_planning_architecture,
     stage_architecture_proposal,
 )
 from cascade.workspace.integration_worktree import IntegrationWorktree, save_registry
@@ -78,6 +79,44 @@ def test_feature_architect_publishes_explicit_no_change_idempotently(
     assert durable.authorized_owner == "feature_architect"
     assert durable.architecture_impact == "no_diagram_change"
     assert ArchitectureReviewStore(project).acceptance_hold("feat_046_001") is None
+
+
+def test_planning_architecture_requires_separate_design_evidence(tmp_path: Path) -> None:
+    from cascade.war_room.architecture_routes import review_projection
+
+    root, project, revision, proposal = _publication_repo(tmp_path)
+    set_project_context(project)
+    (root / "cascade.toml").write_text("[architecture]\nrequire_planning_evidence = true\n")
+
+    def publish(item):
+        return dispatch_planning_tool(
+            "feature", "publish_architecture_review",
+            {"proposal": item.to_dict(), "expected_plan_revision": revision, "expected_generation": None},
+            scope_id="feat_046_001", repo_root=root, collector=ToolEffectCollector(),
+            role="feature_architect",
+        )
+
+    assert publish(proposal)["status"] == "no_diagram_change"
+    assert require_planning_architecture("feat_046_001", root=root).design_no_change_reason is None
+
+    subprocess.run(["git", "commit", "--allow-empty", "-qm", "Unchanged design"], cwd=root, check=True)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    unchanged = replace(proposal, design=replace(
+        proposal.design, reference=replace(proposal.design.reference, revision=head),
+    ))
+    assert publish(unchanged)["status"] == "no_diagram_change"
+    with pytest.raises(ArchitectureProposalError, match="architecture_design_impact_missing"):
+        require_planning_architecture("feat_046_001", root=root)
+
+    reason = "The existing Feature design covers the proposed delivery."
+    assert publish(replace(unchanged, design_no_change_reason=reason))["status"] == "no_diagram_change"
+    assert require_planning_architecture("feat_046_001", root=root).design_no_change_reason == reason
+    assert review_projection(root, "feat_046_001")["design_no_change_reason"] == reason
+    doc = read_doc("feat_046_001", root=root)
+    doc.body += "\nA new plan detail.\n"
+    write_doc(doc, root=root)
+    with pytest.raises(ArchitectureProposalError, match="architecture_proposal_stale"):
+        require_planning_architecture("feat_046_001", root=root)
 
 
 def test_publication_and_http_review_use_owning_worktree_lineage(tmp_path: Path) -> None:

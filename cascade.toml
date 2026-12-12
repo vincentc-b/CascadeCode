@@ -35,6 +35,9 @@ mandatory_review_checks = ["Recovery contract"]
 [automation.health_audit]
 enabled = false
 
+[architecture]
+require_planning_evidence = true
+
 # Provider-specific model defaults. Boss uses the epic tier when omitted.
 [providers]
 default = "cursor"

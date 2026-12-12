@@ -7498,6 +7498,33 @@ code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persist
     }
 }
 
+code_workspace_planning_architecture = element "require_planning_architecture" "Function" "Checks the current owner-published plan, C4 comparison and separate DESIGN.md evidence for planning sign-off." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.planning-architecture"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "require_planning_architecture"
+    }
+}
+
+rel_workspace_planning_architecture_review = code_workspace_planning_architecture -> code_workspace_review_store "Reads the exact planning review tuple and semantic comparison" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-architecture-review"
+    }
+}
+
+rel_watchdog_task_planning_architecture = code_watchdog_dispatch -> code_workspace_planning_architecture "Requires current Feature architecture sign-off before Task execution" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-task-planning-architecture"
+    }
+}
+
+rel_approval_epic_planning_architecture = code_approval_epic -> code_workspace_planning_architecture "Rechecks the architecture tuple signed by both Epic planning roles" {
+    properties {
+        "cascade.semanticId" "relationship.approval-epic-planning-architecture"
+    }
+}
+
 code_epic_activate_owner = element "activate_epic_on_worktree" "Function" "Materializes the live Epic in the registered owner; retains operator brief for automated lifecycle." {
     properties {
         "cascade.semanticId" "element.code.epic.activate-owner"

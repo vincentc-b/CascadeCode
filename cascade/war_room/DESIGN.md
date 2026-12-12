@@ -842,6 +842,13 @@ Epic. `compute_epic_plan_readiness` and approval/sign-off/dispatch boundaries st
 fetch authoritative dependency evidence independently of a supplied or cached board.
 A UI snapshot is never permission to execute a lifecycle action.
 
+Where planning architecture evidence is required, Epic readiness names a
+missing, pending, stale or incomplete proposal as a sign-off blocker. A
+published decision to keep C4 unchanged can satisfy the gate with its rationale.
+An unchanged DESIGN.md needs its own explanation, shown with the design
+comparison. Epic approval rechecks both role sign-offs against the current
+architecture proposal.
+
 Cold scans parse thousands of frontmatter records across retained worktrees. The
 board parser prefers PyYAML's `CSafeLoader` when libyaml is available and falls back
 to `SafeLoader`; both retain safe-constructor semantics, schema validation, dates,

@@ -3226,6 +3226,10 @@
     }
 
     function appendDesignDiff(parent) {
+      if (payload.design_no_change_reason) {
+        parent.appendChild(node("p", "paired-c4-summary",
+          "Published reason to keep DESIGN.md unchanged. " + payload.design_no_change_reason));
+      }
       var comparison = options.comparison;
       if (comparison && comparison.state === "draft") {
         parent.appendChild(node("p", "paired-c4-summary", comparison.message));

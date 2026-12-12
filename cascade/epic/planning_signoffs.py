@@ -66,14 +66,18 @@ class PlanSignOff:
     plan_revision: str
     signed_at: datetime
     evidence_snapshot_id: str | None = None
+    architecture_review_unit_id: str | None = None
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        payload = {
             "role": self.role,
             "plan_revision": self.plan_revision,
             "signed_at": self.signed_at.astimezone(timezone.utc).isoformat(),
             "evidence_snapshot_id": self.evidence_snapshot_id,
         }
+        if self.architecture_review_unit_id is not None:
+            payload["architecture_review_unit_id"] = self.architecture_review_unit_id
+        return payload
 
     @classmethod
     def from_dict(cls, raw: dict[str, object]) -> PlanSignOff | None:
@@ -81,6 +85,7 @@ class PlanSignOff:
         plan_revision = raw.get("plan_revision")
         signed_at = raw.get("signed_at")
         evidence_snapshot_id = raw.get("evidence_snapshot_id")
+        architecture_review_unit_id = raw.get("architecture_review_unit_id")
         if role not in REQUIRED_PLANNING_ROLES:
             return None
         if not isinstance(plan_revision, str) or not _SHA_RE.match(plan_revision):
@@ -98,11 +103,16 @@ class PlanSignOff:
             or not evidence_snapshot_id.strip()
         ):
             return None
+        if architecture_review_unit_id is not None and (
+            not isinstance(architecture_review_unit_id, str) or not architecture_review_unit_id.strip()
+        ):
+            return None
         return cls(
             role=role,
             plan_revision=plan_revision,
             signed_at=parsed,
             evidence_snapshot_id=evidence_snapshot_id,
+            architecture_review_unit_id=architecture_review_unit_id,
         )
 
 
@@ -194,6 +204,7 @@ def current_valid_sign_offs(
     *,
     root: Path,
     plan_revision: str | None = None,
+    architecture_review_unit_id: str | None = None,
 ) -> dict[PlanningRole, PlanSignOff]:
     """Sign-offs that satisfy readiness for the epic's current canonical plan revision."""
 
@@ -206,6 +217,10 @@ def current_valid_sign_offs(
     for row in read_plan_sign_offs(epic_id, root=root):
         if (
             row.plan_revision == revision
+            and (
+                architecture_review_unit_id is None
+                or row.architecture_review_unit_id == architecture_review_unit_id
+            )
             and row.evidence_snapshot_id is not None
             and dependency_evidence_snapshot_is_current(
                 epic_id, row.evidence_snapshot_id, root=root
@@ -290,8 +305,17 @@ def sign_off_epic_plan(
                 for row in dependency_readiness.blockers
             )
             raise DependenciesNotReady(f"dependencies_not_ready ({details})")
+        from cascade.workspace.architecture_review import require_planning_architecture
+        from cascade.workspace.errors import WorkspaceError
+
+        try:
+            unit = require_planning_architecture(epic_id, root=repo, plan_revision=canonical)
+        except WorkspaceError as exc:
+            raise PlanSignOffError(str(exc)) from exc
+        architecture_review_unit_id = unit.review_unit_id if unit else None
         existing_valid = current_valid_sign_offs(
-            epic_id, root=repo, plan_revision=canonical
+            epic_id, root=repo, plan_revision=canonical,
+            architecture_review_unit_id=architecture_review_unit_id,
         )
         if role in existing_valid:
             snapshot_id = existing_valid[role].evidence_snapshot_id
@@ -305,8 +329,11 @@ def sign_off_epic_plan(
                 canonical,
                 root=repo,
                 evidence_snapshot_id=snapshot_id,
+                architecture_review_unit_id=architecture_review_unit_id,
             )
-        valid = current_valid_sign_offs(epic_id, root=repo)
+        valid = current_valid_sign_offs(
+            epic_id, root=repo, architecture_review_unit_id=architecture_review_unit_id,
+        )
     return {
         "ok": True,
         "epic_id": epic_id,
@@ -326,6 +353,7 @@ def record_plan_sign_off(
     root: Path,
     signed_at: datetime | None = None,
     evidence_snapshot_id: str | None = None,
+    architecture_review_unit_id: str | None = None,
 ) -> bool:
     """Persist one role sign-off for ``plan_revision``. Returns False when idempotent."""
 
@@ -357,6 +385,7 @@ def record_plan_sign_off(
             row.role == role
             and row.plan_revision == plan_revision
             and row.evidence_snapshot_id == evidence_snapshot_id
+            and row.architecture_review_unit_id == architecture_review_unit_id
             for row in existing
         ):
             return False
@@ -367,6 +396,7 @@ def record_plan_sign_off(
                 plan_revision=plan_revision,
                 signed_at=when,
                 evidence_snapshot_id=evidence_snapshot_id,
+                architecture_review_unit_id=architecture_review_unit_id,
             ),
         )
         _write_sidecar(path, updated)

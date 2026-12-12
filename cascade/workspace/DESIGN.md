@@ -952,6 +952,16 @@ the locked delivery path independently rechecks the exact owner before any turn.
 
 Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
 
+Projects set `architecture.require_planning_evidence` in the target project
+configuration to require an owner-published proposal at Epic role sign-off and
+before Feature Task execution. The gate checks the exact plan revision, pinned
+design and model bytes, current baseline, and completed semantic C4 comparison.
+A proposal carries a C4 change or a reason to keep the model. It separately
+includes a committed owning design edit or a `design_no_change_reason`. This
+reason participates in the review tuple when present. The gate reads the
+existing review store and leaves human approval and lineage promotion to their
+existing boundaries.
+
 Concurrent renders for the same snapshot publish a single cache directory. A second publisher verifies and serves the winning manifest when the destination already contains the finished export.
 
 Pinned C4 review verifies the renderer settings stored with the binding. A whole-second timeout serialized as an integer or a float is accepted only when one representation reproduces the exact recorded render identity. Remaining settings, closure bytes and semantic digest are checked.

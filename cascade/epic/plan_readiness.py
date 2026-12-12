@@ -21,6 +21,8 @@ from cascade.epic.planning_signoffs import (
     unresolved_canonical_open_questions,
 )
 from cascade.planning_action_dependencies import ActionDependencyEvidence, evaluate_action_dependencies
+from cascade.workspace.architecture_review import ArchitectureProposalError, require_planning_architecture
+from cascade.workspace.errors import WorkspaceError
 from cascade.workspace.integration_worktree import merged_board
 
 PlanningStatus = Literal["planning", "ready_for_review"]
@@ -112,9 +114,20 @@ def _compute_epic_plan_readiness(
 
     revision = canonical_plan_revision(epic_id, root=root, meta=meta)
     open_questions = unresolved_canonical_open_questions(epic_id, root=root)
+    architecture_blocker = None
+    unit = None
+    if revision is not None:
+        try:
+            unit = require_planning_architecture(epic_id, root=root, plan_revision=revision)
+        except WorkspaceError as exc:
+            code = exc.code if isinstance(exc, ArchitectureProposalError) else "architecture_evidence_unavailable"
+            architecture_blocker = PlanReadinessBlocker(code, "plan_readiness", str(exc))
     valid = (
-        current_valid_sign_offs(epic_id, root=root, plan_revision=revision)
-        if revision is not None
+        current_valid_sign_offs(
+            epic_id, root=root, plan_revision=revision,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
+        )
+        if revision is not None and architecture_blocker is None
         else {}
     )
 
@@ -135,6 +148,8 @@ def _compute_epic_plan_readiness(
         revision_available=revision is not None,
         missing_roles=missing_roles,
     )
+    if architecture_blocker:
+        blockers += (architecture_blocker,)
     if dependency_blockers:
         blockers += (
             PlanReadinessBlocker(
@@ -194,6 +209,19 @@ def _compute_epic_plan_readiness(
             can_approve_plan=False,
             approve_disabled_reason="dependencies_not_ready",
             approve_disabled_explanation="Validate software prerequisites before approval.",
+            dependency_status=dependency_status,
+            blockers=blockers,
+            dependency_blockers=dependency_blockers,
+        )
+
+    if architecture_blocker:
+        return EpicPlanReadiness(
+            status="planning",
+            plan_revision=revision,
+            sign_offs=sign_offs,
+            can_approve_plan=False,
+            approve_disabled_reason=architecture_blocker.code,
+            approve_disabled_explanation=architecture_blocker.explanation,
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,

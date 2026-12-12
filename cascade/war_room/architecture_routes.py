@@ -615,19 +615,21 @@ def review_projection(
         "next_cursor": cursor + len(page) if cursor + len(page) < len(views) else None,
     }
     resources = []
+    unit = None
     if scope and value["approval_context"] is not None:
         unit = _unit_for_scope(root, scope, work_id=work_id)
         resources = _all_resource_descriptors(root, unit)
-        value["architecture_impact"] = unit.architecture_impact
-        value["impact_reason"] = unit.impact_reason
     elif scope:
         unit = _publication_unit_for_scope(root, scope, work_id=work_id)
         if unit is not None:
             # A superseded publication remains useful evidence, but cannot
             # authorize approval or imply a diff against the current plan.
             resources = _published_design_descriptors(root, unit)
-            value["architecture_impact"] = unit.architecture_impact
-            value["impact_reason"] = unit.impact_reason
+    if unit is not None:
+        value["architecture_impact"] = unit.architecture_impact
+        value["impact_reason"] = unit.impact_reason
+        if unit.design_no_change_reason:
+            value["design_no_change_reason"] = unit.design_no_change_reason
     value["resources"] = [
         {
             "kind": row["kind"], "side": row.get("side"), "path": row["path"],
