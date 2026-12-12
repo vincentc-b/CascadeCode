@@ -4,7 +4,8 @@ title: Team recovery and operator decisions
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_064_001
 depends_on: []
 owners:
 - epic_manager
@@ -107,6 +108,7 @@ Sequence the work as stalled handoff recovery plus the shared decision flow, loc
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_064_001
 
 The Epic Team will create and sequence feature plans here.
 
