@@ -44,6 +44,7 @@ accepted_selection:
   inventory_identity: sha256:8799d902ee14ff7268829cc6a84b21755260fb0d857a2a690d49ebc613b6c5ee
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:925c6021f3572cef14a62ee0ea4cc59521cc48bf92bf6645855718edd1d9a38c
+approved_at: '2026-12-12T21:21:55.249164+00:00'
 ---
 # Preserve and reconcile operator checkout work
 
