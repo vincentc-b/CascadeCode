@@ -105,6 +105,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_6267f9748c0889463e63f7f35bacb996e65f61553ec22b2c325131e34fec9ad0",
+      "dependency_id": "dep_docker",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:e0022c53b467f02b1b8beec90e73d750d1d71fac75eb1956db6ef11e2f5fd2c9",
+      "recipe_revision": "sha256:c46272725e588a7d7793826bcd4b2301f029cb8027772c9205e42ca6d7d95a49",
+      "exact_operation": "docker --version",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-12T04:13:36.767360+00:00",
+      "selected_version": "28.0.0",
+      "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
