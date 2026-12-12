@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "epic_id": "epic_064",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_039c33e62fca97697acdae65b378bfa4bff864b363e16b86561d04b2aa12baf9",
+      "dependency_id": "dep_git",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:f0394f4f3a084687bab4011e5afd66fe0f71e59190982e339fe86e097e01f59a",
+      "recipe_revision": "sha256:dfbba97092cde46bbba71a43bda825d02ea2d108db66bb7e96d36d5c57d6ef80",
+      "exact_operation": "git --version",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-12T04:13:32.225973+00:00",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    }
+  ],
+  "snapshots": []
+}
