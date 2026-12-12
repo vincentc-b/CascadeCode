@@ -8064,3 +8064,18 @@ rel_supersede_task = feature_team -> board_component "Proposed: request checkpoi
         "cascade.semanticId" "relationship.supersede-task"
     }
 }
+
+code_epic_current_signoffs = element "current_valid_sign_offs" "Function" "Reads persisted role receipts for the canonical plan revision and current dependency evidence, with an architecture-unit fence when supplied." {
+    properties {
+        "cascade.semanticId" "element.code.epic.current-signoffs"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "current_valid_sign_offs"
+    }
+}
+
+code_epic_readiness_to_current_signoffs = code_epic_readiness -> code_epic_current_signoffs "Determines which roles still owe a receipt for this plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-readiness-to-current-signoffs"
+    }
+}

@@ -39,7 +39,7 @@ custom "cascade-epic-code" {
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
     include code_epic_readiness
-    include code_epic_signoff
+    include code_epic_signoff code_epic_current_signoffs
     autoLayout lr
 }
 

@@ -227,6 +227,20 @@ and split repository provenance. [Status projection fixtures](../../tests/epic/t
 
 ## Implementation and navigation
 
+[Plan readiness](plan_readiness.py) calls
+[`current_valid_sign_offs`](planning_signoffs.py) to determine which roles owe
+a receipt. The reader loads the persisted receipts for the canonical plan
+revision, checks dependency evidence, and filters by the current architecture
+unit when the caller supplies it. A receipt for a different plan revision
+supplies no readiness evidence after restart. The owning role writes its
+receipt through [`sign_off_epic_plan`](planning_signoffs.py). The [approval
+service](../approvals.py) checks readiness again when the operator approves.
+
+The [native C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show the receipt reader in `cascade-epic-code`. The
+[sign-off tests](../../tests/epic/test_planning_signoffs.py) exercise receipt
+invalidation and the approval boundary.
+
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key
 `cascade-team-components`; the parent view is `cascade-supervisor-components`.
 See the [cross-team execution diagram](../DESIGN.md#team-execution).
