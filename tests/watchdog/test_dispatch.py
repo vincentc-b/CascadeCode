@@ -270,6 +270,15 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     register_boot_hook("task", _boot)
     register_teardown_hook("task", torn.append)
 
+    config = root / "cascade.toml"
+    previous = config.read_text() if config.exists() else ""
+    config.write_text(previous + "\n[architecture]\nrequire_planning_evidence = true\n")
+    blocked = dispatch_task("task_001", "human", root=root)
+    assert not blocked.ok and blocked.reason == "architecture_proposal_missing"
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+    assert not booted
+    config.write_text(previous)
+
     result = dispatch_task("task_001", "human", root=root)
     assert result.ok is True
     assert result.reason is None

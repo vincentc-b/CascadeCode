@@ -324,6 +324,7 @@ class ArchitectureReviewUnit:
     affected_work_ids: tuple[str, ...]
     architecture_impact: Literal["diagram_change", "no_diagram_change"]
     impact_reason: str
+    design_no_change_reason: str | None = None
 
     def __post_init__(self) -> None:
         for value, field in ((self.owner_work_id, "owner work ID"),
@@ -342,6 +343,8 @@ class ArchitectureReviewUnit:
             allow_root=True,
         )
         _role(self.documentation_repository_role)
+        if self.design_no_change_reason is not None:
+            _nonblank(self.design_no_change_reason, "design no-change reason")
         if (self.baseline_pointer_id is None) != (self.baseline_generation is None):
             raise WorkspaceError("baseline pointer ID and generation must be recorded together")
         if self.baseline_pointer_id is not None:
@@ -416,7 +419,9 @@ class ArchitectureReviewUnit:
                 "baseline_pointer_id": self.baseline_pointer_id,
                 "baseline_generation": self.baseline_generation,
                 "rollout_version": self.rollout_version, "status": self.status,
-                **self._reviewed_tuple()}
+                **self._reviewed_tuple(),
+                **({"design_no_change_reason": self.design_no_change_reason}
+                   if self.design_no_change_reason is not None else {})}
 
     @classmethod
     def from_dict(cls, value: object) -> "ArchitectureReviewUnit":
@@ -427,6 +432,8 @@ class ArchitectureReviewUnit:
                   "baseline_pointer_id", "baseline_generation", "rollout_version", "status", "plan",
                   "design", "proposed_model", "requirement_citations", "decision_citations",
                   "view_citations", "affected_work_ids", "architecture_impact", "impact_reason"}
+        if isinstance(value, dict) and "design_no_change_reason" in value:
+            fields.add("design_no_change_reason")
         row = _mapping(value, fields)
         scalar_strings = fields - {"proposed_ancestor_context", "accepted_baseline",
                                   "baseline_pointer_id", "baseline_generation", "rollout_version",
@@ -455,7 +462,8 @@ class ArchitectureReviewUnit:
                    if row["proposed_model"] is not None else None,
                    strings["requirement_citations"], strings["decision_citations"],
                    strings["view_citations"], strings["affected_work_ids"],
-                   row["architecture_impact"], row["impact_reason"])
+                   row["architecture_impact"], row["impact_reason"],
+                   row.get("design_no_change_reason"))
 
 
 @dataclass(frozen=True)
@@ -1883,6 +1891,107 @@ def enable_review_gate(
     """Explicitly enable a named architecture lifecycle policy version."""
 
     (store or ArchitectureReviewStore(project)).enable_gate_rollout(version)
+
+
+def require_planning_architecture(
+    work_id: str, *, root: Path, plan_revision: str | None = None,
+) -> ArchitectureReviewUnit | None:
+    """Verify an owner-published plan proposal without applying human approval."""
+    from cascade.board.context import get_project_context
+    from cascade.workspace.doc_root import read_doc_resolved
+    from cascade.workspace.project_config import find_project_config, read_project_configuration
+
+    project = get_project_context() or ProjectContext.colocated(locate_trunk(root))
+    config = read_project_configuration(find_project_config(project.target.root))
+    if not config.require_planning_evidence:
+        return None
+    store = ArchitectureReviewStore(project)
+    if store.acceptance_hold(work_id) is not None:
+        raise ArchitectureProposalError(
+            "architecture_publication_pending", "Wait for the current architecture publication to finish."
+        )
+    if plan_revision is None:
+        from cascade.board.errors import BoardError
+
+        try:
+            plan_revision = read_doc_resolved(work_id, root=project.tracking.root).sha
+        except BoardError as exc:
+            raise ArchitectureProposalError(
+                "architecture_plan_unavailable", "Resolve the current Feature plan before starting a Task."
+            ) from exc
+    units = [unit for unit in store.units_affecting(work_id) if unit.owner_work_id == work_id]
+    if not units:
+        raise ArchitectureProposalError(
+            "architecture_proposal_missing", "Publish C4 and DESIGN.md evidence for this plan."
+        )
+    unit = units[-1]
+    if unit.plan.revision != plan_revision or unit.status not in {"staged", "reviewed", "approved"}:
+        raise ArchitectureProposalError(
+            "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
+        )
+    _validate_store_inputs(store, unit)
+    baseline = store.baseline_status(unit)
+    if baseline.stale and (
+        baseline.current is None or baseline.current.accepted_review_unit_id != unit.review_unit_id
+    ):
+        raise ArchitectureProposalError(
+            "architecture_proposal_stale", "Refresh the proposal against the current architecture baseline."
+        )
+    diff = store.get_diff(unit.review_unit_id)
+    expected_states = (
+        {"changed", "first_model", "empty_baseline"}
+        if unit.architecture_impact == "diagram_change" else {"unchanged"}
+    )
+    if diff is None or diff.state not in expected_states:
+        raise ArchitectureProposalError(
+            "architecture_c4_impact_missing", "Publish the C4 delta or record why the C4 views need no edit."
+        )
+    if not unit.design_no_change_reason and not _planning_design_changed(store, unit, baseline.current):
+        raise ArchitectureProposalError(
+            "architecture_design_impact_missing",
+            "Commit the affected DESIGN.md edit or give a separate reason why the design needs no edit.",
+        )
+    return unit
+
+
+def _planning_design_changed(
+    store: ArchitectureReviewStore, unit: ArchitectureReviewUnit, baseline: AcceptedLineage | None,
+) -> bool:
+    reference = unit.design.reference
+    repository = _architecture_repository(
+        store.project, reference.destination_repository_role, reference.destination_repository_key,
+    )
+    base = None
+    if repository.root == store.project.target.root:
+        entry = next(
+            (entry for entry in load_registry_readonly(repository.root)
+             if entry.work_id == unit.owner_work_id),
+            None,
+        )
+        if entry is not None:
+            base = entry.base_sha
+    if base is None and baseline and baseline.accepted_review_unit_id != unit.review_unit_id:
+        base = baseline.accepted_documentation_head
+    if base:
+        if not _is_ancestor(repository.root, base, reference.revision):
+            return False
+        result = subprocess.run(
+            ["git", "diff", "--quiet", base, reference.revision, "--", reference.repository_path.as_posix()],
+            cwd=repository.root, capture_output=True, check=False,
+        )
+        if result.returncode in (0, 1):
+            return result.returncode == 1
+    else:
+        # With no accepted or registered design baseline, require the pinned
+        # design commit itself to contain the edit.
+        result = subprocess.run(
+            ["git", "diff-tree", "--root", "--no-commit-id", "--name-only", "-r",
+             reference.revision, "--", reference.repository_path.as_posix()],
+            cwd=repository.root, capture_output=True, check=False,
+        )
+        if result.returncode == 0:
+            return bool(result.stdout.strip())
+    raise ArchitectureProposalError("architecture_design_unavailable", "Cannot compare the committed design.")
 
 
 def validate_review_gate(

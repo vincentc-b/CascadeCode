@@ -59,6 +59,7 @@ class ProjectConfiguration:
 
     tracking_repository: TrackingRepositoryReference | None = None
     architecture_destination: ArchitectureDestination = "target"
+    require_planning_evidence: bool = False
 
 
 def find_project_config(root: Path) -> Path:
@@ -118,9 +119,13 @@ def read_project_configuration(config_path: Path) -> ProjectConfiguration:
             'architecture.destination = "tracking" requires a configured '
             "tracking_repository"
         )
+    require_planning_evidence = architecture.get("require_planning_evidence", False)
+    if not isinstance(require_planning_evidence, bool):
+        raise WorkspaceError("architecture.require_planning_evidence must be a boolean")
     return ProjectConfiguration(
         tracking_repository=tracking,
         architecture_destination=destination,
+        require_planning_evidence=require_planning_evidence,
     )
 
 

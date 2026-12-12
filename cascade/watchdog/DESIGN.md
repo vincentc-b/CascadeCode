@@ -105,6 +105,11 @@ ordinary and recovery dispatch because [`retry_task`](../feature/recovery.py)
 re-enters the same canonical boundary. Planning status is unchanged and does not
 claim that delivery is verified.
 
+In projects requiring planning architecture evidence, Task dispatch also
+checks the parent Feature's owner-published C4 and DESIGN.md evidence against
+its current plan revision before execution. The Feature team can start
+planning under the ordinary scope approval.
+
 Serial Feature admission uses
 [`feature_dispatch_blockers`](../stacked_dispatch.py) with the same delivery
 predicate. When stacked dispatch is explicitly enabled, a dependent Feature may

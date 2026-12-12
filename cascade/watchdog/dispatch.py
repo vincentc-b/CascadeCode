@@ -739,12 +739,16 @@ def _dispatch_task(
         return refusal
 
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
-    from cascade.workspace.architecture_review import ArchitectureProposalError
+    from cascade.workspace.architecture_review import ArchitectureProposalError, require_planning_architecture
+    from cascade.workspace.errors import WorkspaceError
 
     try:
+        require_planning_architecture(parent.id, root=root)
         require_lifecycle_review_gate(work_id, "dispatch", root=root)
     except ArchitectureProposalError as exc:
         return _fail(exc.code, detail=str(exc))
+    except WorkspaceError as exc:
+        return _fail("architecture_evidence_unavailable", detail=str(exc))
 
     if not has_git(root):
         move_doc(work_id, "active", root=root)
