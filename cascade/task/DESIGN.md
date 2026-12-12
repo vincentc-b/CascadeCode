@@ -368,10 +368,15 @@ boundary, and the incident
 budget lineage/reserve/settle/read/extension/escalation entry points in
 [incident_budget.py](incident_budget.py),
 [queue_task_merge](../task_rollup.py),
-[execution_lease_is_live](execution.py), and [swe_run_tests](git_tools.py)
+[execution_lease_is_live and execution_view](execution.py), and [swe_run_tests](git_tools.py)
 alongside the graph and tool registry.
 The action ledger in tracking-root `.cascade/executions.json` preserves attempts,
-claims and final validation evidence across worker restart. Recovery retains the
+claims and final validation evidence across worker restart. A Task contract
+revision can create a ledger entry before dispatch. Execution views preserve
+that revision history and report idle health until execution evidence appears.
+Once a Task is queued or running, the heartbeat drives its health. War Room
+uses the backlog status for an idle Task in the backlog.
+Recovery retains the
 Task identity and checks live execution ownership. [Boss](../boss/DESIGN.md#delivery-and-closeout)
 consumes the validated source/target pair; [Workspace](../workspace/DESIGN.md#work-ownership-and-retirement)
 checks the receiving parent. Source or target movement requires the supervised

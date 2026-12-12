@@ -688,7 +688,10 @@ upgrades without silently changing historical evidence.
 Implementation: [source contract](c4_source.py), [renderer](c4_render.py),
 [trusted adapter](RendererBindingAdapter.java), [binding validation](c4_bindings.py),
 [scheduler](c4_scheduler.py), [semantic projection](c4_review.py), and
-[checkout resolution](architecture_browsing.py).
+[checkout resolution](architecture_browsing.py). The scheduler checks expired
+render leases when it claims work. An abandoned render gets one automatic recovery
+attempt. A second interruption releases the slot and leaves the operation
+available for an explicit retry.
 
 Verification: [source validation](../../tests/workspace/test_c4_source.py),
 [real renderer and cache](../../tests/workspace/test_c4_render.py),

@@ -62,6 +62,37 @@ def test_execution_health_is_persisted_and_exposed_on_task_board(tmp_path: Path)
     assert failed["last_error"] == "tests_red"
 
 
+def test_revising_undispatched_task_preserves_backlog_execution_health(tmp_path: Path) -> None:
+    from cascade.feature.recovery import revise_task
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001", status="active")
+    task = add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
+
+    assert revise_task(
+        "task_001",
+        task.body + "\nRefined implementation scope.\n",
+        feature_id="feat_001",
+        root=root,
+    )
+    item = board_view_from_index(merged_board(root), root=root)["tasks"]["1_backlog"][0]
+    view = execution_view("task_001", root=root)
+    assert item["status"] == "backlog"
+    assert item["execution"] == view
+    assert view["health"] == "idle"
+    assert view["heartbeat_age_seconds"] is None
+    assert "phase" not in view
+    assert len(view["contract_revisions"]) == 1
+
+    queued_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    mark_queued("task_001", root=root, now=queued_at)
+    assert execution_view("task_001", root=root, now=queued_at)["health"] == "queued"
+    stale = execution_view("task_001", root=root, now=queued_at + timedelta(minutes=3))
+    assert stale["health"] == "stale"
+    assert stale["contract_revisions"] == view["contract_revisions"]
+
+
 def test_execution_views_reads_sidecar_once(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path, git=False)
     mark_queued("task_001", root=root)

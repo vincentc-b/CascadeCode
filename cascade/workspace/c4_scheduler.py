@@ -282,25 +282,9 @@ class C4RenderScheduler:
     def reconcile(self) -> None:
         """Recover interrupted work once without rendering on the caller thread."""
 
-        changed = False
         with task_lifecycle_lock(root=self.project_root):
             ledger = self._read()
-            for row in ledger["operations"].values():
-                if row["status"] != "running" or _lease_is_live(row.get("lease")):
-                    continue
-                row["lease"] = None
-                row["updated_at"] = time.time()
-                if row["recovery_attempts"] < 1:
-                    row["recovery_attempts"] += 1
-                    row["status"] = "pending"
-                else:
-                    row["status"] = "failed"
-                    row["failure"] = {
-                        "code": "internal_error",
-                        "stage": "scheduler",
-                        "message": "render worker was interrupted after its automatic recovery attempt",
-                    }
-                changed = True
+            changed = _reconcile_running(ledger)
             if changed:
                 self._write(ledger)
         if changed:
@@ -342,6 +326,8 @@ class C4RenderScheduler:
     def _claim(self) -> dict[str, object] | None:
         with task_lifecycle_lock(root=self.project_root):
             ledger = self._read()
+            if _reconcile_running(ledger):
+                self._write(ledger)
             active = sum(row["status"] == "running" for row in ledger["operations"].values())
             if active >= self.max_active:
                 return None
@@ -606,6 +592,27 @@ def _scheduled_from_row(row: dict[str, object]) -> C4ScheduledRender:
         created_at=row["created_at"], updated_at=row["updated_at"], failure=failure,
         artifact=_artifact_from_dict(row.get("artifact")),
     )
+
+
+def _reconcile_running(ledger: dict[str, object]) -> bool:
+    changed = False
+    for row in ledger["operations"].values():
+        if row["status"] != "running" or _lease_is_live(row.get("lease")):
+            continue
+        row["lease"] = None
+        row["updated_at"] = time.time()
+        if row["recovery_attempts"] < 1:
+            row["recovery_attempts"] += 1
+            row["status"] = "pending"
+        else:
+            row["status"] = "failed"
+            row["failure"] = {
+                "code": "internal_error",
+                "stage": "scheduler",
+                "message": "render worker was interrupted after its automatic recovery attempt",
+            }
+        changed = True
+    return changed
 
 
 def _lease_is_live(lease: object) -> bool:
