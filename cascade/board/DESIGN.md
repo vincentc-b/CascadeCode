@@ -146,3 +146,51 @@ links the physical scan, read projection, write and lifecycle move symbols.
 checks unchanged product HEAD, index and staged/unstaged operator bytes;
 [Workspace ownership tests](../../tests/workspace/test_integration_worktrees.py)
 cover exact owner refusal and split routing.
+
+## Child cancellation and parent feedback
+
+`REQ-BOARD-CANCEL-001`: A cancellation records its reason, timestamp and cleanup
+checkpoint in the child's document before owned artifact teardown. Interrupted
+cleanup retains a `cancelling` record with the failed step; retry resumes the
+same cancellation identity. A terminal cancelled child attempts one direct-parent
+feedback entry, and a repeated call retries interrupted recording. An existing
+unresolved feedback entry keeps parent dispatch gated.
+
+`DEC-BOARD-CANCEL-001`: Keep cancellation and disposition in the shared Board
+lifecycle service. The child document supplies the teardown checkpoint and the
+parent document supplies feedback; a separate team-local status store would
+split the lifecycle authority. Workspace performs the Git teardown through its
+registered ownership boundary. The process lock serializes local document
+writes, while interrupted Git and document operations require a retry and an
+independent check.
+
+The native [Board Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-board-code`) links [cancel_work_item](../cancellation.py),
+[record_parent_cancellation_feedback](../cancellation_feedback.py) and
+[choose_cancellation_disposition](../cancellation_feedback.py). Cancellation
+persists `cancelling`, stages the record outside a worktree that may be removed,
+asks [Workspace teardown](../workspace/integration_worktree.py) to remove only
+registered artifacts, then persists `cancelled` and records parent feedback.
+Feedback creation checks the direct parent tier and returns an existing entry
+for the child. A repeated cancellation of an already cancelled child retries
+feedback recording. Disposition writes the selected choice before routing
+`cancel_parent` through the same cancellation service.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Cancelling: persist reason and teardown step
+    Cancelling --> Cancelling: record failure and resume cleanup
+    Cancelling --> Cancelled: owned cleanup complete
+    Cancelled --> FeedbackPending: create or recover parent feedback
+    FeedbackPending --> Disposed: persist selected disposition
+```
+
+The feedback writer currently resolves the parent through
+[read_doc](store.py); it follows the selected board projection and does not
+independently prove that the selected copy is the canonical live parent. The
+feedback and disposition paths need that additional owner proof, plus a guard
+for missing feedback, before they can release a parent gate across retained
+copies. [Cleanup tests](../../tests/test_cancellation_cleanup.py)
+and [feedback tests](../../tests/test_cancellation_feedback.py) cover the
+existing restart and disposition behavior; the canonical-copy scenario remains
+an explicit verification gap.
