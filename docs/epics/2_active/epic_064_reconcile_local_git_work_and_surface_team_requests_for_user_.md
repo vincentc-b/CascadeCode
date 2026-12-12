@@ -98,7 +98,23 @@ This brief carries forward the scope of [Epic 058](https://github.com/vincentc-b
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+Watchdog observes durable obligations on its existing periodic lane. An inactive obligation is identified by owner, role, checkout, revision, and the evidence that makes the work due. A persisted observation, bounded admission and independent postcheck distinguish an outstanding request, an acknowledged delivery and restored progress. An uncertain clock or missing activity evidence defers admission. A live owner and a pending operator request can coexist with unrelated eligible work.
+
+War Room projects the current request and evidence from durable state. A submission carries the request generation and answer. The owner consumes the accepted answer through normal queue admission. An interrupted submission resumes from the persisted answer and queue identity. A changed generation requires a fresh decision. Boss evaluates the original delivery gate from authoritative evidence after each repair.
+
+Workspace owns private Git evidence, recovery refs, index and working bytes, rehearsal and final checkout fences. Team tools bind supersession to direct ownership and accepted scope. Cancellation and disposition resolve the canonical document under the lifecycle lock on each write. The merged board and the review child copies must independently support closure.
+
+### Diagram impact and verification ownership
+
+| Views | Owning designs and entry points | Required review |
+|---|---|---|
+| `cascade-landscape`, `cascade-context`, `cascade-containers` | Root DESIGN.md. Operator, Cascade, repository, forge, supervisor and War Room retain their existing boundaries. | Trace all three journeys within existing processes and persistent stores. |
+| `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components`, `cascade-cli-components` | Watchdog observes, Workspace admits and resumes, team tools act, Boss verifies, War Room accepts answers, CLI shares cancellation. | Trace both authority and result propagation. Preserve separation between viewing and mutation. |
+| `cascade-watchdog-code`, `cascade-workspace-code`, `cascade-epic-code`, `cascade-dashboard-code`, `cascade-war-room-http-code` | Feature 001 owns handoff observation, request persistence, admission, HTTP and dashboard. Anchor at `reconcile_team_delivery`, `compute_epic_plan_readiness`, `resume_inflight_graphs` and `record_team_delivery_restoration`. | Inject time, interrupt delivery, restore the exact sign-off and navigate from the request to its evidence. |
+| `cascade-workspace-code`, `cascade-boss-code`, `cascade-teams-code` | Feature 002 owns reconciliation from `preflight_epic_review_trunk` and `synchronize_operator_trunk` through private preservation and independent verification. | Compare refs, index, worktree bytes and gate receipts before and after a crash or concurrent change. |
+| `cascade-board-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-task-code`, `cascade-watchdog-code`, `cascade-boss-code` | Feature 003 owns direct-child admission, dispatch exclusion and canonical feedback at `cancel_work_item`, `record_parent_cancellation_feedback` and `choose_cancellation_disposition`. | Verify both tiers, operator CLI and restart between cleanup and feedback. Trace merged and review-copy rollup refusals. |
+
+Each Feature Lead assigns the named work packages below to implementation Tasks. Each Task updates its owning DESIGN.md and native Code views against actual symbols, validates the source contract, follows Explore and Level up, restores a deep link and opens pinned source. Check stale symbols, component ownership and bounded warm navigation. Record revision, checks, timing and any remaining gaps in the work record.
 
 ## Cross-module constraints
 Use Epic 063’s existing periodic checks, owner recovery, action records, queue and independent postchecks. Extend the current Watchdog, Boss, Workspace and War Room paths. Keep the lightweight handoff check independently configurable from the optional health audit. Reuse the parent ownership and cancellation feedback authorities for Epic-to-Feature and Feature-to-Task actions, including existing recovery, budget and revision-bound sign-off rules. Keep authorization for Git publication, changes to approved scope, and parent dispositions explicit. Preserve the current human approval, architecture, review, CI and final closeout gates. Keep operator-local work private until publication is authorized, preserve recoverable originals and never force-push a shared branch.
@@ -107,18 +123,20 @@ Sequence the work as stalled handoff recovery plus the shared decision flow, loc
 
 ## Core dependencies
 
-To be identified during epic planning.
+Manifest revision 1 verifies Git, Python, Docker, the pinned Structurizr image, pytest and the four existing runtime packages on the local check host. Pinned package-closure acquisition reports unsupported prerequisite sources for host tools. All nine installation checks succeeded. The acceptance scenarios use local repositories and the existing development stack.
 
 ## Feature breakdown
 - feat_064_003
 - feat_064_002
 - feat_064_001
 
-The Epic Team will create and sequence feature plans here.
+1. **feat_064_001 — Resume stalled planning and collect operator decisions.** Criteria 1–4. Work packages: lifecycle observation and postcheck, durable operator request and owner replay, War Room request presentation and submission.
+2. **feat_064_002 — Preserve and reconcile operator checkout work.** Depends on feat_064_001. Criteria 5–6. Work packages: private preservation and rehearsal, checkout application and Boss postcheck, decision-bound conflict journey.
+3. **feat_064_003 — Retire superseded children and verify parent feedback.** Depends on feat_064_002. Criteria 7–9. Work packages: direct-child admission and dispatch fence, canonical cancellation feedback, review-copy and merged-board closeout.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+Before admitting any paid turn, Feature 001 must demonstrate that two observers and a restarted writer converge on one obligation and one request. Treat ambiguous activity or clock movement as an inspectable wait. Feature 002 must prove exact index and working-byte recovery before applying checkout changes. Feature 003 must prove canonical parent selection and dispatch exclusion before allowing teardown.
 
 ## Decision log
 
