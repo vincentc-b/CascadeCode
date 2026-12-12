@@ -177,6 +177,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_0800867b72986e2d729cd4e62da97128f174844ddab73613c0ab8d35cfd896d4",
+      "dependency_id": "dep_structurizr",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:4757e3fadb19ba3683c96b87f11a0252f0502266f866c7817b92a1b8a2896b6d",
+      "recipe_revision": "sha256:dffe0bd5e9894a09800b29c769218b723db975cac13c5dff1b91636729b490ef",
+      "exact_operation": "docker image inspect structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-12T04:13:39.319585+00:00",
+      "completed_at": "2026-12-12T04:13:40.526770+00:00",
+      "result": "succeeded",
+      "redacted_output": "[\n    {\n        \"Id\": \"sha256:97681b22557abb2044ff2b67ae374956824c01da46b76be60858281adf678864\",\n        \"RepoTags\": [\n            \"structurizr/structurizr:2026.09.19-playwright\"\n        ],\n        \"RepoDigests\": [\n            \"structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c\"\n        ],\n        \"Parent\": \"\",\n        \"Comment\": \"buildkit.dockerfile.v0\",\n        \"Created\": \"2026-09-19T15:21:31.422417336Z\",\n        \"DockerVersion\": \"\",\n        \"Author\": \"\",\n        \"Config\": {\n            \"Hostname\": \"\",\n            \"Domainname\": \"\",\n            \"User\": \"\",\n            \"AttachStdin\": false,\n            \"AttachStdout\": false,\n            \"AttachStderr\": false,\n            \"ExposedPorts\": {\n                \"8080/tcp\": {}\n            },\n            \"Tty\": false,\n            \"OpenStdin\": false,\n            \"StdinOnce\": false,\n            \"Env\": [\n                \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"LANG=C.UTF-8\",\n                \"LC_ALL=C.UTF-8\",\n                \"JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64\",\n                \"PLAYWRIGHT_BROWSERS_PATH=/ms-playwright\",\n                \"PLAYWRIGHT_DRIVER_DIR=/ms-playwright-driver\",\n                \"PORT=8080\"\n            ],\n            \"Cmd\": null,\n            \"Image\": \"\",\n            \"Volumes\": null,\n            \"WorkingDir\": \"/usr/local/structurizr\",\n            \"Entrypoint\": [\n                \"/usr/local/structurizr.sh\"\n            ],\n            \"OnBuild\": null,\n            \"Labels\": {\n                \"org.opencontainers.image.version\": \"24.04\"\n            }\n        },\n        \"Architecture\": \"amd64\",\n        \"Os\": \"linux\",\n        \"Size\": 4077641222,\n        \"GraphDriver\": {\n            \"Data\": {\n                \"LowerDir\": \"/var/lib/docker/overlay2/0972af254b1db0e35111af4b2c729c0f8e9c4ca30021bc45e11cd21a9bfd3a2c/diff:/var/lib/docker/overlay2/76b64947cbd18a4adb00fb657a0ae491bf82661051a91d267e757db1f8811ead/diff:/var/lib/docker/overlay2/8cc2f9ace2c912ad5c0a4e510c0c79985ac306a3110ec7f13a2f1a08ae1e75f4/diff:/var/lib/docker/overlay2/7c82ba6f9fb8b797d5422800fd4b009c86397bf9d701b99305b3372f8077e391/diff:/var/lib/docker/overlay2/5a1d82c4df988270abb0781d5bc7ed1404573593280a12be623b3543afe5cfc5/diff:/var/lib/docker/overlay2/060abe9cbb94149661bba1bbc0c7a65fa378c88c8fedc4546991570912785975/diff:/var/lib/docker/overlay2/557bb3162890ea805a2608e8c9d8d9d1440c09b06d19363ba77802c191e841ff/diff:/var/lib/docker/overlay2/657ed7d4391db4b8d6dada5c08cbc1ed6ddc2c52966a442cf9e50ff4e671ca3e/diff:/var/lib/docker/overlay2/c583344c5b1194831b6f3aedf039024e37315cfd2b88454a3d1ae0570c03f317/diff:/var/lib/docker/overlay2/ab1f8e4b51c8c7e0e8b6cc02c9f4f43f014a0d7da64e89f08432a96f4916eec3/diff\",\n                \"MergedDir\": \"/var/lib/docker/overlay2/29eae45adce7477dc0404f62d227247fdcb18f64bcdbd7c6bd78fa2fc25a2be6/merged\",\n                \"UpperDir\": \"/var/lib/docker/overlay2/29eae45adce7477dc0404f62d227247fdcb18f64bcdbd7c6bd78fa2fc25a2be6/diff\",\n                \"WorkDir\": \"/var/lib/docker/overlay2/29eae45adce7477dc0404f62d227247fdcb18f64bcdbd7c6bd78fa2fc25a2be6/work\"\n            },\n            \"Name\": \"overlay2\"\n        },\n        \"RootFS\": {\n            \"Type\": \"layers\",\n            \"Layers\": [\n                \"sha256:6078cde548a521a729def2ee7875e9f65513c18f0d4bac4db817417617d7006a\",\n                \"sha256:676756182563d1f6f57a7ec7ab34c89cd5277da23c4fc8544d4d73449b48cb62\",\n                \"sha256:b38f19792e2b320b81a44a5a2c5a8645fa83415acf1b3557219389f2aa667641\",\n                \"sha256:ba268fa611411dd69379e48e8f5d9f95bb7f6ebdee403beceefb5f650427ea43\",\n                \"sha256:7ed2e3d9dedfe5f9668f4b2a4357ebae7599dd4153b85fa45115653379b72b1d\",\n                \"sha256:91423e5af02f48bf2dd8b603d22137a89186f158c551a83c515c50c751b872e1\",\n                \"sha256:de783aa945c1d9778da2f1e81115f636660f3600c9f7bd7be6c690be02bc29a2\",\n                \"sha256:182928c3a020fc84c447851e7cc46a394b4718dd5c26ac5f741035d0e680b323\",\n                \"sha256:0b9f7ad1003c317a0c96bfb784e5769bd0e5285b0c9db20467d6888bd70a8a57\",\n                \"sha256:fcc6d859840ccef3d0f620b094471a19a9c11a191b30289c611c622edd6059e2\",\n                \"sha256:21759bf8f662b13f51d8aefea3e074670fa601ddf64b65f356fe140627a82998\"\n            ]\n        },\n        \"Metadata\": {\n            \"LastTagTime\": \"0001-01-01T00:00:00Z\"\n        }\n    }\n]\n",
+      "selected_version": "2026.09.19-playwright",
+      "integrity_reference": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "lock_references": [
+        "cascade/workspace/c4_render.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
