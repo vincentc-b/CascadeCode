@@ -1,0 +1,123 @@
+---
+id: epic_064
+title: Team recovery and operator decisions
+tier: epic
+status: active
+parent: null
+children: []
+depends_on: []
+owners:
+- epic_manager
+- epic_architect
+skills: []
+parent_rev: null
+created: '2026-12-11'
+updated: '2026-12-12'
+provider: codex
+flex_mode: false
+models:
+  epic_manager: gpt-6.2-astra
+  epic_architect: gpt-6-sol
+  feature_lead: gpt-6.2-sol
+  feature_architect: gpt-5.6-sol
+  swe: gpt-6.2-sol
+reasoning:
+  epic_manager: medium
+  epic_architect: high
+  feature_lead: medium
+  feature_architect: high
+  swe: medium
+model_preferences:
+  epic_manager:
+    size: large
+    reasoning: high
+  epic_architect:
+    size: large
+    reasoning: high
+  feature_lead:
+    size: medium
+    reasoning: medium
+  feature_architect:
+    size: large
+    reasoning: high
+  swe:
+    size: medium
+    reasoning: medium
+flex_preference: true
+accepted_selection:
+  schema: 1
+  provider: codex
+  models:
+    epic_manager: gpt-6.2-astra
+    epic_architect: gpt-6-sol
+    feature_lead: gpt-6.2-sol
+    feature_architect: gpt-5.6-sol
+    swe: gpt-6.2-sol
+  reasoning:
+    epic_manager: medium
+    epic_architect: high
+    feature_lead: medium
+    feature_architect: high
+    swe: medium
+  flex_mode: false
+  document_revision: 74e7c383f27158146e749f2a83a9468c6eb05f7c
+  inventory_identity: sha256:8799d902ee14ff7268829cc6a84b21755260fb0d857a2a690d49ebc613b6c5ee
+  configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
+  selection_fingerprint: sha256:925c6021f3572cef14a62ee0ea4cc59521cc48bf92bf6645855718edd1d9a38c
+---
+# Team recovery and operator decisions
+
+## Intent
+Help Epic and Feature teams resume blocked delivery, resolve work they own, and get a clear decision from the operator when they need one. Extend Epic 063’s deterministic checks and accountable repair flow. A check identifies the outstanding obligation, the responsible team acts within its authority, and Cascade verifies the outcome before releasing the original lifecycle gate.
+
+Three incidents define this scope. In Epic 056, the Architect signed the plan, but the idle Manager never completed sign-off and the operator could not approve it. In Epic 063, main was six commits ahead and six behind, with no net local committed change, a modified architecture registry, and two untracked amendments. Closeout required the operator to preserve and reconcile that work outside Cascade. In Epic 048, the operator redirected PR #251’s fix to Feature 001, but the superseded Feature 005 stayed dispatchable and cancellation feedback went to a retained backlog copy of the Epic. All three should have a supported recovery path.
+
+This brief carries forward the scope of [Epic 058](https://github.com/vincentc-b/CascadeCode/pull/280) and [Epic 053](https://github.com/vincentc-b/CascadeCode/pull/257), alongside Epic 064’s local Git reconciliation and War Room decision flow.
+
+### Success criteria
+**Recover stalled handoffs and surface operator decisions**
+
+1. Extend the existing supervisor with a bounded, deterministic lifecycle-progress check. Default to a 15-minute cadence and a 30-minute inactivity threshold, both inspectable. Measure durable progress such as role completion, current sign-off, queue acknowledgement, lifecycle receipt, or delivery progress. Preserve evidence across restarts and clock changes. Classify unfinished internal planning, child handoff, rollup and closeout separately from live work, unread queue delivery, unknown activity, and legitimate waits on the user, dependencies, providers, setup, approvals, or external reviews and CI. Start with Epic owners and make the evidence reusable for Features.
+2. At the threshold, revalidate the exact obligation and use the existing accountable owner dispatch to resume the team with an explicit ask and useful evidence. Preserve role identity, checkout and checkpoint. Admit one bounded request per unchanged generation, with restart-safe deduplication, one writer, finite retry budgets and backoff. Independently verify restoration. Failed or ambiguous recovery leaves an actionable reason. Healthy checks, refresh, ordinary local activity and unchanged waits spend zero model tokens. War Room shows classification, last meaningful progress and age, outstanding role or blocker, last action and result, and next check.
+3. Add a durable **User input needed** flag to the affected Epic or Feature card and detail view. **Review and respond** opens the exact request even for an inactive team. Show the objective, owner, affected work, relevant evidence or diff, decision, consequences, and a recommendation where justified. Accept a choice or a free-text answer. Viewing is passive. Submitting persists the decision, queues or resumes the owner once through normal admission, and shows that state. Keep the request and outcome across refresh and restart. Bind answers to the evidence shown and issue a fresh question when subsequent changes invalidate the answer. Teams advance independent work while waiting.
+4. Reproduce Epic 056 with a drained queue, Architect sign-off, missing Manager sign-off, and unapproved Features. Advance an injected clock through the cadence and threshold. Verify one nudge, the Manager’s own sign-off on the exact current revision, and an enabled Approve plan action. Feature dispatch still requires explicit human approval. Cover legitimate waits, live turns, unknown activity, changed revision, concurrent and duplicate checks, restart during delivery, and unsuccessful nudges without repeated paid turns.
+
+**Reconcile local Git work blocking delivery**
+
+5. Check for actionable dirty or diverged states before Epic review and at verified closeout. Bind the request to the affected Epic or Feature, delivery objective, local and remote heads, merge base, staged, unstaged and untracked state, and any Git operation in progress. Local work outside Cascade is supported. The owner compares intent and net changes, identifies already-delivered, cancelling, compatible, unrelated and conflicting work, preserves recoverable refs and working bytes with staging state, and rehearses the resolution in isolation. Within its authority, validate and apply the safe resolution, including aligning the operator checkout once its work is accounted for. Route compatible work through its appropriate review, keep unrelated work recoverable, and show the user what was preserved and where.
+6. When intent conflicts or authority is needed, ask through **Review and respond** with the relevant diff and alternatives. Fence any action to the exact answer and checkout evidence. Recheck heads and working bytes immediately before applying, preserve changes that arrive concurrently, and verify preservation, Git outcome and delivery gates independently. Reproduce Epic 063’s six-ahead, six-behind case with real Git, then exercise substantive compatible work and an intent conflict resolved in War Room. Cover mixed staged and unstaged edits, upstream movement, restart, stale or duplicate responses, and ordinary resolution without operator shell work.
+
+**Retire superseded child work and reconcile parent feedback**
+
+7. Give Epic teams a scoped tool for their Features and Feature teams a scoped tool for their Tasks. Start with directly owned backlog or unstarted children whose scope an accepted decision or explicit operator instruction demonstrably supersedes. Bind admission to the parent and child IDs, exact canonical plan revision, reason, authority and relevant accepted delivery or replacement evidence. Refuse sibling, foreign, completed or stale requests. Preserve active or dirty work pending any additional authorization. Guard dispatch against an admitted supersession and preserve approvals, plans, dependencies and parent linkage.
+8. Use the existing cancellation lifecycle and checkpointed teardown. Resolve the authoritative parent and child under the lifecycle lock at each write. Reconcile legacy feedback from retained copies with provenance intact. Show the owner, reason, request, cleanup and disposition in War Room and the team's tool result. Apply `continue_reduced_scope`, `replace_replan` and `cancel_parent` under existing authority, requesting a decision through the shared UI when needed. Verify canonical feedback and any required accepted replacement before releasing rollup or dispatch gates. A superseded child remains in history and cancellation supplies no implementation credit.
+9. Reproduce Epic 048 with a superseded approved backlog Feature, a retained backlog parent copy, and a canonical active parent. Confirm that the scoped tool prevents duplicate dispatch and that cancellation, cleanup and matching disposition persist across restart on the canonical plan. For closeout, prove the merged board and the Epic review’s child copies accept the exact cleanup-complete cancellation with resolved reduced-scope feedback. Absent, unresolved, stale or mismatched feedback and unfinished replacement or parent cancellation remain blocked. Cover the Feature-to-Task analogue, the operator CLI, split target/tracking roots, stale duplicate or retired owners, interruption between teardown and feedback, concurrent dispatch/closeout, and live or dirty child preservation.
+
+## Macro-architecture
+
+To be developed by the Epic Manager and Epic Architect after activation.
+
+## Cross-module constraints
+Use Epic 063’s existing periodic checks, owner recovery, action records, queue and independent postchecks. Extend the current Watchdog, Boss, Workspace and War Room paths. Keep the lightweight handoff check independently configurable from the optional health audit. Reuse the parent ownership and cancellation feedback authorities for Epic-to-Feature and Feature-to-Task actions, including existing recovery, budget and revision-bound sign-off rules. Keep authorization for Git publication, changes to approved scope, and parent dispositions explicit. Preserve the current human approval, architecture, review, CI and final closeout gates. Keep operator-local work private until publication is authorized, preserve recoverable originals and never force-push a shared branch.
+
+Sequence the work as stalled handoff recovery plus the shared decision flow, local Git reconciliation, then parent cancellation. Each slice needs real Git and normal lifecycle acceptance coverage with focused War Room API or browser checks. Reuse existing scheduling, action and cancellation stores. Update the owning DESIGN.md files and affected C4 views with the implementation. This brief authorizes planning review.
+
+## Core dependencies
+
+To be identified during epic planning.
+
+## Feature breakdown
+
+The Epic Team will create and sequence feature plans here.
+
+## Open questions
+
+- Which implementation risks should be resolved before the first feature starts?
+
+## Decision log
+
+- 2026-12-11 · Human · Brief approved through merge request review.
+
+## Amendment log
+
+_(none)_
