@@ -7,6 +7,7 @@ parent: null
 children:
 - feat_064_001
 - feat_064_002
+- feat_064_003
 depends_on: []
 owners:
 - epic_manager
@@ -109,6 +110,7 @@ Sequence the work as stalled handoff recovery plus the shared decision flow, loc
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_064_003
 - feat_064_002
 - feat_064_001
 
