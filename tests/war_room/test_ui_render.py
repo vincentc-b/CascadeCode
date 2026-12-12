@@ -930,3 +930,106 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
             assert len(writes) == 1
         finally:
             browser.close()
+
+
+def test_periodic_review_recheck_in_real_browser(ui_server):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, _root = ui_server
+    token = "b" * 64
+    review = {
+        "id": "epic_001", "accountable_feature_id": None,
+        "context": {"epic_id": "epic_001"}, "state": "awaiting_review",
+        "periodic_check": {
+            "check_id": "open_review.delivery", "work_id": "epic_001",
+            "owner_id": "epic_001", "owner_tier": "epic", "outcome": "actionable_failure",
+            "reason": "failed", "cadence_seconds": 37, "recheck_token": token,
+            "checks": [{"name": "<img src=x onerror=alert(1)>", "status": "failure",
+                        "generation": 7, "details_url": "javascript:alert(1)"}],
+        },
+    }
+    posts = []
+    reads = []
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page()
+
+            def get(route):
+                reads.append(route.request.method)
+                route.fulfill(json={"reviews": [review]})
+
+            page.route("**/api/open-reviews", get)
+            page.route("**/api/open-reviews/recheck", lambda route: posts.append(route))
+            page.goto(base)
+            card = page.locator('.open-review-card[data-review-id="epic_001"]')
+            playwright.expect(card).to_contain_text("actionable_failure", timeout=15000)
+            playwright.expect(card).to_contain_text("<img src=x onerror=alert(1)>")
+            assert card.locator("img").count() == 0
+            assert card.get_by_text("Run evidence").count() == 0
+            page.get_by_role("button", name="Refresh", exact=True).click()
+            assert not posts
+            card.get_by_role("button", name="Recheck now").click()
+            playwright.expect(card.get_by_role("button", name="Rechecking…")).to_be_disabled()
+            assert len(posts) == 1
+            assert posts[0].request.post_data_json == {"work_id": "epic_001", "recheck_token": token}
+            review["periodic_check"].update(outcome="passive_wait", reason="approval_pending",
+                                            restoration={"state": "restored"})
+            posts[0].fulfill(json={"outcome": "waiting", "reason": "approval_pending"})
+            playwright.expect(card).to_contain_text("Independent check restoration: restored")
+            playwright.expect(card).to_contain_text("Not delivery acceptance")
+            playwright.expect(card).to_contain_text("Recheck: waiting")
+            assert len(posts) == 1 and all(method == "GET" for method in reads)
+        finally:
+            browser.close()
+
+
+def test_team_obligation_and_operator_sync_in_real_browser(ui_server):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, _root = ui_server
+    row = {
+        "id": "epic_001",
+        "periodic_check": {
+            "check_id": "team-delivery:epic_001", "scope": "owned_delivery",
+            "owner_tier": "epic", "owner_id": "epic_001", "outcome": "passive_wait",
+            "classification": "operator_prerequisite", "reason": "operator_trunk_reconciliation_required",
+            "recheck_token": "team:" + "c" * 64, "restoration": {"state": "pending"},
+        },
+        "post_merge_delivery": {
+            "accepted_merge": {"state": "accepted", "merge_sha": "a" * 40},
+            "trunk_sync": {"state": "failed", "local_sha": "b" * 40, "remote_sha": "a" * 40,
+                           "inspection": {"state": "blocked", "ownership": "unknown", "owner": "operator",
+                                          "current_branch": "main", "ancestry": "diverged", "ahead": 1, "behind": 1,
+                                          "paths": [["??", "<img src=x>"]], "omitted_paths": 4,
+                                          "prerequisite": "Preserve both heads and reconcile through a reviewed branch"}},
+        },
+    }
+    posts = []
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(headless=True)
+        try:
+            page = browser.new_page()
+            page.route("**/api/open-reviews", lambda r: r.fulfill(json={"reviews": [], "team_checks": [row]}))
+            page.route("**/api/open-reviews/recheck", lambda r: posts.append(r))
+            page.goto(base)
+            card = page.locator('[data-team-check-id="epic_001"]')
+            playwright.expect(card).to_contain_text("Remote acceptance: accepted")
+            playwright.expect(card).to_contain_text("Operator-local synchronization: failed")
+            playwright.expect(card).to_contain_text("4 paths omitted")
+            playwright.expect(card).to_contain_text("<img src=x>")
+            assert card.locator("img").count() == 0
+            assert card.get_by_role("button", name="Request repair").count() == 0
+            page.get_by_role("button", name="Refresh", exact=True).click()
+            assert not posts
+            card.get_by_role("button", name="Recheck now").click()
+            playwright.expect(card.get_by_role("button", name="Rechecking…")).to_be_disabled()
+            assert posts[0].request.post_data_json == {"work_id": "epic_001", "recheck_token": "team:" + "c" * 64}
+            row["periodic_check"].update(outcome="healthy", classification="healthy", restoration={"state": "restored"})
+            posts[0].fulfill(json={"outcome": "healthy"})
+            playwright.expect(card).to_contain_text("Independent check restoration: restored")
+            playwright.expect(card).to_contain_text("Not delivery acceptance")
+            assert len(posts) == 1
+        finally:
+            browser.close()

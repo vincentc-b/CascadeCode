@@ -338,6 +338,8 @@ def _validate_code_metadata(closure: dict[Path, str]) -> None:
     """Code scope is explicit semantic metadata, never guessed from a view name."""
     components = set()
     declarations = []
+    code_parents = {}
+    code_views = []
     for text in closure.values():
         lines = text.splitlines()
         for index, line in enumerate(lines):
@@ -349,6 +351,10 @@ def _validate_code_metadata(closure: dict[Path, str]) -> None:
                 declarations.append((kind, props))
                 if kind == "component":
                     components.add(props.get("cascade.semanticId"))
+                if element and props.get("cascade.parent") is not None:
+                    code_parents[element.group(1)] = props["cascade.parent"]
+                if view and props.get("cascade.codeComponent") is not None:
+                    code_views.append((lines, index, props["cascade.codeComponent"]))
     for kind, props in declarations:
         parent = props.get("cascade.parent")
         scope = props.get("cascade.codeComponent")
@@ -366,6 +372,19 @@ def _validate_code_metadata(closure: dict[Path, str]) -> None:
                 raise C4SourceError("code source path must be confined and repository-relative")
             if not symbol or not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", symbol):
                 raise C4SourceError("code source symbol must be a qualified identifier")
+    # Explicit native code includes must still belong to the component that
+    # owns the view. Otherwise a valid but changed parent can silently leave
+    # an old drill-down link in the wrong component.
+    for lines, start, scope in code_views:
+        depth = 0
+        for line in lines[start:]:
+            depth += line.count("{") - line.count("}")
+            if depth == 1 and line.strip().startswith("include "):
+                for identifier in line.strip().split()[1:]:
+                    if code_parents.get(identifier) != scope:
+                        raise C4SourceError("code view include must belong to its owning component")
+            if depth == 0:
+                break
 
 
 def _parse_elements(raw: object, root: Path) -> tuple[C4Element, ...]:

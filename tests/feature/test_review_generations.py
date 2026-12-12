@@ -1296,6 +1296,21 @@ def test_ordinary_merge_accepts_only_byte_exact_completion_move(tmp_path, monkey
     assert review._external_review_approval_is_exact(stored, snapshot, accepted, "feat_001", root) is expected
     monkeypatch.setattr("cascade.lifecycle_review_gate.require_lifecycle_review_gate", lambda *_a, **_k: None)
     assert review._accept_current_review_generation("feat_001", stored, snapshot, root=root) is expected
+    if change == "code":
+        snapshot["review_feedback"].update(approval_state="approved", approval_source_head=source)
+        monkeypatch.setattr("cascade.tracking.merge_request_snapshot", lambda *_a, **_k: snapshot)
+        monkeypatch.setattr(
+            "cascade.watchdog.incident_postcheck._acceptance_policy_prerequisite",
+            lambda *_a, **_k: None,
+        )
+        assert review._accept_current_review_generation("feat_001", stored, snapshot, root=root)
+        git("checkout", "--detach", base)
+        git("branch", "-f", "epic/epic_001", base)
+        assert _recheck_original_review_acceptance("feat_001", root)["reason"] == "intended_target_not_integrated"
+        git("checkout", "epic/epic_001")
+        git("merge", "--ff-only", merge)
+        git("commit", "--allow-empty", "-qm", "Epic decision")
+        assert _recheck_original_review_acceptance("feat_001", root)["verified"] is True
     if expected:
         # Later local Epic decisions remain on the synchronized target. The
         # independently observed merge still must be on its exact ancestry.

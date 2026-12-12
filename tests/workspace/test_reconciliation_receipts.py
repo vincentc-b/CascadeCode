@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -23,6 +24,7 @@ from cascade.workspace import (
     ProjectContext,
     ReconciledDesign,
     ReconciliationReceipt,
+    ReconciliationReceiptStore,
     create_architecture_artifact_ref,
     record_reconciliation_receipt,
     resolve_design_ownership,
@@ -196,6 +198,186 @@ def test_receipt_is_enforced_by_feature_and_task_terminal_lifecycle_paths(
     require_task_reconciliation_closeout(
         "task_034_006_003", root=task_project.target.root
     )
+
+@pytest.mark.parametrize("split", [False, True])
+def test_committed_legacy_initializes_target_runtime_and_live_readers_agree(tmp_path, split):
+    from cascade.workspace.architecture_browsing import _read_receipt_state
+    from cascade.workspace.architecture_context import _target_commit_evidence
+    from cascade.workspace.historical_inventory import _receipt_commit_map
+
+    work, lineage = "feat_034_006", "epic:epic_034"
+    project, reviews, design, head = _reviewed_no_change(tmp_path, "feature", work, lineage)
+    root = project.target.root
+    current = reviews.resolve_current(lineage, lineage_revision=head)
+    receipt = _receipt(project, work, "feature", lineage, head, design,
+                       pointer=current.pointer_id, generation=current.generation)
+    legacy_path = root / "architecture/reconciliation-receipts.json"
+    explicit = ReconciliationReceiptStore(project, path=legacy_path)
+    record_reconciliation_receipt(project, receipt, receipt_store=explicit)
+    legacy_revision = _commit(root, str(legacy_path.relative_to(root)), legacy_path.read_text())
+    legacy_bytes = legacy_path.read_bytes()
+
+    if split:
+        tracking = make_repo(tmp_path / "tracking")
+        add_doc(tracking, id="epic_034", title="Architecture", tier="epic", status="active")
+        add_doc(tracking, id=work, title="Reconciliation", tier="feature",
+                status="active", parent="epic_034")
+        _git(tracking, "add", ".")
+        _git(tracking, "commit", "-m", "tracking board")
+        project = ProjectContext.split(root, tracking)
+        reviews = ArchitectureReviewStore(project)
+
+    runtime = ReconciliationReceiptStore(project)
+    assert runtime.for_work(work) == (receipt,)
+    assert not runtime.path.exists()  # passive reads must not initialize
+    assert _read_receipt_state(project)[work] == [receipt.to_dict()]
+    # Replay the identical authorized receipt; even a no-op append initializes
+    # the runtime authority once, with the exact committed provenance.
+    record_reconciliation_receipt(project, receipt)
+    assert runtime.path == root / ".cascade/reconciliation-receipts.json"
+    state = json.loads(runtime.path.read_bytes())
+    assert state["legacy_baseline"] == {
+        "operation": "initialize_from_committed_reconciliation_baseline",
+        "destination": ".cascade/reconciliation-receipts.json",
+        "repository_key": project.target.repository_key,
+        "revision": legacy_revision,
+        "path": "architecture/reconciliation-receipts.json",
+        "sha256": _digest(legacy_bytes),
+    }
+    assert legacy_path.read_bytes() == legacy_bytes
+    assert _git(root, "status", "--porcelain", "--", str(legacy_path)) == ""
+    assert _git(root, "rev-parse", "HEAD") == legacy_revision
+    if split:
+        assert not (tracking / ".cascade/reconciliation-receipts.json").exists()
+    newer = _commit(root, "implementation.py", "new code\n")
+    updated = replace(
+        receipt, implementation_revisions=(head, newer), implementation_head=newer,
+        outcome="accepted_update", accepted_review_unit_id=current.accepted_review_unit_id,
+        no_change_reason=None,
+    )
+    record_reconciliation_receipt(project, updated)
+    before = runtime.path.read_bytes()
+    record_reconciliation_receipt(project, updated)
+    assert runtime.path.read_bytes() == before
+
+    # Local legacy drift is preserved, never re-imported after initialization.
+    legacy_path.write_bytes(legacy_bytes + b"\n")
+    restarted = ReconciliationReceiptStore(project)
+    assert restarted.for_work(work) == (receipt, updated)
+    assert ReconciliationReceiptStore(project, path=runtime.path).for_work(work) == (receipt, updated)
+    assert validate_reconciliation_closeout(
+        project, work, "feature", implementation_revision=newer,
+    ) == updated
+    assert _read_receipt_state(project)[work] == [receipt.to_dict(), updated.to_dict()]
+    rows, unavailable = _target_commit_evidence(project, work)
+    assert not unavailable and {row["commit_id"] for row in rows} == {head, newer}
+    assert _receipt_commit_map(root, legacy_revision, {work}) == ({head: {work}}, [])
+    assert explicit.for_work(work) == (receipt,)  # injected path is independent
+    assert legacy_path.read_bytes() == legacy_bytes + b"\n"
+
+
+@pytest.mark.parametrize("shape", [
+    "untracked", "ignored", "staged", "dirty", "deleted", "staged_delete",
+    "assume_unchanged", "malformed", "duplicate", "symlink",
+])
+def test_unproved_legacy_refuses_without_mutating_evidence(tmp_path, shape):
+    from cascade.workspace.errors import WorkspaceError
+    from cascade.workspace.architecture_context import _target_commit_evidence
+
+    work, lineage = "feat_034_006", "epic:epic_034"
+    project, reviews, design, head = _reviewed_no_change(tmp_path, "feature", work, lineage)
+    root = project.target.root
+    current = reviews.resolve_current(lineage, lineage_revision=head)
+    receipt = _receipt(project, work, "feature", lineage, head, design,
+                       pointer=current.pointer_id, generation=current.generation)
+    relative = "architecture/reconciliation-receipts.json"
+    legacy = root / relative
+    valid = json.dumps({"version": 1, "receipts": {work: [receipt.to_dict()]}})
+    legacy.write_text(valid)
+    if shape == "ignored":
+        _commit(root, ".gitignore", relative + "\n")
+    elif shape == "malformed":
+        _commit(root, relative, json.dumps({"version": 1, "receipts": {work: [{}]}}))
+    elif shape == "duplicate":
+        _commit(root, relative, '{"version": 1, "version": 1, "receipts": {}}')
+    elif shape == "symlink":
+        legacy.unlink()
+        (root / "other.json").write_text(valid)
+        legacy.symlink_to("../other.json")
+        _git(root, "add", relative)
+        _git(root, "commit", "-m", "ambiguous symlink")
+    elif shape != "untracked":
+        _commit(root, relative, valid)
+        if shape in {"deleted", "staged_delete"}:
+            legacy.unlink()
+            if shape == "staged_delete":
+                _git(root, "add", relative)
+        else:
+            if shape == "assume_unchanged":
+                _git(root, "update-index", "--assume-unchanged", relative)
+            legacy.write_text(valid + "\n")
+            if shape == "staged":
+                _git(root, "add", relative)
+
+    def snapshot():
+        return (_git(root, "rev-parse", "HEAD"), (root / ".git/index").read_bytes(),
+                legacy.read_bytes() if legacy.exists() else None,
+                legacy.readlink() if legacy.is_symlink() else None)
+
+    before = snapshot()
+    runtime = ReconciliationReceiptStore(project)
+    with pytest.raises(WorkspaceError, match="legacy reconciliation|invalid reconciliation"):
+        runtime.for_work(work)
+    with pytest.raises(WorkspaceError, match="legacy reconciliation|invalid reconciliation"):
+        record_reconciliation_receipt(project, receipt)
+    rows, unavailable = _target_commit_evidence(project, work)
+    assert not rows and unavailable[0]["reason"] == "reconciliation_receipts_unreadable"
+    assert not runtime.path.exists()
+    assert snapshot() == before
+
+
+def test_unborn_target_has_no_legacy_baseline(tmp_path):
+    from cascade.workspace.errors import WorkspaceError
+
+    project = ProjectContext.colocated(make_repo(tmp_path))
+    runtime = ReconciliationReceiptStore(project)
+    assert runtime.for_work("feat_034_006") == ()
+    assert not runtime.path.exists()
+    runtime.legacy_path.parent.mkdir()
+    runtime.legacy_path.write_text('{"version": 1, "receipts": {}}')
+    with pytest.raises(WorkspaceError, match="unproved legacy"):
+        runtime.for_work("feat_034_006")
+
+
+def test_absent_baseline_and_first_materialization_fence(tmp_path, monkeypatch):
+    from cascade.workspace.errors import WorkspaceError
+
+    work, lineage = "feat_034_006", "epic:epic_034"
+    project, reviews, design, head = _reviewed_no_change(tmp_path, "feature", work, lineage)
+    current = reviews.resolve_current(lineage, lineage_revision=head)
+    receipt = _receipt(project, work, "feature", lineage, head, design,
+                       pointer=current.pointer_id, generation=current.generation)
+    runtime = ReconciliationReceiptStore(project)
+    legacy = runtime.legacy_path
+    assert runtime.for_work(work) == () and not runtime.path.exists()
+    original = runtime._write
+
+    def concurrent_edit(state, **kwargs):
+        legacy.write_text("unproved concurrent bytes")
+        original(state, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime, "_write", concurrent_edit)
+        with pytest.raises(WorkspaceError, match="unproved legacy"):
+            record_reconciliation_receipt(project, receipt, receipt_store=runtime)
+    assert legacy.read_text() == "unproved concurrent bytes" and not runtime.path.exists()
+    # Explicit operator removal in this isolated test restores absence.
+    legacy.unlink()
+    record_reconciliation_receipt(project, receipt)
+    assert runtime.for_work(work) == (receipt,)
+    assert "legacy_baseline" not in json.loads(runtime.path.read_bytes())
+    assert not legacy.exists()
+
 
 def _reviewed_no_change(
     tmp_path: Path, tier: str, work_id: str, lineage: str

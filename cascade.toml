@@ -29,6 +29,7 @@ drain_seconds = 120
 enabled = true
 poll_seconds = 15
 remote = "origin"
+mandatory_review_checks = ["Recovery contract"]
 
 # Periodic health audits are disabled; authenticated manual audits remain available.
 [automation.health_audit]

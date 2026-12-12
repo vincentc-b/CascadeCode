@@ -27,10 +27,15 @@ The [War Room confirmation boundary](../war_room/DESIGN.md#capability-aware-acti
 revalidates the complete five-role selection and its document, inventory, and
 configuration identities immediately before calling the Watchdog transaction.
 Inside the lifecycle lock, [`_activate_epic`](../watchdog/dispatch.py) admits the
-exact candidate against fresh capability evidence and
-[`_persist_activation_selection`](../watchdog/dispatch.py) commits its provider,
-complete model and reasoning maps, and Flex value before checkout creation,
-checkpoint rotation, the activation event, boot, or provider launch. The
+exact candidate against fresh capability evidence. For automated colocated
+activation, [`activate_epic_on_worktree`](activation.py) materializes the
+accepted provider, model and reasoning maps, and Flex value in the registered
+Epic checkout, from the exact committed brief or snapshot. For manual or split
+tracking activation, [`_persist_activation_selection`](../watchdog/dispatch.py)
+persists the selection in the applicable document owner. Both precede
+checkpoint rotation, activation event, boot, and provider launch. See
+[Workspace writer destinations](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations).
+The
 persisted concrete fields and their versioned `accepted_selection` record are
 the sole activation authority for that run;
 provider-neutral preferences remain authoring input. Legacy concrete fields use
@@ -61,7 +66,7 @@ sequenceDiagram
     alt stale, malformed, unavailable, or incompatible
         Admission-->>HTTP: Typed refusal
     else accepted
-        Admission->>Store: Compare revision/fingerprint; commit concrete selection
+        Admission->>Store: Compare revision/fingerprint; materialize and commit in owner
         Store->>Lifecycle: Read persisted authority
         Lifecycle->>Checkpoint: Begin a fresh run
         Lifecycle-->>HTTP: One EpicActivated result
@@ -288,6 +293,32 @@ Libraries, provider/MCP wiring, and the precise sandbox boundaries are described
 
 The integrated Structurizr code view is `cascade-epic-code`. From the supervisor components view, Explore **Epic team**; select a code node for its pinned source. This view is the navigable implementation structure; the diagrams above supplement it with lifecycle context.
 
+## Owned mandatory review resolution
+
+`REQ-EPIC-REVIEW-CHECK-001`: The Epic owner may resolve a confirmed mandatory
+red on its original open implementation review through
+[`publish_review_resolution`](review_recovery.py). The
+[shared resolution admission](../resolution_actions.py) binds the material
+check generation to the exact review, branch pair and owner. Unlike conflict
+repair, a mandatory failure does not imply conflicting mergeability; a clean
+source with a failing run still requires an owned correction. An unchanged
+source is not a corrected publication. The owner may be a completed document
+staged in its registered Epic review worktree, with approved plan and an
+unverified open implementation review; that staging is not final closure.
+
+[`local_review_resolution_ready`](../team_review_recovery.py) and
+[`publish_team_review_resolution`](../team_review_recovery.py) retain the
+clean-checkout, source ancestry, target integration, exact candidate,
+bounded validator and lease gates. The stable owner inquiry uses the
+Task-owned allowance and normal role tools. An interrupted publication is
+observed independently against the exact matching validation receipt rather
+than replaying a push or opening a new review. Watchdog owns check restoration
+and Boss owns acceptance and target integration; see
+[owner handoff](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+The [Epic Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-epic-code` links the owner admission to the Watchdog mandatory route
+and the Agent metered turn. Verification: [real-Git Epic review health scenarios](../../tests/test_review_health.py).
+
 ## Immediate-child recovery
 
 `cascade-epic-code` links the scoped registry to
@@ -376,3 +407,15 @@ matches the accepted source to the original resolution action and its settled
 exact publication receipt. Fresh review observation, landed physical history
 and operator-trunk convergence are independent gates. The Feature postcheck
 does not establish Epic closure; see the Boss Code view for the release path.
+
+## Periodic delivery handoff
+
+The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses the Epic's consumed FeatureCompleted events and current independently
+verified child delivery, not mere board completion, before requesting missing
+closeout reconciliation evidence. The Epic graph and its checkpoint remain the
+writer and restart authority; the shared planning role runner meters the scoped
+owner inquiry. Open or merged-but-unverified review and operator trunk sync
+blockers remain separate prerequisites. The `cascade-epic-code` runtime and
+checkpoint nodes lead to the shared provider admission; no Epic closeout gate
+is released by a successful investigation.

@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_manager",
+      "plan_revision": "c5307a51238d72e3c5d563a6cd24a94248c51c35",
+      "signed_at": "2026-12-10T18:34:19.802298+00:00",
+      "evidence_snapshot_id": "evidence_c50579a1b7764aa18c14f595dbc9e3be"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "942acbd258fd0807d5f3767ed8b34dbc020f479a",
+      "signed_at": "2026-12-10T18:39:13.367270+00:00",
+      "evidence_snapshot_id": "evidence_1f0cad052c114056ab61c92b4e990d4f"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "942acbd258fd0807d5f3767ed8b34dbc020f479a",
+      "signed_at": "2026-12-10T18:40:19.104547+00:00",
+      "evidence_snapshot_id": "evidence_350735faed4b494ca1f77a4e3b2b5445"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "b7d7dbc8923d042feb7b0bf46f623e8670f3e279",
+      "signed_at": "2026-12-11T01:31:54.819957+00:00",
+      "evidence_snapshot_id": "evidence_b039472f7ef14292a0e518bdd367fa5c"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "b7d7dbc8923d042feb7b0bf46f623e8670f3e279",
+      "signed_at": "2026-12-11T01:35:09.963579+00:00",
+      "evidence_snapshot_id": "evidence_0cbe739ba3064b3a855513e8fda72199"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "803bf8c108bedbdf1e1f3746deb0cec02f224533",
+      "signed_at": "2026-12-11T02:05:35.150049+00:00",
+      "evidence_snapshot_id": "evidence_7c4bdacf137a408888b590681f9078e1"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "803bf8c108bedbdf1e1f3746deb0cec02f224533",
+      "signed_at": "2026-12-11T02:11:00.820084+00:00",
+      "evidence_snapshot_id": "evidence_a4bcfa1a10ed496ba895314314dc973d"
+    }
+  ]
+}

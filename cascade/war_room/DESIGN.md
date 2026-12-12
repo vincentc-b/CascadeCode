@@ -148,6 +148,77 @@ success is not completion. Identical content rejoins its durable action while
 changed content, stale evidence, another writer, policy/approval waits and
 closed-unmerged reviews retain the adapter's typed refusal or prerequisite.
 
+`REQ-WARROOM-CHECK-001`: In support of [REQ-ROOT-CHECK-001 and
+DEC-ROOT-CHECK-001](../../DESIGN.md#periodic-delivery-checks), the shared
+open-review projection includes the last stored periodic check identity, owner,
+scope, observation/freshness/next-check times, effective configured cadence and
+schedule at observation, project/forge policy provenance, typed outcome and
+reason, bounded exact run identities and HTTPS evidence links, material
+generation and independent restoration status. A missing, legacy, stale or
+malformed observation is unavailable as a periodic check even when a legacy
+review-health summary remains inspectable. A successful run awaiting approval is
+a passive wait, and restored checks do not establish delivery acceptance.
+Restoration requires the current publication action, pair and material generation;
+the repair and delivery gates remain independently visible.
+
+`DEC-WARROOM-CHECK-001`: [The periodic review projection](../review.py)
+(`_periodic_review_projection`) uses the existing review registry and action
+ledger, not a new check registry. It prefers the current observation to
+historical repair request evidence, validates ownership and the bounded
+contract, and projects only selected policy and run fields. Check links discard
+credentials, query and fragment; the browser uses text nodes and permits only
+HTTPS run links. Refresh and rendering do not query Git, forge or provider
+authority or write evidence for this check. The existing delivery integration
+projection retains its separate proof semantics.
+
+`REQ-WARROOM-CHECK-002`: [handle_post_review_recheck](review_routes.py) accepts
+`POST /api/open-reviews/recheck` from the request-scoped authenticated local
+human with only a stable Epic/Feature ID and the displayed observation revision
+token. For owner obligations without an open review, see the [team projection](#stored-team-delivery-and-operator-trunk-evidence). The token is not authorization; it fences repeated submissions against
+the current original review identity and observation revision. Unknown, closed,
+unowned or mismatched scope is refused. The action invokes
+[reconcile_open_review_health](../review_health.py), the same bounded
+supervisor entry used by periodic polling. In-flight manual/periodic observations
+coalesce in the supervisor process, and a replay of an already replaced revision
+returns a refresh wait. The periodic schedule is independent of manual
+admission. Durable repair admission, generation deduplication, budget, backoff,
+approval and publication gates remain with the existing supervisor and owner;
+the HTTP result reports observation/coordination, never accepted delivery.
+The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+link the authenticated recheck route, persisted projection, and
+[open-review pane](static/open_reviews_pane.js) evidence display.
+
+```mermaid
+flowchart TD
+    Read[GET / refresh] --> Stored[Bounded registry and repair projection]
+    Stored --> Display[Board, room and Open Reviews]
+    Human[Recheck now] --> Auth{Local human and exact registered review}
+    Auth -->|refused| Wait[Typed refusal or wait]
+    Auth -->|valid| Join{Pass claim and revision current?}
+    Join -->|busy or replaced| Wait
+    Join -->|admitted| Observe[Existing supervisor observation]
+    Periodic[Periodic poll] --> Observe
+    Observe --> Gate[Persist, classify and apply generation and budget gates]
+    Gate -->|unavailable or waiting| Wait
+    Gate -->|eligible| Owner[Existing accountable owner request]
+    Gate --> Restore[Independent restoration postcheck]
+    Owner --> Restore
+    Wait --> Read
+    Restore --> Read
+```
+
+[`renderOpenReviewCard`, `appendPeriodicCheck`, and `submitRecheck`](static/open_reviews_pane.js)
+render the bounded data and keep a pending action disabled across refreshes.
+[`appendAccountableReviewState`](static/war_room.js) and
+[`EpicCloseReviewUi.append`](static/epic_close_review_ui.js) use the same check
+summary in board and room views. The existing health-audit and explicit Feature
+repair controls are separate. The owning component and existing integrated
+`cascade-war-room-http-code` and `cascade-dashboard-code` views are linked from the
+[architecture source](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+Verification: [open-review API cases](../../tests/war_room/test_open_reviews_api.py),
+[real browser rendering and action cases](../../tests/war_room/test_ui_render.py),
+and [independent restoration](../../tests/test_review_health.py).
+
 `REQ-WARROOM-REVIEW-004`: Review, board and room reads expose prospective
 validation, accepted merge identity, exact merge-SHA CI, product-trunk sync,
 physical-board proof, accountable repair owner/prerequisite and independently
@@ -202,8 +273,8 @@ For Epic reviews the same bulk reader joins canonical review-rebase evidence by
 owner, URL, exact remote pair and review generation through
 [`_epic_recovery_projection`](../review.py). Missing or ambiguous identity cannot
 display admission or execution; completed action state is not independent
-verification. An Epic card is informational and cannot submit the Feature repair
-form. Operator-local trunk sync failure remains in the Epic close receipt rather
+verification. An Epic card cannot submit the Feature repair form; it can request the scoped
+deterministic observation described below. Operator-local trunk sync failure remains in the Epic close receipt rather
 than a second MR conflict. The Epic room renders the same close and recovery
 dimensions from the board. After the completed Epic queue is pruned, the physically completed Feature and its accepted commit in the verified Epic merge preserve the closure evidence. [`handle_get_open_reviews`](review_routes.py),
 board serialization, and Feature document serialization consume that shared
@@ -310,6 +381,83 @@ files, authenticated delegation, malformed and unauthenticated refusal.
 awaiting-review lane and the merged attention section for a completed Feature and drives a real Chromium action
 through pending, failed, admitted, executing, approval-wait and verified
 presentation while refreshes remain GET-only.
+
+## Stored team delivery and operator trunk evidence
+
+`REQ-WARROOM-CHECK-003`: Apply the [shared periodic delivery contract](../../DESIGN.md#periodic-delivery-checks)
+(`REQ-ROOT-CHECK-001`, `DEC-ROOT-CHECK-001`, `REQ-ROOT-CHECK-002`) to active
+and closing Epic/Feature owners even when there is no open merge request.
+[team_delivery_views](team_checks.py) reads the atomic tracking-root action ledger
+and product-root review registry, with at most 1 MiB per source and 100 sorted
+owner rows plus the omitted count. It uses the existing read-only board and
+registration projection to identify accountable owners. No new ledger, provider,
+Git observation, checkpoint inspection or write belongs to this GET.
+[_team_check](team_checks.py) verifies material identity, scope, owner and freshness,
+with observation time, next observation hint and configured cadence recorded by
+the existing Watchdog producer. Missing, invalid or oversized evidence is
+unavailable; expired evidence is stale, not healthy. The exact original request
+and independent postcheck are distinct from the current observation and delivery
+acceptance. An unresolved earlier generation remains visible as stale rather
+than granting authority to the new generation. The common
+[periodic evidence renderer](static/open_reviews_pane.js) includes a separate
+classification for live/join, approval, dependency, provider, external waits,
+owner failure and operator prerequisite.
+
+`REQ-WARROOM-CHECK-004`: [trunk_inspection_projection](serialize.py) allowlists
+persisted operator-trunk inspection, including current/configured branch, remote,
+local/remote heads, ancestry, ownership, operation status, up to twenty paths
+and omitted count, exact generation and preservation prerequisite. The
+[Workspace inspection](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+owns the classification; unknown ownership includes mixed/unproved changes.
+The view never infers provenance from paths and never offers repair of these
+operator changes. Remote acceptance, merge CI, local synchronization and
+physical board/closure remain separate evidence; a successful remote merge
+does not authorize a local rewrite. Missing or inconsistent sync evidence must
+not establish verified closure.
+
+`DEC-WARROOM-CHECK-002`: Reuse the authenticated POST
+`/api/open-reviews/recheck` ([handle_post_review_recheck](review_routes.py)).
+The only inputs are one work ID and one current displayed token. A namespaced team token
+binds the complete stored observation revision (including its timestamp), not a browser repair scope.
+[recheck_team_delivery](team_checks.py) revalidates it under the existing lifecycle
+lock before delegating to the bounded
+[reconcile_owner_delivery](../watchdog/team_delivery.py) adapter. Concurrent
+requests and periodic reconciliation share the original action, generation
+fence and finite owner budget. Displayed evidence grants no repair authority;
+the adapter freshly observes and applies its own admission gate. Old revisions,
+malformed identities and unregistered owners refuse without observation.
+The existing open-review and health-audit views retain their distinct routes.
+
+```mermaid
+sequenceDiagram
+    participant UI as Open reviews and team checks pane
+    participant HTTP as Authenticated War Room HTTP
+    participant Store as Stored action and review evidence
+    participant W as Existing Watchdog owner adapter
+    UI->>HTTP: GET /api/open-reviews
+    HTTP->>Store: Bounded read-only team obligation projection
+    Store-->>UI: Check, request, postcheck and separate trunk receipt
+    Note over UI,Store: Remote accepted plus local unknown/mixed = preserve heads and paths
+    UI->>HTTP: POST recheck (work identity, stored token)
+    HTTP->>Store: Validate token and owner under lifecycle lock
+    alt Current exact token
+        HTTP->>W: Observe one owner, join or admit through existing gates
+        W->>Store: Persist observation and independently verify original obligation
+        W-->>HTTP: Bounded outcome
+    else Stale, invalid or unauthorized
+        HTTP-->>UI: Refusal / refresh prerequisite, no observation
+    end
+    UI->>HTTP: GET stored evidence
+```
+
+The [C4 model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+link `cascade-war-room-components`, `cascade-war-room-http-code` and
+`cascade-dashboard-code` to the actual HTTP, lock-fenced observation, projection
+and rendering functions. See the [HTTP owner-receipt scenarios](../../tests/war_room/test_team_delivery_ui.py)
+and [real browser rendering and recheck tests](../../tests/war_room/test_ui_render.py).
+Neither a display nor a recheck result constitutes approval, delivery acceptance,
+or local synchronization authority.
 
 ## Recovery summaries and planning transcripts
 
@@ -990,7 +1138,10 @@ assert requirement coverage. Snapshot discovery/refresh is explicit, and diagram
 exclude uncommitted changes.
 
 [architecture_routes.py](architecture_routes.py) projects authorized snapshots,
-view scopes, design resources and pinned code resources.
+view scopes, design resources and pinned code resources. A code resource binds
+the declared symbol as well as the pinned path; on-demand reading refuses a
+missing file or declaration. Validation uses the fetched pinned bytes without
+additional Git probes during view navigation.
 [architecture_tab.js](static/architecture_tab.js) coordinates navigation and
 previews; [plan_viewer.js](static/plan_viewer.js) owns shared SVG interaction.
 Rendering and identity guarantees belong to

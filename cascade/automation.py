@@ -108,7 +108,8 @@ def poll_reviews(root: Path) -> None:
         return
     key = str(Path(root).resolve())
     now = time.monotonic()
-    if now - _last_review_poll.get(key, 0.0) < cfg.poll_seconds:
+    last_poll = _last_review_poll.get(key)
+    if last_poll is not None and now - last_poll < cfg.poll_seconds:
         return
     _last_review_poll[key] = now
     try:
@@ -122,6 +123,11 @@ def poll_reviews(root: Path) -> None:
 
         reconcile_completion_with_prompts(root=root)
     except (GitError, OSError, WorkspaceError):
+        pass
+    from cascade.watchdog.team_delivery import reconcile_team_delivery
+    try:
+        reconcile_team_delivery(root)
+    except (GitError, OSError, WorkspaceError, ValueError):
         return
 
 

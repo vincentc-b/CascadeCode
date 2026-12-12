@@ -622,7 +622,7 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
         "cascade.review.matching_exact_result_receipt",
         lambda *_args, **_kwargs: {},
     )
-    monkeypatch.setattr(subject, "_intended_target_contains", lambda *_args: True)
+    monkeypatch.setattr(subject, "_intended_target_contains", lambda *_args, **_kwargs: True)
     monkeypatch.setattr(subject, "_acceptance_policy_prerequisite", lambda *_args: None)
 
     verified = subject._recheck_original_review_acceptance("feat_001", tmp_path)

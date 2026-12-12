@@ -388,14 +388,11 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
     target_head = accepted.get("observed_target_head")
     lifecycle_only = _lifecycle_only_source_advance(feature_id, record, accepted, root=repo)
-    target_args = (repo, str(record.get("target_branch") or ""),
-                   str(target_head or ""), str(merge_sha or ""))
-    # Ordinary lifecycle-only closeout may synchronize a clean local Epic
-    # containing later planning commits. Prove both accepted and observed
-    # remote commits are ancestors before the normal publication step.
-    integrated = (
-        _intended_target_contains(*target_args, allow_local_descendant=True)
-        if lifecycle_only else _intended_target_contains(*target_args)
+    # The Epic may have later local planning commits. The accepted merge
+    # still has to be reachable through the exact observed remote target.
+    integrated = _intended_target_contains(
+        repo, str(record.get("target_branch") or ""),
+        str(target_head or ""), str(merge_sha or ""), allow_local_descendant=True,
     )
     if integrated is not True:
         return _pending(
@@ -920,3 +917,230 @@ __all__ = [
     "reconcile_open_review_repair",
     "reconcile_parent_lifecycle_incident",
 ]
+
+
+def reconcile_epic_check_publication(work_id, record, snapshot, *, root):
+    """Advance an Epic's observed source only from its owned publication receipt."""
+    from cascade.review import record_epic_check_publication
+    from cascade.task.action_recovery import recovery_actions
+    from cascade.review_validation import ExactValidationMaterial, match_review_validation_receipt
+
+    for action in recovery_actions(root=root):
+        evidence = (action.get("recovery") or {}).get("evidence") or {}
+        request = evidence.get("check_request")
+        if not isinstance(request, Mapping) or evidence.get("affected_work_id") != work_id:
+            continue
+        if action.get("action_kind") != "review_rebase":
+            continue
+        generations = action.get("review_publication_generations") or []
+        material = (generations[-1].get("identity") or {}) if generations else {}
+        head = material.get("source_head")
+        original = request["review"]
+        if not (
+            head and head != original.get("source_head")
+            and snapshot.get("state") == "open"
+            and snapshot.get("url") == record.get("url") == original.get("url")
+            and snapshot.get("source_branch") == record.get("source_branch") == original.get("source_branch")
+            and snapshot.get("target_branch") == record.get("target_branch") == original.get("target_branch")
+            and snapshot.get("source_revision") == head
+            and snapshot.get("target_revision") == record.get("target_head") == original.get("target_head")
+            and record.get("source_head") == original.get("source_head")
+            and (record.get("current_generation") or 0) == original.get("current_generation")
+            and (action.get("recovery_state") == "completed"
+                 or ((action.get("attempts") or [{}])[-1].get("completion_metadata") or {}).get("reason") == "publication_owner_exited")
+        ):
+            continue
+        if not isinstance(material.get("exact_validation_material"), dict) or not isinstance(material.get("exact_validation_fingerprint"), str):
+            continue
+        exact = ExactValidationMaterial(material["exact_validation_material"], material["exact_validation_fingerprint"])
+        state, _ = match_review_validation_receipt(action["action_id"], exact, root=root)
+        if state != "matching_green":
+            continue
+        if material.get("observed_heads") != [original.get("source_head"), original.get("target_head")]:
+            continue
+        candidate = exact.identity.get("candidate") or {}
+        if candidate.get("source_sha") != head or candidate.get("target_sha") != original.get("target_head"):
+            continue
+        updated = record_epic_check_publication(root, work_id, record, source_head=head, action_id=action["action_id"])
+        return updated or record
+    return record
+
+
+def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
+    """Persist check restoration separately from delivery/merge acceptance.
+
+    Only the poller's fresh, persisted observation of the original published
+    head pair is eligible; a role result is never a passing check.
+    """
+    from cascade.feature.repair import feature_repair_actions
+    from cascade.review import review_record_for_feature
+    from cascade.task.action_recovery import _actions, _read_payload, _write_payload
+    from cascade.tracking import _current_run_identity
+    from cascade.periodic_checks import validate_observation
+
+    publication_id = record.get("publication_action_id")
+    if not isinstance(publication_id, str) or not isinstance(record.get("periodic_check"), Mapping):
+        return None
+    try:
+        common = validate_observation(record["periodic_check"])
+    except (TypeError, ValueError):
+        return None
+    if datetime.fromisoformat(common["fresh_until"]) <= datetime.now(timezone.utc):
+        return None
+    with task_lifecycle_lock(root=root):
+        current = review_record_for_feature(work_id, root=root)
+        if current != record:
+            return None
+        payload = _read_payload(root)
+        actions = _actions(payload)
+        action = actions.get(publication_id)
+        if not action:
+            return None
+        if work_id.startswith("feat_"):
+            latest = feature_repair_actions(work_id, root=root)
+            if not latest or max(latest, key=lambda a: a.get("generation", 0)).get("action_id") != publication_id:
+                return None
+            proof = record.get("exact_candidate_proof")
+            if record.get("current_generation") != action.get("generation") or not isinstance(proof, Mapping):
+                return None
+            from cascade.review_validation import ExactValidationMaterial, match_review_validation_receipt
+            identity = proof.get("identity")
+            fingerprint = proof.get("fingerprint")
+            if not isinstance(identity, dict) or not isinstance(fingerprint, str):
+                return None
+            candidate = identity.get("candidate") or {}
+            if (candidate.get("source_sha") != record.get("source_head")
+                or candidate.get("target_sha") != record.get("target_head")
+                or (identity.get("review") or {}).get("action_id") != publication_id
+                or proof.get("incident_id") != action.get("incident_budget_id")):
+                return None
+            state, validator = match_review_validation_receipt(
+                str(proof["incident_id"]), ExactValidationMaterial(identity, fingerprint), root=root,
+            )
+            if state != "matching_green" or not validator or validator.get("operation_id") != proof.get("operation_id"):
+                return None
+            request = (action.get("request_evidence") or {}).get("check_request")
+        else:
+            request = ((action.get("recovery") or {}).get("evidence") or {}).get("check_request")
+            if action.get("recovery_state") != "completed" and (
+                ((action.get("attempts") or [{}])[-1].get("completion_metadata") or {}).get("reason") != "publication_owner_exited"
+            ):
+                return None
+        if not isinstance(request, Mapping):
+            return None
+        original = request["review"]
+        source, target = record.get("source_head"), record.get("target_head")
+        policy = snapshot.get("required_check_policy") or {}
+        results = snapshot.get("required_check_results") or {}
+        rows = results.get("checks") or {}
+        reason = "wait_for_fresh_mandatory_runs"
+        restored = False
+        if (
+            snapshot.get("state") not in {"open", "opened"}
+            or snapshot.get("url") != record.get("url") or record.get("url") != original.get("url")
+            or snapshot.get("source_branch") != original.get("source_branch")
+            or snapshot.get("target_branch") != original.get("target_branch")
+            or snapshot.get("source_revision") != source or source == original.get("source_head")
+            or snapshot.get("target_revision") != target or target != original.get("target_head")
+        ):
+            reason = "refresh_exact_published_review_pair"
+        elif (common["outcome"] == "unavailable" or policy.get("available") is not True or results.get("available") is not True
+              or policy.get("forge_policy") == "unknown"
+              or policy.get("source_head") != source or policy.get("target_head") != target
+              or results.get("source_head") != source or results.get("target_head") != target):
+            reason = "refresh_current_mandatory_policy_and_runs"
+        elif any((record.get("required_check_policy") or {}).get(k) != v for k, v in request.get("policy", {}).items()):
+            reason = "refresh_changed_mandatory_policy"
+        else:
+            restored = True
+            for name, prior in request["mandatory_runs"].items():
+                row = rows.get(name) or {}
+                identity = row.get("identity") or {}
+                prior_identity = prior.get("identity") or {}
+                producer_keys = ("name", "producer", "producer_id", "stage")
+                stored = (record.get("required_check_results") or {}).get("checks", {}).get(name, {})
+                if (any(row.get(k) != stored.get(k) for k in ("generation", "identity", "status", "source_head", "binding"))
+                    or name not in policy.get("required", []) or row.get("source_head") != source
+                    or not _current_run_identity(name, row, row.get("generation"))
+                    or any(identity.get(k) != prior_identity.get(k) for k in producer_keys)
+                    or row.get("generation") == prior.get("generation")
+                    or row.get("status") != "success"):
+                    restored = False
+                    reason = "wait_for_fresh_passing_original_mandatory_run"
+                    break
+            if restored:
+                reason = "original_mandatory_checks_restored"
+        receipt = {
+            "restored": restored, "reason": reason, "next_prerequisite": None if restored else reason,
+            "source_head": source, "target_head": target,
+            "check_generation": record["periodic_check"]["material_generation"],
+            "original_generation": request["dedup_key"],
+            "delivery_verified": False,
+        }
+        if action.get("check_restoration") != receipt:
+            action["check_restoration"] = receipt
+            actions[publication_id] = action
+            payload["actions"] = actions
+            _write_payload(root, payload)
+        return receipt
+
+
+def record_team_delivery_restoration(root, action, outcome, facts):
+    """Independently prove the original obligation, never a role's report.
+
+    Caller holds the lifecycle lock. A changed head or truncated queue cannot
+    be mistaken for restoration of the original exact obligation.
+    """
+    from cascade.watchdog.team_delivery import _queue, _observe, _inquiry_copies
+    from cascade.task.action_recovery import _actions, _read_payload, _write_payload, _refresh_incident
+    from cascade.workspace.kickoff import _queue_offset, graph_turn_owner_is_live
+    from cascade.board.context import get_project_context
+    from cascade.workspace.types import ProjectContext
+    from cascade.workspace.reconciliation import validate_reconciliation_closeout
+
+    evidence = action["recovery"]["evidence"]["obligation_evidence"]
+    owner = evidence["owner_id"]
+    reason = "original_obligation_pending"
+    verified = False
+    if not graph_turn_owner_is_live(owner):
+        try:
+            data, rows = _queue(root, owner)
+            cursor = _queue_offset(owner, evidence["tier"], root=root, feature_id=None)
+            routed = _inquiry_copies(data, rows, action)
+            handoffs = evidence["handoffs"]
+            consumed = (
+                bool(routed) and routed[0][1] <= cursor <= len(data)
+                and all(end <= cursor and hashlib.sha256(data[start:end]).hexdigest() == digest
+                        for _, start, end, digest in handoffs)
+            )
+            if not consumed:
+                reason = "original_handoff_or_request_not_consumed"
+            else:
+                outcome, _, facts = _observe(root, owner, action=action, postcheck=True)
+            if (consumed and outcome == "healthy" and facts.get("head") == evidence["head"]
+                    and facts.get("handoffs") == handoffs):
+                # Even a healthy later delivery view is not an architecture
+                # receipt for the original implementation head.
+                project = get_project_context() or ProjectContext.colocated(root)
+                validate_reconciliation_closeout(
+                    project, owner, evidence["tier"], implementation_revision=evidence["head"],
+                )
+                verified = True
+                reason = "exact_closeout_receipt_and_handoffs_proven"
+        except Exception:
+            # Canonical evidence missing/malformed, not a passing result.
+            reason = "original_obligation_evidence_unavailable"
+    receipt = {"verified": verified, "reason": reason, "delivery_verified": False,
+               "original_generation": action["recovery"]["evidence"]["team_check_request"]["dedup_key"]}
+    payload = _read_payload(root)
+    actions = _actions(payload)
+    current = actions.get(action["action_id"])
+    if current != action or current.get("check_restoration") == receipt:
+        return
+    current["check_restoration"] = receipt
+    if verified:
+        current["recovery_state"] = "completed"
+        _refresh_incident(current)
+    actions[action["action_id"]] = current
+    payload["actions"] = actions
+    _write_payload(root, payload)

@@ -216,6 +216,39 @@ observes canonical board and recovery state, proves a concrete incident, and
 then hands an exact-generation request to an existing owner operation. It does
 not infer work from its cursor or from the passage of time.
 
+#### Periodic delivery checks
+
+`REQ-ROOT-CHECK-001` — A periodic delivery check must classify fresh evidence
+as healthy, actionable failure, passive wait or unavailable. For open reviews,
+the obligations include both project-declared mandatory checks and known forge
+requirements. An explicitly empty forge policy leaves project requirements in
+force. A current mandatory failure requires action even while approval is
+pending. An unknown policy or a stale run cannot establish success.
+
+`DEC-ROOT-CHECK-001` — Use deterministic observation and independent recheck for
+both review failures and unfinished team handoffs. A confirmed failure warrants
+one durable request to the accountable owner for the material evidence generation.
+The request must identify the obligation, evidence, permitted repair and success
+predicate. Repeated polls and restart must reuse its claim and finite budget.
+This keeps routine checks free of provider turns and lets the supervisor verify
+the outcome even when an owner stops after publishing a partial repair.
+[Watchdog](cascade/watchdog/DESIGN.md) owns observation and recheck. The
+[team handoff](cascade/DESIGN.md#team-execution) owns scoped delivery.
+
+`REQ-ROOT-CHECK-002` — Before Epic review publication or finalization, and again
+after remote merge, synchronization checks must distinguish proven system-owned
+changes from operator, mixed or unknown work. A blocked checkout must preserve
+commits and files and identify the observed heads, affected paths and action
+needed from the owner. Remote acceptance and local synchronization require
+separate evidence before closeout. See [Workspace synchronization](cascade/workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+and [Boss closeout](cascade/boss/DESIGN.md).
+
+Verification requires tracing a mandatory failure through owner dispatch to a
+fresh passing run on the original review, and tracing an accepted remote merge
+with mixed local changes through preservation and explicit reconciliation.
+The [review recovery scenarios](tests/test_review_recovery_journey.py) and
+[Boss tests](tests/boss/) cover the adjoining review and closeout paths.
+
 #### Configuration
 
 `[automation.health_audit]` accepts these keys:
@@ -800,7 +833,7 @@ cascade up   [--root PATH] [--host 127.0.0.1] [--port 8765]
 
 Registry: `.cascade/worktrees.json`. Paths: `.cascade/worktrees/epic_{id}`, `.cascade/worktrees/feat_{id}`, `.cascade/worktrees/task_{id}`. Each team's live board is that worktree's `docs/` tree, not the operator checkout.
 
-After **`activate_epic`**, the trunk copy of the epic becomes a **pointer** (`integration_branch` + `integration_worktree` frontmatter, stub body); the live spec commits on the epic worktree. Plan edits, minted features, and amendments commit there.
+[Epic activation](cascade/epic/activation.py) gives the live plan a single owner. In a colocated project, automated activation takes the reviewed snapshot or the committed brief at the integration branch base and writes the active plan in the registered Epic worktree. The operator checkout retains its brief and any local edits. Manual activation from a colocated trunk brief replaces that brief with a pointer naming the integration branch and worktree. In both colocated paths, plan edits, minted Features and amendments commit in the Epic worktree. In a split project, the tracking repository owns the planning documents and the product revision supplies the integration branch base.
 
 **Credentials and models**
 
@@ -854,10 +887,12 @@ discarding committed or uncommitted work. See [Watchdog provisioning](cascade/wa
 
 Does not create worktrees. Attach on backlog feature is refused (`dispatch the feature to open its room`). Missing epic/feature directories are repaired on attach or `up` without a new dispatch.
 
-| Work object | Resolved checkout |
+For colocated projects, the [document resolver](cascade/workspace/doc_root.py) follows the merged board and worktree registry. In split projects, planning reads use the configured tracking repository.
+
+| Work object | Colocated read location |
 |---|---|
-| Backlog epic (no pointer) | Trunk |
-| Active epic | Epic worktree |
+| Backlog Epic before activation | Reviewed backlog snapshot when the merged board selects it, otherwise the trunk brief |
+| Active Epic | Registered Epic worktree, whether the operator checkout retains the brief or contains a pointer |
 | Feature with registered `feat/{id}` worktree | Feature worktree |
 | Backlog / undispatched feature | Parent epic worktree (View plan reads minted spec there) |
 | Task spec | Parent feature worktree |

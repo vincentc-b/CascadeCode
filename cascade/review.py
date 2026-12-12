@@ -6,13 +6,14 @@ import fcntl
 import json
 import hashlib
 import logging
+import math
 import os
 import re
 import subprocess
 import tempfile
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, Mapping
 from urllib.parse import urlsplit
@@ -27,6 +28,9 @@ from cascade.board.store import (
     save_doc,
 )
 from cascade.board.types import BoardIndex, WorkMeta
+from cascade.periodic_checks import (
+    CheckObservation, material_generation, review_outcome, validate_observation,
+)
 from cascade.tracking import (
     MergeRequest,
     ReviewNotFound,
@@ -37,6 +41,7 @@ from cascade.tracking import (
     forge_ready,
     merge_request_snapshot,
     push_branch,
+    reconcile_review_observation,
     reply_to_merge_request,
 )
 from cascade.watchdog.events import append_event, read_events
@@ -269,7 +274,11 @@ def validate_review_url(url: str) -> None:
 def epic_review_snapshot(epic_id: str, *, root: Path) -> EpicReviewSnapshot | None:
     """Load an epic snapshot, accepting records written before typed fields existed."""
 
-    record = _load(locate_trunk(root)).get(epic_id)
+    return epic_review_snapshot_from_record(_load(locate_trunk(root)).get(epic_id))
+
+
+def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | None:
+    """Decode a stored Epic receipt without reading another registry revision."""
     if not isinstance(record, dict):
         return None
     kind = record.get("kind")
@@ -443,6 +452,8 @@ def persist_epic_review_snapshot(
             "target_branch": expected.target_branch,
             "observation_identity": expected.observation_identity,
         }
+        if expected.sync_receipt:
+            expected_identity["sync_receipt"] = expected.sync_receipt
     return (
         _update_record(
             locate_trunk(root),
@@ -455,6 +466,17 @@ def persist_epic_review_snapshot(
         )
         is not None
     )
+
+
+def epic_review_forge(root: Path):
+    """Resolve the forge for the currently configured product remote."""
+    from cascade.watchdog.config import ConfigError, read_automation_config
+
+    try:
+        remote = read_automation_config(root).remote
+    except ConfigError:
+        return None
+    return detect_forge(root) if remote == "origin" else detect_forge(root, remote)
 
 
 def refresh_epic_review_snapshot(
@@ -471,10 +493,12 @@ def refresh_epic_review_snapshot(
     current = epic_review_snapshot(epic_id, root=trunk)
     if current is None:
         return current
-    if current.verified_closure and get_integration_worktree(trunk, "epic", epic_id) is None:
+    if current.stage == "completed" and current.verified_closure and get_integration_worktree(trunk, "epic", epic_id) is None:
         # Historical closure is not a reusable retirement permit.
         return current
     if current.review_url is None:
+        if current.blocker and current.blocker.code.startswith("trunk_preflight_"):
+            return current
         return _persist_epic_review_blocker(
             epic_id,
             current,
@@ -483,7 +507,7 @@ def refresh_epic_review_snapshot(
             message="Restore the stored review URL before retrying epic close.",
             retryable=False,
         )
-    forge = detect_forge(trunk)
+    forge = epic_review_forge(trunk)
     if forge is None:
         return _persist_epic_review_blocker(
             epic_id,
@@ -540,6 +564,7 @@ def refresh_epic_review_snapshot(
         raw_state if raw_state in {"open", "merged", "closed"} else "unknown"
     )  # type: ignore[assignment]
     evidence = _epic_merge_observation(current, live)
+    evidence["sync_receipt"] = dict(current.sync_receipt)
     if forge_state == "open":
         refreshed = EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -836,6 +861,8 @@ def _review_evidence_unavailable_marker(observed_at: str) -> dict[str, object]:
         },
         "observed_target_sha": None,
         "review_observed_at": observed_at,
+        "periodic_check": None,
+        "review_poll_enabled": None,
     }
 
 
@@ -1011,10 +1038,12 @@ def record_feature_review_evidence(
     )}
     if expected_review is not None and any(expected_review.get(k) != v for k, v in identity_fields.items()):
         return False
+    snapshot = reconcile_review_observation(snapshot, expected, intended_target=intended_target)
     live_target = snapshot.get("target_branch")
     live_head = snapshot.get("target_revision")
     refresh_target = (
-        expected_review is not None and snapshot.get("state") == "open"
+        expected_review is not None and snapshot.get("state") in {"open", "opened"}
+        and not snapshot.get("observation_prerequisite")
         and not expected.get("closed") and not expected.get("forge_acceptance")
         and not expected.get("stacked_acceptance")
         and snapshot.get("source_branch") == expected.get("source_branch")
@@ -1079,16 +1108,36 @@ def record_feature_review_evidence(
             if isinstance(required_raw, list)
             else []
         )
+        visible_required = required_names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]
+        if "project_policy" in policy_raw:
+            # Retain mandatory blocker identities ahead of optional rows while
+            # keeping the existing sorted, bounded projection.
+            required_set = set(required_names)
+            prioritized = sorted(required_set & set(health_names)) + sorted(required_set - set(health_names))
+            visible_required = sorted(prioritized[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS])
         policy = {
             "available": policy_raw.get("available") is True,
             "error": text(policy_raw.get("error")),
             "source_head": text(policy_raw.get("source_head"), 80),
             "target_head": text(policy_raw.get("target_head"), 80),
-            "required": required_names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS],
+            "required": visible_required,
             "required_omitted": max(
                 0, len(required_names) - _REVIEW_EVIDENCE_MAX_CHECK_ROWS
             ),
         }
+
+        if "project_policy" in policy_raw:
+            for key in ("forge_policy", "project_policy", "project_config_identity", "reason"):
+                policy[key] = text(policy_raw.get(key))
+            for key in ("forge_required", "project_required"):
+                raw_names = policy_raw.get(key, [])
+                if not isinstance(raw_names, list):
+                    raise ValueError("invalid policy provenance")
+                policy[key] = [_review_evidence_name(name) for name in raw_names]
+            constraints = policy_raw.get("producer_constraints", {})
+            if not isinstance(constraints, Mapping) or any(type(v) is not int for v in constraints.values()):
+                raise ValueError("invalid producer constraints")
+            policy["producer_constraints"] = {_review_evidence_name(k): v for k, v in constraints.items()}
 
         results_raw = snapshot.get("required_check_results")
         results_raw = results_raw if isinstance(results_raw, Mapping) else {}
@@ -1117,6 +1166,13 @@ def record_feature_review_evidence(
             )
         all_names = sorted(set(status_names) | set(check_names))
         names = all_names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]
+        if "project_policy" in policy_raw:
+            priority = set(health_names) & set(all_names)
+            mandatory = set(required_names) & set(all_names)
+            prioritized = sorted(priority) + sorted(mandatory - priority) + sorted(set(all_names) - mandatory - priority)
+            names = sorted(prioritized[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS])
+            if health["state"] == "failed" and not set(health_names) <= set(names):
+                raise ValueError("mandatory failure identities exceed the evidence bound")
         checks: dict[str, object] = {}
         statuses: dict[str, object] = {}
         for name in names:
@@ -1135,11 +1191,14 @@ def record_feature_review_evidence(
                 "identity": normalized_identities.get(name, {"name": name}),
                 "source_head": text(check.get("source_head"), 80),
                 "observed_at": text(check.get("observed_at"), 64),
+                **({"binding": text(check.get("binding"), 40)} if "binding" in check else {}),
+                **({"details_url": text(check.get("details_url"), 512)} if check.get("details_url") else {}),
             }
         results = {
             "available": results_raw.get("available") is True,
-            "error": text(results_raw.get("error")),
+            "error": text(results_raw.get("error") or results_raw.get("reason")),
             "source_head": text(results_raw.get("source_head"), 80),
+            "target_head": text(results_raw.get("target_head"), 80),
             "generation": _review_evidence_generation(results_raw.get("generation")),
             "statuses": statuses,
             "checks": checks,
@@ -1279,6 +1338,50 @@ def record_feature_review_evidence(
             "review_observed_at": observed_at,
             "review_evidence_revision": expected_evidence_revision + 1,
         }
+        if "project_policy" in policy_raw:
+            from cascade.watchdog.config import ConfigError, read_automation_config
+            try:
+                config = read_automation_config(trunk)
+                cadence = config.poll_seconds
+            except (ConfigError, OSError):
+                raise ValueError("review observation cadence unavailable")
+            if not math.isfinite(cadence) or cadence < 1:
+                raise ValueError("invalid review observation cadence")
+            now = datetime.fromisoformat(observed_at)
+            reason = str(health["reason"] or health["state"])
+            common: CheckObservation = {
+                "check_id": "open_review.delivery",
+                "work_id": feature_id,
+                "scope": str(expected.get("url") or "")[:512],
+                "owner_tier": "epic" if feature_id.startswith("epic_") else "feature",
+                "owner_id": feature_id,
+                "observed_at": observed_at,
+                "fresh_until": (now + timedelta(seconds=2 * cadence)).isoformat(),
+                "next_check_at": (now + timedelta(seconds=cadence)).isoformat(),
+                "outcome": review_outcome(str(health["state"]), reason),
+                "reason": reason,
+                "evidence_ref": f"reviews.json:{feature_id}:{expected_generation}:{expected_evidence_revision + 1}",
+                "material_generation": material_generation({
+                    "review_generation": expected_generation,
+                    "identity": snapshot.get("review_identity"),
+                    "policy": {k: v for k, v in policy_raw.items() if k not in {"reason", "error"}},
+                    "results": {
+                        "source_head": results_raw.get("source_head"),
+                        "target_head": results_raw.get("target_head"),
+                        "checks": {name: check_results_raw.get(name)
+                                   for name in (health_names if health["state"] == "failed" else required_names)},
+                    },
+                    "health": dict(health_raw),
+                }),
+                "success_predicate": "open_review.current_mandatory_checks_green",
+            }
+            observation["periodic_check"] = validate_observation(common)
+            observation["review_poll_enabled"] = config.enabled
+            observation["unproven_target_source"] = snapshot.get("unproven_target_source")
+        elif expected.get("periodic_check") is not None:
+            observation["periodic_check"] = None
+            observation["review_poll_enabled"] = None
+            observation["unproven_target_source"] = None
         if external_observation is not None:
             observation["external_source_observations"] = [external_observation]
         serialized = json.dumps(
@@ -1286,7 +1389,7 @@ def record_feature_review_evidence(
         ).encode("utf-8")
         if len(serialized) > _REVIEW_EVIDENCE_MAX_BYTES:
             raise ValueError("normalized review observation exceeds the byte limit")
-    except (TypeError, ValueError, UnicodeError):
+    except (TypeError, ValueError, UnicodeError, OverflowError):
         _update_record(
             trunk,
             feature_id,
@@ -1306,7 +1409,8 @@ def record_feature_review_evidence(
     live_identity = snapshot.get("review_identity")
     if (
         expected.get("kind") == "epic_close"
-        and snapshot.get("state") == "open"
+        and snapshot.get("state") in {"open", "opened"}
+        and not snapshot.get("observation_prerequisite")
         and snapshot.get("url") == expected.get("url")
         and snapshot.get("source_branch") == expected.get("source_branch")
         and live_target == expected.get("target_branch")
@@ -2100,6 +2204,28 @@ def _update_record(
         return updated
 
 
+def record_epic_check_publication(
+    root: Path, epic_id: str, record: Mapping[str, object], *,
+    source_head: str, action_id: str,
+) -> dict[str, object] | None:
+    """CAS the independently observed owned publication, preserving prior pins."""
+    with _registry_write_lock(root):
+        state = _load(root)
+        if state.get(epic_id) != record or record.get("closed"):
+            return None
+        previous = int(record.get("current_generation") or 0)
+        base = dict(record)
+        generations = dict(base.get("generations") or {})
+        generations.setdefault(str(previous), _generation_projection(base))
+        base["generations"] = generations
+        base.update(_review_evidence_unavailable_marker(datetime.now(timezone.utc).isoformat()))
+        base.update(source_head=source_head, publication_action_id=action_id)
+        updated = _versioned_review_record(base, generation=previous + 1, action_id=action_id)
+        state[epic_id] = updated
+        _save(root, state)
+        return updated
+
+
 def _store_review_generation(
     root: Path,
     feature_id: str,
@@ -2176,6 +2302,9 @@ def _store_review_generation(
             "post_merge_ci",
             "observed_target_sha",
             "review_evidence_revision",
+            "periodic_check",
+            "review_poll_enabled",
+            "unproven_target_source",
             "accepted_source_head",
             "accepted_target_head",
             "closeout_blocker",
@@ -2999,7 +3128,7 @@ def _review_evidence_projection(
         "review_observed_at": observed_at,
     }
 
-    if repair is not None:
+    if repair is not None and record.get("periodic_check") is None:
         postcheck = repair.get("verification_postcheck")
         request_evidence = repair.get("request_evidence")
         request_health = (
@@ -3045,13 +3174,29 @@ def _review_evidence_projection(
     health_state = _bounded_text(health.get("state")) or "unknown"
     health_reason = _bounded_text(health.get("reason"))
 
+    common = None
+    common_invalid = False
+    common_expired = False
+    if source == "review_registry" and record.get("periodic_check") is not None:
+        try:
+            common = validate_observation(record["periodic_check"])
+            if (common["check_id"] != "open_review.delivery"
+                or common["scope"] != record.get("url")
+                or common["observed_at"] != observed_at
+                or common["outcome"] != review_outcome(health_state, health_reason or health_state)):
+                raise ValueError("periodic check is stale or mismatched")
+            common_expired = datetime.now(timezone.utc) > datetime.fromisoformat(common["fresh_until"])
+        except (TypeError, ValueError, UnicodeError):
+            common = None
+            common_invalid = True
+
     raw_checks = results.get("checks")
     check_rows: list[dict[str, object]] = []
     evidence_unavailable = False
     omitted = 0
     try:
-        if not _review_evidence_payload_within_bound(bounded_payload):
-            raise ValueError("review evidence exceeds the normalized byte limit")
+        if common_invalid or not _review_evidence_payload_within_bound(bounded_payload):
+            raise ValueError("review evidence exceeds the normalized byte limit or is malformed")
         health_checks = health.get("checks")
         if health_checks is not None:
             if not isinstance(health_checks, list):
@@ -3137,7 +3282,9 @@ def _review_evidence_projection(
         policy = {"available": False}
         results = {"available": False}
 
-    stale = (health_state == "conflict_or_moving_target" and health_reason != "merge_conflict") or bool(
+    if common_expired:
+        health_state, health_reason = "unavailable", "periodic_check_expired"
+    stale = common_expired or (health_state == "conflict_or_moving_target" and health_reason != "merge_conflict") or bool(
         health_reason and "stale" in health_reason
     )
     observed = _bounded_text(observed_at, limit=64)
@@ -3176,6 +3323,8 @@ def _review_evidence_projection(
 
     return {
         "source": source,
+        **({"common_outcome": "unavailable" if common_expired or evidence_unavailable else common["outcome"],
+            "check_id": common["check_id"]} if common else {}),
         "health_state": health_state,
         "health_reason": health_reason,
         "ci": {
@@ -3194,9 +3343,130 @@ def _review_evidence_projection(
         "observed_at": observed,
         "freshness": freshness,
         "next_prerequisite": (
-            "refresh_review_observation" if evidence_unavailable else None
+            "refresh_review_observation" if evidence_unavailable or common_expired else None
         ),
     }
+
+
+def review_recheck_token(record: Mapping[str, object]) -> str:
+    """Bind a human recheck to the displayed registry identity/revision."""
+    return material_generation({key: record.get(key) for key in (
+        "url", "forge", "source_branch", "target_branch", "source_head",
+        "target_head", "current_generation", "review_evidence_revision",
+    )})
+
+
+def _periodic_review_projection(
+    work_id: str, record: Mapping[str, object], evidence: Mapping[str, object],
+    action: Mapping[str, object] | None,
+) -> dict[str, object]:
+    """Project the latest check, not historical request evidence or delivery proof."""
+    view: dict[str, object] = {
+        "check_id": "open_review.delivery", "work_id": work_id,
+        "owner_id": work_id, "owner_tier": "epic" if work_id.startswith("epic_") else "feature",
+        "scope": _bounded_text(record.get("url"), limit=512),
+        "outcome": "unavailable", "reason": "periodic_check_evidence_missing",
+        "freshness": "unknown", "recheck_token": review_recheck_token(record),
+        "next_prerequisite": "refresh_review_observation",
+        "restoration": {"state": "not_observed"},
+    }
+    try:
+        common = validate_observation(record.get("periodic_check"))
+        if (common["work_id"] != work_id or common["owner_id"] != work_id
+            or common["owner_tier"] != view["owner_tier"]
+            or common["check_id"] != view["check_id"]
+            or common["scope"] != record.get("url")
+            or common["success_predicate"] != "open_review.current_mandatory_checks_green"
+            or common["evidence_ref"] != f"reviews.json:{work_id}:{record.get('current_generation') or 0}:{record.get('review_evidence_revision')}"
+            or datetime.fromisoformat(common["observed_at"]) > datetime.now(timezone.utc)
+            or evidence.get("check_id") != common["check_id"]
+            or evidence.get("health_reason") == _REVIEW_EVIDENCE_UNAVAILABLE):
+            raise ValueError("mismatched periodic review")
+        policy = record.get("required_check_policy")
+        results = record.get("required_check_results")
+        if not isinstance(policy, Mapping) or not isinstance(results, Mapping):
+            raise ValueError("missing policy or results")
+        if not _review_evidence_payload_within_bound({"check": common, "policy": policy, "results": results}):
+            raise ValueError("oversized periodic check")
+        if policy.get("forge_policy") not in {"known_empty", "known_required", "unknown"} or policy.get("project_policy") not in {"declared", "invalid"}:
+            raise ValueError("missing policy provenance")
+        provenance = {}
+        for key in ("required", "project_required", "forge_required"):
+            names = policy.get(key, [])
+            if not isinstance(names, list):
+                raise ValueError("malformed policy names")
+            names = [_review_evidence_name(name) for name in names]
+            count = policy.get("required_omitted", 0) if key == "required" else 0
+            if type(count) is not int or count < 0:
+                raise ValueError("malformed required count")
+            provenance[key] = names[:_REVIEW_EVIDENCE_MAX_CHECK_ROWS]
+            provenance[key + "_omitted"] = count + max(0, len(names) - _REVIEW_EVIDENCE_MAX_CHECK_ROWS)
+        from cascade.tracking import _current_run_identity, _diagnostic_url
+        raw_checks = results.get("checks")
+        if not isinstance(raw_checks, Mapping):
+            raise ValueError("missing current run details")
+        if common["outcome"] == "healthy" or evidence.get("health_state") == "approval_only_wait":
+            if (policy.get("forge_policy") == "unknown" or policy.get("project_policy") != "declared"
+                or policy.get("available") is not True or results.get("available") is not True
+                or any(part.get(key) != record.get(key) for part in (policy, results)
+                       for key in ("source_head", "target_head"))):
+                raise ValueError("green check without current effective policy")
+            if not provenance["required_omitted"] and set(policy.get("required", [])) != (
+                set(policy.get("project_required", [])) | set(policy.get("forge_required", []))
+            ):
+                raise ValueError("incomplete mandatory policy")
+            for name in policy.get("required", []):
+                run = raw_checks.get(name)
+                if (not isinstance(run, Mapping) or run.get("status") != "success"
+                    or run.get("source_head") != record.get("source_head")
+                    or not _current_run_identity(name, run, run.get("generation"))):
+                    raise ValueError("missing current green mandatory run")
+        rows = []
+        for row in evidence["ci"]["checks"]:
+            raw = raw_checks.get(row["name"], {})
+            rows.append({**row,
+                "identity": {k: v for k, v in _review_evidence_identity(
+                    raw.get("identity"), fallback=row["name"]).items()
+                    if k in {"name", "producer", "producer_id", "run_id", "pipeline_id", "job_id", "stage"}},
+                "binding": _bounded_text(raw.get("binding"), limit=40),
+                "source_head": _bounded_text(raw.get("source_head"), limit=80),
+                "details_url": _diagnostic_url(raw.get("details_url")),
+            })
+        view.update(common)
+        view.update(
+            freshness=evidence.get("freshness"),
+            schedule_enabled=record.get("review_poll_enabled") if type(record.get("review_poll_enabled")) is bool else None,
+            cadence_seconds=(datetime.fromisoformat(common["next_check_at"]) -
+                             datetime.fromisoformat(common["observed_at"])).total_seconds(),
+            policy={**provenance, "available": policy.get("available") is True,
+                    "forge_policy": policy["forge_policy"], "project_policy": policy["project_policy"],
+                    "project_config_identity": _bounded_text(policy.get("project_config_identity")),
+                    "reason": _bounded_text(policy.get("reason") or policy.get("error"))},
+            checks=rows, checks_omitted=evidence["ci"]["omitted"],
+            next_prerequisite=None,
+        )
+        if evidence.get("freshness") != "current" or evidence.get("common_outcome") == "unavailable":
+            view.update(outcome="unavailable", reason=evidence.get("health_reason") or common["reason"],
+                        next_prerequisite="refresh_review_observation")
+        elif common["outcome"] == "passive_wait":
+            view["next_prerequisite"] = common["reason"]
+        receipt = action.get("check_restoration") if action else None
+        if isinstance(receipt, Mapping):
+            current = (action.get("action_id") == record.get("publication_action_id")
+                and receipt.get("source_head") == record.get("source_head")
+                and receipt.get("target_head") == record.get("target_head")
+                and receipt.get("check_generation") == common["material_generation"]
+                and view["freshness"] == "current" and view["outcome"] != "unavailable")
+            view["restoration"] = {
+                "state": ("restored" if receipt.get("restored") is True else "pending") if current else "stale",
+                "reason": _bounded_text(receipt.get("reason")) if current else "refresh_check_restoration",
+                "delivery_verified": False,
+            }
+    except (TypeError, ValueError, UnicodeError, KeyError, AttributeError, OverflowError):
+        if record.get("periodic_check") is not None:
+            view.update(outcome="unavailable", reason="periodic_check_evidence_invalid",
+                        freshness="unknown", next_prerequisite="refresh_review_observation")
+    return view
 
 
 def _repair_projection(repair: Mapping[str, object] | None) -> dict[str, object]:
@@ -3287,8 +3557,14 @@ def _accountable_review_projection(
             "waiting": True,
             "next_prerequisite": "refresh_review_observation",
         }
+    periodic = _periodic_review_projection(feature_id, record, evidence, repair)
+    if record.get("periodic_check") is not None and periodic["outcome"] == "unavailable":
+        if repair_view.get("verified") and periodic["freshness"] != "current":
+            repair_view = {**repair_view, "verified": False, "waiting": True}
+        next_prerequisite = periodic.get("next_prerequisite") or next_prerequisite
     projection.update(
         {
+            "periodic_check": periodic,
             "original_review": {
                 "url": str(record.get("url") or ""),
                 "number": record.get("number"),
@@ -3454,7 +3730,8 @@ def _epic_recovery_projection(
     repair = _repair_projection(None)
     prerequisite = _review_recovery_prerequisite(evidence)
     if (len(matched) == 1 and evidence.get("freshness") == "current"
-        and evidence.get("health_reason") == "merge_conflict"):
+        and (evidence.get("health_reason") == "merge_conflict"
+             or evidence.get("health_state") == "failed")):
         action = matched[0]
         phase = action.get("recovery_state")
         repair.update(action_id=action.get("action_id"), generation=identity["observed_review_generation"],
@@ -3475,8 +3752,18 @@ def _epic_recovery_projection(
         prerequisite = "refresh_review_observation"
     if malformed_identity:
         evidence = {**evidence, "freshness": "unknown", "health_state": "unknown"}
+    publication = next((a for a in actions if a.get("action_id") == record.get("publication_action_id")
+                        and isinstance(a.get("recovery"), Mapping)
+                        and a["recovery"].get("owning_team") == {"kind": "epic_team", "work_id": epic_id}), None)
+    periodic = _periodic_review_projection(epic_id, record, evidence, publication)
+    if publication and periodic["restoration"]["state"] in {"restored", "pending"}:
+        repair.update(action_id=publication["action_id"], generation=identity["observed_review_generation"],
+                      requested=True, admitted=True, phase=publication.get("recovery_state"))
+    if record.get("periodic_check") is not None and (periodic["outcome"] == "unavailable" or not prerequisite):
+        prerequisite = periodic.get("next_prerequisite") or prerequisite
     repair["next_prerequisite"] = prerequisite
     return {
+        "periodic_check": periodic,
         "state": "awaiting_review" if record.get("forge_state") != "merged" else "awaiting_closeout",
         "url": identity["review_url"],
         "original_review": {"url": identity["review_url"], "number": _bounded_text(record.get("number"), limit=32)},
@@ -3523,8 +3810,8 @@ def feature_review_views(
             epic_actions = recovery_actions(root=trunk)
         except ActionRecoveryUnavailable:
             pass
-    reviews_enabled = review_enabled(trunk)
     missing = [feature_id for feature_id in ids if feature_id not in state]
+    reviews_enabled = bool(missing) and review_enabled(trunk)
     enabled = bool(missing) and reviews_enabled
     entries = {
         entry.work_id: entry
@@ -3602,14 +3889,59 @@ def epic_has_pending_feature_review(epic_id: str, *, root: Path) -> bool:
     return False
 
 
+class EpicTrunkPreflightError(GitError):
+    """Publication was refused with a durable trunk reconciliation receipt."""
+
+
+def preflight_epic_review_trunk(
+    epic_id: str, *, root: Path, expected_remote_sha: str | None = None,
+    expected_generation: str | None = None,
+):
+    """Persist an actionable publication refusal without staging any documents."""
+    from cascade.workspace.branch_synchronization import inspect_operator_trunk
+
+    current = epic_review_snapshot(epic_id, root=root)
+    inspection = inspect_operator_trunk(
+        root=root, expected_remote_sha=expected_remote_sha,
+        target=current.target_branch if current else None,
+        accepted_sha=current.accepted_merge_sha if current else None,
+    )
+    if inspection.ok and expected_generation is not None and inspection.generation != expected_generation:
+        inspection = replace(inspection, reason="checkout_changed",
+                             prerequisite="Preserve the changed checkout and recheck publication prerequisites.")
+    if not inspection.ok:
+        blocker = EpicCloseBlocker(
+            "trunk_preflight_" + str(inspection.reason),
+            inspection.prerequisite, True, inspection.owner, inspection.prerequisite,
+        )
+        base = current or EpicReviewSnapshot(stage="blocked", blocker=blocker,
+                                             target_branch=inspection.target or None,
+                                             source_branch=f"epic/{epic_id}")
+        persist_epic_review_snapshot(
+            epic_id, replace(base, stage="blocked", blocker=blocker,
+                             verified_closure=False,
+                             sync_receipt={"ok": False, "inspection": inspection.receipt(),
+                                           "reason": inspection.reason, "owner": inspection.owner,
+                                           "prerequisite": inspection.prerequisite}),
+            root=root, expected=current,
+        )
+        raise EpicTrunkPreflightError(inspection.prerequisite)
+    return inspection
+
+
 def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
     """Publish a completed epic line to the product trunk for human review."""
 
     trunk = locate_trunk(root)
-    if not review_enabled(trunk):
-        return None
-    from cascade.workspace.trunk import resolve_product_trunk
+    from cascade.watchdog.config import ConfigError, read_automation_config
 
+    try:
+        remote = read_automation_config(trunk).remote
+    except ConfigError as exc:
+        raise GitError("configured Epic review remote is unavailable") from exc
+    if not (review_enabled(trunk) if remote == "origin" else forge_ready(trunk, remote)):
+        return None
+    inspection = preflight_epic_review_trunk(epic_id, root=trunk)
     entry = get_integration_worktree(trunk, "epic", epic_id)
     if entry is None or not entry.path.is_dir():
         raise GitError(f"epic worktree missing: {epic_id}")
@@ -3621,11 +3953,15 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
     elif doc.meta.status != "completed" or doc.meta.path.parent.name != "3_completed":
         raise GitError(f"{epic_id} must be active or completed before review")
     source = integration_branch("epic", epic_id)
-    target = resolve_product_trunk(trunk)
-    _restore_unrelated_specs_for_epic_review(entry.path, trunk, epic_id)
-    push_branch(entry.path, source)
+    target = inspection.target
+    _restore_unrelated_specs_for_epic_review(entry.path, trunk, epic_id, remote=inspection.remote)
+    inspection = preflight_epic_review_trunk(
+        epic_id, root=trunk, expected_remote_sha=inspection.remote_sha,
+        expected_generation=inspection.generation,
+    )
+    push_branch(entry.path, source, remote=inspection.remote)
     existing = find_merge_request(
-        entry.path, source_branch=source, target_branch=target
+        entry.path, source_branch=source, target_branch=target, remote=inspection.remote
     )
     if existing is not None:
         persist_epic_review_snapshot(
@@ -3636,6 +3972,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
                 source_branch=existing.source_branch,
                 target_branch=existing.target_branch,
                 forge_state="open",
+                sync_receipt={"ok": False, "inspection": inspection.receipt()},
             ),
             root=trunk,
         )
@@ -3647,6 +3984,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
         source_branch=source,
         target_branch=target,
         draft=False,
+        remote=inspection.remote,
     )
     persist_epic_review_snapshot(
         epic_id,
@@ -3656,6 +3994,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
             source_branch=created.source_branch,
             target_branch=created.target_branch,
             forge_state="open",
+            sync_receipt={"ok": False, "inspection": inspection.receipt()},
         ),
         root=trunk,
     )
@@ -3663,7 +4002,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
 
 
 def _restore_unrelated_specs_for_epic_review(
-    epic_root: Path, trunk: Path, epic_id: str
+    epic_root: Path, trunk: Path, epic_id: str, *, remote: str = "origin"
 ) -> None:
     """Keep activation's spec scrub from deleting remote trunk's other specs."""
 
@@ -3679,7 +4018,7 @@ def _restore_unrelated_specs_for_epic_review(
 
     if git(["status", "--porcelain", "--untracked-files=no"], epic_root):
         raise GitError(f"epic worktree has uncommitted changes: {epic_id}")
-    with create_verified_trunk_workspace(trunk) as workspace:
+    with create_verified_trunk_workspace(trunk, remote=remote) as workspace:
         changed = git(
             [
                 "diff",

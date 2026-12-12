@@ -175,6 +175,23 @@ after a newer one is recorded; an authority-bearing or budget-bound wait remains
 single-writer fenced. Publication and independent postcheck still require the
 current exact review identity and heads.
 
+For a mandatory-check repair, [`_open_review_admission_gates`](repair.py)
+compares the request material against the persisted current mandatory
+observation in addition to the ordinary owner, approval and head gates.
+[`_admit_or_resume`](repair.py) binds the stable
+`review_repair_validation` accounting action and original budget/claim before
+the authority event. A prepared or authority-recorded action can resume
+with the exact stored request content after interruption; unchanged active
+authority joins rather than allocates a new child. The existing reserved Task
+and scoped publisher use the same allowance and original review generation.
+The [Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-feature-code` links the admission gate to the Watchdog request contract;
+[Task](../task/DESIGN.md#interrupted-review-publication-attempts) owns the
+reserved child execution gate.
+The [Watchdog check restoration receipt](../watchdog/DESIGN.md#owner-handoff-restart-and-verification)
+does not mark the Feature verified or permit it to retire before the ordinary
+delivery postcheck.
+
 Delivery of the reserved repair Task authorizes entry into exact scoped
 publication, not completion. The normal review poller delegates to that
 publisher only after delivery evidence exists and the Feature owner is idle.
@@ -387,8 +404,10 @@ For a completed Feature whose delivered plan differs from the dispatch receipt,
 an operator can call `approve_delivered_feature_revision` with the original
 approval commit, review URL, exact source, native merge commit and reviewed full revision digest. Both Git
 documents must match the stored approval timestamp. The original approved
-document must reproduce the dispatch digest from tracking history, and the
-delivered document must exactly match the current completed revision.
+document must reproduce the full revision and scope digests in the stored
+approval. Its commit can live on a managed planning branch outside the
+current checkout's history. The delivered document must exactly match the
+current completed revision.
 The operator decision appends a dated receipt to the original approval record.
 Replays return that receipt. Dispatch keeps using its original authority, and
 CI, review identity, architecture acceptance and retirement retain their own
@@ -417,3 +436,14 @@ requires actual merge-SHA policy and generation-bearing results in addition to
 corrected source checks. Boss joins the returned action identity to the current
 registry's accepted source, merge and route before closeout; a verified repair
 phase alone does not authorize retirement.
+
+## Periodic delivery handoff
+
+The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+binds Feature child TaskMerged byte ranges to the consumed checkpoint cursor,
+intended Feature branch and reachable merge commits. Child delivery leases and
+ordinary durable queue input take precedence over an additional inquiry.
+The `cascade-feature-code` runtime and checkpoint nodes retain the existing
+graph writer and shared provider admission. Only independent reconciliation
+proof can restore the original receipt obligation; existing Feature acceptance
+and integration evidence still govern dependency release and retirement.

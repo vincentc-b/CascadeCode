@@ -266,6 +266,18 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
                 "cascade.parent": "element.component.epic-team",
                 "cascade.sourcePath": "example.py", "cascade.sourceSymbol": "example",
             },
+        }, {
+            "id": "5", "name": "renamed", "metadata": "Function", "properties": {
+                "cascade.semanticId": "element.code.epic.boot",
+                "cascade.parent": "element.component.epic-team",
+                "cascade.sourcePath": "example.py", "cascade.sourceSymbol": "renamed",
+            },
+        }, {
+            "id": "6", "name": "deleted", "metadata": "Function", "properties": {
+                "cascade.semanticId": "element.code.epic.wiring",
+                "cascade.parent": "element.component.epic-team",
+                "cascade.sourcePath": "deleted.py", "cascade.sourceSymbol": "deleted",
+            },
         }]
         semantic = output / "workspace.json"
         semantic.write_text(json.dumps(workspace), encoding="utf-8")
@@ -429,13 +441,17 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
             f"/api/architecture/resources/{snapshot_id}/"
         )
 
-        code = next(row for row in payload["targets"] if row["source_path"] == "example.py")
+        code = next(row for row in payload["targets"] if row["source_symbol"] == "example")
         assert code["source_symbol"] == "example"
         assert code["source_kind"] == "Function"
         status, raw, headers = _get(base + code["source_url"])
         assert status == 200
         assert raw == pinned_source
         assert headers["Content-Type"].startswith("text/plain")
+        for symbol in ("renamed", "deleted"):
+            stale = next(row for row in payload["targets"] if row["source_symbol"] == symbol)
+            status, _, _ = _get(base + stale["source_url"])
+            assert status == 410
         (root / "example.py").write_text("changed after snapshot\n")
         subprocess.run(["git", "add", "example.py"], cwd=root, check=True)
         subprocess.run(["git", "commit", "-qm", "advance code"], cwd=root, check=True)

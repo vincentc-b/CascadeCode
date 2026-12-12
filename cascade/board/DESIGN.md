@@ -110,3 +110,39 @@ scan checks device, inode, size, modification time and change time before
 reusing a copy. A changed document is parsed again on the next scan. Mutations
 still validate current authoritative state. Tests exercise
 both loaders, round trips and rejection of unsafe tags.
+
+### Automated lifecycle writer boundary
+
+`REQ-BOARD-OWNER-002` — For automated colocated delivery, the operator product
+checkout is a read source, not the live lifecycle writer. This implements
+[REQ-ROOT-CHECK-002](../../DESIGN.md#periodic-delivery-checks). Activation and
+dispatch materialize the live document in its registered integration checkout;
+Task documents belong to the parent Feature. Split projects continue to write
+planning documents in the configured tracking checkout. Retained trunk copies
+are not a competing lifecycle authority or proof of system provenance.
+
+[`read_doc`](store.py) projects the live document on automated product reads;
+`read_doc_in_worktree` and revision reads retain their explicit physical/pinned
+meaning. [`write_doc`](store.py) resolves a projected live destination before
+checking its revision and rejects stale writes to the retained operator copy.
+[`move_doc`](store.py) uses the exact mutation-owner resolver. An explicit
+manual/offline activation may still use its pointer workflow.
+
+```mermaid
+flowchart TD
+    Brief[Committed brief or pinned snapshot] --> Admission[Human activation / dispatch gate]
+    Admission --> Owner[Registered Epic or Feature / split tracking owner]
+    Owner --> Live[Commit live lifecycle document]
+    Live --> Projection[Merged board read]
+    Brief --> Projection
+    Projection -->|mutation| Resolve[Exact owner and branch]
+    Resolve -->|proved| Live
+    Resolve -->|missing, conflicting or dirty destination| Preserve[Retain bytes and refuse]
+```
+
+The [Board Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links the physical scan, read projection, write and lifecycle move symbols.
+[Activation regression](../../tests/watchdog/test_activation_selection_transaction.py)
+checks unchanged product HEAD, index and staged/unstaged operator bytes;
+[Workspace ownership tests](../../tests/workspace/test_integration_worktrees.py)
+cover exact owner refusal and split routing.

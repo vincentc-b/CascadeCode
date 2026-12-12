@@ -549,6 +549,7 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     monkeypatch.setattr(module, "persist_epic_review_snapshot",
                         lambda *args, **kwargs: calls.append(("persist", kwargs["expected"])) is None)
     monkeypatch.setattr(module, "_emit_epic_completed", lambda *_: calls.append(("event", None)))
+    monkeypatch.setattr(module, "_epic_finalization_blocker", lambda *_: None)
     assert module._finish_epic_retirement("epic_001", tmp_path, verified) == blocked
     assert calls == []
     monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: None)
@@ -560,6 +561,12 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     add_doc(root, id="epic_001", title="Delivered", tier="epic", status="completed")
     monkeypatch.setattr(module, "epic_review_snapshot", lambda *_args, **_kwargs: verified)
     calls.clear()
+    # The pending receipt alone cannot release retirement after restart.
+    assert not module.confirm_epic_complete_result("epic_001", "human", root=root).ok
+    assert calls == []
+    monkeypatch.setattr(module, "refresh_epic_review_snapshot", lambda *_a, **_k: verified)
+    monkeypatch.setattr("cascade.review.detect_forge", lambda *_a: "github")
+    monkeypatch.setattr(module, "_merged_epic_review_landed", lambda *_a: object())
     assert module.confirm_epic_complete_result("epic_001", "human", root=root).ok
     assert calls == [("persist", verified), ("event", None)]
 

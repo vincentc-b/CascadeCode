@@ -8,6 +8,7 @@ touching Git or a rendered artifact.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import difflib
 import json
@@ -368,7 +369,7 @@ def _snapshot_projection(
                 "source_kind": target.source_kind,
                 "source_url": (
                     f"/api/architecture/resources/{snapshot.snapshot_id}/"
-                    f"{_opaque_id(_code_resource_descriptor(snapshot, target.source_path))}"
+                    f"{_opaque_id(_code_resource_descriptor(snapshot, target.source_path, target.source_symbol))}"
                     if target.source_path else None
                 ),
             })
@@ -426,12 +427,12 @@ def _snapshot_projection(
 
 
 
-def _code_resource_descriptor(snapshot: ArchitectureBrowsingSnapshot, path: str) -> dict[str, object]:
+def _code_resource_descriptor(snapshot: ArchitectureBrowsingSnapshot, path: str, symbol: str) -> dict[str, object]:
     return {
         "kind": "code", "scope": snapshot.snapshot_id, "repository_role": "target",
         "repository_key": snapshot.descriptor["repositories"]["code"],
         "revision": snapshot.descriptor["revisions"]["code"], "path": path,
-        "digest": None,
+        "symbol": symbol, "digest": None,
     }
 
 
@@ -442,8 +443,10 @@ def _snapshot_code_resources(store, snapshot) -> list[dict[str, object]]:
         snapshot.render_operation_id, artifact_ref=snapshot.snapshot_id
     )
     targets = _semantic_targets(_read_semantic_workspace(artifact))
-    return [_code_resource_descriptor(snapshot, path)
-            for path in sorted({target.source_path for target in targets.values() if target.source_path})]
+    return [_code_resource_descriptor(snapshot, path, symbol)
+            for path, symbol in sorted({(target.source_path, target.source_symbol)
+                                        for target in targets.values()
+                                        if target.source_path and target.source_symbol})]
 
 
 def _snapshot_resources(snapshot: ArchitectureBrowsingSnapshot) -> list[dict[str, object]]:
@@ -1384,6 +1387,31 @@ def _snapshot_artifact_bytes(
     raise ArchitectureHTTPError(404, "architecture artifact not found")
 
 
+def _require_pinned_source_symbol(body: bytes, path: str, symbol: str) -> None:
+    """Refuse stale declaration links without any read of the mutable checkout."""
+    try:
+        content = body.decode("utf-8")
+        if Path(path).suffix == ".py":
+            entries = ast.parse(content).body
+            parts = symbol.split(".")
+            for part in parts:
+                node = next((item for item in entries
+                             if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                             and item.name == part), None)
+                if node is None:
+                    raise ValueError("missing declaration")
+                entries = node.body
+            return
+        if Path(path).suffix == ".js" and re.search(
+            r"(?m)^\s*(?:export\s+)?(?:async\s+)?function\s+" + re.escape(symbol) + r"\s*\(",
+            content,
+        ):
+            return
+    except (UnicodeDecodeError, SyntaxError, ValueError):
+        pass
+    raise ArchitectureHTTPError(410, "pinned source declaration is unavailable")
+
+
 def _snapshot_resource_bytes(
     root: Path,
     snapshot_id: str,
@@ -1403,6 +1431,8 @@ def _snapshot_resource_bytes(
                 if _opaque_id(descriptor) != resource_id:
                     continue
                 body = _read_descriptor_blob(store.project, descriptor)
+                if descriptor.get("kind") == "code":
+                    _require_pinned_source_symbol(body, str(descriptor["path"]), str(descriptor["symbol"]))
                 if descriptor.get("mode") == "section":
                     body = _markdown_section(body, str(descriptor["section"]))
                 if len(body) > MAX_RESOURCE_BYTES:
