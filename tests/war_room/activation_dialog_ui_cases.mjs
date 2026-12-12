@@ -45,14 +45,17 @@ const capable = {
     { id: "standard", display_name: "Standard", size: "medium", supports_flex_mode: false },
   ],
 };
-const unavailable = { ...capable, id: "unavailable", supports_flex_mode: false };
+const standardOnly = {
+  ...capable, id: "codex", display_name: "Codex", supports_flex_mode: false,
+  defaults: { ...defaults, flex_mode: false },
+};
 const mixed = {
   ...capable, id: "mixed",
   defaults: { ...defaults, models: { ...defaults.models, swe: "standard" } },
 };
 const options = Object.fromEntries(["dialog", "form", "status", "roles", "flex", "flexNote", "submit"].map(k => [k, element(k)]));
 options.provider = element("select");
-options.apiGet = async () => ({ document_revision: "revision", providers: [capable, unavailable, mixed] });
+options.apiGet = async () => ({ document_revision: "revision", providers: [capable, standardOnly, mixed] });
 let posted;
 let confirmed = 0;
 options.onConfirmed = () => { confirmed++; };
@@ -81,11 +84,17 @@ options.apiPost = async () => ({ body: { ok: false, reason: "unmet_deps" } });
 await options.form.fire("submit");
 assert.match(options.status.textContent, /unmet_deps/);
 assert.equal(confirmed, 1);
-options.provider.value = "unavailable";
+options.provider.value = "codex";
 await options.provider.fire("change");
 assert.equal(options.flex.disabled, true);
 assert.equal(options.flex.checked, false);
 assert.match(options.flexNote.textContent, /not advertised/);
+assert.equal(options.roles.querySelectorAll("select[data-role]").length, 5);
+assert.equal(options.submit.disabled, false);
+options.apiPost = async (_path, body) => { posted = body; return { body: { ok: true } }; };
+await options.form.fire("submit");
+assert.equal(posted.provider, "codex");
+assert.equal(posted.flex_mode, false);
 options.provider.value = "mixed";
 await options.provider.fire("change");
 assert.equal(options.flex.disabled, true);

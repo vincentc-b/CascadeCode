@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import urllib.parse
+from functools import partial
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
@@ -81,21 +82,33 @@ def _activation_inventory(
         and doc.meta.provider not in available_provider_ids
     )
     for item in inventory.providers:
+        replacement = None
+        if doc.meta.model_preferences is None and doc.meta.provider != item.provider_id:
+            replacement = {
+                role: item.models[0].id for role in MODEL_PREFERENCE_ROLES
+            }
+        resolve_defaults = partial(
+            resolve_activation_selection,
+            doc,
+            root=handler.server.root,
+            inventory=inventory,
+            provider=item.provider_id,
+            config=config,
+            legacy_replacement_models=replacement,
+            selected_models=replacement,
+        )
         try:
-            replacement = None
-            if doc.meta.model_preferences is None and doc.meta.provider != item.provider_id:
-                replacement = {
-                    role: item.models[0].id for role in MODEL_PREFERENCE_ROLES
-                }
-            selection = resolve_activation_selection(
-                doc,
-                root=handler.server.root,
-                inventory=inventory,
-                provider=item.provider_id,
-                config=config,
-                legacy_replacement_models=replacement,
-                selected_models=replacement,
-            )
+            try:
+                selection = resolve_defaults()
+            except ActivationReadinessError as exc:
+                if (
+                    exc.admission is None
+                    or "continue_without_flex" not in exc.admission.result.remedies
+                ):
+                    raise
+                # Offer a confirmable default. The activation POST still
+                # validates and persists the operator's explicit selection.
+                selection = resolve_defaults(selected_flex_mode=False)
         except ActivationReadinessError as exc:
             refusals.append({"provider": item.provider_id, **exc.to_dict()})
             continue

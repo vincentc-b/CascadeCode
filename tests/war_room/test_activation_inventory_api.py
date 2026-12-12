@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
+from cascade.agent.activation_readiness import ActivationReadinessError, resolve_activation_selection
 from cascade.agent.discovery.inventory import (
     InventoryFreshness,
     ProviderInventoryItem,
@@ -46,7 +47,7 @@ class Handler:
         self.status, self.payload = status, {"error": message}
 
 
-def inventory(model="gpt-medium"):
+def inventory(model="gpt-medium", *, provider_flex=True, model_flex=True):
     now = time.time()
     return ProviderInventoryResult(
         (
@@ -59,10 +60,10 @@ def inventory(model="gpt-medium"):
                         "GPT medium",
                         size="medium",
                         reasoning=ReasoningCapability("medium", ("high",)),
-                        supports_flex_mode=True,
+                        supports_flex_mode=model_flex,
                     ),
                 ),
-                supports_flex_mode=True,
+                supports_flex_mode=provider_flex,
             ),
         ),
         (),
@@ -116,14 +117,21 @@ def compatibility(monkeypatch):
     )
 
 
-def test_inventory_returns_defaults_capabilities_and_identities(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("provider_flex", "model_flex", "default_flex"),
+    [(True, True, True), (False, False, False), (True, False, False)],
+)
+def test_inventory_returns_defaults_capabilities_and_identities(
+    tmp_path, monkeypatch, provider_flex, model_flex, default_flex,
+):
     monkeypatch.setattr(
         "cascade.war_room.brief_inventory_routes.read_doc_resolved",
         lambda *_a, **_k: epic(tmp_path),
     )
+    available = inventory(provider_flex=provider_flex, model_flex=model_flex)
     monkeypatch.setattr(
         "cascade.war_room.brief_inventory_routes.get_provider_inventory",
-        lambda **_k: inventory(),
+        lambda **_k: available,
     )
     monkeypatch.setattr(
         "cascade.war_room.brief_inventory_routes.read_providers_config", lambda _r: config()
@@ -133,10 +141,19 @@ def test_inventory_returns_defaults_capabilities_and_identities(tmp_path, monkey
     assert handler.status == 200
     assert handler.payload["document_revision"] == "doc-rev"
     assert handler.payload["inventory_identity"].startswith("sha256:")
-    assert handler.payload["providers"][0]["defaults"]["models"]["swe"] == "gpt-medium"
-    assert handler.payload["providers"][0]["models"][0]["reasoning"][
-        "override_levels"
-    ] == ["high"]
+    assert handler.payload["refusals"] == []
+    provider, = handler.payload["providers"]
+    assert provider["id"] == "codex"
+    assert provider["supports_flex_mode"] is provider_flex
+    assert provider["defaults"]["flex_mode"] is default_flex
+    assert provider["defaults"]["models"] == dict.fromkeys(MODEL_PREFERENCE_ROLES, "gpt-medium")
+    assert provider["models"][0]["reasoning"]["override_levels"] == ["high"]
+    if not default_flex:
+        with pytest.raises(ActivationReadinessError, match="Flex mode is not supported"):
+            resolve_activation_selection(
+                epic(tmp_path), root=tmp_path, provider="codex", config=config(),
+                inventory=available, selected_flex_mode=True,
+            )
 
 
 def test_inventory_routes_do_not_replace_activation_transaction():
