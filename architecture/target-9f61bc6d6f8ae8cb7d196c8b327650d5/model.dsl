@@ -1689,7 +1689,7 @@ code_http_brief_template = element "brief_template" "Function" "Returns provider
     }
 }
 
-code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped capability-aware activation choices with verified snapshot revision and opaque evidence identities." {
+code_http_activation_inventory = element "handle_get_brief_inventory" "Function" "Returns neutral inventory or work-scoped activation choices with verified snapshot revision and evidence identities. Offers standard-mode defaults when admission verifies the selected models can run without Flex." {
     properties {
         "cascade.semanticId" "element.code.http.activation-inventory"
         "cascade.parent" "element.component.war-room-http"
