@@ -142,6 +142,10 @@ Before admitting any paid turn, Feature 001 must demonstrate that two observers 
 
 - 2026-12-11 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-12 · Epic Architect · **Macro-architecture**
+  Chose Use the existing owner queue and independent lifecycle postchecks for all three recovery paths. Keep checkout preservation local and bind operator authority to the evidence displayed..
+  Rationale: An acknowledged wake, a saved answer or a completed teardown alone cannot establish that the original delivery obligation is restored. Feature acceptance must exercise restart and recheck the gate from its authoritative inputs.
+  Honors: Criteria 1–9. Planning evidence at 5818f6e87271ce31a03ba3c457d1848acddd4d80 covers cascade/DESIGN.md and the Board Code view in model.dsl, views.dsl and workspace.contract.json. Source-contract validation passed for 25 views. Focused cleanup and feedback tests had 8 passes and 5 provider_preflight_blocked failures. Feature 003 owns exercising those paths with a working provider fixture. Epic Architect to review the handoff/decision and Git boundaries, reconcile the complete proposal and publish the exact plan revision before sign-off..
 ## Amendment log
 
 _(none)_
