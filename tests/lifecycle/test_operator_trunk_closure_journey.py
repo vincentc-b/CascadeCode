@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -281,8 +281,17 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
         assert _bytes(root, "show", "operator-preserved^:architecture/review-units.json") == legacy_bytes + b"\n"
         assert _bytes(root, "show", "operator-preserved:notes.txt") == before["files"]["notes.txt"]
 
+    reviewed_date = read_doc_in_worktree(EPIC, entry.path).meta.updated
+
+    class FollowingDay(date):
+        @classmethod
+        def today(cls):
+            return reviewed_date + timedelta(days=1)
+
+    monkeypatch.setattr("cascade.board.store.date", FollowingDay)
     assert try_complete_epic_result(EPIC, root=root).ok
     assert try_complete_epic_result(EPIC, root=root).ok
+    assert _git(root, "rev-parse", review.source_branch) == source
     final = epic_review_snapshot(EPIC, root=root)
     assert final.stage == "completed" and final.verified_closure
     assert final.accepted_merge_sha == merged

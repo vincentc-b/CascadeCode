@@ -4547,6 +4547,8 @@ def reconcile_feature_review_completions(root: Path) -> list[str]:
     )
 
     for feature_id, record in list(state.items()):
+        if record.get("kind") == "epic_close":
+            continue
         epic_id = _review_target_epic(record)
         if record.get("closed") and _closed_review_has_incomplete_target(
             feature_id, record, trunk=trunk

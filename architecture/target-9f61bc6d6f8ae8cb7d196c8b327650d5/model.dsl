@@ -1527,7 +1527,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Epic PR CI checks candidate board history before merge. The Boss verifies the landed merge against its first parent and reads the pinned source after checkout retirement. Reports a landed document mismatch as an actionable blocker. Publishes completion after the Epic team retires." {
+code_boss_epic = element "confirm_epic_complete_result" "Function" "Checks completed Feature deliveries and current repair generations before Epic review. Epic PR CI checks candidate board history before merge. The Boss verifies the landed merge against its first parent and preserves the reviewed source commit during retirement. Reports a landed document mismatch as an actionable blocker. Publishes completion after the Epic team retires." {
     properties {
         "cascade.semanticId" "element.code.boss.epic"
         "cascade.parent" "element.component.boss"
@@ -2683,7 +2683,7 @@ code_boss_observe_review_state = element "_observe_review_state" "Function" "Rec
     }
 }
 
-code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact forge acceptance and independent repair verification before moving or publishing terminal target documents." {
+code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact Feature forge acceptance and independent repair verification before moving or publishing terminal target documents. The Epic closeout path owns Epic reviews." {
     properties {
         "cascade.semanticId" "element.code.boss.reconcile"
         "cascade.parent" "element.component.boss"

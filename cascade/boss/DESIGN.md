@@ -238,6 +238,9 @@ the accepted merge and CI observation survive a blocked synchronization.
 Boss passes the exact observed target and merge to the sync fence and checks
 local head and material generation again before persisting verified closure.
 A restart between verification and retirement repeats the accepted proof.
+The terminal Epic document is staged before review. Post-merge closeout keeps
+the reviewed source commit intact and proceeds to retirement from the verified
+landed document. Feature completion reconciliation skips Epic review records.
 After retirement, [`_epic_finalization_blocker`](epic_complete.py) independently
 rechecks the same observed target, accepted merge, checkout material generation
 and synchronization board fingerprint without moving trunk. Any changed or
