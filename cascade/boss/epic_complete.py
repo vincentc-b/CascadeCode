@@ -382,11 +382,8 @@ def _finish_epic_completion_result(
     if review is None and persisted is not None:
         return _epic_review_result(persisted)
 
-    # A merged review already put the epic on the product trunk upstream.  The
-    # operator checkout can be dirty or behind that merge; updating it here
-    # would overwrite unrelated work.  Persist the terminal document in its
-    # owning integration worktree and keep that worktree until the operator
-    # checkout itself contains the completed document.
+    # Publication stages the terminal document before review. After verifying
+    # the landed merge, retire the reviewed checkout without rewriting it.
     if review is not None:
         remote_doc = _merged_epic_review_landed(epic_id, review, repo)
         if remote_doc is None:
@@ -402,12 +399,7 @@ def _finish_epic_completion_result(
                 target_branch=review.target_branch,
                 forge_state="open",
             )
-        trunk = locate_trunk(repo)
         if remote_doc.meta.status == "completed":
-            entry = get_integration_worktree(trunk, "epic", epic_id)
-            if entry is None:
-                return EpicCompleteResult(ok=False, reason="checkout_missing")
-            move_doc(epic_id, "completed", root=entry.path)
             verified = epic_review_snapshot(epic_id, root=repo)
             if verified is None or not verified.verified_closure:
                 return EpicCompleteResult(ok=False, reason="verification_pending")

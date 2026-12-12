@@ -19,6 +19,7 @@ from cascade.review import (
     epic_review_snapshot,
     persist_epic_review_snapshot,
     poll_feature_reviews,
+    reconcile_feature_review_completions,
     refresh_epic_review_snapshot,
 )
 from cascade.tracking import ReviewNotFound
@@ -263,7 +264,7 @@ def test_epic_close_writers_reject_intervening_observation_generation(
     assert current.verified_closure is False
 
 
-def test_feature_review_poll_ignores_epic_close_record(tmp_path: Path) -> None:
+def test_feature_review_maintenance_ignores_epic_close_record(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     persist_epic_review_snapshot(
         "epic_001",
@@ -272,12 +273,17 @@ def test_feature_review_poll_ignores_epic_close_record(tmp_path: Path) -> None:
             review_url="https://github.example/acme/project/pull/17",
             source_branch="epic/epic_001",
             target_branch="main",
-            forge_state="open",
+            forge_state="merged",
         ),
         root=root,
     )
 
+    def reject_feature_lookup(*_args, **_kwargs):
+        pytest.fail("Epic close records belong to Epic completion")
+
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", reject_feature_lookup)
     poll_feature_reviews(root)
+    assert reconcile_feature_review_completions(root) == []
 
 
 def test_epic_review_snapshot_loads_legacy_merge_request_record(tmp_path: Path) -> None:
