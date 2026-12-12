@@ -1431,3 +1431,37 @@ flowchart TD
   S -->|Ambiguous failure| F[Retain controls and retry identity]
   H -->|Action response| K[Separate status acknowledgement]
 ```
+
+### Stored observation and operator submission
+
+The team card renders the bounded output of [team_delivery_views](team_checks.py).
+The token on a card identifies a stored observation. On an explicit recheck,
+[handle_post_review_recheck](review_routes.py) authenticates the request.
+`recheck_team_delivery` compares the submitted token again under the lifecycle
+lock before asking Watchdog to inspect that owner. A stale token returns
+`team_observation_changed_refresh`. Reloading the card reads persisted evidence.
+The recheck accepts an observation identity and cannot record an operator's choice.
+
+```mermaid
+sequenceDiagram
+    participant UI as Team card
+    participant HTTP as War Room
+    participant Ledger as Stored observation
+    participant W as Watchdog
+    UI->>HTTP: Read team evidence
+    HTTP->>Ledger: Load bounded rows
+    HTTP-->>UI: Evidence and recheck token
+    UI->>HTTP: Explicit authenticated recheck
+    HTTP->>Ledger: Compare current token under lock
+    alt Token current
+        HTTP->>W: Reconcile this owner
+        W-->>HTTP: Observation result
+    else Evidence changed
+        HTTP-->>UI: Refresh required
+    end
+```
+
+The [team card](static/open_reviews_pane.js) is in `cascade-dashboard-code`.
+The token check is in `cascade-war-room-http-code`. The
+[route tests](../../tests/war_room/test_team_delivery_ui.py) exercise passive
+reads, concurrent rechecks and a mixed operator checkout.

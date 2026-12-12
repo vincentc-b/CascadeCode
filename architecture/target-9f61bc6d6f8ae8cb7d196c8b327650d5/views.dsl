@@ -21,7 +21,7 @@ component supervisor "cascade-supervisor-components" {
 // Focused implementation boundary; lifecycle and code diagrams are in the
 // owning cascade/{epic,feature,task}/DESIGN.md documents.
 component supervisor "cascade-team-components" {
-    include approval_component team_component epic_team feature_team task_team agent_component watchdog_component boss_component workspace_component repository
+    include board_component approval_component team_component epic_team feature_team task_team agent_component watchdog_component boss_component workspace_component repository
     autoLayout lr
 }
 
@@ -38,6 +38,8 @@ custom "cascade-epic-code" {
     include code_epic_dependency_executor
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
+    include code_epic_readiness
+    include code_epic_signoff
     autoLayout lr
 }
 
@@ -67,6 +69,8 @@ custom "cascade-task-code" {
     include code_task_dirty_target_wait
     include code_task_clean_target_rearm
     include code_task_mandatory_child
+    include code_task_decision
+    include code_task_resolution
     autoLayout lr
 }
 
@@ -120,6 +124,7 @@ custom "cascade-board-code" {
     include code_board_list code_board_index code_board_parse code_board_preferences code_board_render code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
     include code_board_write code_board_cancel code_board_feedback code_board_disposition
     include code_board_read
+    include code_board_dispatch_gate
     autoLayout lr
 }
 
@@ -258,6 +263,7 @@ custom "cascade-workspace-code" {
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
+    include code_workspace_fetch_target
     autoLayout lr
 }
 

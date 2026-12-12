@@ -1152,3 +1152,29 @@ owns the checkpointed lifecycle state and parent feedback rules. Its native
 source entry points. Workspace owns artifact teardown and checkout authority;
 War Room and tier teams consume the resulting state through their existing
 boundaries.
+
+## From a stalled team to an operator decision
+
+The reason a team is waiting determines who can advance it. The [Epic readiness
+reader](epic/plan_readiness.py) can identify a missing role receipt for the
+canonical plan. The [periodic delivery observer](watchdog/team_delivery.py)
+returns an approval wait for an unapproved Epic before checking child handoffs.
+The two readers answer different questions. An empty queue alone establishes
+neither a missing role receipt nor the authority to invoke that role.
+
+The existing action store, graph checkpoint and Git repository retain different
+parts of the recovery evidence. The following interfaces identify where to check
+each fact when an operator sees a stalled team.
+
+| Question | Evidence and owner |
+|---|---|
+| Which role still owes a sign-off? | Epic computes readiness against the plan revision and published architecture. Its sign-off writer checks the acting role and persists a matching receipt. See the [Epic implementation](epic/planning_signoffs.py) and `cascade-epic-code`. |
+| Has an owner decision already been recorded? | Task stores the decision and resolution on the original action under the lifecycle lock. Reusing the same identity with changed details fails. See the [decision store](task/action_recovery.py) and `cascade-task-code`. |
+| Has the team received the work? | Workspace compares durable queue input with the checkpoint cursor and rejoins eligible work under the graph lock. Watchdog independently checks the original obligation. See [periodic delivery observation](watchdog/DESIGN.md#periodic-team-delivery-observation). |
+| Can the operator checkout advance? | Workspace inspects local and fetched heads, working bytes and staged object identities. Boss consumes the synchronization and physical-history proofs at closeout. See [operator checkout evidence](workspace/DESIGN.md#operator-checkout-evidence). |
+| Can another child run after cancellation? | Dispatch checks recorded parent feedback. Verification of a particular cancelled child also needs its cleanup and matching disposition in the surviving parent. See [Board](board/DESIGN.md#child-cancellation-and-parent-feedback). |
+
+The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+place observation, receipts, synchronization and lifecycle feedback under the
+Service container. War Room reads stored team observations. Its authenticated
+recheck submits the displayed observation token to the same observer.

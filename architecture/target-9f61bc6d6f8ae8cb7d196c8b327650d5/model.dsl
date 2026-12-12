@@ -51,7 +51,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/DESIGN.md"
             }
         }
-        board_component = component "Board" "Parses and validates Markdown work state." "cascade.board" {
+        board_component = component "Board" "Owns Markdown lifecycle transitions, child cancellation checkpoints and parent feedback." "cascade.board" {
             properties {
                 "cascade.semanticId" "element.component.board"
             }
@@ -68,7 +68,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.semanticId" "element.component.teams"
             }
         }
-        epic_team = component "Epic team" "Persistent strategic planning turns, canonical software verification and pinned package review acquisition." "cascade.epic.graph" {
+        epic_team = component "Epic team" "Owns revision-bound planning sign-offs, plan readiness and software prerequisite evidence." "cascade.epic.graph" {
             properties {
                 "cascade.semanticId" "element.component.epic-team"
             }
@@ -96,7 +96,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.semanticId" "element.component.boss"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners and repository roles, records process-bound invocation evidence, and owns revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -7936,5 +7936,131 @@ code_board_cancel_to_feedback = code_board_cancel -> code_board_feedback "Record
 code_board_disposition_to_cancel = code_board_disposition -> code_board_cancel "Apply the selected parent cancellation" {
     properties {
         "cascade.semanticId" "relationship.code-board-disposition-to-cancel"
+    }
+}
+
+code_epic_readiness = element "compute_epic_plan_readiness" "Function" "Reads the canonical plan revision, current role sign-offs and outstanding approval prerequisites." {
+    properties {
+        "cascade.semanticId" "element.code.epic.readiness"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/plan_readiness.py"
+        "cascade.sourceSymbol" "compute_epic_plan_readiness"
+    }
+}
+
+code_epic_signoff = element "sign_off_epic_plan" "Function" "Checks the caller and current proposal before persisting the revision-bound role receipt." {
+    properties {
+        "cascade.semanticId" "element.code.epic.signoff"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "sign_off_epic_plan"
+    }
+}
+
+code_task_decision = element "record_owner_decision" "Function" "Stores a stable decision identity and matching metadata under the original action." {
+    properties {
+        "cascade.semanticId" "element.code.task.decision"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_owner_decision"
+    }
+}
+
+code_task_resolution = element "record_owner_resolution" "Function" "Rejoins an identical resolution and refuses a different answer to the same resolved decision." {
+    properties {
+        "cascade.semanticId" "element.code.task.resolution"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_owner_resolution"
+    }
+}
+
+code_workspace_fetch_target = element "_fetch_target" "Function" "Fetches the configured remote branch and returns its commit for trunk inspection and history verification." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.fetch-target"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/closeout.py"
+        "cascade.sourceSymbol" "_fetch_target"
+    }
+}
+
+code_board_dispatch_gate = element "cancellation_dispatch_gated" "Function" "Pauses dispatch for recorded unresolved feedback or a parent cancellation disposition." {
+    properties {
+        "cascade.semanticId" "element.code.board.dispatch-gate"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "cancellation_dispatch_gated"
+    }
+}
+
+code_epic_signoff_to_code_workspace_planning_architecture = code_epic_signoff -> code_workspace_planning_architecture "Checks the published proposal for the current plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-signoff-to-code-workspace-planning-architecture"
+    }
+}
+
+code_approval_epic_to_code_epic_readiness = code_approval_epic -> code_epic_readiness "Requires current planning readiness through the approval gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-approval-epic-to-code-epic-readiness"
+    }
+}
+
+code_teams_publication_to_code_task_decision = code_teams_publication -> code_task_decision "Persists an owner decision on the original action" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-task-decision"
+    }
+}
+
+code_teams_publication_to_code_task_resolution = code_teams_publication -> code_task_resolution "Records a matching owner resolution" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-task-resolution"
+    }
+}
+
+code_workspace_inspect_trunk_to_code_workspace_fetch_target = code_workspace_inspect_trunk -> code_workspace_fetch_target "Pins the freshly observed remote head" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-inspect-trunk-to-code-workspace-fetch-target"
+    }
+}
+
+code_workspace_closeout_history_to_code_workspace_fetch_target = code_workspace_closeout_history -> code_workspace_fetch_target "Refreshes the target around history inspection" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-closeout-history-to-code-workspace-fetch-target"
+    }
+}
+
+code_watchdog_dispatch_to_code_board_dispatch_gate = code_watchdog_dispatch -> code_board_dispatch_gate "Reads parent feedback during Task admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-dispatch-to-code-board-dispatch-gate"
+    }
+}
+
+rel_handoff_replay = watchdog_component -> workspace_component "Proposed: submit one overdue role obligation to the registered queue and checkpoint owner" {
+    properties {
+        "cascade.semanticId" "relationship.handoff-replay"
+    }
+}
+
+rel_operator_answer = war_room_http -> task_team "Proposed: persist an authenticated answer against the displayed decision and action generation" {
+    properties {
+        "cascade.semanticId" "relationship.operator-answer"
+    }
+}
+
+rel_checkout_decision = workspace_component -> task_team "Proposed: bind private preservation evidence and a conflict decision to the original action" {
+    properties {
+        "cascade.semanticId" "relationship.checkout-decision"
+    }
+}
+
+rel_supersede_feature = epic_team -> board_component "Proposed: request checkpointed cancellation of an eligible direct Feature" {
+    properties {
+        "cascade.semanticId" "relationship.supersede-feature"
+    }
+}
+
+rel_supersede_task = feature_team -> board_component "Proposed: request checkpointed cancellation of an eligible direct Task" {
+    properties {
+        "cascade.semanticId" "relationship.supersede-task"
     }
 }

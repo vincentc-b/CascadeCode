@@ -1106,3 +1106,32 @@ evidence; advancing the queue offset cannot substitute for this proof. These
 entry points are included in `cascade-workspace-code`. The
 [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
 retains unproved obligations after interruption.
+
+### Operator checkout evidence
+
+The inspection generation and a recoverable copy serve different purposes.
+The generation includes staged object identities and hashes of changed working
+bytes. The returned path list is capped at twenty. Neither the hashes nor that
+list can reconstruct an index or an untracked file. The detached checkout used
+for history verification contains the fetched target. Operator-local work stays
+in its original checkout on refusal.
+
+```mermaid
+flowchart TD
+    Inspect[Inspect configured branch, local bytes and fetched head] --> Eligible{Clean and on target lineage?}
+    Eligible -->|No or unknown| Hold[Return both heads and the preservation prerequisite]
+    Eligible -->|Yes| Proof[Verify physical history in detached checkout]
+    Proof --> Fence[Inspect again and compare generations]
+    Fence -->|Moved| Hold
+    Fence -->|Same| Apply[Fast-forward if needed]
+    Apply --> Verify[Read final local head, fetched target and physical proof]
+    Verify -->|Mismatch| Hold
+    Verify -->|Match| Receipt[Return observed sync result to Boss]
+```
+
+Follow `cascade-workspace-code` from the Service component view to
+[inspect_operator_trunk and synchronize_operator_trunk](branch_synchronization.py)
+and [_fetch_target and VerifiedTrunkWorkspace.verify_history](closeout.py).
+A retry starts with fresh inspection even after a process stops following the
+fast-forward. The [real Git closeout journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+exercises this interface through accepted-review closeout.

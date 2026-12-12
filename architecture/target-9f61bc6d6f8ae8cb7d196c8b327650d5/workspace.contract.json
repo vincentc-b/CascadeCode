@@ -1,5 +1,11 @@
 {
   "elements": [
+    {"dsl_identifier": "code_board_dispatch_gate", "semantic_id": "element.code.board.dispatch-gate", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_fetch_target", "semantic_id": "element.code.workspace.fetch-target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_resolution", "semantic_id": "element.code.task.resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_decision", "semantic_id": "element.code.task.decision", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_signoff", "semantic_id": "element.code.epic.signoff", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_readiness", "semantic_id": "element.code.epic.readiness", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_disposition", "semantic_id": "element.code.board.disposition", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_feedback", "semantic_id": "element.code.board.feedback", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_cancel", "semantic_id": "element.code.board.cancel", "fragment": "model.dsl"},
@@ -486,6 +492,18 @@
     {"path": "views.dsl", "owner": "epic_064"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_supersede_task", "semantic_id": "relationship.supersede-task", "source": "feature_team", "destination": "board_component", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_supersede_feature", "semantic_id": "relationship.supersede-feature", "source": "epic_team", "destination": "board_component", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_checkout_decision", "semantic_id": "relationship.checkout-decision", "source": "workspace_component", "destination": "task_team", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_operator_answer", "semantic_id": "relationship.operator-answer", "source": "war_room_http", "destination": "task_team", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_handoff_replay", "semantic_id": "relationship.handoff-replay", "source": "watchdog_component", "destination": "workspace_component", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_dispatch_to_code_board_dispatch_gate", "semantic_id": "relationship.code-watchdog-dispatch-to-code-board-dispatch-gate", "source": "code_watchdog_dispatch", "destination": "code_board_dispatch_gate", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_closeout_history_to_code_workspace_fetch_target", "semantic_id": "relationship.code-workspace-closeout-history-to-code-workspace-fetch-target", "source": "code_workspace_closeout_history", "destination": "code_workspace_fetch_target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_inspect_trunk_to_code_workspace_fetch_target", "semantic_id": "relationship.code-workspace-inspect-trunk-to-code-workspace-fetch-target", "source": "code_workspace_inspect_trunk", "destination": "code_workspace_fetch_target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_publication_to_code_task_resolution", "semantic_id": "relationship.code-teams-publication-to-code-task-resolution", "source": "code_teams_publication", "destination": "code_task_resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_publication_to_code_task_decision", "semantic_id": "relationship.code-teams-publication-to-code-task-decision", "source": "code_teams_publication", "destination": "code_task_decision", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_approval_epic_to_code_epic_readiness", "semantic_id": "relationship.code-approval-epic-to-code-epic-readiness", "source": "code_approval_epic", "destination": "code_epic_readiness", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_signoff_to_code_workspace_planning_architecture", "semantic_id": "relationship.code-epic-signoff-to-code-workspace-planning-architecture", "source": "code_epic_signoff", "destination": "code_workspace_planning_architecture", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_disposition_to_cancel", "semantic_id": "relationship.code-board-disposition-to-cancel", "source": "code_board_disposition", "destination": "code_board_cancel", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_cancel_to_feedback", "semantic_id": "relationship.code-board-cancel-to-feedback", "source": "code_board_cancel", "destination": "code_board_feedback", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_browse_to_receipt_store", "semantic_id": "relationship.workspace-browse-to-receipt-store", "source": "code_workspace_receipt_browse", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
