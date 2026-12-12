@@ -7899,3 +7899,42 @@ code_http_team_recheck_to_team_projection = code_http_team_recheck -> code_dashb
         "cascade.semanticId" "relationship.code-http-team-recheck-to-team-projection"
     }
 }
+
+code_board_cancel = element "cancel_work_item" "Function" "Persist the teardown checkpoint and resume incomplete cleanup." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancel"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation.py"
+        "cascade.sourceSymbol" "cancel_work_item"
+    }
+}
+
+code_board_feedback = element "record_parent_cancellation_feedback" "Function" "Persist one feedback record for a cancelled direct child." {
+    properties {
+        "cascade.semanticId" "element.code.board.feedback"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "record_parent_cancellation_feedback"
+    }
+}
+
+code_board_disposition = element "choose_cancellation_disposition" "Function" "Record the selected disposition and apply parent cancellation when selected." {
+    properties {
+        "cascade.semanticId" "element.code.board.disposition"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "choose_cancellation_disposition"
+    }
+}
+
+code_board_cancel_to_feedback = code_board_cancel -> code_board_feedback "Record or recover parent feedback after terminal cleanup" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-cancel-to-feedback"
+    }
+}
+
+code_board_disposition_to_cancel = code_board_disposition -> code_board_cancel "Apply the selected parent cancellation" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-disposition-to-cancel"
+    }
+}

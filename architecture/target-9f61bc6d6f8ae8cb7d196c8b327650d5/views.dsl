@@ -118,7 +118,7 @@ custom "cascade-board-code" {
         "cascade.codeComponent" "element.component.board"
     }
     include code_board_list code_board_index code_board_parse code_board_preferences code_board_render code_board_move code_board_validate code_board_physical_scan code_board_physical_identity
-    include code_board_write
+    include code_board_write code_board_cancel code_board_feedback code_board_disposition
     include code_board_read
     autoLayout lr
 }

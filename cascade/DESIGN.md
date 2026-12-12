@@ -1143,3 +1143,18 @@ the provider's result. Both planning tiers converge through
 [run_planning_role_turn](agent/graph_turn.py), which binds the durable owner
 event to the original metered incident (also linked from `cascade-teams-code`).
 No new roster, scheduler, approval or mutation capability is introduced.
+
+## Child cancellation and parent feedback
+
+The Board component's native [Code view](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) (`cascade-board-code`) connects the package-level cancellation service to parent feedback. [cancel_work_item](cancellation.py) records the reason, timestamp and teardown checkpoint in the child document before cleanup. A partial cleanup records its failing step. A retry preserves the original cancellation identity.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Cancelling: persist reason and teardown step
+    Cancelling --> Cancelling: record failure and resume cleanup
+    Cancelling --> Cancelled: owned cleanup complete
+    Cancelled --> FeedbackPending: create or recover parent feedback
+    FeedbackPending --> Disposed: persist selected disposition
+```
+
+After terminal persistence, [record_parent_cancellation_feedback](cancellation_feedback.py) reads the direct parent by ID and checks its tier. Repeating cancellation on a terminal child re-enters feedback recording. An existing entry for that child is returned. [choose_cancellation_disposition](cancellation_feedback.py) persists the choice and routes parent cancellation back through the same teardown service. Feedback lookup depends on the document selected by the board read. [Cleanup tests](../tests/test_cancellation_cleanup.py) and [feedback tests](../tests/test_cancellation_feedback.py) exercise interruption and disposition handling.

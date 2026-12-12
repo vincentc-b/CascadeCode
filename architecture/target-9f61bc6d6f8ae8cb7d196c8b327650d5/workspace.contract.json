@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_board_disposition", "semantic_id": "element.code.board.disposition", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_board_feedback", "semantic_id": "element.code.board.feedback", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_board_cancel", "semantic_id": "element.code.board.cancel", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_receipt_browse", "semantic_id": "element.code.workspace.receipt-browse", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_receipt_context", "semantic_id": "element.code.workspace.receipt-context", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_historical_receipts", "semantic_id": "element.code.workspace.historical-receipts", "fragment": "model.dsl"},
@@ -483,6 +486,8 @@
     {"path": "views.dsl", "owner": "feat_055_004"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_board_disposition_to_cancel", "semantic_id": "relationship.code-board-disposition-to-cancel", "source": "code_board_disposition", "destination": "code_board_cancel", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_board_cancel_to_feedback", "semantic_id": "relationship.code-board-cancel-to-feedback", "source": "code_board_cancel", "destination": "code_board_feedback", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_browse_to_receipt_store", "semantic_id": "relationship.workspace-browse-to-receipt-store", "source": "code_workspace_receipt_browse", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_context_to_receipt_store", "semantic_id": "relationship.workspace-context-to-receipt-store", "source": "code_workspace_receipt_context", "destination": "code_workspace_receipt_store", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_validator_to_reviews", "semantic_id": "relationship.workspace-validator-to-reviews", "source": "code_workspace_reconciliation_receipt", "destination": "code_workspace_review_store", "fragment": "model.dsl"},
