@@ -132,6 +132,49 @@ Reviewed root `DESIGN.md`, `cascade/DESIGN.md`, `cascade/board/DESIGN.md`, and t
 
 Verification on the planning checkout: source-contract validation passed for all 25 views; all 15 new planning source/design links resolved; `git diff --check` passed. The focused authored-model browser journey passed the context → container → component → Code path, Level up, deep-link restoration and pinned source opening for representative nodes (1 passed, 3 deselected). Existing cleanup and feedback tests had 8 passes and 5 provider-preflight-blocked cases in the earlier planning check. The current feedback lookup can select a retained parent copy and a missing feedback entry does not itself gate dispatch; Feature 003 must close both gaps and verify the merged board and review copies before completion. The future Feature Tasks own exact new code nodes and warm-navigation measurements; this planning review does not claim those implementations exist.
 
+### Review of the proposed interfaces
+
+In reply to: cmt_001. Compare architecture commit `b5756ca1693285f70daffccf274c809af0d62a52` with the epic branch base. The [component model](../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl) labels the five proposed handoffs explicitly. The [native Code views](../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) locate their existing readers and writers. Feature Tasks add source nodes for new declarations when those declarations exist.
+
+**Role recovery and operator answers (Feature 001).** The current delivery observer returns `approval_pending` before it inspects child handoffs. For an unapproved Epic the proposed classifier first asks the Epic readiness owner whether a specific role owes work or only the operator can act. Persist the last meaningful progress and its source, exact role and plan, original action, and next check. A drained queue plus elapsed time alone cannot select a role. The independent postcheck reads the role receipt for the same plan and architecture unit. A changed plan retires the stale request and requires a fresh observation.
+
+```mermaid
+flowchart TD
+    Observe[Read progress, role receipts and owner state] --> Due{Evidence current and internal work overdue?}
+    Due -->|No or uncertain| Wait[Record wait and next check]
+    Due -->|Yes| Queue[Join one durable owner inquiry]
+    Queue --> Owner[Resume exact checkpoint under graph lock]
+    Owner -->|Needs user authority| Ask[Persist request and evidence generation]
+    Ask --> Show[War Room card and detail read the same request]
+    Show --> Answer[Authenticate and compare displayed generation]
+    Answer -->|Stale| Refresh[Retain old answer history and request fresh evidence]
+    Answer -->|Current| Save[Persist choice or text and stable queue identity]
+    Save --> Owner
+    Owner --> Verify[Read original gate and role receipt]
+```
+
+Task **Durable operator request and owner replay** owns the join across the Task action ledger and Workspace queue. Include `cascade-task-code` alongside `cascade-workspace-code`. An identical submission after a lost acknowledgement must recover its saved result. A conflicting answer or changed evidence must preserve both the original action and its allowance. Task **War Room request presentation and submission** verifies the passive read, explicit answer, stale reply and restart with the team inactive. A recheck token authorizes observation only.
+
+**Operator checkout (Feature 002).** Current trunk inspection hashes the index entries and working bytes into a generation and limits the displayed path list. Those inputs detect drift but cannot recover lost files. Task **Private preservation and rehearsal** must prove a local recovery ref for original commits and a separately recoverable index, tracked working state and untracked bytes with paths and modes. Verify reconstruction in a private checkout before changing the operator checkout. A failed or incomplete capture leaves it untouched. In the six-ahead/six-behind case compare trees against the merge base, preserve both amendments, and show where they can be recovered even if the committed net change is empty.
+
+```mermaid
+flowchart LR
+    Inspect[Pin heads, base, index, working state and operation] --> Save[Preserve and prove originals locally]
+    Save --> Try[Rehearse on private candidate]
+    Try -->|Conflict or authority needed| Ask[Review diff and persist exact decision]
+    Ask --> Fence[Recheck evidence and scope]
+    Try -->|Compatible and authorized| Fence
+    Fence -->|Drift| Hold[Keep originals and refresh proposal]
+    Fence -->|Match| Apply[Apply reviewed local result]
+    Apply --> Verify[Read back preservation, Git result and Boss gate]
+```
+
+Task **Checkout application and Boss postcheck** must inject a stop after application and before the result receipt. On restart compare the observed result to both the admitted starting state and intended result before any retry. A partial or concurrently edited checkout stays preserved pending a fresh decision. Record local preservation, publication authority and verified delivery as separate outcomes.
+
+**Direct-child retirement (Feature 003).** The dispatch feedback predicate reads only entries already on the selected parent. The Epic closeout predicate `_child_feature_satisfies_closeout` independently requires a unique reduced-scope disposition matching parent, reason and cancellation time as well as terminal cleanup. Task **Direct-child admission and dispatch fence** serializes supersession against dispatch for both tiers. Task **Canonical cancellation feedback** re-proves the surviving parent at every write and repairs the interrupted interval after terminal child cleanup. Task **Review-copy and merged-board closeout** tests each physical review copy as well as the merged projection, including mismatched feedback, duplicate retained parents and outstanding replacement. A disposition recorded on a stale copy must never suffice for either gate.
+
+The new [package design](../../../cascade/DESIGN.md#from-a-stalled-team-to-an-operator-decision) connects the [War Room read and submission boundary](../../../cascade/war_room/DESIGN.md#stored-observation-and-operator-submission), [Workspace checkout evidence](../../../cascade/workspace/DESIGN.md#operator-checkout-evidence) and [Board lifecycle](../../../cascade/board/DESIGN.md#child-cancellation-and-parent-feedback). Landscape and context reuse the same operator and external systems. At container level, requests and preservation evidence live in the existing repository and the existing War Room calls the Service. At component level, the proposal makes the authority transfers visible across Watchdog, Workspace, War Room, Task, Board and the two planning teams. The Code additions locate the role readiness reader, sign-off writer, decision and resolution writers, target fetch and dispatch feedback gate. The existing Boss, Teams, Watchdog, Dashboard and HTTP Code views supply their callers. The CLI continues to call the shared cancellation lifecycle.
+
 ## Cross-module constraints
 Use Epic 063’s existing periodic checks, owner recovery, action records, queue and independent postchecks. Extend the current Watchdog, Boss, Workspace and War Room paths. Keep the lightweight handoff check independently configurable from the optional health audit. Reuse the parent ownership and cancellation feedback authorities for Epic-to-Feature and Feature-to-Task actions, including existing recovery, budget and revision-bound sign-off rules. Keep authorization for Git publication, changes to approved scope, and parent dispositions explicit. Preserve the current human approval, architecture, review, CI and final closeout gates. Keep operator-local work private until publication is authorized, preserve recoverable originals and never force-push a shared branch.
 
