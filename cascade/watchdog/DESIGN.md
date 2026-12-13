@@ -119,6 +119,11 @@ intended-target evidence releases an eligible consumer through the normal
 approval, capacity, provider and lifecycle gates, which admit only one active
 execution.
 
+A retained, unpublished Feature can refresh its stacked base after verified
+predecessor integration when its branch already contains the current Epic head.
+Redispatch reuses the registered checkout, rechecks accepted board history, and
+selects the Feature owner's plan over sibling copies at the same lifecycle rank.
+
 Individual approval is not an admission shortcut. A legally incomplete
 predecessor may coexist with a current approval receipt while the Feature stays
 in backlog. Every later Watchdog or Boss reconciliation still requires that

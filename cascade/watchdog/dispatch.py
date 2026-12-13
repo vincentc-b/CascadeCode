@@ -621,13 +621,16 @@ def _dispatch_feature(
     # registered it becomes authoritative before relocation has populated it.
     source_root = git_root_for_path(meta.path)
     feat_branch = integration_branch("feature", work_id)
-    feat_wt = create_integration_worktree(
-        "feature",
-        work_id,
-        branch=feat_branch,
-        base_ref=base_ref,
-        trunk=root,
-    )
+    try:
+        feat_wt = create_integration_worktree(
+            "feature",
+            work_id,
+            branch=feat_branch,
+            base_ref=base_ref,
+            trunk=root,
+        )
+    except GitError as exc:
+        return _fail("feature_checkout_unavailable", detail=str(exc))
 
     from cascade.board.context import get_project_context
 

@@ -378,6 +378,61 @@ def test_dispatch_selection_idempotent_on_retry(tmp_path: Path) -> None:
     assert first.selection == second.selection
 
 
+def test_automatic_dispatch_resumes_retained_feature_after_predecessor_merge(tmp_path, monkeypatch):
+    import subprocess
+    from cascade.automation import reconcile_approval_dispatch
+    from cascade.feature.readiness_evidence import read_dispatch_attempt
+    from cascade.workspace.integration_worktree import create_integration_worktree, get_integration_worktree
+
+    root = make_repo(tmp_path)
+    _activate_and_open_epic(root)
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    add_doc(epic.path, id="feat_001", title="First", tier="feature", status="completed", parent="epic_001")
+    add_doc(epic.path, id="feat_002", title="Retained copy", tier="feature", parent="epic_001",
+            depends_on=["feat_001"])
+    for work_id in ("feat_001", "feat_002"):
+        create_integration_worktree(
+            "feature", work_id, branch=f"feat/{work_id}", base_ref=epic.branch, trunk=root,
+        )
+    owner = get_integration_worktree(root, "feature", "feat_002")
+    owned = read_doc("feat_002", root=owner.path)
+    owned.body += "\nThe Feature owner's resumed plan.\n"
+    write_doc(owned, root=owner.path)
+    worktree_file = owner.path / "kept-local-evidence"
+    worktree_file.write_text("kept")
+
+    _seed_predecessor_review(root, "feat_001")
+    review_file = root / ".cascade/reviews.json"
+    reviews = json.loads(review_file.read_text())
+    reviews["feat_001"]["closed"] = True
+    review_file.write_text(json.dumps(reviews))
+    monkeypatch.setattr("cascade.review.feature_delivery_view", lambda *a, **kw: {"phase": "verified_integrated"})
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    approve_board_feature(root, "feat_002")
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    previous = FeatureDispatchSelection("feat_002", "feat/feat_001", "feat_001")
+    persist_feature_dispatch_selection(previous, root=root)
+
+    def git(checkout, *args):
+        return subprocess.check_output(["git", *args], cwd=checkout, text=True).strip()
+
+    git(epic.path, "commit", "--allow-empty", "-m", "Accept predecessor into Epic")
+    assert reconcile_approval_dispatch(root)["features"] == []
+    assert read_dispatch_attempt("feat_002", root=root)["reason_code"] == "stale_dispatch_selection"
+    assert read_feature_dispatch_selection("feat_002", root=root) == previous
+
+    git(owner.path, "merge", "--no-edit", epic.branch)
+    assert reconcile_approval_dispatch(root)["features"] == ["feat_002"]
+    current = read_doc("feat_002", root=owner.path)
+    assert current.meta.status == "active"
+    assert "The Feature owner's resumed plan." in current.body
+    assert worktree_file.read_text() == "kept"
+    assert read_feature_dispatch_selection("feat_002", root=root) == FeatureDispatchSelection(
+        "feat_002", epic.branch, None,
+    )
+    assert reconcile_approval_dispatch(root)["features"] == []
+
+
 def test_feature_room_override_disables_stacked(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     _activate_and_open_epic(root)
