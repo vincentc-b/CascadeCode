@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 262435b810801dc6c60de06223553e999428e2b7
+parent_rev: 83fd08cc9951d503a12d1a8a4d33f16bead5af09
 created: '2026-12-13'
 updated: '2026-12-13'
 provider: codex
