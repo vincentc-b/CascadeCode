@@ -9,6 +9,7 @@ children:
 - task_064_001_002
 - task_064_001_003
 - task_064_001_004
+- task_064_001_005
 depends_on: []
 owners:
 - feature_lead
@@ -95,6 +96,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_064_001_005
 - task_064_001_004
 - task_064_001_003
 - task_064_001_002
