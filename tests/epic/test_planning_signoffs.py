@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cascade.approvals import epic_plan_approved
+from cascade.approvals import approve_epic_plan, epic_plan_approved
 from cascade.board.store import read_doc, write_doc
 from cascade.epic.planning_signoffs import (
     InvalidPlanningRole,
@@ -22,6 +22,8 @@ from cascade.epic.planning_signoffs import (
 )
 from tests.support import (
     EPIC_BODY,
+    accepted_activation_selection,
+    configure_planning_selection,
     add_doc,
     approve_epic_plan_when_ready,
     commit_board,
@@ -31,10 +33,10 @@ from tests.support import (
 
 
 @pytest.fixture
-def board(tmp_path: Path) -> Path:
+def board(tmp_path: Path, monkeypatch) -> Path:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
-    add_doc(
+    child = add_doc(
         root,
         id="feat_001",
         title="Child",
@@ -42,6 +44,7 @@ def board(tmp_path: Path) -> Path:
         status="backlog",
         parent="epic_001",
     )
+    configure_planning_selection(child, root=root, selection=accepted_activation_selection(monkeypatch, root))
     commit_board(root, "initial")
     declare_no_dependencies("epic_001", root=root)
     return root
@@ -160,9 +163,17 @@ def test_new_revision_adds_role_sign_off_without_dropping_old(board: Path) -> No
 def test_approved_epic_unchanged_and_hydration_skips_sidecar(board: Path) -> None:
     approve_epic_plan_when_ready("epic_001", root=board)
     assert epic_plan_approved("epic_001", root=board) is True
-    before = read_plan_sign_offs("epic_001", root=board)
+    path = read_doc("epic_001", root=board).meta.path
+    approved = path.read_bytes()
+    approve_epic_plan("epic_001", root=board)
+    assert path.read_bytes() == approved
+    receipt = sidecar_path("epic_001", root=board)
+    before = receipt.read_bytes()
     hydrate_plan_sign_offs("epic_001", root=board)
-    assert read_plan_sign_offs("epic_001", root=board) == before
+    assert receipt.read_bytes() == before
+    receipt.unlink()
+    hydrate_plan_sign_offs("epic_001", root=board)
+    assert not receipt.exists()
 
 
 def test_invalid_role_rejected(board: Path) -> None:

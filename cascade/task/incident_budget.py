@@ -628,6 +628,13 @@ def reserve_incident_operation(
             return _decision("exhausted", "bounded_extension_required")
         if not material_bound:
             return _decision("owner_decision", "material_generation_unbound")
+        if operation_id.startswith("operator-answer:"):
+            from cascade.task.operator_decisions import operator_operation_is_current
+
+            if not operator_operation_is_current(
+                _actions(payload), record, operation_id, (launch_attributes or {}).get("role"),
+            ):
+                return _decision("owner_decision", "operator_answer_authority_changed")
         material = None
         exact_material = None
         original_action = _actions(payload).get(record.get("original_action_id"), {})

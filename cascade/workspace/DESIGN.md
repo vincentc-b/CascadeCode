@@ -976,6 +976,21 @@ terminal descendant persistence. A dirty or missing checkout, changed review
 route or unavailable current merge evidence prevents removal. The Epic path
 uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
 
+### Epic approval transition proof
+
+The [Watchdog planning postcheck](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+can supply the canonical approved Epic path to
+[`require_planning_architecture`](architecture_review.py) while checking the
+original proposal. [`_verify_epic_approval_transition`](architecture_review.py)
+requires a single plan-touching commit with one parent and one changed regular
+file at the owning active plan path. The parent still matches the pinned plan
+and its path history. Replaying canonical document serialization with the
+approval timestamp and Board update date must reproduce the committed bytes.
+The current committed and working document must still match that approval.
+The design, model, baseline and C4 impact checks continue against current
+architecture evidence. This read path has no approval or dispatch authority.
+`cascade-workspace-code` links the verifier to the architecture gate.
+
 
 ### Delayed mandatory review queue delivery
 
@@ -1095,7 +1110,11 @@ and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_clos
 [filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
 team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
 inquiry is revalidated under the lifecycle fence against its original material
-and unspent budget. The byte cursor remains the durable consumption authority:
+and unspent budget. An Epic planning inquiry carries a single accountable role.
+The [Epic graph](../epic/graph.py) applies that role fence before provider
+preflight. A staged inquiry can resume from the existing checkpoint after
+Watchdog revalidates the original scope and clock evidence. The byte cursor
+remains the durable consumption authority:
 ordinary input advances the full batch once, without replay. A suppressed
 inquiry can be re-admitted by the [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
 only after the original obligation is independently checked; an unread copy
@@ -1135,3 +1154,64 @@ and [_fetch_target and VerifiedTrunkWorkspace.verify_history](closeout.py).
 A retry starts with fresh inspection even after a process stops following the
 fast-forward. The [real Git closeout journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
 exercises this interface through accepted-review closeout.
+
+## Operator decision delivery
+
+`REQ-WORKSPACE-OPERATOR-001` routes a scoped Epic or Feature decision through
+the exact registered owner and its normal checkpoint. The planning dispatcher
+supplies owner and role to [publish_operator_request](operator_decisions.py).
+The service proves canonical document lineage and the live registered branch.
+The request waits on its action while independent queue input remains eligible.
+The periodic owner check continues postchecks and preserves the existing allowance
+while the decision controls replay.
+The [Task ledger](../task/DESIGN.md#operator-decision-ledger) owns request and
+answer persistence. War Room can import the bounded passive reader
+`read_operator_decisions` from the Workspace decision module.
+
+`DEC-WORKSPACE-OPERATOR-001` uses the product graph queue and tracking action
+ledger in split projects. A protected caller hands off its verified human
+identity to [submit_operator_answer](operator_decisions.py). The submitted
+action, request, generation and displayed evidence reference bind the answer.
+Submission and [replay_operator_answers](operator_decisions.py) reconcile the
+same event under the lifecycle lock. A saved answer with an unavailable owner
+waits. A surviving append is joined by exact dispatch identity and payload.
+
+```mermaid
+sequenceDiagram
+    participant Owner as Scoped planning role
+    participant Ledger as Task action ledger
+    participant Human as Authenticated operator
+    participant Queue as Workspace owner queue
+    participant Graph as Owner graph and provider meter
+    Owner->>Ledger: Publish bounded generation and evidence
+    Human->>Ledger: Compare displayed identity and save first answer
+    Note over Ledger,Queue: Startup or identical submission recovers an interrupted delivery
+    Ledger->>Queue: Append or rejoin stable event
+    Queue->>Ledger: Save queue acknowledgement
+    Queue->>Graph: Stage exact input and advance checkpoint cursor
+    Graph->>Ledger: Recheck owner, generation and original budget
+    opt Epic planning obligation
+        Graph->>Ledger: Check original admission and observation clock high-water mark
+    end
+```
+
+[kickoff_graph_queue_event and resume_inflight_graphs](kickoff.py) use the
+ordinary queue-ahead and interrupted-checkpoint paths. Operator answer events
+stage individually, so the exact answer remains the input of its scoped turn.
+[operator_answer_turn](operator_decisions.py) rechecks current authority and uses
+the dispatch identity as the provider operation identity.
+[`operator_team_evidence_current`](../watchdog/team_delivery.py) re-observes the
+original obligation. For Epic planning it requires the current clock to be at
+or beyond both the original observation's admission time and the persisted
+observation high-water mark. Clock rollback refuses the provider turn and
+retains the saved answer, queue receipt and original allowance. The incident meter
+refuses replay of an existing reservation. A settled provider receipt remains
+delivery evidence. The owner rechecks the displayed material before acting and
+the independent Watchdog postcheck evaluates restoration.
+
+The [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect Workspace and the Task ledger in the Service component and Code views.
+[Decision replay scenarios](../../tests/workspace/test_operator_decisions.py)
+exercise the action ledger, queue, checkpoint and metering boundaries.
+The [canonical Epic planning scenario](../../tests/watchdog/test_epic_planning_recovery.py)
+exercises the original Watchdog action with current and rolled-back clocks.

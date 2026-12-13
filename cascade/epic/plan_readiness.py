@@ -58,6 +58,7 @@ class EpicPlanReadiness:
     dependency_status: DependencyStatusProjection
     blockers: tuple[PlanReadinessBlocker, ...]
     dependency_blockers: tuple[dict[str, object], ...] = ()
+    architecture_review_unit_id: str | None = None
 
 
 def compute_epic_plan_readiness(
@@ -171,6 +172,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     if open_questions:
@@ -184,6 +186,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     if revision is None:
@@ -199,6 +202,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     if dependency_blockers:
@@ -212,6 +216,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     if architecture_blocker:
@@ -225,6 +230,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     if missing_roles:
@@ -239,6 +245,7 @@ def _compute_epic_plan_readiness(
             dependency_status=dependency_status,
             blockers=blockers,
             dependency_blockers=dependency_blockers,
+            architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
     return EpicPlanReadiness(
@@ -250,6 +257,7 @@ def _compute_epic_plan_readiness(
         approve_disabled_explanation=None,
         dependency_status=dependency_status,
         blockers=blockers,
+        architecture_review_unit_id=unit.review_unit_id if unit else None,
     )
 
 

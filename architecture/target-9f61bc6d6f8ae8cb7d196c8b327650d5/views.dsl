@@ -32,6 +32,7 @@ custom "cascade-epic-code" {
     }
     include code_epic_owned_resolution code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
+    include code_epic_role_receives_input
     include code_epic_dependency_resume
     include code_epic_dependency_runner
     include code_epic_dependency_environment
@@ -71,6 +72,9 @@ custom "cascade-task-code" {
     include code_task_mandatory_child
     include code_task_decision
     include code_task_resolution
+    include code_task_operator_request
+    include code_task_operator_answer
+    include code_task_operator_read
     autoLayout lr
 }
 
@@ -157,10 +161,10 @@ custom "cascade-watchdog-code" {
     include code_watchdog_effective_policy
     include code_watchdog_relocate
     include code_watchdog_team_delivery
-    include code_watchdog_team_observe
+    include code_watchdog_team_observe code_watchdog_epic_planning_observation code_watchdog_lifecycle_progress
     include code_watchdog_team_admit
-    include code_watchdog_team_postcheck
-    include code_watchdog_team_turn
+    include code_watchdog_team_postcheck code_watchdog_approved_epic_planning
+    include code_watchdog_team_turn code_watchdog_team_delivery_role
     autoLayout lr
 }
 
@@ -195,6 +199,7 @@ custom "cascade-war-room-http-code" {
     include code_http_dependency_approval
     include code_http_review_recheck
     include code_http_team_recheck
+    include code_http_operator_request code_http_operator_answer
     autoLayout lr
 }
 
@@ -220,9 +225,10 @@ custom "cascade-dashboard-code" {
     include code_dashboard_periodic_check
     include code_dashboard_periodic_ui
     include code_dashboard_team_checks
-    include code_dashboard_team_projection
+    include code_dashboard_team_projection code_dashboard_operator_verification
     include code_dashboard_trunk_inspection
     include code_dashboard_team_check_ui
+    include code_dashboard_work_delivery code_dashboard_operator_request_summaries code_dashboard_operator_card code_dashboard_operator_detail code_dashboard_operator_form
     autoLayout lr
 }
 
@@ -259,11 +265,15 @@ custom "cascade-workspace-code" {
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     include code_workspace_mandatory_queue_refresh
     include code_workspace_operator_owner
-    include code_workspace_review_store code_workspace_planning_architecture
+    include code_workspace_review_store code_workspace_planning_architecture code_workspace_epic_approval_transition
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     include code_workspace_fetch_target
+    include code_workspace_operator_publish
+    include code_workspace_operator_submit code_workspace_operator_reconcile
+    include code_workspace_operator_replay
+    include code_workspace_operator_turn
     autoLayout lr
 }
 

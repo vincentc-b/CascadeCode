@@ -1155,12 +1155,14 @@ boundaries.
 
 ## From a stalled team to an operator decision
 
-The reason a team is waiting determines who can advance it. The [Epic readiness
-reader](epic/plan_readiness.py) can identify a missing role receipt for the
-canonical plan. The [periodic delivery observer](watchdog/team_delivery.py)
-returns an approval wait for an unapproved Epic before checking child handoffs.
-The two readers answer different questions. An empty queue alone establishes
-neither a missing role receipt nor the authority to invoke that role.
+The reason a team is waiting determines who can advance it. For an unapproved
+Epic, the [periodic delivery observer](watchdog/team_delivery.py) checks
+[Epic readiness](epic/plan_readiness.py) before evaluating child handoffs.
+A current plan and architecture with one missing role receipt can establish
+an internal planning obligation after the inactivity threshold. Two current
+receipts leave the plan waiting for explicit human approval. A drained queue
+is one input to the observation and the existing queue and budget fences govern
+execution.
 
 The existing action store, graph checkpoint and Git repository retain different
 parts of the recovery evidence. The following interfaces identify where to check
@@ -1177,4 +1179,5 @@ each fact when an operator sees a stalled team.
 The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 place observation, receipts, synchronization and lifecycle feedback under the
 Service container. War Room reads stored team observations. Its authenticated
-recheck submits the displayed observation token to the same observer.
+recheck uses the displayed token to refresh the observation. Periodic admission
+owns queue authority for a role inquiry.

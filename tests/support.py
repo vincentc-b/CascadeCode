@@ -367,6 +367,19 @@ def accepted_activation_selection(monkeypatch, root: Path):
     )
 
 
+def configure_planning_selection(doc, *, root: Path, selection) -> None:
+    """Pin this fixture document's roles to the deterministic provider inventory."""
+    roles = {
+        "epic": ("epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"),
+        "feature": ("feature_lead", "feature_architect", "swe"),
+    }[doc.meta.tier]
+    doc.meta.provider = selection.provider
+    doc.meta.models = {role: selection.models[role] for role in roles}
+    doc.meta.reasoning = {role: selection.reasoning[role] for role in roles}
+    doc.meta.flex_mode = False
+    write_doc(doc, root=root)
+
+
 def approve_board_feature(root: Path, feature_id: str) -> None:
     """Mark a feature approved through the same path production uses."""
 

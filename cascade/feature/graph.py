@@ -139,7 +139,7 @@ def ingest_queue(
     snapshot = graph.get_state(config)
     values = snapshot.values or {}
     offset = int(values.get("last_queue_offset") or 0)
-    events, new_offset = read_events(feature_id, offset, root=queue_root or root)
+    events, new_offset = read_events(feature_id, offset, root=queue_root or root, operator_answers="defer")
     if not events:
         if not values:
             graph.update_state(

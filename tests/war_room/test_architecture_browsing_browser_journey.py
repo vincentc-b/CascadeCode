@@ -1133,7 +1133,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
-@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery"])
+@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery", "planning-recovery", "operator-decision"])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
 ) -> None:
@@ -1181,6 +1181,9 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
             if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+                "element.code.http.operator-request", "element.code.dashboard.operator-detail",
+                "element.code.epic.role-receives-input",
+                "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
             }:
                 link = page.url
@@ -1212,6 +1215,29 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             war_room_nodes = (
                 ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
                 ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
+            )
+        elif family == "planning-recovery":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
+                ("watchdog", "watchdog", "watchdog.team-postcheck", "record_team_delivery_restoration"),
+                ("watchdog", "watchdog", "watchdog.approved-epic-planning", "_observe_approved_epic_planning"),
+                ("epic-team", "epic", "epic.role-receives-input", "_role_receives_input"),
+                ("epic-team", "epic", "epic.current-signoffs", "current_valid_sign_offs"),
+                ("workspace", "workspace", "workspace.epic-approval-transition", "_verify_epic_approval_transition"),
+            )
+            war_room_nodes = ()
+        elif family == "operator-decision":
+            nodes = ()
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.operator-request", "handle_get_operator_request"),
+                ("war-room-http", "war-room-http", "http.operator-answer", "handle_post_operator_answer"),
+                ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
+                ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
+                ("dashboard", "dashboard", "dashboard.team-check-ui", "renderTeamCheckCard"),
+                ("dashboard", "dashboard", "dashboard.operator-card", "appendDecisionLinks"),
+                ("dashboard", "dashboard", "dashboard.operator-verification", "operator_request_verification"),
+                ("dashboard", "dashboard", "dashboard.operator-detail", "mountOperatorDecision"),
+                ("dashboard", "dashboard", "dashboard.operator-form", "renderOperatorRequest"),
             )
         else:
             nodes = (
@@ -1246,7 +1272,20 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         assert operation["attempts"] == 1 and operation["status"] == "ready", operation
         from tests.workspace.test_c4_render import _assert_cascade_view_coverage
 
-        _assert_cascade_view_coverage(Path(operation["artifact"]["semantic_workspace"]))
+        semantic = Path(operation["artifact"]["semantic_workspace"])
+        _assert_cascade_view_coverage(semantic)
+        if family == "operator-decision":
+            workspace = json.loads(semantic.read_text())
+            cascade = next(system for system in workspace["model"]["softwareSystems"]
+                           if system["properties"]["cascade.semanticId"] == "element.system.cascade")
+            war_room = next(container for container in cascade["containers"]
+                            if container["properties"]["cascade.semanticId"] == "element.container.war-room")
+            handoff = next(rel["id"] for component in war_room["components"]
+                           for rel in component.get("relationships", [])
+                           if rel.get("properties", {}).get("cascade.semanticId") == "relationship.operator-answer")
+            components = next(view for view in workspace["views"]["componentViews"]
+                              if view["key"] == "cascade-war-room-components")
+            assert handoff in {rel["id"] for rel in components["relationships"]}
         assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
         print(f"{family} architecture {revision}: cold={cold:.2f}s warm traversal={time.monotonic()-warm:.2f}s")

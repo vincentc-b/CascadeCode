@@ -424,12 +424,52 @@ does not establish Epic closure; see the Boss Code view for the release path.
 
 ## Periodic delivery handoff
 
-The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
-uses the Epic's consumed FeatureCompleted events and current independently
-verified child delivery, not mere board completion, before requesting missing
-closeout reconciliation evidence. The Epic graph and its checkpoint remain the
-writer and restart authority; the shared planning role runner meters the scoped
-owner inquiry. Open or merged-but-unverified review and operator trunk sync
-blockers remain separate prerequisites. The `cascade-epic-code` runtime and
-checkpoint nodes lead to the shared provider admission; no Epic closeout gate
-is released by a successful investigation.
+The [Watchdog observation](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses [compute_epic_plan_readiness](plan_readiness.py) for the registered
+unapproved Epic. Readiness carries the verified architecture unit and calls
+[current_valid_sign_offs](planning_signoffs.py) for the canonical revision and
+current dependency evidence. When one role owes a receipt, the exact request
+selects that role through [the Epic graph's input fence](graph.py).
+[sign_off_epic_plan](planning_signoffs.py) checks the caller and persists the
+role's own plan, architecture and dependency-bound receipt. Ordinary graph
+input uses both roles. The scoped inquiry uses the shared provider meter.
+
+```mermaid
+sequenceDiagram
+    participant Watchdog
+    participant Queue as Owner queue and checkpoint
+    participant Manager as Owed Epic role
+    participant Epic as Plan readiness and receipts
+    participant Human
+    Watchdog->>Epic: Read canonical plan, architecture and current roles
+    Watchdog->>Queue: Route one overdue missing-role inquiry
+    Queue->>Manager: Recheck and stage exact role input
+    Manager->>Epic: Sign current revision with role authority
+    Epic-->>Human: Approve plan is ready
+    alt Watchdog observes first
+        Watchdog->>Epic: Verify both current role receipts
+        Human->>Epic: Explicitly approve the current child set
+    else Human approves first
+        Human->>Epic: Explicitly approve the current child set
+        Watchdog->>Epic: Prove the approval-only transition and verify both original role receipts
+    end
+```
+
+If the writer restarts after enqueue or checkpoint staging, queue identity and
+the incident allowance survive. A changed canonical plan prevents the old
+inquiry from supplying authority. A reply without a current receipt leaves the
+original obligation unresolved. The recovery result releases no Feature
+dispatch gate. The [approval service](../approvals.py) authorizes the child set
+when the human approves it. Readiness omits approved Epics.
+[`current_valid_sign_offs`](planning_signoffs.py) accepts an explicit revision
+and architecture unit for a caller that has independently established the
+original plan's identity. It checks each role's dependency snapshot against
+current evidence. `cascade-epic-code` includes the exact role fence,
+sign-off writer, receipt reader and readiness function. Verification uses the
+[registered Epic recovery journey](../../tests/watchdog/test_epic_planning_recovery.py)
+and [approval preflight and read models](../../tests/epic/test_plan_readiness.py).
+
+For delivery closeout, Watchdog uses the Epic's consumed FeatureCompleted events
+and current independently verified child delivery to identify a missing
+reconciliation receipt. Open or merged-but-unverified review and operator trunk
+synchronization remain separate prerequisites.

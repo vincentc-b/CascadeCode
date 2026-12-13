@@ -105,6 +105,7 @@ from cascade.war_room.dependency_routes import (
     PING_TEAM_PATH,
     register_dependency_routes,
 )
+from cascade.war_room.operator_requests import ANSWER_PATH, register_operator_request_routes
 from cascade.war_room.review_routes import REVIEW_REPAIR_PATH, register_review_routes
 from cascade.war_room.room_settings_routes import (
     register_room_settings_routes,
@@ -714,7 +715,10 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
 
             handle_post_chat(self, chat_id, body)
             return
-        body = self._read_json_object(allow_empty=path == "/api/health/audit")
+        body = self._read_json_object(
+            allow_empty=path == "/api/health/audit",
+            max_bytes=16 * 1024 if path == ANSWER_PATH else None,
+        )
         if body is None:
             return
         if path == "/api/architecture/snapshots":
@@ -1630,11 +1634,16 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             {"ok": True, "event": event_to_dict(event)},
         )
 
-    def _read_json_object(self, *, allow_empty: bool = False) -> dict[str, Any] | None:
+    def _read_json_object(
+        self, *, allow_empty: bool = False, max_bytes: int | None = None
+    ) -> dict[str, Any] | None:
         try:
             length = int(self.headers.get("Content-Length", "0") or "0")
         except ValueError:
             length = 0
+        if max_bytes is not None and not 0 <= length <= max_bytes:
+            self._json_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"status": "invalid_request"})
+            return None
         raw = self.rfile.read(length) if length else b""
         if not raw and allow_empty:
             return {}
@@ -1643,7 +1652,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             return None
         try:
             parsed = json.loads(raw.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             self._json_error(HTTPStatus.BAD_REQUEST, "invalid json")
             return None
         if not isinstance(parsed, dict):
@@ -1834,6 +1843,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         payload = work_doc_to_dict(doc, root=self.server.root, board_snapshot=board)
         from cascade.war_room.plan_comparison import plan_comparison
 
+        from cascade.war_room.team_checks import work_delivery_views
+
+        payload["meta"].update(work_delivery_views(self.server.root, [doc.meta]).get(work_id, {}))
         payload["comparison"] = plan_comparison(self.server.root, work_id)
         meta = doc.meta
         if meta.tier in {"epic", "feature"}:
@@ -2345,6 +2357,7 @@ register_brief_inventory_routes(WarRoomRequestHandler)
 register_brief_edit_routes(WarRoomRequestHandler)
 register_provider_routes(WarRoomRequestHandler)
 register_review_routes(WarRoomRequestHandler)
+register_operator_request_routes(WarRoomRequestHandler)
 register_room_settings_routes(WarRoomRequestHandler)
 register_health_routes(WarRoomRequestHandler)
 register_dependency_routes(WarRoomRequestHandler)

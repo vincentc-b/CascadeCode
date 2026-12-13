@@ -209,12 +209,20 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
         validate_c4_workspace(workspace)
 
 
-@pytest.mark.parametrize("marker", ["code_watchdog_team_admit", "code_workspace_receipt_store"])
-def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str) -> None:
+@pytest.mark.parametrize(("marker", "component"), [
+    ("code_watchdog_team_admit", "watchdog"),
+    ("code_workspace_receipt_store", "workspace"),
+    ("code_workspace_operator_submit", "workspace"),
+    ("code_task_operator_answer", "task-team"),
+    ("code_http_operator_answer", "war-room-http"),
+    ("code_dashboard_operator_detail", "dashboard"),
+    ("code_dashboard_operator_verification", "dashboard"),
+    ("code_epic_role_receives_input", "epic-team"),
+])
+def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str, component: str) -> None:
     workspace = _copy_workspace(tmp_path)
     model = workspace / "model.dsl"
     before, after = model.read_text().split(marker + " = element", 1)
-    component = "watchdog" if marker == "code_watchdog_team_admit" else "workspace"
     model.write_text(before + marker + " = element" + after.replace(
         f'"cascade.parent" "element.component.{component}"',
         '"cascade.parent" "element.component.boss"', 1,
@@ -226,8 +234,16 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
     ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
+    ("cascade/watchdog/incident_postcheck.py", "record_team_delivery_restoration"),
+    ("cascade/epic/graph.py", "_role_receives_input"),
     ("cascade/workspace/reconciliation.py", "record_reconciliation_receipt"),
     ("cascade/workspace/reconciliation.py", "ReconciliationReceiptStore"),
+    ("cascade/workspace/operator_decisions.py", "submit_operator_answer"),
+    ("cascade/task/operator_decisions.py", "record_operator_answer"),
+    ("cascade/war_room/operator_requests.py", "handle_get_operator_request"),
+    ("cascade/war_room/team_checks.py", "operator_request_verification"),
+    ("cascade/war_room/operator_requests.py", "handle_post_operator_answer"),
+    ("cascade/war_room/static/operator_decision_ui.js", "mountOperatorDecision"),
 ])
 def test_pinned_team_delivery_symbol_rejects_stale_source(mutation, path, symbol) -> None:
     import ast
@@ -236,9 +252,19 @@ def test_pinned_team_delivery_symbol_rejects_stale_source(mutation, path, symbol
 
     source = (_VERSIONED_WORKSPACE.parents[1] / path).read_bytes()
     _require_pinned_source_symbol(source, path, symbol)
+    lines = source.splitlines(keepends=True)
+    if path.endswith(".js"):
+        line = next(i for i, value in enumerate(lines)
+                    if value.lstrip().startswith(f"function {symbol}(".encode()))
+        if mutation == "deleted":
+            del lines[line]
+        else:
+            lines[line] = lines[line].replace(symbol.encode(), b"renamedOperatorForm")
+        with pytest.raises(ArchitectureHTTPError, match="pinned source declaration is unavailable"):
+            _require_pinned_source_symbol(b"".join(lines), path, symbol)
+        return
     declaration = next(node for node in ast.parse(source).body
                        if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name == symbol)
-    lines = source.splitlines(keepends=True)
     if mutation == "deleted":
         del lines[declaration.lineno - 1:declaration.end_lineno]
     else:

@@ -1170,3 +1170,19 @@ button.review-design-module { cursor: pointer; }
 @media (prefers-color-scheme: dark) {
   .review-change-navigation { background: #17171a; }
 }
+
+.operator-decision {
+  margin-block-end: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.operator-decision form {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+}
+
+.operator-decision textarea {
+  display: block;
+  width: min(32rem, 70vw);
+}

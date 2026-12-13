@@ -899,80 +899,101 @@ refused or superseded; its disposition cannot expose an older verified action.
 
 ## Periodic team delivery observation
 
-`REQ-WATCHDOG-CHECK-003`: Under the [root periodic-check contract](../../DESIGN.md#periodic-delivery-checks),
-[poll_reviews](../automation.py) also runs [reconcile_team_delivery](team_delivery.py)
-after ordinary review and completion reconciliation, including when forge
-observation is unavailable. The pass rotates up to eight registered or active
-Epic/Feature owners and retains unresolved original actions. It fences the
-registered branch and checkout, reads a bounded queue (1 MiB) and up to twenty
-child handoffs, and uses the checkpoint cursor rather than elapsed idle time.
-The action ledger's `periodic_team_checks` collection retains the common
-observation and bounded evidence, not a second lifecycle status or scheduler.
-The stored row also records the configured polling cadence and schedule state
-at observation; the next observation hint is bounded by the freshness window.
-The [War Room projection](../war_room/DESIGN.md#stored-team-delivery-and-operator-trunk-evidence)
-reads this evidence and uses the existing authenticated recheck without a new lane.
+`REQ-WATCHDOG-CHECK-003`: [poll_reviews](../automation.py) gives Epic planning
+observation a 15-minute default cadence independent of forge review polling.
+[reconcile_team_delivery](team_delivery.py) rotates through at most eight
+owners per pass. [reconcile_owner_delivery](team_delivery.py) checks the
+registered branch and checkout, a queue bounded at 1 MiB, and a checkpoint
+cursor on an exact event boundary. Delivery observation checks at most twenty
+child handoffs. The observation distinguishes internal planning, child handoff,
+rollup and closeout. The blocker identifies live ownership, unread input,
+checkpoint recovery, unknown evidence, or the current operator, dependency,
+setup, provider, approval, review or delivery prerequisite.
 
-A live writer, unread ordinary input, resumable checkpoint, missing completion
-handoff, approval, dependency, provider blocker or pending review/acceptance
-is a non-admitting wait. Unknown checkout provenance, wrong branch and operator
-trunk blockers preserve the checkout; the [Workspace synchronization contract](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
-owns the operator prerequisite. Do not infer authorship from the directory.
-The actionable obligation is a missing exact reconciliation receipt when
-approved child delivery and consumed handoffs establish that closeout evidence
-is due. The request binds the branch/head, child event byte ranges and digests,
-and original material generation. Receipt validation, not a role's response,
-establishes restoration.
+The action ledger's `periodic_team_checks` collection retains one current
+observation per owner. Its `lifecycle` record identifies the obligation
+classification, last observed progress source, time and age, accountable role or
+blocker, last action and result, and next check. The first complete planning
+observation and each changed evidence generation start a 30-minute grace period.
+A changed owner commit or ordinary queue input counts as progress. Dirty
+checkout evidence, live ownership and uncertain evidence defer admission. The
+clock high-water mark survives restart and prevents admission after rollback.
+Progress ages, clock timestamps and check times do not enter the request
+generation. The [War Room reader](../war_room/team_checks.py) returns a bounded
+projection. Authenticated recheck requests refresh the observation without
+admitting another owner inquiry.
 
-`reconcile_owner_delivery` persists the observation under the lifecycle lock,
-then reuses the action router, original incident budget and durable event.
-Interrupted enqueue reuses the action/investigation identifier. The shared
-graph writer rechecks material before staging and the shared provider adapter
-meters a stable operation per role. Ordinary input takes precedence. If its
-batch consumes the inquiry, or a transient prerequisite suppresses staging,
-the checkpoint cursor proves that the original queue copy was consumed, not
-that the obligation was restored. After independent postcheck, an unchanged
-still-owed obligation can re-admit the exact same inquiry bytes under the
-original routing marker and unspent budget. A live or unanswered checkpoint,
-an unread copy, competing input, or any prior provider operation precludes
-re-admission. The bounded queue read validates identical copies and the original
-handoff ranges; unavailable or changed generation evidence refuses dispatch.
-Repeated polls and restart join the unread copy instead of creating a new
-claim. If ordinary reconciliation restores the original receipt, no inquiry
-is re-admitted.
-[record_team_delivery_restoration](incident_postcheck.py) verifies the original
-consumed ranges plus the exact implementation receipt and current child proofs.
-The [Workspace receipt authority](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
-supplies the live, revision-bound validator across restart; unreadable evidence
-cannot establish restoration. A reported completion without independent evidence
-retains the incident; a settled unsuccessful investigation exhausts its
-automatic allowance. Restoration
-does not mark delivery verified or grant acceptance, review, merge or retirement.
+For an active unapproved Epic, [plan readiness](../epic/DESIGN.md#implementation-and-navigation)
+joins the canonical plan, published architecture unit and current dependency
+evidence. Exactly one current receipt establishes which role owes the other
+receipt. Both current receipts establish a human approval wait. Missing
+architecture, incomplete evidence, and unresolved prerequisites defer paid
+execution. An overdue role inquiry names the registered checkout, canonical
+plan revision, architecture unit, current counterpart receipt, exact role and
+objective. Child delivery and consumed handoffs independently establish when an
+exact closeout reconciliation receipt is due. That request binds branch/head,
+original event byte ranges and their digests.
+
+Under the lifecycle lock, the observer persists the original request before
+the existing action router appends its inquiry. Restart rejoins the same
+investigation and budget. The graph writer validates current material before
+staging. Ordinary input has priority and can consume a queued copy without
+staging it. An unchanged, unspent obligation can re-admit identical inquiry
+bytes after a consumed copy. A live graph, staged input, unread copy, unknown
+cursor or prior provider operation prevents a competing delivery. For Epic
+planning, [the graph](../epic/graph.py) selects only the requested role and
+[team_delivery_turn](team_delivery.py) rechecks the role and original material
+before the provider adapter reserves the stable operation. An admitted inquiry
+can resume from an old checkpoint after the evidence is re-read.
+
+[record_team_delivery_restoration](incident_postcheck.py) independently reads
+the original consumed inquiry and its current gate. For planning it requires
+the original owner, plan, architecture unit, current counterpart evidence and
+a current receipt for the requested role. The owner's checkout must still
+descend from the observed head. Sign-off can commit receipt evidence without
+changing the canonical plan. If approval comes first,
+[`_observe_approved_epic_planning`](team_delivery.py) requires
+[Workspace proof of the approval-only commit](../workspace/DESIGN.md#epic-approval-transition-proof),
+then rereads both dependency-bound role receipts for the original revision and
+architecture unit. A later approval queue event may still be unread. The
+original inquiry must already be consumed, with an integer checkpoint cursor
+at a known queue event boundary.
+Changed or unavailable evidence leaves the action unverified. Closeout uses the [Workspace receipt validator](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
+and the original child handoffs. A finished investigation with an unresolved
+obligation retains the original action and exhausts automatic allowance.
+Independent restoration leaves human approval, delivery acceptance and
+retirement under their own gates.
 
 ```mermaid
 flowchart TD
-    Poll[Existing poll and ordinary reconciliation] --> Observe[Owner and handoff evidence]
-    Observe --> Persist[Common observation in action ledger]
-    Persist --> Gate{Current owed repair?}
-    Gate -->|Wait or unavailable| Retain[Retain prerequisite]
-    Gate -->|Exact missing receipt| Claim[Original action and budget]
-    Claim --> Queue[Durable owner inquiry]
-    Queue -->|Restart| Claim
-    Queue --> Fence[Graph writer and fresh evidence]
-    Fence -->|Ordinary input or transient wait| Consumed[Advance cursor; retain original claim]
-    Consumed --> Proof
+    Poll[Planning cadence or review poll] --> Observe[Observe owner, queue and current gate]
+    Observe --> Ledger[Persist progress and blocker]
+    Ledger --> Gate{Exact obligation eligible?}
+    Gate -->|Wait, rollback or unknown| Retain[Keep next observation and prerequisite]
+    Gate -->|Overdue role or exact closeout receipt| Claim[Bind original request and budget]
+    Claim --> Queue[Append stable inquiry]
+    Queue -->|Writer restart| Claim
+    Queue --> Fence[Recheck under graph writer]
+    Fence -->|Ordinary input| Consumed[Advance cursor and retain original action]
     Fence -->|Changed or unavailable| Retain
-    Fence -->|Current| Turn[Metered scoped owner turn]
-    Turn --> Proof[Independent original handoff and receipt check]
+    Fence -->|Current| Turn[Meter scoped owner turn]
+    Consumed --> Approved
+    Turn --> Approved{Epic approved before postcheck?}
+    Approved -->|Yes| Transition[Prove the approval-only commit]
+    Approved -->|No| Proof[Independently re-read original gate and receipt]
+    Transition -->|Original plan and current architecture| Proof
+    Transition -->|Changed or unavailable| Retain
     Proof -->|Unproved, same material, unspent| Claim
     Proof -->|Changed, unavailable or spent| Retain
-    Proof -->|Proved| Restored[Restoration only]
+    Proof -->|Proved| Restored[Record restoration]
 ```
 
-The [native C4 model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
-and `cascade-watchdog-code` link the observation, routing, independent proof
-and metered owner admission; `cascade-workspace-code` links the graph writer
-and receipt validator. [Delivery check scenarios](../../tests/watchdog/test_team_delivery_check.py)
-exercise both tiers, a crash between enqueue and routing receipt, unchanged
-polls, competing ordinary input with and without restoration, transient waits,
-checkpoint reopen, exact cursor progress, physical paid calls and independent postcheck.
+The [native model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+link the queue handoff in `cascade-supervisor-components` and
+`cascade-team-components`. Explore **Watchdog** for `cascade-watchdog-code`,
+including the observation, progress clock, role fence and postcheck.
+`cascade-workspace-code` links queue staging and the closeout receipt validator.
+Verification covers [real-board Epic planning recovery](../../tests/watchdog/test_epic_planning_recovery.py),
+[delivery observation and queue replay](../../tests/watchdog/test_team_delivery_check.py)
+and [independent delivery receipts](../../tests/watchdog/test_team_delivery_receipt_journey.py).
