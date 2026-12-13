@@ -397,8 +397,11 @@ owner rows plus the omitted count. It uses the existing read-only board and
 registration projection to identify accountable owners. No new ledger, provider,
 Git observation, checkpoint inspection or write belongs to this GET.
 [_team_check](team_checks.py) verifies material identity, scope, owner and freshness,
-with observation time, next observation hint and configured cadence recorded by
-the existing Watchdog producer. Missing, invalid or oversized evidence is
+with observation time, next check and cadence recorded by the Watchdog
+producer. The bounded `lifecycle` projection exposes the obligation class,
+last progress source/time/age, accountable role or blocker, and the last action
+result. Current Epic planning restoration is tied to the original plan and
+architecture unit while the team waits for human approval. Missing, invalid or oversized evidence is
 unavailable; expired evidence is stale, not healthy. The exact original request
 and independent postcheck are distinct from the current observation and delivery
 acceptance. An unresolved earlier generation remains visible as stale rather
@@ -426,9 +429,9 @@ binds the complete stored observation revision (including its timestamp), not a 
 [recheck_team_delivery](team_checks.py) revalidates it under the existing lifecycle
 lock before delegating to the bounded
 [reconcile_owner_delivery](../watchdog/team_delivery.py) adapter. Concurrent
-requests and periodic reconciliation share the original action, generation
-fence and finite owner budget. Displayed evidence grants no repair authority;
-the adapter freshly observes and applies its own admission gate. Old revisions,
+requests and periodic reconciliation share the lifecycle fence. The token
+authorizes observation and readback. Periodic admission owns the original
+action and its finite owner budget. Old revisions,
 malformed identities and unregistered owners refuse without observation.
 The existing open-review and health-audit views retain their distinct routes.
 
@@ -445,7 +448,7 @@ sequenceDiagram
     UI->>HTTP: POST recheck (work identity, stored token)
     HTTP->>Store: Validate token and owner under lifecycle lock
     alt Current exact token
-        HTTP->>W: Observe one owner, join or admit through existing gates
+        HTTP->>W: Recheck one owner and original evidence
         W->>Store: Persist observation and independently verify original obligation
         W-->>HTTP: Bounded outcome
     else Stale, invalid or unauthorized

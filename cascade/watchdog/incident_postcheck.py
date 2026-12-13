@@ -1085,13 +1085,13 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
         return receipt
 
 
-def record_team_delivery_restoration(root, action, outcome, facts):
+def record_team_delivery_restoration(root, action, *, deadline=None):
     """Independently prove the original obligation, never a role's report.
 
     Caller holds the lifecycle lock. A changed head or truncated queue cannot
     be mistaken for restoration of the original exact obligation.
     """
-    from cascade.watchdog.team_delivery import _queue, _observe, _inquiry_copies
+    from cascade.watchdog.team_delivery import _PLANNING_GATE, _git, _queue, _observe, _inquiry_copies
     from cascade.task.action_recovery import _actions, _read_payload, _write_payload, _refresh_incident
     from cascade.workspace.kickoff import _queue_offset, graph_turn_owner_is_live
     from cascade.board.context import get_project_context
@@ -1100,14 +1100,16 @@ def record_team_delivery_restoration(root, action, outcome, facts):
 
     evidence = action["recovery"]["evidence"]["obligation_evidence"]
     owner = evidence["owner_id"]
+    planning = evidence.get("obligation") == _PLANNING_GATE
     reason = "original_obligation_pending"
     verified = False
+    role_snapshot = None
     if not graph_turn_owner_is_live(owner):
         try:
             data, rows = _queue(root, owner)
             cursor = _queue_offset(owner, evidence["tier"], root=root, feature_id=None)
             routed = _inquiry_copies(data, rows, action)
-            handoffs = evidence["handoffs"]
+            handoffs = evidence.get("handoffs", []) if planning else evidence["handoffs"]
             consumed = (
                 bool(routed) and routed[0][1] <= cursor <= len(data)
                 and all(end <= cursor and hashlib.sha256(data[start:end]).hexdigest() == digest
@@ -1116,8 +1118,22 @@ def record_team_delivery_restoration(root, action, outcome, facts):
             if not consumed:
                 reason = "original_handoff_or_request_not_consumed"
             else:
-                outcome, _, facts = _observe(root, owner, action=action, postcheck=True)
-            if (consumed and outcome == "healthy" and facts.get("head") == evidence["head"]
+                outcome, observed_gate, facts = _observe(root, owner, action=action, postcheck=True, deadline=deadline)
+            if consumed and planning:
+                identity = ("owner_id", "owner_path", "tier", "branch", "plan_revision", "architecture_unit")
+                if all(facts.get(key) == evidence[key] for key in identity):
+                    current = facts.get("sign_offs", {})
+                    if (observed_gate == "human_plan_approval_pending"
+                            and current.get(evidence["role"])
+                            and all(current.get(role) == snapshot for role, snapshot in evidence["sign_offs"].items())):
+                        _git(root / evidence["owner_path"], "merge-base", "--is-ancestor",
+                             evidence["head"], facts["head"], deadline=deadline)
+                        role_snapshot = current[evidence["role"]]
+                        verified = True
+                        reason = "exact_epic_role_receipt_proven"
+                else:
+                    reason = "original_planning_evidence_changed"
+            if (consumed and not planning and outcome == "healthy" and facts.get("head") == evidence["head"]
                     and facts.get("handoffs") == handoffs):
                 # Even a healthy later delivery view is not an architecture
                 # receipt for the original implementation head.
@@ -1132,6 +1148,8 @@ def record_team_delivery_restoration(root, action, outcome, facts):
             reason = "original_obligation_evidence_unavailable"
     receipt = {"verified": verified, "reason": reason, "delivery_verified": False,
                "original_generation": action["recovery"]["evidence"]["team_check_request"]["dedup_key"]}
+    if role_snapshot:
+        receipt["evidence_snapshot_id"] = role_snapshot
     payload = _read_payload(root)
     actions = _actions(payload)
     current = actions.get(action["action_id"])

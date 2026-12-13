@@ -1,5 +1,10 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_team_delivery_role", "semantic_id": "element.code.watchdog.team-delivery-role", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_epic_planning_observation", "semantic_id": "element.code.watchdog.epic-planning-observation", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_lifecycle_progress", "semantic_id": "element.code.watchdog.lifecycle-progress", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_role_receives_input", "semantic_id": "element.code.epic.role-receives-input", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_current_signoffs", "semantic_id": "element.code.epic.current-signoffs", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_dispatch_gate", "semantic_id": "element.code.board.dispatch-gate", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_fetch_target", "semantic_id": "element.code.workspace.fetch-target", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_resolution", "semantic_id": "element.code.task.resolution", "fragment": "model.dsl"},
@@ -492,6 +497,15 @@
     {"path": "views.dsl", "owner": "epic_064"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_watchdog_epic_planning_readiness", "semantic_id": "relationship.watchdog-epic-planning-readiness", "source": "watchdog_component", "destination": "epic_team", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_observe_epic_planning", "semantic_id": "relationship.watchdog-observe-epic-planning", "source": "code_watchdog_team_observe", "destination": "code_watchdog_epic_planning_observation", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_epic_planning_read", "semantic_id": "relationship.watchdog-epic-planning-read", "source": "code_watchdog_epic_planning_observation", "destination": "code_epic_readiness", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_team_progress", "semantic_id": "relationship.watchdog-team-progress", "source": "code_watchdog_team_admit", "destination": "code_watchdog_lifecycle_progress", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_team_restore_planning", "semantic_id": "relationship.watchdog-team-restore-planning", "source": "code_watchdog_team_postcheck", "destination": "code_watchdog_team_observe", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_epic_graph_role_fence", "semantic_id": "relationship.epic-graph-role-fence", "source": "code_epic_graph", "destination": "code_epic_role_receives_input", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_epic_role_fence_runtime", "semantic_id": "relationship.epic-role-fence-runtime", "source": "code_epic_role_receives_input", "destination": "code_epic_runtime", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_epic_role_fence_ledger", "semantic_id": "relationship.epic-role-fence-ledger", "source": "code_epic_role_receives_input", "destination": "code_watchdog_team_delivery_role", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_readiness_to_current_signoffs", "semantic_id": "relationship.code-epic-readiness-to-current-signoffs", "source": "code_epic_readiness", "destination": "code_epic_current_signoffs", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_supersede_task", "semantic_id": "relationship.supersede-task", "source": "feature_team", "destination": "board_component", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_supersede_feature", "semantic_id": "relationship.supersede-feature", "source": "epic_team", "destination": "board_component", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_checkout_decision", "semantic_id": "relationship.checkout-decision", "source": "workspace_component", "destination": "task_team", "fragment": "model.dsl"},

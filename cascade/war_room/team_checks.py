@@ -100,33 +100,48 @@ def _team_check(meta, payload):
     row = checks.get(owner) if isinstance(checks, dict) else None
     if row is None:
         return view
+    from cascade.watchdog.team_delivery import (
+        LIFECYCLE_CADENCE_SECONDS, _PLANNING_DUE, _PLANNING_GATE, _PLANNING_SUCCESS, _material,
+    )
+
     try:
         common = validate_observation(row["observation"])
         facts = row["evidence"]
         generation = common["material_generation"]
+        planning = isinstance(facts, dict) and facts.get("obligation") == _PLANNING_GATE
+        lifecycle = row.get("lifecycle", {})
+        predicate = _PLANNING_SUCCESS if planning else (
+            "original child handoffs consumed and exact closeout reconciliation receipt independently valid"
+        )
         if (not isinstance(facts, dict) or len(json.dumps(row).encode()) > 32 * 1024
                 or common["work_id"] != owner or common["owner_id"] != owner
                 or common["owner_tier"] != meta.tier or common["scope"] != view["scope"]
                 or common["check_id"] != view["check_id"]
-                or common["success_predicate"] != "original child handoffs consumed and exact closeout reconciliation receipt independently valid"
+                or common["success_predicate"] != predicate
                 or (common["outcome"] in {"healthy", "actionable_failure"}
                     and (facts.get("branch") != f"{'feat' if meta.tier == 'feature' else 'epic'}/{owner}"
                          or not isinstance(facts.get("head"), str)
                          or not re.fullmatch(r"[0-9a-f]{40}", facts["head"])))
                 or common["evidence_ref"] != f"team-delivery:{owner}:{generation}"
                 or facts.get("owner_id") != owner or facts.get("tier", meta.tier) != meta.tier
-                or material_generation({k: v for k, v in facts.items() if k != "cursor"}) != generation
+                or material_generation(_material(facts)) != generation
                 or datetime.fromisoformat(common["observed_at"]) > datetime.now(timezone.utc)):
             raise ValueError("invalid team observation")
-        if common["outcome"] == "actionable_failure" and (
-                common["reason"] != "closeout_reconciliation_receipt_due" or not _handoffs_valid(facts)):
+        if common["outcome"] == "actionable_failure" and not (
+            (not planning and common["reason"] == "closeout_reconciliation_receipt_due" and _handoffs_valid(facts))
+            or (planning and meta.tier == "epic" and common["reason"] == _PLANNING_DUE
+                and facts.get("role") in {"epic_manager", "epic_architect"}
+                and _text(facts.get("architecture_unit"))
+                and re.fullmatch(r"[0-9a-f]{40}", str(facts.get("plan_revision"))))
+        ):
             raise ValueError("missing exact obligation evidence")
         if common["outcome"] == "healthy" and (
                 common["reason"] not in {"delivery_verified", "closeout_evidence_current"}
                 or (common["reason"] == "closeout_evidence_current" and not _handoffs_valid(facts))):
             raise ValueError("missing exact healthy evidence")
+        freshness_seconds = 60 + (LIFECYCLE_CADENCE_SECONDS if planning else 0)
         if (datetime.fromisoformat(common["fresh_until"]) -
-                datetime.fromisoformat(common["observed_at"])).total_seconds() != 60:
+                datetime.fromisoformat(common["observed_at"])).total_seconds() != freshness_seconds:
             raise ValueError("invalid team observation freshness window")
         # Include the timestamp rather than material alone: one current display
         # revision, even if a fresh pass observes the same obligation.
@@ -144,6 +159,15 @@ def _team_check(meta, payload):
         if not fresh:
             view.update(outcome="unavailable", reason="periodic_check_expired",
                         next_prerequisite="refresh_team_observation")
+        if isinstance(lifecycle, dict):
+            view["lifecycle"] = {key: _text(lifecycle.get(key)) for key in (
+                "classification", "accountable_role", "blocker", "last_progress_at",
+                "last_progress_source", "last_action_id", "last_action_result", "next_check_at",
+            )}
+            age = lifecycle.get("age_seconds")
+            view["lifecycle"]["age_seconds"] = age if type(age) is int and age >= 0 else None
+            threshold = lifecycle.get("inactivity_seconds")
+            view["lifecycle"]["inactivity_seconds"] = threshold if type(threshold) is int and threshold > 0 else None
         view["diagnostic"] = {
             "branch": _text(facts.get("branch")),
             "head": _text(facts.get("head"), 64),
@@ -171,6 +195,11 @@ def _team_check(meta, payload):
             elif len(pending) > 1:
                 view["restoration"] = {"state": "unavailable", "reason": "ambiguous_original_request",
                                        "delivery_verified": False}
+        if action is None and planning and common["reason"] == "human_plan_approval_pending":
+            last_id = lifecycle.get("last_action_id")
+            if isinstance(last_id, str) and last_id.startswith(f"{owner}:team_delivery:"):
+                action = actions.get(last_id)
+                action_id, request_generation = last_id, last_id.rsplit(":", 1)[-1]
         if action is not None:
             if not isinstance(action, dict) or action.get("action_id") != action_id or action.get("action_kind") != "team_delivery_check":
                 raise ValueError("invalid team action")
@@ -185,21 +214,37 @@ def _team_check(meta, payload):
                     or not _text(action.get("recovery_state"), 80)):
                 raise ValueError("mismatched team request")
             receipt = action.get("check_restoration")
+            original_facts = request.get("obligation_evidence", {})
+            current_sign_offs = facts.get("sign_offs", {})
+            same_proof = (
+                planning and original_facts.get("obligation") == _PLANNING_GATE
+                and common["reason"] == "human_plan_approval_pending"
+                and isinstance(receipt, dict) and _text(receipt.get("evidence_snapshot_id"))
+                and receipt["evidence_snapshot_id"] == current_sign_offs.get(original_facts.get("role"))
+                and all(current_sign_offs.get(role) == snapshot
+                        for role, snapshot in original_facts.get("sign_offs", {}).items())
+                and all(original_facts.get(key) == facts.get(key) for key in (
+                    "plan_revision", "architecture_unit", "owner_path", "branch"
+                ))
+            )
+            current_restoration = fresh and (request_generation == generation or same_proof)
             incident = action.get("incident")
             repair_generation = _text(incident.get("authoritative_generation"), 128) if isinstance(incident, dict) else None
             view["request"] = {"action_id": action_id, "generation": request_generation,
                                "repair_generation": repair_generation,
                                "state": _text(action.get("recovery_state"), 80)}
-            view["restoration"] = {"state": "pending" if fresh and request_generation == generation else "stale", "delivery_verified": False}
+            view["restoration"] = {"state": "pending" if current_restoration else "stale", "delivery_verified": False}
             if receipt is not None:
                 if (not isinstance(receipt, dict) or receipt.get("original_generation") != request_generation
                         or type(receipt.get("verified")) is not bool or receipt.get("delivery_verified") is not False
                         or not _text(receipt.get("reason"))
-                        or (receipt["verified"] and receipt["reason"] != "exact_closeout_receipt_and_handoffs_proven")):
+                        or (receipt["verified"] and receipt["reason"] != (
+                            "exact_epic_role_receipt_proven" if request.get("obligation") == _PLANNING_GATE
+                            else "exact_closeout_receipt_and_handoffs_proven"))):
                     raise ValueError("invalid independent restoration")
                 view["restoration"] = {
                     "state": ("restored" if receipt["verified"] and action.get("recovery_state") == "completed"
-                              else "pending") if fresh and request_generation == generation else "stale",
+                              else "pending") if current_restoration else "stale",
                     "reason": receipt["reason"], "delivery_verified": False}
         reason = common["reason"]
         view["classification"] = (
@@ -262,4 +307,4 @@ def recheck_team_delivery(root: Path, owner_id: str, token: str) -> dict:
         meta = next((m for m in _owners(root, payload, _review_records(root)) if m.id == owner_id), None)
         if meta is None or _team_check(meta, payload).get("recheck_token") != token:
             return {"outcome": "refused", "reason": "team_observation_changed_refresh"}
-        return reconcile_owner_delivery(root, owner_id, deadline=time.monotonic() + 15)
+        return reconcile_owner_delivery(root, owner_id, deadline=time.monotonic() + 15, admit=False)

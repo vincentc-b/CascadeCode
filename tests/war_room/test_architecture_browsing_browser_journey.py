@@ -1133,7 +1133,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
-@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery"])
+@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery", "planning-recovery"])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
 ) -> None:
@@ -1181,6 +1181,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
             if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+                "element.code.epic.role-receives-input",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
             }:
                 link = page.url
@@ -1213,6 +1214,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
                 ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
             )
+        elif family == "planning-recovery":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
+                ("watchdog", "watchdog", "watchdog.team-postcheck", "record_team_delivery_restoration"),
+                ("epic-team", "epic", "epic.role-receives-input", "_role_receives_input"),
+                ("epic-team", "epic", "epic.current-signoffs", "current_valid_sign_offs"),
+            )
+            war_room_nodes = ()
         else:
             nodes = (
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),

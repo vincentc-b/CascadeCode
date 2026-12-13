@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+import sqlite3
 import subprocess
 import time
 from bisect import bisect_right
@@ -27,7 +28,12 @@ from cascade.task.lifecycle_lock import task_lifecycle_lock
 _KIND = "team_delivery_check"
 _MAX_OWNERS = 8
 _MAX_QUEUE = 1024 * 1024
-_last_owner: dict[Path, str] = {}
+LIFECYCLE_CADENCE_SECONDS = 15 * 60
+LIFECYCLE_INACTIVITY_SECONDS = 30 * 60
+_PLANNING_GATE = "epic_plan_role_sign_off"
+_PLANNING_SUCCESS = "exact Epic role receipt independently current for the original plan, architecture and dependencies"
+_PLANNING_DUE = "epic_plan_role_sign_off_due"
+_last_owner: dict[tuple[Path, bool | None], str] = {}
 
 
 def _git(path, *args, deadline=None):
@@ -86,6 +92,9 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             return "unavailable", "owner_unavailable", facts
         tier = meta.tier
         facts["tier"] = tier
+        planning = tier == "epic" and meta.status == "active" and meta.plan_approved_at is None
+        if planning:
+            facts["obligation"] = _PLANNING_GATE
         if meta.status not in {"active", "completed"} or meta.cancelled_at:
             return "passive_wait", "lifecycle_not_eligible", facts
         if not executing and graph_turn_owner_is_live(owner_id):
@@ -117,7 +126,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
         else:
             snapshot = None
         record = review_record_for_feature(owner_id, root=root) or {}
-        if not postcheck and (record.get("url") or (snapshot and snapshot.review_url)):
+        if (planning or not postcheck) and (record.get("url") or (snapshot and snapshot.review_url)):
             source = record.get("source_branch")
             target = record.get("target_branch")
             facts["review_generation"] = record.get("current_generation")
@@ -135,6 +144,13 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             if record.get("closed") or record.get("forge_state") == "merged" or record.get("state") == "merged" or (snapshot and snapshot.forge_state == "merged"):
                 return "passive_wait", "merged_review_independent_verification_pending", facts
             return "passive_wait", "review_acceptance_or_verification_pending", facts
+        if planning:
+            if time.monotonic() >= deadline:
+                return "unavailable", "observation_deadline", facts
+            outcome, reason = _observe_epic_planning(root, meta, facts, action=action, executing=executing)
+            if time.monotonic() >= deadline:
+                return "unavailable", "observation_deadline", facts
+            return outcome, reason, facts
         if not (meta.plan_approved_at if tier == "epic" else meta.approved_at):
             return "passive_wait", "approval_pending", facts
         if tier == "feature":
@@ -226,21 +242,104 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
                 return "passive_wait", "architecture_or_acceptance_prerequisite", facts
             return "actionable_failure", "closeout_reconciliation_receipt_due", facts
         return "healthy", "closeout_evidence_current", facts
-    except (BoardError, WorkspaceError, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+    except (BoardError, WorkspaceError, OSError, ValueError, RuntimeError, subprocess.SubprocessError, sqlite3.Error):
         return "unavailable", "canonical_evidence_unavailable", facts
+
+
+def _observe_epic_planning(root, meta, facts, *, action, executing):
+    from cascade.agent.execution_preflight import provider_blocker
+    from cascade.agent.graph_turn import latest_input
+    from cascade.boss.rollup import _has_open_human_comments
+    from cascade.epic.checkpoint import thread_config
+    from cascade.epic.graph import ensure_epic_graph
+    from cascade.epic.plan_readiness import compute_epic_plan_readiness
+    from cascade.epic.return_graph import holds_turn
+    from cascade.watchdog.audit import _human_action_gates
+
+    owner = meta.id
+    checkpoint = root / ".cascade" / "checkpoints" / f"{owner}.sqlite"
+    if checkpoint.is_symlink() or not checkpoint.is_file():
+        return "unavailable", "checkpoint_unavailable"
+    graph = ensure_epic_graph(owner, root=root)
+    state = graph.get_state(thread_config(owner))
+    cursor = (state.values or {}).get("last_queue_offset")
+    data, rows = _queue(root, owner)
+    if type(cursor) is not int or cursor not in {0, *(end for _, end, _ in rows)}:
+        return "unavailable", "queue_cursor_unavailable"
+    facts["cursor"] = cursor
+    own_id = action["action_id"] if action else None
+    if action and action["recovery"].get("routing_marker"):
+        _inquiry_copies(data, rows, action)
+    ordinary = [(start, end) for start, end, row in rows if not (
+        own_id and row.get("type") == "BranchActionRecoveryRequested"
+        and row["payload"].get("action_id") == own_id
+    )]
+    facts["input_end"] = ordinary[-1][1] if ordinary else 0
+    facts["input_digest"] = material_generation([
+        hashlib.sha256(data[start:end]).hexdigest() for start, end in ordinary
+    ])
+    if any(end > cursor for _, end in ordinary):
+        return "passive_wait", "resume_durable_queue"
+    messages = (state.values or {}).get("messages") or []
+    latest = latest_input(messages)
+    staged = bool(messages and messages[-1].get("role") in {"event", "human"})
+    if not executing and (state.next or staged):
+        return "passive_wait", "resume_durable_checkpoint"
+    if own_id and latest and latest == _inquiry_input(rows, own_id) and not executing:
+        facts["inquiry_answered"] = True
+    readiness = compute_epic_plan_readiness(owner, root=root)
+    if readiness is None or not readiness.plan_revision:
+        return "unavailable", "canonical_revision_unavailable"
+    facts["plan_revision"] = readiness.plan_revision
+    facts["architecture_unit"] = readiness.architecture_review_unit_id
+    facts["sign_offs"] = {
+        role: receipt["evidence_snapshot_id"] for role, receipt in readiness.sign_offs.items()
+    }
+    if readiness.can_approve_plan:
+        return "passive_wait", "human_plan_approval_pending"
+    reason = readiness.approve_disabled_reason
+    if reason not in {"missing_epic_manager_sign_off", "missing_epic_architect_sign_off"}:
+        return "passive_wait", reason or "planning_evidence_unavailable"
+    if holds_turn(owner, root=root) or _human_action_gates(owner, root=root) or _has_open_human_comments(owner, root):
+        return "passive_wait", "human_gate_pending"
+    if provider_blocker(owner, root=root):
+        return "passive_wait", "owner_or_provider_prerequisite"
+    if not facts["architecture_unit"] or len(readiness.sign_offs) != 1:
+        return "unavailable", "exact_planning_obligation_unavailable"
+    role = "epic_manager" if reason == "missing_epic_manager_sign_off" else "epic_architect"
+    if not (state.values.get("model_ids") or {}).get(role) or not (state.values.get("provider_ids") or {}).get(role):
+        return "passive_wait", "role_provider_selection_pending"
+    facts["role"] = role
+    return "actionable_failure", _PLANNING_DUE
+
+
+def _inquiry_input(rows, action_id):
+    for _, _, row in reversed(rows):
+        if row.get("type") == "BranchActionRecoveryRequested" and row["payload"].get("action_id") == action_id:
+            return {"kind": "event", "text": row["type"] + " " + json.dumps(
+                row["payload"], ensure_ascii=False, separators=(",", ":")
+            )}
+    return None
+
+
+def _material(facts):
+    return {k: v for k, v in facts.items() if k not in {"cursor", "inquiry_answered"}}
 
 
 def _common(owner_id, outcome, reason, facts, *, now):
     # Cursor progress and display state do not replenish the original claim.
-    generation = material_generation({k: v for k, v in facts.items() if k != "cursor"})
+    generation = material_generation(_material(facts))
+    planning = facts.get("obligation") == _PLANNING_GATE
+    cadence = LIFECYCLE_CADENCE_SECONDS if planning else 0
     return CheckObservation(
         check_id=f"team-delivery:{owner_id}", work_id=owner_id, scope="owned_delivery",
         owner_tier=facts.get("tier", "epic" if owner_id.startswith("epic_") else "feature"),
-        owner_id=owner_id, observed_at=now.isoformat(), next_check_at=now.isoformat(),
-        fresh_until=(now + timedelta(seconds=60)).isoformat(), outcome=outcome,
+        owner_id=owner_id, observed_at=now.isoformat(), next_check_at=(now + timedelta(seconds=cadence)).isoformat(),
+        fresh_until=(now + timedelta(seconds=cadence + 60)).isoformat(), outcome=outcome,
         reason=reason, evidence_ref=f"team-delivery:{owner_id}:{generation}",
         material_generation=generation,
-        success_predicate="original child handoffs consumed and exact closeout reconciliation receipt independently valid",
+        success_predicate=_PLANNING_SUCCESS if planning else
+            "original child handoffs consumed and exact closeout reconciliation receipt independently valid",
     )
 
 
@@ -248,102 +347,201 @@ def _saved(root, owner_id):
     return _read_payload(root).get("periodic_team_checks", {}).get(owner_id, {})
 
 
-def _persist(root, owner_id, common, facts):
+def _utcnow():
+    return datetime.now(timezone.utc)
+
+
+def _lifecycle_progress(previous, outcome, reason, facts, now):
+    """Carry the last observed durable progress and clock high-water mark."""
+    high_water = datetime.fromisoformat(previous["clock_high_water"]) if previous else now
+    if now < high_water:
+        return {**previous, "age_seconds": None}, "unavailable", "observation_clock_rollback"
+
+    generation = material_generation(_material(facts))
+    update = previous.get("progress_generation") != generation or previous.get("progress_reason") != reason
+    stamp = now if update else datetime.fromisoformat(previous["last_progress_at"])
+    age = int((now - stamp).total_seconds())
+    if update:
+        source = "owner_obligation"
+        if facts.get("status_digest"):
+            source = "owned_checkout_changes"
+        elif previous and facts.get("head") and previous.get("head") != facts["head"]:
+            source = "owner_commit"
+        elif previous and facts.get("input_digest") and previous.get("input_digest") != facts["input_digest"]:
+            source = "durable_queue_input"
+    else:
+        source = previous["last_progress_source"]
+    progress = {
+        "clock_high_water": now.isoformat(), "progress_generation": generation,
+        "progress_reason": reason, "head": facts.get("head"), "input_digest": facts.get("input_digest"),
+        "last_progress_at": stamp.isoformat(), "last_progress_source": source, "age_seconds": age,
+    }
+    if reason == _PLANNING_DUE and age < LIFECYCLE_INACTIVITY_SECONDS:
+        return progress, "passive_wait", "planning_inactivity_threshold_pending"
+    return progress, outcome, reason
+
+
+def _obligation_class(facts, reason):
+    if facts.get("obligation") == _PLANNING_GATE:
+        return "internal_planning"
+    if reason in {"child_delivery_pending", "child_writer_live", "completion_handoff_missing_reconcile"}:
+        return "child_handoff"
+    if reason == "child_acceptance_pending":
+        return "rollup"
+    return "closeout"
+
+
+def _persist(root, owner_id, common, facts, *, progress=None, action=None):
     payload = _read_payload(root)
     checks = payload.setdefault("periodic_team_checks", {})
     from cascade.watchdog.config import ConfigError, read_automation_config
-    cadence = None
+    planning = facts.get("obligation") == _PLANNING_GATE
+    cadence = LIFECYCLE_CADENCE_SECONDS if planning else None
     enabled = None
     try:
         config = read_automation_config(root)
-        if math.isfinite(config.poll_seconds):
-            cadence, enabled = config.poll_seconds, config.enabled
+        enabled = config.enabled
+        if not planning and math.isfinite(config.poll_seconds):
+            cadence = config.poll_seconds
             observed = datetime.fromisoformat(common["observed_at"])
             common["next_check_at"] = (observed + timedelta(seconds=min(cadence, 60))).isoformat()
     except (ConfigError, OSError, ValueError):
         pass
-    checks[owner_id] = {"observation": common, "evidence": facts,
+    previous = checks.get(owner_id, {}).get("lifecycle", {})
+    lifecycle = {**previous, **(progress or {})}
+    lifecycle.update(
+        classification=_obligation_class(facts, common["reason"]),
+        accountable_role=facts.get("role"),
+        blocker=common["reason"] if common["outcome"] != "healthy" else None,
+        next_check_at=common["next_check_at"],
+    )
+    lifecycle["inactivity_seconds"] = LIFECYCLE_INACTIVITY_SECONDS if planning else None
+    if action:
+        restoration = action.get("check_restoration") or {}
+        lifecycle["last_action_id"] = action["action_id"]
+        lifecycle["last_action_result"] = action["recovery_state"]
+        if restoration.get("verified"):
+            lifecycle["last_action_result"] = "verified"
+        elif common["reason"] in {"original_incident_budget_exhausted", "original_owner_generation_unverified",
+                                  "original_incident_operation_unsettled"}:
+            lifecycle["last_action_result"] = common["reason"]
+    checks[owner_id] = {"observation": common, "evidence": facts, "lifecycle": lifecycle,
                         "cadence_seconds": cadence, "schedule_enabled": enabled}
     _write_payload(root, payload)
 
 
-def reconcile_team_delivery(root: Path) -> list[CheckObservation]:
-    """Fair bounded pass piggybacking on the existing review cadence."""
-    from cascade.workspace.integration_worktree import locate_trunk, merged_board_readonly, load_registry
+def reconcile_team_delivery(root: Path, *, planning_only=None, clock=_utcnow) -> list[CheckObservation]:
+    """Observe a bounded rotating set, with separate planning and review lanes."""
+    from cascade.workspace.integration_worktree import locate_trunk, merged_board_readonly, load_registry_readonly
     root = locate_trunk(root)
     board = merged_board_readonly(root)
-    registered = {entry.work_id for entry in load_registry(root) if entry.kind in {"epic", "feature"}}
+    registered = {entry.work_id for entry in load_registry_readonly(root) if entry.kind in {"epic", "feature"}}
     unresolved = {(row.get("recovery", {}).get("owning_team") or {}).get("work_id")
                   for row in recovery_actions(root=root)
                   if row.get("action_kind") == _KIND and row.get("recovery_state") != "completed"}
+    def in_lane(meta):
+        return planning_only is None or planning_only == (
+            meta.tier == "epic" and meta.status == "active" and meta.plan_approved_at is None
+        )
+
     owners = sorted(m.id for m in board.by_id.values()
                     if m.tier in {"epic", "feature"} and m.status in {"active", "completed"}
+                    and in_lane(m)
                     and (m.path.parent.name == "2_active" or m.id in registered or m.id in unresolved))
-    pivot = bisect_right(owners, _last_owner.get(root, ""))
+    lane = (root, planning_only)
+    pivot = bisect_right(owners, _last_owner.get(lane, ""))
     selected = (owners[pivot:] + owners[:pivot])[:_MAX_OWNERS]
     deadline = time.monotonic() + 15
     results = []
     for owner_id in selected:
         if time.monotonic() >= deadline:
             break
-        results.append(reconcile_owner_delivery(root, owner_id, deadline=deadline))
-        _last_owner[root] = owner_id
+        results.append(reconcile_owner_delivery(root, owner_id, deadline=deadline, clock=clock))
+        _last_owner[lane] = owner_id
     return results
 
 
-def reconcile_owner_delivery(root, owner_id, *, deadline=None):
+def reconcile_owner_delivery(root, owner_id, *, deadline=None, clock=_utcnow, admit=True):
     from cascade.task.incident_budget import bind_incident_budget, read_incident_budget, record_incident_budget_exhaustion
     from cascade.workspace.kickoff import graph_turn_owner_is_live
     from cascade.watchdog.incident_postcheck import record_team_delivery_restoration
 
     with task_lifecycle_lock(root=root):
-        actions = [row for row in recovery_actions(root=root) if row.get("action_kind") == _KIND
-                   and (row.get("recovery", {}).get("owning_team") or {}).get("work_id") == owner_id
-                   and row.get("recovery_state") != "completed"]
-        original = actions[-1] if actions else None
-        outcome, reason, facts = _observe(root, owner_id, action=original if not graph_turn_owner_is_live(owner_id) else None, deadline=deadline)
-        common = _common(owner_id, outcome, reason, facts, now=datetime.now(timezone.utc))
-        _persist(root, owner_id, common, facts)
-        if original:
-            record_team_delivery_restoration(root, original, outcome, facts)
-            current = load_action(original["action_id"], root=root)
-            budget = read_incident_budget(original["action_id"], root=root)
-            # One stable investigation per exact obligation. A completed
-            # provider turn with no restored receipt escalates rather than
-            # minting another request or resetting its allowance.
-            if (current and current.get("recovery_state") != "completed"
-                    and budget and budget.get("status") == "active"
-                    and not graph_turn_owner_is_live(owner_id)
-                    and outcome == "actionable_failure"
-                    and budget.get("operations")
-                    and all(op.get("state") == "settled" for op in budget["operations"].values())):
-                record_incident_budget_exhaustion(original["action_id"],
-                    "owner investigation finished without independently restored evidence", root=root)
-                common = _common(owner_id, "passive_wait", "original_incident_budget_exhausted",
-                                 facts, now=datetime.now(timezone.utc))
-                _persist(root, owner_id, common, facts)
-                return common
-        if outcome != "actionable_failure" or graph_turn_owner_is_live(owner_id):
+        actions = recovery_actions(root=root)
+        owner_actions = [row for row in actions if row.get("action_kind") == _KIND
+                         and (row.get("recovery", {}).get("owning_team") or {}).get("work_id") == owner_id
+                         and row.get("recovery_state") != "completed"]
+        # A human can approve before the periodic planning postcheck runs.
+        # Any later closeout action has its own original proof and budget.
+        original = next(
+            (row for row in owner_actions
+             if row["recovery"]["evidence"]["team_check_request"]["obligation"] != _PLANNING_GATE),
+            owner_actions[0] if owner_actions else None,
+        )
+        outcome, reason, facts = _observe(root, owner_id, action=original, deadline=deadline)
+        now = clock()
+        saved = _saved(root, owner_id)
+        planning = facts.get("obligation") == _PLANNING_GATE
+        previous = saved.get("lifecycle", {})
+        progress, outcome, reason = _lifecycle_progress(
+            previous if "clock_high_water" in previous else {}, outcome, reason, facts, now,
+        )
+
+        def persist(outcome, reason, *, action=original):
+            common = _common(owner_id, outcome, reason, facts, now=now)
+            _persist(root, owner_id, common, facts, progress=progress, action=action)
             return common
+
+        if reason == "observation_clock_rollback":
+            return persist(outcome, reason)
+        if original and original["recovery"].get("routing_marker"):
+            record_team_delivery_restoration(root, original, deadline=deadline)
+            original = load_action(original["action_id"], root=root)
+            budget = read_incident_budget(original["action_id"], root=root)
+            settled = budget and budget["operations"] and all(
+                op.get("state") == "settled" for op in budget["operations"].values()
+            )
+            if (admit and original.get("recovery_state") != "completed" and budget
+                    and budget.get("status") == "active" and not graph_turn_owner_is_live(owner_id)
+                    and ((outcome == "actionable_failure" and settled) or facts.get("inquiry_answered"))):
+                record_incident_budget_exhaustion(
+                    original["action_id"], "owner investigation finished without independently restored evidence", root=root,
+                )
+                return persist("passive_wait", "original_incident_budget_exhausted", action=original)
+            if planning and outcome == "actionable_failure" and budget:
+                if budget.get("status") == "exhausted":
+                    return persist("passive_wait", "original_incident_budget_exhausted", action=original)
+                if budget["operations"] and not settled:
+                    return persist("unavailable", "original_incident_operation_unsettled", action=original)
+        if not admit or outcome != "actionable_failure" or graph_turn_owner_is_live(owner_id):
+            return persist(outcome, reason, action=original)
+        common = _common(owner_id, outcome, reason, facts, now=now)
         generation = common["material_generation"]
         key = f"{owner_id}:team_delivery:{generation}"
-        # Never create another budget while the earlier obligation is unproved.
+        # Keep the original allowance attached until its obligation is independently proved.
         if original and original["action_id"] != key:
-            common = _common(owner_id, "passive_wait", "original_owner_generation_unverified",
-                             facts, now=datetime.now(timezone.utc))
-            _persist(root, owner_id, common, facts)
-            return common
+            prior_obligation = original["recovery"]["evidence"]["team_check_request"]["obligation"]
+            if prior_obligation != _PLANNING_GATE or not facts.get("plan_approval"):
+                return persist("passive_wait", "original_owner_generation_unverified", action=original)
+            original = None
         if any(row.get("action_kind") != _KIND
                and row.get("recovery_state") not in {"completed", "blocked"}
                and (row.get("recovery", {}).get("owning_team") or {}).get("work_id") == owner_id
-               for row in recovery_actions(root=root)):
-            common = _common(owner_id, "passive_wait", "join_existing_owner_action",
-                             facts, now=datetime.now(timezone.utc))
-            _persist(root, owner_id, common, facts)
-            return common
+               for row in actions):
+            return persist("passive_wait", "join_existing_owner_action")
+        # Persist the observation before appending authority. If the writer
+        # stops during routing, the next pass rejoins this same generation.
+        persist(outcome, reason)
+        if planning:
+            objective = (
+                f"Review the current Epic plan and record your own {facts['role']} sign-off "
+                "only if warranted. Report any prerequisite and preserve human approval."
+            )
+        else:
+            objective = "Reconcile the exact owed implementation/design receipt and report any prerequisite; preserve existing approvals."
         request = TeamDeliveryRequest(
-            observation=common, obligation="closeout_reconciliation_receipt",
-            objective="Reconcile the exact owed implementation/design receipt and report any prerequisite; preserve existing approvals.",
+            observation=common, obligation=facts.get("obligation", "closeout_reconciliation_receipt"),
+            objective=objective,
             allowed_scope=f"registered {facts['branch']} checkout and existing review/architecture evidence tools only",
             dedup_key=generation, obligation_evidence=facts,
         )
@@ -352,13 +550,10 @@ def reconcile_owner_delivery(root, owner_id, *, deadline=None):
         action = create_or_load_action(key, _KIND, root=root, attempt_bound=1, owning_team=team,
                                        evidence=evidence)
         if action.get("recovery_state") == "completed":
-            return common
+            return persist(outcome, reason, action=action)
         budget = bind_incident_budget(key, key, action["incident"]["authoritative_generation"], {}, root=root)
         if budget["status"] != "active":
-            common = _common(owner_id, "passive_wait", "original_incident_budget_unavailable",
-                             facts, now=datetime.now(timezone.utc))
-            _persist(root, owner_id, common, facts)
-            return common
+            return persist("passive_wait", "original_incident_budget_unavailable", action=action)
         routed = capture_and_route_action_failure(
             key, _KIND, affected_work_id=owner_id, intended_target_ref=facts["branch"],
             root=root, failure_code=reason, attempt_bound=1,
@@ -369,10 +564,8 @@ def reconcile_owner_delivery(root, owner_id, *, deadline=None):
                 and budget["status"] == "active" and not budget["operations"]
                 and not graph_turn_owner_is_live(owner_id)):
             if not _readmit_consumed_inquiry(root, owner_id, routed, facts["cursor"]):
-                common = _common(owner_id, "unavailable", "original_inquiry_evidence_unavailable",
-                                 facts, now=datetime.now(timezone.utc))
-                _persist(root, owner_id, common, facts)
-        return common
+                return persist("unavailable", "original_inquiry_evidence_unavailable", action=routed)
+        return persist(outcome, reason, action=routed)
 
 
 def _inquiry_copies(data, rows, action):
@@ -422,6 +615,37 @@ def _readmit_consumed_inquiry(root, owner_id, action, cursor) -> bool:
     return True
 
 
+def team_delivery_role(owner_id, event_text, *, root):
+    """Resolve the admitted role for an Epic graph node from the action ledger."""
+    try:
+        payload = json.loads(event_text.partition(" ")[2])
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict) or payload.get("action_kind") != _KIND:
+        return None
+    action_id = payload.get("action_id")
+    if not isinstance(action_id, str):
+        return None
+    action = load_action(action_id, root=root)
+    if not action or action.get("action_kind") != _KIND:
+        return None
+    recovery = action["recovery"]
+    if (recovery.get("owning_team") or {}).get("work_id") != owner_id:
+        return None
+    return recovery["evidence"]["team_check_request"]["obligation_evidence"].get("role")
+
+
+def _request_time_is_current(root, owner_id, request, now):
+    saved = _saved(root, owner_id)
+    if request["obligation"] != _PLANNING_GATE:
+        return current_failure_matches(saved.get("observation"), request["dedup_key"])
+    # An admitted exact inquiry survives a worker restart or an observation
+    # of its own live writer. Its original evidence is still re-read below.
+    admitted = datetime.fromisoformat(request["observation"]["observed_at"])
+    high_water = saved.get("lifecycle", {}).get("clock_high_water")
+    return admitted <= now and (not high_water or datetime.fromisoformat(high_water) <= now)
+
+
 def team_delivery_turn(scope_id, action_id, role, *, root):
     """Use the original incident's provider meter, not a free periodic turn."""
     from cascade.agent.types import IncidentProviderTurn
@@ -434,9 +658,12 @@ def team_delivery_turn(scope_id, action_id, role, *, root):
             return None, None
         recovery = action["recovery"]
         request = recovery["evidence"]["team_check_request"]
+        required_role = request["obligation_evidence"].get("role")
+        if required_role and role != required_role:
+            raise ProviderBudgetRefusedError("owner_decision", "team_delivery_other_role")
         if ((recovery.get("owning_team") or {}).get("work_id") != scope_id
                 or action.get("recovery_state") != "awaiting_owner_decision"
-                or not current_failure_matches(_saved(root, scope_id).get("observation"), request["dedup_key"])):
+                or not _request_time_is_current(root, scope_id, request, _utcnow())):
             raise ProviderBudgetRefusedError("owner_decision", "team_delivery_evidence_changed")
         outcome, reason, facts = _observe(root, scope_id, action=action, executing=True)
         fresh = _common(scope_id, outcome, reason, facts, now=datetime.now(timezone.utc))
@@ -472,6 +699,10 @@ def filter_team_delivery_events(work_id, events, *, root):
         if not budget or budget["status"] != "active" or budget["operations"]:
             return []
         outcome, reason, facts = _observe(root, work_id, action=action, executing=True)
-        current = _common(work_id, outcome, reason, facts, now=datetime.now(timezone.utc))
-        _persist(root, work_id, current, facts)
+        current = _common(work_id, outcome, reason, facts, now=_utcnow())
+        if request["obligation"] == _PLANNING_GATE:
+            if not _request_time_is_current(root, work_id, request, _utcnow()):
+                return []
+        else:
+            _persist(root, work_id, current, facts)
         return events if current_failure_matches(current, request["dedup_key"]) else []

@@ -227,6 +227,20 @@ and split repository provenance. [Status projection fixtures](../../tests/epic/t
 
 ## Implementation and navigation
 
+[Plan readiness](plan_readiness.py) calls
+[`current_valid_sign_offs`](planning_signoffs.py) to determine which roles owe
+a receipt. The reader loads the persisted receipts for the canonical plan
+revision, checks dependency evidence, and filters by the current architecture
+unit when the caller supplies it. A receipt for a different plan revision
+supplies no readiness evidence after restart. The owning role writes its
+receipt through [`sign_off_epic_plan`](planning_signoffs.py). The [approval
+service](../approvals.py) checks readiness again when the operator approves.
+
+The [native C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show the receipt reader in `cascade-epic-code`. The
+[sign-off tests](../../tests/epic/test_planning_signoffs.py) exercise receipt
+invalidation and the approval boundary.
+
 The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl) has key
 `cascade-team-components`; the parent view is `cascade-supervisor-components`.
 See the [cross-team execution diagram](../DESIGN.md#team-execution).
@@ -410,12 +424,43 @@ does not establish Epic closure; see the Boss Code view for the release path.
 
 ## Periodic delivery handoff
 
-The [Watchdog team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
-uses the Epic's consumed FeatureCompleted events and current independently
-verified child delivery, not mere board completion, before requesting missing
-closeout reconciliation evidence. The Epic graph and its checkpoint remain the
-writer and restart authority; the shared planning role runner meters the scoped
-owner inquiry. Open or merged-but-unverified review and operator trunk sync
-blockers remain separate prerequisites. The `cascade-epic-code` runtime and
-checkpoint nodes lead to the shared provider admission; no Epic closeout gate
-is released by a successful investigation.
+The [Watchdog observation](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+uses [compute_epic_plan_readiness](plan_readiness.py) for the registered
+unapproved Epic. Readiness carries the verified architecture unit and calls
+[current_valid_sign_offs](planning_signoffs.py) for the canonical revision and
+current dependency evidence. When one role owes a receipt, the exact request
+selects that role through [the Epic graph's input fence](graph.py).
+[sign_off_epic_plan](planning_signoffs.py) checks the caller and persists the
+role's own plan, architecture and dependency-bound receipt. Ordinary graph
+input uses both roles. The scoped inquiry uses the shared provider meter.
+
+```mermaid
+sequenceDiagram
+    participant Watchdog
+    participant Queue as Owner queue and checkpoint
+    participant Manager as Owed Epic role
+    participant Epic as Plan readiness and receipts
+    participant Human
+    Watchdog->>Epic: Read canonical plan, architecture and current roles
+    Watchdog->>Queue: Route one overdue missing-role inquiry
+    Queue->>Manager: Recheck and stage exact role input
+    Manager->>Epic: Sign current revision with role authority
+    Watchdog->>Epic: Re-read original gate and verify current receipt
+    Epic-->>Human: Approve plan is ready
+    Human->>Epic: Explicitly approve the current child set
+```
+
+If the writer restarts after enqueue or checkpoint staging, queue identity and
+the incident allowance survive. A changed canonical plan prevents the old
+inquiry from supplying authority. A reply without a current receipt leaves the
+original obligation unresolved. The recovery result releases no Feature
+dispatch gate. The [approval service](../approvals.py) authorizes the child set
+when the human approves it. `cascade-epic-code` includes the exact role fence,
+sign-off writer, receipt reader and readiness function. Verification uses the
+[registered Epic recovery journey](../../tests/watchdog/test_epic_planning_recovery.py)
+and [approval preflight and read models](../../tests/epic/test_plan_readiness.py).
+
+For delivery closeout, Watchdog uses the Epic's consumed FeatureCompleted events
+and current independently verified child delivery to identify a missing
+reconciliation receipt. Open or merged-but-unverified review and operator trunk
+synchronization remain separate prerequisites.

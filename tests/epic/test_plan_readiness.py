@@ -28,6 +28,8 @@ from cascade.epic.planning_signoffs import (
 )
 from tests.support import (
     EPIC_BODY,
+    accepted_activation_selection,
+    configure_planning_selection,
     add_doc,
     approve_epic_plan_when_ready,
     commit_board,
@@ -38,10 +40,10 @@ from tests.support import (
 
 
 @pytest.fixture
-def board(tmp_path: Path) -> Path:
+def board(tmp_path: Path, monkeypatch) -> Path:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
-    add_doc(
+    child = add_doc(
         root,
         id="feat_001",
         title="Child",
@@ -49,6 +51,7 @@ def board(tmp_path: Path) -> Path:
         status="backlog",
         parent="epic_001",
     )
+    configure_planning_selection(child, root=root, selection=accepted_activation_selection(monkeypatch, root))
     commit_board(root, "initial")
     declare_no_dependencies("epic_001", root=root)
     return root

@@ -209,12 +209,15 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
         validate_c4_workspace(workspace)
 
 
-@pytest.mark.parametrize("marker", ["code_watchdog_team_admit", "code_workspace_receipt_store"])
-def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str) -> None:
+@pytest.mark.parametrize(("marker", "component"), [
+    ("code_watchdog_team_admit", "watchdog"),
+    ("code_workspace_receipt_store", "workspace"),
+    ("code_epic_role_receives_input", "epic-team"),
+])
+def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str, component: str) -> None:
     workspace = _copy_workspace(tmp_path)
     model = workspace / "model.dsl"
     before, after = model.read_text().split(marker + " = element", 1)
-    component = "watchdog" if marker == "code_watchdog_team_admit" else "workspace"
     model.write_text(before + marker + " = element" + after.replace(
         f'"cascade.parent" "element.component.{component}"',
         '"cascade.parent" "element.component.boss"', 1,
@@ -226,6 +229,8 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
     ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
+    ("cascade/watchdog/incident_postcheck.py", "record_team_delivery_restoration"),
+    ("cascade/epic/graph.py", "_role_receives_input"),
     ("cascade/workspace/reconciliation.py", "record_reconciliation_receipt"),
     ("cascade/workspace/reconciliation.py", "ReconciliationReceiptStore"),
 ])

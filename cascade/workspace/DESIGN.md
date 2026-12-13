@@ -1095,7 +1095,11 @@ and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_clos
 [filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
 team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
 inquiry is revalidated under the lifecycle fence against its original material
-and unspent budget. The byte cursor remains the durable consumption authority:
+and unspent budget. An Epic planning inquiry carries a single accountable role.
+The [Epic graph](../epic/graph.py) applies that role fence before provider
+preflight. A staged inquiry can resume from the existing checkpoint after
+Watchdog revalidates the original scope and clock evidence. The byte cursor
+remains the durable consumption authority:
 ordinary input advances the full batch once, without replay. A suppressed
 inquiry can be re-admitted by the [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
 only after the original obligation is independently checked; an unread copy

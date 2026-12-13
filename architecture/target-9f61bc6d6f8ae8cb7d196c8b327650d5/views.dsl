@@ -39,7 +39,7 @@ custom "cascade-epic-code" {
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
     include code_epic_readiness
-    include code_epic_signoff
+    include code_epic_signoff code_epic_current_signoffs code_epic_role_receives_input
     autoLayout lr
 }
 
@@ -157,10 +157,10 @@ custom "cascade-watchdog-code" {
     include code_watchdog_effective_policy
     include code_watchdog_relocate
     include code_watchdog_team_delivery
-    include code_watchdog_team_observe
+    include code_watchdog_team_observe code_watchdog_epic_planning_observation code_watchdog_lifecycle_progress
     include code_watchdog_team_admit
     include code_watchdog_team_postcheck
-    include code_watchdog_team_turn
+    include code_watchdog_team_turn code_watchdog_team_delivery_role
     autoLayout lr
 }
 

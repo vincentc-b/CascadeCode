@@ -68,9 +68,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.semanticId" "element.component.teams"
             }
         }
-        epic_team = component "Epic team" "Owns revision-bound planning sign-offs, plan readiness and software prerequisite evidence." "cascade.epic.graph" {
+        epic_team = component "Epic team" "Owns revision-bound planning sign-offs, exact-role recovery turns, plan readiness and software prerequisite evidence." "cascade.epic.graph" {
             properties {
                 "cascade.semanticId" "element.component.epic-team"
+                "cascade.designPath" "cascade/epic/DESIGN.md"
             }
         }
         feature_team = component "Feature team" "Persistent lead and architect turns for Task planning and integration." "cascade.feature.graph" {
@@ -5609,7 +5610,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace to review, completion and team delivery observation." {
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Runs Epic planning observation on a separate cadence and keeps review and closeout on the configured automation interval." {
     properties {
         "cascade.semanticId" "element.code.watchdog.poll-reviews"
         "cascade.parent" "element.component.watchdog"
@@ -7579,7 +7580,7 @@ code_watchdog_activate_epic_to_code_epic_activate_owner = code_watchdog_activate
     }
 }
 
-code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded periodic delivery observation in the existing review lane." {
+code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded planning and delivery observation with a separate planning cadence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-delivery"
         "cascade.parent" "element.component.watchdog"
@@ -7588,7 +7589,7 @@ code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair
     }
 }
 
-code_watchdog_team_observe = element "_observe" "Function" "Join registered checkout and branch, cursor and child delivery proof, review and closeout evidence without opening a provider." {
+code_watchdog_team_observe = element "_observe" "Function" "Read the registered checkout, queue cursor, current planning state, child evidence, and review and closeout gates." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-observe"
         "cascade.parent" "element.component.watchdog"
@@ -7597,7 +7598,7 @@ code_watchdog_team_observe = element "_observe" "Function" "Join registered chec
     }
 }
 
-code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized evidence; re-admit a consumed inquiry only when the original obligation is still owed, unchanged and unspent." {
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist lifecycle progress and admit one overdue exact role through the original queue and incident allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-admit"
         "cascade.parent" "element.component.watchdog"
@@ -7606,7 +7607,7 @@ code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persis
     }
 }
 
-code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges, identical inquiry copies and exact reconciliation proof; restoration is not delivery acceptance." {
+code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed input and independently verify the exact planning receipt or original closeout evidence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-postcheck"
         "cascade.parent" "element.component.watchdog"
@@ -7615,7 +7616,7 @@ code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Funct
     }
 }
 
-code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate current scoped evidence under lifecycle lock and bind the original provider operation." {
+code_watchdog_team_turn = element "team_delivery_turn" "Function" "Fence the exact requested role and current evidence under the lifecycle lock before binding the original provider operation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-turn"
         "cascade.parent" "element.component.watchdog"
@@ -7624,7 +7625,7 @@ code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate curr
     }
 }
 
-code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer; ordinary batches and transient waits defer it without replaying input." {
+code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer, preserve ordinary input priority, and stage only current authority." {
     properties {
         "cascade.semanticId" "element.code.workspace.team-filter"
         "cascade.parent" "element.component.workspace"
@@ -7723,7 +7724,7 @@ code_workspace_browse_to_receipt_store = code_workspace_receipt_browse -> code_w
     }
 }
 
-code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Run on existing automation cadence" {
+code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Use independent planning and configured review cadence" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery"
     }
@@ -7888,7 +7889,7 @@ code_http_review_recheck_to_team_recheck = code_http_review_recheck -> code_http
     }
 }
 
-code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_watchdog_team_admit "Fence and delegate to existing bounded owner observation and admission" {
+code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_watchdog_team_admit "Refresh bounded observation without admitting an owner request" {
     properties {
         "cascade.semanticId" "relationship.code-http-team-recheck-to-watchdog-team-admit"
     }
@@ -8035,7 +8036,7 @@ code_watchdog_dispatch_to_code_board_dispatch_gate = code_watchdog_dispatch -> c
     }
 }
 
-rel_handoff_replay = watchdog_component -> workspace_component "Proposed: submit one overdue role obligation to the registered queue and checkpoint owner" {
+rel_handoff_replay = watchdog_component -> workspace_component "Routes one overdue exact role or owed closeout receipt through the registered queue and checkpoint" {
     properties {
         "cascade.semanticId" "relationship.handoff-replay"
     }
@@ -8062,5 +8063,104 @@ rel_supersede_feature = epic_team -> board_component "Proposed: request checkpoi
 rel_supersede_task = feature_team -> board_component "Proposed: request checkpointed cancellation of an eligible direct Task" {
     properties {
         "cascade.semanticId" "relationship.supersede-task"
+    }
+}
+
+code_epic_current_signoffs = element "current_valid_sign_offs" "Function" "Reads persisted role receipts for the canonical plan revision and current dependency evidence, with an architecture-unit fence when supplied." {
+    properties {
+        "cascade.semanticId" "element.code.epic.current-signoffs"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "current_valid_sign_offs"
+    }
+}
+
+code_epic_readiness_to_current_signoffs = code_epic_readiness -> code_epic_current_signoffs "Determines which roles still owe a receipt for this plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-readiness-to-current-signoffs"
+    }
+}
+
+code_watchdog_epic_planning_observation = element "_observe_epic_planning" "Function" "Reads durable queue and SQLite state, exact Epic plan readiness and the current missing role." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-planning-observation"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe_epic_planning"
+    }
+}
+
+code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Carries owner progress and high-water time across restart and delays admission until the inactivity threshold." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.lifecycle-progress"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_lifecycle_progress"
+    }
+}
+
+code_epic_role_receives_input = element "_role_receives_input" "Function" "Routes only the admitted role for a scoped Watchdog inquiry while preserving ordinary sequential graph input." {
+    properties {
+        "cascade.semanticId" "element.code.epic.role-receives-input"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/graph.py"
+        "cascade.sourceSymbol" "_role_receives_input"
+    }
+}
+
+rel_watchdog_epic_planning_readiness = watchdog_component -> epic_team "Observes current plan readiness and the owed role receipt" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-planning-readiness"
+    }
+}
+
+rel_watchdog_observe_epic_planning = code_watchdog_team_observe -> code_watchdog_epic_planning_observation "Inspects exact planning evidence" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-observe-epic-planning"
+    }
+}
+
+rel_watchdog_epic_planning_read = code_watchdog_epic_planning_observation -> code_epic_readiness "Reads published architecture and dependency-bound sign-offs" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-planning-read"
+    }
+}
+
+rel_watchdog_team_progress = code_watchdog_team_admit -> code_watchdog_lifecycle_progress "Carries durable time and progress before admission" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-team-progress"
+    }
+}
+
+rel_watchdog_team_restore_planning = code_watchdog_team_postcheck -> code_watchdog_team_observe "Independently re-observes the original planning or closeout gate" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-team-restore-planning"
+    }
+}
+
+rel_epic_graph_role_fence = code_epic_graph -> code_epic_role_receives_input "Skips the other role for scoped recovery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-graph-role-fence"
+    }
+}
+
+rel_epic_role_fence_runtime = code_epic_role_receives_input -> code_epic_runtime "Allows the selected role into metered execution" {
+    properties {
+        "cascade.semanticId" "relationship.epic-role-fence-runtime"
+    }
+}
+
+code_watchdog_team_delivery_role = element "team_delivery_role" "Function" "Resolves the requested role from the exact owner action for the Epic graph." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-delivery-role"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "team_delivery_role"
+    }
+}
+
+rel_epic_role_fence_ledger = code_epic_role_receives_input -> code_watchdog_team_delivery_role "Looks up the admitted role on the persisted request" {
+    properties {
+        "cascade.semanticId" "relationship.epic-role-fence-ledger"
     }
 }

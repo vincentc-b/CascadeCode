@@ -235,13 +235,29 @@ def _ingest_node(state: EpicGraphState) -> dict:
 
 
 def _manager_node(state: EpicGraphState) -> dict:
+    if not _role_receives_input("epic_manager", state):
+        return {}
     content = _planning_role_content("epic_manager", state)
     return {"messages": [{"role": "epic_manager", "content": content, "id": uuid.uuid4().hex}]}
 
 
 def _architect_node(state: EpicGraphState) -> dict:
+    if not _role_receives_input("epic_architect", state):
+        return {}
     content = _planning_role_content("epic_architect", state)
     return {"messages": [{"role": "epic_architect", "content": content, "id": uuid.uuid4().hex}]}
+
+
+def _role_receives_input(role: str, state: EpicGraphState) -> bool:
+    from cascade.agent.graph_turn import latest_input
+    from cascade.watchdog.team_delivery import team_delivery_role
+
+    latest = latest_input(state.get("messages") or [])
+    if not latest or latest["kind"] != "event" or not latest["text"].startswith("BranchActionRecoveryRequested "):
+        return True
+    return team_delivery_role(
+        state.get("epic_id") or "", latest["text"], root=_repo_for_state(state)
+    ) in {None, role}
 
 
 def _planning_role_content(role: str, state: EpicGraphState) -> str:
