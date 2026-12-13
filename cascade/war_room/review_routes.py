@@ -157,7 +157,7 @@ def handle_post_review_repair(
 
 
 def _authenticated_human(
-    handler: WarRoomRequestHandler,
+    handler: WarRoomRequestHandler, *, action: str = "review action",
 ) -> AuthenticatedHuman | None:
     verifier = handler.server.human_identity_verifier
     human = (
@@ -173,7 +173,7 @@ def _authenticated_human(
     if not isinstance(human, AuthenticatedHuman):
         handler._json_error(
             HTTPStatus.UNAUTHORIZED,
-            "review action requires an authenticated local human",
+            f"{action} requires an authenticated local human",
         )
         return None
     return human

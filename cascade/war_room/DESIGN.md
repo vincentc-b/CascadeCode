@@ -1435,36 +1435,81 @@ flowchart TD
   H -->|Action response| K[Separate status acknowledgement]
 ```
 
-### Stored observation and operator submission
+## Stored observation and operator submission
 
-The team card renders the bounded output of [team_delivery_views](team_checks.py).
-The token on a card identifies a stored observation. On an explicit recheck,
-[handle_post_review_recheck](review_routes.py) authenticates the request.
-`recheck_team_delivery` compares the submitted token again under the lifecycle
-lock before asking Watchdog to inspect that owner. A stale token returns
-`team_observation_changed_refresh`. Reloading the card reads persisted evidence.
-The recheck accepts an observation identity and cannot record an operator's choice.
+`REQ-WARROOM-DECISION-001`: Epic and Feature cards and plan detail show the
+same stored observations and operator decision identities for the accountable
+owner and affected Epic or Feature work. [work_delivery_views](team_checks.py)
+reads one atomic ledger snapshot of up to 8 MiB for board or detail metadata.
+[operator_request_summaries](operator_requests.py) exposes up to 20 current or
+saved request links per work item. The [team card](static/open_reviews_pane.js)
+also consumes those links within the existing bounded
+[team_delivery_views](team_checks.py) response. The displayed progress age is
+the age at observation. Reading and refreshing these surfaces use stored evidence.
+
+`DEC-WARROOM-DECISION-001`: Use the owner plan URL with the exact action and
+request IDs so the keyboard-accessible **Review and respond** link survives
+reload and opens the same decision after the owner goes idle. The
+[exact GET](operator_requests.py) reads the Workspace decision projection
+for one owner, action and request. The [detail client](static/operator_decision_ui.js)
+renders the objective, accountable owner, affected IDs, evidence reference,
+decision, choices and consequences, and optional recommendation as text.
+The evidence reference is an opaque identity. The browser shows the save, queue acknowledgement or wait, owner execution and
+independent verification as separate facts. [operator_request_verification](team_checks.py)
+joins the queued decision to the Watchdog projection by original action ID and
+repair generation and checks the request against the action’s generation index. The original observation must still support the restoration
+projection, including any exact planning receipt that explains a transition to
+human approval. Missing or stale verification evidence remains explicit. The
+raw answer and principal stay in the ledger.
+
+The [answer POST](operator_requests.py) authenticates each request through the
+local human verifier and delegates the displayed action, request, generation,
+evidence reference and choice or bounded text to
+[Workspace](../workspace/DESIGN.md#operator-decision-delivery). Workspace owns the save, owner admission
+and stable queue identity. A stale binding or conflicting answer produces a
+typed refusal. After a lost response the client reads the exact row and can
+show the durable save or accept an explicit identical retry. Watchdog owns the
+independent check restoration and the approval service owns explicit plan approval.
+
+[handle_post_review_recheck](review_routes.py) authenticates an observation
+request. [recheck_team_delivery](team_checks.py) compares the stored token
+under the lifecycle lock and asks Watchdog to reconcile with admission disabled.
+A stale token returns `team_observation_changed_refresh`. The recheck contract
+carries only the owner ID and observation token.
 
 ```mermaid
 sequenceDiagram
-    participant UI as Team card
-    participant HTTP as War Room
-    participant Ledger as Stored observation
-    participant W as Watchdog
-    UI->>HTTP: Read team evidence
-    HTTP->>Ledger: Load bounded rows
-    HTTP-->>UI: Evidence and recheck token
-    UI->>HTTP: Explicit authenticated recheck
-    HTTP->>Ledger: Compare current token under lock
-    alt Token current
-        HTTP->>W: Reconcile this owner
-        W-->>HTTP: Observation result
-    else Evidence changed
-        HTTP-->>UI: Refresh required
+    participant UI as Board and plan detail
+    participant HTTP as War Room HTTP
+    participant Workspace
+    participant Ledger as Action ledger and owner queue
+    participant Watchdog
+    UI->>HTTP: Read board and open exact decision
+    HTTP->>Workspace: Read owner, action and request
+    Workspace-->>UI: Stored decision and outcome
+    UI->>HTTP: Explicit authenticated answer and displayed binding
+    HTTP->>Workspace: Validate and save
+    alt Stale evidence or conflicting answer
+        Workspace-->>UI: Typed refusal
+    else Current answer
+        Workspace->>Ledger: Save answer and reconcile stable event
+        opt Response lost or browser restarted
+            UI->>HTTP: Read same exact request
+            HTTP->>Workspace: Read durable save and queue status
+            Workspace-->>UI: Recorded outcome
+        end
+        Watchdog->>Ledger: Independently check and record original obligation
+        UI->>HTTP: Refresh the same request
+        HTTP->>Ledger: Match restoration to original action and repair generation
+        HTTP-->>UI: Separate check restoration state
     end
 ```
 
-The [team card](static/open_reviews_pane.js) is in `cascade-dashboard-code`.
-The token check is in `cascade-war-room-http-code`. The
-[route tests](../../tests/war_room/test_team_delivery_ui.py) exercise passive
-reads, concurrent rechecks and a mixed operator checkout.
+The [editable model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show the Workspace handoff in `cascade-war-room-components`. Explore
+**HTTP and operator identity** or **Dashboard and audit reads** to reach
+`cascade-war-room-http-code` or `cascade-dashboard-code` and open pinned
+declarations. The [operator journey](../../tests/war_room/test_operator_request_journey.py)
+and [observation route coverage](../../tests/war_room/test_team_delivery_ui.py)
+verify the save and recheck boundaries.

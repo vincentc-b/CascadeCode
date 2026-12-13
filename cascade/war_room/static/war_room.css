@@ -375,6 +375,14 @@ body {
   margin-bottom: 0.35rem;
 }
 
+.board-operator-decisions p {
+  margin: .25rem 0;
+}
+
+.board-operator-decisions {
+  margin-block: .5rem;
+}
+
 .board-row-actions {
   display: flex;
   flex-wrap: wrap;

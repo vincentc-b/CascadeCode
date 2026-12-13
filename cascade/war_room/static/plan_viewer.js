@@ -4569,6 +4569,9 @@
       .then(function (doc) {
         var meta = doc.meta || {};
         fillHeaderElements(meta, doc.sha, workId);
+        if (window.OperatorDecisionUi) {
+          window.OperatorDecisionUi.mountOperatorDecision(document.getElementById("operator-decision"), meta);
+        }
         return renderPlanBody(bodyEl, doc.body).then(function () {
           if (loadingEl) {
             loadingEl.hidden = true;

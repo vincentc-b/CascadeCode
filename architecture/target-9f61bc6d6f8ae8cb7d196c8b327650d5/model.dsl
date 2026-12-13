@@ -23,6 +23,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         war_room_http = component "HTTP and operator identity" "Serves the loopback UI and dispatches API requests with local operator identity checks." "cascade.war_room.server" {
             properties {
                 "cascade.semanticId" "element.component.war-room-http"
+                "cascade.designPath" "cascade/war_room/DESIGN.md"
             }
         }
 
@@ -7838,7 +7839,7 @@ code_dashboard_trunk_inspection = element "trunk_inspection_projection" "Functio
     }
 }
 
-code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render passive owner obligations and separate trunk evidence with explicit generation-bound recheck and no repair form." {
+code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render stored owner obligations and exact decision links beside the observation-only recheck." {
     properties {
         "cascade.semanticId" "element.code.dashboard.team-check-ui"
         "cascade.parent" "element.component.dashboard"
@@ -8042,7 +8043,7 @@ rel_handoff_replay = watchdog_component -> workspace_component "Routes one overd
     }
 }
 
-rel_operator_answer = war_room_http -> task_team "Proposed: persist an authenticated answer against the displayed decision and action generation" {
+rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace" {
     properties {
         "cascade.semanticId" "relationship.operator-answer"
     }
@@ -8294,5 +8295,185 @@ workspace_operator_replay_to_workspace_operator_reconcile = code_workspace_opera
 workspace_operator_reconcile_to_workspace_queue_kickoff = code_workspace_operator_reconcile -> code_workspace_queue_kickoff "Schedules durable queue delivery" {
     properties {
         "cascade.semanticId" "relationship.workspace-operator-reconcile-to-workspace-queue-kickoff"
+    }
+}
+
+code_http_operator_request = element "handle_get_operator_request" "Function" "Reads one exact bounded request and its durable status through the passive Workspace reader." {
+    properties {
+        "cascade.semanticId" "element.code.http.operator-request"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "handle_get_operator_request"
+    }
+}
+
+code_http_operator_answer = element "handle_post_operator_answer" "Function" "Authenticates the local operator and submits the displayed binding through Workspace." {
+    properties {
+        "cascade.semanticId" "element.code.http.operator-answer"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "handle_post_operator_answer"
+    }
+}
+
+code_dashboard_work_delivery = element "work_delivery_views" "Function" "Reads one atomic ledger for the board and plan detail, including idle owners." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.work-delivery"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "work_delivery_views"
+    }
+}
+
+code_dashboard_operator_request_summaries = element "operator_request_summaries" "Function" "Indexes bounded decision links for the accountable owner and affected work." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-request-summaries"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "operator_request_summaries"
+    }
+}
+
+code_dashboard_operator_card = element "appendDecisionLinks" "Function" "Shows decision status and links to the exact request by keyboard." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-card"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "appendDecisionLinks"
+    }
+}
+
+code_dashboard_operator_detail = element "mountOperatorDecision" "Function" "Reads the exact decision linked from the card and reconciles the displayed outcome." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-detail"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "mountOperatorDecision"
+    }
+}
+
+code_dashboard_operator_form = element "renderOperatorRequest" "Function" "Shows bounded evidence and answer choices and submits only an explicit form action." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-form"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "renderOperatorRequest"
+    }
+}
+
+http_handler_to_operator_request = code_http_handler -> code_http_operator_request "Routes a passive exact request read" {
+    properties {
+        "cascade.semanticId" "relationship.http-handler-to-operator-request"
+    }
+}
+
+http_handler_to_operator_answer = code_http_handler -> code_http_operator_answer "Routes explicit answer submission" {
+    properties {
+        "cascade.semanticId" "relationship.http-handler-to-operator-answer"
+    }
+}
+
+http_operator_request_to_task_reader = code_http_operator_request -> code_task_operator_read "Reads through the Workspace decision API" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-request-to-task-reader"
+    }
+}
+
+http_operator_answer_to_identity = code_http_operator_answer -> code_http_identity "Verifies human authority on each submission" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-answer-to-identity"
+    }
+}
+
+http_operator_answer_to_workspace = code_http_operator_answer -> code_workspace_operator_submit "Delegates generation validation, save and queue reconciliation" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-answer-to-workspace"
+    }
+}
+
+dashboard_board_to_work_delivery = code_dashboard_board_columns -> code_dashboard_work_delivery "Joins stored evidence onto board metadata" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-to-work-delivery"
+    }
+}
+
+dashboard_router_to_work_delivery = code_dashboard_router -> code_dashboard_work_delivery "Joins the same stored evidence onto plan metadata" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-router-to-work-delivery"
+    }
+}
+
+dashboard_work_delivery_to_team_projection = code_dashboard_work_delivery -> code_dashboard_team_projection "Reuses the stored Watchdog observation projection" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-work-delivery-to-team-projection"
+    }
+}
+
+dashboard_work_delivery_to_operator_summaries = code_dashboard_work_delivery -> code_dashboard_operator_request_summaries "Indexes decision links in one ledger snapshot" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-work-delivery-to-operator-summaries"
+    }
+}
+
+dashboard_team_checks_to_operator_summaries = code_dashboard_team_checks -> code_dashboard_operator_request_summaries "Indexes decision links for the stored observation cards" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-team-checks-to-operator-summaries"
+    }
+}
+
+dashboard_team_check_to_operator_card = code_dashboard_team_check_ui -> code_dashboard_operator_card "Adds the exact request link beside observation-only recheck" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-team-check-to-operator-card"
+    }
+}
+
+dashboard_operator_card_to_detail = code_dashboard_operator_card -> code_dashboard_operator_detail "Opens the linked durable request on its owner plan" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-card-to-detail"
+    }
+}
+
+dashboard_operator_detail_to_http = code_dashboard_operator_detail -> code_http_operator_request "Reads exact request and outcome without waking the owner" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-detail-to-http"
+    }
+}
+
+dashboard_operator_detail_to_form = code_dashboard_operator_detail -> code_dashboard_operator_form "Renders the selected request and its saved outcome" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-detail-to-form"
+    }
+}
+
+dashboard_operator_form_to_http = code_dashboard_operator_form -> code_http_operator_answer "Submits one explicit choice or free-text answer" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-form-to-http"
+    }
+}
+
+code_dashboard_operator_verification = element "operator_request_verification" "Function" "Projects the original Watchdog restoration independently of the decision save, queue, and owner turn." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-verification"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "operator_request_verification"
+    }
+}
+
+http_operator_request_to_verification = code_http_operator_request -> code_dashboard_operator_verification "Shows independent verification on the exact request" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-request-to-verification"
+    }
+}
+
+dashboard_operator_summaries_to_verification = code_dashboard_operator_request_summaries -> code_dashboard_operator_verification "Shows independent verification on the matching card" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-summaries-to-verification"
+    }
+}
+
+dashboard_operator_verification_to_team_projection = code_dashboard_operator_verification -> code_dashboard_team_projection "Matches the stored Watchdog result against action and material identities" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-verification-to-team-projection"
     }
 }
