@@ -44,7 +44,7 @@ accepted_selection:
 
 ## Parent Feature
 
-[feat_064_001](../../features/2_active/feat_064_001.md)
+[feat_064_001](../../features/2_active/feat_064_001_resume_stalled_planning_and_collect_operator_decisions.md)
 
 ## Depends on
 
@@ -52,25 +52,25 @@ accepted_selection:
 
 ## Acceptance criteria
 
-TBD.
+- Resolve the confirmed three-file Structurizr conflict for PR #342 on the exact generation-1 repair path. The observed remote source is `676cd6c43a808784d2095e871fe4e99a4ba42c24` and the Epic target is `af64c6491a6da272d1bc22606fb50de7f29ad0a6`.
+- Use the registered Task worktree and preserve the original review route, active Feature repair marker, and all four completed Tasks.
+- Produce an exact conflict-free candidate for the intended Epic branch while preserving the Epic-owned `current_valid_sign_offs` node and all integrated recovery, operator-request, and approval-postcheck architecture.
+- Keep each semantic declaration, relationship, contract entry, and view inclusion unique. Preserve delivered coverage for Epic, Watchdog, Workspace, Task, HTTP, and Dashboard.
+- Reconcile the affected owning designs against the resolved model. Do not rewrite accepted architecture snapshots.
+- Leave review publication and independent verification to the canonical Feature repair route.
 
 ## Files likely touched
 
-TBD.
+- `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl`
+- `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl`
+- `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json`
+- Only if reconciliation identifies a current-behavior mismatch: `cascade/{epic,watchdog,workspace,task,war_room}/DESIGN.md`
 
 ## Implementation notes
 
-## Acceptance criteria
+An isolated Git merge reproduced conflicts only in the three architecture artifacts above; `cascade/epic/DESIGN.md` merged automatically. The overlapping Feature-side hunks already contain the Epic receipt-reader declarations. Resolve by semantic identity and retain both the Epic receipt reader and the integrated Feature behavior.
 
-Resolve the confirmed three-file Structurizr conflict for PR #342 on the exact generation-1 repair path. The observed remote source is 676cd6c43a808784d2095e871fe4e99a4ba42c24 and Epic target is af64c6491a6da272d1bc22606fb50de7f29ad0a6. Use the registered Task worktree. Preserve the original review route, active Feature repair marker and all four completed Tasks. Produce an exact conflict-free candidate for the intended Epic branch, preserving the Epic-owned current_valid_sign_offs node and all integrated recovery, operator request and approval-postcheck architecture. Leave publication and independent verification to the canonical Feature repair route.
-
-## Implementation notes
-
-An isolated Git merge reproduced conflicts only in architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{model.dsl,views.dsl,workspace.contract.json}; cascade/epic/DESIGN.md merged automatically. The overlapping hunks on the Feature side already contain the Epic receipt-reader declarations. Preserve both responsibilities and resolve by semantic identity. Keep each declaration, edge and view inclusion unique and retain delivered views for Epic, Watchdog, Workspace, Task, HTTP and Dashboard. Landscape and context actors, service/data containers and owning components remain covered by the delivered model. Review cascade/{epic,watchdog,workspace,task,war_room}/DESIGN.md against the reconciled output. Use semantic changes only where necessary and preserve the accepted snapshots. No application behavior changes are in scope.
-
-## Test plan
-
-Verify the exact candidate against the admitted target head, the full native C4 source contract, and git diff --check. Run focused Epic readiness and sign-off, Watchdog planning recovery, Workspace operator replay, War Room operator journey and Feature repair publication safeguards. Exercise the affected Code navigation from Context through Components, pinned source, Level up, deep-link restoration and warm-render reuse. Include both orders of human approval and independent Watchdog verification and evidence of refused stale material. Record exact source and target SHAs and any gaps in the Task closeout.
+Landscape and context actors, service/data containers, and owning components remain unchanged. The native Code views are `cascade-epic-code`, `cascade-watchdog-code`, `cascade-workspace-code`, `cascade-task-code`, `cascade-war-room-http-code`, and `cascade-dashboard-code`. Use semantic changes only where necessary. No application behavior change is in scope.
 
 ## Skills
 
@@ -78,8 +78,16 @@ _(none)_
 
 ## Test plan
 
-TBD.
+- Validate the exact candidate against the admitted source and target heads.
+- Run the full native C4 source-contract validation and `git diff --check`.
+- Run focused Epic readiness/sign-off, Watchdog planning recovery, Workspace operator replay, War Room operator journey, and Feature repair publication safeguards.
+- Exercise Context → Containers → Components → Code navigation, pinned source, Level up, deep-link restoration, and warm-render reuse for representative affected nodes.
+- Cover both orderings of human approval and independent Watchdog verification, plus refusal of stale material.
+- Record the exact source and target SHAs, reviewed designs, verification results, and any gaps in the Task closeout.
 
 ## Out of scope
 
-TBD.
+- Product behavior changes.
+- New runtime, persistence, component, container, system, or actor boundaries.
+- Rewriting accepted snapshots.
+- Publishing or independently verifying the repaired Feature review outside the canonical repair route.
