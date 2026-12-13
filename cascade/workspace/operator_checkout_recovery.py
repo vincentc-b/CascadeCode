@@ -272,13 +272,19 @@ def _require_eligible_inspection(observation: OperatorTrunkInspection) -> None:
         raise CheckoutRecoveryHold("inspection_unavailable")
 
 
-def _require_no_git_operation(root: Path) -> None:
-    if any(os.path.lexists(_git_path(root, marker)) for marker in _OPERATION_MARKERS):
-        raise CheckoutRecoveryHold("unsupported_git_operation")
+def _require_no_git_operation(root: Path, *, index_token: Path | None = None) -> None:
+    for marker in _OPERATION_MARKERS:
+        path = _git_path(root, marker)
+        if os.path.lexists(path):
+            if marker == "index.lock" and index_token is not None and path.samefile(index_token):
+                continue
+            raise CheckoutRecoveryHold("unsupported_git_operation")
 
 
-def _snapshot(root: Path, local: str, *, blobs: Path | None = None) -> tuple[dict, bytes]:
-    _require_no_git_operation(root)
+def _snapshot(
+    root: Path, local: str, *, blobs: Path | None = None, index_token: Path | None = None,
+) -> tuple[dict, bytes]:
+    _require_no_git_operation(root, index_token=index_token)
     if (_git(root, "rev-parse", "--is-shallow-repository").strip() != b"false"
             or _git(root, "rev-parse", "--shared-index-path").strip()
             or _git(root, "ls-files", "--resolve-undo", "-z")
@@ -701,7 +707,9 @@ def _rehearse_trees(
     return intents, trees, tuple(working_modes), None
 
 
-def _check_rehearsal_target(root: Path, manifest: dict, working_paths: set[str]) -> None:
+def _check_rehearsal_target(
+    root: Path, manifest: dict, working_paths: set[str], *, index_token: Path | None = None,
+) -> OperatorTrunkInspection:
     if _owner(root, manifest["owner"]["id"]) != manifest["owner"]:
         raise CheckoutRecoveryHold("registered_owner_changed")
     observation = inspect_operator_trunk(
@@ -709,13 +717,14 @@ def _check_rehearsal_target(root: Path, manifest: dict, working_paths: set[str])
         accepted_sha=manifest["accepted"],
     )
     _require_eligible_inspection(observation)
-    _require_no_git_operation(root)
+    _require_no_git_operation(root, index_token=index_token)
     if (observation.remote != manifest["remote"]
             or _digest(_git(root, "remote", "get-url", observation.remote)) != manifest["remote_identity"]):
         raise CheckoutRecoveryHold("target_changed")
     ignored = _paths(_git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z"))
     if _path_collisions(ignored, working_paths):
         raise CheckoutRecoveryHold("ignored_target_collision")
+    return observation
 
 
 def rehearse_operator_checkout(

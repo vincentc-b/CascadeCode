@@ -214,6 +214,8 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
     ("code_workspace_receipt_store", "workspace"),
     ("code_workspace_operator_submit", "workspace"),
     ("code_workspace_checkout_capture", "workspace"),
+    ("code_workspace_checkout_apply", "workspace"),
+    ("code_boss_current_epic_acceptance", "boss"),
     ("code_task_operator_answer", "task-team"),
     ("code_http_operator_answer", "war-room-http"),
     ("code_dashboard_operator_detail", "dashboard"),
@@ -226,7 +228,7 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
     before, after = model.read_text().split(marker + " = element", 1)
     model.write_text(before + marker + " = element" + after.replace(
         f'"cascade.parent" "element.component.{component}"',
-        '"cascade.parent" "element.component.boss"', 1,
+        '"cascade.parent" "element.component.board"', 1,
     ))
     with pytest.raises(C4SourceError, match="owning component"):
         validate_c4_workspace(workspace)
@@ -241,6 +243,8 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
     ("cascade/workspace/reconciliation.py", "ReconciliationReceiptStore"),
     ("cascade/workspace/operator_decisions.py", "submit_operator_answer"),
     ("cascade/workspace/operator_checkout_recovery.py", "capture_operator_checkout"),
+    ("cascade/workspace/operator_checkout_application.py", "_apply_authorized"),
+    ("cascade/boss/epic_complete.py", "_current_accepted_epic_review"),
     ("cascade/task/operator_decisions.py", "record_operator_answer"),
     ("cascade/war_room/operator_requests.py", "handle_get_operator_request"),
     ("cascade/war_room/team_checks.py", "operator_request_verification"),

@@ -177,6 +177,7 @@ custom "cascade-boss-code" {
     include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
     include code_boss_lifecycle_source_equivalence
+    include code_boss_current_epic_acceptance
     autoLayout lr
 }
 
@@ -275,6 +276,8 @@ custom "cascade-workspace-code" {
     include code_workspace_operator_submit code_workspace_operator_reconcile
     include code_workspace_operator_replay
     include code_workspace_operator_turn
+    include code_workspace_checkout_reconcile
+    include code_workspace_checkout_apply
     autoLayout lr
 }
 

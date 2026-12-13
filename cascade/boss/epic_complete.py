@@ -669,7 +669,8 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             )
             return None
         sync = synchronize_operator_trunk(root=trunk, target=target,
-                                          expected_remote_sha=workspace.revision, accepted_sha=merge_sha)
+                                          expected_remote_sha=workspace.revision, accepted_sha=merge_sha,
+                                          checkout_owner_id=epic_id)
         if (
             not sync.ok
             or sync.remote_sha != workspace.revision
@@ -721,6 +722,21 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             source_path = source_doc.meta.path.relative_to(source_root).as_posix()
             remote_doc = read_doc_in_worktree(epic_id, checkout)
         except (NotFound, ValueError):
+            return None
+        try:
+            current_board = workspace.verify_history(
+                source_revision=source_revision, accepted_revision=accepted_parent.stdout.strip(),
+            )
+        except GitError:
+            current_board = None
+        if current_board != board_fingerprint or not _current_accepted_epic_review(observed_review, review, checkout):
+            _persist_epic_verification_blocker(
+                epic_id, repo, "acceptance_evidence_changed",
+                "Refresh the accepted review, exact merge checks, target and physical board.",
+                snapshot=snapshot, board_fingerprint=board_fingerprint, sync=sync,
+                owner="operator", prerequisite="refresh_current_epic_acceptance",
+                expected=observed_review,
+            )
             return None
         final = inspect_operator_trunk(root=trunk, target=target, expected_remote_sha=workspace.revision, accepted_sha=merge_sha)
         if not final.ok or final.local_sha != workspace.revision or sync.inspection is None or final.generation != sync.inspection.generation:
@@ -800,6 +816,30 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
         return remote_doc
 
 
+def _current_accepted_epic_review(
+    expected: EpicReviewSnapshot, review: MergeRequest, checkout: Path,
+) -> bool:
+    """Observe the same accepted merge and exact CI again after local effects."""
+    from cascade.review import (
+        _epic_merge_observation, epic_post_merge_ci_evidence_complete, merge_request_snapshot,
+    )
+
+    if not expected.observation_identity or not epic_post_merge_ci_evidence_complete(expected):
+        return False
+    try:
+        current = merge_request_snapshot(checkout, review)
+        return (
+            current.get("state") == "merged"
+            and current.get("url") == expected.review_url
+            and current.get("source_branch") == expected.source_branch
+            and current.get("target_branch") == expected.target_branch
+            and _epic_merge_observation(expected, current).get("observation_identity")
+            == expected.observation_identity
+        )
+    except (GitError, NotFound, OSError, ValueError):
+        return False
+
+
 def _sync_receipt(sync) -> dict[str, object]:
     return {
         "ok": sync.ok,
@@ -811,6 +851,7 @@ def _sync_receipt(sync) -> dict[str, object]:
         "reason": sync.reason,
         "owner": sync.owner,
         "prerequisite": sync.prerequisite,
+        "recovery_ref": getattr(sync, "recovery_ref", None),
         "inspection": sync.inspection.receipt() if getattr(sync, "inspection", None) else None,
     }
 
@@ -982,6 +1023,7 @@ def _epic_finalization_blocker(
     )
     from cascade.workspace.closeout import create_pinned_trunk_workspace
     from cascade.workspace.integration_worktree import locate_trunk
+    from cascade.review import epic_review_forge
 
     trunk = locate_trunk(repo)
     receipt = review.sync_receipt
@@ -1012,6 +1054,14 @@ def _epic_finalization_blocker(
                     or workspace.verify_history() != receipt.get("board_fingerprint")
                 ):
                     reason = "board_proof_changed"
+                elif not (forge := epic_review_forge(trunk)) or not _current_accepted_epic_review(
+                    review, MergeRequest(
+                        url=review.review_url or "", number=None, forge=forge,
+                        source_branch=review.source_branch or "",
+                        target_branch=review.target_branch or "", draft=False,
+                    ), workspace.path,
+                ):
+                    reason = "acceptance_evidence_changed"
         except (GitError, OSError):
             reason = "board_proof_unavailable"
         latest = observe()

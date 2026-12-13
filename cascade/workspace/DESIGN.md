@@ -41,9 +41,10 @@ and [Watchdog provisioning](../watchdog/DESIGN.md#interrupted-epic-provisioning)
 use a freshly fetched configured target plus its exact physical terminal and
 cancellation history. A remote-tracking ref alone is never evidence. Split
 projects bind product history and canonical tracking-board ownership separately.
-Only a clean operator checkout already on the configured trunk may fast-forward;
-every refusal preserves its local branch, HEAD, index, files and worktree
-registrations and returns both heads, owner and a reconciliation prerequisite.
+Ordinary fast-forward requires a clean operator checkout on the configured
+trunk. Mixed material requires the exact local application contract below.
+Refusals before application preserve the branch, index, files and registrations
+and return both heads, owner and a reconciliation prerequisite.
 
 Under `REQ-WORKSPACE-001` and `REQ-WORKSPACE-SYNC-001`,
 [`create_verified_trunk_workspace`](closeout.py) resolves the configured product
@@ -86,12 +87,13 @@ trunk reset or push.
 result, owner and prerequisite. On success, the local SHA is the observed
 **final** HEAD (including after a fast-forward), not the pre-admission head;
 Boss compares it to the fetched SHA and exact review observation. On refusal,
-the local SHA represents the preserved checkout. It refuses staged, unstaged or untracked changes,
-wrong branch, divergence, unavailable history and target/owner movement. After a
+the local SHA identifies the observed checkout. Staged, unstaged or untracked
+changes and divergence hold ordinary synchronization. Wrong branch,
+unavailable history and moved target or owner also hold synchronization. After a
 second fetch and physical proof it merges the proven commit object with
 `--ff-only --no-autostash --no-overwrite-ignore`; ignored local files that
 would become tracked are preserved, and local Git autostash preferences cannot
-authorize stashing. It never resets, force-pushes or resolves conflicts. Equal heads and
+authorize stashing. Ordinary synchronization never resets, force-pushes or resolves conflicts. Equal heads and
 a restart after an already-applied fast-forward are idempotent. The compatibility
 [`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
 raises `GitError` with the reconciliation prerequisite. These interfaces do not
@@ -1212,6 +1214,69 @@ and [_fetch_target and VerifiedTrunkWorkspace.verify_history](closeout.py).
 A retry starts with fresh inspection even after a process stops following the
 fast-forward. The [real Git closeout journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
 exercises this interface through accepted-review closeout.
+
+### Authorized checkout application
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-003`: [reconcile_operator_checkout and
+_apply_authorized](operator_checkout_application.py) consume the current queued
+local-apply answer on the original action. The exact evidence reference binds
+the gate, capture and rehearsal. The writer also checks the registered owner,
+objective, configured branch and remote, fetched target and any accepted merge.
+The action retains intent and observed outcome under its decision request ID
+without changing the incident generation or creating another action.
+
+The admitted result places the configured branch at the fetched target and
+installs the rehearsed stage entries and physical working inventory. The
+committed replay tree remains available privately alongside the original local
+history. Compatible material remains staged, unstaged or untracked on the
+operator checkout as specified by the rehearsal. Unrelated material outside
+that scope stays recoverable through the capture. The private result and
+original refs have no publication authority. The
+[shared review contract](../DESIGN.md#delivery-and-review-boundaries) governs
+any proposed correction.
+
+The lifecycle lock serializes action updates at the tracking root. A
+product Git common-directory lock serializes Cascade trunk writers. Under
+that lock the writer reopens the capture and replays the exact private
+rehearsal. It takes the Git index lock and prepares a compare-and-set ref
+transaction before rechecking the raw index, stage entries, physical bytes
+and modes, operation markers, owner, merge base and remote target. Guarded
+directory-relative renames refuse destination collisions and retain displaced
+inodes inside the capture directory so concurrent writes to an open file
+remain recoverable. The private `application-*/paths.json` map identifies
+their paths under the corresponding `displaced` directory. The writer
+compares the displaced bytes and modes as well
+as the live index and working bytes. This requires same-filesystem atomic
+rename support. Unsupported file/directory replacements, lock contention,
+unavailable proof and partial writes retain an actionable recovery reference.
+The Git locks fence cooperating Git writers. Editor writes remain possible
+between observations, and an editor can keep writing to an already displaced
+inode in private storage.
+
+```mermaid
+flowchart TD
+    Start[Current action and exact local answer] --> Open[Reopen capture and repeat private rehearsal]
+    Open --> Compare{Fresh checkout and displaced bytes}
+    Compare -->|Exact captured start| Intent[Persist intent and take Git locks]
+    Intent --> Fence{Current owner target and input material}
+    Fence -->|Exact| Apply[Guard file writes and install ref and index]
+    Apply --> Compare
+    Compare -->|Exact rehearsed output with intent| Observed[Record local application once]
+    Compare -->|Changed partial or unproved| Wait[Keep capture and displaced bytes for a new decision]
+    Fence -->|Changed| Wait
+    Observed --> Postcheck[Boss rechecks original gate]
+```
+
+Restart compares the current checkout to the captured input and the exact
+rehearsed output. An intent with matching output can settle once without
+another write. An exact start can retry under current authority. Ambiguous
+state keeps the recovery locations and leaves the gate waiting.
+Explore Workspace from `cascade-supervisor-components` into
+`cascade-workspace-code` for the writer and restart entry points in the
+[native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+The [real Git application tests](../../tests/workspace/test_operator_checkout_application.py)
+exercise cancellation, compatible layers, target and checkout drift, restart
+before the receipt and independent closeout.
 
 ## Operator decision delivery
 

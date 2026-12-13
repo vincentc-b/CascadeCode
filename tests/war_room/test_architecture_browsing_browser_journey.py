@@ -1188,6 +1188,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
+                "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1236,6 +1237,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.checkout-reconstruct", "reconstruct_operator_checkout"),
                 ("workspace", "workspace", "workspace.checkout-reopen", "open_checkout_capture"),
                 ("workspace", "workspace", "workspace.checkout-rehearse", "rehearse_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reconcile", "reconcile_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-apply", "_apply_authorized"),
+                ("boss", "boss", "boss.trunk-preflight", "preflight_epic_review_trunk"),
+                ("boss", "boss", "boss.current-epic-acceptance", "_current_accepted_epic_review"),
             )
             war_room_nodes = ()
         elif family == "operator-decision":
