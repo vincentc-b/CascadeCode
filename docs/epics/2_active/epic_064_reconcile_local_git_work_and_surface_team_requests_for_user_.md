@@ -15,7 +15,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-11'
-updated: '2026-12-12'
+updated: '2026-12-13'
 provider: codex
 flex_mode: false
 models:

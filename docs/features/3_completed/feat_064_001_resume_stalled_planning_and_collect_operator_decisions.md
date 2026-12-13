@@ -9,6 +9,7 @@ children:
 - task_064_001_002
 - task_064_001_003
 - task_064_001_004
+- task_064_001_005
 depends_on: []
 owners:
 - feature_lead
@@ -95,6 +96,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_064_001_005
 - task_064_001_004
 - task_064_001_003
 - task_064_001_002
@@ -147,3 +149,5 @@ The merged journey verifies the requested receipt before explicit human approval
 ## Closeout
 
 Completed child work: `task_064_001_001` (Lifecycle observation and postcheck), `task_064_001_002` (Durable operator request and owner replay), `task_064_001_003` (War Room request presentation and submission), `task_064_001_004` (Verify recovered sign-off after human approval).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_064_001:0601217e46f4db6c7f602e6b generation=1 -->

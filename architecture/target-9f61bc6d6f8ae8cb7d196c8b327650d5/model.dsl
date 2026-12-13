@@ -8519,3 +8519,69 @@ rel_workspace_planning_approval_transition = code_workspace_planning_architectur
         "cascade.semanticId" "relationship.workspace-planning-approval-transition"
     }
 }
+
+code_workspace_checkout_capture = element "capture_operator_checkout" "Function" "Pins a registered owner and exact Git generation. Saves an independent local repository, raw index and physical bytes after restoration proof." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-capture"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "capture_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reconstruct = element "reconstruct_operator_checkout" "Function" "Reopens a completed capture and verifies refs, stage entries and physical bytes in a disposable detached Git worktree." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reconstruct"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "reconstruct_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reopen = element "open_checkout_capture" "Function" "Rejoins the same content-addressed capture and verifies it before returning a recovery reference." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reopen"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "open_checkout_capture"
+    }
+}
+
+code_workspace_checkout_rehearse = element "rehearse_operator_checkout" "Function" "Fences the exact target, classifies scoped intent and records private committed, staged and working candidate trees or a typed hold." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-rehearse"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "rehearse_operator_checkout"
+    }
+}
+
+code_workspace_capture_to_inspect = code_workspace_checkout_capture -> code_workspace_inspect_trunk "Rechecks original checkout generation and freshly fetched target" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-inspect"
+    }
+}
+
+code_workspace_capture_to_reopen = code_workspace_checkout_capture -> code_workspace_checkout_reopen "Returns only a reopened completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-reopen"
+    }
+}
+
+code_workspace_reopen_to_reconstruct = code_workspace_checkout_reopen -> code_workspace_checkout_reconstruct "Proves independent restoration" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-reopen-to-reconstruct"
+    }
+}
+
+code_workspace_rehearse_to_reopen = code_workspace_checkout_rehearse -> code_workspace_checkout_reopen "Requires an intact completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-reopen"
+    }
+}
+
+code_workspace_rehearse_to_inspect = code_workspace_checkout_rehearse -> code_workspace_inspect_trunk "Fences the configured remote target before and after replay" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-inspect"
+    }
+}

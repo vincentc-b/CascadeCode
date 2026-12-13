@@ -32,6 +32,7 @@ custom "cascade-epic-code" {
     }
     include code_epic_owned_resolution code_epic_boot code_epic_graph code_epic_state code_epic_checkpoint code_epic_wiring code_epic_registry code_epic_guard code_epic_runtime code_epic_provider
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
+    include code_epic_role_receives_input
     include code_epic_dependency_resume
     include code_epic_dependency_runner
     include code_epic_dependency_environment
@@ -39,7 +40,7 @@ custom "cascade-epic-code" {
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
     include code_epic_readiness
-    include code_epic_signoff code_epic_current_signoffs code_epic_role_receives_input
+    include code_epic_signoff code_epic_current_signoffs
     autoLayout lr
 }
 
@@ -269,6 +270,7 @@ custom "cascade-workspace-code" {
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     include code_workspace_fetch_target
+    include code_workspace_checkout_capture code_workspace_checkout_reconstruct code_workspace_checkout_reopen code_workspace_checkout_rehearse
     include code_workspace_operator_publish
     include code_workspace_operator_submit code_workspace_operator_reconcile
     include code_workspace_operator_replay

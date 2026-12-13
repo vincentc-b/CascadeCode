@@ -1133,7 +1133,9 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
-@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery", "planning-recovery", "operator-decision"])
+@pytest.mark.parametrize("family", [
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery",
+])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
 ) -> None:
@@ -1185,6 +1187,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.epic.role-receives-input",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
+                "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1224,6 +1227,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("epic-team", "epic", "epic.role-receives-input", "_role_receives_input"),
                 ("epic-team", "epic", "epic.current-signoffs", "current_valid_sign_offs"),
                 ("workspace", "workspace", "workspace.epic-approval-transition", "_verify_epic_approval_transition"),
+            )
+            war_room_nodes = ()
+        elif family == "checkout-recovery":
+            nodes = (
+                ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
+                ("workspace", "workspace", "workspace.checkout-capture", "capture_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reconstruct", "reconstruct_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reopen", "open_checkout_capture"),
+                ("workspace", "workspace", "workspace.checkout-rehearse", "rehearse_operator_checkout"),
             )
             war_room_nodes = ()
         elif family == "operator-decision":

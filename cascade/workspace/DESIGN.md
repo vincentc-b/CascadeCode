@@ -1128,12 +1128,70 @@ retains unproved obligations after interruption.
 
 ### Operator checkout evidence
 
-The inspection generation and a recoverable copy serve different purposes.
-The generation includes staged object identities and hashes of changed working
-bytes. The returned path list is capped at twenty. Neither the hashes nor that
-list can reconstruct an index or an untracked file. The detached checkout used
-for history verification contains the fetched target. Operator-local work stays
-in its original checkout on refusal.
+The inspection generation includes staged object identities and hashes of changed
+working bytes. Its twenty displayed paths are a preview. The detached history
+workspace contains the fetched target. Private preservation has its own full
+readback contract.
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-001` requires an exact registered Epic or Feature,
+objective and original gate. [Capture](operator_checkout_recovery.py) rechecks
+`inspect_operator_trunk` against the configured branch and remote, then binds
+product and tracking identities, both heads, their unique merge base, operation
+markers, the raw index and stage entries, and a digest of the physical working
+inventory. The inventory covers the union of committed, staged and non-ignored
+untracked paths, with explicit absences, file modes and symlink bytes. Unsupported
+Git operations, index states, missing data, or changed observations hold recovery.
+Capture is bounded to 50,000 entries and 256 MiB of physical file data. Git
+commands for private evidence have 60-second per-command deadlines.
+
+`DEC-WORKSPACE-CHECKOUT-RECOVERY-001` keeps a mode-0700 local capture under the
+product Git common directory at `cascade-checkout-recovery/<capture-id>`.
+The operator-facing identity is the capture ID and the
+`refs/cascade/recovery/original` ref in that capture's `git` repository. This ref
+retains the original local history. Separate refs retain the exact target and
+staged tree. The bare repository owns an independent object pack, and the
+capture directory stores the raw index, content-addressed physical bytes and
+checksummed manifest. A detached private worktree rebuilds the index and files
+and compares stage entries, bytes, modes and absences before atomic admission.
+Only completed captures are addressed by their manifest digest. Restart
+reopens that digest and repeats verification. An interrupted copy leaves only
+private temporary evidence. Fetch may refresh Git target metadata. The
+operator's branch, index and worktree are read-only during capture and rehearsal.
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-002` binds rehearsal to a verified capture and
+the exact configured remote target. The accountable caller supplies the paths
+within the objective. For those paths the rehearsal compares merge-base,
+committed, staged and physical working material against the fetched tree.
+It identifies already delivered and cancelling changes and uses Git's
+three-way file merge for overlapping regular-text edits. Divergent additions,
+deletions, binary edits, symlink edits and file/directory collisions can require
+a decision. Scope outside the objective remains recoverable as unrelated
+material. Missing scope, ambiguous layering, ignored-file collisions and
+target drift hold the candidate. The private receipt records path classifications
+and, when proved, three candidate tree IDs and working mode overrides. The
+capture and rehearsal identities carry evidence into a later independently
+authorized application.
+
+```mermaid
+flowchart TD
+    Observation[Fresh trunk inspection and registered owner] --> Capture[Copy index, objects and working bytes]
+    Capture --> Restore[Rebuild and compare in a detached private worktree]
+    Restore -->|Exact and current| Saved[Admit local capture and recovery ref]
+    Capture -->|Interrupted| Hold[Retain operator checkout and hold]
+    Restore -->|Mismatch or drift| Hold
+    Saved -->|Restart or rehearsal| Reopen[Verify saved refs and reconstruct again]
+    Reopen -->|Proved| Replay[Replay scoped intent on exact target]
+    Reopen -->|Missing or corrupt| Hold
+    Replay -->|Drift or ambiguity| Hold
+    Replay -->|Proved| Result[Record private candidate trees and classifications]
+```
+
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links capture, reconstruction, reopen and rehearsal to the inspection entry
+point. Its model pins the source declarations for exploration. The
+[real Git recovery scenarios](../../tests/workspace/test_operator_checkout_recovery.py)
+exercise diverged cancelling history, distinct index and working bytes,
+isolated restore, restart, interruption, drift and scoped replay.
 
 ```mermaid
 flowchart TD
