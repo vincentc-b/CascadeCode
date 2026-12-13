@@ -2,7 +2,7 @@
 id: feat_064_001
 title: Resume stalled planning and collect operator decisions
 tier: feature
-status: backlog
+status: active
 parent: epic_064
 children:
 - task_064_001_001
