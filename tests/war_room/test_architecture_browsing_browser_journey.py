@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1184,7 +1184,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert symbol in page.locator("#architecture-target-detail").inner_text()
             if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
-                "element.code.epic.role-receives-input",
+                "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
@@ -1221,6 +1221,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
                 ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
             )
+        elif family == "supersession":
+            nodes = (
+                ("epic-team", "epic", "epic.supersede-feature", "supersede_feature"),
+                ("feature-team", "feature", "feature.supersede-task", "supersede_task"),
+                ("task-team", "task", "task.execution-view", "execution_view"),
+                ("board", "board", "board.supersession", "admit_child_supersession"),
+                ("watchdog", "watchdog", "watchdog.feature-retirement-dispatch", "dispatch_feature"),
+                ("watchdog", "watchdog", "watchdog.dispatch", "dispatch_task"),
+            )
+            war_room_nodes = ()
         elif family == "planning-recovery":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),

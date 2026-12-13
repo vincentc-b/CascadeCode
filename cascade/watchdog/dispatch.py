@@ -102,6 +102,8 @@ def dispatch_feature(
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
+        if by in ("human", "boss") and (refusal := _supersession_refusal(work_id, repo)):
+            return refusal
         attempt_evidence: dict[str, object] = {}
         result = _dispatch_feature(
             work_id,
@@ -149,6 +151,8 @@ def dispatch_task(
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
+        if by in ("human", "boss") and (refusal := _supersession_refusal(work_id, repo)):
+            return refusal
         result = _dispatch_task(
             work_id, by, skills, repo, expected_parent=expected_parent
         )
@@ -164,6 +168,26 @@ def dispatch_task(
                 _write(repo, records)
     return _boot_after(result, "task", work_id, by, repo)
 
+
+
+def _supersession_refusal(work_id: str, root: Path) -> DispatchResult | None:
+    from cascade.board.errors import SchemaError
+    from cascade.board.supersession import read_supersession_admission
+    from cascade.board.work_ids import tier_of_work_id
+
+    try:
+        tier = tier_of_work_id(work_id)
+    except SchemaError:
+        return None
+    if tier not in {"feature", "task"}:
+        return None
+    try:
+        admission = read_supersession_admission(work_id, root=root)
+    except (OSError, ValueError, SchemaError) as exc:
+        return _fail("supersession_evidence_unavailable", detail=str(exc))
+    if admission is not None:
+        return _fail("child_supersession_admitted", detail=admission.request_id)
+    return None
 
 def _boot_after(
     result: DispatchResult,

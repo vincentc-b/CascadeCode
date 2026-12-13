@@ -52,9 +52,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/DESIGN.md"
             }
         }
-        board_component = component "Board" "Owns Markdown lifecycle transitions, child cancellation checkpoints and parent feedback." "cascade.board" {
+        board_component = component "Board" "Owns Markdown lifecycle transitions, direct-child supersession admission, cancellation checkpoints and parent feedback." "cascade.board" {
             properties {
                 "cascade.semanticId" "element.component.board"
+                "cascade.designPath" "cascade/board/DESIGN.md"
             }
         }
         agent_component = component "Agent runtime" "Normalizes provider turns and capability checks." "cascade.agent" {
@@ -96,6 +97,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         boss_component = component "Boss" "Owns rollups, merge gates, review acceptance orchestration, and completion." "cascade.boss" {
             properties {
                 "cascade.semanticId" "element.component.boss"
+                "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
         workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
@@ -201,7 +203,7 @@ exports = supervisor -> structurizr_cli "Requests an isolated export from" {
         "cascade.semanticId" "relationship.supervisor-exports-with-cli"
     }
 }
-watchdog_reads_board = watchdog_component -> board_component "Observes lifecycle state and current Feature delivery evidence" {
+watchdog_reads_board = watchdog_component -> board_component "Reads the durable direct-child dispatch fence, lifecycle state and current Feature delivery evidence. Proposed: also fence both dispatch tiers on admitted supersession and canonical disposition" {
     properties {
         "cascade.semanticId" "relationship.watchdog-reads-board"
     }
@@ -1343,7 +1345,7 @@ code_watchdog_tick = element "watchdog_tick" "Function" "Checks active work, con
     }
 }
 
-code_watchdog_dispatch = element "dispatch_task" "Function" "Checks Task admission before activating and starting work." {
+code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock before Task dispatch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch"
         "cascade.parent" "element.component.watchdog"
@@ -8055,13 +8057,13 @@ rel_checkout_decision = workspace_component -> task_team "Persists generation-bo
     }
 }
 
-rel_supersede_feature = epic_team -> board_component "Proposed: request checkpointed cancellation of an eligible direct Feature" {
+rel_supersede_feature = epic_team -> board_component "Requests direct Feature supersession against canonical plan and authority evidence" {
     properties {
         "cascade.semanticId" "relationship.supersede-feature"
     }
 }
 
-rel_supersede_task = feature_team -> board_component "Proposed: request checkpointed cancellation of an eligible direct Task" {
+rel_supersede_task = feature_team -> board_component "Requests direct Task supersession against canonical plan and authority evidence" {
     properties {
         "cascade.semanticId" "relationship.supersede-task"
     }
@@ -8751,5 +8753,188 @@ code_boss_trunk_preflight_to_code_workspace_checkout_gate_receipt = code_boss_tr
 code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged_epic -> code_workspace_checkout_gate_receipt "Records verified closure after persisted independent acceptance" {
     properties {
         "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-workspace-checkout-gate-receipt"
+    }
+}
+
+code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function" "Checks the durable supersession fence under the lifecycle lock before Feature dispatch." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.feature-retirement-dispatch"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "dispatch_feature"
+    }
+}
+
+code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks merged Feature state and examines child copies in the registered Epic checkout." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-child-gate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_epic_close_blocker"
+    }
+}
+
+code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" "Function" "Matches terminal Feature cleanup and resolved reduced-scope parent feedback." {
+    properties {
+        "cascade.semanticId" "element.code.boss.cancelled-feature-proof"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_child_feature_satisfies_closeout"
+    }
+}
+
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Requires terminal completion of each Task before Feature rollup." {
+    properties {
+        "cascade.semanticId" "element.code.boss.feature-child-gate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/rollup.py"
+        "cascade.sourceSymbol" "_all_child_tasks_completed"
+    }
+}
+
+code_boss_epic_child_gate_to_code_boss_cancelled_feature_proof_retirement = code_boss_epic_child_gate -> code_boss_cancelled_feature_proof "Checks each Feature and its review copy" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-child-gate-to-code-boss-cancelled-feature-proof-retirement"
+    }
+}
+
+code_boss_feature_to_code_boss_feature_child_gate_retirement = code_boss_feature -> code_boss_feature_child_gate "Checks terminal Tasks before rollup" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-to-code-boss-feature-child-gate-retirement"
+    }
+}
+
+code_boss_epic_to_code_boss_epic_child_gate_retirement = code_boss_epic -> code_boss_epic_child_gate "Checks children before closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-to-code-boss-epic-child-gate-retirement"
+    }
+}
+
+code_epic_supersede_feature = element "supersede_feature" "Function" "Submit the invoking Epic and exact accepted decision to Board" {
+    properties {
+        "cascade.semanticId" "element.code.epic.supersede-feature"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/registry.py"
+        "cascade.sourceSymbol" "supersede_feature"
+    }
+}
+
+code_feature_supersede_task = element "supersede_task" "Function" "Submit the invoking Feature and exact accepted decision to Board" {
+    properties {
+        "cascade.semanticId" "element.code.feature.supersede-task"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/registry.py"
+        "cascade.sourceSymbol" "supersede_task"
+    }
+}
+
+code_task_execution_view = element "execution_view" "Function" "Read durable execution evidence used to preserve started Tasks" {
+    properties {
+        "cascade.semanticId" "element.code.task.execution-view"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "execution_view"
+    }
+}
+
+code_board_supersession = element "admit_child_supersession" "Function" "Prove scope, authority and unstarted state and persist an exact admission before cancellation" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "admit_child_supersession"
+    }
+}
+
+code_board_supersession_read = element "read_supersession_admission" "Function" "Read the retained generation and verify its request identity after restart" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession-read"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "read_supersession_admission"
+    }
+}
+
+code_board_supersession_outcome = element "SupersessionOutcome" "TypedDict" "Carries owner, request, dispatch fence, cleanup and prerequisite independently" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession-outcome"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "SupersessionOutcome"
+    }
+}
+
+code_watchdog_supersession_refusal = element "_supersession_refusal" "Function" "Refuse an admitted child or unreadable admission evidence under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.supersession-refusal"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_supersession_refusal"
+    }
+}
+
+rel_epic_registry_supersede_feature = code_epic_registry -> code_epic_supersede_feature "Registers the scoped tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-registry-supersede-feature"
+    }
+}
+
+rel_epic_supersede_feature_admission = code_epic_supersede_feature -> code_board_supersession "Delegates exact direct-child admission" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-supersede-feature-admission"
+    }
+}
+
+rel_feature_registry_supersede_task = code_feature_registry -> code_feature_supersede_task "Registers the scoped tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-registry-supersede-task"
+    }
+}
+
+rel_feature_supersede_task_admission = code_feature_supersede_task -> code_board_supersession "Delegates exact direct-child admission" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-supersede-task-admission"
+    }
+}
+
+rel_board_supersession_to_cancel = code_board_supersession -> code_board_cancel "Resume checkpointed cancellation for the admitted generation" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-cancel"
+    }
+}
+
+rel_board_supersession_to_read = code_board_supersession -> code_board_supersession_read "Match an existing generation before replay" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-read"
+    }
+}
+
+rel_board_supersession_to_outcome = code_board_supersession -> code_board_supersession_outcome "Returns typed state" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-outcome"
+    }
+}
+
+rel_board_supersession_task_execution = code_board_supersession -> code_task_execution_view "Check for durable Task execution history" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-task-execution"
+    }
+}
+
+rel_watchdog_task_supersession = code_watchdog_dispatch -> code_watchdog_supersession_refusal "Checks the fence before Task dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-task-supersession"
+    }
+}
+
+rel_watchdog_feature_supersession = code_watchdog_feature_retirement_dispatch -> code_watchdog_supersession_refusal "Checks the fence before Feature dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-feature-supersession"
+    }
+}
+
+rel_watchdog_read_supersession = code_watchdog_supersession_refusal -> code_board_supersession_read "Reads the durable dispatch fence" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-read-supersession"
     }
 }

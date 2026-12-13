@@ -176,6 +176,11 @@ for the child. A repeated cancellation of an already cancelled child retries
 feedback recording. Disposition writes the selected choice before routing
 `cancel_parent` through the same cancellation service.
 
+[Boss closeout](../boss/DESIGN.md#child-completion-evidence) consumes the
+child checkpoint and parent feedback together. The parent feedback is durable
+in the parent Markdown document. The child cleanup state is durable in the
+child Markdown document.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Cancelling: persist reason and teardown step
@@ -194,3 +199,50 @@ copies. [Cleanup tests](../../tests/test_cancellation_cleanup.py)
 and [feedback tests](../../tests/test_cancellation_feedback.py) cover the
 existing restart and disposition behavior; the canonical-copy scenario remains
 an explicit verification gap.
+
+### Direct-child supersession admission
+
+`REQ-BOARD-SUPERSESSION-001` covers Epic-to-Feature and Feature-to-Task
+supersession. Under the tracking-root lifecycle lock,
+[`admit_child_supersession`](supersession.py) proves the writable parent
+and child, checks the exact committed parent and child documents, and checks
+for dispatch, checkpoint, execution and checkout evidence. A pristine
+provisioned Task can qualify before dispatch. An active child or unproved,
+live or dirty checkout requires reconciliation or separate authority.
+
+Authority comes from an authenticated operator instruction or a current
+accepted operator decision whose evidence reference covers the two IDs, the
+parent plan revision, reason and any replacement or accepted delivery reference.
+The replacement must be a distinct direct child at the named Git revision.
+An accepted-delivery reference must also match verified integration into the
+owning parent. Plan approvals continue to authorize their own lifecycle
+actions independently.
+
+Board atomically retains one admission per child in
+`.cascade/supersession-admissions/` at the tracking root. Its content-derived
+request ID binds both tiers and IDs, the document owner, exact revisions,
+reason, authority and references. The typed result exposes admission, fence
+and cleanup state independently. Consumers read the generation through
+[`read_supersession_admission`](supersession.py). The
+[Watchdog dispatch fence](../watchdog/DESIGN.md#direct-child-supersession-dispatch)
+uses that reader while holding the same lock. An unreadable admission prevents
+dispatch until reconciliation.
+
+```mermaid
+flowchart TD
+    Request[Scoped request] --> Lock[Resolve direct owners under lifecycle lock]
+    Lock --> Check{Exact authority and unstarted work?}
+    Check -->|No| Refusal[Preserve work and report prerequisite]
+    Check -->|Yes| Record[Persist the exact generation]
+    Record --> Cancel[Enter checkpointed cancellation with that generation]
+    Record --> Fence[Refuse subsequent dispatch]
+    Cancel -->|interrupted| Retry[Rejoin matching admission and resume]
+    Retry --> Cancel
+```
+
+The [Board Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-board-code`) links admission, readback, typed outcome and
+[`cancel_work_item`](../cancellation.py). The existing cancellation service
+owns teardown and feedback. Admission supplies no implementation credit.
+[Real Git tests](../../tests/board/test_child_supersession.py) exercise both tiers,
+an interruption before teardown, concurrent direct dispatch and exact replay.

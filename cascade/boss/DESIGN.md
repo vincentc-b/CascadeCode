@@ -10,6 +10,28 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ## Delivery and closeout
 
+### Child completion evidence
+
+Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+to open `cascade-boss-code`. Feature rollup calls
+[`_all_child_tasks_completed`](rollup.py) for terminal Task documents.
+Epic closeout calls [`_epic_close_blocker`](epic_complete.py) to check the
+merged board and inspect child copies present in the registered Epic checkout.
+[`_child_feature_satisfies_closeout`](epic_complete.py) accepts a cancelled
+Feature only when its terminal cleanup is complete and the parent supplies one
+resolved reduced-scope feedback entry matching the child, tier, parent, reason
+and cancellation timestamp. See the [Board cancellation lifecycle](../board/DESIGN.md#child-cancellation-and-parent-feedback).
+
+```mermaid
+flowchart LR
+    Check[Read Epic and children from merged board] --> Match{Terminal child evidence matches?}
+    Match -->|Yes| Copies[Check present child copies in Epic checkout]
+    Copies -->|Match| Review[Check review and comment obligations]
+    Match -->|No| Hold[Return incomplete child IDs]
+    Copies -->|Mismatch| Hold
+    Hold --> Later[Re-evaluate durable documents on the next check]
+```
+
 During Feature completion reconciliation, Boss records the observed disposition
 of the polled review before checking its acceptance evidence. This lets the
 War Room show an Epic-target merge while exact-generation verification is still

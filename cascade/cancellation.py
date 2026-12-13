@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Callable
 
 from cascade.board.context import resolve_root
-from cascade.board.errors import BoardError
+from cascade.board.errors import BoardError, SchemaError
 from cascade.board.gitutil import has_git
 from cascade.board.lock import process_lock
 from cascade.board.paths import column_dir
-from cascade.board.store import list_board, read_doc, save_doc
+from cascade.board.store import list_board, read_doc, read_doc_in_worktree, save_doc
 from cascade.board.types import WorkDoc, WorkId
 
 
@@ -59,6 +59,54 @@ def cancel_work_item(
     root: Path | None = None,
     effect: CancellationEffect | None = None,
     discard_uncommitted: bool = False,
+    supersession_id: str | None = None,
+) -> CancellationResult:
+    """Cancel under the same lifecycle lock used for direct-child admission."""
+    from cascade.board.supersession import read_supersession_admission
+    from cascade.board.work_ids import tier_of_work_id
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    repo = resolve_root(root)
+    with task_lifecycle_lock(root=repo):
+        try:
+            tier = tier_of_work_id(work_id)
+            admission = (
+                read_supersession_admission(work_id, root=repo)
+                if tier in {"feature", "task"} else None
+            )
+        except (OSError, ValueError, SchemaError) as exc:
+            raise CancellationError("supersession_evidence_unavailable", str(exc)) from exc
+        owner = None
+        if admission is not None or supersession_id is not None:
+            if (
+                admission is None or admission.request_id != supersession_id
+                or admission.reason != reason or discard_uncommitted
+            ):
+                raise CancellationError(
+                    "supersession_admitted",
+                    "resume cancellation through the exact admitted supersession",
+                )
+            from cascade.workspace.integration_worktree import resolve_mutation_owner
+
+            owner = resolve_mutation_owner(
+                work_id, trunk=repo, tier=admission.child_tier, parent=admission.parent_id,
+            )
+            if str(owner) != admission.owner_root:
+                raise CancellationError("supersession_owner_changed", "reconcile the admitted child owner")
+        return _cancel_work_item(
+            work_id, reason, repo=repo, exact_owner=owner, effect=effect,
+            discard_uncommitted=discard_uncommitted,
+        )
+
+
+def _cancel_work_item(
+    work_id: WorkId,
+    reason: str,
+    *,
+    repo: Path,
+    exact_owner: Path | None,
+    effect: CancellationEffect | None,
+    discard_uncommitted: bool,
 ) -> CancellationResult:
     """Cancel one work item and tear down only its registered local artifacts.
 
@@ -71,9 +119,11 @@ def cancel_work_item(
     if not normalized_reason:
         raise CancellationReasonRequired()
 
-    repo = resolve_root(root)
     with process_lock:
-        doc = read_doc(work_id, root=repo)
+        doc = (
+            read_doc_in_worktree(work_id, exact_owner) if exact_owner is not None
+            else read_doc(work_id, root=repo)
+        )
         if doc.meta.status == "cancelled":
             from cascade.cancellation_feedback import record_parent_cancellation_feedback
 
@@ -112,7 +162,10 @@ def cancel_work_item(
         doc, repo, discard_uncommitted=discard_uncommitted
     )
     with process_lock:
-        doc = read_doc(work_id, root=repo)
+        doc = (
+            read_doc_in_worktree(work_id, exact_owner) if exact_owner is not None
+            else read_doc(work_id, root=repo)
+        )
         if not teardown.complete:
             doc.meta.status = "cancelling"
             doc.meta.cancellation_step = teardown.step

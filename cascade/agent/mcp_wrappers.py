@@ -383,6 +383,8 @@ def mcp_tool_catalog(
 
 
 def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
+    if name in {"supersede_feature", "supersede_task"}:
+        return "Retire an unstarted direct child using a current, authenticated supersession decision. Omit the decision identifiers to get the evidence reference for operator review."
     if name == "publish_operator_request":
         return (
             "Ask the operator for a decision on your original action and material generation. "
@@ -460,7 +462,21 @@ def _feature_tool_names() -> set[str]:
 
 _BOSS_TOOL_NAMES = frozenset({"dispatch_feature", "dispatch_task", "get_boss_view"})
 
+_SUPERSESSION_SCHEMA = {
+    "type": "object",
+    "required": ["child_id", "parent_revision", "reason"],
+    "additionalProperties": False,
+    "properties": {
+        key: {"type": "string"}
+        for key in (
+            "child_id", "parent_revision", "reason", "action_id", "decision_ref",
+            "replacement_id", "replacement_revision", "accepted_delivery",
+        )
+    },
+}
+
 _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "supersede_feature": _SUPERSESSION_SCHEMA,
     "publish_operator_request": {
         "type": "object",
         "properties": {
@@ -672,6 +688,7 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "supersede_task": _SUPERSESSION_SCHEMA,
     "publish_architecture_review": _EPIC_TOOL_SCHEMAS["publish_architecture_review"],
     "refresh_dependency_status": {
         "type": "object",

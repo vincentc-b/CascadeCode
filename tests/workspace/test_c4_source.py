@@ -223,14 +223,20 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
     ("code_dashboard_operator_detail", "dashboard"),
     ("code_dashboard_operator_verification", "dashboard"),
     ("code_epic_role_receives_input", "epic-team"),
+    ("code_epic_supersede_feature", "epic-team"),
+    ("code_feature_supersede_task", "feature-team"),
+    ("code_task_execution_view", "task-team"),
+    ("code_watchdog_supersession_refusal", "watchdog"),
+    ("code_board_supersession", "board"),
 ])
 def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str, component: str) -> None:
     workspace = _copy_workspace(tmp_path)
     model = workspace / "model.dsl"
     before, after = model.read_text().split(marker + " = element", 1)
+    other = "agent" if component == "board" else "board"
     model.write_text(before + marker + " = element" + after.replace(
         f'"cascade.parent" "element.component.{component}"',
-        '"cascade.parent" "element.component.board"', 1,
+        f'"cascade.parent" "element.component.{other}"', 1,
     ))
     with pytest.raises(C4SourceError, match="owning component"):
         validate_c4_workspace(workspace)
@@ -239,6 +245,11 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
     ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
+    ("cascade/epic/registry.py", "supersede_feature"),
+    ("cascade/feature/registry.py", "supersede_task"),
+    ("cascade/board/supersession.py", "admit_child_supersession"),
+    ("cascade/watchdog/dispatch.py", "dispatch_feature"),
+    ("cascade/watchdog/dispatch.py", "dispatch_task"),
     ("cascade/watchdog/incident_postcheck.py", "record_team_delivery_restoration"),
     ("cascade/epic/graph.py", "_role_receives_input"),
     ("cascade/workspace/reconciliation.py", "record_reconciliation_receipt"),

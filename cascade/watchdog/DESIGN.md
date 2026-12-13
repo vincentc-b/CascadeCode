@@ -997,3 +997,19 @@ including the observation, progress clock, role fence and postcheck.
 Verification covers [real-board Epic planning recovery](../../tests/watchdog/test_epic_planning_recovery.py),
 [delivery observation and queue replay](../../tests/watchdog/test_team_delivery_check.py)
 and [independent delivery receipts](../../tests/watchdog/test_team_delivery_receipt_journey.py).
+
+## Direct-child supersession dispatch
+
+[`dispatch_feature` and `dispatch_task`](dispatch.py) read the
+[Board supersession generation](../board/DESIGN.md#direct-child-supersession-admission)
+inside the tracking-root lifecycle lock, before activation, queue events or
+provider boot. This applies to direct calls and candidates from the scheduler.
+An admitted generation returns `child_supersession_admitted` with its request
+ID. Unreadable evidence returns `supersession_evidence_unavailable`.
+A dispatch that wins the lock first leaves an active document or execution
+evidence that Board uses to preserve the work.
+
+The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-watchdog-code`) connects both dispatch entries to the fence.
+[Concurrency and restart tests](../../tests/board/test_child_supersession.py)
+exercise direct entry at both tiers while an admitted child still appears in backlog.
