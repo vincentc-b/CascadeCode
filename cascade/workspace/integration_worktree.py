@@ -1050,6 +1050,26 @@ def create_integration_worktree(
         or _branch_exists(trunk, branch)
     ):
         raise GitError("Existing unregistered Epic checkout or branch; preserved for recovery.")
+
+    if kind == "feature" and prepare is None and wt_path.is_dir():
+        existing = get_integration_worktree(trunk, kind, work_id)
+        if existing is not None:
+            actual_branch = subprocess.run(
+                ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+                cwd=wt_path, capture_output=True, text=True,
+            )
+            if (
+                existing.path != wt_path or existing.branch != branch
+                or actual_branch.returncode or actual_branch.stdout.strip() != branch
+            ):
+                raise GitError(f"Registered Feature checkout does not match {branch}")
+            _prove_integration_checkout_history(
+                trunk=trunk, checkout=wt_path, base_ref=admission_ref, base_sha=base_sha,
+            )
+            record = replace(existing, base_sha=base_sha)
+            _upsert_registry_entry(trunk, record)
+            return record
+
     _remove_stale_worktree(trunk, wt_path)
 
     branch_existed = _branch_exists(trunk, branch)
@@ -1429,18 +1449,6 @@ def is_trunk_pointer(meta: WorkMeta) -> bool:
     return meta.tier == "epic" and meta.integration_branch is not None
 
 
-def _boards_for_trunk(trunk: Path, *, readonly: bool = False) -> list[BoardIndex]:
-    """One board scan per checkout. Callers must not scan again per work id."""
-
-    trunk = trunk.resolve()
-    boards = [list_board(trunk)]
-    entries = load_registry_readonly(trunk) if readonly else load_registry(trunk)
-    for entry in entries:
-        if entry.path.is_dir():
-            boards.append(list_board(entry.path))
-    return boards
-
-
 def invalidate_merged_board(trunk: Path) -> None:
     """Drop the shared supervisor-board snapshot after a board or registry write."""
 
@@ -1518,8 +1526,10 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
     """Build the supervisor view from trunk and registered worktrees."""
 
     trunk = trunk.resolve()
-    boards = _boards_for_trunk(trunk, readonly=readonly)
-    trunk_board = boards[0]
+    entries = load_registry_readonly(trunk) if readonly else load_registry(trunk)
+    feature_owners = {entry.work_id: entry.path for entry in entries if entry.kind == "feature"}
+    trunk_board = list_board(trunk)
+    boards = [trunk_board, *(list_board(entry.path) for entry in entries if entry.path.is_dir())]
     completed_trunk_epics = {
         work_id: meta
         for work_id, meta in trunk_board.by_id.items()
@@ -1547,7 +1557,15 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
                 by_id[work_id] = completed_trunk_epics[work_id]
                 continue
             current = by_id.get(work_id)
-            if current is None or _meta_preference(meta) > _meta_preference(current):
+            # At the same lifecycle rank, a sibling's retained copy cannot
+            # replace the Feature owner's plan during redispatch.
+            owner = feature_owners.get(work_id)
+            own_copy = owner is not None and meta.path.is_relative_to(owner)
+            if current is None or (
+                _meta_preference(meta), own_copy
+            ) > (
+                _meta_preference(current), owner is not None and current.path.is_relative_to(owner)
+            ):
                 by_id[work_id] = meta
     for work_id, approved_at in approvals.items():
         if work_id in by_id:

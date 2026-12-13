@@ -11,6 +11,7 @@ from cascade.board.types import BoardIndex, WorkMeta
 from cascade.dependency_evaluation import evaluate_dependencies
 from cascade.war_room.room_settings import effective_stacked_pr_enabled
 from cascade.workspace.integration_worktree import (
+    get_integration_worktree,
     integration_branch,
     locate_trunk,
     merged_board,
@@ -389,16 +390,34 @@ def ensure_feature_dispatch_selection(
     plan = plan_feature_dispatch(feature_id, meta, board, root=root)
     if plan.ok and plan.selection is not None:
         if existing is not None and existing != plan.selection:
-            from cascade.workspace.integration_worktree import get_integration_worktree
-
-            # A persisted choice alone is not proof that a checkout was created.
-            # Replan before branch creation; never silently change an existing
-            # worktree's base after an interrupted activation.
-            if get_integration_worktree(root, "feature", feature_id) is not None:
+            checkout = get_integration_worktree(root, "feature", feature_id)
+            if checkout is not None and not _can_refresh_retained_base(
+                existing, plan.selection, checkout.branch, root=root,
+            ):
                 return FeatureDispatchPlan(ok=False, reason="stale_dispatch_selection")
         if existing != plan.selection:
             persist_feature_dispatch_selection(plan.selection, root=root)
     return plan
+
+
+def _can_refresh_retained_base(
+    previous: FeatureDispatchSelection, selection: FeatureDispatchSelection,
+    feature_branch: str, *, root: Path,
+) -> bool:
+    """Refresh an unpublished stack after its retained branch incorporates the Epic."""
+    from cascade.review import _git_ref_ancestor, feature_delivery_view
+
+    predecessor = previous.predecessor_id
+    return (
+        predecessor is not None
+        and selection.predecessor_id is None
+        and feature_branch == integration_branch("feature", selection.feature_id)
+        and not feature_pull_request_linked(selection.feature_id, root=root)
+        and feature_delivery_view(predecessor, root=root).get("phase") == "verified_integrated"
+        and _git_ref_ancestor(
+            locate_trunk(root), f"refs/heads/{selection.base_branch}", f"refs/heads/{feature_branch}",
+        )
+    )
 
 
 def review_target_branch(feature_id: str, epic_id: str, *, root: Path) -> str:
