@@ -135,6 +135,8 @@ custom "cascade-board-code" {
     include code_board_supersession
     include code_board_supersession_read
     include code_board_supersession_outcome
+    include code_board_canonical_lifecycle
+    include code_board_cancellation_fence
     autoLayout lr
 }
 
@@ -242,6 +244,8 @@ custom "cascade-dashboard-code" {
     include code_dashboard_team_check_ui
     include code_dashboard_work_delivery code_dashboard_operator_request_summaries code_dashboard_operator_card code_dashboard_operator_detail code_dashboard_operator_form
     include code_dashboard_checkout_decision
+    include code_dashboard_cancellation
+    include code_dashboard_cancellation_ui
     autoLayout lr
 }
 
@@ -255,6 +259,7 @@ custom "cascade-workspace-commands-code" {
     include code_cli_runtime_authority code_cli_loaded_runtime code_cli_validate_runtime code_cli_host_verify_runtime code_cli_current_runtime
     include code_cli_prepared_candidate code_cli_prepare_candidate code_cli_recheck_candidate code_cli_package_receipt code_cli_transition_writer code_cli_transition_request code_cli_transition_resume code_cli_transition_recovery code_cli_transition_projection code_cli_transition_control code_cli_launcher_activation code_cli_worker_activation code_cli_full_pair_activation code_cli_full_pair_adoption code_cli_full_pair_completion code_cli_successor_status code_cli_refresh_process_observation code_cli_retained_observer code_cli_observe_pair code_cli_observe_worker_activation
     include code_cli_admission_request code_cli_admission_ack code_cli_admission_parser code_cli_admission_gate
+    include code_cli_cancellation
     autoLayout lr
 }
 

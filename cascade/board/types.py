@@ -66,6 +66,15 @@ class CancellationFeedback:
     )
     disposition: CancellationDisposition | None = None
     resolved_at: datetime | None = None
+    cleanup_step: str | None = None
+    request_id: str | None = None
+    plan_revision: str | None = None
+    decision_ref: str | None = None
+    source_revision: str | None = None
+    source_path: str | None = None
+    replacement_id: str | None = None
+    replacement_revision: str | None = None
+    accepted_delivery: str | None = None
 
 
 @dataclass(frozen=True)
@@ -117,6 +126,8 @@ class WorkMeta:
     plan_approved_at: datetime | None = None
     cancellation_reason: str | None = None
     cancelled_at: datetime | None = None
+    cancellation_source_revision: str | None = None
+    cancellation_request_id: str | None = None
     cancellation_step: str | None = None
     cancellation_error: str | None = None
     cancellation_feedback: list[CancellationFeedback] = field(default_factory=list)

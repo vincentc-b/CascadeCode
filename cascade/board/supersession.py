@@ -63,6 +63,7 @@ class SupersessionOutcome(TypedDict):
     evidence_ref: str | None
     dispatch_fenced: bool
     cleanup: Literal["not_started", "pending", "complete"]
+    feedback: dict | None
     prerequisite: str | None
 
 
@@ -79,6 +80,13 @@ def _path(child_id: str, root: Path) -> Path:
     )
 
 
+def supersession_admission_exists(child_id: str, *, root: Path) -> bool:
+    if tier_of_work_id(child_id) not in {"feature", "task"}:
+        return False
+    path = _path(child_id, root)
+    return path.is_symlink() or path.exists()
+
+
 def read_supersession_admission(
     child_id: str, *, root: Path
 ) -> SupersessionAdmission | None:
@@ -86,6 +94,8 @@ def read_supersession_admission(
     if tier_of_work_id(child_id) not in {"feature", "task"}:
         raise SchemaError("supersession requires a Feature or Task")
     path = _path(child_id, root)
+    if path.is_symlink():
+        raise SchemaError(f"unproved supersession admission for {child_id}")
     try:
         with path.open(encoding="utf-8") as stream:
             row = json.loads(stream.read(16385))
@@ -171,20 +181,34 @@ def _authority(
     )
 
 
-def _owned_doc(
-    work_id: str, root: Path, *, tier: WorkTier, parent: str | None = None
+def read_canonical_lifecycle_doc(
+    work_id: str, root: Path, *, tier: WorkTier, parent: str | None = None,
+    cancellation_resume: bool = False, readonly: bool = False,
 ) -> tuple[Path, WorkDoc]:
-    owner = resolve_mutation_owner(work_id, trunk=root, tier=tier, parent=parent)
+    from cascade.board.gitutil import has_git
+    from cascade.task.lifecycle_lock import lifecycle_root
+
+    owner = (
+        resolve_mutation_owner(
+            work_id, trunk=root, tier=tier, parent=parent,
+            cancellation_resume=cancellation_resume, readonly=readonly,
+        )
+        if has_git(root) else lifecycle_root(root)
+    )
     doc = read_doc_in_worktree(work_id, owner)
-    validate_work_id_identity(doc.meta.id, tier=doc.meta.tier, parent=doc.meta.parent)
+    validate_work_id_identity(doc.meta.id, tier=tier, parent=doc.meta.parent)
+    if doc.meta.tier != tier or (parent is not None and doc.meta.parent != parent):
+        raise SchemaError(f"unexpected tier or parent for {work_id}")
     path = doc.meta.path
     if not path.is_relative_to(owner) or path.resolve() != path or path.is_symlink():
         raise SchemaError(f"unproved physical document for {work_id}")
     if path.parent != owner / column_dir(tier, column_for_status(doc.meta.status)):
         raise SchemaError(f"wrong lifecycle column for {work_id}")
     rel = path.relative_to(owner).as_posix()
-    if not doc.sha or read_blob(owner, doc.sha, rel) != path.read_text(
-        encoding="utf-8"
+    if has_git(owner) and (
+        not doc.sha
+        or read_blob(owner, doc.sha, rel) != path.read_text(encoding="utf-8")
+        or _run(["diff", "--cached", "--quiet", "--", rel], owner, check=False).returncode
     ):
         raise SchemaError(
             f"commit the canonical document for {work_id} before retrying"
@@ -192,7 +216,7 @@ def _owned_doc(
     return owner, doc
 
 
-def _require_unstarted(child: WorkDoc, owner: Path, root: Path) -> None:
+def require_unstarted_child(child: WorkDoc, owner: Path, root: Path) -> None:
     from cascade.task.execution import ExecutionStoreUnavailable, execution_view
     from cascade.watchdog.events import read_events
     from cascade.workspace.kickoff import graph_turn_owner_is_live
@@ -207,11 +231,11 @@ def _require_unstarted(child: WorkDoc, owner: Path, root: Path) -> None:
         raise SchemaError("reconcile conflicting child checkout registrations")
     entry = entries[0] if entries else None
     if entry is not None and entry.path.is_dir():
-        if _run(["status", "--porcelain", "--untracked-files=all"], entry.path).stdout:
+        if _run(["--no-optional-locks", "status", "--porcelain", "--untracked-files=all"], entry.path).stdout:
             raise SchemaError(
                 "preserve and reconcile the dirty child checkout before retrying"
             )
-    if _run(["status", "--porcelain", "--untracked-files=all"], owner).stdout:
+    if _run(["--no-optional-locks", "status", "--porcelain", "--untracked-files=all"], owner).stdout:
         raise SchemaError(
             "preserve and reconcile the dirty document owner before retrying"
         )
@@ -249,9 +273,16 @@ def _require_unstarted(child: WorkDoc, owner: Path, root: Path) -> None:
         if (
             meta.tier != "task"
             or entry.kind != "task"
-            or not entry.path.is_dir()
-            or _listed_worktree_state(root, entry.path) != (True, False)
-            or head_sha(entry.path) != entry.base_sha
+            or (entry.path.is_dir() and (
+                _listed_worktree_state(root, entry.path) != (True, False)
+                or head_sha(entry.path) != entry.base_sha
+            ))
+            or (not entry.path.is_dir() and (
+                meta.status != "cancelling" or _run(
+                    ["rev-parse", "--verify", "--quiet", f"refs/heads/{entry.branch}"],
+                    root, check=False,
+                ).stdout.strip() not in {"", entry.base_sha}
+            ))
         ):
             raise SchemaError(
                 "reconcile the registered child checkout before proving it unstarted"
@@ -270,13 +301,15 @@ def _require_unstarted(child: WorkDoc, owner: Path, root: Path) -> None:
             )
 
 
-def _require_replacement(
+def require_supersession_replacement(
     root: Path,
     parent: WorkDoc,
     child: WorkDoc,
     replacement_id: str | None,
     replacement_revision: str | None,
     accepted_delivery: str | None,
+    *,
+    readonly: bool = False,
 ) -> None:
     if (
         replacement_id is None
@@ -292,11 +325,11 @@ def _require_replacement(
         raise SchemaError(
             "provide a distinct direct replacement with its exact document revision"
         )
-    _, replacement = _owned_doc(
+    _, replacement = read_canonical_lifecycle_doc(
         replacement_id,
         root,
         tier=child.meta.tier,
-        parent=parent.meta.id,
+        parent=parent.meta.id, readonly=readonly,
     )
     if replacement.sha != replacement_revision or replacement.meta.status in _CLEANUP:
         raise SchemaError("replacement document revision or lifecycle changed")
@@ -378,6 +411,7 @@ def admit_child_supersession(
         evidence_ref=None,
         dispatch_fenced=False,
         cleanup="not_started",
+        feedback=None,
         prerequisite=None,
     )
     try:
@@ -396,9 +430,9 @@ def admit_child_supersession(
         project = get_project_context()
         product = locate_trunk(project.target.root if project is not None else root)
         with task_lifecycle_lock(root=root):
-            owner, parent = _owned_doc(parent_id, root, tier=parent_tier)
-            child_owner, child = _owned_doc(
-                child_id, root, tier=child_tier, parent=parent_id
+            owner, parent = read_canonical_lifecycle_doc(parent_id, root, tier=parent_tier)
+            child_owner, child = read_canonical_lifecycle_doc(
+                child_id, root, tier=child_tier, parent=parent_id, cancellation_resume=True
             )
             outcome["owner_root"] = str(owner)
             admission = read_supersession_admission(child_id, root=root)
@@ -483,8 +517,8 @@ def admit_child_supersession(
             if child.meta.status in _OPEN:
                 if parent.sha != parent_revision or child.sha != request.child_revision:
                     raise SchemaError("canonical parent or child revision changed")
-                _require_unstarted(child, owner, product)
-                _require_replacement(
+                require_unstarted_child(child, owner, product)
+                require_supersession_replacement(
                     root,
                     parent,
                     child,
@@ -508,7 +542,8 @@ def admit_child_supersession(
             )
             outcome.update(
                 cleanup="complete" if result.complete else "pending",
-                prerequisite=result.cleanup_error,
+                feedback=result.feedback,
+                prerequisite=result.cleanup_error or (result.feedback or {}).get("prerequisite"),
             )
     except (BoardError, WorkspaceError, OSError, ValueError, TypeError) as exc:
         outcome["prerequisite"] = str(exc)

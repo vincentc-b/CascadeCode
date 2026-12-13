@@ -76,7 +76,7 @@ def _presentation(value: object) -> bool:
         "choices",
         "text_limit",
     }
-    if not required <= value.keys() or value.keys() - required - {"recommendation", "checkout_evidence"}:
+    if not required <= value.keys() or value.keys() - required - {"recommendation", "checkout_evidence", "cancellation_evidence"}:
         return False
     if not all(bounded_text(value[key], 1024) for key in ("objective", "decision")):
         return False
@@ -124,6 +124,22 @@ def _presentation(value: object) -> bool:
                                     value["evidence_ref"])
                 or not isinstance(checkout["safe_diff"], list) or len(checkout["safe_diff"]) > 17
                 or not all(bounded_text(line, 256) for line in checkout["safe_diff"])):
+            return False
+    if "cancellation_evidence" in value:
+        evidence = value["cancellation_evidence"]
+        if (
+            not isinstance(evidence, dict)
+            or set(evidence) != {
+                "status", "owner", "owner_path", "child_id", "reason", "cancelled_at",
+                "cleanup_step", "request_id", "plan_revision", "disposition", "prerequisite",
+                "replacement_id", "replacement_revision", "accepted_delivery",
+            }
+            or not re.fullmatch(r"cancellation:[0-9a-f]{64}", value["evidence_ref"])
+            or not all(
+                item is None or bounded_text(item, 4096)
+                for item in evidence.values()
+            )
+        ):
             return False
     recommendation = value.get("recommendation")
     return recommendation is None or (
@@ -238,6 +254,11 @@ def operator_decision_view(
         return result
     if saved:
         result.update(answer=saved, dispatch_id=row["dispatch_id"])
+        if action.get("action_kind") == "cancellation_disposition":
+            result["outcome"] = (
+                "disposition_applied" if row.get("applied_at") else "cancellation_application_pending"
+            )
+            return result
         budget = (payload.get("incident_budgets") or {}).get(
             original_budget_id(action)
         ) or {}
@@ -333,6 +354,7 @@ def record_operator_answer(
     authenticated_human: AuthenticatedHuman | None,
     root: Path,
     verify_checkout: Callable[[dict], bool] | None = None,
+    verify_cancellation: Callable[[dict], bool] | None = None,
 ) -> OperatorDecisionResult:
     """Compare the displayed binding and persist one authenticated answer."""
     if not isinstance(authenticated_human, AuthenticatedHuman) or not bounded_text(
@@ -374,6 +396,10 @@ def record_operator_answer(
             row["checkout_stale"] = True
             _save(root, payload, actions, action, rows)
             return {"status": "stale_evidence"}
+        if action.get("action_kind") == "cancellation_disposition" and (
+            verify_cancellation is None or not verify_cancellation(request)
+        ):
+            return {"status": "stale_evidence"}
         row.update(
             answer=saved,
             answered_at=_iso(None),
@@ -381,6 +407,19 @@ def record_operator_answer(
         )
         _save(root, payload, actions, action, rows)
         return operator_decision_view(payload, action, row)
+
+
+def record_operator_application(action_id: str, request_id: str, *, root: Path) -> None:
+    """Acknowledge a deterministic answer applied without scheduling a provider turn."""
+    with task_lifecycle_lock(root=root):
+        payload = _read_payload(root)
+        actions = _actions(payload)
+        action = actions[action_id]
+        rows = action["operator_requests"]
+        row = rows[request_id]
+        if not row.get("applied_at"):
+            row["applied_at"] = _iso(None)
+            _save(root, payload, actions, action, rows)
 
 
 def record_operator_queue_receipt(

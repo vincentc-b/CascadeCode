@@ -228,6 +228,9 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
     ("code_task_execution_view", "task-team"),
     ("code_watchdog_supersession_refusal", "watchdog"),
     ("code_board_supersession", "board"),
+    ("code_board_disposition", "board"),
+    ("code_cli_cancellation", "workspace-commands"),
+    ("code_dashboard_cancellation_ui", "dashboard"),
 ])
 def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str, component: str) -> None:
     workspace = _copy_workspace(tmp_path)
@@ -248,6 +251,10 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
     ("cascade/epic/registry.py", "supersede_feature"),
     ("cascade/feature/registry.py", "supersede_task"),
     ("cascade/board/supersession.py", "admit_child_supersession"),
+    ("cascade/cancellation_feedback.py", "record_parent_cancellation_feedback"),
+    ("cascade/cancellation_feedback.py", "choose_cancellation_disposition"),
+    ("cascade/cli.py", "_run_cancellation_command"),
+    ("cascade/war_room/static/operator_decision_ui.js", "appendCancellationEvidence"),
     ("cascade/watchdog/dispatch.py", "dispatch_feature"),
     ("cascade/watchdog/dispatch.py", "dispatch_task"),
     ("cascade/watchdog/incident_postcheck.py", "record_team_delivery_restoration"),

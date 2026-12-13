@@ -149,56 +149,56 @@ cover exact owner refusal and split routing.
 
 ## Child cancellation and parent feedback
 
-`REQ-BOARD-CANCEL-001`: A cancellation records its reason, timestamp and cleanup
-checkpoint in the child's document before owned artifact teardown. Interrupted
-cleanup retains a `cancelling` record with the failed step; retry resumes the
-same cancellation identity. A terminal cancelled child attempts one direct-parent
-feedback entry, and a repeated call retries interrupted recording. An existing
-unresolved feedback entry keeps parent dispatch gated.
+`REQ-BOARD-CANCEL-001`. The child document records the cancellation reason,
+timestamp, any supersession request, and cleanup checkpoint. Feature-to-Task and
+Epic-to-Feature cancellation resolve the direct child and the surviving parent
+from the registered lifecycle owner while holding the tracking lifecycle lock.
+A split repository stores the documents in tracking and resolves execution
+artifacts in the product repository.
 
-`DEC-BOARD-CANCEL-001`: Keep cancellation and disposition in the shared Board
-lifecycle service. The child document supplies the teardown checkpoint and the
-parent document supplies feedback; a separate team-local status store would
-split the lifecycle authority. Workspace performs the Git teardown through its
-registered ownership boundary. The process lock serializes local document
-writes, while interrupted Git and document operations require a retry and an
-independent check.
+`DEC-BOARD-CANCEL-001`. Board owns cancellation and disposition. The child
+document holds the cleanup checkpoint and the parent document holds the feedback.
+Workspace owns registered Git teardown and the shared operator decision ledger.
+The recorded request and checkpoint jointly identify a scoped teardown retry.
+A live Task execution lease preserves its checkout and branch. Refuse a changed
+checkout, child generation, reason or parent lineage. An
+interruption after terminal cleanup re-enters at feedback and leaves the
+original cancellation time and reason intact. When teardown transfers an owning
+parent checkout, the surviving documents retain the original branch tip in a
+private Git history ref. It supplies provenance after the source checkout is
+removed.
 
-The native [Board Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-(`cascade-board-code`) links [cancel_work_item](../cancellation.py),
-[record_parent_cancellation_feedback](../cancellation_feedback.py) and
-[choose_cancellation_disposition](../cancellation_feedback.py). Cancellation
-persists `cancelling`, stages the record outside a worktree that may be removed,
-asks [Workspace teardown](../workspace/integration_worktree.py) to remove only
-registered artifacts, then persists `cancelled` and records parent feedback.
-Feedback creation checks the direct parent tier and returns an existing entry
-for the child. A repeated cancellation of an already cancelled child retries
-feedback recording. Disposition writes the selected choice before routing
-`cancel_parent` through the same cancellation service.
-
-[Boss closeout](../boss/DESIGN.md#child-completion-evidence) consumes the
-child checkpoint and parent feedback together. The parent feedback is durable
-in the parent Markdown document. The child cleanup state is durable in the
-child Markdown document.
+| Entry point | Contract |
+|---|---|
+| [cancel_work_item](../cancellation.py) | Persists the owned checkpoint, calls Workspace teardown and verifies the surviving terminal record. A feedback hold is separate from cleanup completion. |
+| [read_canonical_lifecycle_doc](supersession.py) | Checks the registered physical destination, direct lineage, lifecycle column and committed bytes. |
+| [record_parent_cancellation_feedback](../cancellation_feedback.py) | Rechecks terminal child identity and commits one parent entry. A retained source must have committed feedback and matching cleanup evidence. Keep its physical path and revision, and preserve the source record. Duplicate, divergent and unproved copies hold. |
+| [choose_cancellation_disposition](../cancellation_feedback.py) | Applies the exact saved operator answer. The binding covers the parent plan, owner, cleanup, provenance and any scoped replacement. Identical replay keeps the original answer and time. |
+| [cancellation_dispatch_gated](../cancellation_feedback.py) | Holds missing, incomplete and unproved records. Reduced scope requires matching disposition evidence. Replacement admits the bound child while unrelated dispatch waits for accepted delivery. Parent cancellation holds until independent proof. |
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Cancelling: persist reason and teardown step
-    Cancelling --> Cancelling: record failure and resume cleanup
-    Cancelling --> Cancelled: owned cleanup complete
-    Cancelled --> FeedbackPending: create or recover parent feedback
-    FeedbackPending --> Disposed: persist selected disposition
+flowchart TD
+    Identity[Resolve canonical child and request] --> Checkpoint[Persist cancelling checkpoint]
+    Checkpoint --> Teardown[Resume owned cleanup]
+    Teardown -->|interrupted or dirty| Checkpoint
+    Teardown -->|complete| Terminal[Persist cancelled child]
+    Terminal --> Feedback[Resolve surviving owner and reconcile feedback]
+    Feedback -->|interrupted| Terminal
+    Feedback -->|ambiguous or stale| Hold[Keep dispatch and closeout held]
+    Feedback -->|proved| Decision[Publish the evidence-bound operator request]
+    Decision -->|matching authenticated answer| Disposition[Commit one disposition]
+    Disposition -->|cancel parent| Checkpoint
+    Disposition -->|replace and replan| Proof[Require independent replacement acceptance]
 ```
 
-The feedback writer currently resolves the parent through
-[read_doc](store.py); it follows the selected board projection and does not
-independently prove that the selected copy is the canonical live parent. The
-feedback and disposition paths need that additional owner proof, plus a guard
-for missing feedback, before they can release a parent gate across retained
-copies. [Cleanup tests](../../tests/test_cancellation_cleanup.py)
-and [feedback tests](../../tests/test_cancellation_feedback.py) cover the
-existing restart and disposition behavior; the canonical-copy scenario remains
-an explicit verification gap.
+The [Board Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-board-code` is reachable from the supervisor components. The [War Room
+decision interface](../war_room/DESIGN.md#cancellation-evidence-and-answers)
+presents the same evidence. [Boss closeout](../boss/DESIGN.md#child-completion-evidence)
+consumes cleanup and disposition alongside independent delivery evidence.
+[Real Git tests](../../tests/board/test_child_supersession.py) cover restart,
+retained copies, split roots and owner refusal. [Feedback tests](../../tests/test_cancellation_feedback.py)
+cover answer replay and pending disposition.
 
 ### Direct-child supersession admission
 

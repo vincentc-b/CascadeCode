@@ -1091,7 +1091,7 @@ workspace_commands_to_diagnostics = workspace_commands -> diagnostics "Dispatche
     }
 }
 
-workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts and generation-admits the supervised worker" {
+workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts the supervised worker and invokes canonical Board cancellation" {
     properties {
         "cascade.semanticId" "relationship.workspace-commands-to-supervisor"
     }
@@ -7904,7 +7904,7 @@ code_http_team_recheck_to_team_projection = code_http_team_recheck -> code_dashb
     }
 }
 
-code_board_cancel = element "cancel_work_item" "Function" "Persist the teardown checkpoint and resume incomplete cleanup." {
+code_board_cancel = element "cancel_work_item" "Function" "Prove the physical owner, persist the admitted checkpoint and resume cleanup or feedback." {
     properties {
         "cascade.semanticId" "element.code.board.cancel"
         "cascade.parent" "element.component.board"
@@ -7913,7 +7913,7 @@ code_board_cancel = element "cancel_work_item" "Function" "Persist the teardown 
     }
 }
 
-code_board_feedback = element "record_parent_cancellation_feedback" "Function" "Persist one feedback record for a cancelled direct child." {
+code_board_feedback = element "record_parent_cancellation_feedback" "Function" "Resolve the surviving parent, reconcile committed retained evidence and publish one decision." {
     properties {
         "cascade.semanticId" "element.code.board.feedback"
         "cascade.parent" "element.component.board"
@@ -7922,7 +7922,7 @@ code_board_feedback = element "record_parent_cancellation_feedback" "Function" "
     }
 }
 
-code_board_disposition = element "choose_cancellation_disposition" "Function" "Record the selected disposition and apply parent cancellation when selected." {
+code_board_disposition = element "choose_cancellation_disposition" "Function" "Rejoin the authenticated answer and apply one disposition to canonical parent feedback." {
     properties {
         "cascade.semanticId" "element.code.board.disposition"
         "cascade.parent" "element.component.board"
@@ -7988,7 +7988,7 @@ code_workspace_fetch_target = element "_fetch_target" "Function" "Fetches the co
     }
 }
 
-code_board_dispatch_gate = element "cancellation_dispatch_gated" "Function" "Pauses dispatch for recorded unresolved feedback or a parent cancellation disposition." {
+code_board_dispatch_gate = element "cancellation_dispatch_gated" "Function" "Holds dispatch and parent closeout on missing, unproved or unresolved cancellation evidence." {
     properties {
         "cascade.semanticId" "element.code.board.dispatch-gate"
         "cascade.parent" "element.component.board"
@@ -8045,7 +8045,7 @@ rel_handoff_replay = watchdog_component -> workspace_component "Routes one overd
     }
 }
 
-rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace" {
+rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace for queue delivery or Board disposition" {
     properties {
         "cascade.semanticId" "relationship.operator-answer"
     }
@@ -8177,7 +8177,7 @@ code_workspace_operator_publish = element "publish_operator_request" "Function" 
     }
 }
 
-code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the authenticated answer before appending the stable owner event." {
+code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the authenticated answer before queue delivery or applying the deterministic cancellation disposition." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-submit"
         "cascade.parent" "element.component.workspace"
@@ -8300,7 +8300,7 @@ workspace_operator_reconcile_to_workspace_queue_kickoff = code_workspace_operato
     }
 }
 
-code_http_operator_request = element "handle_get_operator_request" "Function" "Reads one exact bounded request and its durable status through the passive Workspace reader." {
+code_http_operator_request = element "handle_get_operator_request" "Function" "Reads one exact bounded request, including cancellation evidence, through the passive Workspace reader." {
     properties {
         "cascade.semanticId" "element.code.http.operator-request"
         "cascade.parent" "element.component.war-room-http"
@@ -8309,7 +8309,7 @@ code_http_operator_request = element "handle_get_operator_request" "Function" "R
     }
 }
 
-code_http_operator_answer = element "handle_post_operator_answer" "Function" "Authenticates the local operator and submits the displayed binding through Workspace." {
+code_http_operator_answer = element "handle_post_operator_answer" "Function" "Authenticates the local operator and submits the displayed generation and evidence binding through Workspace." {
     properties {
         "cascade.semanticId" "element.code.http.operator-answer"
         "cascade.parent" "element.component.war-room-http"
@@ -8936,5 +8936,110 @@ rel_watchdog_feature_supersession = code_watchdog_feature_retirement_dispatch ->
 rel_watchdog_read_supersession = code_watchdog_supersession_refusal -> code_board_supersession_read "Reads the durable dispatch fence" {
     properties {
         "cascade.semanticId" "relationship.rel-watchdog-read-supersession"
+    }
+}
+
+code_board_canonical_lifecycle = element "read_canonical_lifecycle_doc" "Function" "Proves the physical lifecycle owner and committed document before cancellation writes." {
+    properties {
+        "cascade.semanticId" "element.code.board.canonical-lifecycle"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "read_canonical_lifecycle_doc"
+    }
+}
+
+code_board_cancellation_fence = element "verify_cancellation_decision" "Function" "Checks the displayed decision against the surviving parent, committed cleanup and exact generation." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancellation-fence"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "verify_cancellation_decision"
+    }
+}
+
+code_cli_cancellation = element "_run_cancellation_command" "Function" "Resolves configured repository roles and submits cancellation or the exact local operator decision." {
+    properties {
+        "cascade.semanticId" "element.code.cli.cancellation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/cli.py"
+        "cascade.sourceSymbol" "_run_cancellation_command"
+    }
+}
+
+code_dashboard_cancellation = element "project_cancellation_feedback" "Function" "Reads canonical cleanup and disposition and shows the prerequisite when feedback is missing or unproved." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cancellation"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "project_cancellation_feedback"
+    }
+}
+
+code_dashboard_cancellation_ui = element "appendCancellationEvidence" "Function" "Shows the canonical owner, cleanup and disposition in the board and operator decision form." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cancellation-ui"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "appendCancellationEvidence"
+    }
+}
+
+rel_cli_cancellation = code_cli_main -> code_cli_cancellation "Routes local cancellation and disposition commands" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation"
+    }
+}
+
+rel_cli_cancellation_service = code_cli_cancellation -> code_board_cancel "Runs the canonical cancellation lifecycle" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation-service"
+    }
+}
+
+rel_cli_cancellation_answer = code_cli_cancellation -> code_workspace_operator_submit "Submits the exact authenticated operator answer" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation-answer"
+    }
+}
+
+rel_board_cancel_owner = code_board_cancel -> code_board_canonical_lifecycle "Re-resolves physical lifecycle documents before transitions" {
+    properties {
+        "cascade.semanticId" "relationship.board-cancel-owner"
+    }
+}
+
+rel_board_feedback_owner = code_board_feedback -> code_board_canonical_lifecycle "Rechecks the surviving owner and cleanup" {
+    properties {
+        "cascade.semanticId" "relationship.board-feedback-owner"
+    }
+}
+
+rel_board_disposition_fence = code_board_disposition -> code_board_cancellation_fence "Checks the saved answer against the exact cleanup evidence" {
+    properties {
+        "cascade.semanticId" "relationship.board-disposition-fence"
+    }
+}
+
+rel_board_answer_fence = code_workspace_operator_submit -> code_board_cancellation_fence "Verifies the canonical cancellation binding before saving" {
+    properties {
+        "cascade.semanticId" "relationship.board-answer-fence"
+    }
+}
+
+rel_board_answer_apply = code_workspace_operator_submit -> code_board_disposition "Applies the saved cancellation disposition without a provider turn" {
+    properties {
+        "cascade.semanticId" "relationship.board-answer-apply"
+    }
+}
+
+rel_dashboard_cancellation_read = code_dashboard_review_serialization -> code_dashboard_cancellation "Reads current cancellation evidence without repair" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-cancellation-read"
+    }
+}
+
+rel_dashboard_cancellation_ui = code_dashboard_operator_form -> code_dashboard_cancellation_ui "Displays the exact cancellation evidence in Review and respond" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-cancellation-ui"
     }
 }

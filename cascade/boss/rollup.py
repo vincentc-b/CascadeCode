@@ -101,6 +101,10 @@ def _try_complete_feature(
     feature_meta = board.by_id[feature_id]
     if feature_meta.tier != "feature":
         return False
+    from cascade.cancellation_feedback import cancellation_dispatch_gated
+
+    if cancellation_dispatch_gated(feature_meta, board=board, root=repo):
+        return False
     repair_verified = _current_open_review_postcheck_matches(
         feature_id, repair_postcheck, root=repo
     )

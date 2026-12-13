@@ -1,5 +1,10 @@
 {
   "elements": [
+    {"dsl_identifier": "code_dashboard_cancellation_ui", "semantic_id": "element.code.dashboard.cancellation-ui", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_cancellation", "semantic_id": "element.code.dashboard.cancellation", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_cli_cancellation", "semantic_id": "element.code.cli.cancellation", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_board_cancellation_fence", "semantic_id": "element.code.board.cancellation-fence", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_board_canonical_lifecycle", "semantic_id": "element.code.board.canonical-lifecycle", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_supersede_feature", "semantic_id": "element.code.epic.supersede-feature", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_supersede_task", "semantic_id": "element.code.feature.supersede-task", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_execution_view", "semantic_id": "element.code.task.execution-view", "fragment": "model.dsl"},
@@ -538,6 +543,16 @@
     {"path": "views.dsl", "owner": "epic_064"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_dashboard_cancellation_ui", "semantic_id": "relationship.dashboard-cancellation-ui", "source": "code_dashboard_operator_form", "destination": "code_dashboard_cancellation_ui", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_dashboard_cancellation_read", "semantic_id": "relationship.dashboard-cancellation-read", "source": "code_dashboard_review_serialization", "destination": "code_dashboard_cancellation", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_board_answer_apply", "semantic_id": "relationship.board-answer-apply", "source": "code_workspace_operator_submit", "destination": "code_board_disposition", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_board_answer_fence", "semantic_id": "relationship.board-answer-fence", "source": "code_workspace_operator_submit", "destination": "code_board_cancellation_fence", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_board_disposition_fence", "semantic_id": "relationship.board-disposition-fence", "source": "code_board_disposition", "destination": "code_board_cancellation_fence", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_board_feedback_owner", "semantic_id": "relationship.board-feedback-owner", "source": "code_board_feedback", "destination": "code_board_canonical_lifecycle", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_board_cancel_owner", "semantic_id": "relationship.board-cancel-owner", "source": "code_board_cancel", "destination": "code_board_canonical_lifecycle", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_cli_cancellation_answer", "semantic_id": "relationship.cli-cancellation-answer", "source": "code_cli_cancellation", "destination": "code_workspace_operator_submit", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_cli_cancellation_service", "semantic_id": "relationship.cli-cancellation-service", "source": "code_cli_cancellation", "destination": "code_board_cancel", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_cli_cancellation", "semantic_id": "relationship.cli-cancellation", "source": "code_cli_main", "destination": "code_cli_cancellation", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_epic_registry_supersede_feature", "semantic_id": "relationship.rel-epic-registry-supersede-feature", "source": "code_epic_registry", "destination": "code_epic_supersede_feature", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_epic_supersede_feature_admission", "semantic_id": "relationship.rel-epic-supersede-feature-admission", "source": "code_epic_supersede_feature", "destination": "code_board_supersession", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_feature_registry_supersede_task", "semantic_id": "relationship.rel-feature-registry-supersede-task", "source": "code_feature_registry", "destination": "code_feature_supersede_task", "fragment": "model.dsl"},

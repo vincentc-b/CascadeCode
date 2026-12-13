@@ -14,6 +14,8 @@
 
   function outcomeText(row) {
     if (!row.saved) return row.current ? "User input needed" : "Request is no longer current";
+    if (row.outcome === "disposition_applied") return "Cancellation disposition applied";
+    if (row.outcome === "cancellation_application_pending") return "Answer saved · cancellation application pending";
     if (!row.queued) return "Answer saved · waiting for delivery";
     if (row.outcome === "provider_settled") {
       return "Answer saved · queued · owner turn " + describe(row.provider_outcome);
@@ -66,7 +68,7 @@
     for (const row of item.operator_requests || []) {
       const entry = append(host, "p", "");
       append(entry, "span", outcomeText(row) + " ");
-      const link = append(entry, "a", row.current && !row.queued ? "Review and respond" : "Review request");
+      const link = append(entry, "a", row.current && !row.queued && row.outcome !== "disposition_applied" ? "Review and respond" : "Review request");
       const params = new URLSearchParams({action_id: row.action_id, request_id: row.request_id});
       link.href = "/plan/" + encodeURIComponent(row.owner_id) + "?" + params + "#operator-decision";
       link.className = "board-action-link";
@@ -77,7 +79,28 @@
     }
   }
 
+  function appendCancellationEvidence(host, evidence) {
+    const fields = [
+      ["Canonical owner", evidence.owner],
+      ["Owner checkout", evidence.owner_path],
+      ["Cancellation reason", evidence.reason],
+      ["Cancelled at", evidence.cancelled_at],
+      ["Supersession request", evidence.request_id],
+      ["Plan revision", evidence.plan_revision],
+      ["Cleanup checkpoint", evidence.cleanup_step],
+      ["Disposition", evidence.disposition],
+      ["Replacement", evidence.replacement_id],
+      ["Replacement revision", evidence.replacement_revision],
+      ["Accepted delivery", evidence.accepted_delivery],
+      ["Outstanding prerequisite", evidence.prerequisite],
+    ];
+    for (const [label, value] of fields) {
+      if (value) append(host, "p", label + ": " + value);
+    }
+  }
+
   function appendDecisionSummary(host, item) {
+    if (item.cancellation) appendCancellationEvidence(host, item.cancellation);
     for (const line of observationLines(item.periodic_check)) append(host, "p", line);
     appendDecisionLinks(host, item);
   }
@@ -115,6 +138,10 @@
     append(host, "p", "Accountable owner: " + request.owner_id + " · " + describe(request.role));
     append(host, "p", "Affected work: " + request.affected_ids.join(", "));
     append(host, "p", "Evidence reference: " + request.evidence_ref);
+    if (request.cancellation_evidence) {
+      append(host, "p", "Decision generation: " + request.generation);
+      appendCancellationEvidence(host, request.cancellation_evidence);
+    }
     if (request.checkout_evidence) {
       renderCheckoutDecision(host, request, view.checkout_outcome);
     }
@@ -149,7 +176,7 @@
         }
       });
     }
-    if (!view.current || view.queued) return;
+    if (!view.current || view.queued || view.outcome === "disposition_applied") return;
     if (view.saved) {
       append(host, "p", "Submit the same answer to retry delivery.");
     }

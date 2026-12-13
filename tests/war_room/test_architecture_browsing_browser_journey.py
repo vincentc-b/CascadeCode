@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1190,6 +1190,8 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
                 "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
                 "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
+                "element.code.board.feedback", "element.code.cli.cancellation",
+                "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1207,7 +1209,22 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 assert "components" in view.input_value()
 
         warm = time.monotonic()
-        if family == "mandatory-review":
+        cli_nodes = ()
+        if family == "cancellation-feedback":
+            nodes = (
+                ("board", "board", "board.cancel", "cancel_work_item"),
+                ("board", "board", "board.feedback", "record_parent_cancellation_feedback"),
+                ("board", "board", "board.disposition", "choose_cancellation_disposition"),
+            )
+            cli_nodes = (
+                ("workspace-commands", "workspace-commands", "cli.cancellation", "_run_cancellation_command"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.operator-answer", "handle_post_operator_answer"),
+                ("dashboard", "dashboard", "dashboard.cancellation", "project_cancellation_feedback"),
+                ("dashboard", "dashboard", "dashboard.cancellation-ui", "appendCancellationEvidence"),
+            )
+        elif family == "mandatory-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
                 ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
@@ -1294,7 +1311,9 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("war-room-http", "war-room-http", "http.team-recheck", "recheck_team_delivery"),
                 ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
             )
-        for container, representatives in (("supervisor", nodes), ("war-room", war_room_nodes)):
+        for container, representatives in (
+            ("supervisor", nodes), ("war-room", war_room_nodes), ("cli", cli_nodes),
+        ):
             for i, (component, code_view, semantic, symbol) in enumerate(representatives):
                 # Inspect consecutive nodes in the same native view without
                 # repeatedly reopening its graph. Level up after the group.

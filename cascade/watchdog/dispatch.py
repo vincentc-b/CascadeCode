@@ -747,7 +747,7 @@ def _dispatch_task(
         return _fail("bad_state")
     from cascade.cancellation_feedback import cancellation_dispatch_gated
 
-    if cancellation_dispatch_gated(parent):
+    if cancellation_dispatch_gated(parent, board=board, root=root, dispatch_id=meta.id):
         return _fail("parent_cancellation_pending")
     if dependency_evidence.outcome != "satisfied":
         return _fail(dependency_evidence.outcome)

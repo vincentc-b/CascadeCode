@@ -3799,7 +3799,7 @@ def feature_review_views(
     state = _load(trunk)
     ids = list(feature_ids)
     from cascade.feature.repair import latest_feature_repair_records
-    from cascade.workspace.integration_worktree import merged_board_readonly
+    from cascade.workspace.integration_worktree import load_registry_readonly, merged_board_readonly
 
     board = board_snapshot or merged_board_readonly(trunk)
     repairs = latest_feature_repair_records(ids, root=trunk)
@@ -3815,8 +3815,8 @@ def feature_review_views(
     enabled = bool(missing) and reviews_enabled
     entries = {
         entry.work_id: entry
-        for entry in load_registry(trunk)
-        if enabled and entry.kind == "feature" and entry.work_id in missing
+        for entry in (load_registry_readonly(trunk) if enabled else ())
+        if entry.kind == "feature" and entry.work_id in missing
     }
     views: dict[str, dict[str, object] | None] = {}
     for feature_id in ids:

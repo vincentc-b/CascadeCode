@@ -285,6 +285,25 @@ def test_split_roots_share_admission_and_leave_product_untouched(
     finally:
         set_project_context(None)
 
+    from cascade.cli import main
+    from cascade.task.operator_decisions import read_operator_decisions
+
+    (target / "cascade.toml").write_text(f'tracking_repository = "{tracking}"\n')
+    commit_board(target)
+    product_head = head_sha(target)
+    request, = [row["request"] for row in read_operator_decisions(root=tracking, owner_id=parent.meta.id)]
+    main(["cancel", child.meta.id, "--root", str(target), "--reason", REASON,
+          "--supersession-id", result["request_id"]])
+    main([
+        "cancel-disposition", "continue_reduced_scope", "--root", str(target),
+        "--action-id", request["action_id"], "--request-id", request["request_id"],
+        "--generation", request["generation"], "--evidence-ref", request["evidence_ref"],
+    ])
+    feedback, = read_doc_in_worktree(parent.meta.id, tracking).meta.cancellation_feedback
+    assert feedback.disposition == "continue_reduced_scope"
+    assert head_sha(target) == product_head
+    assert not (target / ".cascade" / "executions.json").exists()
+
 
 @pytest.mark.parametrize("tier", ["epic", "feature"])
 def test_execution_history_and_active_child_require_separate_authority(tmp_path, tier):
@@ -316,3 +335,231 @@ def test_execution_history_and_active_child_require_separate_authority(tmp_path,
     assert "active-work authority" in result["prerequisite"]
     assert not result["dispatch_fenced"]
     assert read_doc_in_worktree(child.meta.id, owner).meta.status == "active"
+
+
+@pytest.mark.parametrize("tier", ["epic", "feature"])
+def test_terminal_checkpoint_resume_from_cli_writes_only_registered_parent(tmp_path, monkeypatch, tier):
+    from cascade import cancellation_feedback
+    from cascade.cli import main
+    from cascade.workspace.integration_worktree import merged_board_readonly
+
+    root, owner, parent, child = _scenario(tmp_path, tier)
+    parent_id, child_id = parent.meta.id, child.meta.id
+    retained = read_doc_in_worktree(parent_id, root).meta.path
+    retained_bytes, retained_head = retained.read_bytes(), head_sha(root)
+    real_record = cancellation_feedback.record_parent_cancellation_feedback
+    def interrupt_feedback(*args, **kwargs):
+        raise OSError("lost after cleanup")
+
+    monkeypatch.setattr(cancellation_feedback, "record_parent_cancellation_feedback", interrupt_feedback)
+    result = admit_child_supersession(
+        child_id, parent.sha, REASON, parent_id=parent_id, parent_tier=tier,
+        root=root, authenticated_human=OPERATOR,
+    )
+    assert result["prerequisite"] == "lost after cleanup"
+    terminal = read_doc_in_worktree(child_id, owner)
+    assert terminal.meta.cancellation_request_id == result["request_id"]
+    assert cancellation_feedback.cancellation_dispatch_gated(
+        parent.meta, board=merged_board_readonly(root), root=root,
+    )
+    monkeypatch.setattr(cancellation_feedback, "record_parent_cancellation_feedback", real_record)
+
+    def unexpected_teardown(*args, **kwargs):
+        pytest.fail("terminal feedback repair repeated teardown")
+
+    monkeypatch.setattr(cancellation, "_teardown_owned_artifacts", unexpected_teardown)
+    arguments = ["cancel", child_id, "--root", str(root), "--reason", REASON,
+                 "--supersession-id", result["request_id"]]
+    main(arguments)
+    repaired = read_doc_in_worktree(parent_id, owner)
+    main(arguments)
+    assert repaired.sha == read_doc_in_worktree(parent_id, owner).sha
+    feedback, = repaired.meta.cancellation_feedback
+    assert (feedback.cancelled_at, feedback.request_id, feedback.plan_revision) == (
+        terminal.meta.cancelled_at, result["request_id"], parent.sha,
+    )
+    assert terminal.sha == read_doc_in_worktree(child_id, owner).sha
+    assert (retained.read_bytes(), head_sha(root)) == (retained_bytes, retained_head)
+
+
+@pytest.mark.parametrize("divergent", [False, True])
+def test_retained_copy_reconciliation_keeps_git_and_path_provenance(tmp_path, divergent):
+    from dataclasses import replace
+
+    from cascade.board.paths import column_dir
+
+    root, owner, parent, child = _scenario(tmp_path, "epic")
+    child_id, parent_id = child.meta.id, parent.meta.id
+    result = admit_child_supersession(
+        child_id, parent.sha, REASON, parent_id=parent_id, parent_tier="epic",
+        root=root, authenticated_human=OPERATOR,
+    )
+    canonical = read_doc_in_worktree(parent_id, owner)
+    feedback = canonical.meta.cancellation_feedback.pop()
+    save_doc(canonical, root=owner, previous_path=canonical.meta.path)
+    retained_child = read_doc_in_worktree(child_id, owner)
+    retained_child.meta.path = (
+        root / column_dir("feature", "completed") / retained_child.meta.path.name
+    )
+    save_doc(retained_child, root=root, previous_path=retained_child.meta.path)
+    retained_parent = read_doc_in_worktree(parent_id, root)
+    retained_parent.meta.cancellation_feedback.append(replace(
+        feedback,
+        reason="different scope" if divergent else feedback.reason,
+        cleanup_step=None, request_id=None, plan_revision=None,
+    ))
+    revision = save_doc(retained_parent, root=root, previous_path=retained_parent.meta.path)
+    original_bytes = retained_parent.meta.path.read_bytes()
+    resumed = cancellation.cancel_work_item(
+        child_id, REASON, root=root, supersession_id=result["request_id"],
+    )
+    assert head_sha(root) == revision
+    assert retained_parent.meta.path.read_bytes() == original_bytes
+    recovered = read_doc_in_worktree(parent_id, owner).meta.cancellation_feedback
+    if divergent:
+        assert resumed.feedback["status"] == "feedback_conflict"
+        assert not recovered
+    else:
+        assert resumed.feedback["status"] == "recorded"
+        assert recovered == [replace(
+            feedback, source_revision=revision, source_path=str(retained_parent.meta.path),
+        )]
+
+
+@pytest.mark.parametrize("tier", ["epic", "feature"])
+def test_disposition_refuses_detached_registered_owner(tmp_path, tier):
+    from tests.test_cancellation_feedback import answer_cancellation
+
+    root, owner, parent, child = _scenario(tmp_path, tier)
+    result = admit_child_supersession(
+        child.meta.id, parent.sha, REASON, parent_id=parent.meta.id, parent_tier=tier,
+        root=root, authenticated_human=OPERATOR,
+    )
+    assert result["feedback"]["status"] == "recorded"
+    recorded = head_sha(owner)
+    _run(["switch", "--detach"], owner)
+    answer = answer_cancellation(root, parent.meta.id, child.meta.id, "continue_reduced_scope")
+    assert answer == {"status": "stale_evidence"}
+    assert head_sha(owner) == recorded
+    _run(["switch", integration_branch(tier, parent.meta.id)], owner)
+    applied = answer_cancellation(root, parent.meta.id, child.meta.id, "continue_reduced_scope")
+    assert applied["outcome"] == "disposition_applied"
+
+
+def test_replace_replan_admits_only_the_bound_task_until_exact_delivery(tmp_path):
+    from datetime import datetime, timezone
+
+    from cascade.board.store import move_doc
+    from cascade.cancellation_feedback import cancellation_dispatch_gated, project_cancellation_feedback
+    from cascade.watchdog.events import append_event
+    from cascade.watchdog.types import Event
+    from cascade.workspace.integration_worktree import merged_board_readonly
+    from tests.test_cancellation_feedback import choose
+
+    root, owner, parent, child = _scenario(tmp_path, "feature")
+    replacement = add_doc(owner, id="task_002", title="Replacement", tier="task", parent=parent.meta.id)
+    other = add_doc(owner, id="task_003", title="Other", tier="task", parent=parent.meta.id)
+    result = admit_child_supersession(
+        child.meta.id, parent.sha, REASON, parent_id=parent.meta.id, parent_tier="feature",
+        root=root, authenticated_human=OPERATOR, replacement_id=replacement.meta.id,
+        replacement_revision=read_doc_in_worktree(replacement.meta.id, owner).sha,
+    )
+    assert result["feedback"]["status"] == "recorded"
+    choose(root, parent.meta.id, child.meta.id, "replace_replan")
+
+    def held(dispatch_id=None):
+        board = merged_board_readonly(root)
+        return cancellation_dispatch_gated(
+            board.by_id[parent.meta.id], root=root, board=board, dispatch_id=dispatch_id,
+        )
+
+    assert held() and held(other.meta.id)
+    assert not held(replacement.meta.id)
+    move_doc(replacement.meta.id, "completed", root=owner)
+    assert held()
+    merge_sha = head_sha(owner)
+    append_event(parent.meta.id, Event(
+        type="TaskMerged", ts=datetime.now(timezone.utc), dest=parent.meta.id,
+        payload={"task_id": replacement.meta.id, "merge_sha": merge_sha,
+                 "target_branch": integration_branch("feature", parent.meta.id)},
+    ), root=root)
+    assert not held()
+    assert not held(other.meta.id)
+    child_meta = read_doc_in_worktree(child.meta.id, owner).meta
+    assert project_cancellation_feedback(child_meta, root=root)["accepted_replacement"] == replacement.meta.id
+    cancellation.cancel_work_item(
+        child.meta.id, REASON, root=root, supersession_id=result["request_id"],
+    )
+    feedback, = read_doc_in_worktree(parent.meta.id, owner).meta.cancellation_feedback
+    assert feedback.accepted_delivery == merge_sha
+
+
+@pytest.mark.parametrize("tier", ["epic", "feature"])
+def test_cancel_parent_resumes_and_retains_original_child_evidence(tmp_path, monkeypatch, tier):
+    from cascade.workspace.integration_worktree import CancellationTeardownResult
+    from tests.test_cancellation_feedback import answer_cancellation
+
+    root, owner, parent, child = _scenario(tmp_path, tier)
+    retired = admit_child_supersession(
+        child.meta.id, parent.sha, REASON, parent_id=parent.meta.id, parent_tier=tier,
+        root=root, authenticated_human=OPERATOR,
+    )
+    assert retired["feedback"]["status"] == "recorded"
+    real_teardown = cancellation._teardown_owned_artifacts
+
+    def pause_parent(doc, *args, **kwargs):
+        assert doc.meta.id == parent.meta.id
+        return CancellationTeardownResult(False, "remove_worktree", "interrupted after staging")
+
+    monkeypatch.setattr(cancellation, "_teardown_owned_artifacts", pause_parent)
+    pending = answer_cancellation(root, parent.meta.id, child.meta.id, "cancel_parent")
+    assert pending["outcome"] == "parent_cancellation_pending"
+    assert owner.exists()
+    monkeypatch.setattr(cancellation, "_teardown_owned_artifacts", real_teardown)
+    for _ in range(2):
+        applied = answer_cancellation(root, parent.meta.id, child.meta.id, "cancel_parent")
+        assert applied["outcome"] == "disposition_applied", applied
+    assert not owner.exists()
+    stored = read_doc_in_worktree(parent.meta.id, root)
+    assert stored.meta.status == "cancelled"
+    assert stored.meta.cancellation_source_revision
+    assert stored.meta.cancellation_feedback[0].request_id == retired["request_id"]
+    assert read_doc_in_worktree(child.meta.id, root).meta.status == "cancelled"
+
+def test_admitted_task_resumes_partial_teardown_only_at_its_original_ref(tmp_path, monkeypatch):
+    import subprocess
+
+    from cascade.workspace import integration_worktree as worktrees
+
+    root, owner, parent, child = _scenario(tmp_path, "feature")
+    child_id = child.meta.id
+    checkout = _checkout(root, "task", child_id)
+    branch = integration_branch("task", child_id)
+    base = head_sha(checkout)
+    options = dict(
+        parent_id=parent.meta.id, parent_tier="feature", root=root, authenticated_human=OPERATOR,
+    )
+    real_git = worktrees._git
+
+    def fail_delete(checkout, *args, **kwargs):
+        if args == ("branch", "-D", branch):
+            return subprocess.CompletedProcess(args, 1, "", "interrupted branch deletion")
+        return real_git(checkout, *args, **kwargs)
+
+    monkeypatch.setattr(worktrees, "_git", fail_delete)
+    first = admit_child_supersession(child_id, parent.sha, REASON, **options)
+    assert first["cleanup"] == "pending"
+    assert not checkout.exists()
+    assert first["feedback"]["cleanup_step"] == "delete_branch"
+    monkeypatch.setattr(worktrees, "_git", real_git)
+    ref = f"refs/heads/{branch}"
+    moved = head_sha(owner)
+    _run(["update-ref", ref, moved, base], root)
+    held = admit_child_supersession(child_id, parent.sha, REASON, **options)
+    assert held["cleanup"] == "pending"
+    assert "reconcile the registered child checkout" in held["prerequisite"]
+    assert _run(["rev-parse", ref], root).stdout.strip() == moved
+    _run(["update-ref", ref, base, moved], root)
+    resumed = admit_child_supersession(child_id, parent.sha, REASON, **options)
+    assert resumed["cleanup"] == "complete", resumed
+    assert resumed["feedback"]["status"] == "recorded"

@@ -12,13 +12,41 @@ from cascade.board.types import CancellationDisposition
 from cascade.cancellation import cancel_work_item
 from cascade.cancellation_feedback import (
     CANCELLATION_DISPOSITIONS,
-    CancellationFeedbackError,
     cancellation_dispatch_gated,
-    choose_cancellation_disposition,
 )
 from cascade.feature.readiness import compute_feature_readiness
 from cascade.watchdog.dispatch import dispatch_task
 from tests.support import add_doc, make_repo
+
+
+def answer_cancellation(root, parent_id, child_id, choice, *, request=None):
+    from cascade.epic.dependency_approvals import AuthenticatedHuman
+    from cascade.task.operator_decisions import read_operator_decisions
+    from cascade.workspace.operator_decisions import submit_operator_answer
+
+    if request is None:
+        request = next(
+            view["request"] for view in read_operator_decisions(root=root, owner_id=parent_id)
+            if view["request"]["affected_ids"] == [parent_id, child_id]
+        )
+    return submit_operator_answer(
+        request["action_id"], request["request_id"], generation=request["generation"],
+        evidence_ref=request["evidence_ref"], answer={"choice_id": choice},
+        authenticated_human=AuthenticatedHuman("local:operator"), root=root,
+    )
+
+
+def choose(root, parent_id, child_id, disposition):
+    result = answer_cancellation(root, parent_id, child_id, disposition)
+    assert result["outcome"] == "disposition_applied", result
+    from cascade.board.supersession import read_canonical_lifecycle_doc
+    from cascade.board.work_ids import tier_of_work_id
+
+    _, parent = read_canonical_lifecycle_doc(parent_id, root, tier=tier_of_work_id(parent_id))
+    return next(
+        item for item in parent.meta.cancellation_feedback
+        if item.child_id == child_id
+    )
 
 
 def _task_board(tmp_path: Path) -> Path:
@@ -67,27 +95,24 @@ def test_task_cancellation_persists_structured_feedback_and_gates_parent(
 @pytest.mark.parametrize(
     "disposition", ["continue_reduced_scope", "replace_replan"]
 )
-def test_continuing_disposition_is_durable_and_releases_gate(
+def test_continuing_disposition_is_durable_and_scopes_release(
     tmp_path: Path, disposition: str
 ) -> None:
     root = _task_board(tmp_path)
     cancel_work_item("task_001", "superseded", root=root)
 
-    chosen = choose_cancellation_disposition(
-        "feat_001", "task_001", disposition, root=root  # type: ignore[arg-type]
-    )
-    again = choose_cancellation_disposition(
-        "feat_001", "task_001", disposition, root=root  # type: ignore[arg-type]
-    )
+    chosen = choose(root, "feat_001", "task_001", disposition)
+    again = choose(root, "feat_001", "task_001", disposition)
 
     parent = read_doc("feat_001", root=root)
-    assert not cancellation_dispatch_gated(parent.meta)
+    held = disposition == "replace_replan"
+    assert cancellation_dispatch_gated(parent.meta) is held
     assert chosen.disposition == disposition
     assert chosen.resolved_at is not None
-    assert again.resolved_at == chosen.resolved_at
+    assert again == chosen
     assert parent.body.count("Disposition for cancelled child task_001") == 1
     assert "· Human ·" in parent.body
-    assert dispatch_task("task_002", "human", root=root).ok
+    assert (dispatch_task("task_002", "human", root=root).reason == "parent_cancellation_pending") is held
 
 
 def test_cancel_parent_applies_cancellation_and_keeps_child_dispatch_closed(
@@ -96,39 +121,32 @@ def test_cancel_parent_applies_cancellation_and_keeps_child_dispatch_closed(
     root = _task_board(tmp_path)
     cancel_work_item("task_001", "superseded", root=root)
 
-    chosen = choose_cancellation_disposition(
-        "feat_001", "task_001", "cancel_parent", root=root
-    )
-    again = choose_cancellation_disposition(
-        "feat_001", "task_001", "cancel_parent", root=root
-    )
+    chosen = choose(root, "feat_001", "task_001", "cancel_parent")
+    again = choose(root, "feat_001", "task_001", "cancel_parent")
 
     parent = read_doc("feat_001", root=root)
     epic = read_doc("epic_001", root=root)
     assert chosen.disposition == "cancel_parent"
-    assert again.resolved_at == chosen.resolved_at
+    assert again == chosen
     assert parent.meta.status == "cancelled"
     assert cancellation_dispatch_gated(parent.meta)
     assert parent.body.count("Disposition for cancelled child task_001") == 1
     assert epic.meta.cancellation_feedback[0].child_id == "feat_001"
     refused = dispatch_task("task_002", "human", root=root)
-    assert not refused.ok
     assert refused.reason == "parent_cancellation_pending"
 
 
-def test_feedback_is_emitted_once_and_cannot_be_redecided(tmp_path: Path) -> None:
+@pytest.mark.parametrize("disposition", CANCELLATION_DISPOSITIONS)
+def test_feedback_is_emitted_once_and_cannot_be_redecided(tmp_path: Path, disposition: str) -> None:
     root = _task_board(tmp_path)
     cancel_work_item("task_001", "superseded", root=root)
     cancel_work_item("task_001", "different reason", root=root)
     assert len(read_doc("feat_001", root=root).meta.cancellation_feedback) == 1
 
-    choose_cancellation_disposition(
-        "feat_001", "task_001", "replace_replan", root=root
-    )
-    with pytest.raises(CancellationFeedbackError, match="already resolved"):
-        choose_cancellation_disposition(
-            "feat_001", "task_001", "cancel_parent", root=root
-        )
+    chosen = choose(root, "feat_001", "task_001", disposition)
+    conflict = next(choice for choice in CANCELLATION_DISPOSITIONS if choice != disposition)
+    assert answer_cancellation(root, "feat_001", "task_001", conflict)["status"] == "conflicting_answer"
+    assert read_doc("feat_001", root=root).meta.cancellation_feedback == [chosen]
 
 
 def test_epic_cancellation_does_not_escalate(tmp_path: Path) -> None:
@@ -187,9 +205,7 @@ def test_feature_cancellation_replanning_workflow_records_choice_and_updates_gat
     assert gated is not None
     assert "parent_cancellation_pending" in gated.blockers
 
-    chosen = choose_cancellation_disposition(
-        "epic_001", "feat_001", disposition, root=root
-    )
+    chosen = choose(root, "epic_001", "feat_001", disposition)
 
     epic = read_doc("epic_001", root=root)
     feedback = epic.meta.cancellation_feedback[0]
@@ -203,5 +219,6 @@ def test_feature_cancellation_replanning_workflow_records_choice_and_updates_gat
     else:
         replanned = compute_feature_readiness("feat_002", root=root)
         assert replanned is not None
-        assert "parent_cancellation_pending" not in replanned.blockers
-        assert not cancellation_dispatch_gated(epic.meta)
+        held = disposition == "replace_replan"
+        assert ("parent_cancellation_pending" in replanned.blockers) is held
+        assert cancellation_dispatch_gated(epic.meta) is held

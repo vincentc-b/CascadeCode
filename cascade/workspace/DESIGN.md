@@ -1399,3 +1399,21 @@ connect Workspace and the Task ledger in the Service component and Code views.
 exercise the action ledger, queue, checkpoint and metering boundaries.
 The [canonical Epic planning scenario](../../tests/watchdog/test_epic_planning_recovery.py)
 exercises the original Watchdog action with current and rolled-back clocks.
+
+
+### Cancellation commands and operator delivery
+
+The [Workspace Commands Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-workspace-commands-code` links [main and its cancellation dispatcher](../cli.py).
+`cascade cancel` resolves the configured product and tracking roles and runs the
+[Board lifecycle](../board/DESIGN.md#child-cancellation-and-parent-feedback).
+`--supersession-id` resumes a displayed admission only with its matching reason.
+`cascade cancel-disposition` submits the action ID, request ID, generation and
+evidence reference through the [shared operator answer service](operator_decisions.py)
+using the local operator identity.
+
+Workspace records the same authenticated answer used by War Room. A cancellation
+choice applies through Board as a deterministic operation. The existing ledger
+retains its application receipt, and startup replays a saved answer whose
+application was interrupted. A stale owner or conflicting response keeps the
+record for inspection and leaves the lifecycle hold in effect.

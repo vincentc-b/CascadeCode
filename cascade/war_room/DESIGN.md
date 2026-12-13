@@ -1533,3 +1533,27 @@ show the Workspace handoff in `cascade-war-room-components`. Explore
 declarations. The [operator journey](../../tests/war_room/test_operator_request_journey.py)
 and [observation route coverage](../../tests/war_room/test_team_delivery_ui.py)
 verify the save and recheck boundaries.
+
+
+### Cancellation evidence and answers
+
+The board and document reads use [project_cancellation_feedback](../cancellation_feedback.py)
+to display the current cancellation checkpoint, canonical owner, reason, request,
+disposition and prerequisite. A cleanup-to-feedback gap appears as pending on
+passive reads. The [Review and respond form](static/operator_decision_ui.js)
+displays the bound cleanup and replacement evidence with the operator request
+generation. The [exact request route](operator_requests.py) rechecks the
+displayed evidence without repairing records or publishing a new request.
+
+The existing authenticated answer route passes the displayed request, generation,
+evidence reference and choice to [submit_operator_answer](../workspace/operator_decisions.py).
+Workspace saves one matching answer, and Board applies it through the
+[canonical cancellation disposition](../cancellation_feedback.py). A saved
+answer can be replayed after an interruption. Conflicting choices and stale
+evidence receive the shared refusal, and the persisted answer is independent
+of cleanup and replacement acceptance.
+
+The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-war-room-http-code` and `cascade-dashboard-code` link the read, answer and
+presentation sources. The [HTTP journey](../../tests/war_room/test_operator_request_journey.py)
+checks passive readback, authentication, generation refusal and answer replay.

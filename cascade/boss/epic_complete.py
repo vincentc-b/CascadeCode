@@ -131,7 +131,11 @@ def _epic_close_blocker(
             reason="child_features_incomplete",
             blocker_ids=tuple(sorted(incomplete)),
         )
+    from cascade.cancellation_feedback import cancellation_dispatch_gated
     from cascade.review import epic_has_pending_feature_review
+
+    if cancellation_dispatch_gated(epic_meta, board=board, root=repo):
+        return EpicCompleteResult(ok=False, reason="parent_cancellation_pending")
 
     if epic_has_pending_feature_review(epic_id, root=repo):
         return EpicCompleteResult(ok=False, reason="pending_feature_review")
