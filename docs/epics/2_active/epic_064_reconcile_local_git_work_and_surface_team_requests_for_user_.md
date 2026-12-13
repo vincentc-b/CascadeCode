@@ -2,7 +2,7 @@
 id: epic_064
 title: Team recovery and operator decisions
 tier: epic
-status: active
+status: blocked
 parent: null
 children:
 - feat_064_001
@@ -15,7 +15,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-11'
-updated: '2026-12-12'
+updated: '2026-12-13'
 provider: codex
 flex_mode: false
 models:
@@ -68,6 +68,10 @@ accepted_selection:
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:925c6021f3572cef14a62ee0ea4cc59521cc48bf92bf6645855718edd1d9a38c
 plan_approved_at: '2026-12-12T21:21:58.404451+00:00'
+monitoring_blockers:
+- child_id: feat_064_002
+  reason: blocked_feature_has_no_safe_retry
+  blocked_supervisor: true
 ---
 # Team recovery and operator decisions
 
