@@ -7,6 +7,7 @@ import json
 import os
 import re
 import stat
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
@@ -43,6 +44,7 @@ class OperatorDecisionResult(TypedDict, total=False):
     queued: bool
     current: bool
     outcome: str
+    checkout_outcome: dict[str, str]
     dispatch_id: str
     provider_outcome: Literal["success", "error", "interrupted", "unknown"]
 
@@ -74,7 +76,7 @@ def _presentation(value: object) -> bool:
         "choices",
         "text_limit",
     }
-    if not required <= value.keys() or value.keys() - required - {"recommendation"}:
+    if not required <= value.keys() or value.keys() - required - {"recommendation", "checkout_evidence"}:
         return False
     if not all(bounded_text(value[key], 1024) for key in ("objective", "decision")):
         return False
@@ -112,6 +114,17 @@ def _presentation(value: object) -> bool:
     choice_ids = {choice["id"] for choice in choices}
     if len(choice_ids) != len(choices):
         return False
+    if "checkout_evidence" in value:
+        checkout = value["checkout_evidence"]
+        if (not isinstance(checkout, dict)
+                or set(checkout) != {"classified_rehearsal", "checkout_generation", "gate_identity", "target", "safe_diff"}
+                or not all(isinstance(checkout[k], str) and re.fullmatch(r"[0-9a-f]{40,64}", checkout[k])
+                           for k in ("classified_rehearsal", "checkout_generation", "gate_identity", "target"))
+                or not re.fullmatch(r"checkout:(epic_review_preflight|epic_verified_closeout):[0-9a-f]{64}:[0-9a-f]{64}",
+                                    value["evidence_ref"])
+                or not isinstance(checkout["safe_diff"], list) or len(checkout["safe_diff"]) > 17
+                or not all(bounded_text(line, 256) for line in checkout["safe_diff"])):
+            return False
     recommendation = value.get("recommendation")
     return recommendation is None or (
         isinstance(recommendation, dict)
@@ -141,7 +154,8 @@ def original_budget_id(action: dict) -> str:
 def current_request(action: dict, row: dict) -> bool:
     request = row["request"]
     return (
-        decision_generation(action) == request["generation"]
+        not row.get("checkout_stale")
+        and decision_generation(action) == request["generation"]
         and row["generation_index"] == len(action.get("incident_history") or [])
         and decision_owner(action) == request["owner_id"]
         and action.get("recovery_state") not in {"blocked", "completed"}
@@ -202,6 +216,26 @@ def operator_decision_view(
         if saved
         else "waiting_for_answer",
     )
+    if "checkout_evidence" in row["request"]:
+        intent = (action.get("checkout_applications") or {}).get(row["request"]["request_id"]) or {}
+        state = intent.get("state")
+        verified = state == "applied" and intent.get("gate_verified") is True
+        closeout = row["request"]["evidence_ref"].startswith("checkout:epic_verified_closeout:")
+        local = ("applied" if state == "applied" else "fresh_decision_required" if not current
+                 else "left_in_place" if row.get("checkout_replayed") and saved
+                 and saved.get("choice_id") == "leave_checkout_in_place"
+                 else "waiting" if state in {"intent", "waiting"} else "unchanged")
+        result["checkout_outcome"] = {
+            "local_result": local,
+            "review_prerequisite": ("preflight_passed" if verified and not closeout
+                                    else "accepted_review_verified" if verified else "waiting"),
+            "boss_verification": "verified" if verified and closeout else "pending" if closeout else "not_applicable",
+        }
+        if saved:
+            result.update(answer=saved, dispatch_id=row["dispatch_id"])
+            if queued:
+                result["status"] = "queued"
+        return result
     if saved:
         result.update(answer=saved, dispatch_id=row["dispatch_id"])
         budget = (payload.get("incident_budgets") or {}).get(
@@ -298,6 +332,7 @@ def record_operator_answer(
     answer: object,
     authenticated_human: AuthenticatedHuman | None,
     root: Path,
+    verify_checkout: Callable[[dict], bool] | None = None,
 ) -> OperatorDecisionResult:
     """Compare the displayed binding and persist one authenticated answer."""
     if not isinstance(authenticated_human, AuthenticatedHuman) or not bounded_text(
@@ -334,6 +369,10 @@ def record_operator_answer(
                 return {"status": "conflicting_answer"}
             return operator_decision_view(payload, action, row)
         if not current_request(action, row):
+            return {"status": "stale_evidence"}
+        if "checkout_evidence" in request and (verify_checkout is None or not verify_checkout(request)):
+            row["checkout_stale"] = True
+            _save(root, payload, actions, action, rows)
             return {"status": "stale_evidence"}
         row.update(
             answer=saved,

@@ -3899,7 +3899,9 @@ def preflight_epic_review_trunk(
 ):
     """Persist an actionable publication refusal without staging any documents."""
     from cascade.workspace.branch_synchronization import inspect_operator_trunk
-    from cascade.workspace.operator_checkout_application import REVIEW_PREFLIGHT, reconcile_operator_checkout
+    from cascade.workspace.operator_checkout_decision import (
+        REVIEW_PREFLIGHT, reconcile_checkout_decision, record_checkout_gate,
+    )
 
     current = epic_review_snapshot(epic_id, root=root)
     inspection = inspect_operator_trunk(
@@ -3907,10 +3909,10 @@ def preflight_epic_review_trunk(
         target=current.target_branch if current else None,
         accepted_sha=current.accepted_merge_sha if current else None,
     )
+    application = None
     if expected_generation is None and (current is None or current.review_url is None):
-        application = reconcile_operator_checkout(
-            root=root, owner_id=epic_id, gate=REVIEW_PREFLIGHT,
-            target_sha=inspection.remote_sha,
+        application = reconcile_checkout_decision(
+            root=locate_trunk(root), owner_id=epic_id, gate=REVIEW_PREFLIGHT, inspection=inspection,
         )
         if application is not None:
             inspection = inspect_operator_trunk(
@@ -3944,6 +3946,9 @@ def preflight_epic_review_trunk(
             root=root, expected=current,
         )
         raise EpicTrunkPreflightError(inspection.prerequisite)
+    if application and application.status == "applied":
+        record_checkout_gate(locate_trunk(root), epic_id, REVIEW_PREFLIGHT,
+                             application.recovery_ref, inspection.remote_sha)
     return inspection
 
 

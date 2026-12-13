@@ -8648,3 +8648,108 @@ code_boss_epic_finalization_to_code_boss_current_epic_acceptance = code_boss_epi
         "cascade.semanticId" "relationship.code-boss-epic-finalization-to-code-boss-current-epic-acceptance"
     }
 }
+
+code_workspace_checkout_decision = element "reconcile_checkout_decision" "Function" "Classifies local intent against the original gate and binds a fresh request or delegates exact application." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-decision"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "reconcile_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_fence = element "verify_checkout_decision" "Function" "Compares the current registered owner, gate, Git target, index and working bytes with the captured and rehearsed evidence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-fence"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "verify_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_replay = element "replay_checkout_decision" "Function" "Rejoins the saved event under the existing owner queue and resumes its gate without a provider turn." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-replay"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "replay_checkout_decision"
+    }
+}
+
+code_workspace_checkout_gate_receipt = element "record_checkout_gate" "Function" "Records independent preflight or Boss acceptance against the exact local application receipt." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-gate-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "record_checkout_gate"
+    }
+}
+
+code_dashboard_checkout_decision = element "renderCheckoutDecision" "Function" "Displays bounded checkout diff metadata, private recovery references, and separate local, review and Boss outcomes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.checkout-decision"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "renderCheckoutDecision"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_operator_publish = code_workspace_checkout_decision -> code_workspace_operator_publish "Publishes the exact evidence and local choices" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-operator-publish"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_reconcile = code_workspace_checkout_decision -> code_workspace_checkout_reconcile "Joins the existing application writer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_operator_submit_to_code_workspace_checkout_answer_fence = code_workspace_operator_submit -> code_workspace_checkout_answer_fence "Checks fresh material before saving a checkout answer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-operator-submit-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_answer_fence = code_workspace_checkout_decision -> code_workspace_checkout_answer_fence "Refuses or refreshes changed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_checkout_answer_replay = code_workspace_delivery_locked -> code_workspace_checkout_answer_replay "Consumes the exact checkout event before advancing the owner cursor" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-checkout-answer-replay"
+    }
+}
+
+code_dashboard_operator_form_to_code_dashboard_checkout_decision = code_dashboard_operator_form -> code_dashboard_checkout_decision "Displays checkout evidence and the saved outcome" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-operator-form-to-code-dashboard-checkout-decision"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_trunk_preflight = code_workspace_checkout_answer_replay -> code_boss_trunk_preflight "Re-enters the original pre-review gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-trunk-preflight"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_merged_epic = code_workspace_checkout_answer_replay -> code_boss_merged_epic "Re-enters the accepted review gate after fresh forge observation" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-merged-epic"
+    }
+}
+
+code_boss_trunk_preflight_to_code_workspace_checkout_gate_receipt = code_boss_trunk_preflight -> code_workspace_checkout_gate_receipt "Records exact preflight readback" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-gate-receipt"
+    }
+}
+
+code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged_epic -> code_workspace_checkout_gate_receipt "Records verified closure after persisted independent acceptance" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-workspace-checkout-gate-receipt"
+    }
+}

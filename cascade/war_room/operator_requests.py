@@ -38,7 +38,7 @@ _REQUEST = re.compile(r"operator-request:[0-9a-f]{64}")
 def _outcome(result: dict) -> dict:
     return {
         key: result[key]
-        for key in ("status", "current", "saved", "queued", "outcome", "provider_outcome")
+        for key in ("status", "current", "saved", "queued", "outcome", "provider_outcome", "checkout_outcome")
         if key in result
     }
 
@@ -136,7 +136,9 @@ def handle_get_operator_request(handler: WarRoomRequestHandler) -> None:
         return
     verification = "not_observed"
     if result["queued"]:
-        payload = _bounded_json(_path(handler.server.root), limit=OPERATOR_LEDGER_LIMIT)
+        payload = {} if result.get("checkout_outcome") else _bounded_json(
+            _path(handler.server.root), limit=OPERATOR_LEDGER_LIMIT,
+        )
         verification = operator_request_verification(payload, result, {})
     handler._json_response(HTTPStatus.OK, _outcome(result) | {
         "request": presentation | identity, "verification": verification,

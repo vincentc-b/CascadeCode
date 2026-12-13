@@ -93,7 +93,7 @@ def _application_request(payload: dict, owner_id: str, gate: str, target: str | 
             intent = _applications(action).get(request["request_id"])
             # Once settled, the local receipt is historical for other targets
             # and no longer gives the answer authority to write.
-            if intent and intent.get("state") in {"intent", "waiting"}:
+            if intent and intent.get("state") in {"intent", "waiting"} and not row.get("checkout_stale"):
                 pending.append((action, row, capture_id, rehearsal_id))
             if current_request(action, row) and (
                 not intent or intent.get("state") != "applied" or intent.get("target") == target
@@ -438,7 +438,13 @@ def reconcile_operator_checkout(
                     f"{code}. Retain local recovery {capture_id} and reconcile the exact checkout generation.",
                 )
 
+            if ("checkout_evidence" in request and row.get("checkout_replayed")
+                    and (row.get("answer") or {}).get("choice_id") == "leave_checkout_in_place"):
+                return hold("Operator chose to leave the checkout in place")
+            if "checkout_evidence" in request and not row.get("answer"):
+                return hold("Open Review and respond in War Room to choose a local outcome")
             if (not current_request(action, row) or not row.get("queued_at")
+                    or ("checkout_evidence" in request and not row.get("checkout_replayed"))
                     or (row.get("answer") or {}).get("choice_id") != _APPLY_CHOICE):
                 return hold("Await current authorization to apply the exact local rehearsal")
             if intent and intent["state"] == "waiting":

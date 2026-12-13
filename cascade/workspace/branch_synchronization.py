@@ -681,9 +681,8 @@ def synchronize_operator_trunk(
 ) -> OperatorTrunkSyncResult:
     """Prove a clean, exact target after any separately authorized local application."""
     from cascade.workspace.closeout import create_verified_trunk_workspace
-    from cascade.workspace.operator_checkout_application import (
-        VERIFIED_CLOSEOUT, operator_trunk_writer, reconcile_operator_checkout,
-    )
+    from cascade.workspace.operator_checkout_application import operator_trunk_writer
+    from cascade.workspace.operator_checkout_decision import VERIFIED_CLOSEOUT, reconcile_checkout_decision
 
     trunk = locate_trunk(resolve_root(root))
     with process_lock:
@@ -736,9 +735,8 @@ def synchronize_operator_trunk(
             except (GitError, OSError, subprocess.SubprocessError):
                 return refused(initial, "target_changed")
             if may_reconcile:
-                application = reconcile_operator_checkout(
-                    root=trunk, owner_id=checkout_owner_id, gate=VERIFIED_CLOSEOUT,
-                    target_sha=initial.remote_sha, accepted_sha=accepted_sha,
+                application = reconcile_checkout_decision(
+                    root=trunk, owner_id=checkout_owner_id, gate=VERIFIED_CLOSEOUT, inspection=initial,
                 )
                 if application is not None:
                     initial = inspect_operator_trunk(

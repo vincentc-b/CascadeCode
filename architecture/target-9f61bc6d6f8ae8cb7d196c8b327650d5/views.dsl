@@ -230,6 +230,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_trunk_inspection
     include code_dashboard_team_check_ui
     include code_dashboard_work_delivery code_dashboard_operator_request_summaries code_dashboard_operator_card code_dashboard_operator_detail code_dashboard_operator_form
+    include code_dashboard_checkout_decision
     autoLayout lr
 }
 
@@ -278,6 +279,7 @@ custom "cascade-workspace-code" {
     include code_workspace_operator_turn
     include code_workspace_checkout_reconcile
     include code_workspace_checkout_apply
+    include code_workspace_checkout_decision code_workspace_checkout_answer_fence code_workspace_checkout_answer_replay code_workspace_checkout_gate_receipt
     autoLayout lr
 }
 

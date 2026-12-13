@@ -1195,6 +1195,14 @@ point. Its model pins the source declarations for exploration. The
 exercise diverged cancelling history, distinct index and working bytes,
 isolated restore, restart, interruption, drift and scoped replay.
 
+[Boss preflight](../review.py) uses the inspection generation before staging
+or publishing an Epic review. The [landed-review verifier](../boss/epic_complete.py)
+calls Workspace synchronization only after it identifies the accepted merge and
+checks physical history. It then reads the checkout again before it verifies
+closure. See [Boss remote acceptance](../boss/DESIGN.md#epic-remote-acceptance)
+for the gate and [operator decision delivery](#operator-decision-delivery)
+for the scoped request and restart contract.
+
 ```mermaid
 flowchart TD
     Inspect[Inspect configured branch, local bytes and fetched head] --> Eligible{Clean and on target lineage?}
@@ -1331,6 +1339,59 @@ retains the saved answer, queue receipt and original allowance. The incident met
 refuses replay of an existing reservation. A settled provider receipt remains
 delivery evidence. The owner rechecks the displayed material before acting and
 the independent Watchdog postcheck evaluates restoration.
+
+### Checkout generation handoff
+
+[Checkout decision reconciliation](operator_checkout_decision.py) is the
+handoff from the [checkout recovery contract](#authorized-checkout-application)
+to the shared operator request. Epic preflight and verified closeout each
+retain one owner action. The first request requires a rehearsed intent
+conflict. Workspace preserves and proves the original checkout before asking
+the operator to keep it in place or retain its work in private recovery and
+align local trunk. The request binds the gate and registered owner, current
+checkout generation, capture, classified rehearsal, and exact local
+application rehearsal. Closeout additionally binds the recorded review
+generation, route, accepted merge and target. A summary of path changes
+carries layer and intent metadata and omits private file contents and
+local-only names. Missing evidence leaves the gate waiting.
+
+The [answer verifier](operator_checkout_decision.py) compares the saved binding
+with fresh Git, index and working-byte evidence before the first answer is
+saved. The guarded writer rechecks those inputs again before effects.
+Drift supersedes the request. An authenticated admission refusal can refresh
+its presentation without applying it. The original gate can also publish fresh
+evidence on the same action. An identical admitted answer retains its
+original event and historical result. The owner queue consumes the exact
+checkout event before advancing its checkpoint cursor and resumes the
+original gate deterministically. Crash recovery rejoins the saved answer
+or append, and the writer settles an interrupted mutation only on exact
+output readback.
+
+```mermaid
+sequenceDiagram
+    participant Gate as Epic preflight or Boss verification
+    participant Workspace
+    participant Ledger as Original action and owner queue
+    Gate->>Workspace: Inspect obstructed operator trunk
+    Workspace->>Ledger: Bind captured originals and private rehearsal
+    alt Current authenticated answer
+        Workspace->>Ledger: Save answer and rejoin one event
+        Note over Workspace,Ledger: Restart finds the same answer or event
+        Ledger->>Gate: Resume original gate for registered owner
+        Gate->>Workspace: Recheck and apply the chosen local result
+        Gate->>Ledger: Record independent gate readback
+    else Checkout or target changed
+        Workspace->>Ledger: Mark stale and retain recovery
+        Gate->>Workspace: Observe fresh input for a successor decision
+    end
+```
+
+`cascade-workspace-code` reaches the binding, verifier, replay and gate receipt
+declarations in [operator_checkout_decision.py](operator_checkout_decision.py).
+The [War Room decision contract](../war_room/DESIGN.md#stored-observation-and-operator-submission)
+owns presentation. The [Boss acceptance contract](../boss/DESIGN.md#epic-remote-acceptance)
+owns independent closeout. The [real-Git checkout journey](../../tests/workspace/test_operator_checkout_application.py)
+exercises the normal gates and changed-input and interrupted-queue paths.
 
 The [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect Workspace and the Task ledger in the Service component and Code views.

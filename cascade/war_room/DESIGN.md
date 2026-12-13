@@ -1471,6 +1471,26 @@ typed refusal. After a lost response the client reads the exact row and can
 show the durable save or accept an explicit identical retry. Watchdog owns the
 independent check restoration and the approval service owns explicit plan approval.
 
+Checkout conflicts reuse **User input needed** and **Review and respond**.
+The exact request shows the Epic owner, affected work, delivery objective,
+target commit, bounded path and change-layer metadata, local recovery location
+and the effects of each choice. The [checkout evidence renderer](static/operator_decision_ui.js)
+uses text nodes. The HTTP response carries the capture and rehearsal identities
+and omits private file bytes, local-only path names and the authenticated
+principal. GET reads stored evidence and leaves Git, the owner queue and
+publication untouched.
+
+For checkout requests, [operator_request_verification](team_checks.py) reads
+the outcome retained on the exact decision. The detail shows local application,
+the review prerequisite and Boss verification independently. A preflight pass
+permits a separate review preparation check. Boss verification records the
+accepted-review gate readback after exact-merge CI, physical history and local
+trunk convergence. An older decision shows its recorded outcome. The
+[Workspace checkout handoff](../workspace/DESIGN.md#checkout-generation-handoff)
+owns freshness and recovery. The [real-Git HTTP journey](../../tests/workspace/test_operator_checkout_application.py)
+exercises the authenticated answer, lost queue acknowledgement and stale target
+without a browser-triggered write on GET.
+
 [handle_post_review_recheck](review_routes.py) authenticates an observation
 request. [recheck_team_delivery](team_checks.py) compares the stored token
 under the lifecycle lock and asks Watchdog to reconcile with admission disabled.

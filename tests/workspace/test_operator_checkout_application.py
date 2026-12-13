@@ -238,18 +238,26 @@ def test_drift_retains_original_and_competing_work(divergent, monkeypatch, drift
 
 
 def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, monkeypatch):
+    from cascade.war_room.operator_requests import ANSWER_PATH, REQUEST_PATH
+    from cascade.workspace import kickoff
+    from tests.war_room.test_open_reviews_api import _get_json, _post_json
+    from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
+    from tests.war_room.test_team_delivery_ui import AUTH, server_for
+
     root = _remote_operator(tmp_path)
     entry, base = owner(root)
     move_doc(EPIC, "completed", root=entry.path)
     source = git(entry.path, "rev-parse", "HEAD").strip().decode()
     git(root, "switch", "-qc", "accepted")
+    path = root / "feature.txt"
+    path.write_bytes(path.read_bytes().replace(b"first", b"accepted first"))
+    commit(root, "target edits the same line")
     git(root, "merge", "--no-ff", "--no-edit", entry.branch)
     target = git(root, "rev-parse", "HEAD").strip().decode()
     git(root, "push", "-q", "origin", "accepted:main")
     git(root, "switch", "-q", "main")
     assert git(root, "rev-parse", "HEAD").strip().decode() == base
-    (root / "private.txt").write_text("retain locally\n")
-    capture, _, request = authorize(root, (), gate=application.VERIFIED_CLOSEOUT, accepted=target)
+    path.write_bytes(path.read_bytes().replace(b"first", b"private first"))
     review = MergeRequest("https://github.example/pull/1", "1", "github", entry.branch, "main", False)
     accepted = EpicReviewSnapshot(
         stage="implementation_review_pending", review_url=review.url,
@@ -274,10 +282,13 @@ def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, mon
     publish_observation()
     assert _merged_epic_review_landed(EPIC, review, root) is None
     assert git(root, "rev-parse", "HEAD").strip().decode() == base
-    assert not applications(root)
+    assert not load_action(f"{EPIC}:{application.VERIFIED_CLOSEOUT}:operator_checkout", root=root)
 
     live["post_merge_ci"] = green
     publish_observation()
+    assert _merged_epic_review_landed(EPIC, review, root) is None
+    monkeypatch.setattr("cascade.review.epic_review_forge", lambda _: "github")
+    monkeypatch.setattr(kickoff, "kickoff_graph_queue_event", lambda *args, **kwargs: None)
     remember = application._remember
 
     def ci_changed(*args):
@@ -286,19 +297,159 @@ def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, mon
             live["post_merge_ci"] = {**green, "state": "pending"}
 
     monkeypatch.setattr(application, "_remember", ci_changed)
-    assert _merged_epic_review_landed(EPIC, review, root) is None
-    assert git(root, "rev-parse", "HEAD").strip().decode() == target
-    assert applications(root)[request["request_id"]]["state"] == "applied"
-    assert not epic_review_snapshot(EPIC, root=root).verified_closure
-    assert git(capture.repository, "rev-parse", capture.recovery_ref).strip().decode() == base
+    with server_for(root) as base_url:
+        summary = _board_row(base_url, "epics", EPIC)["operator_requests"][0]
+        request_url = base_url + REQUEST_PATH + "?" + _query(summary)
+        request = _get_json(request_url)[1]["request"]
+        assert "Boss" in request["objective"]
+        answer = _answer(request, {"choice_id": "apply_checkout_rehearsal"})
+        assert _post_json(base_url + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        kickoff._run_queue_delivery(EPIC, "epic", root, None)
+        assert git(root, "rev-parse", "HEAD").strip().decode() == target
+        assert not epic_review_snapshot(EPIC, root=root).verified_closure
+        assert _get_json(request_url)[1]["checkout_outcome"] == {
+            "local_result": "applied", "review_prerequisite": "waiting", "boss_verification": "pending",
+        }
+        capture = request["evidence_ref"].split(":")[2]
+        with reconstruct_operator_checkout(root=root, capture_id=capture) as (_, restored):
+            assert (restored / "feature.txt").read_bytes().startswith(b"private first\n")
 
-    live["post_merge_ci"] = green
-    assert _merged_epic_review_landed(EPIC, review, root) is not None
-    verified = epic_review_snapshot(EPIC, root=root)
-    assert verified.verified_closure
-    monkeypatch.setattr("cascade.review.epic_review_forge", lambda _: "github")
+        live["post_merge_ci"] = green
+        assert _merged_epic_review_landed(EPIC, review, root) is not None
+        verified = epic_review_snapshot(EPIC, root=root)
+        assert verified.verified_closure
+        outcome = _post_json(base_url + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"]
+        assert outcome == {
+            "local_result": "applied", "review_prerequisite": "accepted_review_verified",
+            "boss_verification": "verified",
+        }
+
     assert _epic_finalization_blocker(EPIC, root, verified) is None
     live["post_merge_ci"] = {**green, "state": "pending"}
     blocker = _epic_finalization_blocker(EPIC, root, verified)
     assert blocker.blocker.code == "trunk_finalization_acceptance_evidence_changed"
     assert not epic_review_snapshot(EPIC, root=root).verified_closure
+
+
+@pytest.mark.parametrize("interruption", ["answer", "queue"])
+def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, monkeypatch, interruption):
+    from cascade.task.action_recovery import _path
+    from cascade.watchdog.events import OPERATOR_ANSWER_EVENT, read_events
+    from cascade.war_room.operator_requests import ANSWER_PATH, REQUEST_PATH
+    from cascade.workspace import kickoff, operator_decisions
+    from tests.war_room.test_open_reviews_api import _get_json, _post_json
+    from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
+    from tests.war_room.test_team_delivery_ui import AUTH, server_for
+
+    root, _, local, target = divergent
+    path = root / "feature.txt"
+    path.write_bytes(b"private staged first\n" + path.read_bytes().split(b"\n", 1)[1])
+    git(root, "add", path.name)
+    path.write_bytes(path.read_bytes().replace(b"private staged", b"private working"))
+    before = bytes_and_refs(root)
+    staged = git(root, "show", ":feature.txt")
+    working = path.read_bytes()
+
+    def detect(base):
+        with pytest.raises(EpicTrunkPreflightError, match="Review and respond"):
+            preflight_epic_review_trunk(EPIC, root=root)
+        summary = _board_row(base, "epics", EPIC)["operator_requests"][0]
+        return _get_json(base + REQUEST_PATH + "?" + _query(summary))[1]["request"]
+
+    monkeypatch.setattr(kickoff, "kickoff_graph_queue_event", lambda *args, **kwargs: None)
+    def forbid_provider(*args, **kwargs):
+        pytest.fail("checkout owner replay attempted a provider turn")
+    monkeypatch.setattr(kickoff, "kickoff_turn", forbid_provider)
+    with server_for(root) as base:
+        initial = detect(base)
+        request_url = base + REQUEST_PATH + "?" + _query(initial)
+        ledger = _path(root).read_bytes()
+        with monkeypatch.context() as guard:
+            def forbidden(*args, **kwargs):
+                pytest.fail("passive request read attempted Git or a wakeup")
+            guard.setattr(subprocess, "run", forbidden)
+            guard.setattr(kickoff, "kickoff_graph_queue_event", forbidden)
+            detail = _get_json(request_url)[1]
+        assert _path(root).read_bytes() == ledger
+        assert not read_events(EPIC, 0, root=root)[0]
+        assert detail["current"] and not detail["saved"]
+        assert bytes_and_refs(root) == before
+        assert "feature.txt · conflicting · staged, working" in initial["checkout_evidence"]["safe_diff"]
+        assert "private staged" not in str(detail) and "private working" not in str(detail)
+        assert "unrelated.bin" not in str(detail)
+        first_answer = _answer(initial, {"choice_id": "apply_checkout_rehearsal"})
+        assert _post_json(base + ANSWER_PATH, first_answer)[0] == 401
+        path.write_bytes(working + b"new local bytes\n")
+        assert _post_json(base + ANSWER_PATH, first_answer, token=AUTH)[0] == 409
+        assert not _get_json(request_url)[1]["saved"]
+        current = detect(base)
+        assert current["action_id"] == initial["action_id"]
+        assert current["request_id"] != initial["request_id"]
+
+        # Save the answer with one of the two queue handoff steps interrupted.
+        answer = _answer(current, {"choice_id": "apply_checkout_rehearsal"})
+        with monkeypatch.context() as stop:
+            def interrupted(*args, **kwargs):
+                raise OSError("interrupted handoff")
+            attribute = "append_event" if interruption == "answer" else "record_operator_queue_receipt"
+            stop.setattr(operator_decisions, attribute, interrupted)
+            assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[0] == 503
+        detail = _get_json(base + REQUEST_PATH + "?" + _query(current))[1]
+        assert detail["saved"] and not detail["queued"]
+        assert git(root, "rev-parse", "HEAD").strip().decode() == local
+
+    def events():
+        return [event for event in read_events(EPIC, 0, root=root)[0]
+                if event.type == OPERATOR_ANSWER_EVENT]
+
+    assert len(events()) == (interruption == "queue")
+    operator_decisions.replay_operator_answers(root=root)
+    assert len(events()) == 1
+    with server_for(root) as base:
+        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        other_choice = answer | {"answer": {"choice_id": "leave_checkout_in_place"}}
+        assert _post_json(base + ANSWER_PATH, other_choice, token=AUTH)[0] == 409
+
+        expected_working = working + b"new local bytes\n"
+        if interruption == "answer":
+            upstream = root.parent / "upstream-writer"
+            git(root, "worktree", "add", "-qb", "next-target", str(upstream), "upstream")
+            (upstream / "later").write_text("a new target\n")
+            target = commit(upstream, "advance target")
+            git(upstream, "push", "-q", "origin", "HEAD:main")
+        else:
+            # Returning to an older checkout capture still needs a new decision.
+            expected_working = working
+            path.write_bytes(expected_working)
+        kickoff._run_queue_delivery(EPIC, "epic", root, None)
+        assert path.read_bytes() == expected_working
+        assert git(root, "show", ":feature.txt") == staged
+        successor = detect(base)
+        assert successor["request_id"] not in {current["request_id"], initial["request_id"]}
+        if interruption == "queue":
+            assert successor["evidence_ref"] == initial["evidence_ref"]
+        assert successor["checkout_evidence"]["target"] == target
+        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"]["local_result"] == "fresh_decision_required"
+        assert len(events()) == 1
+
+        answer = _answer(successor, {"choice_id": "apply_checkout_rehearsal"})
+        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        assert len(events()) == 2
+        with pytest.raises(EpicTrunkPreflightError):
+            preflight_epic_review_trunk(EPIC, root=root)
+        kickoff._run_queue_delivery(EPIC, "epic", root, None)
+        assert preflight_epic_review_trunk(EPIC, root=root).ok
+        final = _get_json(base + REQUEST_PATH + "?" + _query(successor))[1]
+        assert final["checkout_outcome"] == {
+            "local_result": "applied", "review_prerequisite": "preflight_passed",
+            "boss_verification": "not_applicable",
+        }
+        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"] == final["checkout_outcome"]
+        assert len(events()) == 2
+    assert git(root, "status", "--porcelain") == b""
+    assert git(root, "rev-parse", "HEAD").strip().decode() == target
+    assert git(root, "ls-remote", "--heads", "origin").splitlines() == [f"{target}\trefs/heads/main".encode()]
+    capture = successor["evidence_ref"].split(":")[2]
+    with reconstruct_operator_checkout(root=root, capture_id=capture) as (_, restored):
+        assert git(restored, "show", ":feature.txt") == staged
+        assert (restored / "feature.txt").read_bytes() == expected_working

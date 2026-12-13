@@ -940,7 +940,7 @@ def _persist_verified_epic_closure(
         or not isinstance(post_merge, dict)
     ):
         return False
-    return persist_epic_review_snapshot(
+    persisted = persist_epic_review_snapshot(
         epic_id,
         EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -960,6 +960,13 @@ def _persist_verified_epic_closure(
         root=repo,
         expected=expected,
     )
+    if persisted:
+        from cascade.workspace.integration_worktree import locate_trunk
+        from cascade.workspace.operator_checkout_decision import VERIFIED_CLOSEOUT, record_checkout_gate
+
+        record_checkout_gate(locate_trunk(repo), epic_id, VERIFIED_CLOSEOUT,
+                             getattr(sync, "recovery_ref", None), sync.remote_sha)
+    return persisted
 
 
 def _completed_epic_snapshot(current: EpicReviewSnapshot) -> EpicReviewSnapshot:

@@ -1189,6 +1189,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
                 "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
+                "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1244,7 +1245,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             )
             war_room_nodes = ()
         elif family == "operator-decision":
-            nodes = ()
+            nodes = (
+                ("workspace", "workspace", "workspace.operator-publish", "publish_operator_request"),
+                ("workspace", "workspace", "workspace.operator-submit", "submit_operator_answer"),
+                ("workspace", "workspace", "workspace.checkout-decision", "reconcile_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-answer-fence", "verify_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-answer-replay", "replay_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-gate-receipt", "record_checkout_gate"),
+            )
             war_room_nodes = (
                 ("war-room-http", "war-room-http", "http.operator-request", "handle_get_operator_request"),
                 ("war-room-http", "war-room-http", "http.operator-answer", "handle_post_operator_answer"),
@@ -1255,6 +1263,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.operator-verification", "operator_request_verification"),
                 ("dashboard", "dashboard", "dashboard.operator-detail", "mountOperatorDecision"),
                 ("dashboard", "dashboard", "dashboard.operator-form", "renderOperatorRequest"),
+                ("dashboard", "dashboard", "dashboard.checkout-decision", "renderCheckoutDecision"),
             )
         else:
             nodes = (

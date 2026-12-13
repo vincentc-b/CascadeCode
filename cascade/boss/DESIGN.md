@@ -239,6 +239,11 @@ URL, route and observation identity under the registry lock. An intervening
 observation therefore remains current and unverified instead of inheriting stale
 proof. A dirty, diverged, wrong-branch or moved checkout is
 preserved and records its operator prerequisite.
+
+The [Workspace evidence contract](../workspace/DESIGN.md#operator-checkout-evidence)
+describes the preflight inspection generation and the synchronization readback
+that the [native Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links to their source.
 Remote delivery remains a separate dimension from the local inspection:
 the accepted merge and CI observation survive a blocked synchronization.
 Boss passes the exact observed target and merge to the sync fence and checks
