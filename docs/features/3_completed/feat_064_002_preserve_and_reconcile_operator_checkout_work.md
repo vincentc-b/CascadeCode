@@ -2,7 +2,7 @@
 id: feat_064_002
 title: Preserve and reconcile operator checkout work
 tier: feature
-status: active
+status: completed
 parent: epic_064
 children:
 - task_064_002_001
