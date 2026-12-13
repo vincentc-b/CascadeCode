@@ -2318,10 +2318,10 @@
       syncHelpers.appendBranchSyncToRow(row, item, column, actions);
     }
 
-    if (window.OperatorDecisionUi && (item.periodic_check || item.operator_requests)) {
+    if (globalThis.OperatorDecisionUi && (item.periodic_check || item.operator_requests)) {
       const decisions = document.createElement("div");
       decisions.className = "board-operator-decisions";
-      window.OperatorDecisionUi.appendDecisionSummary(decisions, item);
+      globalThis.OperatorDecisionUi.appendDecisionSummary(decisions, item);
       row.appendChild(decisions);
     }
     row.appendChild(actions);
