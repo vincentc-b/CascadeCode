@@ -1,0 +1,75 @@
+---
+id: epic_066
+title: Keep Cascade moving through ordinary Git changes
+tier: epic
+status: backlog
+parent: null
+children: []
+depends_on: []
+owners:
+- epic_manager
+- epic_architect
+skills: []
+parent_rev: null
+created: '2026-12-13'
+updated: '2026-12-13'
+model_preferences:
+  epic_manager:
+    size: large
+    reasoning: high
+  epic_architect:
+    size: large
+    reasoning: high
+  feature_lead:
+    size: medium
+    reasoning: medium
+  feature_architect:
+    size: large
+    reasoning: high
+  swe:
+    size: medium
+    reasoning: medium
+flex_preference: true
+---
+# Keep Cascade moving through ordinary Git changes
+
+## Intent
+
+Operators and teammates routinely commit, pull, merge, rebase, and edit files with their own Git tools. Cascade should reconcile that activity, preserve work, and keep eligible Tasks moving. Simplify the evidence checks that turn harmless repository changes into work stoppages. Keep exact commits available for audit and use the relevant content, scope, and authority to decide whether prior evidence still applies.
+
+The regression is `task_064_002_002`. Its prerequisite Task merged, but the parent Feature's temporary blocked status and recovery produced a new commit for a byte-identical plan. Task dispatch returned `architecture_proposal_stale`. Refreshing the planning evidence also required the Architect to reconcile a source inventory digest. Reproduce and eliminate that unnecessary path before broadening the changes.
+
+### Success criteria
+
+1. **Keep valid evidence through ordinary Git activity.** Reproduce the Task 002 incident using real Git and the production dispatch path. The next Task starts after its prerequisite merges and the Feature returns to active, using the existing reviewed evidence. Cover a status-only update, an unrelated commit, pull or merge, and an equivalent rebase or cherry-pick. Exercise operator and teammate changes made outside Cascade, including changes on the configured trunk and a team branch. Existing evidence remains usable across restart.
+2. **Check the inputs that matter.** Inventory the evidence checks that can stop planning, dispatch, integration, and closeout. Reuse one comparison wherever those paths verify the same inputs. Track plan substance and the affected architecture, source, tests, and scope as appropriate to each decision. Preserve the original commit and review provenance. Changes to acceptance criteria, required checks, relevant source or architecture, ownership, or approval scope trigger the corresponding revalidation. Prove both harmless and material cases with real Git and existing evidence records.
+3. **Reconcile legitimate work done outside Cascade.** Refresh against the configured trunk and owned branches, recognize already-landed work through existing verification, and automatically resume when a deterministic comparison shows the work still qualifies. Preserve unrelated commits and staged, unstaged, and untracked work. Keep concurrent writes safe and recognition idempotent across retries and restart. When relevant inputs change, automatically request the smallest necessary recheck from the owning team. Continue independent work while a conflict or operator decision is pending.
+4. **Make real blockers actionable.** War Room and team tools show what changed, the affected Task or delivery action, whose action is needed, and the next step. An unchanged poll or routine Git update triggers zero model calls. The end-to-end tests cover harmless external work, a material scope change, a genuine merge conflict, an outside merge already satisfying delivery, an interrupted reconciliation, and concurrent operator edits. Use both the live dispatch path and the review or closeout path, with assertions on stored evidence and War Room state.
+
+## Macro-architecture
+
+To be developed by the Epic Manager and Epic Architect after activation.
+
+## Cross-module constraints
+
+Build on Epic 064's operator checkout preservation and recovery and Epic 065's original PR publication and verification. Reuse existing Git inspection, ownership, reconciliation, review, and recovery paths. Keep human approvals, branch authority, required checks, and exact-head validation at actions that publish, merge, or mutate an operator checkout. Preserve operator bytes and use the existing decision flow when intent or write authority is ambiguous. Provide compatibility for active work and stored evidence. Update the owning design records and affected C4 views. This brief authorizes planning review.
+
+## Core dependencies
+
+To be identified during epic planning.
+
+## Feature breakdown
+
+The Epic Team will create and sequence feature plans here.
+
+## Open questions
+
+- Which implementation risks should be resolved before the first feature starts?
+
+## Decision log
+
+- 2026-12-13 · Human · Brief approved through merge request review.
+
+## Amendment log
+
+_(none)_
