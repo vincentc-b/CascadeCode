@@ -2,7 +2,7 @@
 id: task_064_001_002
 title: Durable operator request and owner replay
 tier: task
-status: backlog
+status: completed
 parent: feat_064_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: d0f1da14c7ff4e1fa7abbe00d5fac53d23161bfb
+parent_rev: 05aae6dd2b3caa904a3823c5d8f33af28d5ef4f3
 created: '2026-12-12'
 updated: '2026-12-12'
 provider: codex

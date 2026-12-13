@@ -976,6 +976,21 @@ terminal descendant persistence. A dirty or missing checkout, changed review
 route or unavailable current merge evidence prevents removal. The Epic path
 uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
 
+### Epic approval transition proof
+
+The [Watchdog planning postcheck](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+can supply the canonical approved Epic path to
+[`require_planning_architecture`](architecture_review.py) while checking the
+original proposal. [`_verify_epic_approval_transition`](architecture_review.py)
+requires a single plan-touching commit with one parent and one changed regular
+file at the owning active plan path. The parent still matches the pinned plan
+and its path history. Replaying canonical document serialization with the
+approval timestamp and Board update date must reproduce the committed bytes.
+The current committed and working document must still match that approval.
+The design, model, baseline and C4 impact checks continue against current
+architecture evidence. This read path has no approval or dispatch authority.
+`cascade-workspace-code` links the verifier to the architecture gate.
+
 
 ### Delayed mandatory review queue delivery
 

@@ -117,6 +117,13 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             facts["status_digest"] = hashlib.sha256(dirty).hexdigest()
             facts["status_rows"] = dirty.count(b"\0")
             return "passive_wait", "dirty_owned_checkout_unproved_provenance", facts
+        if (postcheck and tier == "epic" and meta.status == "active"
+                and meta.plan_approved_at is not None and action
+                and action["recovery"]["evidence"]["obligation_evidence"].get("obligation") == _PLANNING_GATE):
+            outcome, reason = _observe_approved_epic_planning(root, meta, facts, action)
+            if time.monotonic() >= deadline:
+                return "unavailable", "observation_deadline", facts
+            return outcome, reason, facts
         if tier == "epic":
             snapshot = epic_review_snapshot(owner_id, root=root)
             if snapshot and snapshot.blocker and snapshot.blocker.code.startswith(("trunk_sync_", "trunk_preflight_")):
@@ -313,6 +320,28 @@ def _observe_epic_planning(root, meta, facts, *, action, executing):
         return "passive_wait", "role_provider_selection_pending"
     facts["role"] = role
     return "actionable_failure", _PLANNING_DUE
+
+
+def _observe_approved_epic_planning(root, meta, facts, action):
+    """Recheck planning evidence after approval, solely for the original postcheck."""
+    from cascade.epic.planning_signoffs import current_valid_sign_offs
+    from cascade.planning_action_dependencies import require_action_dependencies
+    from cascade.workspace.architecture_review import require_planning_architecture
+
+    original = action["recovery"]["evidence"]["obligation_evidence"]
+    revision = original["plan_revision"]
+    unit = require_planning_architecture(
+        meta.id, root=root, plan_revision=revision, approved_epic_path=meta.path,
+    )
+    if unit is None or unit.review_unit_id != original["architecture_unit"]:
+        return "passive_wait", "original_planning_evidence_changed"
+    require_action_dependencies(meta.id, root=root)
+    sign_offs = current_valid_sign_offs(
+        meta.id, root=root, plan_revision=revision, architecture_review_unit_id=unit.review_unit_id,
+    )
+    facts.update(plan_revision=revision, architecture_unit=unit.review_unit_id,
+                 sign_offs={role: row.evidence_snapshot_id for role, row in sign_offs.items()})
+    return "passive_wait", "original_plan_approval_proven"
 
 
 def _inquiry_input(rows, action_id):

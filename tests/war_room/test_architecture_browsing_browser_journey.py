@@ -1183,6 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input",
+                "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
             }:
                 link = page.url
@@ -1219,8 +1220,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             nodes = (
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
                 ("watchdog", "watchdog", "watchdog.team-postcheck", "record_team_delivery_restoration"),
+                ("watchdog", "watchdog", "watchdog.approved-epic-planning", "_observe_approved_epic_planning"),
                 ("epic-team", "epic", "epic.role-receives-input", "_role_receives_input"),
                 ("epic-team", "epic", "epic.current-signoffs", "current_valid_sign_offs"),
+                ("workspace", "workspace", "workspace.epic-approval-transition", "_verify_epic_approval_transition"),
             )
             war_room_nodes = ()
         elif family == "operator-decision":

@@ -2,7 +2,7 @@
 id: task_064_001_003
 title: War Room request presentation and submission
 tier: task
-status: backlog
+status: completed
 parent: feat_064_001
 children: []
 depends_on:
@@ -11,7 +11,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 74a93450d7881f40d1a5b973c2fd1c6a689b4161
+parent_rev: e0ded9e51c9fc72a2a1149e0fb25308dd3585a97
 created: '2026-12-12'
 updated: '2026-12-12'
 provider: codex

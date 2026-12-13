@@ -1,5 +1,7 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_approved_epic_planning", "semantic_id": "element.code.watchdog.approved-epic-planning", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_epic_approval_transition", "semantic_id": "element.code.workspace.epic-approval-transition", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_operator_verification", "semantic_id": "element.code.dashboard.operator-verification", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_work_delivery", "semantic_id": "element.code.dashboard.work-delivery", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_operator_request_summaries", "semantic_id": "element.code.dashboard.operator-request-summaries", "fragment": "model.dsl"},
@@ -513,6 +515,10 @@
     {"path": "views.dsl", "owner": "epic_064"}
   ],
   "relationships": [
+    {"dsl_identifier": "rel_watchdog_observe_approved_epic", "semantic_id": "relationship.watchdog-observe-approved-epic", "source": "code_watchdog_team_observe", "destination": "code_watchdog_approved_epic_planning", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_approved_epic_architecture", "semantic_id": "relationship.watchdog-approved-epic-architecture", "source": "code_watchdog_approved_epic_planning", "destination": "code_workspace_planning_architecture", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_watchdog_approved_epic_signoffs", "semantic_id": "relationship.watchdog-approved-epic-signoffs", "source": "code_watchdog_approved_epic_planning", "destination": "code_epic_current_signoffs", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_workspace_planning_approval_transition", "semantic_id": "relationship.workspace-planning-approval-transition", "source": "code_workspace_planning_architecture", "destination": "code_workspace_epic_approval_transition", "fragment": "model.dsl"},
     {"dsl_identifier": "http_operator_request_to_verification", "semantic_id": "relationship.http-operator-request-to-verification", "source": "code_http_operator_request", "destination": "code_dashboard_operator_verification", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_operator_summaries_to_verification", "semantic_id": "relationship.dashboard-operator-summaries-to-verification", "source": "code_dashboard_operator_request_summaries", "destination": "code_dashboard_operator_verification", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_operator_verification_to_team_projection", "semantic_id": "relationship.dashboard-operator-verification-to-team-projection", "source": "code_dashboard_operator_verification", "destination": "code_dashboard_team_projection", "fragment": "model.dsl"},

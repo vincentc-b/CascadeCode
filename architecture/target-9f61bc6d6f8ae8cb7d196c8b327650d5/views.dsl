@@ -162,7 +162,7 @@ custom "cascade-watchdog-code" {
     include code_watchdog_team_delivery
     include code_watchdog_team_observe code_watchdog_epic_planning_observation code_watchdog_lifecycle_progress
     include code_watchdog_team_admit
-    include code_watchdog_team_postcheck
+    include code_watchdog_team_postcheck code_watchdog_approved_epic_planning
     include code_watchdog_team_turn code_watchdog_team_delivery_role
     autoLayout lr
 }
@@ -264,7 +264,7 @@ custom "cascade-workspace-code" {
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     include code_workspace_mandatory_queue_refresh
     include code_workspace_operator_owner
-    include code_workspace_review_store code_workspace_planning_architecture
+    include code_workspace_review_store code_workspace_planning_architecture code_workspace_epic_approval_transition
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse

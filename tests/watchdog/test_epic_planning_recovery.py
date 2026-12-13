@@ -18,7 +18,7 @@ from cascade.epic import checkpoint
 from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.epic.graph import clear_epic_graph_session, ensure_epic_graph
 from cascade.epic.plan_readiness import compute_epic_plan_readiness
-from cascade.epic.planning_signoffs import canonical_plan_revision, sign_off_epic_plan
+from cascade.epic.planning_signoffs import canonical_plan_revision, sidecar_path, sign_off_epic_plan
 from cascade.task.action_recovery import load_action, recovery_actions
 from cascade.task.incident_budget import read_incident_budget
 from cascade.task.operator_decisions import decision_generation
@@ -246,6 +246,132 @@ def test_manager_inquiry_converges_and_postchecks(epic, monkeypatch, result):
             assert observe()["reason"] == "original_incident_budget_exhausted"
             assert read_events(EPIC, end, root=root)[1] == recovery_end
             assert calls == ["epic_manager"]
+
+
+@pytest.mark.parametrize("change", [
+    None, "plan", "approval_with_plan_change", "architecture", "dependencies", "missing_receipt",
+    "missing_checkpoint", "invalid_cursor",
+])
+def test_manager_receipt_postchecks_after_human_approval(epic, monkeypatch, change):
+    root, checkout, architect, unit, revision, end = epic
+    when = datetime.now(timezone.utc) - timedelta(minutes=35)
+
+    def observe():
+        rows = team_delivery.reconcile_team_delivery(root, clock=lambda: when)
+        return next(row for row in rows if row["owner_id"] == EPIC)
+
+    assert observe()["reason"] == "planning_inactivity_threshold_pending"
+    when += timedelta(minutes=30)
+    assert observe()["outcome"] == "actionable_failure"
+    action, = recovery_actions(root=root)
+    action_id = action["action_id"]
+    original = action["recovery"]["evidence"]["team_check_request"]
+    original_budget = read_incident_budget(action_id, root=root)
+    assert not original_budget["operations"]
+    calls = []
+
+    async def transport(turn, **kwargs):
+        assert turn.cwd == checkout
+        assert turn.role == "epic_manager"
+        assert turn.incident_turn.incident_id == action_id
+        calls.append(turn.incident_turn.operation_id)
+        assert sign_off_epic_plan(EPIC, turn.role, revision, root=root, actor=turn.role)["newly_signed"]
+        return RoleResult(text="Reviewed the Epic plan.", status="finished")
+
+    monkeypatch.setattr(adapter, "_dispatch_role", transport)
+    _run_queue_delivery(EPIC, "epic", root, None, retry_staged=True)
+    events, consumed = read_events(EPIC, end, root=root)
+    assert [event.type for event in events] == ["BranchActionRecoveryRequested"]
+    assert kickoff._queue_offset(EPIC, "epic", root=root, feature_id=None) == consumed
+    assert not load_action(action_id, root=root).get("check_restoration", {}).get("verified")
+    assert not dispatch_feature(CHILD, "boss", root=root).ok
+    readiness = compute_epic_plan_readiness(EPIC, root=root)
+    assert readiness.can_approve_plan
+    manager = readiness.sign_offs["epic_manager"]
+    assert manager["plan_revision"] == revision
+    assert manager["architecture_review_unit_id"] == unit.review_unit_id
+
+    with monkeypatch.context() as approval:
+        if change == "approval_with_plan_change":
+            def write_changed_approval(doc, *, root):
+                if doc.meta.id == EPIC:
+                    doc.body += "\nUpdated scope during approval.\n"
+                return write_doc(doc, root=root)
+
+            approval.setattr(approvals, "write_doc", write_changed_approval)
+        assert approve_epic_plan(EPIC, root=root)["ok"]
+    approval_rev = canonical_plan_revision(EPIC, root=root)
+    assert approval_rev != revision
+    assert epic_plan_approved(EPIC, root=root)
+    assert compute_epic_plan_readiness(EPIC, root=root) is None
+    assert [event.type for event in read_events(EPIC, consumed, root=root)[0]] == ["EpicPlanApproved"]
+
+    if change == "plan":
+        doc = read_doc(EPIC, root=checkout)
+        doc.body += "\nUpdated scope after approval.\n"
+        write_doc(doc, root=checkout)
+    elif change == "architecture":
+        (checkout / "DESIGN.md").write_text("# Changed design\n")
+        _git(checkout, "commit", "-am", "Change reviewed architecture")
+    elif change == "dependencies":
+        from cascade.epic.dependency_manifests import (
+            DependencyEntry, DependencyManifestDraft, read_dependency_manifest, write_dependency_manifest,
+        )
+
+        manifest = read_dependency_manifest(EPIC, root=root)
+        target = manifest.target_environment
+        entry = DependencyEntry("dep_new", "1", "local", "sha256:" + "a" * 64,
+                                target, "workspace", "verify", "none", "verify new dependency")
+        write_dependency_manifest(
+            EPIC, DependencyManifestDraft(target, None, False, (entry,)),
+            root=root, expected_revision=manifest.revision,
+        )
+    elif change == "missing_receipt":
+        path = sidecar_path(EPIC, root=root)
+        path.unlink()
+        _git(checkout, "commit", "-am", "Remove unavailable role receipts")
+    elif change == "invalid_cursor":
+        graph = ensure_epic_graph(EPIC, root=root)
+        graph.update_state(checkpoint.thread_config(EPIC), {
+            "last_queue_offset": str(consumed),
+        }, as_node="manager")
+
+    _restart(root)
+    if change == "missing_checkpoint":
+        checkpoint.checkpoint_path(EPIC, root=root).unlink()
+    when = datetime.now(timezone.utc)
+    head = _git(checkout, "rev-parse", "HEAD")
+    queue = read_events(EPIC, end, root=root)
+    budget = read_incident_budget(action_id, root=root)
+    for key in ("incident_id", "original_admitted_at", "bindings"):
+        assert budget[key] == original_budget[key]
+    assert list(budget["operations"]) == calls
+    assert len(calls) == budget["charged"]["paid_turns"] == 1
+    observe()
+    result = load_action(action_id, root=root)
+    receipt = result["check_restoration"]
+    assert receipt["original_generation"] == original["dedup_key"]
+    assert not receipt["delivery_verified"]
+    if change is None:
+        assert result["recovery_state"] == "completed"
+        assert receipt["verified"] and receipt["reason"] == "exact_epic_role_receipt_proven"
+        assert receipt["sign_offs"] == {
+            "epic_manager": manager["evidence_snapshot_id"],
+            "epic_architect": architect["evidence_snapshot_id"],
+        }
+    else:
+        assert not receipt["verified"]
+        assert result["recovery_state"] != "completed"
+        if change in {"missing_checkpoint", "invalid_cursor"}:
+            assert receipt["reason"] == "original_obligation_evidence_unavailable"
+
+    when += timedelta(minutes=15)
+    observe()
+    assert recovery_actions(root=root) == [result]
+    assert read_incident_budget(action_id, root=root) == budget
+    assert read_events(EPIC, end, root=root) == queue
+    assert _git(checkout, "rev-parse", "HEAD") == head
+    assert len(calls) == 1
 
 
 def test_waits_and_local_activity_defer_planning_admission(epic):

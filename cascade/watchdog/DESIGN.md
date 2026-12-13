@@ -951,7 +951,14 @@ the original consumed inquiry and its current gate. For planning it requires
 the original owner, plan, architecture unit, current counterpart evidence and
 a current receipt for the requested role. The owner's checkout must still
 descend from the observed head. Sign-off can commit receipt evidence without
-changing the canonical plan. Closeout uses the [Workspace receipt validator](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
+changing the canonical plan. If approval comes first,
+[`_observe_approved_epic_planning`](team_delivery.py) requires
+[Workspace proof of the approval-only commit](../workspace/DESIGN.md#epic-approval-transition-proof),
+then rereads both dependency-bound role receipts for the original revision and
+architecture unit. A later approval queue event may still be unread. The
+original inquiry must already be consumed, with an integer checkpoint cursor
+at a known queue event boundary.
+Changed or unavailable evidence leaves the action unverified. Closeout uses the [Workspace receipt validator](../workspace/DESIGN.md#revision-bound-reconciliation-receipt-authority)
 and the original child handoffs. A finished investigation with an unresolved
 obligation retains the original action and exhausts automatic allowance.
 Independent restoration leaves human approval, delivery acceptance and
@@ -970,8 +977,12 @@ flowchart TD
     Fence -->|Ordinary input| Consumed[Advance cursor and retain original action]
     Fence -->|Changed or unavailable| Retain
     Fence -->|Current| Turn[Meter scoped owner turn]
-    Consumed --> Proof
-    Turn --> Proof[Independently re-read original gate and receipt]
+    Consumed --> Approved
+    Turn --> Approved{Epic approved before postcheck?}
+    Approved -->|Yes| Transition[Prove the approval-only commit]
+    Approved -->|No| Proof[Independently re-read original gate and receipt]
+    Transition -->|Original plan and current architecture| Proof
+    Transition -->|Changed or unavailable| Retain
     Proof -->|Unproved, same material, unspent| Claim
     Proof -->|Changed, unavailable or spent| Retain
     Proof -->|Proved| Restored[Record restoration]

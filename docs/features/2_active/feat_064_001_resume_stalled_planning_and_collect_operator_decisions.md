@@ -8,6 +8,7 @@ children:
 - task_064_001_001
 - task_064_001_002
 - task_064_001_003
+- task_064_001_004
 depends_on: []
 owners:
 - feature_lead
@@ -15,7 +16,7 @@ owners:
 skills: []
 parent_rev: 855e3afd57d4ce9d87764abc2aa5094caed34f1a
 created: '2026-12-12'
-updated: '2026-12-12'
+updated: '2026-12-13'
 provider: codex
 flex_mode: false
 models:
@@ -94,6 +95,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_064_001_004
 - task_064_001_003
 - task_064_001_002
 - task_064_001_001
@@ -101,10 +103,11 @@ flowchart TD
 1. **`task_064_001_001` Lifecycle observation and postcheck.** Own Watchdog and Epic readiness/recovery, including the real-board Manager sign-off and explicit approval journey.
 2. **`task_064_001_002` Durable operator request and owner replay.** Build on the observation Task. Own Workspace delivery and the Task-ledger decision and resolution contract.
 3. **`task_064_001_003` War Room request presentation and submission.** Consume both upstream contracts and exercise the full operator journey across restart.
+4. **`task_064_001_004` Verify recovered sign-off after human approval.** Correct the Task 1 postcheck when explicit approval arrives first. This Task follows Task 3 so each Task reconciles the shared architecture files against the preceding integrated result.
 
 ## Architecture impact and review
 
-Planning proposal commit `bd29244445d8effdb4047b3fc914d660bbf4f0fb` contains the Epic design and native source-linked receipt-reader node. It adds the current sign-off evidence path from `compute_epic_plan_readiness` to `current_valid_sign_offs`. The prospective execution and answer flows are scoped here and will be reconciled into the owning designs and native views when the implementation exists.
+Epic owner revision `af64c6491a6da272d1bc22606fb50de7f29ad0a6` supplies the receipt-reader proposal through Epic review unit `architecture-review-99ec316a24466b3f73336c6e217b9333cd243d4734c6ed7c76ae1f3d90aee24d`. Feature review unit `architecture-review-59624eedc8bbf2f9169af3f5ed0f7c1efb7742251bbc633dbe9f2c998b9ca7f7` covered plan `05aae6dd` and cleared Task 1 dispatch. Publish evidence for the current plan before further Task dispatch.
 
 | Level and view | Scope and verification |
 |---|---|
@@ -114,12 +117,15 @@ Planning proposal commit `bd29244445d8effdb4047b3fc914d660bbf4f0fb` contains the
 | `cascade-watchdog-code`, `cascade-epic-code` | Task 1. `reconcile_team_delivery`, `reconcile_owner_delivery`, `record_team_delivery_restoration`, `compute_epic_plan_readiness`, `current_valid_sign_offs`, `sign_off_epic_plan`. If the scoped graph/provider entry changes, reconcile `cascade-workspace-code` or `cascade-agent-code` at that boundary. Verify injected-time observation, exact-role admission and independent postcheck. |
 | `cascade-workspace-code`, `cascade-task-code` | Task 2. `kickoff_graph_queue_event`, `resume_inflight_graphs`, `record_owner_decision`, `record_owner_resolution`. Verify accepted answer, lost acknowledgement, interrupted enqueue/replay, stale/conflicting submissions and preserved incident allowance. |
 | `cascade-war-room-http-code`, `cascade-dashboard-code` | Task 3. `team_delivery_views`, `renderTeamCheckCard`, and new request read and authenticated submit entry points. Keep observation recheck distinct. Verify passive card/detail, keyboard-accessible review and response, and current versus stale submission. |
+| `cascade-watchdog-code`, `cascade-epic-code` | Task 4. Reconcile `record_team_delivery_restoration` with the original revision and `current_valid_sign_offs` after an approval-only transition. The existing operator, containers and component routes cover both event orderings. Reconcile the owning designs and any changed native Code collaborators against the implementation. |
 
-Reviewed root and package DESIGN.md, the owning Watchdog, Epic, Workspace, Task and War Room sections, and the pinned model and view declarations. The proposal changes the Epic receipt reader navigation. Current authority remains in the Epic receipt store and approval service. Source-contract validation passed for 25 views. The new `current_valid_sign_offs` source symbol, its owning component, and the new design links resolved. `git diff --check` passed. Existing Epic sign-off and Watchdog delivery tests reported 20 passes and one approval-fixture failure at provider preflight (`Agent configuration is missing`). A planning check at `b53fceff` reproduced all three `tests/epic/test_plan_readiness.py` failures (10 passed, 3 failed): two missing agent configuration errors and HTTP 409 on the otherwise eligible approval. All 13 passed with an ephemeral pytest fixture that pins the child Feature's roles to the existing deterministic provider inventory and capability fixture while exercising the real board, approval service and HTTP handler. Task 1 owns the permanent fixture correction and the injected-clock recovery proof. The additional focused Watchdog and Epic sign-off run had 22 passes and one failure in `test_approved_epic_unchanged_and_hydration_skips_sidecar` due to missing agent configuration. That case passed with the same temporary provider fixture. An isolated Chromium run copied the committed model and source bytes into a fixture repository and passed context, container, component, Code, deep-link restoration, pinned source and Level up for `current_valid_sign_offs`. One Structurizr render was reused. Cold load was 89.28 seconds and warm traversal was 27.00 seconds on the check host. `cascade/epic/DESIGN.md` and the model, views and source contract match `bd292444`. The missing-Manager recovery journey and implementation-specific verification remain open. Implementation and navigation evidence for new symbols is due from the Tasks. Each Task reconciles the named owning DESIGN.md and behavior diagrams, verifies normal and failed or resumed input against source, and records source contract, supported local rendering, Explore, Level up, deep-link restoration, pinned code source, stale-symbol/component ownership checks and bounded warm-navigation measurements.
+Task 1 merged at `701ef5fa`. Feature review compared the merged changes in `cascade/DESIGN.md`, `cascade/{watchdog,epic,workspace,war_room}/DESIGN.md` and the editable C4 model, views and contract. The Supervisor and Team component views show the Watchdog handoff and Epic readiness read. The Watchdog and Epic Code views expose observation, progress, role selection and postcheck. Workspace documents queue staging, and War Room documents the bounded observation and observation-only recheck. The landscape, context and container views cover the existing operator, supervisor, repository and external providers. Accepted snapshots were preserved.
+
+Feature review ran 78 focused tests successfully, including injected-clock recovery and restart, configured-provider Epic readiness and sign-off regressions, team delivery receipt and War Room readback, and C4 source-contract and stale-binding checks. The Chromium and Structurizr journey passed Context, Containers, Components, Code, Level up, deep-link restoration and pinned source for four Watchdog and Epic nodes. Fixture revision `5e95401fd07c46d0f4465449ce05edef99cfc223` measured 93.37 seconds cold and 53.62 seconds warm, reusing one render operation. `git diff --check` passed.
 
 ## Risks & upward questions
 
-An unapproved Epic alone is ambiguous. The exact missing-role evidence must distinguish overdue planning from an approval-only wait. The prior publication bound to `b53fceff` is superseded with `artifact_changed`. The proposal references Epic-owned design and model inputs at `bd292444`, which is reachable from the Feature branch and absent from the Epic owner branch. The Epic architecture owner must reconcile the proposed commit in its owned lineage. The authenticated Feature Architect can then submit the published architecture evidence for the current canonical Feature plan before Task dispatch. This routing preserves the approved Epic contract.
+The merged journey verifies the requested receipt before explicit human approval. A real-board variation that approved first left the original action unverified with `original_planning_evidence_changed`. Task 4 covers this ordering and must retain the original allowance, current receipt checks and separate human approval authority. This correction implements the existing Epic contract.
 
 ## Decision log
 
@@ -132,3 +138,12 @@ An unapproved Epic alone is ambiguous. The exact missing-role evidence must dist
   Chose Reuse one request and answer contract for planning recovery and operator checkout decisions. Bind the stable request and queue identities to the original action, material generation, exact displayed evidence and authenticated answer..
   Rationale: An interrupted submission can rejoin the saved answer and deliver the same event. Changed evidence and conflicting answers can be refused while preserving history and the original allowance. A separate Watchdog postcheck establishes verification. Task 1 reconciles the approval wait with the current sign-off receipts before selecting a role. On the planning baseline the three Epic approval failures reproduced and all 13 readiness checks passed with deterministic provider evidence in a temporary fixture.
   Honors: Approved Epic 064 revision 855e3afd, success criteria 1–4, interface review and dec_002. Task 1 owns the lasting fixture and exact-role journey. Task 2 owns the shared ledger and replay. Task 3 owns passive display and authenticated submission..
+
+- `dec_003` · 2026-12-12 · Feature Architect · **Architecture impact and review**
+  Chose Assign the approval-before-postcheck correction to Task 4 after Task 3..
+  Rationale: The merged real-board path passed when Watchdog verified the Manager receipt before human approval. Reversing those steps produced original_planning_evidence_changed on the original action. Preserve the exact receipt and dependency checks and original allowance through an independently proved approval-only transition. Serial delivery lets the Tasks reconcile their shared architecture files in order.
+  Honors: Approved Epic revision 855e3afd, criteria 1–2 and 4, REQ-WATCHDOG-CHECK-003, and the existing human approval boundary..
+
+## Closeout
+
+Completed child work: `task_064_001_001` (Lifecycle observation and postcheck), `task_064_001_002` (Durable operator request and owner replay), `task_064_001_003` (War Room request presentation and submission), `task_064_001_004` (Verify recovered sign-off after human approval).

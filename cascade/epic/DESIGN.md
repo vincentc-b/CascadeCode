@@ -445,9 +445,14 @@ sequenceDiagram
     Watchdog->>Queue: Route one overdue missing-role inquiry
     Queue->>Manager: Recheck and stage exact role input
     Manager->>Epic: Sign current revision with role authority
-    Watchdog->>Epic: Re-read original gate and verify current receipt
     Epic-->>Human: Approve plan is ready
-    Human->>Epic: Explicitly approve the current child set
+    alt Watchdog observes first
+        Watchdog->>Epic: Verify both current role receipts
+        Human->>Epic: Explicitly approve the current child set
+    else Human approves first
+        Human->>Epic: Explicitly approve the current child set
+        Watchdog->>Epic: Prove the approval-only transition and verify both original role receipts
+    end
 ```
 
 If the writer restarts after enqueue or checkpoint staging, queue identity and
@@ -455,7 +460,11 @@ the incident allowance survive. A changed canonical plan prevents the old
 inquiry from supplying authority. A reply without a current receipt leaves the
 original obligation unresolved. The recovery result releases no Feature
 dispatch gate. The [approval service](../approvals.py) authorizes the child set
-when the human approves it. `cascade-epic-code` includes the exact role fence,
+when the human approves it. Readiness omits approved Epics.
+[`current_valid_sign_offs`](planning_signoffs.py) accepts an explicit revision
+and architecture unit for a caller that has independently established the
+original plan's identity. It checks each role's dependency snapshot against
+current evidence. `cascade-epic-code` includes the exact role fence,
 sign-off writer, receipt reader and readiness function. Verification uses the
 [registered Epic recovery journey](../../tests/watchdog/test_epic_planning_recovery.py)
 and [approval preflight and read models](../../tests/epic/test_plan_readiness.py).

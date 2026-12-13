@@ -2,7 +2,7 @@
 id: task_064_001_001
 title: Lifecycle observation and postcheck
 tier: task
-status: active
+status: completed
 parent: feat_064_001
 children: []
 depends_on: []

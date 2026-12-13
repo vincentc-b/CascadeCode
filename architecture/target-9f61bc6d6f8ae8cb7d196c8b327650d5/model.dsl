@@ -8477,3 +8477,45 @@ dashboard_operator_verification_to_team_projection = code_dashboard_operator_ver
         "cascade.semanticId" "relationship.dashboard-operator-verification-to-team-projection"
     }
 }
+
+code_watchdog_approved_epic_planning = element "_observe_approved_epic_planning" "Function" "Rechecks an approved Epic against the original architecture unit and dependency-bound role receipts for Watchdog postcheck." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.approved-epic-planning"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe_approved_epic_planning"
+    }
+}
+
+code_workspace_epic_approval_transition = element "_verify_epic_approval_transition" "Function" "Proves the single approval-only document commit from the pinned Epic plan and rechecks the live document." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.epic-approval-transition"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "_verify_epic_approval_transition"
+    }
+}
+
+rel_watchdog_observe_approved_epic = code_watchdog_team_observe -> code_watchdog_approved_epic_planning "Rechecks the original planning obligation after human approval" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-observe-approved-epic"
+    }
+}
+
+rel_watchdog_approved_epic_architecture = code_watchdog_approved_epic_planning -> code_workspace_planning_architecture "Requires the original proposal and independently proved approval-only transition" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-approved-epic-architecture"
+    }
+}
+
+rel_watchdog_approved_epic_signoffs = code_watchdog_approved_epic_planning -> code_epic_current_signoffs "Reads both current dependency-bound receipts at the original revision" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-approved-epic-signoffs"
+    }
+}
+
+rel_workspace_planning_approval_transition = code_workspace_planning_architecture -> code_workspace_epic_approval_transition "Verifies only the approval document delta and still checks current architecture" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-approval-transition"
+    }
+}
