@@ -267,11 +267,13 @@ def _observe_epic_planning(root, meta, facts, *, action, executing):
     if type(cursor) is not int or cursor not in {0, *(end for _, end, _ in rows)}:
         return "unavailable", "queue_cursor_unavailable"
     facts["cursor"] = cursor
+    from cascade.watchdog.events import OPERATOR_ANSWER_EVENT
+
     own_id = action["action_id"] if action else None
     if action and action["recovery"].get("routing_marker"):
         _inquiry_copies(data, rows, action)
     ordinary = [(start, end) for start, end, row in rows if not (
-        own_id and row.get("type") == "BranchActionRecoveryRequested"
+        own_id and row.get("type") in {"BranchActionRecoveryRequested", OPERATOR_ANSWER_EVENT}
         and row["payload"].get("action_id") == own_id
     )]
     facts["input_end"] = ordinary[-1][1] if ordinary else 0
@@ -497,6 +499,10 @@ def reconcile_owner_delivery(root, owner_id, *, deadline=None, clock=_utcnow, ad
         if original and original["recovery"].get("routing_marker"):
             record_team_delivery_restoration(root, original, deadline=deadline)
             original = load_action(original["action_id"], root=root)
+            from cascade.task.operator_decisions import has_current_operator_request
+
+            if has_current_operator_request(original):
+                return persist("passive_wait", "operator_decision_pending", action=original)
             budget = read_incident_budget(original["action_id"], root=root)
             settled = budget and budget["operations"] and all(
                 op.get("state") == "settled" for op in budget["operations"].values()
@@ -594,6 +600,9 @@ def _readmit_consumed_inquiry(root, owner_id, action, cursor) -> bool:
     material fences. The checkpoint cursor is the disposition: an unread
     copy joins existing delivery; only a fully consumed copy may be retried.
     """
+    from cascade.task.operator_decisions import has_current_operator_request
+    if has_current_operator_request(action):
+        return False
     from cascade.watchdog.events import append_event, _decode_line
 
     try:
@@ -646,6 +655,19 @@ def _request_time_is_current(root, owner_id, request, now):
     return admitted <= now and (not high_water or datetime.fromisoformat(high_water) <= now)
 
 
+def operator_team_evidence_current(root, owner_id, action):
+    """Refresh the original Watchdog obligation for a resumed operator decision."""
+    request = action["recovery"]["evidence"]["team_check_request"]
+    outcome, reason, facts = _observe(root, owner_id, action=action, executing=True)
+    now = _utcnow()
+    if request["obligation"] == _PLANNING_GATE and not _request_time_is_current(
+        root, owner_id, request, now,
+    ):
+        return False
+    fresh = _common(owner_id, outcome, reason, facts, now=now)
+    return current_failure_matches(fresh, request["dedup_key"])
+
+
 def team_delivery_turn(scope_id, action_id, role, *, root):
     """Use the original incident's provider meter, not a free periodic turn."""
     from cascade.agent.types import IncidentProviderTurn
@@ -656,6 +678,9 @@ def team_delivery_turn(scope_id, action_id, role, *, root):
         action = load_action(action_id, root=root)
         if not action or action.get("action_kind") != _KIND:
             return None, None
+        from cascade.task.operator_decisions import has_current_operator_request
+        if has_current_operator_request(action):
+            raise ProviderBudgetRefusedError("owner_decision", "operator_decision_controls_replay")
         recovery = action["recovery"]
         request = recovery["evidence"]["team_check_request"]
         required_role = request["obligation_evidence"].get("role")
@@ -690,6 +715,9 @@ def filter_team_delivery_events(work_id, events, *, root):
     with task_lifecycle_lock(root=root):
         action = load_action(event.payload.get("action_id", ""), root=root)
         if not action or action.get("action_kind") != _KIND:
+            return []
+        from cascade.task.operator_decisions import has_current_operator_request
+        if has_current_operator_request(action):
             return []
         request = action["recovery"]["evidence"]["team_check_request"]
         if (action.get("recovery_state") != "awaiting_owner_decision"

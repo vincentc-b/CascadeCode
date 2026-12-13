@@ -1,5 +1,13 @@
 {
   "elements": [
+    {"dsl_identifier": "code_workspace_operator_reconcile", "semantic_id": "element.code.workspace.operator-reconcile", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_operator_read", "semantic_id": "element.code.task.operator-read", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_operator_answer", "semantic_id": "element.code.task.operator-answer", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_operator_request", "semantic_id": "element.code.task.operator-request", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_operator_turn", "semantic_id": "element.code.workspace.operator-turn", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_operator_replay", "semantic_id": "element.code.workspace.operator-replay", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_operator_submit", "semantic_id": "element.code.workspace.operator-submit", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_operator_publish", "semantic_id": "element.code.workspace.operator-publish", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_team_delivery_role", "semantic_id": "element.code.watchdog.team-delivery-role", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_epic_planning_observation", "semantic_id": "element.code.watchdog.epic-planning-observation", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_lifecycle_progress", "semantic_id": "element.code.watchdog.lifecycle-progress", "fragment": "model.dsl"},
@@ -497,6 +505,16 @@
     {"path": "views.dsl", "owner": "epic_064"}
   ],
   "relationships": [
+    {"dsl_identifier": "workspace_operator_reconcile_to_workspace_queue_kickoff", "semantic_id": "relationship.workspace-operator-reconcile-to-workspace-queue-kickoff", "source": "code_workspace_operator_reconcile", "destination": "code_workspace_queue_kickoff", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_operator_replay_to_workspace_operator_reconcile", "semantic_id": "relationship.workspace-operator-replay-to-workspace-operator-reconcile", "source": "code_workspace_operator_replay", "destination": "code_workspace_operator_reconcile", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_operator_submit_to_workspace_operator_reconcile", "semantic_id": "relationship.workspace-operator-submit-to-workspace-operator-reconcile", "source": "code_workspace_operator_submit", "destination": "code_workspace_operator_reconcile", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_operator_answer_to_task_operator_read", "semantic_id": "relationship.task-operator-answer-to-task-operator-read", "source": "code_task_operator_answer", "destination": "code_task_operator_read", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_operator_request_to_task_operator_answer", "semantic_id": "relationship.task-operator-request-to-task-operator-answer", "source": "code_task_operator_request", "destination": "code_task_operator_answer", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_operator_turn_to_task_budget_read", "semantic_id": "relationship.workspace-operator-turn-to-task-budget-read", "source": "code_workspace_operator_turn", "destination": "code_task_budget_read", "fragment": "model.dsl"},
+    {"dsl_identifier": "agent_mandatory_owner_to_workspace_operator_turn", "semantic_id": "relationship.agent-mandatory-owner-to-workspace-operator-turn", "source": "code_agent_mandatory_owner", "destination": "code_workspace_operator_turn", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_resume_to_workspace_operator_replay", "semantic_id": "relationship.workspace-resume-to-workspace-operator-replay", "source": "code_workspace_resume", "destination": "code_workspace_operator_replay", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_operator_submit_to_task_operator_answer", "semantic_id": "relationship.workspace-operator-submit-to-task-operator-answer", "source": "code_workspace_operator_submit", "destination": "code_task_operator_answer", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_operator_publish_to_task_operator_request", "semantic_id": "relationship.workspace-operator-publish-to-task-operator-request", "source": "code_workspace_operator_publish", "destination": "code_task_operator_request", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_watchdog_epic_planning_readiness", "semantic_id": "relationship.watchdog-epic-planning-readiness", "source": "watchdog_component", "destination": "epic_team", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_watchdog_observe_epic_planning", "semantic_id": "relationship.watchdog-observe-epic-planning", "source": "code_watchdog_team_observe", "destination": "code_watchdog_epic_planning_observation", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_watchdog_epic_planning_read", "semantic_id": "relationship.watchdog-epic-planning-read", "source": "code_watchdog_epic_planning_observation", "destination": "code_epic_readiness", "fragment": "model.dsl"},

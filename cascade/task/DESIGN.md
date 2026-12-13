@@ -477,3 +477,38 @@ provider operation per role shares the same finite allowance and replay
 refuses another physical launch. An unsuccessful settled owner investigation
 retains its original escalation rather than starting another incident while
 the receipt remains unproved. Task validation and merge authority are unchanged.
+
+## Operator decision ledger
+
+`REQ-TASK-OPERATOR-001` requires an immutable presentation and at most one
+authenticated answer for the original action and material generation.
+[record_operator_request](operator_decisions.py) derives a stable request ID
+from that pair and the action’s generation history, then fences the canonical
+action owner and any assigned role.
+Presentation includes the objective, affected IDs, opaque evidence reference,
+decision, choice labels and consequences, text limit and optional justified
+recommendation. Evidence references identify artifacts resolved by the owning
+service. They carry no filesystem or network access authority.
+
+`DEC-TASK-OPERATOR-001` stores these rows on the original action in
+`executions.json`, the same ledger used by
+[record_owner_decision and record_owner_resolution](action_recovery.py) for
+semantic team decisions. [record_operator_answer](operator_decisions.py)
+compares request identity, material generation and the exact displayed evidence.
+It serializes choice or text validation, principal, answer and dispatch identity
+under the existing lifecycle lock and atomic replacement. A concurrent
+different submission receives a conflict. An identical submission can recover
+its persisted answer. A new generation keeps prior rows available as history.
+Saving the answer leaves the original incident, claims and attempt accounting
+intact. [capture_and_route_action_failure](action_recovery.py) refreshes a
+Watchdog team delivery action's generation in the same write as its routed
+evidence. A later graph acknowledgement changes delivery evidence while the
+material generation remains stable. The provider reservation rechecks the
+answer's current generation and role before charging the original allowance.
+
+[read_operator_decisions](operator_decisions.py) provides up to 20 rows from an
+8 MiB bounded atomic read, filtered by owner and optionally by action and
+request. Saved input, queue acknowledgement and provider outcome are separate
+evidence. The independent Watchdog postcheck owns restoration. See
+[Workspace replay](../workspace/DESIGN.md#operator-decision-delivery) and
+`cascade-task-code` in the [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).

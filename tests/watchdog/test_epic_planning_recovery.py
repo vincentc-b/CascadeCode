@@ -15,14 +15,16 @@ from cascade.agent.types import RoleResult
 from cascade.approvals import approve_epic_plan, epic_plan_approved
 from cascade.board.store import read_doc, write_doc
 from cascade.epic import checkpoint
+from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.epic.graph import clear_epic_graph_session, ensure_epic_graph
 from cascade.epic.plan_readiness import compute_epic_plan_readiness
 from cascade.epic.planning_signoffs import canonical_plan_revision, sign_off_epic_plan
 from cascade.task.action_recovery import load_action, recovery_actions
 from cascade.task.incident_budget import read_incident_budget
+from cascade.task.operator_decisions import decision_generation
 from cascade.watchdog import team_delivery
 from cascade.watchdog.dispatch import dispatch_feature
-from cascade.watchdog.events import append_event, read_events
+from cascade.watchdog.events import OPERATOR_ANSWER_EVENT, append_event, read_events
 from cascade.watchdog.types import Event
 from cascade.war_room.team_checks import team_delivery_views
 from cascade.workspace import (
@@ -30,6 +32,7 @@ from cascade.workspace import (
     PinnedArchitectureArtifact, PinnedDocumentRef, ProjectContext,
     create_architecture_artifact_ref, resolve_design_ownership,
 )
+from cascade.workspace import kickoff, operator_decisions
 from cascade.workspace.c4_diff import C4SemanticDiff
 from cascade.workspace.integration_worktree import create_integration_worktree
 from cascade.workspace.kickoff import (
@@ -281,6 +284,100 @@ def test_waits_and_local_activity_defer_planning_admission(epic):
     assert observe()["reason"] == "registered_owner_unavailable"
     assert not recovery_actions(root=root)
 
+
+@pytest.mark.parametrize("clock_state", ["current", "before_admission", "before_high_water"])
+def test_operator_answer_rejoins_canonical_planning_action(epic, monkeypatch, clock_state):
+    root, checkout, _, _, revision, end = epic
+    admitted_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    high_water = admitted_at + timedelta(minutes=2)
+    when = admitted_at - timedelta(seconds=team_delivery.LIFECYCLE_INACTIVITY_SECONDS)
+
+    def clock():
+        return when
+
+    def observe():
+        return team_delivery.reconcile_owner_delivery(root, EPIC, clock=clock)
+
+    assert observe()["reason"] == "planning_inactivity_threshold_pending"
+    when = admitted_at
+    admitted = observe()
+    assert admitted["outcome"] == "actionable_failure"
+    action, = recovery_actions(root=root)
+    action_id = action["action_id"]
+    original_budget = read_incident_budget(action_id, root=root)
+    published = operator_decisions.publish_operator_request(
+        action_id, owner_id=EPIC, role="epic_manager", generation=decision_generation(action),
+        presentation={
+            "objective": "Review the current plan scope",
+            "affected_ids": [EPIC, CHILD],
+            "evidence_ref": admitted["evidence_ref"],
+            "decision": "Proceed with the displayed scope?",
+            "choices": [{"id": "keep", "label": "Keep scope", "consequence": "Review for sign-off"}],
+            "text_limit": 0,
+        },
+        root=root,
+    )
+    assert published["status"] == "waiting"
+    request = published["request"]
+    when = high_water
+    assert observe()["reason"] == "operator_decision_pending"
+    assert team_delivery._saved(root, EPIC)["lifecycle"]["clock_high_water"] == high_water.isoformat()
+    when = {
+        "current": high_water,
+        "before_admission": admitted_at - timedelta(seconds=1),
+        "before_high_water": high_water - timedelta(seconds=1),
+    }[clock_state]
+    monkeypatch.setattr(team_delivery, "_utcnow", clock)
+    calls = []
+
+    async def transport(turn, **kwargs):
+        assert turn.cwd == checkout
+        assert turn.role == "epic_manager"
+        assert turn.incident_turn.incident_id == action_id
+        calls.append(turn.incident_turn.operation_id)
+        sign_off_epic_plan(EPIC, turn.role, revision, root=root, actor=turn.role)
+        return RoleResult(text="Reviewed the operator's decision.", status="finished")
+
+    monkeypatch.setattr(adapter, "_dispatch_role", transport)
+
+    def submit():
+        return operator_decisions.submit_operator_answer(
+            action_id, request["request_id"], root=root, generation=request["generation"],
+            evidence_ref=request["evidence_ref"], answer={"choice_id": "keep"},
+            authenticated_human=AuthenticatedHuman("local:operator"),
+        )
+
+    assert submit()["status"] == "queued"
+    assert kickoff.wait_for_background_kickoffs()
+    saved, = operator_decisions.read_operator_decisions(root=root, owner_id=EPIC)
+    assert saved["saved"] and saved["queued"]
+    assert saved["answer"] == {"choice_id": "keep", "principal": "local:operator"}
+    events, cursor = read_events(EPIC, end, root=root)
+    assert [event.type for event in events] == ["BranchActionRecoveryRequested", OPERATOR_ANSWER_EVENT]
+    assert events[-1].payload["dispatch_id"] == saved["dispatch_id"]
+    assert kickoff._queue_offset(EPIC, "epic", root=root, feature_id=None) == cursor
+    assert not load_action(action_id, root=root)["check_restoration"]["verified"]
+    messages = ensure_epic_graph(EPIC, root=root).get_state(checkpoint.thread_config(EPIC)).values["messages"]
+    manager = next(message["content"] for message in reversed(messages) if message["role"] == "epic_manager")
+
+    assert submit() == saved
+    assert kickoff.wait_for_background_kickoffs()
+    assert read_events(EPIC, end, root=root) == (events, cursor)
+    budget = read_incident_budget(action_id, root=root)
+    if clock_state == "current":
+        assert calls == [saved["dispatch_id"]], manager
+        assert list(budget["operations"]) == calls
+        for key in ("incident_id", "original_admitted_at", "bindings"):
+            assert budget[key] == original_budget[key]
+        assert saved["outcome"] == "provider_settled"
+        assert observe()["reason"] == "human_plan_approval_pending"
+        assert load_action(action_id, root=root)["check_restoration"]["verified"]
+        assert not epic_plan_approved(EPIC, root=root)
+    else:
+        assert not calls
+        assert budget == original_budget
+        assert saved["outcome"] == "awaiting_independent_verification"
+        assert "operator_answer_evidence_changed" in manager
 
 
 def test_planning_cadence_is_independent_of_review_polling(tmp_path, monkeypatch):

@@ -66,6 +66,7 @@ def admit_provider_turn(
         budget.policy_version,
         root=budget.root,
         attributes={
+            **({"role": turn.role} if budget.operation_id.startswith("operator-answer:") else {}),
             "provider": provider,
             "model_id": turn.model_id,
             "invocation_id": invocation_id,

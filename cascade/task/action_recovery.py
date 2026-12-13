@@ -892,6 +892,11 @@ def capture_and_route_action_failure(
                 recovery_state="awaiting_owner_decision",
                 updated_at=stamped,
             )
+        if action_kind == "team_delivery_check":
+            # The owner can publish a decision before the graph acknowledges
+            # the inquiry. Bind the routed evidence in this same write so
+            # acknowledgement alone cannot supersede that decision.
+            _refresh_incident(action, now=now)
         actions[action_id] = action
         payload["version"] = max(int(payload.get("version") or 1), 3)
         payload["actions"] = actions
@@ -958,8 +963,13 @@ def pending_recovery_team_ids(*, root: Path) -> set[str]:
     repo = resolve_root(root)
     with task_lifecycle_lock(root=repo):
         actions = _actions(_read_payload(repo))
+    from cascade.task.operator_decisions import current_request
+
     pending: set[str] = set()
     for action in actions.values():
+        for request in action.get("operator_requests", {}).values():
+            if request.get("answer") and current_request(action, request):
+                pending.add(request["request"]["owner_id"])
         if (
             action.get("kind") == "feature_repair"
             and action.get("phase")
@@ -1831,6 +1841,11 @@ def _claim_resume_attempt(
         action = actions.get(action_id)
         if action is None:
             raise ActionNotFound(action_id)
+        from cascade.task.operator_decisions import current_request
+
+        if any(current_request(action, row) and not row.get("answer")
+               for row in action.get("operator_requests", {}).values()):
+            return None
         state = action.get("recovery_state")
         attempts = list(action.get("attempts") or [])
         if state == "running":

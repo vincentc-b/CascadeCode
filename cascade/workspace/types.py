@@ -40,6 +40,7 @@ class KickoffReason:
     attempt_number: int | None = None
     claim_id: str | None = None
     claim_expires_at: str | None = None
+    queue_batch_staged: bool = False
 
 
 @dataclass(frozen=True)

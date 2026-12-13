@@ -212,6 +212,8 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
 @pytest.mark.parametrize(("marker", "component"), [
     ("code_watchdog_team_admit", "watchdog"),
     ("code_workspace_receipt_store", "workspace"),
+    ("code_workspace_operator_submit", "workspace"),
+    ("code_task_operator_answer", "task-team"),
     ("code_epic_role_receives_input", "epic-team"),
 ])
 def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, marker: str, component: str) -> None:
@@ -233,6 +235,8 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
     ("cascade/epic/graph.py", "_role_receives_input"),
     ("cascade/workspace/reconciliation.py", "record_reconciliation_receipt"),
     ("cascade/workspace/reconciliation.py", "ReconciliationReceiptStore"),
+    ("cascade/workspace/operator_decisions.py", "submit_operator_answer"),
+    ("cascade/task/operator_decisions.py", "record_operator_answer"),
 ])
 def test_pinned_team_delivery_symbol_rejects_stale_source(mutation, path, symbol) -> None:
     import ast

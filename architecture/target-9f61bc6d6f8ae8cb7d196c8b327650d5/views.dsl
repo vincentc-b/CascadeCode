@@ -71,6 +71,9 @@ custom "cascade-task-code" {
     include code_task_mandatory_child
     include code_task_decision
     include code_task_resolution
+    include code_task_operator_request
+    include code_task_operator_answer
+    include code_task_operator_read
     autoLayout lr
 }
 
@@ -264,6 +267,10 @@ custom "cascade-workspace-code" {
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     include code_workspace_fetch_target
+    include code_workspace_operator_publish
+    include code_workspace_operator_submit code_workspace_operator_reconcile
+    include code_workspace_operator_replay
+    include code_workspace_operator_turn
     autoLayout lr
 }
 
