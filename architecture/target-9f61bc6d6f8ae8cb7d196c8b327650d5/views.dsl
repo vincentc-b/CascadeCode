@@ -177,6 +177,7 @@ custom "cascade-boss-code" {
     include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
     include code_boss_lifecycle_source_equivalence
+    include code_boss_current_epic_acceptance
     autoLayout lr
 }
 
@@ -229,6 +230,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_trunk_inspection
     include code_dashboard_team_check_ui
     include code_dashboard_work_delivery code_dashboard_operator_request_summaries code_dashboard_operator_card code_dashboard_operator_detail code_dashboard_operator_form
+    include code_dashboard_checkout_decision
     autoLayout lr
 }
 
@@ -270,10 +272,14 @@ custom "cascade-workspace-code" {
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     include code_workspace_fetch_target
+    include code_workspace_checkout_capture code_workspace_checkout_reconstruct code_workspace_checkout_reopen code_workspace_checkout_rehearse
     include code_workspace_operator_publish
     include code_workspace_operator_submit code_workspace_operator_reconcile
     include code_workspace_operator_replay
     include code_workspace_operator_turn
+    include code_workspace_checkout_reconcile
+    include code_workspace_checkout_apply
+    include code_workspace_checkout_decision code_workspace_checkout_answer_fence code_workspace_checkout_answer_replay code_workspace_checkout_gate_receipt
     autoLayout lr
 }
 

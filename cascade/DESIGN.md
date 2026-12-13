@@ -653,6 +653,16 @@ roles. These are linked requirements, not duplicate ownership declarations.
 
 ## Delivery and review boundaries
 
+The [operator checkout application](workspace/DESIGN.md#authorized-checkout-application)
+records a local outcome on the original decision action. Moving the local
+checkout, saving an answer and retaining a compatible correction confer no
+publication or acceptance authority. A correction can enter a review only
+under independent approval and the applicable owned review route, with the
+existing exact source and target, validation and publication safeguards.
+Product checkout evidence and the canonical tracking board keep their
+respective owners in split projects. [Boss remote acceptance](boss/DESIGN.md#epic-remote-acceptance)
+owns the separate pre-review and verified-closeout checks.
+
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
 source and target heads, mergeability, human approval or actionable feedback,

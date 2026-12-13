@@ -28,7 +28,7 @@
   }
 
   function verificationText(row) {
-    if (!row.queued) return "";
+    if (!row.queued || row.checkout_outcome) return "";
     return {
       restored: "Original obligation independently verified",
       pending: "Awaiting independent verification",
@@ -87,6 +87,22 @@
     return {code: response.status, result: await response.json()};
   }
 
+  function renderCheckoutDecision(host, request, outcome) {
+    const evidence = request.checkout_evidence;
+    const capture = request.evidence_ref.split(":")[2];
+    append(host, "p", "Target commit: " + evidence.target);
+    append(host, "p", "Private recovery in the Git common directory: cascade-checkout-recovery/" + capture);
+    append(host, "p", "Original commit ref in the private recovery repository: refs/cascade/recovery/original");
+    append(host, "h3", "Checkout changes");
+    const changes = append(host, "ul", "");
+    for (const row of evidence.safe_diff) append(changes, "li", row);
+    if (outcome) {
+      append(host, "p", "Local result: " + describe(outcome.local_result));
+      append(host, "p", "Review prerequisite: " + describe(outcome.review_prerequisite));
+      append(host, "p", "Boss verification: " + describe(outcome.boss_verification));
+    }
+  }
+
   function renderOperatorRequest(host, view, read, refreshSummary, status) {
     const request = view.request;
     const heading = append(host, "h2", "Operator decision");
@@ -99,6 +115,9 @@
     append(host, "p", "Accountable owner: " + request.owner_id + " · " + describe(request.role));
     append(host, "p", "Affected work: " + request.affected_ids.join(", "));
     append(host, "p", "Evidence reference: " + request.evidence_ref);
+    if (request.checkout_evidence) {
+      renderCheckoutDecision(host, request, view.checkout_outcome);
+    }
     append(host, "p", "Decision: " + request.decision);
     if (request.choices.length) {
       const choices = append(host, "ul", "");
@@ -113,6 +132,23 @@
     const outcome = append(host, "p", status || "");
     outcome.setAttribute("role", "status");
     outcome.tabIndex = -1;
+    if (view.queued && view.checkout_outcome) {
+      const refresh = append(host, "button", "Refresh outcome");
+      refresh.type = "button";
+      refresh.addEventListener("click", async () => {
+        refresh.disabled = true;
+        try {
+          const {result: current} = await read();
+          if (!current.request) throw new Error("Request unavailable");
+          refreshSummary(current);
+          host.replaceChildren();
+          renderOperatorRequest(host, current, read, refreshSummary);
+        } catch (_) {
+          outcome.textContent = "Could not refresh the checkout outcome.";
+          refresh.disabled = false;
+        }
+      });
+    }
     if (!view.current || view.queued) return;
     if (view.saved) {
       append(host, "p", "Submit the same answer to retry delivery.");

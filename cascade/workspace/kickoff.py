@@ -608,6 +608,7 @@ def _run_queue_delivery_locked(
     retry_staged: bool = False,
 ) -> None:
     from cascade.watchdog.events import OPERATOR_ANSWER_EVENT, read_events
+    from cascade.workspace.operator_checkout_decision import replay_checkout_decision
     from cascade.workspace.operator_decisions import operator_answer_event_ready
 
     retained_delivery: dict | None = None
@@ -683,7 +684,10 @@ def _run_queue_delivery_locked(
         operator_event = new_events and new_events[0].type == OPERATOR_ANSWER_EVENT
         if operator_event:
             event = new_events[0]
-            new_events = [event] if operator_answer_event_ready(work_id, event, root=repo) else []
+            new_events = (
+                [event] if not replay_checkout_decision(work_id, event, root=repo)
+                and operator_answer_event_ready(work_id, event, root=repo) else []
+            )
         staged = _staged_messages_from_queue_events(new_events, repo)
         if retained_delivery is not None and not retained_actionable and not operator_event:
             # Polls and generic messages may advance the durable cursor for a

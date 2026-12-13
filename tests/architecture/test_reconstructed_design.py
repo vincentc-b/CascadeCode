@@ -80,7 +80,7 @@ def test_current_c4_contract_retains_required_base_views() -> None:
         "cascade-containers",
         "cascade-supervisor-components",
     } <= {view.key for view in contract.views}
-    assert contract.owner == "feat_055_004"
+    assert contract.owner == "epic_064"
     assert set(contract.fragment_owners.values()) == {contract.owner}
     assert len(contract.semantic_ids) == len(contract.elements) + len(contract.relationships)
 

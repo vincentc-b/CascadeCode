@@ -267,7 +267,10 @@ def _team_check(owner, tier, payload, *, blocked=False):
 
 
 def operator_request_verification(payload, result, checks):
-    """Match the stored Watchdog projection to the queued decision's exact material."""
+    """Read the independent outcome for the exact queued decision."""
+    checkout = result.get("checkout_outcome")
+    if checkout:
+        return checkout["boss_verification"]
     if not (result["saved"] and result["queued"]):
         return "not_observed"
     request = result["request"]

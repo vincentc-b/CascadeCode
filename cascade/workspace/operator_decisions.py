@@ -111,6 +111,21 @@ def submit_operator_answer(
 ) -> OperatorDecisionResult:
     """Persist the authenticated answer, then reconcile and schedule its event."""
     repo = _queue_root(root)
+    from .operator_checkout_decision import (
+        _UNAVAILABLE, refresh_refused_checkout_request, verify_checkout_decision,
+    )
+
+    refused_request = None
+
+    def verify_checkout(request: dict) -> bool:
+        nonlocal refused_request
+        try:
+            verify_checkout_decision(repo, request)
+        except _UNAVAILABLE:
+            refused_request = request
+            return False
+        return True
+
     try:
         result = record_operator_answer(
             action_id,
@@ -120,7 +135,14 @@ def submit_operator_answer(
             answer=answer,
             authenticated_human=authenticated_human,
             root=repo,
+            verify_checkout=verify_checkout,
         )
+        if refused_request is not None:
+            try:
+                refresh_refused_checkout_request(repo, refused_request)
+            except _UNAVAILABLE:
+                # The refusal is durable. The original gate can refresh later.
+                pass
         if result.get("saved") and result.get("current"):
             try:
                 status = _reconcile_operator_answer(repo, action_id, request_id)
@@ -162,6 +184,8 @@ def _reconcile_operator_answer(
             return "stale_evidence"
         request = row["request"]
         owner_id = request["owner_id"]
+        if row.get("checkout_replayed"):
+            return "queued"
         if not _registered_owner(repo, owner_id, request["role"]):
             return "unavailable_owner"
         if not row.get("queued_at"):

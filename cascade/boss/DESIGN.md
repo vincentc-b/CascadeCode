@@ -201,6 +201,12 @@ the checkout and only publishes after the prerequisite is satisfied. The
 publication route continues to require normal human review; an open review
 is not a finalization permit.
 
+[`preflight_epic_review_trunk`](../review.py) joins an exact pre-review local
+application when the original action has current authority. It then inspects
+the configured product trunk again. Before push it compares the original
+eligible inspection generation, including the remote head. Remaining local
+changes hold normal publication, with a recovery reference when one exists.
+
 Under `REQ-BOSS-001`, [`_merged_epic_review_landed`](epic_complete.py) requires
 the expected Epic source and configured trunk target. It obtains a
 [fresh detached remote-trunk workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization),
@@ -233,17 +239,28 @@ URL, route and observation identity under the registry lock. An intervening
 observation therefore remains current and unverified instead of inheriting stale
 proof. A dirty, diverged, wrong-branch or moved checkout is
 preserved and records its operator prerequisite.
+
+The [Workspace evidence contract](../workspace/DESIGN.md#operator-checkout-evidence)
+describes the preflight inspection generation and the synchronization readback
+that the [native Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links to their source.
 Remote delivery remains a separate dimension from the local inspection:
 the accepted merge and CI observation survive a blocked synchronization.
 Boss passes the exact observed target and merge to the sync fence and checks
 local head and material generation again before persisting verified closure.
+Closeout synchronization can consume only an application bound to its
+accepted merge and target. [`_current_accepted_epic_review`](epic_complete.py)
+observes the original forge route and exact merge-SHA CI after synchronization.
+Boss also repeats the first-parent physical-history proof. A saved decision
+or an observed local application leaves these independent checks outstanding.
 A restart between verification and retirement repeats the accepted proof.
 The terminal Epic document is staged before review. Post-merge closeout keeps
 the reviewed source commit intact and proceeds to retirement from the verified
 landed document. Feature completion reconciliation skips Epic review records.
 After retirement, [`_epic_finalization_blocker`](epic_complete.py) independently
 rechecks the same observed target, accepted merge, checkout material generation
-and synchronization board fingerprint without moving trunk. Any changed or
+and synchronization board fingerprint without moving trunk. It re-observes
+the forge acceptance and exact CI before terminal persistence. Any changed or
 unavailable evidence preserves the remote delivery and blocks terminal
 persistence and notification until a fresh verification succeeds. Historical
 completed receipts remain inspectable.
@@ -252,14 +269,16 @@ completed receipts remain inspectable.
 flowchart TD
     Close[Human close / resumed close request] --> Preflight{Fresh product trunk inspection}
     Preflight -->|blocked| Receipt[Persist owner and prerequisite; no publication]
-    Receipt -->|explicit reconciliation then retry| Preflight
+    Receipt -->|authorized local reconciliation then fresh observation| Preflight
     Preflight -->|clean ancestor or equal| Publish[Stage and publish owned Epic branch]
     Publish --> Review[Normal human review and remote merge]
     Review --> Remote[Accepted identity, CI and physical board]
     Remote --> Sync{Exact fenced local synchronization}
     Sync -->|mixed / unknown / changed| Pending[Retain remote delivery; persist local blocker]
     Pending -->|reconcile and restart| Remote
-    Sync -->|proved| Verified[Persist matching independent proof]
+    Sync -->|proved| Recheck{Accepted merge CI and board still match?}
+    Recheck -->|yes| Verified[Persist matching independent proof]
+    Recheck -->|changed| Pending
     Verified --> Retirement[Existing retirement gates]
     Retirement --> Finalize{Same trunk and board receipt?}
     Finalize -->|changed or unavailable| Pending

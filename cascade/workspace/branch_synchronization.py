@@ -81,6 +81,7 @@ class OperatorTrunkSyncResult:
     prerequisite: str = ""
     detail: str = ""
     inspection: OperatorTrunkInspection | None = None
+    recovery_ref: str | None = None
 
 
 def inspect_branch_synchronization(
@@ -676,10 +677,12 @@ def inspect_operator_trunk(
 def synchronize_operator_trunk(
     *, root: Path | None = None, target: str | None = None,
     remote: str | None = None, expected_remote_sha: str | None = None,
-    accepted_sha: str | None = None,
+    accepted_sha: str | None = None, checkout_owner_id: str | None = None,
 ) -> OperatorTrunkSyncResult:
-    """Prove and fast-forward only an exact, clean configured trunk."""
+    """Prove a clean, exact target after any separately authorized local application."""
     from cascade.workspace.closeout import create_verified_trunk_workspace
+    from cascade.workspace.operator_checkout_application import operator_trunk_writer
+    from cascade.workspace.operator_checkout_decision import VERIFIED_CLOSEOUT, reconcile_checkout_decision
 
     trunk = locate_trunk(resolve_root(root))
     with process_lock:
@@ -687,8 +690,15 @@ def synchronize_operator_trunk(
                                          expected_remote_sha=expected_remote_sha,
                                          accepted_sha=accepted_sha)
 
+        application = None
+
         def refused(observation, reason=None, fingerprint=None):
             prerequisite = observation.prerequisite
+            if application is not None:
+                prerequisite = application.prerequisite or (
+                    f"{prerequisite} Local recovery {application.recovery_ref} is retained. "
+                    "Use independent review authority for any recovered correction."
+                ).strip()
             if not prerequisite and reason == "fast_forward_failed":
                 prerequisite = (
                     f"Preserve local {observation.local_sha} and remote {observation.remote_sha}; "
@@ -702,9 +712,15 @@ def synchronize_operator_trunk(
                 prerequisite=prerequisite or
                 "Preserve both heads and re-prove the current checkout and board before retrying",
                 detail=prerequisite, inspection=observation,
+                recovery_ref=application.recovery_ref if application else None,
             )
 
-        if not initial.ok:
+        may_reconcile = (
+            checkout_owner_id is not None and accepted_sha is not None
+            and expected_remote_sha is not None
+            and initial.reason in {None, "dirty_checkout", "diverged"}
+        )
+        if not initial.ok and not may_reconcile:
             return refused(initial)
         try:
             workspace = create_verified_trunk_workspace(
@@ -718,6 +734,17 @@ def synchronize_operator_trunk(
                 fingerprint = workspace.verify_history()
             except (GitError, OSError, subprocess.SubprocessError):
                 return refused(initial, "target_changed")
+            if may_reconcile:
+                application = reconcile_checkout_decision(
+                    root=trunk, owner_id=checkout_owner_id, gate=VERIFIED_CLOSEOUT, inspection=initial,
+                )
+                if application is not None:
+                    initial = inspect_operator_trunk(
+                        root=trunk, target=initial.target, remote=remote,
+                        expected_remote_sha=workspace.revision, accepted_sha=accepted_sha,
+                    )
+                    if application.status != "applied":
+                        return refused(initial, "checkout_recovery_wait", fingerprint)
             fenced = inspect_operator_trunk(
                 root=trunk, target=initial.target, remote=remote,
                 expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
@@ -728,10 +755,20 @@ def synchronize_operator_trunk(
                 # Git normally overwrites ignored untracked files when a merge
                 # would track them, and merge.autostash may be enabled locally.
                 # Neither is permitted at this operator preservation boundary.
-                _run(
-                    ["merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", initial.remote_sha],
-                    trunk, check=False,
-                )
+                try:
+                    with operator_trunk_writer(trunk):
+                        latest = inspect_operator_trunk(
+                            root=trunk, target=initial.target, remote=remote,
+                            expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
+                        )
+                        if latest.generation != fenced.generation or not latest.ok:
+                            return refused(latest, latest.reason or "checkout_changed", fingerprint)
+                        _run(
+                            ["merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", initial.remote_sha],
+                            trunk, check=False,
+                        )
+                except (GitError, OSError, subprocess.SubprocessError):
+                    return refused(fenced, "checkout_writer_unavailable", fingerprint)
             final = inspect_operator_trunk(
                 root=trunk, target=initial.target, remote=remote,
                 expected_remote_sha=initial.remote_sha, accepted_sha=accepted_sha,
@@ -753,6 +790,7 @@ def synchronize_operator_trunk(
                 True, final.target, final.local_sha, final.remote_sha,
                 "current" if initial.local_sha == initial.remote_sha else "fast_forwarded",
                 board_fingerprint=fingerprint, inspection=final,
+                recovery_ref=application.recovery_ref if application else None,
             )
 
 

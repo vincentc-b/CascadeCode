@@ -1133,7 +1133,9 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
-@pytest.mark.parametrize("family", ["mandatory-review", "team-delivery", "planning-recovery", "operator-decision"])
+@pytest.mark.parametrize("family", [
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery",
+])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
 ) -> None:
@@ -1185,6 +1187,9 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.epic.role-receives-input",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
+                "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
+                "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
+                "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1226,8 +1231,28 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.epic-approval-transition", "_verify_epic_approval_transition"),
             )
             war_room_nodes = ()
+        elif family == "checkout-recovery":
+            nodes = (
+                ("workspace", "workspace", "workspace.inspect-trunk", "inspect_operator_trunk"),
+                ("workspace", "workspace", "workspace.checkout-capture", "capture_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reconstruct", "reconstruct_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reopen", "open_checkout_capture"),
+                ("workspace", "workspace", "workspace.checkout-rehearse", "rehearse_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-reconcile", "reconcile_operator_checkout"),
+                ("workspace", "workspace", "workspace.checkout-apply", "_apply_authorized"),
+                ("boss", "boss", "boss.trunk-preflight", "preflight_epic_review_trunk"),
+                ("boss", "boss", "boss.current-epic-acceptance", "_current_accepted_epic_review"),
+            )
+            war_room_nodes = ()
         elif family == "operator-decision":
-            nodes = ()
+            nodes = (
+                ("workspace", "workspace", "workspace.operator-publish", "publish_operator_request"),
+                ("workspace", "workspace", "workspace.operator-submit", "submit_operator_answer"),
+                ("workspace", "workspace", "workspace.checkout-decision", "reconcile_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-answer-fence", "verify_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-answer-replay", "replay_checkout_decision"),
+                ("workspace", "workspace", "workspace.checkout-gate-receipt", "record_checkout_gate"),
+            )
             war_room_nodes = (
                 ("war-room-http", "war-room-http", "http.operator-request", "handle_get_operator_request"),
                 ("war-room-http", "war-room-http", "http.operator-answer", "handle_post_operator_answer"),
@@ -1238,6 +1263,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.operator-verification", "operator_request_verification"),
                 ("dashboard", "dashboard", "dashboard.operator-detail", "mountOperatorDecision"),
                 ("dashboard", "dashboard", "dashboard.operator-form", "renderOperatorRequest"),
+                ("dashboard", "dashboard", "dashboard.checkout-decision", "renderCheckoutDecision"),
             )
         else:
             nodes = (

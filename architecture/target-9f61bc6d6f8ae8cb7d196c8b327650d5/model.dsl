@@ -6247,7 +6247,7 @@ code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins f
     }
 }
 
-code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the exact accepted target, material checkout generation and physical board fingerprint after retirement before terminal closure; observes without moving trunk." {
+code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the forge merge and exact CI, accepted target, checkout generation and physical board after retirement before terminal closure." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-finalization"
         "cascade.parent" "element.component.boss"
@@ -6283,7 +6283,7 @@ code_workspace_closeout_history = element "VerifiedTrunkWorkspace.verify_history
     }
 }
 
-code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Return the observed final local HEAD and exact remote head on success, plus physical proof; fast-forward only a clean configured trunk after a second fetch/proof fence, otherwise preserve it with an owner prerequisite." {
+code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Prove physical history, join any authorized local application, and independently verify a clean configured trunk at the exact remote head." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-sync"
         "cascade.parent" "element.component.workspace"
@@ -6328,7 +6328,7 @@ code_workspace_inspect_trunk = element "inspect_operator_trunk" "Function" "Obse
     }
 }
 
-code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Persist a structured refusal before staging Epic completion or pushing the review source." {
+code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Rejoin authorized checkout reconciliation and independently recheck trunk eligibility before staging or publishing the Epic review." {
     properties {
         "cascade.semanticId" "element.code.boss.trunk-preflight"
         "cascade.parent" "element.component.boss"
@@ -8517,5 +8517,239 @@ rel_watchdog_approved_epic_signoffs = code_watchdog_approved_epic_planning -> co
 rel_workspace_planning_approval_transition = code_workspace_planning_architecture -> code_workspace_epic_approval_transition "Verifies only the approval document delta and still checks current architecture" {
     properties {
         "cascade.semanticId" "relationship.workspace-planning-approval-transition"
+    }
+}
+
+code_workspace_checkout_capture = element "capture_operator_checkout" "Function" "Pins a registered owner and exact Git generation. Saves an independent local repository, raw index and physical bytes after restoration proof." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-capture"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "capture_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reconstruct = element "reconstruct_operator_checkout" "Function" "Reopens a completed capture and verifies refs, stage entries and physical bytes in a disposable detached Git worktree." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reconstruct"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "reconstruct_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reopen = element "open_checkout_capture" "Function" "Rejoins the same content-addressed capture and verifies it before returning a recovery reference." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reopen"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "open_checkout_capture"
+    }
+}
+
+code_workspace_checkout_rehearse = element "rehearse_operator_checkout" "Function" "Fences the exact target, classifies scoped intent and records private committed, staged and working candidate trees or a typed hold." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-rehearse"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "rehearse_operator_checkout"
+    }
+}
+
+code_workspace_capture_to_inspect = code_workspace_checkout_capture -> code_workspace_inspect_trunk "Rechecks original checkout generation and freshly fetched target" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-inspect"
+    }
+}
+
+code_workspace_capture_to_reopen = code_workspace_checkout_capture -> code_workspace_checkout_reopen "Returns only a reopened completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-reopen"
+    }
+}
+
+code_workspace_reopen_to_reconstruct = code_workspace_checkout_reopen -> code_workspace_checkout_reconstruct "Proves independent restoration" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-reopen-to-reconstruct"
+    }
+}
+
+code_workspace_rehearse_to_reopen = code_workspace_checkout_rehearse -> code_workspace_checkout_reopen "Requires an intact completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-reopen"
+    }
+}
+
+code_workspace_rehearse_to_inspect = code_workspace_checkout_rehearse -> code_workspace_inspect_trunk "Fences the configured remote target before and after replay" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-inspect"
+    }
+}
+
+code_workspace_checkout_reconcile = element "reconcile_operator_checkout" "Function" "Join the original action and exact queued local authority. Settle an interrupted intent only from fresh checkout readback." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reconcile"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_application.py"
+        "cascade.sourceSymbol" "reconcile_operator_checkout"
+    }
+}
+
+code_workspace_checkout_apply = element "_apply_authorized" "Function" "Reopen private rehearsal, compare start or result, and fence branch, index and guarded file changes with displaced inode retention." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-apply"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_application.py"
+        "cascade.sourceSymbol" "_apply_authorized"
+    }
+}
+
+code_boss_current_epic_acceptance = element "_current_accepted_epic_review" "Function" "Re-observe the original forge route, accepted merge and exact CI after local application or retirement." {
+    properties {
+        "cascade.semanticId" "element.code.boss.current-epic-acceptance"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_current_accepted_epic_review"
+    }
+}
+
+code_boss_trunk_preflight_to_code_workspace_checkout_reconcile = code_boss_trunk_preflight -> code_workspace_checkout_reconcile "Rejoin exact pre-review checkout authority before fresh eligibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_operator_sync_to_code_workspace_checkout_reconcile = code_workspace_operator_sync -> code_workspace_checkout_reconcile "Rejoin verified-closeout checkout authority after target board proof" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-operator-sync-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_checkout_reconcile_to_code_workspace_checkout_apply = code_workspace_checkout_reconcile -> code_workspace_checkout_apply "Persist intent and settle only observed application" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-reconcile-to-code-workspace-checkout-apply"
+    }
+}
+
+code_workspace_checkout_apply_to_code_workspace_checkout_rehearse = code_workspace_checkout_apply -> code_workspace_checkout_rehearse "Repeat the exact private rehearsal before writing or settling" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-apply-to-code-workspace-checkout-rehearse"
+    }
+}
+
+code_boss_merged_epic_to_code_boss_current_epic_acceptance = code_boss_merged_epic -> code_boss_current_epic_acceptance "Recheck forge acceptance and merge-SHA CI after Workspace sync" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-current-epic-acceptance"
+    }
+}
+
+code_boss_epic_finalization_to_code_boss_current_epic_acceptance = code_boss_epic_finalization -> code_boss_current_epic_acceptance "Recheck accepted merge and CI after retirement" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-finalization-to-code-boss-current-epic-acceptance"
+    }
+}
+
+code_workspace_checkout_decision = element "reconcile_checkout_decision" "Function" "Classifies local intent against the original gate and binds a fresh request or delegates exact application." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-decision"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "reconcile_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_fence = element "verify_checkout_decision" "Function" "Compares the current registered owner, gate, Git target, index and working bytes with the captured and rehearsed evidence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-fence"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "verify_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_replay = element "replay_checkout_decision" "Function" "Rejoins the saved event under the existing owner queue and resumes its gate without a provider turn." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-replay"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "replay_checkout_decision"
+    }
+}
+
+code_workspace_checkout_gate_receipt = element "record_checkout_gate" "Function" "Records independent preflight or Boss acceptance against the exact local application receipt." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-gate-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "record_checkout_gate"
+    }
+}
+
+code_dashboard_checkout_decision = element "renderCheckoutDecision" "Function" "Displays bounded checkout diff metadata, private recovery references, and separate local, review and Boss outcomes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.checkout-decision"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "renderCheckoutDecision"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_operator_publish = code_workspace_checkout_decision -> code_workspace_operator_publish "Publishes the exact evidence and local choices" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-operator-publish"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_reconcile = code_workspace_checkout_decision -> code_workspace_checkout_reconcile "Joins the existing application writer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_operator_submit_to_code_workspace_checkout_answer_fence = code_workspace_operator_submit -> code_workspace_checkout_answer_fence "Checks fresh material before saving a checkout answer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-operator-submit-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_answer_fence = code_workspace_checkout_decision -> code_workspace_checkout_answer_fence "Refuses or refreshes changed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_checkout_answer_replay = code_workspace_delivery_locked -> code_workspace_checkout_answer_replay "Consumes the exact checkout event before advancing the owner cursor" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-checkout-answer-replay"
+    }
+}
+
+code_dashboard_operator_form_to_code_dashboard_checkout_decision = code_dashboard_operator_form -> code_dashboard_checkout_decision "Displays checkout evidence and the saved outcome" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-operator-form-to-code-dashboard-checkout-decision"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_trunk_preflight = code_workspace_checkout_answer_replay -> code_boss_trunk_preflight "Re-enters the original pre-review gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-trunk-preflight"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_merged_epic = code_workspace_checkout_answer_replay -> code_boss_merged_epic "Re-enters the accepted review gate after fresh forge observation" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-merged-epic"
+    }
+}
+
+code_boss_trunk_preflight_to_code_workspace_checkout_gate_receipt = code_boss_trunk_preflight -> code_workspace_checkout_gate_receipt "Records exact preflight readback" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-gate-receipt"
+    }
+}
+
+code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged_epic -> code_workspace_checkout_gate_receipt "Records verified closure after persisted independent acceptance" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-workspace-checkout-gate-receipt"
     }
 }
