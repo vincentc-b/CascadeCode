@@ -2,7 +2,7 @@
 id: task_064_001_005
 title: Resolve the original Feature review architecture conflict
 tier: task
-status: backlog
+status: active
 parent: feat_064_001
 children: []
 depends_on:
