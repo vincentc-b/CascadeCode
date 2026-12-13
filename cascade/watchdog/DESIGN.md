@@ -899,6 +899,17 @@ refused or superseded; its disposition cannot expose an older verified action.
 
 ## Periodic team delivery observation
 
+`_observe` in [team delivery](team_delivery.py) rechecks the Boss
+[child closeout contract](../boss/DESIGN.md#child-completion-evidence) before
+classifying a closeout obligation. A cancelled child supplies a digest of its
+resolved evidence after the proof passes. Delivered children still require the
+consumed completion handoffs and their independent acceptance evidence.
+An interrupted cleanup, missing feedback or moved review generation remains a
+prerequisite on the next observation. `cascade-watchdog-code` links the recheck to
+the Epic gate and Feature rollup. [Supersession and replay tests](../../tests/board/test_child_supersession.py)
+verify closure inputs after interrupted teardown and feedback.
+
+
 `REQ-WATCHDOG-CHECK-003`: [poll_reviews](../automation.py) gives Epic planning
 observation a 15-minute default cadence independent of forge review polling.
 [reconcile_team_delivery](team_delivery.py) rotates through at most eight

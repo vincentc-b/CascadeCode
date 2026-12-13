@@ -701,6 +701,17 @@ Verification: [source validation](../../tests/workspace/test_c4_source.py),
 
 ## Work ownership and retirement
 
+[Checkout retirement](integration_worktree.py) requires a reconciled cancelled
+descendant and its matching parent decision in both the owning checkout and the
+surviving destination. It preserves cancelled status and uses delivery provenance
+checks for completed descendants. If the surviving cancellation or feedback is
+missing, retirement waits for integration and rechecks the persisted records on
+retry. The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)
+owns the disposition rule. `cascade-workspace-code` links the physical reader and
+retirement proof to the Board proof. The [real review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+checks exact descendant survival through checkout removal.
+
+
 `REQ-WORKSPACE-OWNER-001`: Lifecycle writes resolve exactly one owner from the
 work ID, tier and parent lineage, canonical tracking-repository role, registered
 checkout identity and expected branch. Epic and Feature registrations own their
@@ -797,6 +808,7 @@ their own design artifact and owner rather than inheriting the package document.
 | [preview_terminal_history_repair](integration_worktree.py) | Rejected work IDs → canonical owner paths and a new-candidate prerequisite; performs no mutation and grants no approval. |
 | [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or refusal before preparation/registry publication with attempt-owned cleanup only. |
 | [VerifiedTrunkWorkspace.verify_history](closeout.py) | Fetched product revision plus canonical board and pinned accepted revision → a target-fenced proof fingerprint or disposable-workspace refusal. |
+| [read_closeout_board](closeout.py) | Reads required Markdown records from one explicit Git revision. Refuses duplicate, nonregular or invalid lifecycle paths without routing to a different checkout. |
 | [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
 | [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → read-only synchronization check or typed refusal, including `not_active` and `checkout_missing`; repair remains a separate authorized action. |
 | [merge_exact_lifecycle_candidate](branch_synchronization.py) | Exact source/target refs → private physical scan and accepted-history proof → fenced matching-tree commit or actionable refusal. |

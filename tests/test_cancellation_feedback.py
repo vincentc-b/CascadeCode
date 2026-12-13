@@ -16,7 +16,7 @@ from cascade.cancellation_feedback import (
 )
 from cascade.feature.readiness import compute_feature_readiness
 from cascade.watchdog.dispatch import dispatch_task
-from tests.support import add_doc, make_repo
+from tests.support import add_doc, configure_dispatch_provider, make_repo
 
 
 def answer_cancellation(root, parent_id, child_id, choice, *, request=None):
@@ -96,9 +96,10 @@ def test_task_cancellation_persists_structured_feedback_and_gates_parent(
     "disposition", ["continue_reduced_scope", "replace_replan"]
 )
 def test_continuing_disposition_is_durable_and_scopes_release(
-    tmp_path: Path, disposition: str
+    tmp_path: Path, disposition: str, monkeypatch,
 ) -> None:
     root = _task_board(tmp_path)
+    configure_dispatch_provider(monkeypatch, root)
     cancel_work_item("task_001", "superseded", root=root)
 
     chosen = choose(root, "feat_001", "task_001", disposition)
@@ -112,7 +113,11 @@ def test_continuing_disposition_is_durable_and_scopes_release(
     assert again == chosen
     assert parent.body.count("Disposition for cancelled child task_001") == 1
     assert "· Human ·" in parent.body
-    assert (dispatch_task("task_002", "human", root=root).reason == "parent_cancellation_pending") is held
+    dispatched = dispatch_task("task_002", "human", root=root)
+    if held:
+        assert dispatched.reason == "parent_cancellation_pending"
+    else:
+        assert dispatched.ok, dispatched
 
 
 def test_cancel_parent_applies_cancellation_and_keeps_child_dispatch_closed(

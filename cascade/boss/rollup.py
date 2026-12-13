@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cascade.board.context import resolve_root
-from cascade.board.errors import GitError, NotFound
+from cascade.board.errors import BoardError, GitError, NotFound
 from cascade.board.paths import column_for_status
 from cascade.board.store import list_board, move_doc, read_doc, write_doc
 from cascade.board.types import WorkId
@@ -93,9 +93,12 @@ def _try_complete_feature(
     """Locked Feature closeout implementation."""
 
     repo = resolve_root(root)
-    from cascade.workspace.integration_worktree import locate_trunk, merged_board
+    from cascade.workspace.integration_worktree import locate_trunk, refresh_merged_board
 
-    board = merged_board(locate_trunk(repo))
+    try:
+        board = refresh_merged_board(locate_trunk(repo))
+    except BoardError:
+        return False
     if feature_id not in board.by_id:
         return False
     feature_meta = board.by_id[feature_id]
@@ -104,6 +107,13 @@ def _try_complete_feature(
     from cascade.cancellation_feedback import cancellation_dispatch_gated
 
     if cancellation_dispatch_gated(feature_meta, board=board, root=repo):
+        return False
+    if feature_meta.status == "completed" and (
+        feature_meta.cancellation_feedback or any(
+            (child := board.by_id.get(task_id)) is not None and child.status in {"cancelling", "cancelled"}
+            for task_id in _child_task_ids(feature_id, board)
+        )
+    ) and not _all_child_tasks_completed(feature_id, board, repo=repo):
         return False
     repair_verified = _current_open_review_postcheck_matches(
         feature_id, repair_postcheck, root=repo
@@ -187,7 +197,7 @@ def _try_complete_feature(
     # review and makes crash/restart recovery converge on the same state.
     if (
         not _closeout_present(doc.body)
-        and _all_child_tasks_completed(feature_id, board)
+        and _all_child_tasks_completed(feature_id, board, repo=repo)
         and not _has_open_human_comments(feature_id, repo)
     ):
         paragraph = _synthesized_closeout(feature_id, board)
@@ -662,7 +672,7 @@ def _rollup_gates_pass(
 ) -> bool:
     if _delivery_recovery_planning_pending(feature_id, repo):
         return False
-    if not _all_child_tasks_completed(feature_id, board):
+    if not _all_child_tasks_completed(feature_id, board, repo=repo):
         return False
     if _has_open_human_comments(feature_id, repo):
         return False
@@ -699,40 +709,65 @@ def _delivery_recovery_planning_pending(feature_id: str, root: Path) -> bool:
 
 def _child_task_ids(feature_id: WorkId, board) -> set[WorkId]:
     feature = board.by_id[feature_id]
-    ids = set(feature.children)
+    ids = set(feature.children) | {row.child_id for row in feature.cancellation_feedback}
     for meta in board.by_id.values():
         if meta.tier == "task" and meta.parent == feature_id:
             ids.add(meta.id)
     return ids
 
 
-def _all_child_tasks_completed(feature_id: WorkId, board) -> bool:
+def _all_child_tasks_completed(feature_id: WorkId, board, *, repo: Path) -> bool:
+    from cascade.board.gitutil import has_git, head_sha
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
+    from cascade.workspace.closeout import read_closeout_board
+    from cascade.workspace.integration_worktree import resolve_mutation_owner
+
+    parent = board.by_id[feature_id]
+    retired = set()
     for task_id in _child_task_ids(feature_id, board):
-        meta = board.by_id.get(task_id)
-        if meta is None or meta.tier != "task":
+        child = board.by_id.get(task_id)
+        if child is None or child.tier != "task" or child.path.parent.name != "3_completed":
             return False
-        if meta.status != "completed":
+        if child.status == "completed":
+            continue
+        if not cancellation_satisfies_closeout(child, parent, root=repo):
             return False
-        if column_for_status(meta.status) != "completed":
+        retired.add(task_id)
+    if not retired or not has_git(repo):
+        return True
+
+    try:
+        owner = resolve_mutation_owner(feature_id, trunk=repo, tier="feature", readonly=True)
+        revision = head_sha(owner)
+        if revision is None:
             return False
-        if meta.path.parent.name != "3_completed":
-            return False
-    return True
+        physical = read_closeout_board(owner, revision, retired | {feature_id})
+        return all(
+            cancellation_satisfies_closeout(
+                physical.by_id[task_id], physical.by_id[feature_id], root=repo, evidence_root=owner,
+            )
+            for task_id in retired
+        ) and head_sha(owner) == revision
+    except (BoardError, OSError, ValueError, KeyError):
+        return False
 
 
 def _synthesized_closeout(feature_id: WorkId, board) -> str | None:
-    """Return a stable, auditable fallback summary for a finished feature."""
-
-    task_ids = sorted(_child_task_ids(feature_id, board))
-    if not task_ids:
-        return None
-    completed = []
-    for task_id in task_ids:
-        meta = board.by_id.get(task_id)
-        if meta is None:
-            return None
-        completed.append(f"`{task_id}` ({meta.title})")
-    return "Completed child work: " + ", ".join(completed) + "."
+    """Summarize delivered work and reconciled cancellations separately."""
+    completed, retired = [], []
+    for task_id in sorted(_child_task_ids(feature_id, board)):
+        meta = board.by_id[task_id]
+        summary = f"`{task_id}` ({meta.title})"
+        if meta.status == "completed":
+            completed.append(summary)
+        else:
+            retired.append(summary)
+    paragraphs = []
+    if completed:
+        paragraphs.append("Completed child work: " + ", ".join(completed) + ".")
+    if retired:
+        paragraphs.append("Reconciled child cancellations: " + ", ".join(retired) + ".")
+    return " ".join(paragraphs) or None
 
 
 def _has_open_human_comments(feature_id: WorkId, repo: Path) -> bool:

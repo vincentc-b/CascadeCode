@@ -466,3 +466,19 @@ launch. The [native Feature Code view](../../architecture/target-9f61bc6d6f8ae8c
 (`cascade-feature-code`) connects the registry to the adapter.
 [Integration tests](../../tests/board/test_child_supersession.py) exercise
 unstarted Tasks, dirty checkout preservation and restart after admission.
+
+
+## Retired Tasks in Feature publication
+
+[Feature publication](publication.py) selects implementation commits from
+completed Tasks. It keeps cancelled Tasks as board history after the shared
+[Boss child closeout proof](../boss/DESIGN.md#child-completion-evidence) passes.
+The normalized review keeps the exact board tree. Before replacing the
+unpublished branch tail, [Board](../cancellation_feedback.py) pins the former
+commit for each scoped cancellation whose admission could otherwise lose Git
+ancestry. A retry reads that pin and rechecks matching cleanup and disposition.
+The pin preserves replacement merge ancestry when the replaced branch tail
+contains the independently accepted Task delivery.
+[Publication tests](../../tests/feature/test_publication.py) verify the retained
+record and the delivered Task trailers. `cascade-feature-code` links Feature
+publication to the proof and the Git provenance pin.

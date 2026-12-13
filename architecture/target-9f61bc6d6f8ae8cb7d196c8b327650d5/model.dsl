@@ -241,7 +241,7 @@ teams_use_collaboration = team_component -> collaboration_component "Route comme
         "cascade.semanticId" "relationship.teams-use-collaboration"
     }
 }
-boss_reads_board = boss_component -> board_component "Computes candidate gates, current Feature delivery and rollups from" {
+boss_reads_board = boss_component -> board_component "Checks current delivery and exact canonical cancellation evidence from" {
     properties {
         "cascade.semanticId" "relationship.boss-reads-board"
     }
@@ -3738,7 +3738,7 @@ code_watchdog_repair_postcheck_to_feature_verify = code_watchdog_repair_postchec
     }
 }
 
-boss_uses_workspace = boss_component -> workspace_component "Verifies remote integration and local trunk sync before retiring worktrees" {
+boss_uses_workspace = boss_component -> workspace_component "Reads commit-pinned closeout copies and verifies remote integration and trunk sync" {
     properties {
         "cascade.semanticId" "relationship.boss-uses-workspace"
     }
@@ -6222,7 +6222,7 @@ code_teams_board_scan = element "validate_publication_board" "Function" "Delegat
     }
 }
 
-code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Compare a freshly scanned exact candidate with pinned accepted records and refuse terminal, cancellation, feedback, split-root, or target drift." {
+code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Preserves pinned terminal history and admits a new scoped cancellation only with matching canonical disposition proof." {
     properties {
         "cascade.semanticId" "element.code.teams.history-proof"
         "cascade.parent" "element.component.teams"
@@ -7592,7 +7592,7 @@ code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair
     }
 }
 
-code_watchdog_team_observe = element "_observe" "Function" "Read the registered checkout, queue cursor, current planning state, child evidence, and review and closeout gates." {
+code_watchdog_team_observe = element "_observe" "Function" "Joins the owner, cursor, delivered child handoffs and independently rechecked retired obligations before observing closeout." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-observe"
         "cascade.parent" "element.component.watchdog"
@@ -8765,7 +8765,7 @@ code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function
     }
 }
 
-code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks merged Feature state and examines child copies in the registered Epic checkout." {
+code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks current projected obligations and requires an independent physical review proof." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-child-gate"
         "cascade.parent" "element.component.boss"
@@ -8774,7 +8774,7 @@ code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks mer
     }
 }
 
-code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" "Function" "Matches terminal Feature cleanup and resolved reduced-scope parent feedback." {
+code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" "Function" "Checks direct Feature delivery or reconciled cancellation." {
     properties {
         "cascade.semanticId" "element.code.boss.cancelled-feature-proof"
         "cascade.parent" "element.component.boss"
@@ -8783,7 +8783,7 @@ code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" 
     }
 }
 
-code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Requires terminal completion of each Task before Feature rollup." {
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery and exact cancelled obligations before Feature rollup." {
     properties {
         "cascade.semanticId" "element.code.boss.feature-child-gate"
         "cascade.parent" "element.component.boss"
@@ -8792,7 +8792,7 @@ code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "
     }
 }
 
-code_boss_epic_child_gate_to_code_boss_cancelled_feature_proof_retirement = code_boss_epic_child_gate -> code_boss_cancelled_feature_proof "Checks each Feature and its review copy" {
+code_boss_epic_child_gate_to_code_boss_cancelled_feature_proof_retirement = code_boss_epic_child_gate -> code_boss_cancelled_feature_proof "Checks each Feature obligation in the merged board" {
     properties {
         "cascade.semanticId" "relationship.code-boss-epic-child-gate-to-code-boss-cancelled-feature-proof-retirement"
     }
@@ -9041,5 +9041,179 @@ rel_dashboard_cancellation_read = code_dashboard_review_serialization -> code_da
 rel_dashboard_cancellation_ui = code_dashboard_operator_form -> code_dashboard_cancellation_ui "Displays the exact cancellation evidence in Review and respond" {
     properties {
         "cascade.semanticId" "relationship.dashboard-cancellation-ui"
+    }
+}
+
+code_boss_epic_review_children = element "_incomplete_epic_review_children" "Function" "Checks required children and their parent at one pinned physical review revision." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-review-children"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_incomplete_epic_review_children"
+    }
+}
+
+code_workspace_physical_closeout_board = element "read_closeout_board" "Function" "Reads selected physical records from one Git tree and refuses duplicate or invalid copies." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.physical-closeout-board"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/closeout.py"
+        "cascade.sourceSymbol" "read_closeout_board"
+    }
+}
+
+code_board_cancellation_closeout = element "cancellation_satisfies_closeout" "Function" "Matches the supplied physical or projected copy to canonical cleanup, disposition and replacement acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancellation-closeout"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "cancellation_satisfies_closeout"
+    }
+}
+
+code_boss_epic_child_gate_to_code_boss_epic_review_children = code_boss_epic_child_gate -> code_boss_epic_review_children "Inspects the pinned physical review independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-child-gate-to-code-boss-epic-review-children"
+    }
+}
+
+code_boss_epic_review_children_to_code_boss_cancelled_feature_proof = code_boss_epic_review_children -> code_boss_cancelled_feature_proof "Checks the physical parent and child together" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-review-children-to-code-boss-cancelled-feature-proof"
+    }
+}
+
+code_boss_epic_review_children_to_code_workspace_physical_closeout_board = code_boss_epic_review_children -> code_workspace_physical_closeout_board "Reads exact committed lifecycle copies" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-review-children-to-code-workspace-physical-closeout-board"
+    }
+}
+
+code_boss_merged_epic_to_code_boss_epic_review_children = code_boss_merged_epic -> code_boss_epic_review_children "Rechecks accepted source and merge revisions" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-epic-review-children"
+    }
+}
+
+code_boss_cancelled_feature_proof_to_code_board_cancellation_closeout = code_boss_cancelled_feature_proof -> code_board_cancellation_closeout "Requires canonical cleanup and disposition" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-cancelled-feature-proof-to-code-board-cancellation-closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_code_board_cancellation_closeout = code_boss_feature_child_gate -> code_board_cancellation_closeout "Applies the same cancellation contract" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-code-board-cancellation-closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_code_workspace_physical_closeout_board = code_boss_feature_child_gate -> code_workspace_physical_closeout_board "Reads the Feature owner commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-code-workspace-physical-closeout-board"
+    }
+}
+
+code_watchdog_team_observe_to_code_boss_epic_child_gate = code_watchdog_team_observe -> code_boss_epic_child_gate "Rechecks both Epic closeout representations" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-boss-epic-child-gate"
+    }
+}
+
+code_watchdog_team_observe_to_code_boss_feature_child_gate = code_watchdog_team_observe -> code_boss_feature_child_gate "Rechecks Task obligations and keeps retirements separate from delivery handoffs" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-boss-feature-child-gate"
+    }
+}
+
+code_boss_epic_tracking_pin = element "EpicReviewSnapshot" "Dataclass" "Keeps the exact published tracking tree for split-repository child closeout across review refresh and restart." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-tracking-pin"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "EpicReviewSnapshot"
+    }
+}
+
+code_teams_history_to_scoped_retirement = code_teams_history_proof -> code_board_cancellation_closeout "Checks scoped first-time retirement before admitting added feedback" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-history-to-scoped-retirement"
+    }
+}
+
+teams_prove_board_history = team_component -> board_component "Proves physical history and scoped cancellation additions" {
+    properties {
+        "cascade.semanticId" "relationship.teams-prove-board-history"
+    }
+}
+
+code_boss_publish_to_epic_child_proof = code_boss_publish_epic -> code_boss_epic_review_children "Rechecks the final committed review source before push" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-epic-child-proof"
+    }
+}
+
+code_boss_publish_to_tracking_pin = code_boss_publish_epic -> code_boss_epic_tracking_pin "Retains the separate tracking commit for split review evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-tracking-pin"
+    }
+}
+
+code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_tracking_pin "Reuses the original pinned tracking commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-landed-to-tracking-pin"
+    }
+}
+
+code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Normalizes delivered Tasks while preserving reconciled cancellation history in the final review tree." {
+    properties {
+        "cascade.semanticId" "element.code.feature.publication-retirements"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "prepare_feature_publication"
+    }
+}
+
+code_board_retain_publication_cancellations = element "retain_publication_cancellations" "Function" "Pins the exact original commit per scoped cancellation before published branch normalization." {
+    properties {
+        "cascade.semanticId" "element.code.board.retain-publication-cancellations"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "retain_publication_cancellations"
+    }
+}
+
+code_feature_publication_to_closeout_proof = code_feature_publication_retirements -> code_board_cancellation_closeout "Requires exact retirement evidence before omitting a Task trailer" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-closeout-proof"
+    }
+}
+
+code_feature_publication_to_history_pin = code_feature_publication_retirements -> code_board_retain_publication_cancellations "Preserves admission ancestry before the branch advances" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-history-pin"
+    }
+}
+
+code_boss_review_to_feature_publication = code_boss_review -> code_feature_publication_retirements "Publishes delivery trailers and retains retired board records" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-feature-publication"
+    }
+}
+
+code_workspace_retirement_to_cancellation_proof = code_workspace_descendant_proof -> code_board_cancellation_closeout "Rechecks cancelled descendants in owner and destination before checkout removal" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retirement-to-cancellation-proof"
+    }
+}
+
+workspace_checks_board_retirement = workspace_component -> board_component "Verifies surviving cancellation and disposition during checkout retirement" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-checks-board-retirement"
+    }
+}
+
+code_workspace_retirement_to_physical_closeout = code_workspace_descendant_proof -> code_workspace_physical_closeout_board "Validates cancelled descendants at the surviving destination commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retirement-to-physical-closeout"
     }
 }

@@ -8,6 +8,7 @@ children:
 - task_064_002_001
 - task_064_002_002
 - task_064_002_003
+- task_064_002_004
 depends_on:
 - feat_064_001
 owners:
@@ -93,6 +94,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_064_002_004
 
 - task_064_002_001
 - task_064_002_002
@@ -139,3 +141,5 @@ Checkout capture and apply cannot assume other Git or editor writers cooperate. 
 ## Closeout
 
 Completed child work: `task_064_002_001` (Private preservation and rehearsal), `task_064_002_002` (Checkout application and Boss postcheck), `task_064_002_003` (Decision-bound conflict journey).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_064_002:b399c4658f2def920e6ee4e5 generation=1 -->

@@ -56,6 +56,7 @@ custom "cascade-feature-code" {
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates
     include code_feature_supersede_task
+    include code_feature_publication_retirements
     autoLayout lr
 }
 
@@ -137,6 +138,8 @@ custom "cascade-board-code" {
     include code_board_supersession_outcome
     include code_board_canonical_lifecycle
     include code_board_cancellation_fence
+    include code_board_cancellation_closeout
+    include code_board_retain_publication_cancellations
     autoLayout lr
 }
 
@@ -191,6 +194,7 @@ custom "cascade-boss-code" {
     include code_boss_epic_child_gate
     include code_boss_cancelled_feature_proof
     include code_boss_feature_child_gate
+    include code_boss_epic_review_children code_boss_epic_tracking_pin
     autoLayout lr
 }
 
@@ -296,6 +300,7 @@ custom "cascade-workspace-code" {
     include code_workspace_checkout_reconcile
     include code_workspace_checkout_apply
     include code_workspace_checkout_decision code_workspace_checkout_answer_fence code_workspace_checkout_answer_replay code_workspace_checkout_gate_receipt
+    include code_workspace_physical_closeout_board
     autoLayout lr
 }
 

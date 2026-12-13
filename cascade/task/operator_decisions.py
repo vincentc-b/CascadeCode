@@ -40,6 +40,8 @@ class OperatorDecisionResult(TypedDict, total=False):
     status: OperatorStatus
     request: dict[str, Any]
     answer: dict[str, Any]
+    answered_at: str
+    cancellation_provenance: tuple[str | None, str | None]
     saved: bool
     queued: bool
     current: bool
@@ -255,6 +257,10 @@ def operator_decision_view(
     if saved:
         result.update(answer=saved, dispatch_id=row["dispatch_id"])
         if action.get("action_kind") == "cancellation_disposition":
+            if isinstance(row.get("answered_at"), str):
+                result["answered_at"] = row["answered_at"]
+            binding = (action.get("recovery") or {}).get("evidence") or {}
+            result["cancellation_provenance"] = (binding.get("source_revision"), binding.get("source_path"))
             result["outcome"] = (
                 "disposition_applied" if row.get("applied_at") else "cancellation_application_pending"
             )

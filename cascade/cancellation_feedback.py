@@ -12,6 +12,7 @@ from pathlib import Path
 from cascade.board.context import get_project_context, resolve_root
 from cascade.board.errors import BoardError, SchemaError
 from cascade.board.gitutil import _run, has_git, read_blob
+from cascade.board.paths import column_dir, column_for_status
 from cascade.board.parse import parse_text
 from cascade.board.store import list_board, read_doc_in_worktree, save_doc
 from cascade.board.supersession import (
@@ -81,6 +82,53 @@ def _product_root(root: Path) -> Path:
     return locate_trunk(project.target.root if project else root)
 
 
+def _publication_ref(admission: SupersessionAdmission) -> str:
+    return f"refs/cascade/cancellation-publication/{admission.child_id}/{admission.request_id}"
+
+
+def _retained_publication_tip(
+    admission: SupersessionAdmission, parent: WorkDoc, child: WorkDoc, owner: Path,
+) -> str | None:
+    revision = _run(
+        ["rev-parse", "--verify", "--quiet", _publication_ref(admission)], owner, check=False,
+    ).stdout.strip()
+    if not revision or _run(
+        ["merge-base", "--is-ancestor", admission.parent_revision, revision], owner, check=False,
+    ).returncode:
+        return None
+    original_parent = read_doc_in_worktree(parent.meta.id, owner, rev=revision)
+    original_child = read_doc_in_worktree(child.meta.id, owner, rev=revision)
+    previous = _matches(original_parent.meta, child.meta.id)
+    current = _matches(parent.meta, child.meta.id)
+    if (
+        original_child.meta.status == "cancelled"
+        and original_child.meta.cancellation_error is None
+        and _cleanup_identity(original_child.meta) == _cleanup_identity(child.meta)
+        and previous is not None and current is not None
+        and replace(previous, accepted_delivery=current.accepted_delivery) == current
+    ):
+        return revision
+    return None
+
+
+def retain_publication_cancellations(parent: WorkDoc, owner: Path, revision: str, *, root: Path) -> None:
+    """Keep exact cancellation provenance before Feature publication folds commits."""
+    for feedback in parent.meta.cancellation_feedback:
+        if not feedback.request_id:
+            continue
+        admission = read_supersession_admission(feedback.child_id, root=root)
+        if admission is None or admission.request_id != feedback.request_id:
+            raise CancellationFeedbackError("feedback_evidence_unproved", "missing publication admission")
+        child = read_doc_in_worktree(feedback.child_id, owner)
+        if _retained_publication_tip(admission, parent, child, owner) is not None:
+            continue
+        if _run(
+            ["merge-base", "--is-ancestor", admission.parent_revision, revision], owner, check=False,
+        ).returncode:
+            raise CancellationFeedbackError("feedback_evidence_unproved", "publication lost the admitted plan")
+        _run(["update-ref", _publication_ref(admission), revision, ""], owner)
+
+
 def _admitted_plan_is_retained(
     admission: SupersessionAdmission, parent: WorkDoc, child: WorkDoc, owner: Path,
 ) -> bool:
@@ -88,6 +136,8 @@ def _admitted_plan_is_retained(
         ["merge-base", "--is-ancestor", admission.parent_revision, "HEAD"],
         owner, check=False,
     ).returncode:
+        return True
+    if _retained_publication_tip(admission, parent, child, owner) is not None:
         return True
     source = parent.meta.cancellation_source_revision
     if (
@@ -177,9 +227,11 @@ def _retained_feedback(
 ) -> CancellationFeedback | None:
     if not has_git(root):
         return None
+    from cascade.board.context import resolve_tracking_root
+
     roots = {
         lifecycle_root(root),
-        *(entry.path.resolve() for entry in load_registry_readonly(_product_root(root), strict=True)),
+        *(resolve_tracking_root(entry.path) for entry in load_registry_readonly(_product_root(root), strict=True)),
     }
     candidates = []
     for checkout in sorted(roots - {owner}):
@@ -288,7 +340,7 @@ def record_parent_cancellation_feedback(child: WorkDoc, *, root: Path) -> Cancel
             if existing is not None:
                 feedback = _matching_feedback(existing, expected)
                 _check_retained_feedback(feedback, retained)
-                if retained is not None and not feedback.source_revision:
+                if retained is not None and feedback.disposition is None and not feedback.source_revision:
                     feedback = replace(
                         feedback, source_revision=retained.source_revision, source_path=retained.source_path,
                     )
@@ -298,7 +350,7 @@ def record_parent_cancellation_feedback(child: WorkDoc, *, root: Path) -> Cancel
                 _, replacement = read_canonical_lifecycle_doc(
                     feedback.replacement_id, root, tier=current.meta.tier, parent=parent.meta.id,
                 )
-                if accepted := _accepted_replacement(root, parent, current, admission, replacement):
+                if accepted := _accepted_replacement(root, owner, parent, current, admission, replacement):
                     if feedback.accepted_delivery not in {None, accepted}:
                         raise CancellationFeedbackError("feedback_conflict", "accepted replacement evidence changed")
                     feedback = replace(feedback, accepted_delivery=accepted)
@@ -485,29 +537,13 @@ def cancellation_dispatch_gated(
     for child_id in children:
         try:
             owner, parent, child, admission = _canonical_evidence(meta.id, child_id, root, readonly=True)
-            feedback = _matches(parent.meta, child_id)
-            if (
-                feedback is None or _feedback_identity(feedback) != _cleanup_identity(child.meta)
-                or feedback.plan_revision != (admission.parent_revision if admission else None)
-                or feedback.replacement_id != (admission.replacement_id if admission else None)
-                or feedback.replacement_revision != (admission.replacement_revision if admission else None)
-                or not _saved_disposition_matches(root, feedback)
-                or feedback.disposition in {None, "cancel_parent"}
-            ):
+            feedback = _resolved_feedback(owner, parent, child, admission, root)
+            if feedback is None:
                 return True
-            _check_retained_feedback(feedback, _retained_feedback(owner, root, child, feedback))
             if feedback.disposition == "replace_replan":
                 if admission is None or not admission.replacement_id:
                     return True
-                _, replacement = read_canonical_lifecycle_doc(
-                    admission.replacement_id, root, tier=child.meta.tier,
-                    parent=parent.meta.id, readonly=True,
-                )
-                if not admission.replacement_revision or _run(
-                    ["merge-base", "--is-ancestor", admission.replacement_revision, "HEAD"],
-                    owner, check=False,
-                ).returncode:
-                    return True
+                replacement = _replacement_for_disposition(owner, parent, child, admission, root)
                 if dispatch_id == admission.replacement_id and replacement.meta.status in {
                     "backlog", "ready_to_plan", "active", "blocked"
                 }:
@@ -522,14 +558,87 @@ def cancellation_dispatch_gated(
                         ):
                             return True
                     continue
-                if not _accepted_replacement(root, parent, child, admission, replacement):
+                accepted = _accepted_replacement(root, owner, parent, child, admission, replacement)
+                if not accepted or feedback.accepted_delivery not in {None, accepted}:
                     return True
         except (BoardError, OSError, ValueError):
             return True
     return False
 
 
-def _saved_disposition_matches(root: Path, feedback: CancellationFeedback) -> bool:
+def _resolved_feedback(
+    owner: Path, parent: WorkDoc, child: WorkDoc,
+    admission: SupersessionAdmission | None, root: Path,
+) -> CancellationFeedback | None:
+    feedback = _matches(parent.meta, child.meta.id)
+    if (
+        feedback is None or _feedback_identity(feedback) != _cleanup_identity(child.meta)
+        or feedback.plan_revision != (admission.parent_revision if admission else None)
+        or feedback.replacement_id != (admission.replacement_id if admission else None)
+        or feedback.replacement_revision != (admission.replacement_revision if admission else None)
+        or feedback.disposition not in {"continue_reduced_scope", "replace_replan"}
+        or not _saved_disposition_matches(
+            root, feedback, owner=Path(admission.owner_root) if admission else owner,
+        )
+    ):
+        return None
+    _check_retained_feedback(feedback, _retained_feedback(owner, root, child, feedback))
+    return feedback
+
+
+def _replacement_for_disposition(
+    owner: Path, parent: WorkDoc, child: WorkDoc, admission: SupersessionAdmission, root: Path,
+) -> WorkDoc:
+    retained = _retained_publication_tip(admission, parent, child, owner)
+    if not admission.replacement_id or not admission.replacement_revision or _run(
+        ["merge-base", "--is-ancestor", admission.replacement_revision, retained or "HEAD"],
+        owner, check=False,
+    ).returncode:
+        raise CancellationFeedbackError("replacement_unproved", "replacement plan is not retained")
+    _, replacement = read_canonical_lifecycle_doc(
+        admission.replacement_id, root, tier=child.meta.tier, parent=parent.meta.id, readonly=True,
+    )
+    return replacement
+
+
+def cancellation_satisfies_closeout(
+    child: WorkMeta, parent: WorkMeta, *, root: Path, evidence_root: Path | None = None,
+) -> bool:
+    """Prove one representation against committed cleanup and the saved decision."""
+    try:
+        owner, canonical_parent, canonical_child, admission = _canonical_evidence(
+            parent.id, child.id, root, readonly=True,
+        )
+        feedback = _resolved_feedback(owner, canonical_parent, canonical_child, admission, root)
+        if feedback is None or parent.status in {"cancelling", "cancelled"}:
+            return False
+        expected_root = evidence_root or owner
+        if (
+            parent.tier != canonical_parent.meta.tier
+            or parent.parent != canonical_parent.meta.parent
+            or parent.path.parent != expected_root / column_dir(parent.tier, column_for_status(parent.status))
+            or parent.path.name != canonical_parent.meta.path.name
+            or child.path != expected_root / canonical_child.meta.path.relative_to(owner)
+            or child.status != "cancelled"
+            or child.cancellation_error is not None
+            or _cleanup_identity(child) != _cleanup_identity(canonical_child.meta)
+            or _matches(parent, child.id) != feedback
+        ):
+            return False
+        if feedback.disposition == "continue_reduced_scope":
+            return True
+        if admission is None or not admission.replacement_id:
+            return False
+        replacement = _replacement_for_disposition(owner, canonical_parent, canonical_child, admission, root)
+        accepted = _accepted_replacement(root, owner, canonical_parent, canonical_child, admission, replacement)
+        return accepted is not None and feedback.accepted_delivery in {None, accepted}
+    except (BoardError, OSError, ValueError, KeyError):
+        return False
+
+
+def _saved_disposition_matches(
+    root: Path, feedback: CancellationFeedback, *, owner: Path | None = None,
+) -> bool:
     from cascade.task.operator_decisions import read_operator_decisions
 
     if feedback.decision_ref is None or feedback.resolved_at is None:
@@ -540,10 +649,18 @@ def _saved_disposition_matches(root: Path, feedback: CancellationFeedback) -> bo
     if len(rows) != 1:
         return False
     row = rows[0]
+    answer, request = row.get("answer") or {}, row["request"]
     return (
         row.get("saved")
-        and (row.get("answer") or {}).get("choice_id") == feedback.disposition
-        and _request_matches_feedback(row["request"], feedback)
+        and row.get("current")
+        and answer.get("principal")
+        and answer.get("choice_id") == feedback.disposition
+        and request.get("affected_ids") == [feedback.parent_id, feedback.child_id]
+        and row.get("cancellation_provenance") == (feedback.source_revision, feedback.source_path)
+        and row.get("answered_at") is not None
+        and datetime.fromisoformat(row["answered_at"]) == feedback.resolved_at
+        and (owner is None or request.get("cancellation_evidence", {}).get("owner_path") == str(owner))
+        and _request_matches_feedback(request, feedback)
     )
 
 
@@ -558,7 +675,7 @@ def _request_matches_feedback(request: dict, feedback: CancellationFeedback) -> 
 
 
 def _accepted_replacement(
-    root: Path, parent: WorkDoc, child: WorkDoc,
+    root: Path, owner: Path, parent: WorkDoc, child: WorkDoc,
     admission: SupersessionAdmission, replacement: WorkDoc,
 ) -> str | None:
     if replacement.meta.status != "completed":
@@ -582,8 +699,17 @@ def _accepted_replacement(
         revision = next(iter(accepted)) if len(accepted) == 1 else None
     if not revision:
         return None
+    retained = _retained_publication_tip(admission, parent, child, owner)
+    if retained:
+        previous = read_doc_in_worktree(replacement.meta.id, owner, rev=retained)
+        if (
+            previous.meta.status != "completed" or previous.meta.parent != replacement.meta.parent
+            or previous.meta.depends_on != replacement.meta.depends_on or previous.body != replacement.body
+        ):
+            return None
     require_supersession_replacement(
         root, parent, child, replacement.meta.id, replacement.sha, revision, readonly=True,
+        retained_parent_revision=retained,
     )
     return revision
 
@@ -621,7 +747,7 @@ def project_cancellation_feedback(meta: WorkMeta, *, root: Path) -> dict:
                 admission.replacement_id, root, tier=child.meta.tier,
                 parent=parent.meta.id, readonly=True,
             )
-            if accepted := _accepted_replacement(root, parent, child, admission, replacement):
+            if accepted := _accepted_replacement(root, owner, parent, child, admission, replacement):
                 result.update(accepted_replacement=replacement.meta.id, accepted_delivery=accepted, prerequisite=None)
         return result
     except (BoardError, OSError, ValueError) as exc:

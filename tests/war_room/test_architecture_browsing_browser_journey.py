@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1191,6 +1191,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
                 "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
                 "element.code.board.feedback", "element.code.cli.cancellation",
+                "element.code.boss.epic-review-children", "element.code.workspace.physical-closeout-board",
                 "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
             }:
                 link = page.url
@@ -1210,7 +1211,18 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
 
         warm = time.monotonic()
         cli_nodes = ()
-        if family == "cancellation-feedback":
+        if family == "child-closeout":
+            nodes = (
+                ("boss", "boss", "boss.epic-child-gate", "_epic_close_blocker"),
+                ("boss", "boss", "boss.epic-review-children", "_incomplete_epic_review_children"),
+                ("boss", "boss", "boss.feature-child-gate", "_all_child_tasks_completed"),
+                ("watchdog", "watchdog", "watchdog.team-observe", "_observe"),
+                ("workspace", "workspace", "workspace.physical-closeout-board", "read_closeout_board"),
+                ("feature-team", "feature", "feature.publication-retirements", "prepare_feature_publication"),
+                ("board", "board", "board.cancellation-closeout", "cancellation_satisfies_closeout"),
+            )
+            war_room_nodes = ()
+        elif family == "cancellation-feedback":
             nodes = (
                 ("board", "board", "board.cancel", "cancel_work_item"),
                 ("board", "board", "board.feedback", "record_parent_cancellation_feedback"),

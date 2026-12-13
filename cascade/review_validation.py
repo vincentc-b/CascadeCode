@@ -1478,6 +1478,29 @@ def prove_accepted_terminal_history(
                 "restore the pinned accepted inventory before retrying",
             )
 
+        from cascade.cancellation_feedback import cancellation_satisfies_closeout
+
+        # Only a newly reconciled scoped retirement can extend accepted
+        # history. An existing cleanup or feedback entry remains immutable.
+        reconciled = {}
+        for child in candidate_board.by_id.values():
+            if child.status != "cancelled" or not child.cancellation_request_id:
+                continue
+            previous = accepted_board.by_id.get(child.id)
+            if previous is not None and (
+                previous.status not in {"backlog", "ready_to_plan"}
+                or previous.cancelled_at is not None or previous.cancellation_step is not None
+            ):
+                continue
+            parent = candidate_board.by_id.get(child.parent)
+            old_parent = accepted_board.by_id.get(child.parent)
+            if (
+                parent is not None
+                and not (old_parent and any(row.child_id == child.id for row in old_parent.cancellation_feedback))
+                and cancellation_satisfies_closeout(child, parent, root=owner_root, evidence_root=candidate_root)
+            ):
+                reconciled[child.id] = parent.id
+
         issues: list[str] = []
         affected: set[str] = set()
         paths: list[str] = []
@@ -1525,10 +1548,13 @@ def prove_accepted_terminal_history(
                 current.cancellation_step,
                 current.cancellation_error,
             )
-            if current_cancel != accepted_cancel:
+            if current_cancel != accepted_cancel and work_id not in reconciled:
                 affected.add(work_id)
                 issues.append(f"{work_id} cancellation reason/timestamp/cleanup outcome changed")
-            if _feedback_identity(current) != _feedback_identity(accepted):
+            current_feedback = tuple(
+                row for row in _feedback_identity(current) if reconciled.get(row[0]) != work_id
+            )
+            if current_feedback != _feedback_identity(accepted):
                 affected.add(work_id)
                 issues.append(f"{work_id} accepted parent feedback/disposition changed")
 

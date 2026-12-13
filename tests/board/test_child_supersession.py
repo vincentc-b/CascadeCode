@@ -291,6 +291,7 @@ def test_split_roots_share_admission_and_leave_product_untouched(
     (target / "cascade.toml").write_text(f'tracking_repository = "{tracking}"\n')
     commit_board(target)
     product_head = head_sha(target)
+    unresolved_tracking = head_sha(tracking)
     request, = [row["request"] for row in read_operator_decisions(root=tracking, owner_id=parent.meta.id)]
     main(["cancel", child.meta.id, "--root", str(target), "--reason", REASON,
           "--supersession-id", result["request_id"]])
@@ -303,6 +304,25 @@ def test_split_roots_share_admission_and_leave_product_untouched(
     assert feedback.disposition == "continue_reduced_scope"
     assert head_sha(target) == product_head
     assert not (target / ".cascade" / "executions.json").exists()
+    from cascade.boss.epic_complete import _incomplete_epic_review_children, epic_ready_to_close
+    from cascade.boss.rollup import _all_child_tasks_completed
+    from cascade.workspace.integration_worktree import merged_board_readonly
+
+    set_project_context(ProjectContext.split(target, tracking))
+    try:
+        board = merged_board_readonly(target)
+        if tier == "epic":
+            assert epic_ready_to_close(parent.meta.id, root=target)
+            for pin, expected in ((unresolved_tracking, {child.meta.id}), (head_sha(tracking), set())):
+                assert _incomplete_epic_review_children(
+                    parent.meta.id, board, repo=target, checkout=target,
+                    revision=product_head, tracking_revision=pin,
+                ) == expected
+        else:
+            assert _all_child_tasks_completed(parent.meta.id, board, repo=target)
+    finally:
+        set_project_context(None)
+
 
 
 @pytest.mark.parametrize("tier", ["epic", "feature"])
@@ -340,11 +360,19 @@ def test_execution_history_and_active_child_require_separate_authority(tmp_path,
 @pytest.mark.parametrize("tier", ["epic", "feature"])
 def test_terminal_checkpoint_resume_from_cli_writes_only_registered_parent(tmp_path, monkeypatch, tier):
     from cascade import cancellation_feedback
+    from cascade.boss.epic_complete import epic_ready_to_close
+    from cascade.boss.rollup import _all_child_tasks_completed
     from cascade.cli import main
+    from tests.test_cancellation_feedback import choose
     from cascade.workspace.integration_worktree import merged_board_readonly
 
     root, owner, parent, child = _scenario(tmp_path, tier)
     parent_id, child_id = parent.meta.id, child.meta.id
+    def can_close():
+        if tier == "epic":
+            return epic_ready_to_close(parent_id, root=root)
+        return _all_child_tasks_completed(parent_id, merged_board_readonly(root), repo=root)
+
     retained = read_doc_in_worktree(parent_id, root).meta.path
     retained_bytes, retained_head = retained.read_bytes(), head_sha(root)
     real_record = cancellation_feedback.record_parent_cancellation_feedback
@@ -362,6 +390,7 @@ def test_terminal_checkpoint_resume_from_cli_writes_only_registered_parent(tmp_p
     assert cancellation_feedback.cancellation_dispatch_gated(
         parent.meta, board=merged_board_readonly(root), root=root,
     )
+    assert not can_close()
     monkeypatch.setattr(cancellation_feedback, "record_parent_cancellation_feedback", real_record)
 
     def unexpected_teardown(*args, **kwargs):
@@ -380,6 +409,10 @@ def test_terminal_checkpoint_resume_from_cli_writes_only_registered_parent(tmp_p
     )
     assert terminal.sha == read_doc_in_worktree(child_id, owner).sha
     assert (retained.read_bytes(), head_sha(root)) == (retained_bytes, retained_head)
+    assert not can_close()
+    choose(root, parent_id, child_id, "continue_reduced_scope")
+    assert can_close()
+
 
 
 @pytest.mark.parametrize("divergent", [False, True])
@@ -450,6 +483,7 @@ def test_replace_replan_admits_only_the_bound_task_until_exact_delivery(tmp_path
     from datetime import datetime, timezone
 
     from cascade.board.store import move_doc
+    from cascade.boss.rollup import _all_child_tasks_completed
     from cascade.cancellation_feedback import cancellation_dispatch_gated, project_cancellation_feedback
     from cascade.watchdog.events import append_event
     from cascade.watchdog.types import Event
@@ -476,7 +510,9 @@ def test_replace_replan_admits_only_the_bound_task_until_exact_delivery(tmp_path
     assert held() and held(other.meta.id)
     assert not held(replacement.meta.id)
     move_doc(replacement.meta.id, "completed", root=owner)
+    move_doc(other.meta.id, "completed", root=owner)
     assert held()
+    assert not _all_child_tasks_completed(parent.meta.id, merged_board_readonly(root), repo=root)
     merge_sha = head_sha(owner)
     append_event(parent.meta.id, Event(
         type="TaskMerged", ts=datetime.now(timezone.utc), dest=parent.meta.id,
@@ -485,6 +521,7 @@ def test_replace_replan_admits_only_the_bound_task_until_exact_delivery(tmp_path
     ), root=root)
     assert not held()
     assert not held(other.meta.id)
+    assert _all_child_tasks_completed(parent.meta.id, merged_board_readonly(root), repo=root)
     child_meta = read_doc_in_worktree(child.meta.id, owner).meta
     assert project_cancellation_feedback(child_meta, root=root)["accepted_replacement"] == replacement.meta.id
     cancellation.cancel_work_item(
@@ -563,3 +600,137 @@ def test_admitted_task_resumes_partial_teardown_only_at_its_original_ref(tmp_pat
     resumed = admit_child_supersession(child_id, parent.sha, REASON, **options)
     assert resumed["cleanup"] == "complete", resumed
     assert resumed["feedback"]["status"] == "recorded"
+
+
+def test_epic_closeout_independently_refuses_bad_projected_and_pinned_copies(tmp_path):
+    from dataclasses import replace
+
+    from cascade.board.parse import render_doc
+    from cascade.board.types import BoardIndex
+    from cascade.boss.epic_complete import (
+        _incomplete_child_feature_ids, _incomplete_epic_review_children, epic_ready_to_close,
+    )
+    from cascade.dependency_evaluation import evaluate_dependencies
+    from cascade.workspace.integration_worktree import merged_board_readonly
+    from tests.test_cancellation_feedback import choose
+
+    root, owner, parent, child = _scenario(tmp_path, "epic")
+    parent_id, child_id = parent.meta.id, child.meta.id
+    result = admit_child_supersession(
+        child_id, parent.sha, REASON, parent_id=parent_id, parent_tier="epic",
+        root=root, authenticated_human=OPERATOR,
+    )
+    assert result["cleanup"] == "complete"
+    unresolved = head_sha(owner)
+    choose(root, parent_id, child_id, "continue_reduced_scope")
+    good = head_sha(owner)
+    assert epic_ready_to_close(parent_id, root=root)
+    board = merged_board_readonly(root)
+    parent_meta, child_meta = board.by_id[parent_id], board.by_id[child_id]
+    feedback, = parent_meta.cancellation_feedback
+    assert evaluate_dependencies(replace(child_meta, depends_on=[child_id]), root=root, board=board).unsatisfied_ids == [child_id]
+    assert _incomplete_epic_review_children(
+        parent_id, board, repo=root, checkout=owner, revision=unresolved,
+    ) == {child_id}
+    assert _incomplete_epic_review_children(
+        parent_id, board, repo=root, checkout=owner, revision=good,
+    ) == set()
+
+    for changes in (
+        {parent_id: replace(parent_meta, cancellation_feedback=[])},
+        {parent_id: replace(parent_meta, cancellation_feedback=[feedback, feedback])},
+        {parent_id: replace(parent_meta, cancellation_feedback=[replace(feedback, decision_ref="stale")])},
+        {parent_id: replace(parent_meta, cancellation_feedback=[replace(feedback, disposition="cancel_parent")])},
+        {parent_id: replace(parent_meta, path=root / parent_meta.path.relative_to(owner))},
+        {child_id: replace(child_meta, cancellation_step="remove_branch")},
+        {child_id: replace(child_meta, path=root / child_meta.path.relative_to(owner))},
+    ):
+        projected = BoardIndex(by_id={**board.by_id, **changes})
+        assert _incomplete_child_feature_ids(parent_id, projected, repo=root) == {child_id}
+        assert _incomplete_epic_review_children(
+            parent_id, projected, repo=root, checkout=owner, revision=good,
+        ) == set()
+
+    parent_path, child_path = parent_meta.path, child_meta.path
+    original_child = child_path.read_text()
+    original_parent = parent_path.read_text()
+    duplicate = owner / "docs/features/1_backlog" / child_path.name
+    for name, path, content in (
+        ("missing child", child_path, None),
+        ("duplicate child", duplicate, original_child),
+        ("wrong column", duplicate, original_child),
+        ("missing parent feedback", parent_path, render_doc(replace(
+            read_doc_in_worktree(parent_id, owner), meta=replace(parent_meta, cancellation_feedback=[]),
+        ))),
+        ("mismatched disposition", parent_path, render_doc(replace(
+            read_doc_in_worktree(parent_id, owner), meta=replace(
+                parent_meta, cancellation_feedback=[replace(feedback, disposition="cancel_parent")],
+            ),
+        ))),
+    ):
+        if name == "wrong column":
+            child_path.unlink()
+        if content is None:
+            path.unlink()
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        _run(["add", "--all", "--", "docs"], owner)
+        _run(["commit", "-m", name], owner)
+        failed_revision = head_sha(owner)
+        _run(["restore", f"--source={good}", "--staged", "--worktree", "--", "docs"], owner)
+        _run(["commit", "-m", "Restore the reconciled board"], owner)
+        refreshed = merged_board_readonly(root)
+        assert _incomplete_child_feature_ids(parent_id, refreshed, repo=root) == set()
+        assert _incomplete_epic_review_children(
+            parent_id, refreshed, repo=root, checkout=owner, revision=failed_revision,
+        ) == {child_id}
+        assert parent_path.read_text() == original_parent
+
+
+def test_epic_replace_replan_requires_accepted_feature_review(tmp_path):
+    import json
+
+    from cascade.board.store import move_doc
+    from cascade.boss.epic_complete import epic_ready_to_close
+    from cascade.boss.rollup import _emit_feature_completed
+    from tests.test_cancellation_feedback import choose
+
+    root, owner, parent, child = _scenario(tmp_path, "epic")
+    replacement = add_doc(owner, id="feat_002", title="Replacement", tier="feature", parent=parent.meta.id)
+    result = admit_child_supersession(
+        child.meta.id, parent.sha, REASON, parent_id=parent.meta.id, parent_tier="epic",
+        root=root, authenticated_human=OPERATOR, replacement_id=replacement.meta.id,
+        replacement_revision=replacement.sha,
+    )
+    assert result["cleanup"] == "complete"
+    choose(root, parent.meta.id, child.meta.id, "replace_replan")
+    move_doc(replacement.meta.id, "completed", root=owner)
+    merge = head_sha(owner)
+    _emit_feature_completed(replacement.meta.id, parent.meta.id, root)
+
+    registry = root / ".cascade/reviews.json"
+    review = {
+        "url": "https://github.example/pull/2",
+        "source_branch": "feat/feat_002",
+        "target_branch": "epic/epic_001",
+        "source_head": merge,
+        "target_head": merge,
+        "accepted_source_head": merge,
+        "accepted_target_head": merge,
+        "accepted_merge_sha": merge,
+        "post_merge_ci": {"state": "green", "merge_sha": merge},
+    }
+    for closed, reconciliation, ci in (
+        (False, "accepted", "green"),
+        (True, "pending", "green"),
+        (True, "accepted", "red"),
+        (True, "accepted", "green"),
+    ):
+        review["post_merge_ci"]["state"] = ci
+        registry.write_text(json.dumps({replacement.meta.id: {
+            **review, "closed": closed, "reconciliation_status": reconciliation,
+        }}))
+        assert epic_ready_to_close(parent.meta.id, root=root) is (
+            closed and reconciliation == "accepted" and ci == "green"
+        )

@@ -2,7 +2,7 @@
 id: task_064_003_003
 title: Review-copy and merged-board closeout
 tier: task
-status: backlog
+status: completed
 parent: feat_064_003
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 4663178167dcc3487ddb8ad00000d265fea8cad0
+parent_rev: 58bf4848d3e0c4ecd3acafc5645cebed4e1c3c31
 created: '2026-12-13'
 updated: '2026-12-13'
 provider: codex
@@ -44,7 +44,7 @@ accepted_selection:
 
 ## Parent Feature
 
-[feat_064_003](../../features/2_active/feat_064_003.md)
+[feat_064_003](/plan/feat_064_003)
 
 ## Depends on
 
@@ -79,10 +79,10 @@ Run the real Git Epic 048 regression and its Feature-to-Task analogue. Run the b
 - `tests/test_cancellation_cleanup.py::test_service_removes_only_owned_task_artifacts`
 - `tests/test_cancellation_cleanup.py::test_dirty_owned_work_is_refused_until_discard_is_confirmed`
 - `tests/test_cancellation_cleanup.py::test_partial_branch_failure_is_actionable_and_retry_is_idempotent`
-- `tests/test_cancellation_feedback.py::test_continuing_disposition_is_durable_and_releases_gate[continue_reduced_scope]`
-- `tests/test_cancellation_feedback.py::test_continuing_disposition_is_durable_and_releases_gate[replace_replan]`
+- `tests/test_cancellation_feedback.py::test_continuing_disposition_is_durable_and_scopes_release[continue_reduced_scope]`
+- `tests/test_cancellation_feedback.py::test_continuing_disposition_is_durable_and_scopes_release[replace_replan]`
 
-For replacement, prove the hold before accepted replacement evidence and release after it. Record the passing assertions for all five cases and run the focused Boss closeout and publication safeguards against the exact candidate.
+The two disposition cases retain the baseline scenarios under their current test name. Reuse the Task 002 replacement-delivery fixture as applicable and exercise the closeout caller with the hold before accepted replacement evidence and release after it. Record the passing assertions for all five cases and run the focused Boss closeout and publication safeguards against the exact candidate.
 
 ## Out of scope
 

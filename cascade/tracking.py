@@ -146,11 +146,13 @@ def push_branch(
     *,
     remote: str = "origin",
     force_with_lease: str | None = None,
+    source_revision: str | None = None,
 ) -> None:
     args = ["push", "-u"]
     if force_with_lease is not None:
         args.append(f"--force-with-lease=refs/heads/{branch}:{force_with_lease}")
-    result = _git([*args, remote, branch], root)
+    refspec = f"{source_revision}:refs/heads/{branch}" if source_revision else branch
+    result = _git([*args, remote, refspec], root)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise GitError(detail or f"could not push {branch}")

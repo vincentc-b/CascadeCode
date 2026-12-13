@@ -589,7 +589,9 @@ def prove_terminal_retirement(
     """
 
     from cascade.board.context import resolve_tracking_root
+    from cascade.board.errors import BoardError
     from cascade.board.store import write_doc
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
 
     product = locate_trunk(trunk).resolve()
     entry = get_integration_worktree(product, kind, work_id)
@@ -762,12 +764,12 @@ def prove_terminal_retirement(
             False, parent_provenance[0], parent_provenance[1]
         )
 
-    closure, refusal = _required_terminal_descendants(parent, source_board)
+    closure, refusal = _required_terminal_descendants(parent, source_board, root=product)
     if refusal is not None:
         return TerminalRetirementProof(False, refusal[0], refusal[1])
     required = tuple(meta.id for meta in closure)
     provenance_refusal = _terminal_provenance_refusal(
-        ([parent] if kind == "task" else []) + closure,
+        ([parent] if kind == "task" else []) + [meta for meta in closure if meta.status == "completed"],
         product=product,
         evidence_roots=(product, source_root, destination),
     )
@@ -779,6 +781,8 @@ def prove_terminal_retirement(
     persisted: list[str] = []
     try:
         for meta in closure:
+            if meta.status == "cancelled":
+                continue
             destination_meta = list_board(destination).by_id.get(meta.id)
             if destination_meta is not None:
                 if not _terminal_meta(destination_meta, meta.tier) or (
@@ -810,7 +814,33 @@ def prove_terminal_retirement(
         )
 
     reread = list_board(destination)
+    retired = [meta for meta in closure if meta.status == "cancelled"]
+    if retired:
+        from cascade.board.gitutil import head_sha
+        from cascade.workspace.closeout import read_closeout_board
+
+        try:
+            revision = head_sha(destination)
+            ids = {meta.id for meta in retired} | {meta.parent for meta in retired if meta.parent}
+            pinned = read_closeout_board(destination, revision, ids) if revision else BoardIndex()
+            for meta in retired:
+                if not cancellation_satisfies_closeout(
+                    pinned.by_id[meta.id], pinned.by_id[meta.parent], root=product, evidence_root=destination,
+                ):
+                    raise GitError(f"unproved cancellation {meta.id} at {revision}")
+            if head_sha(destination) != revision:
+                raise GitError("the destination advanced during retirement proof")
+        except (BoardError, OSError, KeyError) as exc:
+            return TerminalRetirementProof(
+                False,
+                f"authorized destination lacks exact cancellation evidence: {exc}",
+                f"integrate the cancellation and disposition into {destination} before retirement",
+                required,
+                tuple(persisted),
+            )
     for meta in closure:
+        if meta.status == "cancelled":
+            continue
         copied = reread.by_id.get(meta.id)
         if not _terminal_meta(copied, meta.tier) or copied.parent != meta.parent:
             return TerminalRetirementProof(
@@ -837,9 +867,10 @@ def _terminal_meta(meta: WorkMeta | None, tier: str) -> bool:
 
 
 def _required_terminal_descendants(
-    parent: WorkMeta, board: BoardIndex
+    parent: WorkMeta, board: BoardIndex, *, root: Path,
 ) -> tuple[list[WorkMeta], tuple[str, str] | None]:
     """Return the declared/reverse-linked descendant closure, parents first."""
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
 
     children_by_parent: dict[str, set[str]] = {}
     for meta in board.by_id.values():
@@ -847,7 +878,8 @@ def _required_terminal_descendants(
             children_by_parent.setdefault(meta.parent, set()).add(meta.id)
     pending = list(
         dict.fromkeys(
-            [*parent.children, *sorted(children_by_parent.get(parent.id, set()))]
+            [*parent.children, *(row.child_id for row in parent.cancellation_feedback),
+             *sorted(children_by_parent.get(parent.id, set()))]
         )
     )
     result: list[WorkMeta] = []
@@ -870,13 +902,17 @@ def _required_terminal_descendants(
                 f"required descendant {child_id} has ambiguous parent lineage",
                 f"reconcile the parent of {child_id} before retirement",
             )
-        if not _terminal_meta(child, child.tier):
+        retired = child.status == "cancelled" and cancellation_satisfies_closeout(
+            child, board.by_id[child.parent], root=root,
+        )
+        if not retired and not _terminal_meta(child, child.tier):
             return [], (
                 f"required descendant {child_id} is not canonically terminal",
                 f"complete {child_id} in its owning checkout before retirement",
             )
         result.append(child)
         pending.extend(child.children)
+        pending.extend(row.child_id for row in child.cancellation_feedback)
         pending.extend(sorted(children_by_parent.get(child.id, set())))
     return result, None
 

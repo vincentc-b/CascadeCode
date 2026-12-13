@@ -2,7 +2,7 @@
 id: task_064_003_001
 title: Direct-child admission and dispatch fence
 tier: task
-status: active
+status: completed
 parent: feat_064_003
 children: []
 depends_on: []

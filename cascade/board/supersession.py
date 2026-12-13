@@ -310,6 +310,7 @@ def require_supersession_replacement(
     accepted_delivery: str | None,
     *,
     readonly: bool = False,
+    retained_parent_revision: str | None = None,
 ) -> None:
     if (
         replacement_id is None
@@ -349,7 +350,7 @@ def require_supersession_replacement(
             "merge-base",
             "--is-ancestor",
             accepted_delivery,
-            f"refs/heads/{parent_branch}",
+            retained_parent_revision or f"refs/heads/{parent_branch}",
         ],
         product,
         check=False,
@@ -363,11 +364,14 @@ def require_supersession_replacement(
         review = feature_review_view(replacement_id, root=product) or {}
         delivery = review.get("post_merge_delivery") or {}
         proof = delivery.get("accepted_merge") or {}
+        checks = delivery.get("merge_ci") or {}
         verified = (
             review.get("delivery_status") == "verified_integrated"
             and delivery.get("freshness") == "current"
             and proof.get("state") == "accepted"
             and proof.get("merge_sha") == accepted_delivery
+            and checks.get("state") == "green"
+            and checks.get("merge_sha") == accepted_delivery
         )
     else:
         from cascade.watchdog.events import read_events

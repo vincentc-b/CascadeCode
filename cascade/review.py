@@ -139,6 +139,7 @@ class EpicReviewSnapshot:
     board_fingerprint: str | None = None
     sync_receipt: dict[str, object] = field(default_factory=dict)
     verified_closure: bool = False
+    tracking_revision: str | None = None
 
     def __post_init__(self) -> None:
         if self.stage not in {"implementation_review_pending", "completed", "blocked"}:
@@ -147,6 +148,8 @@ class EpicReviewSnapshot:
             raise ValueError(f"invalid forge review state: {self.forge_state!r}")
         if self.review_url is not None:
             validate_review_url(self.review_url)
+        if self.tracking_revision is not None and not re.fullmatch(r"[0-9a-f]{40,64}", self.tracking_revision):
+            raise ValueError("invalid Epic review tracking revision")
         for label, branch in (
             ("source", self.source_branch),
             ("target", self.target_branch),
@@ -343,6 +346,7 @@ def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | Non
             else {}
         ),
         verified_closure=False,
+        tracking_revision=record.get("tracking_revision"),
     )
     if (
         record.get("verified_closure") is True
@@ -430,6 +434,8 @@ def persist_epic_review_snapshot(
         # Explicitly clear a prior lookup blocker when a later refresh works.
         "blocker": None,
     }
+    if snapshot.tracking_revision is not None:
+        record["tracking_revision"] = snapshot.tracking_revision
     if blocker is not None:
         record["blocker"] = {
             "code": blocker.code,
@@ -451,6 +457,7 @@ def persist_epic_review_snapshot(
             "source_branch": expected.source_branch,
             "target_branch": expected.target_branch,
             "observation_identity": expected.observation_identity,
+            "tracking_revision": expected.tracking_revision,
         }
         if expected.sync_receipt:
             expected_identity["sync_receipt"] = expected.sync_receipt
@@ -565,6 +572,7 @@ def refresh_epic_review_snapshot(
     )  # type: ignore[assignment]
     evidence = _epic_merge_observation(current, live)
     evidence["sync_receipt"] = dict(current.sync_receipt)
+    evidence["tracking_revision"] = current.tracking_revision
     if forge_state == "open":
         refreshed = EpicReviewSnapshot(
             stage="implementation_review_pending",
@@ -633,6 +641,7 @@ def _persist_epic_review_blocker(
         post_merge_ci=dict(current.post_merge_ci),
         board_fingerprint=current.board_fingerprint,
         sync_receipt=dict(current.sync_receipt),
+        tracking_revision=current.tracking_revision,
     )
     if persist_epic_review_snapshot(epic_id, blocked, root=root, expected=current):
         return blocked
@@ -3982,7 +3991,33 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
         epic_id, root=trunk, expected_remote_sha=inspection.remote_sha,
         expected_generation=inspection.generation,
     )
-    push_branch(entry.path, source, remote=inspection.remote)
+    tracking_revision = None
+    if doc.meta.cancellation_feedback:
+        from cascade.board.context import resolve_tracking_root
+        from cascade.board.gitutil import head_sha
+        from cascade.boss.epic_complete import _incomplete_child_feature_ids, _incomplete_epic_review_children
+        from cascade.workspace.integration_worktree import merged_board_readonly
+
+        tracking = resolve_tracking_root(trunk)
+        current = epic_review_snapshot(epic_id, root=trunk)
+        source_revision = head_sha(entry.path)
+        if tracking != trunk:
+            tracking_revision = current.tracking_revision if current and current.review_url else head_sha(tracking)
+            if not tracking_revision:
+                raise GitError("the Epic review has no pinned tracking board for child closeout")
+        board = merged_board_readonly(trunk)
+        if (
+            source_revision is None
+            or _incomplete_child_feature_ids(epic_id, board, repo=trunk) != set()
+            or _incomplete_epic_review_children(
+                epic_id, board, repo=trunk, checkout=entry.path, revision=source_revision,
+                tracking_revision=tracking_revision,
+            )
+        ):
+            raise GitError("the Epic review has unproved child closeout evidence")
+        push_branch(entry.path, source, remote=inspection.remote, source_revision=source_revision)
+    else:
+        push_branch(entry.path, source, remote=inspection.remote)
     existing = find_merge_request(
         entry.path, source_branch=source, target_branch=target, remote=inspection.remote
     )
@@ -3996,6 +4031,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
                 target_branch=existing.target_branch,
                 forge_state="open",
                 sync_receipt={"ok": False, "inspection": inspection.receipt()},
+                tracking_revision=tracking_revision,
             ),
             root=trunk,
         )
@@ -4018,6 +4054,7 @@ def ensure_epic_review(epic_id: str, *, root: Path) -> MergeRequest | None:
             target_branch=created.target_branch,
             forge_state="open",
             sync_receipt={"ok": False, "inspection": inspection.receipt()},
+            tracking_revision=tracking_revision,
         ),
         root=trunk,
     )

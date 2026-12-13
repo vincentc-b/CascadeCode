@@ -71,7 +71,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
     """Return bounded facts and a classification; never manufacture queue input."""
     from cascade.agent.execution_preflight import provider_blocker
     from cascade.boss.epic_complete import _epic_close_blocker
-    from cascade.boss.rollup import _has_open_human_comments
+    from cascade.boss.rollup import _all_child_tasks_completed, _has_open_human_comments
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
     from cascade.review import epic_review_snapshot, feature_delivery_view, review_record_for_feature
     from cascade.workspace.architecture_review import ArchitectureProposalError
@@ -183,7 +183,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
         if not children or len(children) > 20 or any(
             (child := board.by_id.get(cid)) is None or child.parent != owner_id
             or child.tier != ("feature" if tier == "epic" else "task")
-            or child.status != "completed" or child.path.parent.name != "3_completed"
+            or child.status not in {"completed", "cancelled"} or child.path.parent.name != "3_completed"
             for cid in children
         ):
             return "passive_wait", "child_delivery_pending", facts
@@ -192,6 +192,16 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             return "passive_wait", "child_writer_live", facts
         if tier == "epic" and _epic_close_blocker(owner_id, repo=root, board=board):
             return "passive_wait", "child_acceptance_pending", facts
+        if tier == "feature" and not _all_child_tasks_completed(owner_id, board, repo=root):
+            return "passive_wait", "child_acceptance_pending", facts
+        retired = {cid for cid in children if board.by_id[cid].status == "cancelled"}
+        if retired:
+            from cascade.cancellation_feedback import cancellation_feedback_view
+
+            facts["retired_children"] = material_generation([
+                [cancellation_feedback_view(row), row.decision_ref, row.resolved_at.isoformat()]
+                for row in meta.cancellation_feedback if row.child_id in retired
+            ])
         checkpoint = root / ".cascade" / "checkpoints" / f"{owner_id}.sqlite"
         if not checkpoint.is_file():
             return "unavailable", "checkpoint_unavailable", facts
@@ -218,6 +228,8 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
         event_type, child_key = ("FeatureCompleted", "feature_id") if tier == "epic" else ("TaskMerged", "task_id")
         proofs = []
         for cid in children:
+            if cid in retired:
+                continue
             if time.monotonic() >= deadline:
                 return "unavailable", "observation_deadline", facts
             events = [(start, end, row) for start, end, row in ordinary
@@ -256,7 +268,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
 def _observe_epic_planning(root, meta, facts, *, action, executing):
     from cascade.agent.execution_preflight import provider_blocker
     from cascade.agent.graph_turn import latest_input
-    from cascade.boss.rollup import _has_open_human_comments
+    from cascade.boss.rollup import _all_child_tasks_completed, _has_open_human_comments
     from cascade.epic.checkpoint import thread_config
     from cascade.epic.graph import ensure_epic_graph
     from cascade.epic.plan_readiness import compute_epic_plan_readiness
