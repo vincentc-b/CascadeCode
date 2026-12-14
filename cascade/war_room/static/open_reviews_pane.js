@@ -65,7 +65,8 @@
       "Check prerequisite: " + (check.next_prerequisite || "none recorded"),
     ];
     if (check.scope === "owned_delivery") {
-      lines.splice(3, 1, "Classification: " + (check.classification || "unavailable"));
+      const observation = globalThis.OperatorDecisionUi?.observationLines(check);
+      lines.splice(3, 1, ...(observation || ["Classification: " + (check.classification || "unavailable")]));
       const diagnostic = check.diagnostic || {};
       lines.push("Observed checkout: " + (diagnostic.branch || "unknown") +
         " · Head: " + (diagnostic.head || "unknown") +
@@ -328,6 +329,7 @@
     title.textContent = "Team delivery · " + row.id;
     li.appendChild(title);
     appendPeriodicCheck(li, row);
+    globalThis.OperatorDecisionUi?.appendDecisionLinks(li, row);
     if (row.post_merge_delivery) {
       trunkInspectionSummary(row.post_merge_delivery).forEach(value => {
         const line = document.createElement("p");

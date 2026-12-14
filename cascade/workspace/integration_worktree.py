@@ -18,7 +18,7 @@ from typing import Callable, Iterator, Literal
 
 import fcntl
 
-from cascade.board.errors import GitError, NotFound
+from cascade.board.errors import GitError, NotFound, SchemaError
 from cascade.workspace.errors import MutationOwnerError
 from cascade.board.gitutil import head_sha, path_for_work_id
 from cascade.board.parse import parse_doc
@@ -123,21 +123,38 @@ def _locked_registry(trunk: Path) -> Iterator[None]:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def _load_registry_unlocked(trunk: Path) -> list[IntegrationWorktree]:
+def _load_registry_unlocked(trunk: Path, *, strict: bool = False) -> list[IntegrationWorktree]:
     """Load the registry while the caller owns ``_locked_registry``."""
 
     path = registry_path(trunk)
+    if strict and (trunk / ".cascade" / _REGISTRY_NAME).is_symlink():
+        raise SchemaError("canonical worktree registry is a symbolic link")
     if not path.is_file():
+        if strict and path.exists():
+            raise SchemaError("canonical worktree registry is not a regular file")
         return []
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError) as exc:
+        if strict:
+            raise SchemaError("canonical worktree registry is unreadable") from exc
         return []
-    entries = raw.get("entries")
+    entries = raw.get("entries") if isinstance(raw, dict) else None
     if not isinstance(entries, list):
+        if strict:
+            raise SchemaError("canonical worktree registry lacks an entries list")
         return []
     result: list[IntegrationWorktree] = []
     for item in entries:
+        if strict and (
+            not isinstance(item, dict)
+            or any(
+                not isinstance(item.get(key), str) or not item[key].strip()
+                for key in ("kind", "work_id", "branch", "path", "base_sha")
+            )
+            or item["kind"] not in _KIND_DIR
+        ):
+            raise SchemaError("canonical worktree registry contains an invalid entry")
         if not isinstance(item, dict):
             continue
         try:
@@ -163,15 +180,15 @@ def _load_registry_unlocked(trunk: Path) -> list[IntegrationWorktree]:
     return result
 
 
-def load_registry(trunk: Path) -> list[IntegrationWorktree]:
+def load_registry(trunk: Path, *, strict: bool = False) -> list[IntegrationWorktree]:
     """Load a complete persisted registry snapshot."""
 
     trunk = trunk.resolve()
     with _locked_registry(trunk):
-        return _load_registry_unlocked(trunk)
+        return _load_registry_unlocked(trunk, strict=strict)
 
 
-def load_registry_readonly(trunk: Path) -> list[IntegrationWorktree]:
+def load_registry_readonly(trunk: Path, *, strict: bool = False) -> list[IntegrationWorktree]:
     """Read the registry without creating a lock file on a healthy audit."""
 
     trunk = trunk.resolve()
@@ -180,11 +197,11 @@ def load_registry_readonly(trunk: Path) -> list[IntegrationWorktree]:
         if not lock_path.exists():
             # Registry publication replaces its JSON file atomically. A writer
             # that creates the lock concurrently cannot expose a partial read.
-            return _load_registry_unlocked(trunk)
+            return _load_registry_unlocked(trunk, strict=strict)
         with lock_path.open("r", encoding="utf-8") as handle:
             fcntl.flock(handle.fileno(), fcntl.LOCK_SH)
             try:
-                return _load_registry_unlocked(trunk)
+                return _load_registry_unlocked(trunk, strict=strict)
             finally:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
@@ -299,6 +316,17 @@ def cancel_integration_worktree(
     """
 
     trunk = locate_trunk(trunk).resolve()
+    if kind == "task":
+        from cascade.task.execution import ExecutionStoreUnavailable, execution_lease_is_live
+
+        try:
+            live = execution_lease_is_live(work_id, root=trunk)
+        except ExecutionStoreUnavailable as exc:
+            return CancellationTeardownResult(False, "verify_execution_owner", str(exc))
+        if live:
+            return CancellationTeardownResult(
+                False, "verify_execution_owner", "the registered Task execution lease is live",
+            )
     entry = get_integration_worktree(trunk, kind, work_id)
     expected_branch = integration_branch(kind, work_id)
     expected_path = integration_worktree_path(kind, work_id, trunk=trunk)
@@ -561,7 +589,9 @@ def prove_terminal_retirement(
     """
 
     from cascade.board.context import resolve_tracking_root
+    from cascade.board.errors import BoardError
     from cascade.board.store import write_doc
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
 
     product = locate_trunk(trunk).resolve()
     entry = get_integration_worktree(product, kind, work_id)
@@ -734,12 +764,12 @@ def prove_terminal_retirement(
             False, parent_provenance[0], parent_provenance[1]
         )
 
-    closure, refusal = _required_terminal_descendants(parent, source_board)
+    closure, refusal = _required_terminal_descendants(parent, source_board, root=product)
     if refusal is not None:
         return TerminalRetirementProof(False, refusal[0], refusal[1])
     required = tuple(meta.id for meta in closure)
     provenance_refusal = _terminal_provenance_refusal(
-        ([parent] if kind == "task" else []) + closure,
+        ([parent] if kind == "task" else []) + [meta for meta in closure if meta.status == "completed"],
         product=product,
         evidence_roots=(product, source_root, destination),
     )
@@ -751,6 +781,8 @@ def prove_terminal_retirement(
     persisted: list[str] = []
     try:
         for meta in closure:
+            if meta.status == "cancelled":
+                continue
             destination_meta = list_board(destination).by_id.get(meta.id)
             if destination_meta is not None:
                 if not _terminal_meta(destination_meta, meta.tier) or (
@@ -782,7 +814,33 @@ def prove_terminal_retirement(
         )
 
     reread = list_board(destination)
+    retired = [meta for meta in closure if meta.status == "cancelled"]
+    if retired:
+        from cascade.board.gitutil import head_sha
+        from cascade.workspace.closeout import read_closeout_board
+
+        try:
+            revision = head_sha(destination)
+            ids = {meta.id for meta in retired} | {meta.parent for meta in retired if meta.parent}
+            pinned = read_closeout_board(destination, revision, ids) if revision else BoardIndex()
+            for meta in retired:
+                if not cancellation_satisfies_closeout(
+                    pinned.by_id[meta.id], pinned.by_id[meta.parent], root=product, evidence_root=destination,
+                ):
+                    raise GitError(f"unproved cancellation {meta.id} at {revision}")
+            if head_sha(destination) != revision:
+                raise GitError("the destination advanced during retirement proof")
+        except (BoardError, OSError, KeyError) as exc:
+            return TerminalRetirementProof(
+                False,
+                f"authorized destination lacks exact cancellation evidence: {exc}",
+                f"integrate the cancellation and disposition into {destination} before retirement",
+                required,
+                tuple(persisted),
+            )
     for meta in closure:
+        if meta.status == "cancelled":
+            continue
         copied = reread.by_id.get(meta.id)
         if not _terminal_meta(copied, meta.tier) or copied.parent != meta.parent:
             return TerminalRetirementProof(
@@ -809,9 +867,10 @@ def _terminal_meta(meta: WorkMeta | None, tier: str) -> bool:
 
 
 def _required_terminal_descendants(
-    parent: WorkMeta, board: BoardIndex
+    parent: WorkMeta, board: BoardIndex, *, root: Path,
 ) -> tuple[list[WorkMeta], tuple[str, str] | None]:
     """Return the declared/reverse-linked descendant closure, parents first."""
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
 
     children_by_parent: dict[str, set[str]] = {}
     for meta in board.by_id.values():
@@ -819,7 +878,8 @@ def _required_terminal_descendants(
             children_by_parent.setdefault(meta.parent, set()).add(meta.id)
     pending = list(
         dict.fromkeys(
-            [*parent.children, *sorted(children_by_parent.get(parent.id, set()))]
+            [*parent.children, *(row.child_id for row in parent.cancellation_feedback),
+             *sorted(children_by_parent.get(parent.id, set()))]
         )
     )
     result: list[WorkMeta] = []
@@ -842,13 +902,17 @@ def _required_terminal_descendants(
                 f"required descendant {child_id} has ambiguous parent lineage",
                 f"reconcile the parent of {child_id} before retirement",
             )
-        if not _terminal_meta(child, child.tier):
+        retired = child.status == "cancelled" and cancellation_satisfies_closeout(
+            child, board.by_id[child.parent], root=root,
+        )
+        if not retired and not _terminal_meta(child, child.tier):
             return [], (
                 f"required descendant {child_id} is not canonically terminal",
                 f"complete {child_id} in its owning checkout before retirement",
             )
         result.append(child)
         pending.extend(child.children)
+        pending.extend(row.child_id for row in child.cancellation_feedback)
         pending.extend(sorted(children_by_parent.get(child.id, set())))
     return result, None
 
@@ -1604,6 +1668,8 @@ def resolve_mutation_owner(
     trunk: Path,
     tier: str | None = None,
     parent: str | None = None,
+    cancellation_resume: bool = False,
+    readonly: bool = False,
 ) -> Path:
     """Prove the one checkout authorized to mutate ``work_id``.
 
@@ -1635,7 +1701,10 @@ def resolve_mutation_owner(
                 f"retry with product root {product} or tracking root {tracking}",
             )
 
-    registry = load_registry(product)
+    registry = (
+        load_registry_readonly(product, strict=True) if readonly
+        else load_registry(product, strict=True)
+    )
     boards: dict[Path, BoardIndex] = {tracking: list_board(tracking)}
     for entry in registry:
         if entry.path.is_dir():
@@ -1716,21 +1785,24 @@ def resolve_mutation_owner(
     resolved_tier = next(iter(tiers))
     resolved_parent = next(iter(parents))
 
+    missing = False
     if returned_root is not None:
         owner = returned_root.resolve()
     elif resolved_tier == "epic":
-        entry = _exact_owner_entry(registry, "epic", work_id, product)
-        owner = entry.path.resolve() if entry is not None and product == tracking else tracking
+        entry = _exact_owner_entry(registry, "epic", work_id, product, allow_missing=cancellation_resume)
+        missing = entry is not None and not entry.path.is_dir()
+        owner = entry.path.resolve() if entry is not None and not missing and product == tracking else tracking
     elif resolved_tier == "feature":
-        entry = _exact_owner_entry(registry, "feature", work_id, product)
-        if entry is not None:
+        entry = _exact_owner_entry(registry, "feature", work_id, product, allow_missing=cancellation_resume)
+        missing = entry is not None and not entry.path.is_dir()
+        if entry is not None and not missing:
             owner = tracking if product != tracking else entry.path.resolve()
         else:
             if not resolved_parent:
                 raise MutationOwnerError(
                     work_id, "feature has no parent owner", "restore its parent epic metadata"
                 )
-            owner = resolve_mutation_owner(resolved_parent, trunk=product, tier="epic")
+            owner = resolve_mutation_owner(resolved_parent, trunk=product, tier="epic", readonly=readonly)
     elif resolved_tier == "task":
         if not resolved_parent:
             raise MutationOwnerError(
@@ -1739,8 +1811,9 @@ def resolve_mutation_owner(
         # A Task checkout owns execution rather than its Markdown file, but a
         # present registration is still part of the lifecycle identity and
         # must not silently drift to another path or branch.
-        _exact_owner_entry(registry, "task", work_id, product)
-        owner = resolve_mutation_owner(resolved_parent, trunk=product, tier="feature")
+        entry = _exact_owner_entry(registry, "task", work_id, product, allow_missing=cancellation_resume)
+        missing = entry is not None and not entry.path.is_dir()
+        owner = resolve_mutation_owner(resolved_parent, trunk=product, tier="feature", readonly=readonly)
     else:
         raise MutationOwnerError(
             work_id, f"unsupported tier {resolved_tier!r}", "repair the work document tier"
@@ -1748,7 +1821,10 @@ def resolve_mutation_owner(
 
     owner_board = list_board(owner)
     owned = owner_board.by_id.get(work_id)
-    if owned is None or owned.tier != resolved_tier or owned.parent != resolved_parent:
+    if (
+        owned is None or owned.tier != resolved_tier or owned.parent != resolved_parent
+        or (missing and owned.status != "cancelling")
+    ):
         raise MutationOwnerError(
             work_id,
             f"registered owner {owner} does not contain the expected document",
@@ -1786,6 +1862,8 @@ def _exact_owner_entry(
     kind: IntegrationKind,
     work_id: str,
     trunk: Path,
+    *,
+    allow_missing: bool = False,
 ) -> IntegrationWorktree | None:
     matches = [row for row in registry if row.kind == kind and row.work_id == work_id]
     if len(matches) > 1:
@@ -1806,6 +1884,8 @@ def _exact_owner_entry(
             f"repair the registry to {expected_branch} at {expected_path}",
         )
     if not entry.path.is_dir():
+        if allow_missing and not entry.path.exists():
+            return entry
         raise MutationOwnerError(
             work_id,
             "the registered owner checkout is missing",

@@ -20,11 +20,13 @@ from cascade.workspace.errors import WorkspaceError
 
 _last_remote_poll: dict[str, float] = {}
 _last_review_poll: dict[str, float] = {}
+_last_planning_poll: dict[str, float] = {}
 
 
 def reset_automation_memory() -> None:
     _last_remote_poll.clear()
     _last_review_poll.clear()
+    _last_planning_poll.clear()
 
 
 def sync_briefs(root: Path, *, force: bool = False) -> dict[str, object]:
@@ -108,6 +110,15 @@ def poll_reviews(root: Path) -> None:
         return
     key = str(Path(root).resolve())
     now = time.monotonic()
+    from cascade.watchdog.team_delivery import LIFECYCLE_CADENCE_SECONDS, reconcile_team_delivery
+
+    last_planning = _last_planning_poll.get(key)
+    if last_planning is None or now - last_planning >= LIFECYCLE_CADENCE_SECONDS:
+        _last_planning_poll[key] = now
+        try:
+            reconcile_team_delivery(root, planning_only=True)
+        except (GitError, OSError, WorkspaceError, ValueError):
+            pass
     last_poll = _last_review_poll.get(key)
     if last_poll is not None and now - last_poll < cfg.poll_seconds:
         return
@@ -124,9 +135,8 @@ def poll_reviews(root: Path) -> None:
         reconcile_completion_with_prompts(root=root)
     except (GitError, OSError, WorkspaceError):
         pass
-    from cascade.watchdog.team_delivery import reconcile_team_delivery
     try:
-        reconcile_team_delivery(root)
+        reconcile_team_delivery(root, planning_only=False)
     except (GitError, OSError, WorkspaceError, ValueError):
         return
 

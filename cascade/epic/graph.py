@@ -147,7 +147,7 @@ def ingest_queue(
     snapshot = graph.get_state(config)
     values = snapshot.values or {}
     offset = int(values.get("last_queue_offset") or 0)
-    events, new_offset = read_events(epic_id, offset, root=queue_root or root)
+    events, new_offset = read_events(epic_id, offset, root=queue_root or root, operator_answers="defer")
     if not events:
         if not values:
             graph.update_state(
@@ -198,6 +198,11 @@ def invoke_tool(epic_id: str, name: str, args: dict, *, root: Path) -> object:
         raise PermissionError(
             "unexecuted repair disposition does not accept caller authority overrides"
         )
+    if name == "supersede_feature" and set(args) - {
+        "child_id", "parent_revision", "reason", "action_id", "decision_ref",
+        "replacement_id", "replacement_revision", "accepted_delivery",
+    }:
+        raise PermissionError("supersession requires the invoking team and repository")
     tools = epic_tools()
     if name not in tools:
         raise KeyError(name)
@@ -235,13 +240,29 @@ def _ingest_node(state: EpicGraphState) -> dict:
 
 
 def _manager_node(state: EpicGraphState) -> dict:
+    if not _role_receives_input("epic_manager", state):
+        return {}
     content = _planning_role_content("epic_manager", state)
     return {"messages": [{"role": "epic_manager", "content": content, "id": uuid.uuid4().hex}]}
 
 
 def _architect_node(state: EpicGraphState) -> dict:
+    if not _role_receives_input("epic_architect", state):
+        return {}
     content = _planning_role_content("epic_architect", state)
     return {"messages": [{"role": "epic_architect", "content": content, "id": uuid.uuid4().hex}]}
+
+
+def _role_receives_input(role: str, state: EpicGraphState) -> bool:
+    from cascade.agent.graph_turn import latest_input
+    from cascade.watchdog.team_delivery import team_delivery_role
+
+    latest = latest_input(state.get("messages") or [])
+    if not latest or latest["kind"] != "event" or not latest["text"].startswith("BranchActionRecoveryRequested "):
+        return True
+    return team_delivery_role(
+        state.get("epic_id") or "", latest["text"], root=_repo_for_state(state)
+    ) in {None, role}
 
 
 def _planning_role_content(role: str, state: EpicGraphState) -> str:

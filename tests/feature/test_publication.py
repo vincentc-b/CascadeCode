@@ -122,6 +122,41 @@ def test_prepare_feature_publication_folds_history_to_one_commit_per_task(
     assert prepare_feature_publication("feat_001", root=root).tip_sha == history.tip_sha
 
 
+def test_retired_task_survives_publication_without_delivery_credit(tmp_path):
+    from cascade.board.store import read_doc_in_worktree
+    from cascade.board.supersession import admit_child_supersession
+    from cascade.boss.rollup import _all_child_tasks_completed, try_complete_feature
+    from cascade.epic.dependency_approvals import AuthenticatedHuman
+    from cascade.workspace.integration_worktree import merged_board_readonly
+    from tests.test_cancellation_feedback import choose
+
+    root, owner = _completed_feature(tmp_path)
+    exclude = root / ".git/info/exclude"
+    with exclude.open("a", encoding="utf-8") as stream:
+        stream.write("\n.cascade/\ndocs/_war_room/\ndocs/_queue/\n")
+    child = add_doc(owner.path, id="task_002", title="Retired Task", tier="task", parent="feat_001")
+    parent = read_doc_in_worktree("feat_001", owner.path)
+    admission = admit_child_supersession(
+        child.meta.id, parent.sha, "Task replaced by existing delivery", parent_id=parent.meta.id,
+        parent_tier="feature", root=root, authenticated_human=AuthenticatedHuman("operator"),
+    )
+    assert admission["cleanup"] == "complete", admission
+    assert dispatch_task(child.meta.id, "boss", root=root).reason == "child_supersession_admitted"
+    assert not try_complete_feature(parent.meta.id, root=root)
+    feedback = choose(root, parent.meta.id, child.meta.id, "continue_reduced_scope")
+    history = prepare_feature_publication(parent.meta.id, root=root)
+    assert history.task_ids == ("task_001",)
+    assert len(history.commits) == 1
+    stored = read_doc_in_worktree(child.meta.id, owner.path, rev=history.tip_sha)
+    assert stored.meta.status == "cancelled" and stored.meta.cancellation_request_id == admission["request_id"]
+    assert read_doc_in_worktree(parent.meta.id, owner.path, rev=history.tip_sha).meta.cancellation_feedback == [feedback]
+    board = merged_board_readonly(root)
+    assert _all_child_tasks_completed(parent.meta.id, board, repo=root)
+    assert prepare_feature_publication(parent.meta.id, root=root) == history
+    assert try_complete_feature(parent.meta.id, root=root)
+    assert merged_board_readonly(root).by_id[child.meta.id].status == "cancelled"
+
+
 def test_legacy_task_commit_uses_durable_validation_receipt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

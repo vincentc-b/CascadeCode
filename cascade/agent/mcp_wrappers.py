@@ -44,7 +44,7 @@ def _planning_tool_names(sandbox: PlanningSandbox) -> list[str]:
             names -= {"read_dependency_manifest", "write_dependency_manifest", "run_dependency_check"}
         if sandbox.role != "epic_architect":
             names.discard("publish_architecture_review")
-        return sorted(names)
+        return sorted(names | {"publish_operator_request"})
     if sandbox.tier == "feature":
         from cascade.feature.wiring import load_feature_tools
 
@@ -52,7 +52,7 @@ def _planning_tool_names(sandbox: PlanningSandbox) -> list[str]:
         names = _feature_tool_names()
         if sandbox.role != "feature_architect":
             names.discard("publish_architecture_review")
-        return sorted(names)
+        return sorted(names | {"publish_operator_request"})
     return sorted(_BOSS_TOOL_NAMES)
 
 
@@ -214,7 +214,20 @@ def dispatch_planning_tool(
         "epic_manager", "epic_architect"
     ):
         tool_args["author"] = role
-    if name == "report_audit_investigation":
+    if name == "publish_operator_request":
+        roles = {"epic": {"epic_manager", "epic_architect"},
+                 "feature": {"feature_lead", "feature_architect"}}
+        if role not in roles.get(tier, set()) or not scope_id:
+            raise PermissionError("owning planning role required for operator requests")
+        fields = {"action_id", "generation", "presentation"}
+        if set(tool_args) - fields:
+            raise PermissionError("operator requests do not accept authority overrides")
+        if set(tool_args) != fields:
+            raise ValueError("operator requests require only action_id, generation and presentation")
+        from cascade.workspace.operator_decisions import publish_operator_request
+
+        result = publish_operator_request(**tool_args, owner_id=scope_id, role=role, root=repo)
+    elif name == "report_audit_investigation":
         allowed_roles = {"epic": {"epic_manager", "epic_architect"},
                          "feature": {"feature_lead", "feature_architect"}}
         if role not in allowed_roles.get(tier, set()) or not scope_id:
@@ -370,6 +383,15 @@ def mcp_tool_catalog(
 
 
 def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
+    if name in {"supersede_feature", "supersede_task"}:
+        return "Retire an unstarted direct child using a current, authenticated supersession decision. Omit the decision identifiers to get the evidence reference for operator review."
+    if name == "publish_operator_request":
+        return (
+            "Ask the operator for a decision on your original action and material generation. "
+            "Supply presentation with objective, affected_ids, opaque evidence_ref, decision, "
+            "choices (id, label, consequence), text_limit in UTF-8 bytes (0 disables text), "
+            "and optional recommendation (choice_id, rationale)."
+        )
     if name == "publish_architecture_review":
         return (
             "Publish the exact committed architecture proposal for this plan. "
@@ -440,7 +462,30 @@ def _feature_tool_names() -> set[str]:
 
 _BOSS_TOOL_NAMES = frozenset({"dispatch_feature", "dispatch_task", "get_boss_view"})
 
+_SUPERSESSION_SCHEMA = {
+    "type": "object",
+    "required": ["child_id", "parent_revision", "reason"],
+    "additionalProperties": False,
+    "properties": {
+        key: {"type": "string"}
+        for key in (
+            "child_id", "parent_revision", "reason", "action_id", "decision_ref",
+            "replacement_id", "replacement_revision", "accepted_delivery",
+        )
+    },
+}
+
 _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "supersede_feature": _SUPERSESSION_SCHEMA,
+    "publish_operator_request": {
+        "type": "object",
+        "properties": {
+            "action_id": {"type": "string"}, "generation": {"type": "string"},
+            "presentation": {"type": "object"},
+        },
+        "required": ["action_id", "generation", "presentation"],
+        "additionalProperties": False,
+    },
     "publish_architecture_review": {
         "type": "object",
         "properties": {
@@ -643,6 +688,7 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "supersede_task": _SUPERSESSION_SCHEMA,
     "publish_architecture_review": _EPIC_TOOL_SCHEMAS["publish_architecture_review"],
     "refresh_dependency_status": {
         "type": "object",

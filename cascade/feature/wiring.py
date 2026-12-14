@@ -29,7 +29,9 @@ def load_feature_tools() -> None:
     from cascade.planning_architecture_tools import publish_feature_architecture_review
     from cascade.review import reply_feature_review
 
-    from cascade.feature.registry import feature_tools, register_feature_tool
+    from cascade.feature.registry import feature_tools, register_feature_tool, supersede_task
+
+    register_feature_tool("supersede_task", supersede_task)
     from cascade.team_supervision import message_team, supervise_child
     from cascade.architecture_context_tools import (
         read_feature_architecture_amendments,

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Literal
 
 from cascade.watchdog.types import Event
+
+OPERATOR_ANSWER_EVENT = "OperatorDecisionAnswered"
 
 
 def append_event(dest: str, event: Event, *, root: Path | None = None) -> None:
@@ -30,6 +33,9 @@ def append_event(dest: str, event: Event, *, root: Path | None = None) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("ab") as handle:
             handle.write(line)
+            if stored.type == OPERATOR_ANSWER_EVENT:
+                handle.flush()
+                os.fsync(handle.fileno())
 
 
 def read_events(
@@ -37,11 +43,14 @@ def read_events(
     after_offset: int,
     *,
     root: Path | None = None,
+    operator_answers: Literal["include", "defer", "isolate"] = "include",
 ) -> tuple[list[Event], int]:
     """Return events after a byte offset, and the offset after the lines consumed.
 
     Malformed lines are skipped. A trailing partial line is left for the next read.
     The returned offset advances past skipped lines so they are not read again.
+    Planning activation can defer operator answers to the owner queue worker.
+    Classified delivery isolates each answer in its own checkpointed batch.
     """
 
     repo = _resolve_root(root)
@@ -50,7 +59,7 @@ def read_events(
     with _process_lock():
         try:
             with path.open("rb") as handle:
-                return _decode_stream(handle, after_offset)
+                return _decode_stream(handle, after_offset, operator_answers=operator_answers)
         except FileNotFoundError:
             return [], 0
 
@@ -192,7 +201,9 @@ def _encode(event: Event) -> str:
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
-def _decode_stream(handle: BinaryIO, after_offset: int) -> tuple[list[Event], int]:
+def _decode_stream(
+    handle: BinaryIO, after_offset: int, *, operator_answers: Literal["include", "defer", "isolate"] = "include",
+) -> tuple[list[Event], int]:
     """Read complete lines from a byte cursor without loading its acknowledged prefix."""
 
     handle.seek(0, 2)
@@ -217,14 +228,20 @@ def _decode_stream(handle: BinaryIO, after_offset: int) -> tuple[list[Event], in
         raw = handle.readline(size - position)
         if not raw.endswith(b"\n"):
             break
+        start_of_line = position
         position = handle.tell()
         raw = raw[:-1]
         if not raw.strip():
             continue
         try:
-            events.append(_decode_line(raw))
+            event = _decode_line(raw)
         except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
             continue
+        if event.type == OPERATOR_ANSWER_EVENT and operator_answers != "include":
+            if events or operator_answers == "defer":
+                return events, start_of_line
+            return [event], position
+        events.append(event)
     return events, position
 
 

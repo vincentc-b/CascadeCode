@@ -397,8 +397,11 @@ owner rows plus the omitted count. It uses the existing read-only board and
 registration projection to identify accountable owners. No new ledger, provider,
 Git observation, checkpoint inspection or write belongs to this GET.
 [_team_check](team_checks.py) verifies material identity, scope, owner and freshness,
-with observation time, next observation hint and configured cadence recorded by
-the existing Watchdog producer. Missing, invalid or oversized evidence is
+with observation time, next check and cadence recorded by the Watchdog
+producer. The bounded `lifecycle` projection exposes the obligation class,
+last progress source/time/age, accountable role or blocker, and the last action
+result. Current Epic planning restoration is tied to the original plan and
+architecture unit while the team waits for human approval. Missing, invalid or oversized evidence is
 unavailable; expired evidence is stale, not healthy. The exact original request
 and independent postcheck are distinct from the current observation and delivery
 acceptance. An unresolved earlier generation remains visible as stale rather
@@ -426,9 +429,9 @@ binds the complete stored observation revision (including its timestamp), not a 
 [recheck_team_delivery](team_checks.py) revalidates it under the existing lifecycle
 lock before delegating to the bounded
 [reconcile_owner_delivery](../watchdog/team_delivery.py) adapter. Concurrent
-requests and periodic reconciliation share the original action, generation
-fence and finite owner budget. Displayed evidence grants no repair authority;
-the adapter freshly observes and applies its own admission gate. Old revisions,
+requests and periodic reconciliation share the lifecycle fence. The token
+authorizes observation and readback. Periodic admission owns the original
+action and its finite owner budget. Old revisions,
 malformed identities and unregistered owners refuse without observation.
 The existing open-review and health-audit views retain their distinct routes.
 
@@ -445,7 +448,7 @@ sequenceDiagram
     UI->>HTTP: POST recheck (work identity, stored token)
     HTTP->>Store: Validate token and owner under lifecycle lock
     alt Current exact token
-        HTTP->>W: Observe one owner, join or admit through existing gates
+        HTTP->>W: Recheck one owner and original evidence
         W->>Store: Persist observation and independently verify original obligation
         W-->>HTTP: Bounded outcome
     else Stale, invalid or unauthorized
@@ -1432,3 +1435,126 @@ flowchart TD
   S -->|Ambiguous failure| F[Retain controls and retry identity]
   H -->|Action response| K[Separate status acknowledgement]
 ```
+
+## Stored observation and operator submission
+
+`REQ-WARROOM-DECISION-001`: Epic and Feature cards and plan detail show the
+same stored observations and operator decision identities for the accountable
+owner and affected Epic or Feature work. [work_delivery_views](team_checks.py)
+reads one atomic ledger snapshot of up to 8 MiB for board or detail metadata.
+[operator_request_summaries](operator_requests.py) exposes up to 20 current or
+saved request links per work item. The [team card](static/open_reviews_pane.js)
+also consumes those links within the existing bounded
+[team_delivery_views](team_checks.py) response. The displayed progress age is
+the age at observation. Reading and refreshing these surfaces use stored evidence.
+
+`DEC-WARROOM-DECISION-001`: Use the owner plan URL with the exact action and
+request IDs so the keyboard-accessible **Review and respond** link survives
+reload and opens the same decision after the owner goes idle. The
+[exact GET](operator_requests.py) reads the Workspace decision projection
+for one owner, action and request. The [detail client](static/operator_decision_ui.js)
+renders the objective, accountable owner, affected IDs, evidence reference,
+decision, choices and consequences, and optional recommendation as text.
+The evidence reference is an opaque identity. The browser shows the save, queue acknowledgement or wait, owner execution and
+independent verification as separate facts. [operator_request_verification](team_checks.py)
+joins the queued decision to the Watchdog projection by original action ID and
+repair generation and checks the request against the action’s generation index. The original observation must still support the restoration
+projection, including any exact planning receipt that explains a transition to
+human approval. Missing or stale verification evidence remains explicit. The
+raw answer and principal stay in the ledger.
+
+The [answer POST](operator_requests.py) authenticates each request through the
+local human verifier and delegates the displayed action, request, generation,
+evidence reference and choice or bounded text to
+[Workspace](../workspace/DESIGN.md#operator-decision-delivery). Workspace owns the save, owner admission
+and stable queue identity. A stale binding or conflicting answer produces a
+typed refusal. After a lost response the client reads the exact row and can
+show the durable save or accept an explicit identical retry. Watchdog owns the
+independent check restoration and the approval service owns explicit plan approval.
+
+Checkout conflicts reuse **User input needed** and **Review and respond**.
+The exact request shows the Epic owner, affected work, delivery objective,
+target commit, bounded path and change-layer metadata, local recovery location
+and the effects of each choice. The [checkout evidence renderer](static/operator_decision_ui.js)
+uses text nodes. The HTTP response carries the capture and rehearsal identities
+and omits private file bytes, local-only path names and the authenticated
+principal. GET reads stored evidence and leaves Git, the owner queue and
+publication untouched.
+
+For checkout requests, [operator_request_verification](team_checks.py) reads
+the outcome retained on the exact decision. The detail shows local application,
+the review prerequisite and Boss verification independently. A preflight pass
+permits a separate review preparation check. Boss verification records the
+accepted-review gate readback after exact-merge CI, physical history and local
+trunk convergence. An older decision shows its recorded outcome. The
+[Workspace checkout handoff](../workspace/DESIGN.md#checkout-generation-handoff)
+owns freshness and recovery. The [real-Git HTTP journey](../../tests/workspace/test_operator_checkout_application.py)
+exercises the authenticated answer, lost queue acknowledgement and stale target
+without a browser-triggered write on GET.
+
+[handle_post_review_recheck](review_routes.py) authenticates an observation
+request. [recheck_team_delivery](team_checks.py) compares the stored token
+under the lifecycle lock and asks Watchdog to reconcile with admission disabled.
+A stale token returns `team_observation_changed_refresh`. The recheck contract
+carries only the owner ID and observation token.
+
+```mermaid
+sequenceDiagram
+    participant UI as Board and plan detail
+    participant HTTP as War Room HTTP
+    participant Workspace
+    participant Ledger as Action ledger and owner queue
+    participant Watchdog
+    UI->>HTTP: Read board and open exact decision
+    HTTP->>Workspace: Read owner, action and request
+    Workspace-->>UI: Stored decision and outcome
+    UI->>HTTP: Explicit authenticated answer and displayed binding
+    HTTP->>Workspace: Validate and save
+    alt Stale evidence or conflicting answer
+        Workspace-->>UI: Typed refusal
+    else Current answer
+        Workspace->>Ledger: Save answer and reconcile stable event
+        opt Response lost or browser restarted
+            UI->>HTTP: Read same exact request
+            HTTP->>Workspace: Read durable save and queue status
+            Workspace-->>UI: Recorded outcome
+        end
+        Watchdog->>Ledger: Independently check and record original obligation
+        UI->>HTTP: Refresh the same request
+        HTTP->>Ledger: Match restoration to original action and repair generation
+        HTTP-->>UI: Separate check restoration state
+    end
+```
+
+The [editable model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show the Workspace handoff in `cascade-war-room-components`. Explore
+**HTTP and operator identity** or **Dashboard and audit reads** to reach
+`cascade-war-room-http-code` or `cascade-dashboard-code` and open pinned
+declarations. The [operator journey](../../tests/war_room/test_operator_request_journey.py)
+and [observation route coverage](../../tests/war_room/test_team_delivery_ui.py)
+verify the save and recheck boundaries.
+
+
+### Cancellation evidence and answers
+
+The board and document reads use [project_cancellation_feedback](../cancellation_feedback.py)
+to display the current cancellation checkpoint, canonical owner, reason, request,
+disposition and prerequisite. A cleanup-to-feedback gap appears as pending on
+passive reads. The [Review and respond form](static/operator_decision_ui.js)
+displays the bound cleanup and replacement evidence with the operator request
+generation. The [exact request route](operator_requests.py) rechecks the
+displayed evidence without repairing records or publishing a new request.
+
+The existing authenticated answer route passes the displayed request, generation,
+evidence reference and choice to [submit_operator_answer](../workspace/operator_decisions.py).
+Workspace saves one matching answer, and Board applies it through the
+[canonical cancellation disposition](../cancellation_feedback.py). A saved
+answer can be replayed after an interruption. Conflicting choices and stale
+evidence receive the shared refusal, and the persisted answer is independent
+of cleanup and replacement acceptance.
+
+The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-war-room-http-code` and `cascade-dashboard-code` link the read, answer and
+presentation sources. The [HTTP journey](../../tests/war_room/test_operator_request_journey.py)
+checks passive readback, authentication, generation refusal and answer replay.

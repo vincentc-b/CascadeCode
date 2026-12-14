@@ -10,6 +10,59 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ## Delivery and closeout
 
+### Child completion evidence
+
+Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),
+and [review publication](../review.py) to the [Board disposition proof](../cancellation_feedback.py)
+and [Workspace physical reader](../workspace/closeout.py).
+
+`REQ-BOSS-CHILD-001` allows a cancelled direct child to discharge its own
+closeout obligation after complete teardown and one exact authenticated
+disposition. Boss requires the projected parent and child to match canonical
+cleanup, owner, request and decision. The physical read independently requires
+each child and its parent at their expected paths in the committed review tree,
+including the feedback on that physical parent. Missing, stale, conflicting or
+duplicate copies hold closeout. A replacement releases general closeout only
+after matching delivery acceptance on the intended target. A decision to cancel
+the parent leaves closeout held. Retired children stay in history and supply
+neither completion handoffs nor dependency delivery.
+
+`DEC-BOSS-CHILD-001` uses keyed Git reads for the physical proof so the merged
+board cannot fill a missing copy. `_epic_close_blocker` evaluates current
+obligations before review. `_incomplete_epic_review_children` reads the registered
+Epic's committed tree, then checks the exact accepted source and merge during
+verification. Split reviews retain the independent tracking commit in
+`EpicReviewSnapshot.tracking_revision`. Boss reads the reviewed Epic and its
+current counterpart in tracking while independently checking product acceptance.
+The lifecycle lock serializes disposition,
+dispatch and closeout. Publication pushes the checked commit and accepted closeout
+re-observes the review and the physical evidence before recording closure.
+
+`_all_child_tasks_completed` uses the same cancellation proof for Feature rollup,
+including the Feature owner commit. Feature publication records delivered Tasks in
+its linear implementation history and retains the original Git evidence for
+cancellations when it folds the branch. Workspace requires the exact cancelled
+descendant and its disposition to survive checkout retirement.
+
+```mermaid
+flowchart LR
+    Check[Read current merged child obligations] --> Match{Canonical cleanup and disposition match?}
+    Match -->|Yes| Copies[Read physical copies at the pinned revision]
+    Copies -->|Match| Review[Check reviews and comments]
+    Match -->|No| Hold[Keep parent closeout held]
+    Copies -->|Missing or changed| Hold
+    Hold --> Later[Retry from persisted cleanup and decision]
+    Review --> Recheck[Recheck accepted review generation before retirement]
+```
+
+[Child supersession tests](../../tests/board/test_child_supersession.py) cover
+interrupted feedback, dispatch fencing, replacement acceptance and independent
+proof failures. The [Epic review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+covers acceptance and retirement. [Feature publication tests](../../tests/feature/test_publication.py)
+cover folded history and cancellation proof readback.
+
 During Feature completion reconciliation, Boss records the observed disposition
 of the polled review before checking its acceptance evidence. This lets the
 War Room show an Epic-target merge while exact-generation verification is still
@@ -201,6 +254,12 @@ the checkout and only publishes after the prerequisite is satisfied. The
 publication route continues to require normal human review; an open review
 is not a finalization permit.
 
+[`preflight_epic_review_trunk`](../review.py) joins an exact pre-review local
+application when the original action has current authority. It then inspects
+the configured product trunk again. Before push it compares the original
+eligible inspection generation, including the remote head. Remaining local
+changes hold normal publication, with a recovery reference when one exists.
+
 Under `REQ-BOSS-001`, [`_merged_epic_review_landed`](epic_complete.py) requires
 the expected Epic source and configured trunk target. It obtains a
 [fresh detached remote-trunk workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization),
@@ -233,17 +292,28 @@ URL, route and observation identity under the registry lock. An intervening
 observation therefore remains current and unverified instead of inheriting stale
 proof. A dirty, diverged, wrong-branch or moved checkout is
 preserved and records its operator prerequisite.
+
+The [Workspace evidence contract](../workspace/DESIGN.md#operator-checkout-evidence)
+describes the preflight inspection generation and the synchronization readback
+that the [native Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links to their source.
 Remote delivery remains a separate dimension from the local inspection:
 the accepted merge and CI observation survive a blocked synchronization.
 Boss passes the exact observed target and merge to the sync fence and checks
 local head and material generation again before persisting verified closure.
+Closeout synchronization can consume only an application bound to its
+accepted merge and target. [`_current_accepted_epic_review`](epic_complete.py)
+observes the original forge route and exact merge-SHA CI after synchronization.
+Boss also repeats the first-parent physical-history proof. A saved decision
+or an observed local application leaves these independent checks outstanding.
 A restart between verification and retirement repeats the accepted proof.
 The terminal Epic document is staged before review. Post-merge closeout keeps
 the reviewed source commit intact and proceeds to retirement from the verified
 landed document. Feature completion reconciliation skips Epic review records.
 After retirement, [`_epic_finalization_blocker`](epic_complete.py) independently
 rechecks the same observed target, accepted merge, checkout material generation
-and synchronization board fingerprint without moving trunk. Any changed or
+and synchronization board fingerprint without moving trunk. It re-observes
+the forge acceptance and exact CI before terminal persistence. Any changed or
 unavailable evidence preserves the remote delivery and blocks terminal
 persistence and notification until a fresh verification succeeds. Historical
 completed receipts remain inspectable.
@@ -252,14 +322,16 @@ completed receipts remain inspectable.
 flowchart TD
     Close[Human close / resumed close request] --> Preflight{Fresh product trunk inspection}
     Preflight -->|blocked| Receipt[Persist owner and prerequisite; no publication]
-    Receipt -->|explicit reconciliation then retry| Preflight
+    Receipt -->|authorized local reconciliation then fresh observation| Preflight
     Preflight -->|clean ancestor or equal| Publish[Stage and publish owned Epic branch]
     Publish --> Review[Normal human review and remote merge]
     Review --> Remote[Accepted identity, CI and physical board]
     Remote --> Sync{Exact fenced local synchronization}
     Sync -->|mixed / unknown / changed| Pending[Retain remote delivery; persist local blocker]
     Pending -->|reconcile and restart| Remote
-    Sync -->|proved| Verified[Persist matching independent proof]
+    Sync -->|proved| Recheck{Accepted merge CI and board still match?}
+    Recheck -->|yes| Verified[Persist matching independent proof]
+    Recheck -->|changed| Pending
     Verified --> Retirement[Existing retirement gates]
     Retirement --> Finalize{Same trunk and board receipt?}
     Finalize -->|changed or unavailable| Pending

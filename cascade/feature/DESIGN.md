@@ -453,3 +453,32 @@ The `cascade-feature-code` runtime and checkpoint nodes retain the existing
 graph writer and shared provider admission. Only independent reconciliation
 proof can restore the original receipt obligation; existing Feature acceptance
 and integration evidence still govern dependency release and retirement.
+
+## Direct Task supersession
+
+The Feature planning registry binds [`supersede_task`](registry.py) to the
+invoking Feature and workspace. The adapter submits the direct Task and exact
+decision material to
+[Board admission](../board/DESIGN.md#direct-child-supersession-admission)
+and returns the typed fence and cleanup result. Task execution evidence
+and durable Watchdog admission determine whether work can be preserved before
+launch. The [native Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-feature-code`) connects the registry to the adapter.
+[Integration tests](../../tests/board/test_child_supersession.py) exercise
+unstarted Tasks, dirty checkout preservation and restart after admission.
+
+
+## Retired Tasks in Feature publication
+
+[Feature publication](publication.py) selects implementation commits from
+completed Tasks. It keeps cancelled Tasks as board history after the shared
+[Boss child closeout proof](../boss/DESIGN.md#child-completion-evidence) passes.
+The normalized review keeps the exact board tree. Before replacing the
+unpublished branch tail, [Board](../cancellation_feedback.py) pins the former
+commit for each scoped cancellation whose admission could otherwise lose Git
+ancestry. A retry reads that pin and rechecks matching cleanup and disposition.
+The pin preserves replacement merge ancestry when the replaced branch tail
+contains the independently accepted Task delivery.
+[Publication tests](../../tests/feature/test_publication.py) verify the retained
+record and the delivered Task trailers. `cascade-feature-code` links Feature
+publication to the proof and the Git provenance pin.

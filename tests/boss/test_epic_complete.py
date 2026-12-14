@@ -20,7 +20,7 @@ from cascade.boss.epic_complete import (
     surface_epic_close_prompt,
 )
 from cascade.cancellation import cancel_work_item
-from cascade.cancellation_feedback import choose_cancellation_disposition
+from tests.test_cancellation_feedback import choose as choose_cancellation_disposition
 from cascade.comments.store import comment
 from cascade.review import (
     EpicReviewSnapshot,
@@ -130,7 +130,7 @@ def test_epic_close_requires_explicit_reduced_scope_for_cancelled_feature(tmp_pa
     root = _epic_board(tmp_path, feat_two_completed=False)
     cancel_work_item("feat_002", "superseded by Feature one", root=root)
     if disposition is not None:
-        choose_cancellation_disposition("epic_001", "feat_002", disposition, root=root)
+        choose_cancellation_disposition(root, "epic_001", "feat_002", disposition)
 
     assert epic_ready_to_close("epic_001", root=root) is (disposition == "continue_reduced_scope")
     result = confirm_epic_complete_result("epic_001", "human", root=root)
@@ -152,7 +152,7 @@ def test_epic_close_refuses_unverified_cancellation(tmp_path, mismatch):
 
     root = _epic_board(tmp_path, feat_two_completed=False)
     cancel_work_item("feat_002", "superseded", root=root)
-    choose_cancellation_disposition("epic_001", "feat_002", "continue_reduced_scope", root=root)
+    choose_cancellation_disposition(root, "epic_001", "feat_002", "continue_reduced_scope")
     if mismatch == "cleanup":
         child = read_doc("feat_002", root=root)
         child.meta.cancellation_step = "owned_artifact_teardown"

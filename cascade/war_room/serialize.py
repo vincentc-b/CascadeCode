@@ -104,6 +104,10 @@ def work_meta_to_dict(
             for item in meta.monitoring_blockers
         ],
     }
+    if meta.status in {"cancelling", "cancelled"} and root is not None:
+        from cascade.cancellation_feedback import project_cancellation_feedback
+
+        value["cancellation"] = project_cancellation_feedback(meta, root=root)
     if meta.tier == "task" and root is not None:
         if sidecars_preloaded:
             value["execution"] = execution
@@ -1292,7 +1296,10 @@ def board_view_from_index(board, *, root: Path) -> dict:
         read_recovery_progress_many,
     )
 
+    from cascade.war_room.team_checks import work_delivery_views
+
     metas = sorted(board.by_id.values(), key=lambda meta: meta.id)
+    team_views = work_delivery_views(root, metas)
     executions = execution_views(
         {meta.id for meta in metas if meta.tier == "task"}, root=root
     )
@@ -1378,6 +1385,7 @@ def board_view_from_index(board, *, root: Path) -> dict:
             delivery_actions=delivery_actions,
             pending_deliveries=pending_deliveries,
         )
+        item.update(team_views.get(meta.id, {}))
         if meta.tier in {"epic", "feature"}:
             readiness = item.get("plan_readiness")
             if isinstance(readiness, dict) and isinstance(

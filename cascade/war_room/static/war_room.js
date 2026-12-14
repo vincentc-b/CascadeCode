@@ -1089,6 +1089,9 @@
 
   function renderBoard(view) {
     const renderStartedAt = performance.now();
+    const active = document.activeElement;
+    const requestFocus = active?.dataset?.operatorRequest;
+    const requestWork = requestFocus && active.closest(".board-row")?.dataset.id;
     const loadError = el.board.querySelector(".load-deadline");
     if (loadError) loadError.remove();
     reconcileFeatureAttention(view);
@@ -1164,6 +1167,13 @@
         renderCompletedEpicsHistory(tierEl, view);
       }
     });
+    if (requestWork && !active.isConnected) {
+      const replacement = el.board.querySelector(
+        '.board-row[data-id="' + CSS.escape(requestWork) + '"] [data-operator-request="' +
+        CSS.escape(requestFocus) + '"]'
+      );
+      replacement?.focus();
+    }
     if (backlogPriorityUi) backlogPriorityUi.restoreFocus();
     if (backlogEpicPriorityUi) backlogEpicPriorityUi.restoreFocus();
     performance.measure("cascade.board.render", {
@@ -2308,6 +2318,12 @@
       syncHelpers.appendBranchSyncToRow(row, item, column, actions);
     }
 
+    if (globalThis.OperatorDecisionUi && (item.periodic_check || item.operator_requests || item.cancellation)) {
+      const decisions = document.createElement("div");
+      decisions.className = "board-operator-decisions";
+      globalThis.OperatorDecisionUi.appendDecisionSummary(decisions, item);
+      row.appendChild(decisions);
+    }
     row.appendChild(actions);
     if (tier === "epics") appendLifecycleActionFeedback(row, item);
     return row;

@@ -311,6 +311,17 @@ fails closed. The candidate commit/tree is not merged-revision CI proof.
 
 ### Publication implementation and recovery
 
+The [terminal history proof](review_validation.py) preserves accepted child
+records and dispositions. It admits a first scoped cancellation and its newly
+added feedback only when the exact candidate copies pass the
+[Board cleanup and disposition proof](cancellation_feedback.py). A conflicting,
+unresolved or unproved addition leaves the normal history refusal in force.
+Boss separately checks [the pinned review and current projection](boss/DESIGN.md#child-completion-evidence)
+before Epic closeout. `cascade-teams-code` shows the history proof and its Board
+dependency. [Publication safeguards](../tests/test_review_publication_safeguards.py)
+exercise the unchanged accepted-history refusals.
+
+
 The [model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-supervisor-components` → `cascade-teams-code` to the shared
@@ -652,6 +663,16 @@ provide the authoring contract to planning, implementation and completion-review
 roles. These are linked requirements, not duplicate ownership declarations.
 
 ## Delivery and review boundaries
+
+The [operator checkout application](workspace/DESIGN.md#authorized-checkout-application)
+records a local outcome on the original decision action. Moving the local
+checkout, saving an answer and retaining a compatible correction confer no
+publication or acceptance authority. A correction can enter a review only
+under independent approval and the applicable owned review route, with the
+existing exact source and target, validation and publication safeguards.
+Product checkout evidence and the canonical tracking board keep their
+respective owners in split projects. [Boss remote acceptance](boss/DESIGN.md#epic-remote-acceptance)
+owns the separate pre-review and verified-closeout checks.
 
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
@@ -1143,3 +1164,41 @@ the provider's result. Both planning tiers converge through
 [run_planning_role_turn](agent/graph_turn.py), which binds the durable owner
 event to the original metered incident (also linked from `cascade-teams-code`).
 No new roster, scheduler, approval or mutation capability is introduced.
+
+## Child cancellation and parent feedback
+
+The [Board cancellation contract](board/DESIGN.md#child-cancellation-and-parent-feedback)
+owns the checkpointed lifecycle state and parent feedback rules. Its native
+`cascade-board-code` view links cancellation, feedback and disposition to their
+source entry points. Workspace owns artifact teardown and checkout authority;
+War Room and tier teams consume the resulting state through their existing
+boundaries.
+
+## From a stalled team to an operator decision
+
+The reason a team is waiting determines who can advance it. For an unapproved
+Epic, the [periodic delivery observer](watchdog/team_delivery.py) checks
+[Epic readiness](epic/plan_readiness.py) before evaluating child handoffs.
+A current plan and architecture with one missing role receipt can establish
+an internal planning obligation after the inactivity threshold. Two current
+receipts leave the plan waiting for explicit human approval. A drained queue
+is one input to the observation and the existing queue and budget fences govern
+execution.
+
+The existing action store, graph checkpoint and Git repository retain different
+parts of the recovery evidence. The following interfaces identify where to check
+each fact when an operator sees a stalled team.
+
+| Question | Evidence and owner |
+|---|---|
+| Which role still owes a sign-off? | Epic computes readiness against the plan revision and published architecture. Its sign-off writer checks the acting role and persists a matching receipt. See the [Epic implementation](epic/planning_signoffs.py) and `cascade-epic-code`. |
+| Has an owner decision already been recorded? | Task stores the decision and resolution on the original action under the lifecycle lock. Reusing the same identity with changed details fails. See the [decision store](task/action_recovery.py) and `cascade-task-code`. |
+| Has the team received the work? | Workspace compares durable queue input with the checkpoint cursor and rejoins eligible work under the graph lock. Watchdog independently checks the original obligation. See [periodic delivery observation](watchdog/DESIGN.md#periodic-team-delivery-observation). |
+| Can the operator checkout advance? | Workspace inspects local and fetched heads, working bytes and staged object identities. Boss consumes the synchronization and physical-history proofs at closeout. See [operator checkout evidence](workspace/DESIGN.md#operator-checkout-evidence). |
+| Can another child run after cancellation? | Dispatch checks recorded parent feedback. Verification of a particular cancelled child also needs its cleanup and matching disposition in the surviving parent. See [Board](board/DESIGN.md#child-cancellation-and-parent-feedback). |
+
+The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+place observation, receipts, synchronization and lifecycle feedback under the
+Service container. War Room reads stored team observations. Its authenticated
+recheck uses the displayed token to refresh the observation. Periodic admission
+owns queue authority for a role inquiry.

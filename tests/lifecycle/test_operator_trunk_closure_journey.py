@@ -71,11 +71,11 @@ def _terminal_events(root):
 
 
 @pytest.mark.parametrize(
-    "mixed,receipt_required",
-    [(False, False), (True, False), (False, True)],
-    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer"],
+    "mixed,receipt_required,retirement",
+    [(False, False, False), (True, False, False), (False, True, False), (False, False, True)],
+    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature"],
 )
-def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed, receipt_required):
+def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed, receipt_required, retirement):
     root = _remote_operator(tmp_path)
     (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
     (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
@@ -124,6 +124,37 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert read_doc_in_worktree(EPIC, entry.path).meta.children == ["feat_001"]
     assert _git(root, "rev-parse", "HEAD") == base
     assert not _git(root, "status", "--porcelain")
+
+    if retirement:
+        from cascade.board.supersession import admit_child_supersession
+        from cascade.epic.dependency_approvals import AuthenticatedHuman
+        from cascade.watchdog.dispatch import dispatch_feature
+        from tests.test_cancellation_feedback import choose
+
+        child = add_doc(entry.path, id="feat_002", tier="feature", title="Superseded", parent=EPIC)
+        child.meta.approved_at = datetime.now(timezone.utc)
+        write_doc(child, root=entry.path)
+        parent = read_doc_in_worktree(EPIC, entry.path)
+        options = dict(
+            parent_id=EPIC, parent_tier="epic", root=root,
+            authenticated_human=AuthenticatedHuman("operator"),
+        )
+
+        def interrupt_feedback(*args, **kwargs):
+            raise OSError("interrupted after durable cleanup")
+
+        with monkeypatch.context() as interrupted:
+            interrupted.setattr("cascade.cancellation_feedback.record_parent_cancellation_feedback", interrupt_feedback)
+            admission = admit_child_supersession(child.meta.id, parent.sha, "Reduced delivery scope", **options)
+        assert admission["prerequisite"] == "interrupted after durable cleanup"
+        assert dispatch_feature(child.meta.id, "boss", root=root).reason == "child_supersession_admitted"
+        held = confirm_epic_complete_result(EPIC, "human", root=root)
+        assert held.reason == "child_features_incomplete" and held.blocker_ids == (child.meta.id,)
+        replay = admit_child_supersession(child.meta.id, parent.sha, "Reduced delivery scope", **options)
+        assert replay["cleanup"] == "complete" and replay["request_id"] == admission["request_id"]
+        unresolved_source = _git(entry.path, "rev-parse", "HEAD")
+        disposition = choose(root, EPIC, child.meta.id, "continue_reduced_scope")
+        assert not created
 
     if mixed:
         # Early preflight must not stage the completed plan or push a review.
@@ -227,6 +258,12 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert not _terminal_events(root) and entry.path.exists()
     assert _git(root, "rev-parse", "HEAD") == base
     live["post_merge_ci"] = _green_post_merge_ci(merged, merged)
+    if retirement:
+        live["source_revision"] = live["accepted_merge_identity"]["source_revision"] = unresolved_source
+        refused = try_complete_epic_result(EPIC, root=root)
+        assert not refused.ok and refused.blocker.code == "child_closeout_evidence_unproved", refused
+        assert not _terminal_events(root) and _git(root, "rev-parse", "HEAD") == base
+        live["source_revision"] = live["accepted_merge_identity"]["source_revision"] = source
 
     if mixed:
         # Historical changes have no exact producing receipt. Mimic the old
@@ -305,6 +342,13 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     assert _git(root, "rev-parse", "HEAD") == merged and not _git(root, "status", "--porcelain")
     assert not entry.path.exists() and get_integration_worktree(root, "epic", EPIC) is None
     assert len(_terminal_events(root)) == 1 and created == [review]
+    if retirement:
+        landed_child = read_doc_in_worktree(child.meta.id, root, rev=merged)
+        landed_epic = read_doc_in_worktree(EPIC, root, rev=merged)
+        assert landed_child.meta.status == "cancelled"
+        assert landed_child.meta.cancellation_request_id == admission["request_id"]
+        assert landed_epic.meta.cancellation_feedback == [disposition]
+
     assert _remote_refs(root) == refs
     if mixed:
         assert _git(root, "rev-parse", "operator-preserved") == preserved_head
@@ -324,3 +368,72 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
         assert review_view["delivery"]["repair"] == {"owner": "boss", "prerequisite": None}
         assert review_view["delivery"]["accepted_merge"]["merge_sha"] == merged
         assert _checkout(root) == before
+
+
+def test_split_epic_review_keeps_separate_tracking_retirement_pin(tmp_path, monkeypatch):
+    from cascade.board.context import set_project_context
+    from cascade.board.supersession import admit_child_supersession
+    from cascade.epic.dependency_approvals import AuthenticatedHuman
+    from tests.board.test_child_supersession import _checkout as register_checkout
+    from tests.board.test_child_supersession import _scenario
+    from tests.test_cancellation_feedback import choose
+
+    product = _remote_operator(tmp_path)
+    tracking, _, parent, child = _scenario(tmp_path / "tracking", "epic")
+    _git(tracking, "merge", "--ff-only", "epic/epic_001")
+    owner = register_checkout(product, "epic", EPIC)
+    (owner / "implementation.py").write_text("DELIVERED = True\n")
+    _git(owner, "add", "implementation.py")
+    _git(owner, "commit", "-m", "Implement the remaining Epic scope")
+    project = ProjectContext.split(product, tracking)
+
+    review = MergeRequest("https://github.example/pull/1", "1", "github", "epic/epic_001", "main", False)
+    live = {"state": "open"}
+    monkeypatch.setattr("cascade.review.review_enabled", lambda _: True)
+    monkeypatch.setattr("cascade.review.detect_forge", lambda *a, **kw: "github")
+    monkeypatch.setattr("cascade.tracking.detect_forge", lambda *a, **kw: "github")
+    monkeypatch.setattr("cascade.review.find_merge_request", lambda *a, **kw: None)
+    monkeypatch.setattr("cascade.review.create_merge_request", lambda *a, **kw: review)
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *a, **kw: live)
+
+    set_project_context(project)
+    try:
+        admission = admit_child_supersession(
+            child.meta.id, parent.sha, "Reduce scope", parent_id=EPIC, parent_tier="epic",
+            root=product, authenticated_human=AuthenticatedHuman("operator"),
+        )
+        assert admission["cleanup"] == "complete", admission
+        disposition = choose(product, EPIC, child.meta.id, "continue_reduced_scope")
+        pending = confirm_epic_complete_result(EPIC, "human", root=product)
+        assert pending.review_url == review.url, pending
+        source = _git(owner, "rev-parse", "HEAD")
+        tracking_pin = _git(tracking, "rev-parse", "HEAD")
+        assert epic_review_snapshot(EPIC, root=product).tracking_revision == tracking_pin
+        assert read_doc_in_worktree(EPIC, tracking, rev=tracking_pin).meta.cancellation_feedback == [disposition]
+
+        reviewer = tmp_path / "split-reviewer"
+        _git(tmp_path, "clone", "-b", "main", _git(product, "remote", "get-url", "origin"), str(reviewer))
+        _git(reviewer, "config", "user.name", "Reviewer")
+        _git(reviewer, "config", "user.email", "reviewer@example.com")
+        _git(reviewer, "merge", "--no-ff", "--no-edit", "origin/epic/epic_001")
+        merge = _git(reviewer, "rev-parse", "HEAD")
+        _git(reviewer, "push", "origin", "main")
+        live.update(
+            state="merged", url=review.url, source_branch=review.source_branch,
+            target_branch=review.target_branch, source_revision=source, merge_sha=merge,
+            accepted_merge_identity=dict(
+                available=True, merge_sha=merge, review_url=review.url, source_branch=review.source_branch,
+                target_branch=review.target_branch, source_revision=source, observed_target_head=merge,
+            ),
+            post_merge_ci=_green_post_merge_ci(merge, merge),
+        )
+        result = try_complete_epic_result(EPIC, root=product)
+        assert result.ok, result
+        final = epic_review_snapshot(EPIC, root=product)
+        assert final.tracking_revision == tracking_pin
+        assert final.accepted_merge_sha == merge
+        assert read_doc_in_worktree(child.meta.id, tracking).meta.status == "cancelled"
+        assert _git(product, "ls-tree", "-r", "--name-only", "HEAD", "--", "docs/features") == ""
+        assert len(_terminal_events(product)) == 1
+    finally:
+        set_project_context(None)

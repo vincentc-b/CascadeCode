@@ -41,9 +41,10 @@ and [Watchdog provisioning](../watchdog/DESIGN.md#interrupted-epic-provisioning)
 use a freshly fetched configured target plus its exact physical terminal and
 cancellation history. A remote-tracking ref alone is never evidence. Split
 projects bind product history and canonical tracking-board ownership separately.
-Only a clean operator checkout already on the configured trunk may fast-forward;
-every refusal preserves its local branch, HEAD, index, files and worktree
-registrations and returns both heads, owner and a reconciliation prerequisite.
+Ordinary fast-forward requires a clean operator checkout on the configured
+trunk. Mixed material requires the exact local application contract below.
+Refusals before application preserve the branch, index, files and registrations
+and return both heads, owner and a reconciliation prerequisite.
 
 Under `REQ-WORKSPACE-001` and `REQ-WORKSPACE-SYNC-001`,
 [`create_verified_trunk_workspace`](closeout.py) resolves the configured product
@@ -86,12 +87,13 @@ trunk reset or push.
 result, owner and prerequisite. On success, the local SHA is the observed
 **final** HEAD (including after a fast-forward), not the pre-admission head;
 Boss compares it to the fetched SHA and exact review observation. On refusal,
-the local SHA represents the preserved checkout. It refuses staged, unstaged or untracked changes,
-wrong branch, divergence, unavailable history and target/owner movement. After a
+the local SHA identifies the observed checkout. Staged, unstaged or untracked
+changes and divergence hold ordinary synchronization. Wrong branch,
+unavailable history and moved target or owner also hold synchronization. After a
 second fetch and physical proof it merges the proven commit object with
 `--ff-only --no-autostash --no-overwrite-ignore`; ignored local files that
 would become tracked are preserved, and local Git autostash preferences cannot
-authorize stashing. It never resets, force-pushes or resolves conflicts. Equal heads and
+authorize stashing. Ordinary synchronization never resets, force-pushes or resolves conflicts. Equal heads and
 a restart after an already-applied fast-forward are idempotent. The compatibility
 [`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
 raises `GitError` with the reconciliation prerequisite. These interfaces do not
@@ -702,6 +704,17 @@ Verification: [source validation](../../tests/workspace/test_c4_source.py),
 
 ## Work ownership and retirement
 
+[Checkout retirement](integration_worktree.py) requires a reconciled cancelled
+descendant and its matching parent decision in both the owning checkout and the
+surviving destination. It preserves cancelled status and uses delivery provenance
+checks for completed descendants. If the surviving cancellation or feedback is
+missing, retirement waits for integration and rechecks the persisted records on
+retry. The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)
+owns the disposition rule. `cascade-workspace-code` links the physical reader and
+retirement proof to the Board proof. The [real review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+checks exact descendant survival through checkout removal.
+
+
 `REQ-WORKSPACE-OWNER-001`: Lifecycle writes resolve exactly one owner from the
 work ID, tier and parent lineage, canonical tracking-repository role, registered
 checkout identity and expected branch. Epic and Feature registrations own their
@@ -798,6 +811,7 @@ their own design artifact and owner rather than inheriting the package document.
 | [preview_terminal_history_repair](integration_worktree.py) | Rejected work IDs → canonical owner paths and a new-candidate prerequisite; performs no mutation and grants no approval. |
 | [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or refusal before preparation/registry publication with attempt-owned cleanup only. |
 | [VerifiedTrunkWorkspace.verify_history](closeout.py) | Fetched product revision plus canonical board and pinned accepted revision → a target-fenced proof fingerprint or disposable-workspace refusal. |
+| [read_closeout_board](closeout.py) | Reads required Markdown records from one explicit Git revision. Refuses duplicate, nonregular or invalid lifecycle paths without routing to a different checkout. |
 | [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
 | [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → read-only synchronization check or typed refusal, including `not_active` and `checkout_missing`; repair remains a separate authorized action. |
 | [merge_exact_lifecycle_candidate](branch_synchronization.py) | Exact source/target refs → private physical scan and accepted-history proof → fenced matching-tree commit or actionable refusal. |
@@ -979,6 +993,21 @@ terminal descendant persistence. A dirty or missing checkout, changed review
 route or unavailable current merge evidence prevents removal. The Epic path
 uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
 
+### Epic approval transition proof
+
+The [Watchdog planning postcheck](../watchdog/DESIGN.md#periodic-team-delivery-observation)
+can supply the canonical approved Epic path to
+[`require_planning_architecture`](architecture_review.py) while checking the
+original proposal. [`_verify_epic_approval_transition`](architecture_review.py)
+requires a single plan-touching commit with one parent and one changed regular
+file at the owning active plan path. The parent still matches the pinned plan
+and its path history. Replaying canonical document serialization with the
+approval timestamp and Board update date must reproduce the committed bytes.
+The current committed and working document must still match that approval.
+The design, model, baseline and C4 impact checks continue against current
+architecture evidence. This read path has no approval or dispatch authority.
+`cascade-workspace-code` links the verifier to the architecture gate.
+
 
 ### Delayed mandatory review queue delivery
 
@@ -1098,7 +1127,11 @@ and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_clos
 [filter_team_delivery_events](../watchdog/team_delivery.py) before staging a
 team-delivery recovery inquiry. An ordinary batch takes precedence; a sole
 inquiry is revalidated under the lifecycle fence against its original material
-and unspent budget. The byte cursor remains the durable consumption authority:
+and unspent budget. An Epic planning inquiry carries a single accountable role.
+The [Epic graph](../epic/graph.py) applies that role fence before provider
+preflight. A staged inquiry can resume from the existing checkpoint after
+Watchdog revalidates the original scope and clock evidence. The byte cursor
+remains the durable consumption authority:
 ordinary input advances the full batch once, without replay. A suppressed
 inquiry can be re-admitted by the [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
 only after the original obligation is independently checked; an unread copy
@@ -1109,3 +1142,293 @@ evidence; advancing the queue offset cannot substitute for this proof. These
 entry points are included in `cascade-workspace-code`. The
 [Watchdog adapter](../watchdog/DESIGN.md#periodic-team-delivery-observation)
 retains unproved obligations after interruption.
+
+### Operator checkout evidence
+
+The inspection generation includes staged object identities and hashes of changed
+working bytes. Its twenty displayed paths are a preview. The detached history
+workspace contains the fetched target. Private preservation has its own full
+readback contract.
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-001` requires an exact registered Epic or Feature,
+objective and original gate. [Capture](operator_checkout_recovery.py) rechecks
+`inspect_operator_trunk` against the configured branch and remote, then binds
+product and tracking identities, both heads, their unique merge base, operation
+markers, the raw index and stage entries, and a digest of the physical working
+inventory. The inventory covers the union of committed, staged and non-ignored
+untracked paths, with explicit absences, file modes and symlink bytes. Unsupported
+Git operations, index states, missing data, or changed observations hold recovery.
+Capture is bounded to 50,000 entries and 256 MiB of physical file data. Git
+commands for private evidence have 60-second per-command deadlines.
+
+`DEC-WORKSPACE-CHECKOUT-RECOVERY-001` keeps a mode-0700 local capture under the
+product Git common directory at `cascade-checkout-recovery/<capture-id>`.
+The operator-facing identity is the capture ID and the
+`refs/cascade/recovery/original` ref in that capture's `git` repository. This ref
+retains the original local history. Separate refs retain the exact target and
+staged tree. The bare repository owns an independent object pack, and the
+capture directory stores the raw index, content-addressed physical bytes and
+checksummed manifest. A detached private worktree rebuilds the index and files
+and compares stage entries, bytes, modes and absences before atomic admission.
+Only completed captures are addressed by their manifest digest. Restart
+reopens that digest and repeats verification. An interrupted copy leaves only
+private temporary evidence. Fetch may refresh Git target metadata. The
+operator's branch, index and worktree are read-only during capture and rehearsal.
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-002` binds rehearsal to a verified capture and
+the exact configured remote target. The accountable caller supplies the paths
+within the objective. For those paths the rehearsal compares merge-base,
+committed, staged and physical working material against the fetched tree.
+It identifies already delivered and cancelling changes and uses Git's
+three-way file merge for overlapping regular-text edits. Divergent additions,
+deletions, binary edits, symlink edits and file/directory collisions can require
+a decision. Scope outside the objective remains recoverable as unrelated
+material. Missing scope, ambiguous layering, ignored-file collisions and
+target drift hold the candidate. The private receipt records path classifications
+and, when proved, three candidate tree IDs and working mode overrides. The
+capture and rehearsal identities carry evidence into a later independently
+authorized application.
+
+```mermaid
+flowchart TD
+    Observation[Fresh trunk inspection and registered owner] --> Capture[Copy index, objects and working bytes]
+    Capture --> Restore[Rebuild and compare in a detached private worktree]
+    Restore -->|Exact and current| Saved[Admit local capture and recovery ref]
+    Capture -->|Interrupted| Hold[Retain operator checkout and hold]
+    Restore -->|Mismatch or drift| Hold
+    Saved -->|Restart or rehearsal| Reopen[Verify saved refs and reconstruct again]
+    Reopen -->|Proved| Replay[Replay scoped intent on exact target]
+    Reopen -->|Missing or corrupt| Hold
+    Replay -->|Drift or ambiguity| Hold
+    Replay -->|Proved| Result[Record private candidate trees and classifications]
+```
+
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links capture, reconstruction, reopen and rehearsal to the inspection entry
+point. Its model pins the source declarations for exploration. The
+[real Git recovery scenarios](../../tests/workspace/test_operator_checkout_recovery.py)
+exercise diverged cancelling history, distinct index and working bytes,
+isolated restore, restart, interruption, drift and scoped replay.
+
+[Boss preflight](../review.py) uses the inspection generation before staging
+or publishing an Epic review. The [landed-review verifier](../boss/epic_complete.py)
+calls Workspace synchronization only after it identifies the accepted merge and
+checks physical history. It then reads the checkout again before it verifies
+closure. See [Boss remote acceptance](../boss/DESIGN.md#epic-remote-acceptance)
+for the gate and [operator decision delivery](#operator-decision-delivery)
+for the scoped request and restart contract.
+
+```mermaid
+flowchart TD
+    Inspect[Inspect configured branch, local bytes and fetched head] --> Eligible{Clean and on target lineage?}
+    Eligible -->|No or unknown| Hold[Return both heads and the preservation prerequisite]
+    Eligible -->|Yes| Proof[Verify physical history in detached checkout]
+    Proof --> Fence[Inspect again and compare generations]
+    Fence -->|Moved| Hold
+    Fence -->|Same| Apply[Fast-forward if needed]
+    Apply --> Verify[Read final local head, fetched target and physical proof]
+    Verify -->|Mismatch| Hold
+    Verify -->|Match| Receipt[Return observed sync result to Boss]
+```
+
+Follow `cascade-workspace-code` from the Service component view to
+[inspect_operator_trunk and synchronize_operator_trunk](branch_synchronization.py)
+and [_fetch_target and VerifiedTrunkWorkspace.verify_history](closeout.py).
+A retry starts with fresh inspection even after a process stops following the
+fast-forward. The [real Git closeout journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+exercises this interface through accepted-review closeout.
+
+### Authorized checkout application
+
+`REQ-WORKSPACE-CHECKOUT-RECOVERY-003`: [reconcile_operator_checkout and
+_apply_authorized](operator_checkout_application.py) consume the current queued
+local-apply answer on the original action. The exact evidence reference binds
+the gate, capture and rehearsal. The writer also checks the registered owner,
+objective, configured branch and remote, fetched target and any accepted merge.
+The action retains intent and observed outcome under its decision request ID
+without changing the incident generation or creating another action.
+
+The admitted result places the configured branch at the fetched target and
+installs the rehearsed stage entries and physical working inventory. The
+committed replay tree remains available privately alongside the original local
+history. Compatible material remains staged, unstaged or untracked on the
+operator checkout as specified by the rehearsal. Unrelated material outside
+that scope stays recoverable through the capture. The private result and
+original refs have no publication authority. The
+[shared review contract](../DESIGN.md#delivery-and-review-boundaries) governs
+any proposed correction.
+
+The lifecycle lock serializes action updates at the tracking root. A
+product Git common-directory lock serializes Cascade trunk writers. Under
+that lock the writer reopens the capture and replays the exact private
+rehearsal. It takes the Git index lock and prepares a compare-and-set ref
+transaction before rechecking the raw index, stage entries, physical bytes
+and modes, operation markers, owner, merge base and remote target. Guarded
+directory-relative renames refuse destination collisions and retain displaced
+inodes inside the capture directory so concurrent writes to an open file
+remain recoverable. The private `application-*/paths.json` map identifies
+their paths under the corresponding `displaced` directory. The writer
+compares the displaced bytes and modes as well
+as the live index and working bytes. This requires same-filesystem atomic
+rename support. Unsupported file/directory replacements, lock contention,
+unavailable proof and partial writes retain an actionable recovery reference.
+The Git locks fence cooperating Git writers. Editor writes remain possible
+between observations, and an editor can keep writing to an already displaced
+inode in private storage.
+
+```mermaid
+flowchart TD
+    Start[Current action and exact local answer] --> Open[Reopen capture and repeat private rehearsal]
+    Open --> Compare{Fresh checkout and displaced bytes}
+    Compare -->|Exact captured start| Intent[Persist intent and take Git locks]
+    Intent --> Fence{Current owner target and input material}
+    Fence -->|Exact| Apply[Guard file writes and install ref and index]
+    Apply --> Compare
+    Compare -->|Exact rehearsed output with intent| Observed[Record local application once]
+    Compare -->|Changed partial or unproved| Wait[Keep capture and displaced bytes for a new decision]
+    Fence -->|Changed| Wait
+    Observed --> Postcheck[Boss rechecks original gate]
+```
+
+Restart compares the current checkout to the captured input and the exact
+rehearsed output. An intent with matching output can settle once without
+another write. An exact start can retry under current authority. Ambiguous
+state keeps the recovery locations and leaves the gate waiting.
+Explore Workspace from `cascade-supervisor-components` into
+`cascade-workspace-code` for the writer and restart entry points in the
+[native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+The [real Git application tests](../../tests/workspace/test_operator_checkout_application.py)
+exercise cancellation, compatible layers, target and checkout drift, restart
+before the receipt and independent closeout.
+
+## Operator decision delivery
+
+`REQ-WORKSPACE-OPERATOR-001` routes a scoped Epic or Feature decision through
+the exact registered owner and its normal checkpoint. The planning dispatcher
+supplies owner and role to [publish_operator_request](operator_decisions.py).
+The service proves canonical document lineage and the live registered branch.
+The request waits on its action while independent queue input remains eligible.
+The periodic owner check continues postchecks and preserves the existing allowance
+while the decision controls replay.
+The [Task ledger](../task/DESIGN.md#operator-decision-ledger) owns request and
+answer persistence. War Room can import the bounded passive reader
+`read_operator_decisions` from the Workspace decision module.
+
+`DEC-WORKSPACE-OPERATOR-001` uses the product graph queue and tracking action
+ledger in split projects. A protected caller hands off its verified human
+identity to [submit_operator_answer](operator_decisions.py). The submitted
+action, request, generation and displayed evidence reference bind the answer.
+Submission and [replay_operator_answers](operator_decisions.py) reconcile the
+same event under the lifecycle lock. A saved answer with an unavailable owner
+waits. A surviving append is joined by exact dispatch identity and payload.
+
+```mermaid
+sequenceDiagram
+    participant Owner as Scoped planning role
+    participant Ledger as Task action ledger
+    participant Human as Authenticated operator
+    participant Queue as Workspace owner queue
+    participant Graph as Owner graph and provider meter
+    Owner->>Ledger: Publish bounded generation and evidence
+    Human->>Ledger: Compare displayed identity and save first answer
+    Note over Ledger,Queue: Startup or identical submission recovers an interrupted delivery
+    Ledger->>Queue: Append or rejoin stable event
+    Queue->>Ledger: Save queue acknowledgement
+    Queue->>Graph: Stage exact input and advance checkpoint cursor
+    Graph->>Ledger: Recheck owner, generation and original budget
+    opt Epic planning obligation
+        Graph->>Ledger: Check original admission and observation clock high-water mark
+    end
+```
+
+[kickoff_graph_queue_event and resume_inflight_graphs](kickoff.py) use the
+ordinary queue-ahead and interrupted-checkpoint paths. Operator answer events
+stage individually, so the exact answer remains the input of its scoped turn.
+[operator_answer_turn](operator_decisions.py) rechecks current authority and uses
+the dispatch identity as the provider operation identity.
+[`operator_team_evidence_current`](../watchdog/team_delivery.py) re-observes the
+original obligation. For Epic planning it requires the current clock to be at
+or beyond both the original observation's admission time and the persisted
+observation high-water mark. Clock rollback refuses the provider turn and
+retains the saved answer, queue receipt and original allowance. The incident meter
+refuses replay of an existing reservation. A settled provider receipt remains
+delivery evidence. The owner rechecks the displayed material before acting and
+the independent Watchdog postcheck evaluates restoration.
+
+### Checkout generation handoff
+
+[Checkout decision reconciliation](operator_checkout_decision.py) is the
+handoff from the [checkout recovery contract](#authorized-checkout-application)
+to the shared operator request. Epic preflight and verified closeout each
+retain one owner action. The first request requires a rehearsed intent
+conflict. Workspace preserves and proves the original checkout before asking
+the operator to keep it in place or retain its work in private recovery and
+align local trunk. The request binds the gate and registered owner, current
+checkout generation, capture, classified rehearsal, and exact local
+application rehearsal. Closeout additionally binds the recorded review
+generation, route, accepted merge and target. A summary of path changes
+carries layer and intent metadata and omits private file contents and
+local-only names. Missing evidence leaves the gate waiting.
+
+The [answer verifier](operator_checkout_decision.py) compares the saved binding
+with fresh Git, index and working-byte evidence before the first answer is
+saved. The guarded writer rechecks those inputs again before effects.
+Drift supersedes the request. An authenticated admission refusal can refresh
+its presentation without applying it. The original gate can also publish fresh
+evidence on the same action. An identical admitted answer retains its
+original event and historical result. The owner queue consumes the exact
+checkout event before advancing its checkpoint cursor and resumes the
+original gate deterministically. Crash recovery rejoins the saved answer
+or append, and the writer settles an interrupted mutation only on exact
+output readback.
+
+```mermaid
+sequenceDiagram
+    participant Gate as Epic preflight or Boss verification
+    participant Workspace
+    participant Ledger as Original action and owner queue
+    Gate->>Workspace: Inspect obstructed operator trunk
+    Workspace->>Ledger: Bind captured originals and private rehearsal
+    alt Current authenticated answer
+        Workspace->>Ledger: Save answer and rejoin one event
+        Note over Workspace,Ledger: Restart finds the same answer or event
+        Ledger->>Gate: Resume original gate for registered owner
+        Gate->>Workspace: Recheck and apply the chosen local result
+        Gate->>Ledger: Record independent gate readback
+    else Checkout or target changed
+        Workspace->>Ledger: Mark stale and retain recovery
+        Gate->>Workspace: Observe fresh input for a successor decision
+    end
+```
+
+`cascade-workspace-code` reaches the binding, verifier, replay and gate receipt
+declarations in [operator_checkout_decision.py](operator_checkout_decision.py).
+The [War Room decision contract](../war_room/DESIGN.md#stored-observation-and-operator-submission)
+owns presentation. The [Boss acceptance contract](../boss/DESIGN.md#epic-remote-acceptance)
+owns independent closeout. The [real-Git checkout journey](../../tests/workspace/test_operator_checkout_application.py)
+exercises the normal gates and changed-input and interrupted-queue paths.
+
+The [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect Workspace and the Task ledger in the Service component and Code views.
+[Decision replay scenarios](../../tests/workspace/test_operator_decisions.py)
+exercise the action ledger, queue, checkpoint and metering boundaries.
+The [canonical Epic planning scenario](../../tests/watchdog/test_epic_planning_recovery.py)
+exercises the original Watchdog action with current and rolled-back clocks.
+
+
+### Cancellation commands and operator delivery
+
+The [Workspace Commands Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+`cascade-workspace-commands-code` links [main and its cancellation dispatcher](../cli.py).
+`cascade cancel` resolves the configured product and tracking roles and runs the
+[Board lifecycle](../board/DESIGN.md#child-cancellation-and-parent-feedback).
+`--supersession-id` resumes a displayed admission only with its matching reason.
+`cascade cancel-disposition` submits the action ID, request ID, generation and
+evidence reference through the [shared operator answer service](operator_decisions.py)
+using the local operator identity.
+
+Workspace records the same authenticated answer used by War Room. A cancellation
+choice applies through Board as a deterministic operation. The existing ledger
+retains its application receipt, and startup replays a saved answer whose
+application was interrupted. A stale owner or conflicting response keeps the
+record for inspection and leaves the lifecycle hold in effect.

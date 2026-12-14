@@ -1895,8 +1895,9 @@ def enable_review_gate(
 
 def require_planning_architecture(
     work_id: str, *, root: Path, plan_revision: str | None = None,
+    approved_epic_path: Path | None = None,
 ) -> ArchitectureReviewUnit | None:
-    """Verify an owner-published plan proposal without applying human approval."""
+    """Verify a proposal, optionally proving the subsequent Epic approval-only commit."""
     from cascade.board.context import get_project_context
     from cascade.workspace.doc_root import read_doc_resolved
     from cascade.workspace.project_config import find_project_config, read_project_configuration
@@ -1929,7 +1930,7 @@ def require_planning_architecture(
         raise ArchitectureProposalError(
             "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
         )
-    _validate_store_inputs(store, unit)
+    _validate_store_inputs(store, unit, approved_epic_path=approved_epic_path)
     baseline = store.baseline_status(unit)
     if baseline.stale and (
         baseline.current is None or baseline.current.accepted_review_unit_id != unit.review_unit_id
@@ -2166,6 +2167,7 @@ def _validate_store_inputs(
     *,
     lineage_revision: str | None = None,
     plan_work_id: str | None = None,
+    approved_epic_path: Path | None = None,
 ) -> None:
     try:
         store._validate_unit_inputs(unit)
@@ -2174,6 +2176,7 @@ def _validate_store_inputs(
             unit,
             lineage_revision=lineage_revision,
             plan_work_id=plan_work_id,
+            approved_epic_path=approved_epic_path,
         )
     except WorkspaceError as exc:
         detail = str(exc)
@@ -2539,6 +2542,7 @@ def _validate_current_artifacts(
     *,
     lineage_revision: str | None,
     plan_work_id: str | None = None,
+    approved_epic_path: Path | None = None,
 ) -> None:
     """Ensure every reviewed path still has its pinned bytes at the active heads."""
 
@@ -2560,10 +2564,15 @@ def _validate_current_artifacts(
             else _head(plan_repository.root)
         )
         plan_checkout = plan_repository.root
-    _verify_current_blob(
-        plan_repository, unit.plan.revision, plan_head, unit.plan.path,
-        unit.plan.content_digest, "review plan", checkout=plan_checkout,
-    )
+    if approved_epic_path is not None:
+        if approved_epic_path != plan_checkout / unit.plan.path:
+            raise WorkspaceError("Epic approval proof requires the current owning plan path")
+        _verify_epic_approval_transition(unit, plan_repository, plan_head, plan_checkout)
+    else:
+        _verify_current_blob(
+            plan_repository, unit.plan.revision, plan_head, unit.plan.path,
+            unit.plan.content_digest, "review plan", checkout=plan_checkout,
+        )
 
     artifacts = [unit.design]
     if unit.proposed_model:
@@ -2592,6 +2601,55 @@ def _validate_current_artifacts(
             repository, reference.revision, current_head, reference.repository_path,
             artifact.content_digest, "architecture artifact", checkout=checkout,
         )
+
+
+def _verify_epic_approval_transition(
+    unit: ArchitectureReviewUnit, repository: RepositoryContext, head: str, checkout: Path,
+) -> None:
+    """Prove the committed single-document write from the pinned unapproved plan."""
+    from cascade.board.parse import parse_text, render_doc
+
+    plan = unit.plan
+    path = plan.path
+    if path.parent != Path("docs/epics/2_active"):
+        raise WorkspaceError("Epic approval proof requires an active Epic document")
+    if (checkout / path).is_symlink():
+        raise WorkspaceError("Epic approval proof requires a regular working document")
+    history = subprocess.check_output(
+        ["git", "log", "--full-history", "-2", "--format=%H %P", f"{plan.revision}..{head}",
+         "--", path.as_posix()],
+        cwd=repository.root, stderr=subprocess.DEVNULL, timeout=2,
+    ).splitlines()
+    if len(history) != 1 or len(history[0].split()) != 2:
+        raise WorkspaceError("Epic approval proof requires one single-parent plan commit")
+    approval, parent = history[0].decode("ascii").split()
+    _verify_current_blob(
+        repository, plan.revision, parent, path, plan.content_digest, "review plan", checkout=checkout,
+    )
+    delta = subprocess.check_output(
+        ["git", "diff", "--raw", "--no-renames", "-z", parent, approval],
+        cwd=repository.root, stderr=subprocess.DEVNULL, timeout=2,
+    ).split(b"\0")
+    if (len(delta) != 3 or delta[1] != path.as_posix().encode()
+            or not delta[0].startswith(b":100644 100644 ") or not delta[0].endswith(b" M")):
+        raise WorkspaceError("Epic approval commit also changes other material")
+    original = parse_text(_git_blob(repository, plan.revision, path, "review plan").decode(), path)
+    approved_bytes = _git_blob(repository, approval, path, "approved plan")
+    approved = parse_text(approved_bytes.decode(), path)
+    if (original.meta.id != unit.owner_work_id or original.meta.tier != "epic"
+            or original.meta.status != "active" or original.meta.plan_approved_at is not None
+            or approved.meta.plan_approved_at is None):
+        raise WorkspaceError("Epic approval proof requires an unapproved-to-approved transition")
+    original.meta.plan_approved_at = approved.meta.plan_approved_at
+    original.meta.updated = approved.meta.updated
+    if render_doc(original).encode() != approved_bytes:
+        raise WorkspaceError("Epic plan material changed with approval")
+    _verify_current_blob(
+        repository, approval, head, path, hashlib.sha256(approved_bytes).hexdigest(),
+        "approved plan", checkout=checkout,
+    )
+    if _head(checkout) != head:
+        raise WorkspaceError("Epic approval proof changed during inspection")
 
 
 def _verify_current_blob(

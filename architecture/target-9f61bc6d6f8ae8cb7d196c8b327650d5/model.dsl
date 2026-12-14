@@ -23,6 +23,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         war_room_http = component "HTTP and operator identity" "Serves the loopback UI and dispatches API requests with local operator identity checks." "cascade.war_room.server" {
             properties {
                 "cascade.semanticId" "element.component.war-room-http"
+                "cascade.designPath" "cascade/war_room/DESIGN.md"
             }
         }
 
@@ -51,9 +52,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/DESIGN.md"
             }
         }
-        board_component = component "Board" "Parses and validates Markdown work state." "cascade.board" {
+        board_component = component "Board" "Owns Markdown lifecycle transitions, direct-child supersession admission, cancellation checkpoints and parent feedback." "cascade.board" {
             properties {
                 "cascade.semanticId" "element.component.board"
+                "cascade.designPath" "cascade/board/DESIGN.md"
             }
         }
         agent_component = component "Agent runtime" "Normalizes provider turns and capability checks." "cascade.agent" {
@@ -68,9 +70,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.semanticId" "element.component.teams"
             }
         }
-        epic_team = component "Epic team" "Persistent strategic planning turns, canonical software verification and pinned package review acquisition." "cascade.epic.graph" {
+        epic_team = component "Epic team" "Owns revision-bound planning sign-offs, exact-role recovery turns, plan readiness and software prerequisite evidence." "cascade.epic.graph" {
             properties {
                 "cascade.semanticId" "element.component.epic-team"
+                "cascade.designPath" "cascade/epic/DESIGN.md"
             }
         }
         feature_team = component "Feature team" "Persistent lead and architect turns for Task planning and integration." "cascade.feature.graph" {
@@ -94,9 +97,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         boss_component = component "Boss" "Owns rollups, merge gates, review acceptance orchestration, and completion." "cascade.boss" {
             properties {
                 "cascade.semanticId" "element.component.boss"
+                "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners and repository roles, records process-bound invocation evidence, and owns revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -199,7 +203,7 @@ exports = supervisor -> structurizr_cli "Requests an isolated export from" {
         "cascade.semanticId" "relationship.supervisor-exports-with-cli"
     }
 }
-watchdog_reads_board = watchdog_component -> board_component "Observes lifecycle state and current Feature delivery evidence" {
+watchdog_reads_board = watchdog_component -> board_component "Reads the durable direct-child dispatch fence, lifecycle state and current Feature delivery evidence. Proposed: also fence both dispatch tiers on admitted supersession and canonical disposition" {
     properties {
         "cascade.semanticId" "relationship.watchdog-reads-board"
     }
@@ -237,7 +241,7 @@ teams_use_collaboration = team_component -> collaboration_component "Route comme
         "cascade.semanticId" "relationship.teams-use-collaboration"
     }
 }
-boss_reads_board = boss_component -> board_component "Computes candidate gates, current Feature delivery and rollups from" {
+boss_reads_board = boss_component -> board_component "Checks current delivery and exact canonical cancellation evidence from" {
     properties {
         "cascade.semanticId" "relationship.boss-reads-board"
     }
@@ -1108,7 +1112,7 @@ workspace_commands_to_diagnostics = workspace_commands -> diagnostics "Dispatche
     }
 }
 
-workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts and generation-admits the supervised worker" {
+workspace_commands_to_supervisor = workspace_commands -> supervisor "Starts the supervised worker and invokes canonical Board cancellation" {
     properties {
         "cascade.semanticId" "relationship.workspace-commands-to-supervisor"
     }
@@ -1362,7 +1366,7 @@ code_watchdog_tick = element "watchdog_tick" "Function" "Checks active work, con
     }
 }
 
-code_watchdog_dispatch = element "dispatch_task" "Function" "Checks Task admission before activating and starting work." {
+code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock before Task dispatch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch"
         "cascade.parent" "element.component.watchdog"
@@ -3791,7 +3795,7 @@ code_watchdog_repair_postcheck_to_feature_verify = code_watchdog_repair_postchec
     }
 }
 
-boss_uses_workspace = boss_component -> workspace_component "Verifies remote integration and local trunk sync before retiring worktrees" {
+boss_uses_workspace = boss_component -> workspace_component "Reads commit-pinned closeout copies and verifies remote integration and trunk sync" {
     properties {
         "cascade.semanticId" "relationship.boss-uses-workspace"
     }
@@ -5630,7 +5634,7 @@ code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Select ac
     }
 }
 
-code_workspace_resume = element "resume_inflight_graphs" "Function" "Batch retained Feature discovery and rejoin eligible active or recovery graphs after restart without waking an idle poll." {
+code_workspace_resume = element "resume_inflight_graphs" "Function" "Reconcile saved operator answers and rejoin eligible graphs by durable queue and checkpoint evidence after restart." {
     properties {
         "cascade.semanticId" "element.code.workspace.resume"
         "cascade.parent" "element.component.workspace"
@@ -5648,7 +5652,7 @@ code_workspace_schedule = element "_schedule_queue_delivery" "Function" "Coalesc
     }
 }
 
-code_workspace_delivery_locked = element "_run_queue_delivery_locked" "Function" "Recheck retained-owner eligibility under the graph lock, resume interruptions, and advance idle cursors without a role turn." {
+code_workspace_delivery_locked = element "_run_queue_delivery_locked" "Function" "Recheck retained-owner eligibility, stage operator answer events separately and resume interruptions under the graph lock." {
     properties {
         "cascade.semanticId" "element.code.workspace.delivery-locked"
         "cascade.parent" "element.component.workspace"
@@ -5666,7 +5670,7 @@ code_workspace_retained_feature = element "_retained_feature_delivery" "Function
     }
 }
 
-code_watchdog_poll_reviews = element "poll_reviews" "Function" "Applies the configured automation interval per workspace to review, completion and team delivery observation." {
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Runs Epic planning observation on a separate cadence and keeps review and closeout on the configured automation interval." {
     properties {
         "cascade.semanticId" "element.code.watchdog.poll-reviews"
         "cascade.parent" "element.component.watchdog"
@@ -6275,7 +6279,7 @@ code_teams_board_scan = element "validate_publication_board" "Function" "Delegat
     }
 }
 
-code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Compare a freshly scanned exact candidate with pinned accepted records and refuse terminal, cancellation, feedback, split-root, or target drift." {
+code_teams_history_proof = element "prove_accepted_terminal_history" "Function" "Preserves pinned terminal history and admits a new scoped cancellation only with matching canonical disposition proof." {
     properties {
         "cascade.semanticId" "element.code.teams.history-proof"
         "cascade.parent" "element.component.teams"
@@ -6302,7 +6306,7 @@ code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins f
     }
 }
 
-code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the exact accepted target, material checkout generation and physical board fingerprint after retirement before terminal closure; observes without moving trunk." {
+code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks the forge merge and exact CI, accepted target, checkout generation and physical board after retirement before terminal closure." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-finalization"
         "cascade.parent" "element.component.boss"
@@ -6338,7 +6342,7 @@ code_workspace_closeout_history = element "VerifiedTrunkWorkspace.verify_history
     }
 }
 
-code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Return the observed final local HEAD and exact remote head on success, plus physical proof; fast-forward only a clean configured trunk after a second fetch/proof fence, otherwise preserve it with an owner prerequisite." {
+code_workspace_operator_sync = element "synchronize_operator_trunk" "Function" "Prove physical history, join any authorized local application, and independently verify a clean configured trunk at the exact remote head." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-sync"
         "cascade.parent" "element.component.workspace"
@@ -6383,7 +6387,7 @@ code_workspace_inspect_trunk = element "inspect_operator_trunk" "Function" "Obse
     }
 }
 
-code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Persist a structured refusal before staging Epic completion or pushing the review source." {
+code_boss_trunk_preflight = element "preflight_epic_review_trunk" "Function" "Rejoin authorized checkout reconciliation and independently recheck trunk eligibility before staging or publishing the Epic review." {
     properties {
         "cascade.semanticId" "element.code.boss.trunk-preflight"
         "cascade.parent" "element.component.boss"
@@ -7089,7 +7093,7 @@ code_epic_resolution_admit = element "admit_resolution_action" "Function" "Persi
     }
 }
 
-code_task_capture_recovery = element "capture_and_route_action_failure" "Function" "Persist an action failure and deduplicate its owner inquiry across queue append interruption." {
+code_task_capture_recovery = element "capture_and_route_action_failure" "Function" "Persist an action failure and deduplicate its owner inquiry across queue append interruption. Refresh the routed generation for Watchdog team delivery." {
     properties {
         "cascade.semanticId" "element.code.task.capture-recovery"
         "cascade.parent" "element.component.task-team"
@@ -7636,7 +7640,7 @@ code_watchdog_activate_epic_to_code_epic_activate_owner = code_watchdog_activate
     }
 }
 
-code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded periodic delivery observation in the existing review lane." {
+code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair bounded planning and delivery observation with a separate planning cadence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-delivery"
         "cascade.parent" "element.component.watchdog"
@@ -7645,7 +7649,7 @@ code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair
     }
 }
 
-code_watchdog_team_observe = element "_observe" "Function" "Join registered checkout and branch, cursor and child delivery proof, review and closeout evidence without opening a provider." {
+code_watchdog_team_observe = element "_observe" "Function" "Joins the owner, cursor, delivered child handoffs and independently rechecked retired obligations before observing closeout." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-observe"
         "cascade.parent" "element.component.watchdog"
@@ -7654,7 +7658,7 @@ code_watchdog_team_observe = element "_observe" "Function" "Join registered chec
     }
 }
 
-code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist normalized evidence; re-admit a consumed inquiry only when the original obligation is still owed, unchanged and unspent." {
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist lifecycle progress and admit one overdue exact role through the original queue and incident allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-admit"
         "cascade.parent" "element.component.watchdog"
@@ -7663,7 +7667,7 @@ code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persis
     }
 }
 
-code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed ranges, identical inquiry copies and exact reconciliation proof; restoration is not delivery acceptance." {
+code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Function" "Re-read original consumed input and independently verify the exact planning receipt or original closeout evidence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-postcheck"
         "cascade.parent" "element.component.watchdog"
@@ -7672,7 +7676,7 @@ code_watchdog_team_postcheck = element "record_team_delivery_restoration" "Funct
     }
 }
 
-code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate current scoped evidence under lifecycle lock and bind the original provider operation." {
+code_watchdog_team_turn = element "team_delivery_turn" "Function" "Fence the exact requested role and current evidence under the lifecycle lock before binding the original provider operation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-turn"
         "cascade.parent" "element.component.watchdog"
@@ -7681,7 +7685,7 @@ code_watchdog_team_turn = element "team_delivery_turn" "Function" "Validate curr
     }
 }
 
-code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer; ordinary batches and transient waits defer it without replaying input." {
+code_workspace_team_filter = element "filter_team_delivery_events" "Function" "Revalidate the original unspent inquiry under the graph writer, preserve ordinary input priority, and stage only current authority." {
     properties {
         "cascade.semanticId" "element.code.workspace.team-filter"
         "cascade.parent" "element.component.workspace"
@@ -7780,7 +7784,7 @@ code_workspace_browse_to_receipt_store = code_workspace_receipt_browse -> code_w
     }
 }
 
-code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Run on existing automation cadence" {
+code_watchdog_poll_reviews_to_code_watchdog_team_delivery = code_watchdog_poll_reviews -> code_watchdog_team_delivery "Use independent planning and configured review cadence" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-poll-reviews-to-code-watchdog-team-delivery"
     }
@@ -7894,7 +7898,7 @@ code_dashboard_trunk_inspection = element "trunk_inspection_projection" "Functio
     }
 }
 
-code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render passive owner obligations and separate trunk evidence with explicit generation-bound recheck and no repair form." {
+code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render stored owner obligations and exact decision links beside the observation-only recheck." {
     properties {
         "cascade.semanticId" "element.code.dashboard.team-check-ui"
         "cascade.parent" "element.component.dashboard"
@@ -7945,7 +7949,7 @@ code_http_review_recheck_to_team_recheck = code_http_review_recheck -> code_http
     }
 }
 
-code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_watchdog_team_admit "Fence and delegate to existing bounded owner observation and admission" {
+code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_watchdog_team_admit "Refresh bounded observation without admitting an owner request" {
     properties {
         "cascade.semanticId" "relationship.code-http-team-recheck-to-watchdog-team-admit"
     }
@@ -7954,5 +7958,1319 @@ code_http_team_recheck_to_watchdog_team_admit = code_http_team_recheck -> code_w
 code_http_team_recheck_to_team_projection = code_http_team_recheck -> code_dashboard_team_projection "Revalidate the exact display revision under lifecycle lock" {
     properties {
         "cascade.semanticId" "relationship.code-http-team-recheck-to-team-projection"
+    }
+}
+
+code_board_cancel = element "cancel_work_item" "Function" "Prove the physical owner, persist the admitted checkpoint and resume cleanup or feedback." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancel"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation.py"
+        "cascade.sourceSymbol" "cancel_work_item"
+    }
+}
+
+code_board_feedback = element "record_parent_cancellation_feedback" "Function" "Resolve the surviving parent, reconcile committed retained evidence and publish one decision." {
+    properties {
+        "cascade.semanticId" "element.code.board.feedback"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "record_parent_cancellation_feedback"
+    }
+}
+
+code_board_disposition = element "choose_cancellation_disposition" "Function" "Rejoin the authenticated answer and apply one disposition to canonical parent feedback." {
+    properties {
+        "cascade.semanticId" "element.code.board.disposition"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "choose_cancellation_disposition"
+    }
+}
+
+code_board_cancel_to_feedback = code_board_cancel -> code_board_feedback "Record or recover parent feedback after terminal cleanup" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-cancel-to-feedback"
+    }
+}
+
+code_board_disposition_to_cancel = code_board_disposition -> code_board_cancel "Apply the selected parent cancellation" {
+    properties {
+        "cascade.semanticId" "relationship.code-board-disposition-to-cancel"
+    }
+}
+
+code_epic_readiness = element "compute_epic_plan_readiness" "Function" "Reads the canonical plan revision, current role sign-offs and outstanding approval prerequisites." {
+    properties {
+        "cascade.semanticId" "element.code.epic.readiness"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/plan_readiness.py"
+        "cascade.sourceSymbol" "compute_epic_plan_readiness"
+    }
+}
+
+code_epic_signoff = element "sign_off_epic_plan" "Function" "Checks the caller and current proposal before persisting the revision-bound role receipt." {
+    properties {
+        "cascade.semanticId" "element.code.epic.signoff"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "sign_off_epic_plan"
+    }
+}
+
+code_task_decision = element "record_owner_decision" "Function" "Stores a stable decision identity and matching metadata under the original action." {
+    properties {
+        "cascade.semanticId" "element.code.task.decision"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_owner_decision"
+    }
+}
+
+code_task_resolution = element "record_owner_resolution" "Function" "Rejoins an identical resolution and refuses a different answer to the same resolved decision." {
+    properties {
+        "cascade.semanticId" "element.code.task.resolution"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_owner_resolution"
+    }
+}
+
+code_workspace_fetch_target = element "_fetch_target" "Function" "Fetches the configured remote branch and returns its commit for trunk inspection and history verification." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.fetch-target"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/closeout.py"
+        "cascade.sourceSymbol" "_fetch_target"
+    }
+}
+
+code_board_dispatch_gate = element "cancellation_dispatch_gated" "Function" "Holds dispatch and parent closeout on missing, unproved or unresolved cancellation evidence." {
+    properties {
+        "cascade.semanticId" "element.code.board.dispatch-gate"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "cancellation_dispatch_gated"
+    }
+}
+
+code_epic_signoff_to_code_workspace_planning_architecture = code_epic_signoff -> code_workspace_planning_architecture "Checks the published proposal for the current plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-signoff-to-code-workspace-planning-architecture"
+    }
+}
+
+code_approval_epic_to_code_epic_readiness = code_approval_epic -> code_epic_readiness "Requires current planning readiness through the approval gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-approval-epic-to-code-epic-readiness"
+    }
+}
+
+code_teams_publication_to_code_task_decision = code_teams_publication -> code_task_decision "Persists an owner decision on the original action" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-task-decision"
+    }
+}
+
+code_teams_publication_to_code_task_resolution = code_teams_publication -> code_task_resolution "Records a matching owner resolution" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-task-resolution"
+    }
+}
+
+code_workspace_inspect_trunk_to_code_workspace_fetch_target = code_workspace_inspect_trunk -> code_workspace_fetch_target "Pins the freshly observed remote head" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-inspect-trunk-to-code-workspace-fetch-target"
+    }
+}
+
+code_workspace_closeout_history_to_code_workspace_fetch_target = code_workspace_closeout_history -> code_workspace_fetch_target "Refreshes the target around history inspection" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-closeout-history-to-code-workspace-fetch-target"
+    }
+}
+
+code_watchdog_dispatch_to_code_board_dispatch_gate = code_watchdog_dispatch -> code_board_dispatch_gate "Reads parent feedback during Task admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-dispatch-to-code-board-dispatch-gate"
+    }
+}
+
+rel_handoff_replay = watchdog_component -> workspace_component "Routes one overdue exact role or owed closeout receipt through the registered queue and checkpoint" {
+    properties {
+        "cascade.semanticId" "relationship.handoff-replay"
+    }
+}
+
+rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace for queue delivery or Board disposition" {
+    properties {
+        "cascade.semanticId" "relationship.operator-answer"
+    }
+}
+
+rel_checkout_decision = workspace_component -> task_team "Persists generation-bound operator decisions and durable answer delivery on original actions" {
+    properties {
+        "cascade.semanticId" "relationship.checkout-decision"
+    }
+}
+
+rel_supersede_feature = epic_team -> board_component "Requests direct Feature supersession against canonical plan and authority evidence" {
+    properties {
+        "cascade.semanticId" "relationship.supersede-feature"
+    }
+}
+
+rel_supersede_task = feature_team -> board_component "Requests direct Task supersession against canonical plan and authority evidence" {
+    properties {
+        "cascade.semanticId" "relationship.supersede-task"
+    }
+}
+
+code_epic_current_signoffs = element "current_valid_sign_offs" "Function" "Reads persisted role receipts for the canonical plan revision and current dependency evidence, with an architecture-unit fence when supplied." {
+    properties {
+        "cascade.semanticId" "element.code.epic.current-signoffs"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "current_valid_sign_offs"
+    }
+}
+
+code_epic_readiness_to_current_signoffs = code_epic_readiness -> code_epic_current_signoffs "Determines which roles still owe a receipt for this plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-readiness-to-current-signoffs"
+    }
+}
+
+code_watchdog_epic_planning_observation = element "_observe_epic_planning" "Function" "Reads durable queue and SQLite state, exact Epic plan readiness and the current missing role." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-planning-observation"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe_epic_planning"
+    }
+}
+
+code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Carries owner progress and high-water time across restart and delays admission until the inactivity threshold." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.lifecycle-progress"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_lifecycle_progress"
+    }
+}
+
+code_epic_role_receives_input = element "_role_receives_input" "Function" "Routes only the admitted role for a scoped Watchdog inquiry while preserving ordinary sequential graph input." {
+    properties {
+        "cascade.semanticId" "element.code.epic.role-receives-input"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/graph.py"
+        "cascade.sourceSymbol" "_role_receives_input"
+    }
+}
+
+rel_watchdog_epic_planning_readiness = watchdog_component -> epic_team "Observes current plan readiness and the owed role receipt" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-planning-readiness"
+    }
+}
+
+rel_watchdog_observe_epic_planning = code_watchdog_team_observe -> code_watchdog_epic_planning_observation "Inspects exact planning evidence" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-observe-epic-planning"
+    }
+}
+
+rel_watchdog_epic_planning_read = code_watchdog_epic_planning_observation -> code_epic_readiness "Reads published architecture and dependency-bound sign-offs" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-planning-read"
+    }
+}
+
+rel_watchdog_team_progress = code_watchdog_team_admit -> code_watchdog_lifecycle_progress "Carries durable time and progress before admission" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-team-progress"
+    }
+}
+
+rel_watchdog_team_restore_planning = code_watchdog_team_postcheck -> code_watchdog_team_observe "Independently re-observes the original planning or closeout gate" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-team-restore-planning"
+    }
+}
+
+rel_epic_graph_role_fence = code_epic_graph -> code_epic_role_receives_input "Skips the other role for scoped recovery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-graph-role-fence"
+    }
+}
+
+rel_epic_role_fence_runtime = code_epic_role_receives_input -> code_epic_runtime "Allows the selected role into metered execution" {
+    properties {
+        "cascade.semanticId" "relationship.epic-role-fence-runtime"
+    }
+}
+
+code_watchdog_team_delivery_role = element "team_delivery_role" "Function" "Resolves the requested role from the exact owner action for the Epic graph." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.team-delivery-role"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "team_delivery_role"
+    }
+}
+
+rel_epic_role_fence_ledger = code_epic_role_receives_input -> code_watchdog_team_delivery_role "Looks up the admitted role on the persisted request" {
+    properties {
+        "cascade.semanticId" "relationship.epic-role-fence-ledger"
+    }
+}
+
+code_workspace_operator_publish = element "publish_operator_request" "Function" "Proves canonical ownership and records a bounded decision on the original action." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-publish"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_decisions.py"
+        "cascade.sourceSymbol" "publish_operator_request"
+    }
+}
+
+code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the authenticated answer before queue delivery or applying the deterministic cancellation disposition." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-submit"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_decisions.py"
+        "cascade.sourceSymbol" "submit_operator_answer"
+    }
+}
+
+code_workspace_operator_replay = element "replay_operator_answers" "Function" "Reconciles lost queue acknowledgement from existing durable answers." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-replay"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_decisions.py"
+        "cascade.sourceSymbol" "replay_operator_answers"
+    }
+}
+
+code_workspace_operator_turn = element "operator_answer_turn" "Function" "Fences request, owner and role before reusing the original provider budget. Rechecks the Watchdog obligation and the Epic planning clock." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-turn"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_decisions.py"
+        "cascade.sourceSymbol" "operator_answer_turn"
+    }
+}
+
+code_task_operator_request = element "record_operator_request" "Function" "Serializes an immutable request for one action generation in executions.json." {
+    properties {
+        "cascade.semanticId" "element.code.task.operator-request"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/operator_decisions.py"
+        "cascade.sourceSymbol" "record_operator_request"
+    }
+}
+
+code_task_operator_answer = element "record_operator_answer" "Function" "Compares displayed generation and evidence and stores one immutable answer." {
+    properties {
+        "cascade.semanticId" "element.code.task.operator-answer"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/operator_decisions.py"
+        "cascade.sourceSymbol" "record_operator_answer"
+    }
+}
+
+code_task_operator_read = element "read_operator_decisions" "Function" "Provides bounded passive presentation, answer, queue and outcome evidence." {
+    properties {
+        "cascade.semanticId" "element.code.task.operator-read"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/operator_decisions.py"
+        "cascade.sourceSymbol" "read_operator_decisions"
+    }
+}
+
+workspace_operator_publish_to_task_operator_request = code_workspace_operator_publish -> code_task_operator_request "Writes the immutable owner request" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-publish-to-task-operator-request"
+    }
+}
+
+workspace_operator_submit_to_task_operator_answer = code_workspace_operator_submit -> code_task_operator_answer "Persists authenticated input before delivery" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-submit-to-task-operator-answer"
+    }
+}
+
+workspace_resume_to_workspace_operator_replay = code_workspace_resume -> code_workspace_operator_replay "Reconciles saved answers after restart" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-resume-to-workspace-operator-replay"
+    }
+}
+
+agent_mandatory_owner_to_workspace_operator_turn = code_agent_mandatory_owner -> code_workspace_operator_turn "Admits only the scoped answer role against the original budget" {
+    properties {
+        "cascade.semanticId" "relationship.agent-mandatory-owner-to-workspace-operator-turn"
+    }
+}
+
+workspace_operator_turn_to_task_budget_read = code_workspace_operator_turn -> code_task_budget_read "Inspects the original incident allowance" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-turn-to-task-budget-read"
+    }
+}
+
+task_operator_request_to_task_operator_answer = code_task_operator_request -> code_task_operator_answer "Binds allowed answer form and displayed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.task-operator-request-to-task-operator-answer"
+    }
+}
+
+task_operator_answer_to_task_operator_read = code_task_operator_answer -> code_task_operator_read "Exposes saved input and independent delivery facts" {
+    properties {
+        "cascade.semanticId" "relationship.task-operator-answer-to-task-operator-read"
+    }
+}
+
+code_workspace_operator_reconcile = element "_reconcile_operator_answer" "Function" "Joins a surviving owner event or appends it once under the lifecycle lock before recording queue acknowledgement." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.operator-reconcile"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_decisions.py"
+        "cascade.sourceSymbol" "_reconcile_operator_answer"
+    }
+}
+
+workspace_operator_submit_to_workspace_operator_reconcile = code_workspace_operator_submit -> code_workspace_operator_reconcile "Reconciles the event for a saved answer" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-submit-to-workspace-operator-reconcile"
+    }
+}
+
+workspace_operator_replay_to_workspace_operator_reconcile = code_workspace_operator_replay -> code_workspace_operator_reconcile "Rejoins missing acknowledgement by exact dispatch identity" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-replay-to-workspace-operator-reconcile"
+    }
+}
+
+workspace_operator_reconcile_to_workspace_queue_kickoff = code_workspace_operator_reconcile -> code_workspace_queue_kickoff "Schedules durable queue delivery" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-operator-reconcile-to-workspace-queue-kickoff"
+    }
+}
+
+code_http_operator_request = element "handle_get_operator_request" "Function" "Reads one exact bounded request, including cancellation evidence, through the passive Workspace reader." {
+    properties {
+        "cascade.semanticId" "element.code.http.operator-request"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "handle_get_operator_request"
+    }
+}
+
+code_http_operator_answer = element "handle_post_operator_answer" "Function" "Authenticates the local operator and submits the displayed generation and evidence binding through Workspace." {
+    properties {
+        "cascade.semanticId" "element.code.http.operator-answer"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "handle_post_operator_answer"
+    }
+}
+
+code_dashboard_work_delivery = element "work_delivery_views" "Function" "Reads one atomic ledger for the board and plan detail, including idle owners." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.work-delivery"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "work_delivery_views"
+    }
+}
+
+code_dashboard_operator_request_summaries = element "operator_request_summaries" "Function" "Indexes bounded decision links for the accountable owner and affected work." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-request-summaries"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/operator_requests.py"
+        "cascade.sourceSymbol" "operator_request_summaries"
+    }
+}
+
+code_dashboard_operator_card = element "appendDecisionLinks" "Function" "Shows decision status and links to the exact request by keyboard." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-card"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "appendDecisionLinks"
+    }
+}
+
+code_dashboard_operator_detail = element "mountOperatorDecision" "Function" "Reads the exact decision linked from the card and reconciles the displayed outcome." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-detail"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "mountOperatorDecision"
+    }
+}
+
+code_dashboard_operator_form = element "renderOperatorRequest" "Function" "Shows bounded evidence and answer choices and submits only an explicit form action." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-form"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "renderOperatorRequest"
+    }
+}
+
+http_handler_to_operator_request = code_http_handler -> code_http_operator_request "Routes a passive exact request read" {
+    properties {
+        "cascade.semanticId" "relationship.http-handler-to-operator-request"
+    }
+}
+
+http_handler_to_operator_answer = code_http_handler -> code_http_operator_answer "Routes explicit answer submission" {
+    properties {
+        "cascade.semanticId" "relationship.http-handler-to-operator-answer"
+    }
+}
+
+http_operator_request_to_task_reader = code_http_operator_request -> code_task_operator_read "Reads through the Workspace decision API" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-request-to-task-reader"
+    }
+}
+
+http_operator_answer_to_identity = code_http_operator_answer -> code_http_identity "Verifies human authority on each submission" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-answer-to-identity"
+    }
+}
+
+http_operator_answer_to_workspace = code_http_operator_answer -> code_workspace_operator_submit "Delegates generation validation, save and queue reconciliation" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-answer-to-workspace"
+    }
+}
+
+dashboard_board_to_work_delivery = code_dashboard_board_columns -> code_dashboard_work_delivery "Joins stored evidence onto board metadata" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-to-work-delivery"
+    }
+}
+
+dashboard_router_to_work_delivery = code_dashboard_router -> code_dashboard_work_delivery "Joins the same stored evidence onto plan metadata" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-router-to-work-delivery"
+    }
+}
+
+dashboard_work_delivery_to_team_projection = code_dashboard_work_delivery -> code_dashboard_team_projection "Reuses the stored Watchdog observation projection" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-work-delivery-to-team-projection"
+    }
+}
+
+dashboard_work_delivery_to_operator_summaries = code_dashboard_work_delivery -> code_dashboard_operator_request_summaries "Indexes decision links in one ledger snapshot" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-work-delivery-to-operator-summaries"
+    }
+}
+
+dashboard_team_checks_to_operator_summaries = code_dashboard_team_checks -> code_dashboard_operator_request_summaries "Indexes decision links for the stored observation cards" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-team-checks-to-operator-summaries"
+    }
+}
+
+dashboard_team_check_to_operator_card = code_dashboard_team_check_ui -> code_dashboard_operator_card "Adds the exact request link beside observation-only recheck" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-team-check-to-operator-card"
+    }
+}
+
+dashboard_operator_card_to_detail = code_dashboard_operator_card -> code_dashboard_operator_detail "Opens the linked durable request on its owner plan" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-card-to-detail"
+    }
+}
+
+dashboard_operator_detail_to_http = code_dashboard_operator_detail -> code_http_operator_request "Reads exact request and outcome without waking the owner" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-detail-to-http"
+    }
+}
+
+dashboard_operator_detail_to_form = code_dashboard_operator_detail -> code_dashboard_operator_form "Renders the selected request and its saved outcome" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-detail-to-form"
+    }
+}
+
+dashboard_operator_form_to_http = code_dashboard_operator_form -> code_http_operator_answer "Submits one explicit choice or free-text answer" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-form-to-http"
+    }
+}
+
+code_dashboard_operator_verification = element "operator_request_verification" "Function" "Projects the original Watchdog restoration independently of the decision save, queue, and owner turn." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.operator-verification"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/team_checks.py"
+        "cascade.sourceSymbol" "operator_request_verification"
+    }
+}
+
+http_operator_request_to_verification = code_http_operator_request -> code_dashboard_operator_verification "Shows independent verification on the exact request" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-request-to-verification"
+    }
+}
+
+dashboard_operator_summaries_to_verification = code_dashboard_operator_request_summaries -> code_dashboard_operator_verification "Shows independent verification on the matching card" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-summaries-to-verification"
+    }
+}
+
+dashboard_operator_verification_to_team_projection = code_dashboard_operator_verification -> code_dashboard_team_projection "Matches the stored Watchdog result against action and material identities" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-operator-verification-to-team-projection"
+    }
+}
+
+code_watchdog_approved_epic_planning = element "_observe_approved_epic_planning" "Function" "Rechecks an approved Epic against the original architecture unit and dependency-bound role receipts for Watchdog postcheck." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.approved-epic-planning"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/team_delivery.py"
+        "cascade.sourceSymbol" "_observe_approved_epic_planning"
+    }
+}
+
+code_workspace_epic_approval_transition = element "_verify_epic_approval_transition" "Function" "Proves the single approval-only document commit from the pinned Epic plan and rechecks the live document." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.epic-approval-transition"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "_verify_epic_approval_transition"
+    }
+}
+
+rel_watchdog_observe_approved_epic = code_watchdog_team_observe -> code_watchdog_approved_epic_planning "Rechecks the original planning obligation after human approval" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-observe-approved-epic"
+    }
+}
+
+rel_watchdog_approved_epic_architecture = code_watchdog_approved_epic_planning -> code_workspace_planning_architecture "Requires the original proposal and independently proved approval-only transition" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-approved-epic-architecture"
+    }
+}
+
+rel_watchdog_approved_epic_signoffs = code_watchdog_approved_epic_planning -> code_epic_current_signoffs "Reads both current dependency-bound receipts at the original revision" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-approved-epic-signoffs"
+    }
+}
+
+rel_workspace_planning_approval_transition = code_workspace_planning_architecture -> code_workspace_epic_approval_transition "Verifies only the approval document delta and still checks current architecture" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-approval-transition"
+    }
+}
+
+code_workspace_checkout_capture = element "capture_operator_checkout" "Function" "Pins a registered owner and exact Git generation. Saves an independent local repository, raw index and physical bytes after restoration proof." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-capture"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "capture_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reconstruct = element "reconstruct_operator_checkout" "Function" "Reopens a completed capture and verifies refs, stage entries and physical bytes in a disposable detached Git worktree." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reconstruct"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "reconstruct_operator_checkout"
+    }
+}
+
+code_workspace_checkout_reopen = element "open_checkout_capture" "Function" "Rejoins the same content-addressed capture and verifies it before returning a recovery reference." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reopen"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "open_checkout_capture"
+    }
+}
+
+code_workspace_checkout_rehearse = element "rehearse_operator_checkout" "Function" "Fences the exact target, classifies scoped intent and records private committed, staged and working candidate trees or a typed hold." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-rehearse"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_recovery.py"
+        "cascade.sourceSymbol" "rehearse_operator_checkout"
+    }
+}
+
+code_workspace_capture_to_inspect = code_workspace_checkout_capture -> code_workspace_inspect_trunk "Rechecks original checkout generation and freshly fetched target" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-inspect"
+    }
+}
+
+code_workspace_capture_to_reopen = code_workspace_checkout_capture -> code_workspace_checkout_reopen "Returns only a reopened completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-capture-to-reopen"
+    }
+}
+
+code_workspace_reopen_to_reconstruct = code_workspace_checkout_reopen -> code_workspace_checkout_reconstruct "Proves independent restoration" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-reopen-to-reconstruct"
+    }
+}
+
+code_workspace_rehearse_to_reopen = code_workspace_checkout_rehearse -> code_workspace_checkout_reopen "Requires an intact completed capture" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-reopen"
+    }
+}
+
+code_workspace_rehearse_to_inspect = code_workspace_checkout_rehearse -> code_workspace_inspect_trunk "Fences the configured remote target before and after replay" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-rehearse-to-inspect"
+    }
+}
+
+code_workspace_checkout_reconcile = element "reconcile_operator_checkout" "Function" "Join the original action and exact queued local authority. Settle an interrupted intent only from fresh checkout readback." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-reconcile"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_application.py"
+        "cascade.sourceSymbol" "reconcile_operator_checkout"
+    }
+}
+
+code_workspace_checkout_apply = element "_apply_authorized" "Function" "Reopen private rehearsal, compare start or result, and fence branch, index and guarded file changes with displaced inode retention." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-apply"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_application.py"
+        "cascade.sourceSymbol" "_apply_authorized"
+    }
+}
+
+code_boss_current_epic_acceptance = element "_current_accepted_epic_review" "Function" "Re-observe the original forge route, accepted merge and exact CI after local application or retirement." {
+    properties {
+        "cascade.semanticId" "element.code.boss.current-epic-acceptance"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_current_accepted_epic_review"
+    }
+}
+
+code_boss_trunk_preflight_to_code_workspace_checkout_reconcile = code_boss_trunk_preflight -> code_workspace_checkout_reconcile "Rejoin exact pre-review checkout authority before fresh eligibility" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_operator_sync_to_code_workspace_checkout_reconcile = code_workspace_operator_sync -> code_workspace_checkout_reconcile "Rejoin verified-closeout checkout authority after target board proof" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-operator-sync-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_checkout_reconcile_to_code_workspace_checkout_apply = code_workspace_checkout_reconcile -> code_workspace_checkout_apply "Persist intent and settle only observed application" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-reconcile-to-code-workspace-checkout-apply"
+    }
+}
+
+code_workspace_checkout_apply_to_code_workspace_checkout_rehearse = code_workspace_checkout_apply -> code_workspace_checkout_rehearse "Repeat the exact private rehearsal before writing or settling" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-apply-to-code-workspace-checkout-rehearse"
+    }
+}
+
+code_boss_merged_epic_to_code_boss_current_epic_acceptance = code_boss_merged_epic -> code_boss_current_epic_acceptance "Recheck forge acceptance and merge-SHA CI after Workspace sync" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-current-epic-acceptance"
+    }
+}
+
+code_boss_epic_finalization_to_code_boss_current_epic_acceptance = code_boss_epic_finalization -> code_boss_current_epic_acceptance "Recheck accepted merge and CI after retirement" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-finalization-to-code-boss-current-epic-acceptance"
+    }
+}
+
+code_workspace_checkout_decision = element "reconcile_checkout_decision" "Function" "Classifies local intent against the original gate and binds a fresh request or delegates exact application." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-decision"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "reconcile_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_fence = element "verify_checkout_decision" "Function" "Compares the current registered owner, gate, Git target, index and working bytes with the captured and rehearsed evidence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-fence"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "verify_checkout_decision"
+    }
+}
+
+code_workspace_checkout_answer_replay = element "replay_checkout_decision" "Function" "Rejoins the saved event under the existing owner queue and resumes its gate without a provider turn." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-answer-replay"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "replay_checkout_decision"
+    }
+}
+
+code_workspace_checkout_gate_receipt = element "record_checkout_gate" "Function" "Records independent preflight or Boss acceptance against the exact local application receipt." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-gate-receipt"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/operator_checkout_decision.py"
+        "cascade.sourceSymbol" "record_checkout_gate"
+    }
+}
+
+code_dashboard_checkout_decision = element "renderCheckoutDecision" "Function" "Displays bounded checkout diff metadata, private recovery references, and separate local, review and Boss outcomes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.checkout-decision"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "renderCheckoutDecision"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_operator_publish = code_workspace_checkout_decision -> code_workspace_operator_publish "Publishes the exact evidence and local choices" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-operator-publish"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_reconcile = code_workspace_checkout_decision -> code_workspace_checkout_reconcile "Joins the existing application writer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-reconcile"
+    }
+}
+
+code_workspace_operator_submit_to_code_workspace_checkout_answer_fence = code_workspace_operator_submit -> code_workspace_checkout_answer_fence "Checks fresh material before saving a checkout answer" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-operator-submit-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_checkout_decision_to_code_workspace_checkout_answer_fence = code_workspace_checkout_decision -> code_workspace_checkout_answer_fence "Refuses or refreshes changed evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-decision-to-code-workspace-checkout-answer-fence"
+    }
+}
+
+code_workspace_delivery_locked_to_code_workspace_checkout_answer_replay = code_workspace_delivery_locked -> code_workspace_checkout_answer_replay "Consumes the exact checkout event before advancing the owner cursor" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-delivery-locked-to-code-workspace-checkout-answer-replay"
+    }
+}
+
+code_dashboard_operator_form_to_code_dashboard_checkout_decision = code_dashboard_operator_form -> code_dashboard_checkout_decision "Displays checkout evidence and the saved outcome" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-operator-form-to-code-dashboard-checkout-decision"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_trunk_preflight = code_workspace_checkout_answer_replay -> code_boss_trunk_preflight "Re-enters the original pre-review gate" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-trunk-preflight"
+    }
+}
+
+code_workspace_checkout_answer_replay_to_code_boss_merged_epic = code_workspace_checkout_answer_replay -> code_boss_merged_epic "Re-enters the accepted review gate after fresh forge observation" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-merged-epic"
+    }
+}
+
+code_boss_trunk_preflight_to_code_workspace_checkout_gate_receipt = code_boss_trunk_preflight -> code_workspace_checkout_gate_receipt "Records exact preflight readback" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-gate-receipt"
+    }
+}
+
+code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged_epic -> code_workspace_checkout_gate_receipt "Records verified closure after persisted independent acceptance" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-workspace-checkout-gate-receipt"
+    }
+}
+
+code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function" "Checks the durable supersession fence under the lifecycle lock before Feature dispatch." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.feature-retirement-dispatch"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "dispatch_feature"
+    }
+}
+
+code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks current projected obligations and requires an independent physical review proof." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-child-gate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_epic_close_blocker"
+    }
+}
+
+code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" "Function" "Checks direct Feature delivery or reconciled cancellation." {
+    properties {
+        "cascade.semanticId" "element.code.boss.cancelled-feature-proof"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_child_feature_satisfies_closeout"
+    }
+}
+
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery and exact cancelled obligations before Feature rollup." {
+    properties {
+        "cascade.semanticId" "element.code.boss.feature-child-gate"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/rollup.py"
+        "cascade.sourceSymbol" "_all_child_tasks_completed"
+    }
+}
+
+code_boss_epic_child_gate_to_code_boss_cancelled_feature_proof_retirement = code_boss_epic_child_gate -> code_boss_cancelled_feature_proof "Checks each Feature obligation in the merged board" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-child-gate-to-code-boss-cancelled-feature-proof-retirement"
+    }
+}
+
+code_boss_feature_to_code_boss_feature_child_gate_retirement = code_boss_feature -> code_boss_feature_child_gate "Checks terminal Tasks before rollup" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-to-code-boss-feature-child-gate-retirement"
+    }
+}
+
+code_boss_epic_to_code_boss_epic_child_gate_retirement = code_boss_epic -> code_boss_epic_child_gate "Checks children before closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-to-code-boss-epic-child-gate-retirement"
+    }
+}
+
+code_epic_supersede_feature = element "supersede_feature" "Function" "Submit the invoking Epic and exact accepted decision to Board" {
+    properties {
+        "cascade.semanticId" "element.code.epic.supersede-feature"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/registry.py"
+        "cascade.sourceSymbol" "supersede_feature"
+    }
+}
+
+code_feature_supersede_task = element "supersede_task" "Function" "Submit the invoking Feature and exact accepted decision to Board" {
+    properties {
+        "cascade.semanticId" "element.code.feature.supersede-task"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/registry.py"
+        "cascade.sourceSymbol" "supersede_task"
+    }
+}
+
+code_task_execution_view = element "execution_view" "Function" "Read durable execution evidence used to preserve started Tasks" {
+    properties {
+        "cascade.semanticId" "element.code.task.execution-view"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "execution_view"
+    }
+}
+
+code_board_supersession = element "admit_child_supersession" "Function" "Prove scope, authority and unstarted state and persist an exact admission before cancellation" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "admit_child_supersession"
+    }
+}
+
+code_board_supersession_read = element "read_supersession_admission" "Function" "Read the retained generation and verify its request identity after restart" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession-read"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "read_supersession_admission"
+    }
+}
+
+code_board_supersession_outcome = element "SupersessionOutcome" "TypedDict" "Carries owner, request, dispatch fence, cleanup and prerequisite independently" {
+    properties {
+        "cascade.semanticId" "element.code.board.supersession-outcome"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "SupersessionOutcome"
+    }
+}
+
+code_watchdog_supersession_refusal = element "_supersession_refusal" "Function" "Refuse an admitted child or unreadable admission evidence under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.supersession-refusal"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_supersession_refusal"
+    }
+}
+
+rel_epic_registry_supersede_feature = code_epic_registry -> code_epic_supersede_feature "Registers the scoped tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-registry-supersede-feature"
+    }
+}
+
+rel_epic_supersede_feature_admission = code_epic_supersede_feature -> code_board_supersession "Delegates exact direct-child admission" {
+    properties {
+        "cascade.semanticId" "relationship.rel-epic-supersede-feature-admission"
+    }
+}
+
+rel_feature_registry_supersede_task = code_feature_registry -> code_feature_supersede_task "Registers the scoped tool" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-registry-supersede-task"
+    }
+}
+
+rel_feature_supersede_task_admission = code_feature_supersede_task -> code_board_supersession "Delegates exact direct-child admission" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-supersede-task-admission"
+    }
+}
+
+rel_board_supersession_to_cancel = code_board_supersession -> code_board_cancel "Resume checkpointed cancellation for the admitted generation" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-cancel"
+    }
+}
+
+rel_board_supersession_to_read = code_board_supersession -> code_board_supersession_read "Match an existing generation before replay" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-read"
+    }
+}
+
+rel_board_supersession_to_outcome = code_board_supersession -> code_board_supersession_outcome "Returns typed state" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-to-outcome"
+    }
+}
+
+rel_board_supersession_task_execution = code_board_supersession -> code_task_execution_view "Check for durable Task execution history" {
+    properties {
+        "cascade.semanticId" "relationship.rel-board-supersession-task-execution"
+    }
+}
+
+rel_watchdog_task_supersession = code_watchdog_dispatch -> code_watchdog_supersession_refusal "Checks the fence before Task dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-task-supersession"
+    }
+}
+
+rel_watchdog_feature_supersession = code_watchdog_feature_retirement_dispatch -> code_watchdog_supersession_refusal "Checks the fence before Feature dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-feature-supersession"
+    }
+}
+
+rel_watchdog_read_supersession = code_watchdog_supersession_refusal -> code_board_supersession_read "Reads the durable dispatch fence" {
+    properties {
+        "cascade.semanticId" "relationship.rel-watchdog-read-supersession"
+    }
+}
+
+code_board_canonical_lifecycle = element "read_canonical_lifecycle_doc" "Function" "Proves the physical lifecycle owner and committed document before cancellation writes." {
+    properties {
+        "cascade.semanticId" "element.code.board.canonical-lifecycle"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/supersession.py"
+        "cascade.sourceSymbol" "read_canonical_lifecycle_doc"
+    }
+}
+
+code_board_cancellation_fence = element "verify_cancellation_decision" "Function" "Checks the displayed decision against the surviving parent, committed cleanup and exact generation." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancellation-fence"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "verify_cancellation_decision"
+    }
+}
+
+code_cli_cancellation = element "_run_cancellation_command" "Function" "Resolves configured repository roles and submits cancellation or the exact local operator decision." {
+    properties {
+        "cascade.semanticId" "element.code.cli.cancellation"
+        "cascade.parent" "element.component.workspace-commands"
+        "cascade.sourcePath" "cascade/cli.py"
+        "cascade.sourceSymbol" "_run_cancellation_command"
+    }
+}
+
+code_dashboard_cancellation = element "project_cancellation_feedback" "Function" "Reads canonical cleanup and disposition and shows the prerequisite when feedback is missing or unproved." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cancellation"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "project_cancellation_feedback"
+    }
+}
+
+code_dashboard_cancellation_ui = element "appendCancellationEvidence" "Function" "Shows the canonical owner, cleanup and disposition in the board and operator decision form." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cancellation-ui"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/operator_decision_ui.js"
+        "cascade.sourceSymbol" "appendCancellationEvidence"
+    }
+}
+
+rel_cli_cancellation = code_cli_main -> code_cli_cancellation "Routes local cancellation and disposition commands" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation"
+    }
+}
+
+rel_cli_cancellation_service = code_cli_cancellation -> code_board_cancel "Runs the canonical cancellation lifecycle" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation-service"
+    }
+}
+
+rel_cli_cancellation_answer = code_cli_cancellation -> code_workspace_operator_submit "Submits the exact authenticated operator answer" {
+    properties {
+        "cascade.semanticId" "relationship.cli-cancellation-answer"
+    }
+}
+
+rel_board_cancel_owner = code_board_cancel -> code_board_canonical_lifecycle "Re-resolves physical lifecycle documents before transitions" {
+    properties {
+        "cascade.semanticId" "relationship.board-cancel-owner"
+    }
+}
+
+rel_board_feedback_owner = code_board_feedback -> code_board_canonical_lifecycle "Rechecks the surviving owner and cleanup" {
+    properties {
+        "cascade.semanticId" "relationship.board-feedback-owner"
+    }
+}
+
+rel_board_disposition_fence = code_board_disposition -> code_board_cancellation_fence "Checks the saved answer against the exact cleanup evidence" {
+    properties {
+        "cascade.semanticId" "relationship.board-disposition-fence"
+    }
+}
+
+rel_board_answer_fence = code_workspace_operator_submit -> code_board_cancellation_fence "Verifies the canonical cancellation binding before saving" {
+    properties {
+        "cascade.semanticId" "relationship.board-answer-fence"
+    }
+}
+
+rel_board_answer_apply = code_workspace_operator_submit -> code_board_disposition "Applies the saved cancellation disposition without a provider turn" {
+    properties {
+        "cascade.semanticId" "relationship.board-answer-apply"
+    }
+}
+
+rel_dashboard_cancellation_read = code_dashboard_review_serialization -> code_dashboard_cancellation "Reads current cancellation evidence without repair" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-cancellation-read"
+    }
+}
+
+rel_dashboard_cancellation_ui = code_dashboard_operator_form -> code_dashboard_cancellation_ui "Displays the exact cancellation evidence in Review and respond" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-cancellation-ui"
+    }
+}
+
+code_boss_epic_review_children = element "_incomplete_epic_review_children" "Function" "Checks required children and their parent at one pinned physical review revision." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-review-children"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "_incomplete_epic_review_children"
+    }
+}
+
+code_workspace_physical_closeout_board = element "read_closeout_board" "Function" "Reads selected physical records from one Git tree and refuses duplicate or invalid copies." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.physical-closeout-board"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/closeout.py"
+        "cascade.sourceSymbol" "read_closeout_board"
+    }
+}
+
+code_board_cancellation_closeout = element "cancellation_satisfies_closeout" "Function" "Matches the supplied physical or projected copy to canonical cleanup, disposition and replacement acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.board.cancellation-closeout"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "cancellation_satisfies_closeout"
+    }
+}
+
+code_boss_epic_child_gate_to_code_boss_epic_review_children = code_boss_epic_child_gate -> code_boss_epic_review_children "Inspects the pinned physical review independently" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-child-gate-to-code-boss-epic-review-children"
+    }
+}
+
+code_boss_epic_review_children_to_code_boss_cancelled_feature_proof = code_boss_epic_review_children -> code_boss_cancelled_feature_proof "Checks the physical parent and child together" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-review-children-to-code-boss-cancelled-feature-proof"
+    }
+}
+
+code_boss_epic_review_children_to_code_workspace_physical_closeout_board = code_boss_epic_review_children -> code_workspace_physical_closeout_board "Reads exact committed lifecycle copies" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-review-children-to-code-workspace-physical-closeout-board"
+    }
+}
+
+code_boss_merged_epic_to_code_boss_epic_review_children = code_boss_merged_epic -> code_boss_epic_review_children "Rechecks accepted source and merge revisions" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-epic-review-children"
+    }
+}
+
+code_boss_cancelled_feature_proof_to_code_board_cancellation_closeout = code_boss_cancelled_feature_proof -> code_board_cancellation_closeout "Requires canonical cleanup and disposition" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-cancelled-feature-proof-to-code-board-cancellation-closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_code_board_cancellation_closeout = code_boss_feature_child_gate -> code_board_cancellation_closeout "Applies the same cancellation contract" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-code-board-cancellation-closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_code_workspace_physical_closeout_board = code_boss_feature_child_gate -> code_workspace_physical_closeout_board "Reads the Feature owner commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-code-workspace-physical-closeout-board"
+    }
+}
+
+code_watchdog_team_observe_to_code_boss_epic_child_gate = code_watchdog_team_observe -> code_boss_epic_child_gate "Rechecks both Epic closeout representations" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-boss-epic-child-gate"
+    }
+}
+
+code_watchdog_team_observe_to_code_boss_feature_child_gate = code_watchdog_team_observe -> code_boss_feature_child_gate "Rechecks Task obligations and keeps retirements separate from delivery handoffs" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-team-observe-to-code-boss-feature-child-gate"
+    }
+}
+
+code_boss_epic_tracking_pin = element "EpicReviewSnapshot" "Dataclass" "Keeps the exact published tracking tree for split-repository child closeout across review refresh and restart." {
+    properties {
+        "cascade.semanticId" "element.code.boss.epic-tracking-pin"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "EpicReviewSnapshot"
+    }
+}
+
+code_teams_history_to_scoped_retirement = code_teams_history_proof -> code_board_cancellation_closeout "Checks scoped first-time retirement before admitting added feedback" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-history-to-scoped-retirement"
+    }
+}
+
+teams_prove_board_history = team_component -> board_component "Proves physical history and scoped cancellation additions" {
+    properties {
+        "cascade.semanticId" "relationship.teams-prove-board-history"
+    }
+}
+
+code_boss_publish_to_epic_child_proof = code_boss_publish_epic -> code_boss_epic_review_children "Rechecks the final committed review source before push" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-epic-child-proof"
+    }
+}
+
+code_boss_publish_to_tracking_pin = code_boss_publish_epic -> code_boss_epic_tracking_pin "Retains the separate tracking commit for split review evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-publish-to-tracking-pin"
+    }
+}
+
+code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_tracking_pin "Reuses the original pinned tracking commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-landed-to-tracking-pin"
+    }
+}
+
+code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Normalizes delivered Tasks while preserving reconciled cancellation history in the final review tree." {
+    properties {
+        "cascade.semanticId" "element.code.feature.publication-retirements"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "prepare_feature_publication"
+    }
+}
+
+code_board_retain_publication_cancellations = element "retain_publication_cancellations" "Function" "Pins the exact original commit per scoped cancellation before published branch normalization." {
+    properties {
+        "cascade.semanticId" "element.code.board.retain-publication-cancellations"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/cancellation_feedback.py"
+        "cascade.sourceSymbol" "retain_publication_cancellations"
+    }
+}
+
+code_feature_publication_to_closeout_proof = code_feature_publication_retirements -> code_board_cancellation_closeout "Requires exact retirement evidence before omitting a Task trailer" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-closeout-proof"
+    }
+}
+
+code_feature_publication_to_history_pin = code_feature_publication_retirements -> code_board_retain_publication_cancellations "Preserves admission ancestry before the branch advances" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-history-pin"
+    }
+}
+
+code_boss_review_to_feature_publication = code_boss_review -> code_feature_publication_retirements "Publishes delivery trailers and retains retired board records" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-feature-publication"
+    }
+}
+
+code_workspace_retirement_to_cancellation_proof = code_workspace_descendant_proof -> code_board_cancellation_closeout "Rechecks cancelled descendants in owner and destination before checkout removal" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retirement-to-cancellation-proof"
+    }
+}
+
+workspace_checks_board_retirement = workspace_component -> board_component "Verifies surviving cancellation and disposition during checkout retirement" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-checks-board-retirement"
+    }
+}
+
+code_workspace_retirement_to_physical_closeout = code_workspace_descendant_proof -> code_workspace_physical_closeout_board "Validates cancelled descendants at the surviving destination commit" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retirement-to-physical-closeout"
     }
 }

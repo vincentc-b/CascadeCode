@@ -255,7 +255,7 @@ def compute_feature_readiness(
     if parent is not None:
         from cascade.cancellation_feedback import cancellation_dispatch_gated
 
-        if cancellation_dispatch_gated(parent):
+        if cancellation_dispatch_gated(parent, board=board, root=root, dispatch_id=meta.id):
             blockers.append("parent_cancellation_pending")
             reasons.append(
                 _reason(

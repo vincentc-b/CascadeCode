@@ -296,6 +296,9 @@ def resume_inflight_graphs(root: Path) -> None:
 
     from cascade.task.action_recovery import pending_recovery_team_ids
 
+    from cascade.workspace.operator_decisions import replay_operator_answers
+
+    replay_operator_answers(root=repo)
     board = merged_board(repo)
     from cascade.epic.return_graph import recover_returns
     recover_returns(root=repo)
@@ -374,6 +377,9 @@ def deliver_queue_kickoffs(root: Path) -> None:
 
     from cascade.task.action_recovery import pending_recovery_team_ids
 
+    from cascade.workspace.operator_decisions import replay_operator_answers
+
+    replay_operator_answers(root=repo)
     board = merged_board(repo)
     from cascade.epic.return_graph import recover_returns
     recover_returns(root=repo)
@@ -601,7 +607,9 @@ def _run_queue_delivery_locked(
     *,
     retry_staged: bool = False,
 ) -> None:
-    from cascade.watchdog.events import read_events
+    from cascade.watchdog.events import OPERATOR_ANSWER_EVENT, read_events
+    from cascade.workspace.operator_checkout_decision import replay_checkout_decision
+    from cascade.workspace.operator_decisions import operator_answer_event_ready
 
     retained_delivery: dict | None = None
     if tier == "task":
@@ -635,14 +643,14 @@ def _run_queue_delivery_locked(
     retained_actionable = bool(
         retained_delivery and retained_delivery.get("actionable")
     )
-    if retry_staged and (
-        retained_delivery is None or retained_actionable
-    ) and _unanswered_staged_input(
-        work_id, tier, root=repo, feature_id=feature_id
+    if retry_staged and _unanswered_staged_input(
+        work_id, tier, root=repo, feature_id=feature_id,
+        operator_only=retained_delivery is not None and not retained_actionable,
     ):
         kickoff_turn(
             KickoffReason(
                 kind="queue_event",
+                queue_batch_staged=True,
                 work_id=work_id,
                 by="watchdog",
                 root=repo,
@@ -656,7 +664,7 @@ def _run_queue_delivery_locked(
         queue_size = queue_byte_size(work_id, root=repo)
         if queue_size <= before:
             return
-        new_events, new_offset = read_events(work_id, before, root=repo)
+        new_events, new_offset = read_events(work_id, before, root=repo, operator_answers="isolate")
         if not new_events:
             return
         if tier in {"epic", "feature"} and _mandatory_queue_refresh_pending(work_id, new_events, root=repo):
@@ -673,8 +681,15 @@ def _run_queue_delivery_locked(
         if tier in {"epic", "feature"}:
             from cascade.watchdog.team_delivery import filter_team_delivery_events
             new_events = filter_team_delivery_events(work_id, new_events, root=repo)
+        operator_event = new_events and new_events[0].type == OPERATOR_ANSWER_EVENT
+        if operator_event:
+            event = new_events[0]
+            new_events = (
+                [event] if not replay_checkout_decision(work_id, event, root=repo)
+                and operator_answer_event_ready(work_id, event, root=repo) else []
+            )
         staged = _staged_messages_from_queue_events(new_events, repo)
-        if retained_delivery is not None and not retained_actionable:
+        if retained_delivery is not None and not retained_actionable and not operator_event:
             # Polls and generic messages may advance the durable cursor for a
             # completed Feature owner, but cannot create repair authority or a
             # paid planning turn.  A current admitted repair is rechecked under
@@ -703,6 +718,7 @@ def _run_queue_delivery_locked(
             kickoff_turn(
                 KickoffReason(
                     kind="queue_event",
+                    queue_batch_staged=True,
                     work_id=work_id,
                     by="watchdog",
                     root=repo,
@@ -982,7 +998,7 @@ def _kickoff_turn(reason: KickoffReason, repo: Path) -> bool:
         return False
 
     feature_id = reason.feature_id or (doc.meta.parent if doc is not None else None)
-    if reason.kind != "resume_inflight" and not _graph_has_inflight_turn(
+    if reason.kind != "resume_inflight" and not reason.queue_batch_staged and not _graph_has_inflight_turn(
         reason.work_id,
         tier,
         root=repo,
@@ -1355,6 +1371,7 @@ def _unanswered_staged_input(
     *,
     root: Path,
     feature_id: str | None,
+    operator_only: bool = False,
 ) -> bool:
     """True when the last checkpointed message is input with no role reply yet."""
 
@@ -1364,7 +1381,14 @@ def _unanswered_staged_input(
     ):
         return False
     messages = state.get("messages") or []
-    return bool(messages) and messages[-1].get("role") in {"event", "human"}
+    if not messages:
+        return False
+    last = messages[-1]
+    if operator_only:
+        from cascade.watchdog.events import OPERATOR_ANSWER_EVENT
+
+        return last.get("role") == "event" and last.get("name") == OPERATOR_ANSWER_EVENT
+    return last.get("role") in {"event", "human"}
 
 
 def _queue_offset(
