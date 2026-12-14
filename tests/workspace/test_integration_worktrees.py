@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import threading
@@ -1432,6 +1433,79 @@ def test_feature_retirement_requires_exact_review_and_target_integration(
         },
     )
     assert prove_terminal_retirement("feature", "feat_001", trunk=root).ok
+
+
+def test_retire_verified_feature_repair_after_epic_target_is_deleted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    import cascade.review as review
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed", children=["feat_001"])
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    feature = ensure_integration_worktree(
+        "feature", "feat_001", branch="feat/feat_001", base_ref="HEAD", trunk=root,
+    )
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    source = git("rev-parse", feature.branch)
+    git("commit", "--allow-empty", "-m", "Accept Feature review")
+    merge = git("rev-parse", "HEAD")
+    git("branch", "epic/epic_001", merge)
+    git("commit", "--allow-empty", "-m", "Accept Epic review")
+    epic_merge = git("rev-parse", "HEAD")
+    action_id = "feature_repair:feat_001:one"
+    url = "https://example.test/pulls/1"
+    record = {
+        "closed": True, "reconciliation_status": "accepted", "current_generation": 1,
+        "action_id": action_id, "publication_action_id": action_id, "url": url,
+        "source_branch": feature.branch, "target_branch": "epic/epic_001",
+        "source_head": source, "accepted_source_head": source, "accepted_merge_sha": merge,
+        "target_head": source, "accepted_target_head": source,
+    }
+    record["completion_receipt"] = review._completion_identity(record)
+    record["generations"] = {"1": dict(record)}
+    (root / ".cascade" / "reviews.json").write_text(json.dumps({"feat_001": record}))
+    receipt = {
+        "verified": True, "feature_id": "feat_001", "repair_action_id": action_id,
+        "repair_generation": 1, "source_head": source, "target_head": merge,
+        "accepted_merge_sha": merge, "forge_state": "merged",
+    }
+    action = {
+        "phase": "verified", "repair_route": "open_review", "generation": 1,
+        "action_id": action_id, "review_url": url, "source_ref": feature.branch,
+        "target_ref": "epic/epic_001", "epic_id": "epic_001", "verification_postcheck": receipt,
+    }
+    parent_review = SimpleNamespace(
+        stage="completed", source_branch="epic/epic_001", verified_closure=True,
+        accepted_merge_sha=epic_merge,
+    )
+    monkeypatch.setattr(review, "epic_review_snapshot", lambda *_args, **_kwargs: parent_review)
+    monkeypatch.setattr("cascade.feature.repair.feature_repair_actions", lambda *_args, **_kwargs: [action])
+    monkeypatch.setattr(
+        "cascade.feature.repair.latest_feature_repair_records",
+        lambda *_args, **_kwargs: {"feat_001": action},
+    )
+    fresh = {"verified": False, "reason": "target_head_unavailable"}
+    monkeypatch.setattr(
+        "cascade.watchdog.incident_postcheck.reconcile_open_review_repair",
+        lambda *_args, **_kwargs: fresh,
+    )
+
+    assert prove_terminal_retirement("feature", "feat_001", trunk=root).ok
+
+    fresh["reason"] = "post_merge_checks_red"
+    assert not prove_terminal_retirement("feature", "feat_001", trunk=root).ok
+    fresh["reason"] = "target_head_unavailable"
+    receipt["repair_generation"] = 2
+    assert not prove_terminal_retirement("feature", "feat_001", trunk=root).ok
+    receipt["repair_generation"] = 1
+    parent_review.accepted_merge_sha = source
+    assert not prove_terminal_retirement("feature", "feat_001", trunk=root).ok
 
 
 def test_restart_retires_terminal_review_worktree(tmp_path: Path) -> None:

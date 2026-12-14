@@ -6,6 +6,7 @@ import contextvars
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -665,7 +666,12 @@ def prove_terminal_retirement(
             )
 
             postcheck = reconcile_open_review_repair(work_id, root=product)
-            if postcheck.get("verified") is not True:
+            verified = postcheck.get("verified") is True or (
+                postcheck.get("reason") == "target_head_unavailable"
+                and parent.parent is not None
+                and verified_repair_on_closed_epic(work_id, parent.parent, root=product)
+            )
+            if not verified:
                 reason = str(postcheck.get("reason") or "external_acceptance_pending")
                 prerequisite = str(
                     postcheck.get("next_prerequisite")
@@ -855,6 +861,81 @@ def prove_terminal_retirement(
         True,
         required_descendants=required,
         persisted_descendants=tuple(persisted),
+    )
+
+
+def verified_repair_on_closed_epic(feature: str, epic: str, *, root: Path) -> bool:
+    """Prove previously accepted Feature repair history for checkout retirement."""
+    from cascade.board.context import resolve_tracking_root
+    from cascade.board.errors import BoardError
+    from cascade.feature.repair import latest_feature_repair_records
+    from cascade.review import (
+        _accepted_current_generation, _completion_identity, _git_ref_ancestor,
+        epic_review_snapshot, review_record_for_feature,
+    )
+    from cascade.workspace.closeout import read_closeout_board
+
+    product = locate_trunk(root)
+    epic_review = epic_review_snapshot(epic, root=product)
+    if (
+        epic_review is None or epic_review.stage != "completed" or not epic_review.verified_closure
+        or epic_review.source_branch != integration_branch("epic", epic)
+    ):
+        return False
+    review = review_record_for_feature(feature, root=product)
+    repair = latest_feature_repair_records({feature}, root=product).get(feature)
+    if (
+        not review or not repair or repair.get("phase") != "verified"
+        or not _accepted_current_generation(review)
+        or review.get("completion_receipt") != _completion_identity(review)
+    ):
+        return False
+    source_ref = integration_branch("feature", feature)
+    target_ref = integration_branch("epic", epic)
+    if (
+        repair.get("epic_id") != epic
+        or repair.get("source_ref") != source_ref or review.get("source_branch") != source_ref
+        or repair.get("target_ref") != target_ref or review.get("target_branch") != target_ref
+        or repair.get("review_url") != review.get("url")
+        or repair.get("generation") != review.get("current_generation")
+        or repair.get("action_id") != review.get("action_id")
+        or repair.get("action_id") != review.get("publication_action_id")
+    ):
+        return False
+    receipt = repair.get("verification_postcheck")
+    if (
+        not isinstance(receipt, dict) or receipt.get("verified") is not True
+        or receipt.get("forge_state") != "merged" or receipt.get("feature_id") != feature
+        or receipt.get("repair_action_id") != repair.get("action_id")
+        or receipt.get("repair_generation") != repair.get("generation")
+        or receipt.get("source_head") != review.get("accepted_source_head")
+        or receipt.get("accepted_merge_sha") != review.get("accepted_merge_sha")
+    ):
+        return False
+    # The exact previously verified target must be part of the accepted Epic
+    # merge on product trunk, even after the forge deletes the Epic branch.
+    tracking = resolve_tracking_root(product)
+    product_head = head_sha(product)
+    tracking_head = product_head if tracking == product else head_sha(tracking)
+    ancestry = (
+        receipt.get("accepted_merge_sha"), receipt.get("target_head"),
+        epic_review.accepted_merge_sha, product_head,
+    )
+    if (
+        tracking_head is None
+        or not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) for sha in ancestry)
+        or not all(_git_ref_ancestor(product, older, newer) for older, newer in zip(ancestry, ancestry[1:]))
+    ):
+        return False
+    try:
+        board = read_closeout_board(tracking, tracking_head, {epic, feature})
+    except BoardError:
+        return False
+    parent = board.by_id.get(epic)
+    child = board.by_id.get(feature)
+    return bool(
+        _terminal_meta(parent, "epic") and _terminal_meta(child, "feature")
+        and child.parent == epic and feature in parent.children
     )
 
 
