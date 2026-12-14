@@ -2,7 +2,7 @@
 id: epic_064
 title: Team recovery and operator decisions
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_064_001
@@ -15,7 +15,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-11'
-updated: '2026-12-13'
+updated: '2026-12-14'
 provider: codex
 flex_mode: false
 models:
