@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1184,12 +1184,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert symbol in page.locator("#architecture-target-detail").inner_text()
             if component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
-                "element.code.epic.role-receives-input",
+                "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
                 "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
                 "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
+                "element.code.board.feedback", "element.code.cli.cancellation",
+                "element.code.boss.epic-review-children", "element.code.workspace.physical-closeout-board",
+                "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1207,7 +1210,33 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 assert "components" in view.input_value()
 
         warm = time.monotonic()
-        if family == "mandatory-review":
+        cli_nodes = ()
+        if family == "child-closeout":
+            nodes = (
+                ("boss", "boss", "boss.epic-child-gate", "_epic_close_blocker"),
+                ("boss", "boss", "boss.epic-review-children", "_incomplete_epic_review_children"),
+                ("boss", "boss", "boss.feature-child-gate", "_all_child_tasks_completed"),
+                ("watchdog", "watchdog", "watchdog.team-observe", "_observe"),
+                ("workspace", "workspace", "workspace.physical-closeout-board", "read_closeout_board"),
+                ("feature-team", "feature", "feature.publication-retirements", "prepare_feature_publication"),
+                ("board", "board", "board.cancellation-closeout", "cancellation_satisfies_closeout"),
+            )
+            war_room_nodes = ()
+        elif family == "cancellation-feedback":
+            nodes = (
+                ("board", "board", "board.cancel", "cancel_work_item"),
+                ("board", "board", "board.feedback", "record_parent_cancellation_feedback"),
+                ("board", "board", "board.disposition", "choose_cancellation_disposition"),
+            )
+            cli_nodes = (
+                ("workspace-commands", "workspace-commands", "cli.cancellation", "_run_cancellation_command"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.operator-answer", "handle_post_operator_answer"),
+                ("dashboard", "dashboard", "dashboard.cancellation", "project_cancellation_feedback"),
+                ("dashboard", "dashboard", "dashboard.cancellation-ui", "appendCancellationEvidence"),
+            )
+        elif family == "mandatory-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
                 ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
@@ -1221,6 +1250,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
                 ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
             )
+        elif family == "supersession":
+            nodes = (
+                ("epic-team", "epic", "epic.supersede-feature", "supersede_feature"),
+                ("feature-team", "feature", "feature.supersede-task", "supersede_task"),
+                ("task-team", "task", "task.execution-view", "execution_view"),
+                ("board", "board", "board.supersession", "admit_child_supersession"),
+                ("watchdog", "watchdog", "watchdog.feature-retirement-dispatch", "dispatch_feature"),
+                ("watchdog", "watchdog", "watchdog.dispatch", "dispatch_task"),
+            )
+            war_room_nodes = ()
         elif family == "planning-recovery":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.team-admit", "reconcile_owner_delivery"),
@@ -1284,7 +1323,9 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("war-room-http", "war-room-http", "http.team-recheck", "recheck_team_delivery"),
                 ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
             )
-        for container, representatives in (("supervisor", nodes), ("war-room", war_room_nodes)):
+        for container, representatives in (
+            ("supervisor", nodes), ("war-room", war_room_nodes), ("cli", cli_nodes),
+        ):
             for i, (component, code_view, semantic, symbol) in enumerate(representatives):
                 # Inspect consecutive nodes in the same native view without
                 # repeatedly reopening its graph. Level up after the group.

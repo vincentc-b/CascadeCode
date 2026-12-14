@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cascade.board.errors import GitError
+from cascade.board.types import BoardIndex
 from cascade.workspace.trunk import resolve_product_trunk
 
 
@@ -141,6 +142,34 @@ class VerifiedTrunkWorkspace:
             )
         self.refresh_target()
         return proof.fingerprint
+
+
+def read_closeout_board(checkout: Path, revision: str, ids: set[str]) -> BoardIndex:
+    """Read exact physical records without board projection or split-root routing."""
+    from cascade.board.gitutil import read_blob
+    from cascade.board.parse import parse_text
+    from cascade.board.paths import column_dir, column_for_status
+    from cascade.board.work_ids import filename_work_id_prefix
+
+    entries = _git(checkout, "ls-tree", "-rz", revision, "--", "docs")
+    if entries.returncode:
+        raise CloseoutHistoryError(f"cannot read physical board at {revision}: {entries.stderr.strip()}")
+    board = BoardIndex(by_id={})
+    for row in entries.stdout.split("\0"):
+        if not row:
+            continue
+        identity, path = row.split("\t", 1)
+        relative = Path(path)
+        work_id = filename_work_id_prefix(relative.stem)
+        if relative.suffix != ".md" or work_id not in ids:
+            continue
+        if work_id in board.by_id or identity.split()[0] not in {"100644", "100755"}:
+            raise CloseoutHistoryError(f"ambiguous or nonregular {work_id} copy at {revision}:{path}")
+        meta = parse_text(read_blob(checkout, revision, path), checkout / relative).meta
+        if meta.id != work_id or relative.parent != column_dir(meta.tier, column_for_status(meta.status)):
+            raise CloseoutHistoryError(f"invalid lifecycle copy at {revision}:{path}")
+        board.by_id[work_id] = meta
+    return board
 
 
 def create_verified_trunk_workspace(

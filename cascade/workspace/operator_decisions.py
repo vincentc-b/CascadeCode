@@ -28,6 +28,7 @@ from cascade.task.operator_decisions import (
     original_budget_id,
     read_operator_decisions as read_operator_decisions,
     record_operator_answer,
+    record_operator_application,
     record_operator_queue_receipt,
     record_operator_request,
 )
@@ -127,6 +128,10 @@ def submit_operator_answer(
         return True
 
     try:
+        if action_id.startswith("cancellation:"):
+            return _submit_cancellation_answer(
+                repo, action_id, request_id, generation, evidence_ref, answer, authenticated_human,
+            )
         result = record_operator_answer(
             action_id,
             request_id,
@@ -156,6 +161,50 @@ def submit_operator_answer(
         return result
     except ActionRecoveryUnavailable:
         return {"status": "unavailable"}
+
+
+def _submit_cancellation_answer(
+    repo: Path, action_id: str, request_id: str, generation: str,
+    evidence_ref: str, answer: object, authenticated_human: AuthenticatedHuman | None,
+) -> OperatorDecisionResult:
+    from cascade.cancellation_feedback import CancellationFeedbackError, verify_cancellation_decision
+
+    def verify(request: dict) -> bool:
+        try:
+            verify_cancellation_decision(request, root=repo)
+        except CancellationFeedbackError:
+            return False
+        return True
+
+    with task_lifecycle_lock(root=repo):
+        result = record_operator_answer(
+            action_id, request_id, generation=generation, evidence_ref=evidence_ref,
+            answer=answer, authenticated_human=authenticated_human, root=repo,
+            verify_cancellation=verify,
+        )
+        if result.get("saved") and result.get("current"):
+            result.update(outcome=_apply_cancellation_answer(repo, action_id, request_id))
+        return result
+
+
+def _apply_cancellation_answer(repo: Path, action_id: str, request_id: str) -> str:
+    from cascade.cancellation_feedback import CANCELLATION_DECISION, choose_cancellation_disposition
+
+    with task_lifecycle_lock(root=repo):
+        action = load_action(action_id, root=repo) or {}
+        row = action.get("operator_requests", {}).get(request_id)
+        if action.get("action_kind") != CANCELLATION_DECISION or not row or not row.get("answer"):
+            return "feedback_decision_stale"
+        parent_id, child_id = row["request"]["affected_ids"]
+        try:
+            choose_cancellation_disposition(
+                parent_id, child_id, row["answer"]["choice_id"],
+                action_id=action_id, request_id=request_id, root=repo,
+            )
+        except BoardError as exc:
+            return getattr(exc, "code", "cancellation_application_pending")
+        record_operator_application(action_id, request_id, root=repo)
+        return "disposition_applied"
 
 
 def _event_payload(row: dict) -> dict:
@@ -229,17 +278,23 @@ def replay_operator_answers(*, root: Path) -> None:
         actions = recovery_actions(root=root)
     except ActionRecoveryUnavailable:
         return
+    from cascade.cancellation_feedback import CANCELLATION_DECISION
+
     for action in actions:
         for request_id, row in action.get("operator_requests", {}).items():
             if (
                 row.get("answer")
                 and not row.get("queued_at")
+                and not row.get("applied_at")
                 and current_request(action, row)
             ):
                 try:
-                    _reconcile_operator_answer(
-                        root, action["action_id"], request_id, schedule=False
-                    )
+                    if action["action_kind"] == CANCELLATION_DECISION:
+                        _apply_cancellation_answer(root, action["action_id"], request_id)
+                    else:
+                        _reconcile_operator_answer(
+                            root, action["action_id"], request_id, schedule=False
+                        )
                 except (OSError, ActionRecoveryUnavailable):
                     # The next delivery sweep or identical submission can rejoin.
                     continue

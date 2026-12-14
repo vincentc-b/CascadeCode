@@ -367,6 +367,16 @@ def accepted_activation_selection(monkeypatch, root: Path):
     )
 
 
+def configure_dispatch_provider(monkeypatch, root: Path) -> None:
+    """Supply a project default and matching discovery for legacy board fixtures."""
+    (root / "cascade.toml").write_text(
+        '[providers]\ndefault = "codex"\n[providers.codex]\n'
+        'epic = "accepted-model"\nfeature = "accepted-model"\ntask = "accepted-model"\n',
+        encoding="utf-8",
+    )
+    accepted_activation_selection(monkeypatch, root)
+
+
 def configure_planning_selection(doc, *, root: Path, selection) -> None:
     """Pin this fixture document's roles to the deterministic provider inventory."""
     roles = {

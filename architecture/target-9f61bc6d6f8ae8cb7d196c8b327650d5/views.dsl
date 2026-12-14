@@ -41,6 +41,7 @@ custom "cascade-epic-code" {
     include code_epic_activate_owner
     include code_epic_readiness
     include code_epic_signoff code_epic_current_signoffs
+    include code_epic_supersede_feature
     autoLayout lr
 }
 
@@ -54,6 +55,8 @@ custom "cascade-feature-code" {
     include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates
+    include code_feature_supersede_task
+    include code_feature_publication_retirements
     autoLayout lr
 }
 
@@ -75,6 +78,7 @@ custom "cascade-task-code" {
     include code_task_operator_request
     include code_task_operator_answer
     include code_task_operator_read
+    include code_task_execution_view
     autoLayout lr
 }
 
@@ -129,6 +133,13 @@ custom "cascade-board-code" {
     include code_board_write code_board_cancel code_board_feedback code_board_disposition
     include code_board_read
     include code_board_dispatch_gate
+    include code_board_supersession
+    include code_board_supersession_read
+    include code_board_supersession_outcome
+    include code_board_canonical_lifecycle
+    include code_board_cancellation_fence
+    include code_board_cancellation_closeout
+    include code_board_retain_publication_cancellations
     autoLayout lr
 }
 
@@ -165,6 +176,8 @@ custom "cascade-watchdog-code" {
     include code_watchdog_team_admit
     include code_watchdog_team_postcheck code_watchdog_approved_epic_planning
     include code_watchdog_team_turn code_watchdog_team_delivery_role
+    include code_watchdog_feature_retirement_dispatch
+    include code_watchdog_supersession_refusal
     autoLayout lr
 }
 
@@ -178,6 +191,10 @@ custom "cascade-boss-code" {
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
     include code_boss_lifecycle_source_equivalence
     include code_boss_current_epic_acceptance
+    include code_boss_epic_child_gate
+    include code_boss_cancelled_feature_proof
+    include code_boss_feature_child_gate
+    include code_boss_epic_review_children code_boss_epic_tracking_pin
     autoLayout lr
 }
 
@@ -231,6 +248,8 @@ custom "cascade-dashboard-code" {
     include code_dashboard_team_check_ui
     include code_dashboard_work_delivery code_dashboard_operator_request_summaries code_dashboard_operator_card code_dashboard_operator_detail code_dashboard_operator_form
     include code_dashboard_checkout_decision
+    include code_dashboard_cancellation
+    include code_dashboard_cancellation_ui
     autoLayout lr
 }
 
@@ -244,6 +263,7 @@ custom "cascade-workspace-commands-code" {
     include code_cli_runtime_authority code_cli_loaded_runtime code_cli_validate_runtime code_cli_host_verify_runtime code_cli_current_runtime
     include code_cli_prepared_candidate code_cli_prepare_candidate code_cli_recheck_candidate code_cli_package_receipt code_cli_transition_writer code_cli_transition_request code_cli_transition_resume code_cli_transition_recovery code_cli_transition_projection code_cli_transition_control code_cli_launcher_activation code_cli_worker_activation code_cli_full_pair_activation code_cli_full_pair_adoption code_cli_full_pair_completion code_cli_successor_status code_cli_refresh_process_observation code_cli_retained_observer code_cli_observe_pair code_cli_observe_worker_activation
     include code_cli_admission_request code_cli_admission_ack code_cli_admission_parser code_cli_admission_gate
+    include code_cli_cancellation
     autoLayout lr
 }
 
@@ -280,6 +300,7 @@ custom "cascade-workspace-code" {
     include code_workspace_checkout_reconcile
     include code_workspace_checkout_apply
     include code_workspace_checkout_decision code_workspace_checkout_answer_fence code_workspace_checkout_answer_replay code_workspace_checkout_gate_receipt
+    include code_workspace_physical_closeout_board
     autoLayout lr
 }
 

@@ -1629,6 +1629,27 @@ def test_cancel_owned_worktree_reports_dirty_refusal_without_mutation(
     assert _branch_exists(root, branch)
 
 
+def test_cancel_owned_task_preserves_a_fresh_execution_lease(tmp_path: Path) -> None:
+    from cascade.board.gitutil import head_sha
+    from cascade.task.execution import mark_running
+
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    branch = integration_branch("task", "task_001")
+    entry = ensure_integration_worktree(
+        "task", "task_001", branch=branch, base_ref="HEAD", trunk=root,
+    )
+    initial = head_sha(entry.path)
+    mark_running("task_001", root=root)
+    result = cancel_integration_worktree("task", "task_001", trunk=root, discard_uncommitted=True)
+
+    assert not result.complete
+    assert result.step == "verify_execution_owner"
+    assert head_sha(entry.path) == initial
+    assert _branch_exists(root, branch)
+    assert get_integration_worktree(root, "task", "task_001") == entry
+
+
 def test_normalized_task_proof_requires_the_accepted_native_merge(tmp_path: Path) -> None:
     from cascade.workspace.integration_worktree import _accepted_publication_tasks
 

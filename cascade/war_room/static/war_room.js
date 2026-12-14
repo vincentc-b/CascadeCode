@@ -2318,7 +2318,7 @@
       syncHelpers.appendBranchSyncToRow(row, item, column, actions);
     }
 
-    if (globalThis.OperatorDecisionUi && (item.periodic_check || item.operator_requests)) {
+    if (globalThis.OperatorDecisionUi && (item.periodic_check || item.operator_requests || item.cancellation)) {
       const decisions = document.createElement("div");
       decisions.className = "board-operator-decisions";
       globalThis.OperatorDecisionUi.appendDecisionSummary(decisions, item);

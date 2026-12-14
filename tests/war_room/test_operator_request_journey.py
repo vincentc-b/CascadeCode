@@ -238,3 +238,36 @@ def test_browser_recovers_lost_answer_then_waits_for_explicit_plan_approval(epic
             assert epic_plan_approved(EPIC, root=root)
         finally:
             browser.close()
+
+
+def test_cancellation_decision_http_reads_are_passive_and_answers_are_exact(tmp_path):
+    from cascade.board.gitutil import head_sha
+    from cascade.board.store import read_doc_in_worktree
+    from cascade.board.supersession import admit_child_supersession
+    from cascade.task.operator_decisions import read_operator_decisions
+    from tests.board.test_child_supersession import OPERATOR, REASON, _scenario as cancellation_scenario
+
+    root, owner, parent, child = cancellation_scenario(tmp_path, "epic")
+    retired = admit_child_supersession(
+        child.meta.id, parent.sha, REASON, parent_id=parent.meta.id, parent_tier="epic",
+        root=root, authenticated_human=OPERATOR,
+    )
+    request, = [row["request"] for row in read_operator_decisions(root=root, owner_id=parent.meta.id)]
+    before = head_sha(owner), _path(root).read_bytes()
+    with server_for(root) as base:
+        row = _board_row(base, "features", child.meta.id)
+        assert row["cancellation"]["owner_path"] == str(owner)
+        assert row["cancellation"]["request_id"] == retired["request_id"]
+        assert row["cancellation"]["cleanup_step"] == "complete"
+        detail = _get_json(base + REQUEST_PATH + "?" + _query(request))[1]
+        assert detail["request"]["cancellation_evidence"]["reason"] == REASON
+        assert (head_sha(owner), _path(root).read_bytes()) == before
+        body = _answer(request, {"choice_id": "continue_reduced_scope"})
+        assert _post_json(base + ANSWER_PATH, body)[0] == 401
+        assert _post_json(base + ANSWER_PATH, body | {"generation": "different"}, token=AUTH)[0] == 409
+        code, applied = _post_json(base + ANSWER_PATH, body, token=AUTH)
+        assert code == 200 and applied["outcome"] == "disposition_applied"
+        assert _post_json(base + ANSWER_PATH, body, token=AUTH) == (200, applied)
+        assert _post_json(base + ANSWER_PATH, _answer(request, {"choice_id": "replace_replan"}), token=AUTH)[0] == 409
+    assert not read_doc_in_worktree(parent.meta.id, root).meta.cancellation_feedback
+    assert read_doc_in_worktree(parent.meta.id, owner).meta.cancellation_feedback[0].decision_ref == request["request_id"]

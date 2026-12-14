@@ -104,6 +104,18 @@ def main(argv: list[str] | None = None) -> None:
         help="Git workspace root (default: current directory)",
     )
 
+    cancel_parser.add_argument("--supersession-id", help="Resume the exact admitted cancellation")
+
+    from cascade.cancellation_feedback import CANCELLATION_DISPOSITIONS
+
+    disposition_parser = subparsers.add_parser(
+        "cancel-disposition", help="Answer an exact cancellation decision",
+    )
+    disposition_parser.add_argument("disposition", choices=CANCELLATION_DISPOSITIONS)
+    disposition_parser.add_argument("--root", type=Path)
+    for flag in ("action-id", "request-id", "generation", "evidence-ref"):
+        disposition_parser.add_argument("--" + flag, required=True)
+
     register_probe_parser(subparsers)
     args = parser.parse_args(argv)
 
@@ -207,17 +219,55 @@ def main(argv: list[str] | None = None) -> None:
         run_probe_command(args)
         return
 
-    if args.command == "cancel":
+    if args.command in {"cancel", "cancel-disposition"}:
         try:
-            result = cancel_work_item(
-                args.work_id,
-                args.reason,
-                root=args.root if args.root is not None else Path.cwd(),
-                discard_uncommitted=args.discard_uncommitted,
-            )
-        except BoardError as exc:
+            _run_cancellation_command(args)
+        except (BoardError, WorkspaceError) as exc:
             print(str(exc), file=sys.stderr)
             raise SystemExit(1) from exc
+
+
+def _run_cancellation_command(args: argparse.Namespace) -> None:
+    from cascade.board.context import get_project_context, set_project_context
+    from cascade.workspace.integration_worktree import locate_trunk
+    from cascade.workspace.project_config import find_project_config, read_project_configuration
+    from cascade.workspace.repository_resolver import prepare_tracking_repository
+    from cascade.workspace.types import ProjectContext
+
+    root = locate_trunk((args.root or Path.cwd()).resolve())
+    previous = get_project_context()
+    if previous is None:
+        settings = read_project_configuration(find_project_config(root))
+        if settings.tracking_repository is not None:
+            tracking = prepare_tracking_repository(settings.tracking_repository, root / ".cascade")
+            set_project_context(ProjectContext(
+                ProjectContext.colocated(root).target, tracking,
+                architecture_destination=settings.architecture_destination,
+            ))
+    try:
+        if args.command == "cancel-disposition":
+            import getpass
+
+            from cascade.epic.dependency_approvals import AuthenticatedHuman
+            from cascade.workspace.operator_decisions import submit_operator_answer
+
+            if not args.action_id.startswith("cancellation:"):
+                raise BoardError("provide the displayed cancellation decision")
+            answer = submit_operator_answer(
+                args.action_id, args.request_id, generation=args.generation,
+                evidence_ref=args.evidence_ref, answer={"choice_id": args.disposition},
+                authenticated_human=AuthenticatedHuman(f"local:{getpass.getuser()}"),
+                root=root,
+            )
+            print(json.dumps(answer, sort_keys=True))
+            if answer.get("outcome") != "disposition_applied":
+                raise SystemExit(1)
+            return
+        result = cancel_work_item(
+            args.work_id, args.reason, root=root,
+            discard_uncommitted=args.discard_uncommitted,
+            supersession_id=args.supersession_id,
+        )
         if not result.complete:
             print(
                 f"{result.work_id}: cancelling; cleanup failed at "
@@ -227,7 +277,12 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(1)
         state = "cancelled" if result.changed else "already cancelled"
         print(f"{result.work_id}: {state}")
-        return
+        if result.feedback:
+            print(json.dumps(result.feedback, sort_keys=True))
+            if result.feedback["status"] != "recorded":
+                raise SystemExit(1)
+    finally:
+        set_project_context(previous)
 
 
 if __name__ == "__main__":

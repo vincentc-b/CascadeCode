@@ -198,6 +198,11 @@ def invoke_tool(epic_id: str, name: str, args: dict, *, root: Path) -> object:
         raise PermissionError(
             "unexecuted repair disposition does not accept caller authority overrides"
         )
+    if name == "supersede_feature" and set(args) - {
+        "child_id", "parent_revision", "reason", "action_id", "decision_ref",
+        "replacement_id", "replacement_revision", "accepted_delivery",
+    }:
+        raise PermissionError("supersession requires the invoking team and repository")
     tools = epic_tools()
     if name not in tools:
         raise KeyError(name)

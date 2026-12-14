@@ -141,6 +141,10 @@ def render_doc(doc: WorkDoc) -> str:
         payload["cancellation_reason"] = meta.cancellation_reason
     if meta.cancelled_at is not None:
         payload["cancelled_at"] = meta.cancelled_at.isoformat()
+    if meta.cancellation_source_revision is not None:
+        payload["cancellation_source_revision"] = meta.cancellation_source_revision
+    if meta.cancellation_request_id is not None:
+        payload["cancellation_request_id"] = meta.cancellation_request_id
     if meta.cancellation_step is not None:
         payload["cancellation_step"] = meta.cancellation_step
     if meta.cancellation_error is not None:
@@ -155,6 +159,11 @@ def render_doc(doc: WorkDoc) -> str:
                 "cancelled_at": item.cancelled_at.isoformat(),
                 "available_dispositions": list(item.available_dispositions),
                 "disposition": item.disposition,
+                **{
+                    field: value
+                    for field in _FEEDBACK_EVIDENCE_FIELDS
+                    if (value := getattr(item, field)) is not None
+                },
                 "resolved_at": (
                     item.resolved_at.isoformat()
                     if item.resolved_at is not None
@@ -258,6 +267,8 @@ def _meta_from_mapping(loaded: dict[str, object], path: Path) -> WorkMeta:
         plan_approved_at=_optional_datetime(loaded, "plan_approved_at"),
         cancellation_reason=_optional_nonblank_str(loaded, "cancellation_reason"),
         cancelled_at=_optional_datetime(loaded, "cancelled_at"),
+        cancellation_source_revision=_optional_nonblank_str(loaded, "cancellation_source_revision"),
+        cancellation_request_id=_optional_nonblank_str(loaded, "cancellation_request_id"),
         cancellation_step=_optional_nonblank_str(loaded, "cancellation_step"),
         cancellation_error=_optional_nonblank_str(loaded, "cancellation_error"),
         cancellation_feedback=_cancellation_feedback(loaded),
@@ -367,6 +378,12 @@ _CANCELLATION_DISPOSITIONS = [
 ]
 
 
+_FEEDBACK_EVIDENCE_FIELDS = (
+    "cleanup_step", "request_id", "plan_revision", "decision_ref",
+    "source_revision", "source_path", "replacement_id", "replacement_revision", "accepted_delivery",
+)
+
+
 def _cancellation_feedback(loaded: dict[str, object]) -> list[CancellationFeedback]:
     raw = loaded.get("cancellation_feedback", [])
     if not isinstance(raw, list):
@@ -414,6 +431,10 @@ def _cancellation_feedback(loaded: dict[str, object]) -> list[CancellationFeedba
                 available_dispositions=list(dispositions),
                 disposition=disposition,
                 resolved_at=resolved_at,
+                **{
+                    field: _optional_nonblank_str(item, field)
+                    for field in _FEEDBACK_EVIDENCE_FIELDS
+                },
             )
         )
     return feedback

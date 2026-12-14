@@ -512,3 +512,15 @@ request. Saved input, queue acknowledgement and provider outcome are separate
 evidence. The independent Watchdog postcheck owns restoration. See
 [Workspace replay](../workspace/DESIGN.md#operator-decision-delivery) and
 `cascade-task-code` in the [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+
+## Execution evidence for supersession
+
+[`execution_view`](execution.py) reads the tracking-root execution ledger under
+the lifecycle lock. [Board admission](../board/DESIGN.md#direct-child-supersession-admission)
+uses existing Task execution evidence as a prerequisite to preserve started
+work. [Watchdog dispatch](../watchdog/DESIGN.md#direct-child-supersession-dispatch)
+checks the durable admission before launching or retrying a Task. The
+[native Task Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-task-code`) anchors the execution reader.
+[Integration tests](../../tests/board/test_child_supersession.py) cover the
+dispatch race and an unstarted Task with a provisioned checkout.

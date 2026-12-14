@@ -473,3 +473,16 @@ For delivery closeout, Watchdog uses the Epic's consumed FeatureCompleted events
 and current independently verified child delivery to identify a missing
 reconciliation receipt. Open or merged-but-unverified review and operator trunk
 synchronization remain separate prerequisites.
+
+## Direct Feature supersession
+
+The Epic planning registry binds [`supersede_feature`](registry.py) to the
+invoking Epic and workspace. The adapter submits a direct Feature, exact parent
+revision, reason and authenticated decision reference to the
+[Board admission contract](../board/DESIGN.md#direct-child-supersession-admission).
+An approved backlog Feature remains eligible if the canonical owner and
+unstarted state are proved. The Board outcome reports the dispatch fence and
+cleanup separately. The [native Epic Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-epic-code`) connects the registry to the adapter.
+[Integration tests](../../tests/board/test_child_supersession.py) cover a retained
+backlog Epic copy, authenticated decision validation and admitted replay.

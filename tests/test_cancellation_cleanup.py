@@ -16,7 +16,7 @@ from cascade.workspace.integration_worktree import (
     integration_branch,
     integration_worktree_path,
 )
-from tests.support import add_doc, approve_board_feature, make_repo
+from tests.support import add_doc, approve_board_feature, configure_dispatch_provider, make_repo
 
 
 def _branch_exists(root: Path, branch: str) -> bool:
@@ -30,7 +30,8 @@ def _branch_exists(root: Path, branch: str) -> bool:
     )
 
 
-def _active_task(root: Path) -> None:
+def _active_task(root: Path, monkeypatch) -> None:
+    configure_dispatch_provider(monkeypatch, root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -40,9 +41,9 @@ def _active_task(root: Path) -> None:
     assert dispatch_task("task_001", "human", root=root).ok
 
 
-def test_service_removes_only_owned_task_artifacts(tmp_path: Path) -> None:
+def test_service_removes_only_owned_task_artifacts(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
-    _active_task(root)
+    _active_task(root, monkeypatch)
     task_path = integration_worktree_path("task", "task_001", trunk=root)
     feature_path = integration_worktree_path("feature", "feat_001", trunk=root)
     unrelated_branch = "task/task_999"
@@ -63,10 +64,10 @@ def test_service_removes_only_owned_task_artifacts(tmp_path: Path) -> None:
 
 
 def test_dirty_owned_work_is_refused_until_discard_is_confirmed(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     root = make_repo(tmp_path)
-    _active_task(root)
+    _active_task(root, monkeypatch)
     task_path = integration_worktree_path("task", "task_001", trunk=root)
     user_file = task_path / "user-work.txt"
     user_file.write_text("do not lose this\n", encoding="utf-8")
@@ -102,7 +103,7 @@ def test_partial_branch_failure_is_actionable_and_retry_is_idempotent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = make_repo(tmp_path)
-    _active_task(root)
+    _active_task(root, monkeypatch)
     task_path = integration_worktree_path("task", "task_001", trunk=root)
     task_branch = integration_branch("task", "task_001")
     real_git = worktrees._git

@@ -134,6 +134,14 @@ def handle_get_operator_request(handler: WarRoomRequestHandler) -> None:
             or any(request.get(key) != value for key, value in identity.items())):
         handler._json_response(HTTPStatus.NOT_FOUND, {"status": "unavailable"})
         return
+    if "cancellation_evidence" in presentation and result["current"]:
+        from cascade.board.errors import BoardError
+        from cascade.cancellation_feedback import verify_cancellation_decision
+
+        try:
+            verify_cancellation_decision(request, root=handler.server.root, readonly=True)
+        except (BoardError, OSError, ValueError, KeyError, TypeError):
+            result.update(status="stale_evidence", current=False)
     verification = "not_observed"
     if result["queued"]:
         payload = {} if result.get("checkout_outcome") else _bounded_json(

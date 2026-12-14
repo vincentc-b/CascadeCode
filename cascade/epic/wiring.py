@@ -31,7 +31,9 @@ def load_epic_tools() -> None:
     import cascade.planning_dependency_tools as dependency_tools_mod
     from cascade.planning_architecture_tools import publish_epic_architecture_review
 
-    from cascade.epic.registry import epic_tools, register_epic_tool
+    from cascade.epic.registry import epic_tools, register_epic_tool, supersede_feature
+
+    register_epic_tool("supersede_feature", supersede_feature)
     from cascade.team_supervision import (
         dispose_unexecuted_feature_review_repair,
         message_team,

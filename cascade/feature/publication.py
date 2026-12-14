@@ -65,7 +65,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     if not publication_ready:
         raise GitError(f"{feature_id} must be ready for review publication")
 
-    task_ids = _completed_task_ids(feature_id, planning_root)
+    task_ids = _completed_task_ids(feature_id, planning_root, root=trunk)
     if not task_ids:
         raise GitError(f"{feature_id} has no completed task commits to publish")
     _require_clean(entry.path)
@@ -160,6 +160,10 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         task_ids=new_task_ids,
         task_commits=task_commits,
     )
+    if planning_root == entry.path:
+        from cascade.cancellation_feedback import retain_publication_cancellations
+
+        retain_publication_cancellations(target_doc, planning_root, old_tip, root=trunk)
     _git(entry.path, "update-ref", f"refs/heads/{source}", new_tip, old_tip)
     history = validate_feature_publication(
         feature_id,
@@ -231,21 +235,29 @@ def validate_feature_publication(
     )
 
 
-def _completed_task_ids(feature_id: str, feature_root: Path) -> list[str]:
+def _completed_task_ids(feature_id: str, feature_root: Path, *, root: Path) -> list[str]:
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
+
     board = list_board(feature_root)
     try:
         feature = read_doc(feature_id, root=feature_root)
     except NotFound as exc:
         raise GitError(f"feature plan missing: {feature_id}") from exc
-    ids = list(feature.meta.children)
+    ids = list(dict.fromkeys([*feature.meta.children, *(row.child_id for row in feature.meta.cancellation_feedback)]))
     for task_id, meta in board.by_id.items():
         if meta.tier == "task" and meta.parent == feature_id and task_id not in ids:
             ids.append(task_id)
+    completed = []
     for task_id in ids:
         meta = board.by_id.get(task_id)
+        if meta is not None and meta.status == "cancelled" and cancellation_satisfies_closeout(
+            meta, feature.meta, root=root,
+        ):
+            continue
         if meta is None or meta.status != "completed" or meta.path.parent.name != "3_completed":
-            raise GitError(f"feature publication requires completed child {task_id}")
-    return ids
+            raise GitError(f"feature publication requires completed or reconciled child {task_id}")
+        completed.append(task_id)
+    return completed
 
 
 def _task_deliverable_commit(root: Path, task_id: str) -> str:

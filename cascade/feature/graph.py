@@ -178,6 +178,11 @@ def invoke_tool(feature_id: str, name: str, args: dict, *, root: Path) -> object
         )
     if name in {"message_team", "supervise_child", "report_audit_investigation"} and set(args) & {"task_id", "feature_id", "epic_id", "root"}:
         raise PermissionError("team controls do not accept caller scope overrides")
+    if name == "supersede_task" and set(args) - {
+        "child_id", "parent_revision", "reason", "action_id", "decision_ref",
+        "replacement_id", "replacement_revision", "accepted_delivery",
+    }:
+        raise PermissionError("supersession requires the invoking team and repository")
     tools = feature_tools()
     if name not in tools:
         raise KeyError(name)

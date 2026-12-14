@@ -311,6 +311,17 @@ fails closed. The candidate commit/tree is not merged-revision CI proof.
 
 ### Publication implementation and recovery
 
+The [terminal history proof](review_validation.py) preserves accepted child
+records and dispositions. It admits a first scoped cancellation and its newly
+added feedback only when the exact candidate copies pass the
+[Board cleanup and disposition proof](cancellation_feedback.py). A conflicting,
+unresolved or unproved addition leaves the normal history refusal in force.
+Boss separately checks [the pinned review and current projection](boss/DESIGN.md#child-completion-evidence)
+before Epic closeout. `cascade-teams-code` shows the history proof and its Board
+dependency. [Publication safeguards](../tests/test_review_publication_safeguards.py)
+exercise the unchanged accepted-history refusals.
+
+
 The [model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-supervisor-components` → `cascade-teams-code` to the shared

@@ -10,6 +10,59 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ## Delivery and closeout
 
+### Child completion evidence
+
+Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),
+and [review publication](../review.py) to the [Board disposition proof](../cancellation_feedback.py)
+and [Workspace physical reader](../workspace/closeout.py).
+
+`REQ-BOSS-CHILD-001` allows a cancelled direct child to discharge its own
+closeout obligation after complete teardown and one exact authenticated
+disposition. Boss requires the projected parent and child to match canonical
+cleanup, owner, request and decision. The physical read independently requires
+each child and its parent at their expected paths in the committed review tree,
+including the feedback on that physical parent. Missing, stale, conflicting or
+duplicate copies hold closeout. A replacement releases general closeout only
+after matching delivery acceptance on the intended target. A decision to cancel
+the parent leaves closeout held. Retired children stay in history and supply
+neither completion handoffs nor dependency delivery.
+
+`DEC-BOSS-CHILD-001` uses keyed Git reads for the physical proof so the merged
+board cannot fill a missing copy. `_epic_close_blocker` evaluates current
+obligations before review. `_incomplete_epic_review_children` reads the registered
+Epic's committed tree, then checks the exact accepted source and merge during
+verification. Split reviews retain the independent tracking commit in
+`EpicReviewSnapshot.tracking_revision`. Boss reads the reviewed Epic and its
+current counterpart in tracking while independently checking product acceptance.
+The lifecycle lock serializes disposition,
+dispatch and closeout. Publication pushes the checked commit and accepted closeout
+re-observes the review and the physical evidence before recording closure.
+
+`_all_child_tasks_completed` uses the same cancellation proof for Feature rollup,
+including the Feature owner commit. Feature publication records delivered Tasks in
+its linear implementation history and retains the original Git evidence for
+cancellations when it folds the branch. Workspace requires the exact cancelled
+descendant and its disposition to survive checkout retirement.
+
+```mermaid
+flowchart LR
+    Check[Read current merged child obligations] --> Match{Canonical cleanup and disposition match?}
+    Match -->|Yes| Copies[Read physical copies at the pinned revision]
+    Copies -->|Match| Review[Check reviews and comments]
+    Match -->|No| Hold[Keep parent closeout held]
+    Copies -->|Missing or changed| Hold
+    Hold --> Later[Retry from persisted cleanup and decision]
+    Review --> Recheck[Recheck accepted review generation before retirement]
+```
+
+[Child supersession tests](../../tests/board/test_child_supersession.py) cover
+interrupted feedback, dispatch fencing, replacement acceptance and independent
+proof failures. The [Epic review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+covers acceptance and retirement. [Feature publication tests](../../tests/feature/test_publication.py)
+cover folded history and cancellation proof readback.
+
 During Feature completion reconciliation, Boss records the observed disposition
 of the polled review before checking its acceptance evidence. This lets the
 War Room show an Epic-target merge while exact-generation verification is still

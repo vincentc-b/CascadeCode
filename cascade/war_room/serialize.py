@@ -104,6 +104,10 @@ def work_meta_to_dict(
             for item in meta.monitoring_blockers
         ],
     }
+    if meta.status in {"cancelling", "cancelled"} and root is not None:
+        from cascade.cancellation_feedback import project_cancellation_feedback
+
+        value["cancellation"] = project_cancellation_feedback(meta, root=root)
     if meta.tier == "task" and root is not None:
         if sidecars_preloaded:
             value["execution"] = execution
