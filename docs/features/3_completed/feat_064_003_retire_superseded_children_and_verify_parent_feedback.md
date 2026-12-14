@@ -2,7 +2,7 @@
 id: feat_064_003
 title: Retire superseded children and verify parent feedback
 tier: feature
-status: active
+status: completed
 parent: epic_064
 children:
 - task_064_003_001
@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: 1f3da6307720788783390e8331d1fa5f19dc7edd
 created: '2026-12-12'
-updated: '2026-12-13'
+updated: '2026-12-14'
 provider: codex
 flex_mode: false
 models:
