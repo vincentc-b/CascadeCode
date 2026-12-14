@@ -204,22 +204,7 @@ def validate_feature_publication(
         for line in _git(root, "rev-list", "--reverse", f"{base_sha}..{source_ref}").stdout.splitlines()
         if line
     )
-    trailer_ids: list[str] = []
-    for sha in commits:
-        parents = _git(root, "show", "-s", "--format=%P", sha).stdout.split()
-        if len(parents) != 1:
-            raise GitError(f"feature publication contains merge commit {sha[:12]}")
-        task_ids = _task_trailers(_git(root, "show", "-s", "--format=%B", sha).stdout)
-        if len(task_ids) != 1:
-            raise GitError(f"feature publication commit {sha[:12]} needs exactly one Cascade-Task trailer")
-        paths = [
-            path
-            for path in _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).stdout.splitlines()
-            if path
-        ]
-        if not paths or all(path.startswith(_LIFECYCLE_PREFIXES) for path in paths):
-            raise GitError(f"feature publication commit {sha[:12]} is lifecycle-only")
-        trailer_ids.append(task_ids[0])
+    trailer_ids = tuple(normalized_task_commit_id(root, sha) for sha in commits)
     if len(set(trailer_ids)) != len(trailer_ids):
         raise GitError("feature publication repeats a Cascade-Task trailer")
     if expected_task_ids is not None and set(trailer_ids) != set(expected_task_ids):
@@ -230,9 +215,25 @@ def validate_feature_publication(
     return PublicationHistory(
         base_sha=base_sha,
         tip_sha=_git(root, "rev-parse", source_ref).stdout.strip(),
-        task_ids=tuple(trailer_ids),
+        task_ids=trailer_ids,
         commits=commits,
     )
+
+
+def normalized_task_commit_id(root: Path, sha: str) -> str:
+    """Read the identity of a single deliverable Task commit from Git."""
+    parents = _git(root, "show", "-s", "--format=%P", sha).stdout.split()
+    if len(parents) != 1:
+        raise GitError(f"feature publication contains merge commit {sha[:12]}")
+    task_ids = _task_trailers(_git(root, "show", "-s", "--format=%B", sha).stdout)
+    if len(task_ids) != 1:
+        raise GitError(f"feature publication commit {sha[:12]} needs exactly one Cascade-Task trailer")
+    paths = _git(
+        root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha,
+    ).stdout.splitlines()
+    if not paths or all(path.startswith(_LIFECYCLE_PREFIXES) for path in paths):
+        raise GitError(f"feature publication commit {sha[:12]} is lifecycle-only")
+    return task_ids[0]
 
 
 def _completed_task_ids(feature_id: str, feature_root: Path, *, root: Path) -> list[str]:

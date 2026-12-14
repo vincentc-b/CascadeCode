@@ -20,6 +20,7 @@ from cascade.review import (
     persist_epic_review_snapshot,
     poll_feature_reviews,
     reconcile_feature_review_completions,
+    record_feature_review_evidence,
     refresh_epic_review_snapshot,
 )
 from cascade.tracking import ReviewNotFound
@@ -174,6 +175,50 @@ def test_incomplete_persisted_verified_epic_snapshot_fails_closed(
         "verified": False,
     }
     assert delivery["next_prerequisite"] == "refresh_persisted_delivery_observation"
+
+    refreshed = _observed_epic_snapshot(4)
+    assert persist_epic_review_snapshot("epic_001", refreshed, root=root, expected=loaded)
+    assert epic_review_snapshot("epic_001", root=root) == refreshed
+    assert not persist_epic_review_snapshot("epic_001", loaded, root=root, expected=loaded)
+
+
+def test_health_poll_preserves_exact_epic_close_evidence(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    observed = _observed_epic_snapshot(3)
+    snapshot = replace(
+        observed,
+        post_merge_ci={
+            **observed.post_merge_ci,
+            "required_check_policy": {
+                "available": True,
+                "source_head": observed.accepted_merge_sha,
+                "target_head": observed.observed_target_sha,
+                "required": [],
+                "confirmed_empty": True,
+            },
+        },
+        board_fingerprint="board-proof",
+        sync_receipt={
+            "ok": True,
+            "local_sha": observed.observed_target_sha,
+            "remote_sha": observed.observed_target_sha,
+            "board_fingerprint": "sync-board-proof",
+        },
+        verified_closure=True,
+    )
+    assert persist_epic_review_snapshot("epic_001", snapshot, root=root)
+
+    health = {
+        "target_revision": "a" * 40,
+        "post_merge_ci": snapshot.post_merge_ci,
+        "review_health": {"state": "green"},
+    }
+    assert record_feature_review_evidence("epic_001", health, root=root)
+    assert epic_review_snapshot("epic_001", root=root) == snapshot
+    assert not record_feature_review_evidence(
+        "epic_001", {**health, "review_health": {"checks": "invalid"}}, root=root,
+    )
+    assert epic_review_snapshot("epic_001", root=root) == snapshot
 
 
 def test_verified_epic_snapshot_rejects_incomplete_exact_evidence() -> None:

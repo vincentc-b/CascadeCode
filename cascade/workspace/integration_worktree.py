@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -1006,7 +1007,41 @@ def _accepted_publication_tasks(product: Path, feature: str, review: object) -> 
             expected_task_ids=None,
         ).task_ids
     except GitError:
+        return _repaired_publication_tasks(product, feature, base, published, accepted)
+
+
+def _repaired_publication_tasks(
+    product: Path, feature: str, base: str, published: str, accepted: str,
+) -> tuple[str, ...]:
+    """Recover normalized deliveries retained on the accepted Feature's mainline."""
+    from cascade.board.errors import BoardError
+    from cascade.feature.publication import normalized_task_commit_id
+    from cascade.workspace.closeout import read_closeout_board
+
+    # Repair merges can bring in other commits with the same Task trailer.
+    # Only the Feature's first-parent history identifies its own deliveries.
+    history = _git(
+        product, "rev-list", "--first-parent", "--reverse", f"{base}..{published}", check=False,
+    )
+    if history.returncode:
         return ()
+    counts: Counter[str] = Counter()
+    for sha in history.stdout.splitlines():
+        try:
+            counts[normalized_task_commit_id(product, sha)] += 1
+        except GitError:
+            continue
+    candidates = {task_id for task_id, count in counts.items() if count == 1}
+    if not candidates:
+        return ()
+    try:
+        board = read_closeout_board(product, accepted, candidates)
+    except BoardError:
+        return ()
+    return tuple(
+        task_id for task_id, meta in board.by_id.items()
+        if meta.parent == feature and _terminal_meta(meta, "task")
+    )
 
 
 def _registered_parent_proven(

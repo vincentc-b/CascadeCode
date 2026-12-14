@@ -1679,3 +1679,52 @@ def test_normalized_task_proof_requires_the_accepted_native_merge(tmp_path: Path
     for stale in ({"closed": False}, {"accepted_source_head": published},
                   {"accepted_merge_sha": accepted}, {"source_branch": "feat/feat_002"}):
         assert _accepted_publication_tasks(root, "feat_001", {**review, **stale}) == ()
+
+
+def test_retirement_recovers_task_deliveries_from_repaired_feature_history(tmp_path: Path) -> None:
+    from cascade.feature.publication import validate_feature_publication
+    from cascade.workspace.integration_worktree import _accepted_publication_tasks
+
+    root = make_repo(tmp_path)
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    def deliver(task_id: str, path: str) -> None:
+        (root / path).write_text(f"Delivery for {task_id}\n")
+        git("add", path)
+        git("commit", "-m", "Deliver Task", "-m", f"Cascade-Task: {task_id}")
+
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    base = git("rev-parse", "HEAD")
+    git("switch", "-c", "feat/feat_001")
+    deliver("task_001", "mainline.txt")
+    deliver("task_002", "first.txt")
+    deliver("task_002", "second.txt")
+    deliver("task_004", "pending.txt")
+    git("switch", "-c", "repair", base)
+    deliver("task_001", "repair.txt")
+    deliver("task_003", "side-branch.txt")
+    git("switch", "feat/feat_001")
+    git("merge", "--no-ff", "-m", "Merge review repair", "repair")
+    for task_id in ("task_001", "task_002", "task_003"):
+        add_doc(root, id=task_id, title=task_id, tier="task", status="completed", parent="feat_001")
+    add_doc(root, id="task_004", title="Pending", tier="task", status="active", parent="feat_001")
+    accepted = git("rev-parse", "HEAD")
+
+    with pytest.raises(GitError):
+        validate_feature_publication(
+            "feat_001", source_root=root, source_ref=accepted, base_ref=base, expected_task_ids=None,
+        )
+    git("switch", "-c", "epic/epic_001", base)
+    git("merge", "--no-ff", "-m", "Accept Feature", accepted)
+    review = {
+        "closed": True, "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "source_head": accepted, "target_head": base, "accepted_source_head": accepted,
+        "accepted_merge_sha": git("rev-parse", "HEAD"),
+    }
+
+    assert _accepted_publication_tasks(root, "feat_001", review) == ("task_001",)
+    git("branch", "-f", "epic/epic_002", base)
+    assert _accepted_publication_tasks(root, "feat_001", {**review, "target_branch": "epic/epic_002"}) == ()

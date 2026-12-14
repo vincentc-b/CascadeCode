@@ -444,32 +444,13 @@ def persist_epic_review_snapshot(
             "owner": blocker.owner,
             "prerequisite": blocker.prerequisite,
         }
-    expected_identity = None
-    expected_generation = None
-    expected_url = None
-    if expected is not None:
-        expected_generation = expected.generation
-        expected_url = expected.review_url
-        expected_identity = {
-            "kind": "epic_close",
-            "stage": expected.stage,
-            "verified_closure": expected.verified_closure,
-            "source_branch": expected.source_branch,
-            "target_branch": expected.target_branch,
-            "observation_identity": expected.observation_identity,
-            "tracking_revision": expected.tracking_revision,
-        }
-        if expected.sync_receipt:
-            expected_identity["sync_receipt"] = expected.sync_receipt
     return (
         _update_record(
             locate_trunk(root),
             epic_id,
             record,
             create=expected is None,
-            expected_generation=expected_generation,
-            expected_url=expected_url,
-            expected_identity=expected_identity,
+            expected_epic_snapshot=expected,
         )
         is not None
     )
@@ -2100,6 +2081,7 @@ def _update_record(
     expected_url: object = None,
     expected_evidence_revision: int | None = None,
     expected_identity: Mapping[str, object] | None = None,
+    expected_epic_snapshot: EpicReviewSnapshot | None = None,
 ) -> dict[str, object] | None:
     """Merge one feature's fields into the latest registry without losing peers."""
 
@@ -2112,14 +2094,20 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
+        # Readers drop an old verification flag when its evidence is incomplete.
+        # Use the same snapshot under the lock so fresh proof can repair the row.
+        if (
+            expected_epic_snapshot is not None
+            and epic_review_snapshot_from_record(existing) != expected_epic_snapshot
+        ):
+            return None
         if expected_generation is not None and (
             int(existing.get("current_generation") or 0) != expected_generation
             or existing.get("url") != expected_url
         ):
             return None
         if expected_identity is not None and any(
-            existing.get(field, False if field == "verified_closure" else None) != value
-            for field, value in expected_identity.items()
+            existing.get(field) != value for field, value in expected_identity.items()
         ):
             return None
         if (
@@ -2149,6 +2137,13 @@ def _update_record(
             for field in ("url", "source_branch", "target_branch")
         ):
             changes = {"observed_review_state": None, **changes}
+        if existing.get("kind") == "epic_close" and "review_observed_at" in changes:
+            # The closeout writer binds these fields to the exact Epic observation.
+            # A bounded health poll can report a newer target or incomplete CI.
+            changes = {
+                key: value for key, value in changes.items()
+                if key not in {"post_merge_ci", "observed_target_sha"}
+            }
         if existing.get("closed") and "review_evidence_revision" in changes and "accepted_merge_identity" in changes:
             # Health polls report the current target head. The signed-off merge
             # identity, including its generation and original tree, is historical.
