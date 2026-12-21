@@ -100,7 +100,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues, resolves explicit visual context and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -9293,5 +9293,116 @@ workspace_checks_board_retirement = workspace_component -> board_component "Veri
 code_workspace_retirement_to_physical_closeout = code_workspace_descendant_proof -> code_workspace_physical_closeout_board "Validates cancelled descendants at the surviving destination commit" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retirement-to-physical-closeout"
+    }
+}
+
+code_workspace_design_path = element "ProjectContext.design_path" "Method" "Locates the architecture document for a product directory in the configured target or tracking repository." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.design-path"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/types.py"
+        "cascade.sourceSymbol" "ProjectContext.design_path"
+    }
+}
+
+workspace_ownership_design_path = code_workspace_ownership -> code_workspace_design_path "Resolves the architecture destination for the owning directory" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ownership-design-path"
+    }
+}
+
+code_workspace_visual_context = element "VisualContext" "Dataclass" "Explicit target project, product and visual document paths and implementation surface." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-context"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "VisualContext"
+    }
+}
+
+code_workspace_visual_stage = element "StagedVisualContext" "Dataclass" "Private conventional context paths and relative engine target for one local operation." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-stage"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "StagedVisualContext"
+    }
+}
+
+code_workspace_visual_resolve = element "resolve_visual_context" "Function" "Selects existing unambiguous product-side files through ProjectContext." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-resolve"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "resolve_visual_context"
+    }
+}
+
+code_workspace_visual_destination = element "validate_visual_destination" "Function" "Checks explicit product or visual edit destinations and rejects architecture names and aliases." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-destination"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "validate_visual_destination"
+    }
+}
+
+code_workspace_visual_stage_fn = element "stage_visual_context" "Function" "Reopens current sources, copies context and selected token files into temporary scratch and removes them on exit." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-stage-function"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "stage_visual_context"
+    }
+}
+
+code_workspace_visual_error = element "VisualContextError" "Class" "Typed refusal for unsafe or unavailable context or destination." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-error"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "VisualContextError"
+    }
+}
+
+workspace_visual_resolve_destination = code_workspace_visual_resolve -> code_workspace_visual_destination "Checks explicit product and visual paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-resolve-destination"
+    }
+}
+
+workspace_visual_resolve_context = code_workspace_visual_resolve -> code_workspace_visual_context "Returns declared context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-resolve-context"
+    }
+}
+
+workspace_visual_stage_resolve = code_workspace_visual_stage_fn -> code_workspace_visual_resolve "Reopens and checks current declared paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-resolve"
+    }
+}
+
+workspace_visual_stage_context = code_workspace_visual_stage_fn -> code_workspace_visual_context "Consumes the declared context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-context"
+    }
+}
+
+workspace_visual_stage_result = code_workspace_visual_stage_fn -> code_workspace_visual_stage "Yields private cwd, target and context paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-result"
+    }
+}
+
+workspace_visual_destination_error = code_workspace_visual_destination -> code_workspace_visual_error "Refuses unsupported or aliased destinations" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-destination-error"
+    }
+}
+
+workspace_visual_stage_error = code_workspace_visual_stage_fn -> code_workspace_visual_error "Refuses conflicting or unavailable staged inputs" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-error"
     }
 }

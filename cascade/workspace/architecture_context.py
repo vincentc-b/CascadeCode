@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,6 +94,8 @@ class HistoricalReplayEvidence:
 def build_tier_planning_context(
     project: ProjectContext,
     work_id: str,
+    *,
+    include_content: bool = True,
 ) -> TierPlanningContext:
     """Return only owner and pinned-ancestor architecture inputs for one team."""
 
@@ -144,7 +147,8 @@ def build_tier_planning_context(
                         relation,
                         doc.meta.id,
                         reference,
-                        read_architecture_artifact(project, reference),
+                        read_architecture_artifact(project, reference)
+                        if include_content else "",
                     )
                 )
 
@@ -441,14 +445,32 @@ def _promotion_evidence(
 
 
 def planning_context_prompt(project: ProjectContext, work_id: str) -> str:
-    """Render deterministic context for a planning/SWE role prompt."""
+    """Give each role the scoped artifact inventory without copying full models."""
 
-    import json
-
-    context = build_tier_planning_context(project, work_id)
+    context = build_tier_planning_context(project, work_id, include_content=False)
+    payload = context.to_dict()
+    inventory = []
+    for artifact in context.artifacts:
+        reference = artifact.reference
+        repository = (
+            project.target if reference.destination_repository_role == "target"
+            else project.tracking
+        )
+        entry = artifact.to_dict()
+        entry.pop("content")
+        entry["read_command"] = shlex.join([
+            "git", "-C", str(repository.root), "show",
+            f"{reference.revision}:{reference.repository_path.as_posix()}",
+        ])
+        inventory.append(entry)
+    payload["artifacts"] = inventory
     return (
         "Revision-pinned architecture context (owned and pinned ancestors only):\n"
-        + json.dumps(context.to_dict(), sort_keys=True, separators=(",", ":"))
+        "The inventory identifies the reviewed files and exact revisions. Read the "
+        "relevant design and model sections on demand using each read_command. For "
+        "large files, filter for the relevant symbols or read a limited line range. "
+        "The references retain their existing ownership and read scope.\n"
+        + json.dumps(payload, sort_keys=True, separators=(",", ":"))
     )
 
 

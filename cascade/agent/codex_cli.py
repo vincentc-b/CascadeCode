@@ -23,6 +23,7 @@ from cascade.agent.errors import ProviderCliError, ProviderToolHostError
 from cascade.agent.types import RoleResult, RoleTurn
 
 CODEX_BINARY = "codex"
+CODEX_MAX_INPUT_CHARS = 1_048_576
 
 
 async def _codex_exec_help() -> str:
@@ -80,6 +81,15 @@ def build_codex_argv(
 
 
 async def run_codex_role(turn: RoleTurn, *, token: str) -> RoleResult:
+    if len(turn.prompt) > CODEX_MAX_INPUT_CHARS:
+        return RoleResult(
+            text=(
+                f"input_too_large: Codex input is {len(turn.prompt)} characters; "
+                f"the provider limit is {CODEX_MAX_INPUT_CHARS}. Reduce the inline "
+                "context before retrying."
+            ),
+            status="error",
+        )
     require_planning_mcp_tools(turn)
     exec_help = await _codex_exec_help()
     mcp_help = await _codex_mcp_help()

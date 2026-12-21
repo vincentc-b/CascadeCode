@@ -1,0 +1,128 @@
+---
+name: Cascade War Room
+description: Compact operational evidence and decision surfaces
+colors:
+  board-bg: "#0f1115"
+  board-panel: "#1a1d24"
+  board-border: "#2a2f3a"
+  board-text: "#e8eaed"
+  board-muted: "#9aa0a6"
+  board-accent: "#6ea8fe"
+  dark-success: "#86efac"
+  dark-warning: "#fbbf24"
+  plan-light-text: "#1a1a1a"
+  plan-light-muted: "#555"
+  plan-light-border: "#ccc"
+  plan-light-panel: "#f4f4f5"
+  plan-dark-text: "#e8e8e8"
+  plan-dark-muted: "#aaa"
+  plan-dark-border: "#444"
+  plan-dark-panel: "#2a2a2e"
+  light-success: "#166534"
+  light-warning: "#92400e"
+typography:
+  panel-body:
+    fontFamily: "system-ui, sans-serif"
+    fontSize: "0.78rem"
+  panel-heading:
+    fontSize: "0.9rem"
+  panel-badge:
+    fontSize: "0.7rem"
+    fontWeight: 700
+  evidence:
+    fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace"
+rounded:
+  panel: "6px"
+  entry: "5px"
+  output: "4px"
+  badge: "999px"
+spacing:
+  panel-padding: "0.6rem"
+  entry-padding: "0.5rem"
+  control-gap: "0.45rem"
+components:
+  dependency-panel:
+    backgroundColor: "{colors.board-panel}"
+    textColor: "{colors.board-text}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.panel-padding}"
+---
+
+# War Room visual system
+
+## Overview
+
+Mode: **Operate**. The incumbent interface is a dense operational workspace,
+with restrained surfaces, clear status, native controls and precise technical
+evidence. Preserve the existing identity and shared components. This
+description is inferred from the current rendered board and plan viewer, with
+the product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership
+are governed by [War Room DESIGN.md](DESIGN.md) and
+[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).
+
+The tokens capture observed host styles and the shared dependency review panel.
+Other War Room components require their own rendered inspection before extending
+these component rules.
+
+## Colors
+
+The board uses a fixed dark palette. The plan viewer follows system light/dark
+preference. Use text and semantic status labels alongside success and warning
+colors. Blocked and ready panel borders use #b45309 and #15803d respectively.
+Use host variables and the shared component fallbacks. Sources:
+`static/war_room.css`, `static/plan_viewer.css`, `static/dependency_review.css`.
+
+## Typography
+
+Use system sans for interface text and headings, with monospace for paths,
+digests, revisions and output. The plan host uses its own system font stack
+(`--plan-font`, `--plan-mono`). Maintain legibility while preserving useful
+density. Wrap long evidence strings and keep copied identifiers exact.
+
+## Layout
+
+The board uses context, work and utilities columns with responsive adjustments.
+The shared dependency panel wraps controls and headings. Fields use a two-column
+label/value grid with a minimum 8.5rem label column and stack below 42rem.
+Keep decision evidence, status and actions close enough to understand together.
+Use disclosures for secondary detail, with essential approval facts accessible
+at the decision. Verify the whole panel on desktop and narrow screens, including
+long values and pending feedback.
+
+## Elevation & Depth
+
+Use quiet bordered surfaces and nested evidence groups. The dependency panel
+uses a host background, thin borders and no decorative elevation. Reserve
+emphasis for status and the active decision.
+
+## Shapes
+
+Compact rounded rectangles define the panel, entries and output; pill badges
+carry short state labels. Native disclosure and checkbox affordances communicate
+interaction. Ensure focus remains visible on both host schemes and allow usable
+pointer targets with adequate spacing.
+
+## Components
+
+- **Dependency review panel.** Shared `renderInto` implementation in
+  `static/dependency_review_ui.js`; board and plan hosts display the same
+  readiness, exact binding, package metadata, approval and verification facts.
+- **Status badge and feedback.** Provide explicit ready, blocked, incomplete,
+  pending, and error copy. Use the shared status colors and preserve live status
+  announcements.
+- **Evidence entry and disclosure.** Group related facts with semantic labels,
+  allow native keyboard opening and closing, wrap long paths and URLs, and
+  bound scrollable output.
+- **Selection and action button.** Keep selection understandable, make approval
+  and retry distinct intentional actions, and communicate pending/disabled
+  states and resulting feedback. Review concurrent action semantics before
+  changing them.
+
+## Do's and Don'ts
+
+Use existing host tokens and shared rendering. Keep exact evidence available,
+preserve native keyboard and focus behavior, and inspect responsive populated,
+unavailable, blocked and pending states. Avoid unnecessary ornament, color-only
+status, obscured feedback or implicit authorization. Treat compact target
+spacing, feedback placement and focus across host schemes as areas for rendered
+accessibility review.

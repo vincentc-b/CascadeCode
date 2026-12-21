@@ -1,6 +1,8 @@
 """Tier-pinned architecture context and bounded replay evidence."""
 
 import json
+import shlex
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from cascade.board.store import move_doc, read_doc
 from cascade.workspace.architecture_context import (
     ArchitectureContextDenied,
     build_tier_planning_context,
+    planning_context_prompt,
     read_historical_replay,
 )
 from cascade.workspace.architecture_review import ArchitectureReviewStore
@@ -95,6 +98,33 @@ def test_context_does_not_promote_cross_owner_sources_from_review_closure(
         "design",
         "model_contract",
     ]
+
+
+def test_prompt_lists_pinned_reads_without_loading_artifact_contents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project, plan, design, model = _review_repository(tmp_path)
+    add_doc(project.tracking.root, id="epic_034", title="Epic", tier="epic", status="active")
+    add_doc(project.tracking.root, id="feat_034_003", title="Feature", tier="feature",
+            status="active", parent="epic_034")
+    ArchitectureReviewStore(project).save(_unit(project, plan, design, model))
+
+    def forbidden_read(*args, **kwargs):
+        pytest.fail("constructing a prompt must not load full architecture artifacts")
+
+    monkeypatch.setattr("cascade.workspace.architecture_context.read_architecture_artifact", forbidden_read)
+    prompt = planning_context_prompt(project, "feat_034_003")
+    inventory = json.loads(prompt.splitlines()[-1])
+    assert len(prompt) < 10_000
+    assert len(inventory["artifacts"]) == 3
+    for artifact in inventory["artifacts"]:
+        assert "content" not in artifact
+        reference = artifact["reference"]
+        assert reference["owning_work"] == "feat_034_003"
+        assert reference["revision"] == design.reference.revision
+        output = subprocess.check_output(shlex.split(artifact["read_command"]), text=True)
+        assert output
+    assert "Reviewed design" not in prompt
 
 
 def test_historical_replay_is_related_completed_and_explicitly_scoped(
