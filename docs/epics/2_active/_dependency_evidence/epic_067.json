@@ -171,6 +171,26 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_b5b6cd841fe6d344a965a5a2a43e2c2087f2fc104f8a701eab4ad069e4c6cf7d",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:73c4ad56269b69d93bfbd3119731b3777bd441e92d340d87583c989eee287094",
+      "recipe_revision": "sha256:344df433d6123ae5ebbbb11af7368ee7e867295de242ad68949ea838418b279f",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m; from playwright.sync_api import sync_playwright; assert m.version('\\''playwright'\\'')=='\\''1.64.0'\\'''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:58.519805+00:00",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:5a59af1b230b234008524a5d42b613b233d4256f73bc1dd25bf3f11db0c81b75",
+      "lock_references": [
+        "https://pypi.org/pypi/playwright/1.64.0/json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
