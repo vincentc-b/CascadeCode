@@ -381,3 +381,103 @@ change is needed: no architecture or implementation choice changes, and the
 existing inventory already assigns each affected level and proof owner. The
 prior render/navigation results retain their stated revision and limitations;
 they do not prove the unexecuted pilot. No product tests or renders were rerun.
+
+## Approved-plan handoff to scoped skill integration
+
+Cascade reports `feat_067_001` completed and `feat_067_002` active against
+approved parent `3aa688cb136a8cb9125f03fc5961884671b906cb`, with no Tasks yet.
+Features 3 and 4 retain their dependency edges. Read the canonical Epic and both
+Feature records through Cascade; no architecture amendments were pending.
+This handoff applies the approved contract without changing scope, sequencing,
+setup authority or approval.
+
+### Pilot evidence and integration boundary
+
+The completed pilot record is `406f9e3221692ff6a774a6e79877d3dca2399067`.
+Cascade historical evidence identifies review
+<https://github.com/vincentc-b/CascadeCode/pull/352> and source revision
+`2a3ad775b306b937b01f192eeb1d9343e7e0d25f`. Inspected, using `git show`,
+`docs/feature_artifacts/feat_067_001/independent/REPORT.md`,
+`docs/feature_artifacts/feat_067_001/visual-context-implementation.md`,
+`cascade/workspace/visual_context.py`, Workspace's visual-context design
+section and `cascade/war_room/UI-DESIGN.md` at that revision.
+
+The historical projection reports `reconciliation_receipt_missing`, no accepted
+architecture promotion, and staged review units. That source revision is not
+an ancestor of this Epic checkout's `13fa0905` HEAD. Lifecycle completion and
+inspected committed evidence therefore do not establish integration here.
+The supervisor owns integration between turns. Feature 2 must consume the
+delivered sources through its normal base and record the actual revision;
+this planning team does not merge or recreate delegated implementation.
+
+The independent report records real engine selection/lookup, unchanged
+architecture bytes in both layouts, 81 protected real-checkout architecture
+paths, cleanup/retry checks, ten rendered board/plan cases, 113 focused passes,
+seven renderer passes and one browser navigation pass. These are inspected
+child results at their recorded revisions, not Manager reruns. The baseline
+covers the dependency panel, not the whole UI or an executed provider workflow.
+
+### Constraints for Feature planning and Task acceptance
+
+- Consume the delivered PRODUCT.md, explicit War Room UI-DESIGN.md and Workspace
+  `resolve_visual_context`, `stage_visual_context` and
+  `validate_visual_destination`. Stage copies under conventional names outside
+  both repositories. The caller owns pinned invocation, actual selected-path/
+  content and target verification, candidate review and destination revalidation
+  before an authorized edit. Do not substitute a prompt-only alias or default
+  document generation in the product checkout.
+- Preserve the supported boundary: existing nonempty documents, one explicit
+  surface and explicit token files. Sidecar stamping returns unknown-command;
+  initial document creation, live hook repair and full runtime staging remain
+  unsupported. Context summaries, dead architecture links and
+  `hasVisualImplementation=false` require interpretation using actual full
+  inputs and rendered evidence, without automatic repair. Abrupt termination
+  can leave inert scratch; restart creates fresh copies. No OS isolation is
+  claimed.
+- Bind T-role-guidance, T-skill-wiring and T-provider-proof to named Tasks.
+  Cover Epic/Feature experience planning, Operate mode, scoped SWE refinement,
+  self-review, independent verification and Boss closeout. Relevant newly
+  minted and verification Tasks explicitly receive the skill. Preserve non-UI
+  behavior, path validation, deduplication and existing authority.
+- Prove planning through actual configured-provider work and closeout, retaining
+  revision, provider, skill/tool pins and evidence. Loaded guidance is not
+  executed work. Native context/lookup/detect are executable operations;
+  critique/audit/refinement are agent playbooks. The pilot did not execute the
+  full upstream two-agent assessment. Missing native commands use the supported
+  adapter; unavailable browser/optional capabilities remain explicit gaps.
+- Verify assignment in Task frontmatter, checkpoint playbooks and fresh context
+  on restart, including missing/stale path failure. T-skill-wiring retains the
+  four inherited wording failures: current directive says "native Structurizr
+  Code views" while the test expects "integrated Structurizr Code views".
+- Carry F1–F5 as advisory baseline findings to Features 3 and 4. Feature 3 owns
+  the reusable audit runner; Feature 4 owns improvements across the component
+  inventory after all three core deliveries. Mandatory gates and expanded
+  compatibility promises require the established approval/amendment path.
+
+### Design review and verification for this handoff
+
+Reviewed root visual-context ownership, Task boot/checkpoint lifecycle,
+Watchdog skill ownership and Agent delegation/isolation against current source;
+reviewed the delivered Workspace interface/flow and War Room visual specification
+at the child revision above. Normal Task boot validates and loads playbooks
+before coding. Worktree/path errors fail the Task; reentry refreshes playbooks
+while retaining other checkpoint fields. Workspace staging reopens inputs,
+copies them and cleans up on normal exit or exception; caller verification
+remains essential.
+
+No DESIGN or C4 edit is required by this handoff: no implementation, interface,
+state or architecture choice changes. Landscape/context retain existing actors
+and local tooling; containers retain target/tracking, provider and evidence
+boundaries; component owners remain Watchdog, Feature, Task, Agent, Boss and
+Workspace. Actual native Code and behavioral integration changes remain assigned
+by the full-stack inventory above. Feature planners must name exact symbols,
+owners and affected views in Task acceptance, including Workspace consumer and
+Boss changes where needed. Verify source contracts, pinned-source opening,
+Explore/Level up, deep links, stale symbols, warm reuse and render bounds against
+the final diff before publication.
+
+Verified cited artifact paths/source declarations, approved dependency sequence,
+current wording mismatch and `git diff --check`. No tests or renders were rerun
+for this planning-only addition. No board spec edit, new strategic decision,
+sign-off, installation or implementation was performed. Feature 2 owns the next
+planning/execution turn; material contract changes require amendment.
