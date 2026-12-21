@@ -105,6 +105,10 @@ The Epic Team will create and sequence feature plans here.
 
 - 2026-12-21 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-21 · Epic Architect · **Core dependencies**
+  Chose Declare Impeccable skill 4.13.16 from upstream commit cd6468b3fa292d0c1625ebf275e0221d14858b77 and its matching Linux x86_64 engine 0.1.51 for the local CascadeCode pilot. Retain existing pytest 9.0.3, Playwright 1.64.0, Chromium 156.0.8078.4 (revision 1248), and Node 20.20.2 as verification prerequisites..
+  Rationale: The pinned upstream ENGINE_VERSION and engine-checksums.txt agree on 0.1.51. The latest engine release is independently versioned and was not substituted. Manifest revision 1 specifies exact sources, digests, environment, setup/check operations and cleanup. Automatic existing-installation checks passed for all four local verification tools; the upstream source archive and engine are absent and their setup requires current human authority. Package-review acquisition reports acquisition_incomplete / unsupported prerequisite source because its acquisition implementation only accepts PyPI prerequisites. Preserve that gap and request supported native/source review rather than omit real prerequisites or assert none_required. No installation has been performed. The local host is selected for this repository pilot only, without claiming downstream platform support.
+  Honors: Success criteria 1–3 and 5; provider-neutral scope, dependency/bootstrap authority and reproducible verification..
 ## Amendment log
 
 _(none)_
