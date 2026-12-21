@@ -194,6 +194,21 @@ def test_codex_unsupported_mcp_fails_closed(
         asyncio.run(run_codex_role(turn, token="sk-test"))
 
 
+def test_codex_rejects_oversized_input_before_starting_process(monkeypatch):
+    from cascade.agent.codex_cli import CODEX_MAX_INPUT_CHARS
+
+    async def unexpected_start(*args, **kwargs):
+        pytest.fail("oversized prompts must not start a provider process")
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", unexpected_start)
+    result = asyncio.run(run_codex_role(
+        _turn(provider="codex", prompt="x" * (CODEX_MAX_INPUT_CHARS + 1)), token="sk-test",
+    ))
+    assert result.status == "error"
+    assert "input_too_large" in result.text
+    assert str(CODEX_MAX_INPUT_CHARS) in result.text
+
+
 def test_codex_exec_with_mcp_uses_inline_config_and_preserves_codex_home(
     mock_help: None,
     monkeypatch: pytest.MonkeyPatch,

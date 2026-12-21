@@ -1,4 +1,4 @@
-from cascade.agent.graph_turn import run_error_message
+from cascade.agent.graph_turn import format_turn_prompt, run_error_message
 from cascade.agent.message_history import MAX_CONTENT_CHARS, MAX_MESSAGES, MAX_ERROR_CHARS, append_recent_messages
 from cascade.agent.types import RoleResult
 
@@ -23,3 +23,12 @@ def test_old_provider_echo_is_compacted_before_next_prompt():
     recent = append_recent_messages([], [message])
     assert len(recent[0]["content"]) < MAX_ERROR_CHARS + 100
     assert len(message["content"]) > 30_000
+
+
+def test_turn_prompt_keeps_latest_input_without_unbounded_aggregate_history():
+    messages = [{"role": "event", "content": "x" * MAX_CONTENT_CHARS}] * MAX_MESSAGES
+    messages.append({"role": "human", "content": "latest operator request"})
+    prompt = format_turn_prompt(messages)
+    assert len(prompt) < 130_000
+    assert "Earlier transcript omitted" in prompt
+    assert prompt.endswith("[human] latest operator request")
