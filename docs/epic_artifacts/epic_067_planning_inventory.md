@@ -98,3 +98,95 @@ Actual checks: canonical dependency refresh returned satisfied; all four mint
 operations passed admission. Feature edges, named proof ownership and success
 criteria coverage were reviewed. Spec changes and decisions persisted through
 Cascade. Remaining architecture gaps are prerequisites for plan sign-off.
+
+## Architect review for plan 1c07aa73
+
+The root [design](../../DESIGN.md) owns the separation of visual input from
+mapped architecture documents under `REQ-ROOT-VISUAL-CONTEXT-001` and
+`DEC-ROOT-VISUAL-CONTEXT-001`. The [Task design](../../cascade/task/DESIGN.md#scoped-playbooks-at-boot)
+owns the graph checkpoint flow. The proposed model and designs are pinned at
+`0e0435fa`. The Task Code view now connects `boot_task_wired` to
+`apply_skill_playbooks` and `ensure_task_graph`. Source validation exposed two
+inherited declarations for the same Task execution function. The proposal
+consolidates the node, keeps its ID and both consumer edges, and leaves accepted
+snapshots intact.
+
+| Reviewed level | Decision and proof owner |
+|---|---|
+| Landscape and context | The skill archive and executable are local inputs to the existing software dependency workflow. The pilot requires neither a hosted Impeccable service nor a new actor. Keep both views' existing external relationships. |
+| Containers | Context is read from the product checkout, architecture ownership from the project mapping, playbooks from the Task checkpoint, and audit evidence from existing work artifacts. Existing service, repository, provider and War Room boundaries cover those exchanges. |
+| Components | The team and supervisor views already place minting, Task boot, provider dispatch and Boss checks under their respective owners. War Room still renders existing product states. The pilot exercises tools in an owned worktree. No dispatcher, audit service or browser endpoint is required by this proposal. |
+| Code and behavior | Update the Task view and lifecycle as above. The Teams view already reaches `load_role_skills_context`. Agent, Watchdog, Feature and Boss keep their existing entry points pending demonstrated integration gaps. The UI and renderer views remain accountable to the actual late Feature diff. |
+
+### Feature implementation and independent proof
+
+These are proposed entry points for Feature planning. The pilot determines
+whether any executable adapter is needed. Workspace owns repository and
+destination resolution for shared tooling, including any reusable context
+selector or advisory runner. Scope the Task skill to invocation and guidance.
+
+- **T-visual-contract / T-context-proof**. If required, implement
+  `resolve_visual_context(project, surface)` under `cascade/workspace/`.
+  Select product and visual inputs explicitly and use the mapped architecture
+  destination to protect both layouts. Verify selected content with contrasting
+  visual and architecture text, exercise setup and refinement writes, and compare
+  architecture bytes before and after. Missing or ambiguous inputs stop the
+  action. Restart resolves the same explicit inputs against current source.
+  Publish the actual declaration in `cascade-workspace-code` if implemented.
+- **T-skill-wiring / T-provider-proof**. Trace Feature minting through Watchdog
+  validation, Task boot and Agent prompt assembly to the actual provider turn.
+  Exercise UI and non-UI assignment, invalid paths, missing native commands
+  and reentry with a checkpoint. Verify executed guidance or the observed
+  capability limitation on every configured provider. Update each changed
+  owner's Code view and source link.
+- **T-audit-runner / T-verification-proof**. Intended Workspace entry point
+  `run_ui_audit` takes owned source paths, pin, selected context and revision.
+  Return bounded findings and tool/browser limitations to the existing work
+  artifact writer. Reproduce on the same revision and rerun after a source
+  change or interruption. Audit findings remain advisory. Verify the actual
+  runner in `cascade-workspace-code` and update the commands view only if a
+  CLI entry point is added.
+- **T-independent-ui-proof**. Trace inventory rows to actual templates, styles,
+  actions and rendered states. Verify improvements, functional actions and
+  preserved navigation on desktop and narrow viewports. Reconcile the affected
+  War Room Code views listed above against real declarations.
+
+Each independent proof Task checks native Code ownership and renamed/deleted
+symbols, opens pinned source, restores a deep link and returns to the owning
+component. Feature planners bind those criteria to minted Tasks before Feature
+publication. New source paths are assigned only once a real declaration exists.
+
+Reviewed the [package index](../../cascade/DESIGN.md#architecture-navigation),
+[Feature minting](../../cascade/feature/DESIGN.md), [Watchdog defaults](../../cascade/watchdog/DESIGN.md#architecture-authoring-skill-delivery),
+[Agent](../../cascade/agent/DESIGN.md), [Task](../../cascade/task/DESIGN.md),
+[Workspace](../../cascade/workspace/DESIGN.md), [Boss](../../cascade/boss/DESIGN.md)
+and [War Room source inspection](../../cascade/war_room/DESIGN.md#integrated-c4-exploration-and-source-inspection).
+The package index already links the Task view to its design. The other child
+interfaces continue to describe the current implementations. Impeccable
+compatibility, provider execution and rendered UI improvements require child
+delivery evidence.
+
+### Proposal checks
+
+Pinned source validation passed with 544 elements, 742 relationships and 25
+views. Links added in both designs and in this review resolved, including
+heading anchors. The source validator, Task checkpoint and Watchdog skill suites
+reported 128 passes and four failures. All four are instances of
+`test_planning_roles_receive_current_design_review_rule`: the expected literal
+is "integrated Structurizr Code views" while the planning directive says
+"native Structurizr Code views". Both files match the planning base. Feature 2
+T-skill-wiring owns reconciliation of this assertion when reviewing the actual
+role guidance. The path validation, checkpoint and C4 source cases passed,
+including changed-owner and stale-symbol cases.
+
+The bounded pinned renderer validated/exported all views. Source-kind checks
+passed for all Code nodes. Rendering plus the source checks took 164.99 s and a
+repeat submission reused the artifact in 0.54 s. A local Chromium run of the
+repository architecture browser journey targeted the two proposed nodes in a
+disposable checkout of the same model and implementation bytes. It traversed
+context → service → Task → Code, opened both pinned declarations, restored the
+playbook deep link on reload and returned to components with Level up. The
+journey passed with one render operation and one attempt under default limits
+(cold 146.83 s, warm traversal 36.05 s). These measurements describe this run.
+The [publication request](epic_067_architecture_publication.json) pins the plan,
+design, model closure and bounded render identity for a later identical retry.
