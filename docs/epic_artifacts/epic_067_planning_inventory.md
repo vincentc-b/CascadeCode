@@ -246,3 +246,36 @@ execution, advisory failure behavior and rendered UI improvements are explicit
 child acceptance work, not completed capabilities. No child implementation,
 dependency installation, board spec change or lifecycle sign-off was performed
 in this review turn.
+
+## Manager final publication review
+
+The publication gate now passes for unchanged plan
+`1c07aa73e55e74b7013d718e6483cb06b10d8176` and architecture unit
+`architecture-review-77eec02901df99e0b83afd619fdd6c8dc71e8aee4fa441a287e707cb17e30e5e`.
+The unit is staged for human review; this is publication, not human acceptance.
+The Architect's current sign-off names that same plan and unit.
+Canonical dependency refresh remains satisfied with the recorded fingerprint.
+There are no unresolved canonical open questions or architecture amendments.
+
+Rechecked the committed root and Task design diff, model and views against
+the preceding full-stack Manager review. Root retains sole ownership of visual
+context separation; Task links Watchdog's skill validation owner and describes
+boot inputs, checkpoint state, failed boot and reentry. Traced the normal and
+failure/resume paths again in `boot_task_wired` and `apply_skill_playbooks`.
+The full-stack impact inventory and named Feature proof allocations above
+remain applicable. No further DESIGN or C4 edit is needed: publication did not
+change the reviewed architecture or implementation bytes. Added prose remains
+current rules without delivery attribution; child implementation and its native
+Code reconciliation remain delegated acceptance work.
+
+Actual final checks: `require_planning_architecture` passed for the canonical
+revision; all five pinned architecture artifacts (root design, contract and
+three DSL sources) match their publication digests and checkout bytes;
+canonical unresolved-question check returned empty; `git diff --check` passed.
+The earlier render/navigation evidence and qualified test results remain the
+verification record; unchanged expensive checks were not repeated.
+The informational package-review acquisition limitation and four inherited
+wording-test failures remain explicitly assigned as above. Compatibility,
+configured-provider execution and UI improvements are not claimed complete.
+Manager sign-off can now be recorded for this exact revision, leaving human
+plan approval as the next lifecycle action.
