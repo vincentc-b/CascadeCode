@@ -1121,6 +1121,19 @@ Watchdog Code postcheck invokes the same validator. Verification:
 [team postcheck](../../tests/watchdog/test_team_delivery_receipt_journey.py)
 and [current-policy Epic closure](../../tests/lifecycle/test_operator_trunk_closure_journey.py).
 
+## Revision-pinned prompt context
+
+[Architecture context](architecture_context.py) inventories the latest owned
+review artifacts and pinned ancestor references for a planning or SWE turn.
+The initial prompt carries artifact identity, owner, repository, path, exact
+revision and a read-only Git command for the pinned content. Agents retrieve
+relevant sections on demand. Full design, contract and model bodies are
+available through the existing repository reads and full context reader;
+prompt assembly does not load those bodies. Colocated and split repository
+references resolve against the correct target or tracking repository. The
+existing scope and historical evidence rules continue to govern artifact access.
+Verification: [pinned context and read commands](../../tests/workspace/test_architecture_context.py).
+
 ## Periodic delivery queue fence
 
 [The existing graph delivery writer](kickoff.py) calls

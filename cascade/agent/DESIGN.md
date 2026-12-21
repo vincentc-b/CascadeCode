@@ -152,6 +152,19 @@ authoritative. See [Feature delivery ownership](../feature/DESIGN.md#delegated-t
 
 Verification: [role prompt regressions](../../tests/watchdog/test_role_skills.py).
 
+### Bounded turn input
+
+The [role prompt builder](graph_turn.py) includes the most recent contiguous
+transcript within a 128,000-character history budget. Earlier messages remain
+available in work records. Planning and SWE turns include a revision-pinned
+architecture inventory with on-demand reads, as described by the
+[Workspace context contract](../workspace/DESIGN.md#revision-pinned-prompt-context).
+The [Codex launcher](codex_cli.py) refuses input over the provider's observed
+1,048,576-character limit before starting the CLI and reports the input size.
+Provider input refusal is distinct from an implementation or validation failure.
+Verification: [transcript bounds](../../tests/agent/test_message_history.py)
+and [Codex launch checks](../../tests/agent/test_claude_codex_cli.py).
+
 The CLI helper uses a 3,600-second default timeout and kills/reaps the direct
 process on timeout. The live registry cancels its asyncio task and signals its
 recorded PID on drain. These mechanisms do not establish a hard bound on all

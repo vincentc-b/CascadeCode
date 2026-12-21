@@ -394,6 +394,8 @@ def _failure_reason(kind: str, exc_or_result: object) -> str:
     ):
         return "tests_red"
     if getattr(exc_or_result, "status", None) == "error":
+        if "input_too_large" in getattr(exc_or_result, "text", ""):
+            return "provider_input_too_large"
         return "swe_run_error"
     if kind == "infra":
         return "infra_error"

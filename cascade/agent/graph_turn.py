@@ -173,13 +173,22 @@ def format_turn_prompt(
 
     from cascade.agent.message_history import append_recent_messages
 
+    # Bound the aggregate transcript as well as individual messages. Keep the
+    # latest input and a contiguous recent history; durable messages are intact.
+    remaining_chars = 128_000
     lines: list[str] = []
-    for message in append_recent_messages([], messages):
+    for message in reversed(append_recent_messages([], messages)):
         role = message.get("role", "unknown")
         content = str(message.get("content", ""))
         if not content.strip():
             continue
-        lines.append(f"[{role}] {content}")
+        line = f"[{role}] {content}"
+        if len(line) + 1 > remaining_chars:
+            lines.append("[Earlier transcript omitted; use the work records for history.]")
+            break
+        lines.append(line)
+        remaining_chars -= len(line) + 1
+    lines.reverse()
     if not lines:
         body = "No prior transcript."
     else:
