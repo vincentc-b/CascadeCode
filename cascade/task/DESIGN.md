@@ -529,3 +529,33 @@ checks the durable admission before launching or retrying a Task. The
 (`cascade-task-code`) anchors the execution reader.
 [Integration tests](../../tests/board/test_child_supersession.py) cover the
 dispatch race and an unstarted Task with a provisioned checkout.
+
+### Scoped playbooks at boot
+
+[Feature minting](../feature/mint.py) records the assigned skill paths in the
+Task document. [`boot_task_wired`](wiring.py) opens the worktree at the parent
+revision and supplies the paths to [`load_role_skills_context`](../watchdog/role_skills.py).
+Watchdog owns default selection and path validation under
+[`REQ-WATCHDOG-SKILLS-001`](../watchdog/DESIGN.md#architecture-authoring-skill-delivery).
+
+```mermaid
+flowchart LR
+    A[Task metadata] --> B[Prepare worktree and resolve SWE playbooks]
+    B -->|Worktree or skill path error| F[Record Task failure]
+    B -->|Validated path and text| C[Read graph checkpoint]
+    C -->|Empty| D[Seed playbooks and recovered queue offset]
+    C -->|Existing| E[Update playbooks in place]
+    D --> G[Enter coding]
+    E --> G
+```
+
+[`apply_skill_playbooks`](skills_context.py) addresses the graph by Task ID.
+Running the boot hook again refreshes playbooks while preserving other existing
+checkpoint fields. A worktree error or rejected skill path returns before
+coding. A checkpoint containing the playbook establishes what guidance was
+loaded. Execution and rendered results require their own work evidence.
+
+The [Task Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-task-code`) connects the boot hook, playbook writer and graph.
+[Checkpoint scenarios](../../tests/task/test_skills_context.py) and
+[path validation scenarios](../../tests/watchdog/test_skills.py) cover these boundaries.

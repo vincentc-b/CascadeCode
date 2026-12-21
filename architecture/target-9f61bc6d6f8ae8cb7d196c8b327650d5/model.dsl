@@ -651,6 +651,24 @@ code_task_checkpoint = element "task: get_checkpointer" "Function" "langgraph-ch
     }
 }
 
+code_task_boot_skills = element "boot_task_wired" "Function" "Prepare the Task worktree and resolve effective SWE playbooks before entering coding." {
+    properties {
+        "cascade.semanticId" "element.code.task.boot-skills"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/wiring.py"
+        "cascade.sourceSymbol" "boot_task_wired"
+    }
+}
+
+code_task_playbooks = element "apply_skill_playbooks" "Function" "Seed or update skill_playbooks in the Task graph checkpoint." {
+    properties {
+        "cascade.semanticId" "element.code.task.playbooks"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/skills_context.py"
+        "cascade.sourceSymbol" "apply_skill_playbooks"
+    }
+}
+
 code_task_wiring = element "task: load_task_tools" "Function" "Registers scoped tools and lifecycle hooks." {
     properties {
         "cascade.semanticId" "element.code.task.wiring"
@@ -693,6 +711,18 @@ code_task_provider = element "task: build_codex_argv" "Function" "SWE uses works
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/agent/codex_cli.py"
         "cascade.sourceSymbol" "build_codex_argv"
+    }
+}
+
+code_task_boot_load = code_task_boot_skills -> code_task_playbooks "Writes resolved playbooks before coding" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-boot-load"
+    }
+}
+
+code_task_playbooks_graph = code_task_playbooks -> code_task_graph "Opens the Task graph to update its checkpoint" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-playbooks-graph"
     }
 }
 

@@ -367,6 +367,8 @@
     {"dsl_identifier": "code_task_graph", "semantic_id": "element.code.task.graph", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_state", "semantic_id": "element.code.task.state", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_checkpoint", "semantic_id": "element.code.task.checkpoint", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_boot_skills", "semantic_id": "element.code.task.boot-skills", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_playbooks", "semantic_id": "element.code.task.playbooks", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_wiring", "semantic_id": "element.code.task.wiring", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_registry", "semantic_id": "element.code.task.registry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_guard", "semantic_id": "element.code.task.guard", "fragment": "model.dsl"},
@@ -548,8 +550,8 @@
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
   "fragments": [
-    {"path": "model.dsl", "owner": "epic_064"},
-    {"path": "views.dsl", "owner": "epic_064"}
+    {"path": "model.dsl", "owner": "epic_067"},
+    {"path": "views.dsl", "owner": "epic_067"}
   ],
   "relationships": [
     {"dsl_identifier": "code_workspace_retirement_to_physical_closeout", "semantic_id": "relationship.code-workspace-retirement-to-physical-closeout", "source": "code_workspace_descendant_proof", "destination": "code_workspace_physical_closeout_board", "fragment": "model.dsl"},
@@ -1093,6 +1095,8 @@
     {"dsl_identifier": "code_feature_rel_40", "semantic_id": "relationship.code-feature-runtime-to-code-feature-registry", "source": "code_feature_runtime", "destination": "code_feature_registry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_rel_41", "semantic_id": "relationship.code-feature-registry-to-code-feature-guard", "source": "code_feature_registry", "destination": "code_feature_guard", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_rel_42", "semantic_id": "relationship.code-feature-runtime-to-code-feature-provider", "source": "code_feature_runtime", "destination": "code_feature_provider", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_boot_load", "semantic_id": "relationship.code-task-boot-load", "source": "code_task_boot_skills", "destination": "code_task_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_playbooks_graph", "semantic_id": "relationship.code-task-playbooks-graph", "source": "code_task_playbooks", "destination": "code_task_graph", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_rel_43", "semantic_id": "relationship.code-task-graph-to-code-task-state", "source": "code_task_graph", "destination": "code_task_state", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_rel_44", "semantic_id": "relationship.code-task-graph-to-code-task-checkpoint", "source": "code_task_graph", "destination": "code_task_checkpoint", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_rel_45", "semantic_id": "relationship.code-task-graph-to-code-task-runtime", "source": "code_task_graph", "destination": "code_task_runtime", "fragment": "model.dsl"},
@@ -1324,5 +1328,5 @@
     {"key": "cascade-diagnostics-code", "fragment": "views.dsl"},
     {"key": "cascade-workspace-code", "fragment": "views.dsl"}
   ],
-  "workspace": {"source": "workspace.dsl", "owner": "epic_064"}
+  "workspace": {"source": "workspace.dsl", "owner": "epic_067"}
 }
