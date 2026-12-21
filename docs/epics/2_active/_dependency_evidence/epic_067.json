@@ -283,6 +283,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_da58e0f11632b1ae5990b7d9019ce01ceec79d56f15cb245d2663f02e20bd504",
+      "dependency_id": "dep_node",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:107b3c7571d02c7a090e8d3a6f43038f4fd9d44a0b025c02d83957ed0bd3e939",
+      "recipe_revision": "sha256:f263f9121513da0ce3384b436361b7fe635213370f01b440af5b9f4a378349fb",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/usr/bin/node\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/node'\\'','\\''--version'\\''],text=True).strip()=='\\''v20.20.2'\\'''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:03.925172+00:00",
+      "selected_version": "20.20.2",
+      "integrity_reference": "sha256:6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
