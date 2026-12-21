@@ -79,7 +79,6 @@ custom "cascade-task-code" {
     include code_task_operator_request
     include code_task_operator_answer
     include code_task_operator_read
-    include code_task_execution_view
     autoLayout lr
 }
 

@@ -3260,7 +3260,7 @@ code_task_leases = element "execution_lease_is_live" "Function" "Reject reuse wh
     }
 }
 
-code_task_execution_view = element "execution_view" "Function" "Projects idle health for pre-dispatch contract revisions and evaluates heartbeat age for queued and running Tasks." {
+code_task_execution_view = element "execution_view" "Function" "Projects execution history for supersession and heartbeat health for queued or running Tasks, including idle pre-dispatch revisions." {
     properties {
         "cascade.semanticId" "element.code.task.execution-view"
         "cascade.parent" "element.component.task-team"
@@ -8912,15 +8912,6 @@ code_feature_supersede_task = element "supersede_task" "Function" "Submit the in
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/registry.py"
         "cascade.sourceSymbol" "supersede_task"
-    }
-}
-
-code_task_execution_view = element "execution_view" "Function" "Read durable execution evidence used to preserve started Tasks" {
-    properties {
-        "cascade.semanticId" "element.code.task.execution-view"
-        "cascade.parent" "element.component.task-team"
-        "cascade.sourcePath" "cascade/task/execution.py"
-        "cascade.sourceSymbol" "execution_view"
     }
 }
 
