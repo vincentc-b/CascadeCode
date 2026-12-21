@@ -151,6 +151,11 @@ Epic closeout requires all five success criteria, actual configured-provider evi
   Chose Resume planning against current authoritative satisfied dependency status and retain the package-review acquisition limitation as informational evidence..
   Rationale: Human revalidation reports bootstrap revision 6 ready and all six prerequisites current. refresh_dependency_status returned satisfied with fingerprint sha256:2ccfe238faa1ec6011f8e79a51a2996736c557563efb9c377583cecc1db691a0; all four mint_feature calls passed canonical admission. Do not perpetuate the earlier awaiting_human_gate blocker or claim acquisition_incomplete was repaired. No dependency setup was performed in this turn.
   Honors: Human instruction to resume planning; canonical dependency lifecycle authority; exact installation approvals and truthful evidence limits..
+
+- `dec_003` · 2026-12-21 · Epic Manager · **Feature breakdown**
+  Chose Sequence four Features: compatibility pilot, existing-team skill integration, advisory verification, then a dedicated UI improvement Feature dependent on all three core Features..
+  Rationale: feat_067_001 through feat_067_004 cover all five success criteria. Pilot evidence chooses the context adapter before integration; verification consumes the delivered skill; late UI work consumes verified core delivery. Named independent proof responsibilities and shared-style ownership constrain scope and avoid competing writers. Runtime changes are limited to demonstrated gaps in current paths. Full committed DESIGN/C4 proposal publication and final revision review remain necessary before sign-off.
+  Honors: Success criteria 1–5; dedicated late Feature dependency; frugal scope, architecture depth and delegated implementation ownership..
 ## Amendment log
 
 _(none)_
