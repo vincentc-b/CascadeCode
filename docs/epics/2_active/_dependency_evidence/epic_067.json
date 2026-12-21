@@ -57,6 +57,27 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e486eac5dd75b8876929bbb6def825fcdd80da946cc926414c8f11b0dbb02883",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:54.296770+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
