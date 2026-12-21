@@ -307,3 +307,23 @@ exist, not why the human's viewer omitted them. If the empty view persists,
 route these revision/path details to the War Room comparison owner for runtime
 and browser diagnosis. Product implementation remains outside this Epic
 planning team's scope. No expensive render or unchanged test suite was rerun.
+
+### Live viewer verification
+
+The running loopback War Room served the Epic document on port 34448. Its
+paired-review envelope points to the signed review unit and reports an explicit
+empty accepted baseline. That baseline is separate from the registered Git base
+used for the design document comparison.
+
+In a fresh Chromium session, opening `/plan/epic_067` displayed “Timed out
+after 10s” before the plan header populated. Independently, the exact first
+request made by `loadArchitectureReview`,
+`GET /api/architecture/reviews/epic_067?cursor=0&limit=25`, returned HTTP 413
+with “architecture review page exceeds 256 KiB”. The response provides no view
+data. These observations establish live loading failures but do not identify
+which state the operator's original tab reached.
+
+War Room comparison owner handoff: verify document startup at the current
+deadline and bounded pagination on the published review. Check that the
+operator can inspect both changed designs and the Task Code view on the plan
+page and that load failures remain distinguishable from an empty comparison.
