@@ -91,7 +91,22 @@ Reuse Cascade's role skill resolution, Task skill frontmatter, provider-neutral 
 
 ## Core dependencies
 
-To be identified during epic planning.
+Dependency declaration is complete at canonical manifest revision **1** (`none_required=false`). Validation is blocked; no installation is authorized by this brief or declaration.
+
+| Prerequisite | Exact pin | Existing-installation verification |
+|---|---|---|
+| Impeccable skill/source | 4.13.16, upstream commit `cd6468b3fa292d0c1625ebf275e0221d14858b77` | Missing; current human setup authority required |
+| Impeccable native engine | 0.1.51, Linux x86_64; matches the pinned source's `ENGINE_VERSION` | Missing; current human setup authority required |
+| pytest | 9.0.3 | Passed |
+| Playwright Python | 1.64.0 | Passed |
+| Chromium | 156.0.8078.4, Playwright revision 1248 | Binary digest and real headless launch passed |
+| Node | 20.20.2 | Executable digest and version passed |
+
+The intended execution target is the CascadeCode pilot in this Epic's integration checkout on Linux x86_64 host `ip-172-31-37-14`, using `/opt/conda/bin/python3.12`. This target is an explicit pilot choice, not a downstream platform claim. The manifest records complete target and observed executor identities, sources, SHA-256 digests, destinations, exact operations and cleanup. No separate feasibility proofs are declared: the resolver and rendered pilot are release acceptance work, not package metadata evidence.
+
+Package-review acquisition is **incomplete**: `acquisition_incomplete` / `unsupported prerequisite source`. The existing acquisition path accepts PyPI prerequisites only; it cannot produce complete review evidence for the required source archive and native executable. Existing-installation readiness for the four tools does not resolve this review gap. Native/source review support or an explicitly supported review disposition is required; do not remove those dependencies, relabel them as PyPI packages, or bypass admission.
+
+See [dependency assessment](../../epic_artifacts/epic_067_dependency_assessment.md) for exact source references, checks, limitations and recovery handoff. Setup approval belongs in the existing Dependencies UI for the exact manifest entries and environment. The current gate is `awaiting_human_gate`; planning approval and sign-off remain pending.
 
 ## Feature breakdown
 
@@ -99,13 +114,15 @@ The Epic Team will create and sequence feature plans here.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- **Dependency gate:** obtain current human authority for the two exact Impeccable setup entries, then rerun canonical checks. Independently resolve the unsupported native/source package-review acquisition path without weakening its evidence contract.
+- **Compatibility risk:** the pinned upstream skill's setup/document/refinement guidance treats `DESIGN.md` as a visual document. A rendered pilot must prove explicit visual context resolution and architecture protection for colocated and separately tracked documentation before selecting the compatibility implementation.
+- General planning, Feature minting and architecture proposal publication are pending this dependency/bootstrap handoff; no plan is signed off.
 
 ## Decision log
 
 - 2026-12-21 · Human · Brief approved through merge request review.
 
-- `dec_001` · 2026-12-21 · Epic Architect · **Core dependencies**
+- `dec_001` · 2026-12-21 · Epic Manager · **Core dependencies**
   Chose Declare Impeccable skill 4.13.16 from upstream commit cd6468b3fa292d0c1625ebf275e0221d14858b77 and its matching Linux x86_64 engine 0.1.51 for the local CascadeCode pilot. Retain existing pytest 9.0.3, Playwright 1.64.0, Chromium 156.0.8078.4 (revision 1248), and Node 20.20.2 as verification prerequisites..
   Rationale: The pinned upstream ENGINE_VERSION and engine-checksums.txt agree on 0.1.51. The latest engine release is independently versioned and was not substituted. Manifest revision 1 specifies exact sources, digests, environment, setup/check operations and cleanup. Automatic existing-installation checks passed for all four local verification tools; the upstream source archive and engine are absent and their setup requires current human authority. Package-review acquisition reports acquisition_incomplete / unsupported prerequisite source because its acquisition implementation only accepts PyPI prerequisites. Preserve that gap and request supported native/source review rather than omit real prerequisites or assert none_required. No installation has been performed. The local host is selected for this repository pilot only, without claiming downstream platform support.
   Honors: Success criteria 1–3 and 5; provider-neutral scope, dependency/bootstrap authority and reproducible verification..
