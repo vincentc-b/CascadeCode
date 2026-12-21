@@ -2,7 +2,7 @@
 id: task_067_001_003
 title: Independently verify visual context safety and pinned architecture navigation
 tier: task
-status: backlog
+status: completed
 parent: feat_067_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: df8af1e694f8c587995babcb0e18fa311f7f6bb3
+parent_rev: 349a31602e533fa48259cd6257566d1c7c66f63c
 created: '2026-12-21'
 updated: '2026-12-21'
 provider: codex

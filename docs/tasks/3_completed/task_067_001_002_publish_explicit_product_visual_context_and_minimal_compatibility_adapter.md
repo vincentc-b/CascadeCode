@@ -2,7 +2,7 @@
 id: task_067_001_002
 title: Publish explicit product visual context and minimal compatibility adapter
 tier: task
-status: active
+status: completed
 parent: feat_067_001
 children: []
 depends_on:
