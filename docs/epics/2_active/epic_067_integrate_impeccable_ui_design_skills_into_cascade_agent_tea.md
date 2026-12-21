@@ -87,7 +87,13 @@ Establish a reusable, provider-neutral integration for UI work in projects manag
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+Proposed scope: reuse existing repository skill loading and provider-neutral execution. A UI adapter selects explicit product and visual context while keeping architecture ownership and destinations separate. Impeccable supplies guidance and advisory analysis; existing validation, review, merge and approval mechanisms retain authority.
+
+The normal flow is: plan UI experience and mode -> assign repository skill to owned Tasks -> resolve visual context -> execute pinned guidance/detector and rendered checks -> record findings and scoped changes -> independent verification -> normal review/integration -> Boss closeout. Skill paths persist in Task metadata and loaded playbooks in graph state. Findings and command/browser evidence belong in existing work artifacts tied to source revisions. No new state store or agent role is planned.
+
+On restart, reload the effective scoped skill/context and rerun checks for the current source revision; retain earlier artifacts as earlier evidence. Missing paths, ambiguous context, unavailable tools/browser, unsupported inputs and interrupted scans must be visible limitations or failures, never success. The compatibility pilot must establish the actual resolver behavior before the adapter is accepted. Architecture preservation is a coordination and integration contract; prompts and MCP guards do not establish OS isolation against unrestricted provider shell access.
+
+Architecture proposal publication is owned by the Epic Architect. The [planning impact inventory](../../epic_artifacts/epic_067_planning_inventory.md) names levels, views, source anchors, implementation owners and required checks. The Architect must commit and publish reviewable owning DESIGN.md/model/source-contract changes against this exact plan before either role recommends approval. This macro-architecture is a proposal, not a claim of implemented compatibility.
 
 ## Cross-module constraints
 
@@ -95,36 +101,42 @@ Reuse Cascade's role skill resolution, Task skill frontmatter, provider-neutral 
 
 ## Core dependencies
 
-Dependency declaration is complete at canonical manifest revision **1** (`none_required=false`). Validation is blocked; no installation is authorized by this brief or declaration.
+Canonical dependency manifest revision **1** remains unchanged (`none_required=false`). Current authoritative dependency status is **satisfied**, fingerprint `sha256:2ccfe238faa1ec6011f8e79a51a2996736c557563efb9c377583cecc1db691a0`, refreshed during this planning turn. Bootstrap revision 6 is ready with no dependency blockers. The human supplied current revalidation and directed planning to resume.
 
-| Prerequisite | Exact pin | Existing-installation verification |
+| Prerequisite | Exact pin | Canonical result |
 |---|---|---|
-| Impeccable skill/source | 4.13.16, upstream commit `cd6468b3fa292d0c1625ebf275e0221d14858b77` | Missing; current human setup authority required |
-| Impeccable native engine | 0.1.51, Linux x86_64; matches the pinned source's `ENGINE_VERSION` | Missing; current human setup authority required |
+| Impeccable skill/source | 4.13.16, upstream commit `cd6468b3fa292d0c1625ebf275e0221d14858b77` | Approved exact epic-local binding; archive digest/metadata check succeeded |
+| Impeccable native engine | 0.1.51, Linux x86_64 | Approved exact epic-local binding; digest/version check succeeded |
 | pytest | 9.0.3 | Passed |
 | Playwright Python | 1.64.0 | Passed |
-| Chromium | 156.0.8078.4, Playwright revision 1248 | Binary digest and real headless launch passed |
+| Chromium | 156.0.8078.4, revision 1248 | Binary digest and headless launch passed |
 | Node | 20.20.2 | Executable digest and version passed |
 
-The intended execution target is the CascadeCode pilot in this Epic's integration checkout on Linux x86_64 host `ip-172-31-37-14`, using `/opt/conda/bin/python3.12`. This target is an explicit pilot choice, not a downstream platform claim. The manifest records complete target and observed executor identities, sources, SHA-256 digests, destinations, exact operations and cleanup. No separate feasibility proofs are declared: the resolver and rendered pilot are release acceptance work, not package metadata evidence.
+The selected pilot target remains this Epic integration checkout on Linux x86_64 host `ip-172-31-37-14`, runtime `/opt/conda/bin/python3.12`. Exact source, integrity, destination, operation and cleanup authority remain in the canonical manifest and approvals. No additional installation or upgrade is authorized or performed by this planning turn. Support for other targets must be established separately.
 
-Package-review acquisition is **incomplete**: `acquisition_incomplete` / `unsupported prerequisite source`. The existing acquisition path accepts PyPI prerequisites only; it cannot produce complete review evidence for the required source archive and native executable. Existing-installation readiness for the four tools does not resolve this review gap. Native/source review support or an explicitly supported review disposition is required; do not remove those dependencies, relabel them as PyPI packages, or bypass admission.
-
-See [dependency assessment](../../epic_artifacts/epic_067_dependency_assessment.md) for exact source references, checks, limitations and recovery handoff. Setup approval belongs in the existing Dependencies UI for the exact manifest entries and environment. The current gate is `awaiting_human_gate`; planning approval and sign-off remain pending.
+The informational package-review projection still reports `acquisition_incomplete` / unsupported prerequisite source. Retain that limitation; do not claim complete package closure, legal/security clearance or repaired acquisition support. It is not a current dependency blocker: the authoritative lifecycle projection reports all declared dependencies complete, and every Feature mint rechecked admission successfully. The earlier [dependency assessment](../../epic_artifacts/epic_067_dependency_assessment.md) records the historical blocker; its current-state addendum records revalidation. Resolver compatibility, rendered pilot and release evidence remain Feature acceptance work.
 
 ## Feature breakdown
-- feat_067_004
-- feat_067_003
-- feat_067_002
-- feat_067_001
 
-The Epic Team will create and sequence feature plans here.
+| Feature | Scope and success criteria | Depends on |
+|---|---|---|
+| `feat_067_001` — Prove Impeccable visual context and architecture compatibility | Rendered pilot, critique/audit/detector baseline; colocated and separate tracking proofs; product/visual documentation contract. Criterion 1. | None |
+| `feat_067_002` — Integrate scoped UI design skills into existing agent teams | Role guidance, UI Task assignment, configured provider execution/fallback and restart proof. Criteria 2 and 5. | `feat_067_001` |
+| `feat_067_003` — Deliver reproducible advisory UI audits and browser evidence | Pinned bounded checks, real source/rendered evidence, findings/dispositions and observable failures. Criterion 3. | `feat_067_001`, `feat_067_002` |
+| `feat_067_004` — Apply integrated Impeccable workflow across CascadeCode UI | Dedicated late implementation Feature: complete component coverage matrix, substantive UI improvements, before/after browser and functional verification, end-to-end closeout. Criteria 4 and 5. | All three core Features |
+
+These are backlog plans awaiting normal approval. Implementation is delegated to their Feature/Task teams. The integration checkout does not implement their scope. Each Feature includes named Task responsibilities for independent verification and architecture reconciliation; Feature planners must turn them into bounded Tasks with exact new source symbols/native Code acceptance before signing off.
+
+The late Feature allocates shared styles to one Task owner and divides work navigation, operator panels and architecture UI into bounded groups with independent integrated verification. It must consume verified core delivery, preserve operational behavior/identity and dispose of material findings; a report alone is insufficient. New mandatory scan gates, global provider installations, new roles and broad redesign are outside this plan unless approved through existing decision/amendment flows.
+
+Epic closeout requires all five success criteria, actual configured-provider evidence, both documentation layouts, observable unsupported capability paths, preserved architecture and non-UI behavior, repeatable setup/use/maintenance guidance, and completed design/model/source-contract reconciliation. Unexecuted checks and material gaps remain explicit and block claims of completion.
 
 ## Open questions
 
-- **Dependency gate:** obtain current human authority for the two exact Impeccable setup entries, then rerun canonical checks. Independently resolve the unsupported native/source package-review acquisition path without weakening its evidence contract.
-- **Compatibility risk:** the pinned upstream skill's setup/document/refinement guidance treats `DESIGN.md` as a visual document. A rendered pilot must prove explicit visual context resolution and architecture protection for colocated and separately tracked documentation before selecting the compatibility implementation.
-- General planning, Feature minting and architecture proposal publication are pending this dependency/bootstrap handoff; no plan is signed off.
+- **Compatibility selection:** `feat_067_001` must prove which explicit visual-context route the pinned resolver actually consumes and protect architecture documents in both layouts. Default preference is a small adapter; no fork or resolver behavior is presumed.
+- **Architecture publication:** Epic Architect must reconcile and commit proposed owning designs and the full C4 stack, validate source contracts/rendering/navigation, then publish against the final plan revision. The inventory records current gaps; no architecture sign-off or publication is claimed.
+- **Final plan review:** after architecture evidence and open questions are addressed, both roles must reread this exact current revision and sign off independently. Human plan approval remains separate.
+- **Evidence limitation:** unsupported native/source package-review acquisition remains visible informational evidence; route acquisition repair to its owning subsystem if requested. It is not a dependency admission blocker in the current canonical projection.
 
 ## Decision log
 
