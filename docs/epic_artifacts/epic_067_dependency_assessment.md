@@ -4,6 +4,24 @@ Owner: Epic Manager. Scope: dependency/bootstrap assessment for epic_067;
 this is not a general plan, architecture proposal, installation authorization,
 or pilot acceptance report.
 
+## Current-state addendum
+
+The human supplied current dependency revalidation and instructed planning to
+resume. Bootstrap revision 6 is ready. The authoritative status refresh reports
+`outcome=satisfied`, no outstanding dependencies, fingerprint
+`sha256:2ccfe238faa1ec6011f8e79a51a2996736c557563efb9c377583cecc1db691a0`.
+Both exact Impeccable bindings now have current installation approvals and
+successful digest/metadata or executable-version checks; all six entries are
+ready. No dependency setup was performed in the resumed planning turn.
+
+The informational package-review projection still reports
+`acquisition_incomplete`; this does not establish repaired review acquisition
+or complete package closure. It is not a current authoritative admission
+blocker. The assessment below preserves earlier observations and handoff
+history; missing-artifact and blocked-state statements below are historical.
+See [planning inventory](epic_067_planning_inventory.md) for current scope and
+remaining architecture publication work.
+
 ## Declaration and target
 
 Canonical manifest revision 1 declares six prerequisites with every public
