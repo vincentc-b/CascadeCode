@@ -449,6 +449,27 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_9eb112e04d245aa81f5d8dabfc449cb2c6a951c46de67938fca9259127d45b85",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:09.409518+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-e4999001-dd9a-4e85-9654-97f25694bbbb",
+      "bootstrap_revision": 4,
+      "policy_revision": "dependency-policy-v1"
     }
   ],
   "snapshots": []
