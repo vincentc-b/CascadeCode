@@ -327,3 +327,57 @@ War Room comparison owner handoff: verify document startup at the current
 deadline and bounded pagination on the published review. Check that the
 operator can inspect both changed designs and the Task Code view on the plan
 page and that load failures remain distinguishable from an empty comparison.
+
+## Approved-plan handoff to compatibility pilot
+
+Human approval is recorded on the canonical Epic at `3aa688cb`; the child
+rollup reports `feat_067_001` active with that parent pin and no Tasks yet.
+The other three Features remain backlog with the dependency edges in Scope
+and sequencing. This handoff restates the approved contract; it adds no scope,
+dependency edge, installation authority or strategic decision. The approved
+Epic and published proposal `0e0435fa` remain the governing references.
+
+Feature Lead and Architect for `feat_067_001` should carry these constraints
+into their Task contracts and delivery evidence:
+
+- Prove actual consumption of the selected product/visual context in both
+  colocated and separate tracking layouts. Use distinguishable visual and
+  architecture content, exercise setup/document generation and refinement,
+  and record architecture bytes before and after. A selected path or loaded
+  prompt alone does not prove resolver consumption or document preservation.
+- Deliver a representative rendered War Room pilot with initial critique,
+  audit and detector findings. Record the tested revision, commands, context,
+  representative states/viewports and capability limitations. Keep findings
+  advisory and separate unavailable evidence from a successful empty result.
+- Establish the smallest proven context route and its ownership. `PRODUCT.md`,
+  `cascade/war_room/UI-DESIGN.md` and `resolve_visual_context` remain provisional
+  choices until the pilot supplies evidence. Do not build the later reusable
+  audit system or perform the broad UI improvement pass inside this pilot.
+- Assign independent context/preservation verification and actual new
+  implementation symbols to named Tasks. If executable context selection is
+  needed, reconcile Workspace's owning design, native Code view and source
+  contract, including failure and restart. Use the existing full-stack impact
+  inventory and verify pinned source, Explore, Level up and deep-link behavior
+  for affected views. Do not describe prompt guidance as OS isolation.
+- Make the downstream handoff repeatable: identify the exact supported input
+  route, pinned tool invocation, documentation ownership, normal and missing/
+  ambiguous-context behavior, observed write behavior and unresolved limits.
+  Feature 2 consumes that proof; Feature 3 consumes delivered integration;
+  Feature 4 consumes all three verified core deliveries before the broad pass.
+
+If upstream behavior cannot meet architecture preservation in either layout,
+or satisfying it requires changing an Epic constraint, use
+`propose_epic_amendment` before proceeding under a different contract. Retain
+the informational package-review acquisition limitation; current prerequisite
+readiness does not establish resolver compatibility or release acceptance.
+The recorded viewer timeout and 413 remain a War Room owner handoff, not an
+additional pilot implementation assignment.
+
+Manager verification for this handoff: read the canonical Epic through Cascade
+and inspected child metadata, the approved scope and the prior architecture
+review evidence. Reviewed the root visual-context requirement/decision and Task
+playbook lifecycle against this documentation-only addition. No DESIGN or C4
+change is needed: no architecture or implementation choice changes, and the
+existing inventory already assigns each affected level and proof owner. The
+prior render/navigation results retain their stated revision and limitations;
+they do not prove the unexecuted pilot. No product tests or renders were rerun.
