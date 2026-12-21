@@ -190,3 +190,59 @@ journey passed with one render operation and one attempt under default limits
 (cold 146.83 s, warm traversal 36.05 s). These measurements describe this run.
 The [publication request](epic_067_architecture_publication.json) pins the plan,
 design, model closure and bounded render identity for a later identical retry.
+
+## Manager review of committed proposal
+
+Reviewed plan `1c07aa73e55e74b7013d718e6483cb06b10d8176`, proposal
+`0e0435fa1db2f3086f5755d2021ebe10e94cba07` and the Architect's evidence in
+`7b7e33db`. The board lists the four intended backlog Features with the exact
+dependency edges above; architecture amendments are empty. Canonical dependency
+status is satisfied. The informational package-review limitation remains visible
+and is not being represented as package clearance.
+
+The Manager review covered changed `DESIGN.md` and `cascade/task/DESIGN.md`,
+the model, views and source contract, and affected interfaces in
+`cascade/DESIGN.md` and the Agent, Feature, Watchdog, Workspace, Boss and War Room
+designs. The added root requirement/decision have one owner. Task describes its
+local lifecycle and links to Watchdog's path/default ownership. The design diff
+contains current rules and rationale, without delivery attribution. No further
+design or model edit is required by this review: explicit visual ownership and
+the missing boot/checkpoint relationship are covered by the committed proposal;
+the unimplemented compatibility and audit entry points remain proposed work in
+the Feature records and this inventory.
+
+Reviewed all C4 levels against the proposal diff. Landscape/context retain local
+dependency inputs and existing people/authority. Containers retain repository,
+provider, service and evidence persistence boundaries. Components retain existing
+minting, boot, dispatch and review responsibilities. Native Task Code adds the
+real boot/playbook functions and graph edges, with declaration kinds matching
+source; duplicate execution identity is consolidated without changing its owner.
+Other Code views remain accountable to the named child Tasks and final diffs as
+listed above. The Task behavioral diagram covers checkpoint seeding and refresh.
+
+Traced a normal boot through `boot_task_wired` -> `load_role_skills_context` ->
+`apply_skill_playbooks` -> `ensure_task_graph`. Empty checkpoints seed playbooks
+and recovered queue offset; existing checkpoints update only playbooks. Traced
+worktree and invalid-path failures returning through `fail_task` before coding,
+and boot reentry refreshing guidance while retaining other checkpoint fields.
+This establishes loaded guidance, not executed Impeccable or browser evidence.
+
+Actual Manager checks: source-contract validation passed (544 elements, 742
+relationships, 25 views); all six publication file digests match their pinned
+Git bytes and the checkout; all three Task function anchors exist as Function
+declarations; 139 local link targets across the two changed designs and this
+inventory exist; `git diff --check` passed. Reviewed the Architect's recorded
+render/browser navigation, pinned-source, deep-link, Level up and warm-reuse
+evidence rather than repeating the unchanged render or test suites. The recorded
+128 passes and four inherited wording failures remain qualified evidence;
+Feature 2 T-skill-wiring owns reconciliation, not a claim of a green suite.
+
+Remaining planning gate: architecture publication is pending. Epic Architect
+must replay the exact saved publication request and inspect its result. Manager
+sign-off remains withheld until publication is complete; then reread the current
+epic revision and sign off for the Manager role only. Architect sign-off and
+human plan approval remain separate. Compatibility selection, actual provider
+execution, advisory failure behavior and rendered UI improvements are explicit
+child acceptance work, not completed capabilities. No child implementation,
+dependency installation, board spec change or lifecycle sign-off was performed
+in this review turn.
