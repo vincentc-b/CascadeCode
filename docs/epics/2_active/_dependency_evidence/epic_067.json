@@ -247,6 +247,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_f6d07fe48d13a1a0aaa1fd883f6e2e07ae8772898e45e3856535680796e59b7d",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:e809213afd688cf7db14fdfc2f21091c843b41a302e7a5be0322e53ba4c8f866",
+      "recipe_revision": "sha256:3bd6a956a9a0a54db6fd7fe75205130b4e739e13d2fba5793d52ce36a3f29e8a",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025\"; from playwright.sync_api import sync_playwright; w=sync_playwright().start(); b=w.chromium.launch(headless=True); assert b.version=='\\''156.0.8078.4'\\''; b.close(); w.stop()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:00.283267+00:00",
+      "completed_at": "2026-12-21T21:40:03.034665+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "/opt/conda/lib/python3.12/site-packages/playwright/driver/package/browsers.json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
