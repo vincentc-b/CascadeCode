@@ -279,3 +279,31 @@ wording-test failures remain explicitly assigned as above. Compatibility,
 configured-provider execution and UI improvements are not claimed complete.
 Manager sign-off can now be recorded for this exact revision, leaving human
 plan approval as the next lifecycle action.
+
+## Human comparison review follow-up
+
+Re-read the canonical Epic after the human reported an empty DESIGN/C4
+comparison. Plan revision remains `1c07aa73`; the supplied canonical readiness
+projection retains both sign-offs against the published architecture unit.
+No plan, architecture, dependency or approval state was changed in this turn.
+
+Called the repository's read-only `plan_comparison` projection for `epic_067`.
+It returned registered base `19927cccee3db76b8a47edb5361e3645138a8cd3`
+and committed proposal head `9bd2fbdab230c30075a976009d0b8e2a630026bc`,
+with `DESIGN.md` changed (3 added lines) and `cascade/task/DESIGN.md`
+changed (30 added lines). Independently checked the Git diff from signed plan
+`1c07aa73` to architecture revision `0e0435fa`: both designs and the Task
+Code model/view/source contract change. The affected view is
+`cascade-task-code`, including `boot_task_wired` and
+`apply_skill_playbooks`; higher-level unchanged-view reasons remain above.
+
+The normal document comparison explicitly uses the registered planning base,
+never `HEAD~1`. An immediate-parent comparison can omit earlier commits but
+does not explain this normal viewer path. The earlier baseline suggestion is
+therefore unconfirmed. A direct HTTP check on the default local port was
+unavailable (connection refused); the human's displayed browser state was not
+reproduced. The projection and committed evidence establish that proposal edits
+exist, not why the human's viewer omitted them. If the empty view persists,
+route these revision/path details to the War Room comparison owner for runtime
+and browser diagnosis. Product implementation remains outside this Epic
+planning team's scope. No expensive render or unchanged test suite was rerun.
