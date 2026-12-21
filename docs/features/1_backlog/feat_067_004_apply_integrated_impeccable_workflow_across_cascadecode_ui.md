@@ -46,6 +46,7 @@ accepted_selection:
   inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:6d09391492b92743be1046da0675561ea4725ef4b2edf6cbb73508ffe2011007
+approved_at: '2026-12-21T22:23:35.262207+00:00'
 ---
 # Apply integrated Impeccable workflow across CascadeCode UI
 
