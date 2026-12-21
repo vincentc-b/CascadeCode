@@ -156,6 +156,11 @@ Epic closeout requires all five success criteria, actual configured-provider evi
   Chose Sequence four Features: compatibility pilot, existing-team skill integration, advisory verification, then a dedicated UI improvement Feature dependent on all three core Features..
   Rationale: feat_067_001 through feat_067_004 cover all five success criteria. Pilot evidence chooses the context adapter before integration; verification consumes the delivered skill; late UI work consumes verified core delivery. Named independent proof responsibilities and shared-style ownership constrain scope and avoid competing writers. Runtime changes are limited to demonstrated gaps in current paths. Full committed DESIGN/C4 proposal publication and final revision review remain necessary before sign-off.
   Honors: Success criteria 1–5; dedicated late Feature dependency; frugal scope, architecture depth and delegated implementation ownership..
+
+- `dec_004` · 2026-12-21 · Epic Manager · **Macro-architecture**
+  Chose Require the full committed DESIGN/C4 proposal from Epic Architect before final plan sign-off; use docs/epic_artifacts/epic_067_planning_inventory.md as the impact and implementation-ownership handoff..
+  Rationale: Inventory commit efec387c identifies landscape/context, container, component, native Code and behavioral impacts, existing source anchors and named Feature proof Tasks. No blanket no-impact or DESIGN no-change conclusion is justified: adapter selection still needs pilot evidence, and affected owning designs/model must be reconciled and published by the Architect. Static higher-level boundaries may stay unchanged because no role, service, state store or approval authority is added, but actual model inspection is required. No source-contract/render/navigation evidence or architecture publication is claimed in this turn.
+  Honors: Design skill implementation depth, one-owner documentation, revision-pinned publication and truthful completion evidence..
 ## Amendment log
 
 _(none)_
