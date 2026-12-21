@@ -1,0 +1,75 @@
+---
+id: epic_068
+title: Remove separate authentication from local War Room approvals
+tier: epic
+status: backlog
+parent: null
+children: []
+depends_on: []
+owners:
+- epic_manager
+- epic_architect
+skills: []
+parent_rev: null
+created: '2026-12-21'
+updated: '2026-12-21'
+model_preferences:
+  epic_manager:
+    size: large
+    reasoning: high
+  epic_architect:
+    size: large
+    reasoning: high
+  feature_lead:
+    size: medium
+    reasoning: medium
+  feature_architect:
+    size: large
+    reasoning: high
+  swe:
+    size: medium
+    reasoning: medium
+flex_preference: true
+---
+# Remove separate authentication from local War Room approvals
+
+## Intent
+
+Make Cascade's local War Room behave like a normal local operator application. An operator should be able to open the ordinary War Room address, inspect an approval request and explicitly approve it with a single action. Remove the separate local-human authentication session, token-bearing launch URL and browser cookie prerequisite for approvals. The local operator already controls the host and can perform dependency installations directly. Cascade should record and act on the operator's explicit approval within its existing local application trust model.
+
+The regression case is Epic 067. On 2026-12-21 the operator selected both pinned Impeccable dependencies and clicked Approve selected installations twice. Both POSTs returned HTTP 401, no approvals were persisted, and the Epic stayed blocked. The ordinary SSH-forwarded War Room page offered no discoverable way to authenticate. Reproduce this journey and remove the extra authentication requirement.
+
+### Success criteria
+
+1. **Make dependency approval a straightforward operator action.** From the normal loopback or SSH-forwarded War Room URL in a fresh browser, open a blocked Epic's Dependencies panel, inspect the exact dependency bindings, select the desired installations and approve them. The explicit click records the approval and triggers the existing bounded installation, verification and planning continuation. Exercise the same behaviour for feasibility/bootstrap review and retry verification. Prove the Epic 067 authentication regression through the production browser and HTTP paths with deterministic dependency fixtures. Show approval persistence, successful verification and resumed planning, including clear pending, accepted and failed status in the panel.
+2. **Remove separate browser authentication throughout the local War Room operator workflow.** Inventory the local-human session verifier's callers and consolidate local operator POST admission consistently, including installation approvals, bootstrap scope review, verification retry, operator decision answers, review repair/recheck, manual audit and Feature attention acknowledgement. Each action must work from the ordinary local/forwarded page without a token, special URL, cookie, login, or a substitute identity challenge. Remove the token launch URL, session establishment route, browser token handling and associated runtime code/configuration once their consumers are migrated. Eliminate authentication-dependent action availability in the UI. Retain the established loopback-only War Room application model. Provider credentials and GitHub/GitLab authentication are independent service integrations and remain governed by their existing contracts.
+3. **Preserve explicit approval and meaningful evidence.** Keep the existing explicit review and confirmation for actions requiring operator consent. Retain exact current dependency binding, scope, manifest revision, version, source, integrity, destination, operation and cleanup validation; approvals must remain scoped, durable and auditable. Use honest server-derived attribution for a local operator decision, rather than claiming an authenticated personal identity. Maintain compatibility with existing approvals, bootstrap/check histories and decision records. Preserve current role/tool restrictions on agents, ownership and lifecycle gates, state validation, action idempotency and existing operation policies. Read-only checking and ordinary page loads must never grant installation approval. A stale, malformed or incomplete approval still receives a concrete refusal.
+4. **Verify the normal workflow and compatibility.** Exercise a fresh browser without any legacy session, the ordinary SSH-forwarded access pattern, restart and existing browser state, both accepted and rejected approval paths, and repeat submission or lost acknowledgement. Cover applicable local operator actions previously guarded by the token session as well as agent-facing approval restrictions. Prove that an ordinary explicit dependency approval completes setup and automatically resumes planning without a second operator action. Remove obsolete authentication-only tests and documentation, update affected regression coverage, and reconcile the owning design documents and relevant C4 views through the existing plan and closeout workflow.
+
+## Macro-architecture
+
+To be developed by the Epic Manager and Epic Architect after activation.
+
+## Cross-module constraints
+
+Use the existing local loopback/SSH-forwarded deployment model. Reuse canonical approval records, dependency bootstrap, verification and agent dispatch mechanisms. Avoid introducing a new authentication mechanism, mandatory session, or additional confirmation stage for normal local operator approvals. Retain explicit operator action and precise action-specific approval bindings. Keep existing provider/forge authentication, remote service credentials, lifecycle gates, role ownership and scoped operation validation. Keep the implementation focused on removing the redundant local operator authentication layer and its associated UI friction. Correct existing documentation and tests that require the removed session. This brief authorizes planning review.
+
+## Core dependencies
+
+To be identified during epic planning.
+
+## Feature breakdown
+
+The Epic Team will create and sequence feature plans here.
+
+## Open questions
+
+- Which implementation risks should be resolved before the first feature starts?
+
+## Decision log
+
+- 2026-12-21 · Human · Brief approved through merge request review.
+
+## Amendment log
+
+_(none)_
