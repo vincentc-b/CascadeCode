@@ -8,6 +8,7 @@ children:
 - feat_067_001
 - feat_067_002
 - feat_067_003
+- feat_067_004
 depends_on: []
 owners:
 - epic_manager
@@ -112,6 +113,7 @@ Package-review acquisition is **incomplete**: `acquisition_incomplete` / `unsupp
 See [dependency assessment](../../epic_artifacts/epic_067_dependency_assessment.md) for exact source references, checks, limitations and recovery handoff. Setup approval belongs in the existing Dependencies UI for the exact manifest entries and environment. The current gate is `awaiting_human_gate`; planning approval and sign-off remain pending.
 
 ## Feature breakdown
+- feat_067_004
 - feat_067_003
 - feat_067_002
 - feat_067_001
