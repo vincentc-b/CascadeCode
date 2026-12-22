@@ -89,6 +89,34 @@ def test_default_epic_from_active_column(ui_server):
     assert 'data-default-epic-graph-id="epic_002"' in html
 
 
+def test_board_loads_task_details_and_optional_reviews_on_demand(ui_server):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, _root = ui_server
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page()
+            reads = []
+            page.on("request", lambda request: reads.append(request.url))
+            page.route("**/api/open-reviews", lambda route: route.fulfill(json={"reviews": []}))
+            page.goto(base)
+            feature = page.locator('.board-row[data-id="feat_001"]')
+            playwright.expect(feature).to_be_visible(timeout=15000)
+            assert not any("/api/open-reviews" in url or "/api/boss_view" in url or "/api/providers" in url for url in reads)
+            assert any("view=focused" in url for url in reads)
+            assert page.locator('.board-row[data-id="task_001"]').count() == 0
+            feature.click(position={"x": 5, "y": 5})
+            playwright.expect(page.locator('.board-row[data-id="task_001"]')).to_be_visible(timeout=15000)
+            assert any("feature=feat_001" in url for url in reads)
+            page.locator("#open-reviews-pane > summary").click()
+            playwright.expect(page.locator("#open-reviews-status")).to_contain_text("0 open merge requests")
+        finally:
+            browser.close()
+
+
 def test_features_lens_empty_marker_in_html(ui_server):
     """Features tier exposes stable epic-lens empty copy (task_054)."""
     base, _root = ui_server
@@ -541,7 +569,7 @@ def test_startup_does_not_duplicate_board_related_requests():
     assert "await Promise.allSettled" not in bootstrap
     assert bootstrap.count("refreshRelatedPanels(),") == 1
     assert "refreshFlightReport().catch" not in bootstrap
-    assert "refreshBossView();" not in bootstrap
+    assert "if (el.bossPane.open) refreshBossView();" in bootstrap
     assert "pollChatSidecar()," not in bootstrap
     assert "relatedRefreshInFlight" in source
 
@@ -813,6 +841,7 @@ def test_open_review_repair_journey_in_real_browser(ui_server):
             page.route("**/api/open-reviews", read_reviews)
             page.route("**/api/open-reviews/repair", post_repair)
             page.goto(base)
+            page.locator("#open-reviews-pane > summary").click()
             card = page.locator('.open-review-card[data-review-id="feat_001"]')
             playwright.expect(card).to_contain_text("CI: pending", timeout=15000)
             playwright.expect(card).to_contain_text("Route: feat/feat_001 → epic/epic_002")
@@ -964,6 +993,7 @@ def test_periodic_review_recheck_in_real_browser(ui_server):
             page.route("**/api/open-reviews", get)
             page.route("**/api/open-reviews/recheck", lambda route: posts.append(route))
             page.goto(base)
+            page.locator("#open-reviews-pane > summary").click()
             card = page.locator('.open-review-card[data-review-id="epic_001"]')
             playwright.expect(card).to_contain_text("actionable_failure", timeout=15000)
             playwright.expect(card).to_contain_text("<img src=x onerror=alert(1)>")
@@ -1014,6 +1044,7 @@ def test_team_obligation_and_operator_sync_in_real_browser(ui_server):
             page.route("**/api/open-reviews", lambda r: r.fulfill(json={"reviews": [], "team_checks": [row]}))
             page.route("**/api/open-reviews/recheck", lambda r: posts.append(r))
             page.goto(base)
+            page.locator("#open-reviews-pane > summary").click()
             card = page.locator('[data-team-check-id="epic_001"]')
             playwright.expect(card).to_contain_text("Remote acceptance: accepted")
             playwright.expect(card).to_contain_text("Operator-local synchronization: failed")
