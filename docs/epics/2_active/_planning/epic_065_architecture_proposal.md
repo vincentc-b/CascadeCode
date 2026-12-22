@@ -177,20 +177,21 @@ the Epic planning proposal.
   three of seven checks in `tests/architecture/test_final_reconstruction_validation.py`
   fail because captured semantic IDs and artifact hashes do not match the current
   model/contract bytes. Those historical snapshots were not rewritten.
-- The actual Chromium navigation journey remains a publication blocker. The
-  isolated `mandatory-review` case in
-  `test_mandatory_review_code_navigation_uses_actual_model_and_sources` kept its
-  snapshot operation at HTTP 202 for the full 240-second UI bound, and the page
-  never exposed `#architecture-ready`. A broader run reached the same first-case
-  failure and was stopped before repeating the delay for the remaining cases.
-  Context → container → component → Code, Level up, deep-link, pinned-source
-  opening and warm reuse are therefore not claimed.
+- The actual Chromium navigation journey now passes. The isolated
+  `mandatory-review` case in
+  `test_mandatory_review_code_navigation_uses_actual_model_and_sources` completed
+  one bounded render attempt for all 25 native views, reached ready in 124.64
+  seconds, and traversed the warm artifact in 152.52 seconds. The browser proved
+  context → container → component → Code, Level up, deep-link restoration,
+  pinned-source opening and reuse without another render. The complete test
+  passed in 282.22 seconds. These are measured results from the loaded host, not
+  universal latency promises.
 - Live GitHub credential/ruleset/workflow permission and disposable-review push
   proof remain release acceptance prerequisites. No live refs were mutated.
-- Architecture publication and Architect sign-off are withheld until the browser
-  navigation blocker is resolved and the exact current plan/design tuple is
-  published. The Manager must then re-read that final revision. Both planning-role
-  receipts must bind the same current revision/evidence.
+- The browser navigation blocker is resolved. Architecture publication must now
+  bind this committed no-diagram-change proposal to the exact current plan and
+  DESIGN.md evidence. The Manager must then re-read that final revision. Both
+  planning-role receipts must bind the same current revision/evidence.
 
 ## Manager review handoff
 
@@ -204,14 +205,16 @@ this review; the per-level inventory and separate design no-change rationale
 above remain applicable.
 
 Repeated `python -m pytest -q tests/architecture/test_reconstructed_design.py`:
-5 passed. This does not replace the failed browser journey or validate the
-historical reconstruction snapshots. Manager sign-off remains withheld until
-the Architect publishes the exact architecture tuple and the final plan can be
-reviewed against it.
+5 passed. The subsequently repeated isolated `mandatory-review` Chromium journey
+also passed in 282.22 seconds, with cold readiness measured at 124.64 seconds and
+warm traversal at 152.52 seconds. This does not validate the historical
+reconstruction snapshots. Manager sign-off remains withheld until the Architect
+publishes the exact architecture tuple and the final plan can be reviewed against
+it.
 
-Next owner handoff: recover the bounded renderer/navigation proof through the
-architecture owner; implementation fixes, if needed, require scoped delegated
-work rather than edits in this planning checkout. Supervisor relay is still
-needed for Epic 070's shared concurrent-Epic acceptance interface. Package-review
-closure remains a separate unsupported-source evidence gap. Neither queued
-Feature scope nor this review authorizes execution, installation or live writes.
+Next owner handoff: publish the exact no-diagram-change architecture tuple and
+route the resulting plan revision to the Manager for final review. Supervisor
+relay is still needed for Epic 070's shared concurrent-Epic acceptance interface.
+Package-review closure remains a separate unsupported-source evidence gap.
+Neither queued Feature scope nor this review authorizes execution, installation
+or live writes.
