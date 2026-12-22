@@ -1,0 +1,15 @@
+{
+  "archive_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+  "engine_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+  "adapter_sha256": "9b9ae00bb7f6b1e4a064093fe74ead78ab589f3e31b0890fbce2ad75f1ead7e5",
+  "members": {
+    "ENGINE_VERSION": "2ca68d9843db5641ad1cf7ef92e132f7b78282cb40a8b623d78eb57b1a91f040",
+    ".agents/skills/impeccable/SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+    ".agents/skills/impeccable/reference/operate.md": "66db3c97508195074f8dbaee1bf964dc69424c99d3d0ac2b65bc8ceac966e37f",
+    ".agents/skills/impeccable/reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+    ".agents/skills/impeccable/reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    ".agents/skills/impeccable/reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9",
+    ".agents/skills/impeccable/reference/polish.md": "e5f14064b59379f7c1fe1939485806342108b055f79c1fd1eda49516f8f4389c",
+    ".agents/skills/impeccable/reference/craft-floor.md": "af89bf8e7209a4b35dec426ccab416cab543bd84740b729c42c10e309a6999bc"
+  }
+}

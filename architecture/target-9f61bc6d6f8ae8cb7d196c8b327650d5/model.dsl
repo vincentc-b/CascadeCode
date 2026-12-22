@@ -100,7 +100,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues, resolves explicit visual context, owns scoped advisory UI verification tooling and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -714,7 +714,16 @@ code_task_provider = element "task: build_codex_argv" "Function" "SWE uses works
     }
 }
 
-code_task_boot_load = code_task_boot_skills -> code_task_playbooks "Writes resolved playbooks before coding" {
+code_task_refresh_playbooks = element "refresh_task_playbooks" "Function" "Loads the admitted Task worktree playbooks, fails closed on invalid input, and updates the supervisor-root checkpoint." {
+    properties {
+        "cascade.semanticId" "element.code.task.refresh-playbooks"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/wiring.py"
+        "cascade.sourceSymbol" "refresh_task_playbooks"
+    }
+}
+
+code_task_boot_load = code_task_boot_skills -> code_task_refresh_playbooks "Refreshes resolved playbooks before coding" {
     properties {
         "cascade.semanticId" "relationship.code-task-boot-load"
     }
@@ -1300,7 +1309,7 @@ board_physical_identity_to_index = code_board_physical_identity -> code_board_in
 
 // Agent runtime — implementation.
 
-code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, prepares scoped inputs including role playbooks from the admitted planning checkout, and invokes the role runner." {
+code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, loads role guidance from the admitted planning checkout and invokes the role runner." {
     properties {
         "cascade.semanticId" "element.code.agent.planning"
         "cascade.parent" "element.component.agent"
@@ -1396,7 +1405,7 @@ code_watchdog_tick = element "watchdog_tick" "Function" "Checks active work, con
     }
 }
 
-code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock and validates assigned playbooks in the admitted Feature checkout before Task dispatch." {
+code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock before Task dispatch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch"
         "cascade.parent" "element.component.watchdog"
@@ -3011,7 +3020,7 @@ code_watchdog_incident_projection = element "_incident_projection" "Function" "S
     }
 }
 
-code_feature_mint = element "mint_task" "Function" "Validates assigned skill paths in the admitted product checkout and persists Task assignment under the lifecycle lock, including reserved repair children." {
+code_feature_mint = element "mint_task" "Function" "Under the lifecycle lock, join one admitted repair reservation and idempotently repair Task, parent and dispatch event persistence." {
     properties {
         "cascade.semanticId" "element.code.feature.mint"
         "cascade.parent" "element.component.feature-team"
@@ -3260,7 +3269,7 @@ code_task_leases = element "execution_lease_is_live" "Function" "Reject reuse wh
     }
 }
 
-code_task_execution_view = element "execution_view" "Function" "Projects execution history for supersession, idle pre-dispatch revisions, and heartbeat health for queued or running Tasks." {
+code_task_execution_view = element "execution_view" "Function" "Projects execution history for supersession and heartbeat health for queued or running Tasks, including idle pre-dispatch revisions." {
     properties {
         "cascade.semanticId" "element.code.task.execution-view"
         "cascade.parent" "element.component.task-team"
@@ -5248,7 +5257,7 @@ code_task_transition_notify = element "_notify_transition" "Function" "Best-effo
     }
 }
 
-code_workspace_invoke = element "_invoke_role_turn" "Function" "Refreshes admitted Task playbooks before eligible coding or testing graph invocation and mirrors new planning messages after return." {
+code_workspace_invoke = element "_invoke_role_turn" "Function" "Refreshes coding or testing Task playbooks before graph invocation and mirrors new planning messages after return." {
     properties {
         "cascade.semanticId" "element.code.workspace.invoke"
         "cascade.parent" "element.component.workspace"
@@ -6910,7 +6919,7 @@ code_epic_review_snapshot = element "ReviewSnapshot" "TypedDict" "Schema-1 norma
     }
 }
 
-code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes guarded role-scoped MCP options for manifest review and Task skill assignment" {
+code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes role-scoped MCP tool schemas, including manifest review authoring and explicit Task skill assignment" {
     properties {
         "cascade.semanticId" "element.code.agent.review-catalog"
         "cascade.parent" "element.component.agent"
@@ -6919,7 +6928,7 @@ code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes guard
     }
 }
 
-code_agent_review_custom = element "build_planning_custom_tools" "Function" "Exposes equivalent guarded in-process authoring and Task skill assignment schemas" {
+code_agent_review_custom = element "build_planning_custom_tools" "Function" "Exposes equivalent guarded in-process schemas including Task skill assignment" {
     properties {
         "cascade.semanticId" "element.code.agent.review-custom"
         "cascade.parent" "element.component.agent"
@@ -9293,5 +9302,359 @@ workspace_checks_board_retirement = workspace_component -> board_component "Veri
 code_workspace_retirement_to_physical_closeout = code_workspace_descendant_proof -> code_workspace_physical_closeout_board "Validates cancelled descendants at the surviving destination commit" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retirement-to-physical-closeout"
+    }
+}
+
+code_workspace_design_path = element "ProjectContext.design_path" "Method" "Locates the architecture document for a product directory in the configured target or tracking repository." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.design-path"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/types.py"
+        "cascade.sourceSymbol" "ProjectContext.design_path"
+    }
+}
+
+workspace_ownership_design_path = code_workspace_ownership -> code_workspace_design_path "Resolves the architecture destination for the owning directory" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ownership-design-path"
+    }
+}
+
+code_workspace_visual_context = element "VisualContext" "Dataclass" "Explicit target project, product and visual document paths and implementation surface." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-context"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "VisualContext"
+    }
+}
+
+code_workspace_visual_stage = element "StagedVisualContext" "Dataclass" "Private conventional context paths and relative engine target for one local operation." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-stage"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "StagedVisualContext"
+    }
+}
+
+code_workspace_visual_resolve = element "resolve_visual_context" "Function" "Selects existing unambiguous product-side files through ProjectContext." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-resolve"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "resolve_visual_context"
+    }
+}
+
+code_workspace_visual_destination = element "validate_visual_destination" "Function" "Checks explicit product or visual edit destinations and rejects architecture names and aliases." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-destination"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "validate_visual_destination"
+    }
+}
+
+code_workspace_visual_stage_fn = element "stage_visual_context" "Function" "Reopens current sources, copies context and selected token files into temporary scratch and removes them on exit." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-stage-function"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "stage_visual_context"
+    }
+}
+
+code_workspace_visual_error = element "VisualContextError" "Class" "Typed refusal for unsafe or unavailable context or destination." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.visual-error"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/visual_context.py"
+        "cascade.sourceSymbol" "VisualContextError"
+    }
+}
+
+workspace_visual_resolve_destination = code_workspace_visual_resolve -> code_workspace_visual_destination "Checks explicit product and visual paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-resolve-destination"
+    }
+}
+
+workspace_visual_resolve_context = code_workspace_visual_resolve -> code_workspace_visual_context "Returns declared context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-resolve-context"
+    }
+}
+
+workspace_visual_stage_resolve = code_workspace_visual_stage_fn -> code_workspace_visual_resolve "Reopens and checks current declared paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-resolve"
+    }
+}
+
+workspace_visual_stage_context = code_workspace_visual_stage_fn -> code_workspace_visual_context "Consumes the declared context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-context"
+    }
+}
+
+workspace_visual_stage_result = code_workspace_visual_stage_fn -> code_workspace_visual_stage "Yields private cwd, target and context paths" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-result"
+    }
+}
+
+workspace_visual_destination_error = code_workspace_visual_destination -> code_workspace_visual_error "Refuses unsupported or aliased destinations" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-destination-error"
+    }
+}
+
+workspace_visual_stage_error = code_workspace_visual_stage_fn -> code_workspace_visual_error "Refuses conflicting or unavailable staged inputs" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-visual-stage-error"
+    }
+}
+
+code_watchdog_effective_skills = element "resolve_effective_skills" "Function" "Combines role defaults and Task paths, deduplicates and validates against the supplied repository root." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.effective-skills"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/role_skills.py"
+        "cascade.sourceSymbol" "resolve_effective_skills"
+    }
+}
+
+code_watchdog_skill_paths = element "effective_skill_paths" "Function" "Validates relative paths, containment and file presence." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.skill-paths"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/skills.py"
+        "cascade.sourceSymbol" "effective_skill_paths"
+    }
+}
+
+code_task_load_playbooks = element "load_skills_context" "Function" "Loads path and text entries from validated repository files." {
+    properties {
+        "cascade.semanticId" "element.code.task.load-playbooks"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/skills_context.py"
+        "cascade.sourceSymbol" "load_skills_context"
+    }
+}
+
+code_task_restore_runs = element "restore_active_task_runs" "Function" "Rebuilds eligible TaskRun records after restart and refreshes playbook text before coding." {
+    properties {
+        "cascade.semanticId" "element.code.task.restore-runs"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/wiring.py"
+        "cascade.sourceSymbol" "restore_active_task_runs"
+    }
+}
+
+code_task_prompt_playbooks = element "augment_swe_prompt_with_skill_paths" "Function" "Reads checkpoint playbooks for the SWE prompt." {
+    properties {
+        "cascade.semanticId" "element.code.task.prompt-playbooks"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/swe_turn.py"
+        "cascade.sourceSymbol" "augment_swe_prompt_with_skill_paths"
+    }
+}
+
+
+
+code_feature_validate_skills = element "_validate_skills" "Function" "Validates repository-relative skill assignments before Task metadata is persisted." {
+    properties {
+        "cascade.semanticId" "element.code.feature.validate-skills"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/mint.py"
+        "cascade.sourceSymbol" "_validate_skills"
+    }
+}
+
+code_watchdog_planning_skill_root = element "planning_skill_root" "Function" "Selects the registered product checkout for scoped guidance after verifying document ownership." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.planning-skill-root"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/role_skills.py"
+        "cascade.sourceSymbol" "planning_skill_root"
+    }
+}
+
+watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog_skill_paths "Validates deduplicated paths" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-effective-skill-paths"
+    }
+}
+
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Admits assigned paths against the Feature checkout and cuts the Task branch under existing gates." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.dispatch-task"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_dispatch_task"
+    }
+}
+
+watchdog_dispatch_skill_paths = code_watchdog_dispatch_task -> code_watchdog_skill_paths "Validates assigned paths in the Feature checkout" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-skill-paths"
+    }
+}
+
+task_load_playbooks_paths = code_task_load_playbooks -> code_watchdog_skill_paths "Revalidates before reading text" {
+    properties {
+        "cascade.semanticId" "relationship.task-load-playbooks-paths"
+    }
+}
+
+task_boot_load_playbook_text = code_task_refresh_playbooks -> code_teams_skills "Resolves SWE playbooks before checkpoint update" {
+    properties {
+        "cascade.semanticId" "relationship.task-boot-load-playbook-text"
+    }
+}
+
+teams_skills_effective = code_teams_skills -> code_watchdog_effective_skills "Resolves defaults and Task paths" {
+    properties {
+        "cascade.semanticId" "relationship.teams-skills-effective"
+    }
+}
+
+teams_skills_load_text = code_teams_skills -> code_task_load_playbooks "Loads validated playbook text" {
+    properties {
+        "cascade.semanticId" "relationship.teams-skills-load-text"
+    }
+}
+
+feature_mint_skill_validation = code_feature_mint -> code_feature_validate_skills "Validates assignment before persistence" {
+    properties {
+        "cascade.semanticId" "relationship.feature-mint-skill-validation"
+    }
+}
+
+task_restoration_lease_check = code_task_restore_runs -> code_task_leases "Skips active execution owners" {
+    properties {
+        "cascade.semanticId" "relationship.task-restoration-lease-check"
+    }
+}
+
+task_prompt_graph_read = code_task_prompt_playbooks -> code_task_graph "Reads the Task checkpoint by ID" {
+    properties {
+        "cascade.semanticId" "relationship.task-prompt-graph-read"
+    }
+}
+
+task_runtime_prompt_playbooks = code_task_runtime -> code_task_prompt_playbooks "Includes checkpoint playbooks in SWE prompt construction" {
+    properties {
+        "cascade.semanticId" "relationship.task-runtime-prompt-playbooks"
+    }
+}
+
+
+task_restore_refresh = code_task_restore_runs -> code_task_refresh_playbooks "Reloads eligible runs before coding" {
+    properties {
+        "cascade.semanticId" "relationship.task-restore-refresh"
+    }
+}
+
+task_refresh_checkpoint = code_task_refresh_playbooks -> code_task_playbooks "Persists current validated path and text" {
+    properties {
+        "cascade.semanticId" "relationship.task-refresh-checkpoint"
+    }
+}
+
+watchdog_dispatch_admitted = code_watchdog_dispatch -> code_watchdog_dispatch_task "Admits execution under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-admitted"
+    }
+}
+
+agent_planning_skill_root = code_agent_planning -> code_watchdog_planning_skill_root "Selects scoped guidance source" {
+    properties {
+        "cascade.semanticId" "relationship.agent-planning-skill-root"
+    }
+}
+
+feature_mint_skill_root = code_feature_mint -> code_watchdog_planning_skill_root "Checks assignments in owning product checkout" {
+    properties {
+        "cascade.semanticId" "relationship.feature-mint-skill-root"
+    }
+}
+
+workspace_turn_skill_refresh = code_workspace_invoke -> code_task_refresh_playbooks "Reloads playbooks for coding and corrective turns before invocation" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-turn-skill-refresh"
+    }
+}
+
+workspace_kickoff_invoke = code_workspace_kickoff_live -> code_workspace_invoke "Routes authorized graph invocation" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-kickoff-invoke"
+    }
+}
+
+code_workspace_ui_audit_main = element "ui_audit.main" "Function" "Parses explicit CLI scope and installs a SIGTERM interruption handler." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-main"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "main"
+    }
+}
+
+code_workspace_ui_audit_run = element "run_ui_audit" "Function" "Coordinates scoped source identities, private context, pinned native invocations and atomic advisory JSON evidence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-run"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "run_ui_audit"
+    }
+}
+
+code_workspace_ui_audit_select = element "select_sources" "Function" "Inventories declared regular HTML, CSS and JavaScript files with explicit exclusion, refusal and size bounds." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-select"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "select_sources"
+    }
+}
+
+code_workspace_ui_audit_bounded = element "run_bounded_command" "Function" "Uses subprocess and selectors to bound elapsed time and both output streams and terminate the process group on failure." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-bounded"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "run_bounded_command"
+    }
+}
+
+workspace_ui_audit_main_run = code_workspace_ui_audit_main -> code_workspace_ui_audit_run "Invokes explicit advisory audit" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-main-run"
+    }
+}
+
+workspace_ui_audit_run_select = code_workspace_ui_audit_run -> code_workspace_ui_audit_select "Selects and rechecks scoped source inventory" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-select"
+    }
+}
+
+workspace_ui_audit_run_bounded = code_workspace_ui_audit_run -> code_workspace_ui_audit_bounded "Runs Git and verified native engine commands within bounds" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-bounded"
+    }
+}
+
+workspace_ui_audit_run_resolve = code_workspace_ui_audit_run -> code_workspace_visual_resolve "Resolves and rechecks declared visual context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-resolve"
+    }
+}
+
+workspace_ui_audit_run_stage = code_workspace_ui_audit_run -> code_workspace_visual_stage_fn "Stages private context and scoped source copies" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-stage"
     }
 }

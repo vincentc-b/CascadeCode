@@ -1,0 +1,222 @@
+[
+  {
+    "node": "code_feature_mint",
+    "view": "cascade-feature-code",
+    "kind": "Function",
+    "line": 26,
+    "sha256": "98c08eda81311dda01a36ea66bb0e33b89dd2d18d96035a0503d0e221cc34ef8",
+    "cascade.semanticId": "element.code.feature.mint",
+    "cascade.parent": "element.component.feature-team",
+    "cascade.sourcePath": "cascade/feature/mint.py",
+    "cascade.sourceSymbol": "mint_task"
+  },
+  {
+    "node": "code_feature_validate_skills",
+    "view": "cascade-feature-code",
+    "kind": "Function",
+    "line": 328,
+    "sha256": "98c08eda81311dda01a36ea66bb0e33b89dd2d18d96035a0503d0e221cc34ef8",
+    "cascade.semanticId": "element.code.feature.validate-skills",
+    "cascade.parent": "element.component.feature-team",
+    "cascade.sourcePath": "cascade/feature/mint.py",
+    "cascade.sourceSymbol": "_validate_skills"
+  },
+  {
+    "node": "code_agent_planning",
+    "view": "cascade-agent-code",
+    "kind": "Function",
+    "line": 263,
+    "sha256": "283c0112659161a14c8fc8bbf161658fa2f7a796f0e56e2988c231beb7073a1d",
+    "cascade.semanticId": "element.code.agent.planning",
+    "cascade.parent": "element.component.agent",
+    "cascade.sourcePath": "cascade/agent/graph_turn.py",
+    "cascade.sourceSymbol": "run_planning_role_turn"
+  },
+  {
+    "node": "code_agent_review_catalog",
+    "view": "cascade-agent-code",
+    "kind": "Function",
+    "line": 357,
+    "sha256": "9a23fbbf76902dc7bce72cb2b0bfec5f9317a50e19f3e892e3be1d44207ed36b",
+    "cascade.semanticId": "element.code.agent.review-catalog",
+    "cascade.parent": "element.component.agent",
+    "cascade.sourcePath": "cascade/agent/mcp_wrappers.py",
+    "cascade.sourceSymbol": "mcp_tool_catalog"
+  },
+  {
+    "node": "code_agent_review_custom",
+    "view": "cascade-agent-code",
+    "kind": "Function",
+    "line": 59,
+    "sha256": "9a23fbbf76902dc7bce72cb2b0bfec5f9317a50e19f3e892e3be1d44207ed36b",
+    "cascade.semanticId": "element.code.agent.review-custom",
+    "cascade.parent": "element.component.agent",
+    "cascade.sourcePath": "cascade/agent/mcp_wrappers.py",
+    "cascade.sourceSymbol": "build_planning_custom_tools"
+  },
+  {
+    "node": "code_watchdog_dispatch",
+    "view": "cascade-watchdog-code",
+    "kind": "Function",
+    "line": 135,
+    "sha256": "ba0f3d6a5c874c6cfa8cc842eca41dd01aee95ae7ca67b123cdf257888e736bd",
+    "cascade.semanticId": "element.code.watchdog.dispatch",
+    "cascade.parent": "element.component.watchdog",
+    "cascade.sourcePath": "cascade/watchdog/dispatch.py",
+    "cascade.sourceSymbol": "dispatch_task"
+  },
+  {
+    "node": "code_watchdog_dispatch_task",
+    "view": "cascade-watchdog-code",
+    "kind": "Function",
+    "line": 690,
+    "sha256": "ba0f3d6a5c874c6cfa8cc842eca41dd01aee95ae7ca67b123cdf257888e736bd",
+    "cascade.semanticId": "element.code.watchdog.dispatch-task",
+    "cascade.parent": "element.component.watchdog",
+    "cascade.sourcePath": "cascade/watchdog/dispatch.py",
+    "cascade.sourceSymbol": "_dispatch_task"
+  },
+  {
+    "node": "code_watchdog_effective_skills",
+    "view": "cascade-watchdog-code",
+    "kind": "Function",
+    "line": 35,
+    "sha256": "552243f361437e0ecda57fc9a32a751aae508183853cccdd18d7025fe6d29c76",
+    "cascade.semanticId": "element.code.watchdog.effective-skills",
+    "cascade.parent": "element.component.watchdog",
+    "cascade.sourcePath": "cascade/watchdog/role_skills.py",
+    "cascade.sourceSymbol": "resolve_effective_skills"
+  },
+  {
+    "node": "code_watchdog_skill_paths",
+    "view": "cascade-watchdog-code",
+    "kind": "Function",
+    "line": 12,
+    "sha256": "000b18d6e5c1802bb58c374c6477c04a292699f0bf44eddeefe6431f233a5842",
+    "cascade.semanticId": "element.code.watchdog.skill-paths",
+    "cascade.parent": "element.component.watchdog",
+    "cascade.sourcePath": "cascade/watchdog/skills.py",
+    "cascade.sourceSymbol": "effective_skill_paths"
+  },
+  {
+    "node": "code_watchdog_planning_skill_root",
+    "view": "cascade-watchdog-code",
+    "kind": "Function",
+    "line": 68,
+    "sha256": "552243f361437e0ecda57fc9a32a751aae508183853cccdd18d7025fe6d29c76",
+    "cascade.semanticId": "element.code.watchdog.planning-skill-root",
+    "cascade.parent": "element.component.watchdog",
+    "cascade.sourcePath": "cascade/watchdog/role_skills.py",
+    "cascade.sourceSymbol": "planning_skill_root"
+  },
+  {
+    "node": "code_task_boot_skills",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 67,
+    "sha256": "e277fd7bc600717304a6c2293af56fa249cddd87a6cf5b7224cd8723d6d144b6",
+    "cascade.semanticId": "element.code.task.boot-skills",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/wiring.py",
+    "cascade.sourceSymbol": "boot_task_wired"
+  },
+  {
+    "node": "code_task_playbooks",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 28,
+    "sha256": "1833de2ec9e108974ef3ead2ecaa4f797961ad29b59882e20b39639a682fb6b4",
+    "cascade.semanticId": "element.code.task.playbooks",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/skills_context.py",
+    "cascade.sourceSymbol": "apply_skill_playbooks"
+  },
+  {
+    "node": "code_task_load_playbooks",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 11,
+    "sha256": "1833de2ec9e108974ef3ead2ecaa4f797961ad29b59882e20b39639a682fb6b4",
+    "cascade.semanticId": "element.code.task.load-playbooks",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/skills_context.py",
+    "cascade.sourceSymbol": "load_skills_context"
+  },
+  {
+    "node": "code_task_restore_runs",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 305,
+    "sha256": "e277fd7bc600717304a6c2293af56fa249cddd87a6cf5b7224cd8723d6d144b6",
+    "cascade.semanticId": "element.code.task.restore-runs",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/wiring.py",
+    "cascade.sourceSymbol": "restore_active_task_runs"
+  },
+  {
+    "node": "code_task_prompt_playbooks",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 26,
+    "sha256": "415e23335697a9483a89b083e80b76fb9e2d6a0029ed22f2d7d7ff82f7800118",
+    "cascade.semanticId": "element.code.task.prompt-playbooks",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/swe_turn.py",
+    "cascade.sourceSymbol": "augment_swe_prompt_with_skill_paths"
+  },
+  {
+    "node": "code_task_refresh_playbooks",
+    "view": "cascade-task-code",
+    "kind": "Function",
+    "line": 125,
+    "sha256": "e277fd7bc600717304a6c2293af56fa249cddd87a6cf5b7224cd8723d6d144b6",
+    "cascade.semanticId": "element.code.task.refresh-playbooks",
+    "cascade.parent": "element.component.task-team",
+    "cascade.sourcePath": "cascade/task/wiring.py",
+    "cascade.sourceSymbol": "refresh_task_playbooks"
+  },
+  {
+    "node": "code_teams_skills",
+    "view": "cascade-teams-code",
+    "kind": "Function",
+    "line": 57,
+    "sha256": "552243f361437e0ecda57fc9a32a751aae508183853cccdd18d7025fe6d29c76",
+    "cascade.semanticId": "element.code.teams.skills",
+    "cascade.parent": "element.component.teams",
+    "cascade.sourcePath": "cascade/watchdog/role_skills.py",
+    "cascade.sourceSymbol": "load_role_skills_context"
+  },
+  {
+    "node": "code_teams_runtime",
+    "view": "cascade-teams-code",
+    "kind": "Function",
+    "line": 263,
+    "sha256": "283c0112659161a14c8fc8bbf161658fa2f7a796f0e56e2988c231beb7073a1d",
+    "cascade.semanticId": "element.code.teams.runtime",
+    "cascade.parent": "element.component.teams",
+    "cascade.sourcePath": "cascade/agent/graph_turn.py",
+    "cascade.sourceSymbol": "run_planning_role_turn"
+  },
+  {
+    "node": "code_teams_swe",
+    "view": "cascade-teams-code",
+    "kind": "Function",
+    "line": 188,
+    "sha256": "415e23335697a9483a89b083e80b76fb9e2d6a0029ed22f2d7d7ff82f7800118",
+    "cascade.semanticId": "element.code.teams.swe",
+    "cascade.parent": "element.component.teams",
+    "cascade.sourcePath": "cascade/task/swe_turn.py",
+    "cascade.sourceSymbol": "run_swe_turn"
+  },
+  {
+    "node": "code_workspace_invoke",
+    "view": "cascade-workspace-code",
+    "kind": "Function",
+    "line": 1555,
+    "sha256": "58146fae5dcf42d0f521b7a842de5bae8a2d3e4cad5a159be48a10204b7a9f59",
+    "cascade.semanticId": "element.code.workspace.invoke",
+    "cascade.parent": "element.component.workspace",
+    "cascade.sourcePath": "cascade/workspace/kickoff.py",
+    "cascade.sourceSymbol": "_invoke_role_turn"
+  }
+]

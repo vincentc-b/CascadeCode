@@ -1,0 +1,1295 @@
+{
+  "checkout_architecture_before": {
+    "DESIGN.md": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2",
+    "architecture/design-mappings.json": "a4b4dc5fb0ad929fa220c8895a44c350086519bea292d1efcd54bfc02ae667ad",
+    "architecture/reconciliation-receipts.json": "7051a073336b0132f1a993f09b76a90be5dde2d861626f0c194c63e38e214e20",
+    "architecture/review-units.json": "74a38329bb3ffe78b317f3aa873f132e9eeab6337b79ac1e9177dbb63d984094",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "0a653e097891eaf3546de58e4bf9a7fb49d1e960915d395141c161bc06f8081d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "566e982eda4838ca1c6c0dfcbba13cbf92dc658e817a4a7b696753767b6e9576",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "777d318ee7f2a86e396b286a4230f2b7b12e7270ebcef7e57dbefc8817084ce2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "02f261584f34588412240fd1ac4fc66e713dd88cb823d8e0474e59a0af79f12c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "cascade/DESIGN.md": "9a204aa36c5bd7ea5c508dfbd99533de116783fc75ca5093cd519232a4ab95b2",
+    "cascade/agent/DESIGN.md": "691f615a128182d618451a00b9040afbd2c8d0805a8043a9b8ab0df13c4a5361",
+    "cascade/amendments/DESIGN.md": "b41af665a6c04e334e2e5761aae956fbafeef2fb31d1f0f4bab15e3e25e9a876",
+    "cascade/board/DESIGN.md": "073feb6d0f50ea6babfbb5a2035bb13107b10bd936f8cd05e3bab7c18dbf118f",
+    "cascade/boss/DESIGN.md": "1c2715d227f3b48746ff72f4a294fb6825f78b43f41eee4a161d5ae29b0977f1",
+    "cascade/comments/DESIGN.md": "78388757e7e28ddcbcaa605931943549ae43fd3bb7bc1880abcb1a3fe4b94b2e",
+    "cascade/epic/DESIGN.md": "3357161219673fb7c81042849ee79dc2545005b0aaae4b6097bbc450938d0d8e",
+    "cascade/feature/DESIGN.md": "340068cfc69e7ae695d04abeeabefa291a71de098df0edc485cc59719b487cf1",
+    "cascade/probe/DESIGN.md": "2c2f7a5a4017d683d9b4f8355c20e5208a48334b8c5e4f0c3ee0508c42000941",
+    "cascade/recovery_progress/DESIGN.md": "0aee9d80538a1e426d9b3838648e765a62099c75a3998f69ca928ec2a7182df8",
+    "cascade/task/DESIGN.md": "152ededd4cb37a3446ca6860e823520245bb1689b191d859b8808e0fa11d9062",
+    "cascade/war_room/DESIGN.md": "535eac9eb1e03b916d7db6de4631f8e809edd243f0d5bd25ef0311d8b5b5766f",
+    "cascade/watchdog/DESIGN.md": "5731f539ba7da7fb2d46c27d32980da0a17cfcf84248dd3866c58eabead85366",
+    "cascade/workspace/DESIGN.md": "6ade06d593e352a8915ae61081896baadf4862fc37ef2dfcb2c7ec30d753ebad",
+    "skills/design/templates/DESIGN.md": "b8b77459ce1138ac8922b2ef87e5ae6fb78be52901b29a3ddb33afa020832014"
+  },
+  "checkout_architecture_after": {
+    "DESIGN.md": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2",
+    "architecture/design-mappings.json": "a4b4dc5fb0ad929fa220c8895a44c350086519bea292d1efcd54bfc02ae667ad",
+    "architecture/reconciliation-receipts.json": "7051a073336b0132f1a993f09b76a90be5dde2d861626f0c194c63e38e214e20",
+    "architecture/review-units.json": "74a38329bb3ffe78b317f3aa873f132e9eeab6337b79ac1e9177dbb63d984094",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "0a653e097891eaf3546de58e4bf9a7fb49d1e960915d395141c161bc06f8081d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "566e982eda4838ca1c6c0dfcbba13cbf92dc658e817a4a7b696753767b6e9576",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "777d318ee7f2a86e396b286a4230f2b7b12e7270ebcef7e57dbefc8817084ce2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "02f261584f34588412240fd1ac4fc66e713dd88cb823d8e0474e59a0af79f12c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "cascade/DESIGN.md": "9a204aa36c5bd7ea5c508dfbd99533de116783fc75ca5093cd519232a4ab95b2",
+    "cascade/agent/DESIGN.md": "691f615a128182d618451a00b9040afbd2c8d0805a8043a9b8ab0df13c4a5361",
+    "cascade/amendments/DESIGN.md": "b41af665a6c04e334e2e5761aae956fbafeef2fb31d1f0f4bab15e3e25e9a876",
+    "cascade/board/DESIGN.md": "073feb6d0f50ea6babfbb5a2035bb13107b10bd936f8cd05e3bab7c18dbf118f",
+    "cascade/boss/DESIGN.md": "1c2715d227f3b48746ff72f4a294fb6825f78b43f41eee4a161d5ae29b0977f1",
+    "cascade/comments/DESIGN.md": "78388757e7e28ddcbcaa605931943549ae43fd3bb7bc1880abcb1a3fe4b94b2e",
+    "cascade/epic/DESIGN.md": "3357161219673fb7c81042849ee79dc2545005b0aaae4b6097bbc450938d0d8e",
+    "cascade/feature/DESIGN.md": "340068cfc69e7ae695d04abeeabefa291a71de098df0edc485cc59719b487cf1",
+    "cascade/probe/DESIGN.md": "2c2f7a5a4017d683d9b4f8355c20e5208a48334b8c5e4f0c3ee0508c42000941",
+    "cascade/recovery_progress/DESIGN.md": "0aee9d80538a1e426d9b3838648e765a62099c75a3998f69ca928ec2a7182df8",
+    "cascade/task/DESIGN.md": "152ededd4cb37a3446ca6860e823520245bb1689b191d859b8808e0fa11d9062",
+    "cascade/war_room/DESIGN.md": "535eac9eb1e03b916d7db6de4631f8e809edd243f0d5bd25ef0311d8b5b5766f",
+    "cascade/watchdog/DESIGN.md": "5731f539ba7da7fb2d46c27d32980da0a17cfcf84248dd3866c58eabead85366",
+    "cascade/workspace/DESIGN.md": "6ade06d593e352a8915ae61081896baadf4862fc37ef2dfcb2c7ec30d753ebad",
+    "skills/design/templates/DESIGN.md": "b8b77459ce1138ac8922b2ef87e5ae6fb78be52901b29a3ddb33afa020832014"
+  },
+  "revision": "07b7dad8897406f2ee09a16b0961399a6f315c45",
+  "pins": {
+    "impeccable": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+    "impeccable-source.tar.gz": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+  },
+  "upstream": {
+    "crates/context/src/context.rs": "ca54140d3564bd4ce896b255e31dfaa43694b809c285f669dbbd91217142fed1",
+    "crates/context/src/context_cli.rs": "ba5e5c3778a380920babdda0ca26940ab6370032090c44a0fa38f1dc8339cc46",
+    "crates/context/src/design_lookup.rs": "93b6a93f6f392f229d2eb14b46debecf22612a0b80255eb15f2f1f285118eb49",
+    "skill/reference/critique.md": "4ed2d98021e3f089abaa9e0c8efb2f785fe84e2278c45698715127a36c444f5f",
+    "skill/reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    "skill/reference/audit.md": "1fdc89b248ae715b32c518dc25b027fe76143030db7461b187f90081bc44203f",
+    "skill/reference/init.md": "c80184a8912a47e5776954ef6a0ac1abd64527a41f218e6c63064d0b375e9f86",
+    "skill/reference/document.md": "c0072491d369f1f25be95328be2212c48cbbbcdef904123f9037468e81727092",
+    "skill/reference/polish.md": "d9fa33fe42f3b467422c81e705a14e58138c71381569d72079168978ab3e3ea5",
+    "skill/reference/operate.md": "8bbead38271e149f6e33e7dcf45fbdf9ef44b2333a50fdf2442b7f63f3faf0d1",
+    "ENGINE_VERSION": "0.1.51",
+    "package.json": "4.13.16"
+  },
+  "source_digests": {
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/templates/war_room.html": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+    "cascade/war_room/templates/plan_viewer.html": "922d9f4be1318d1d6edf842e4f7c949552a04f2b05595df1ec835bc0b21c277a"
+  },
+  "runs": [
+    {
+      "label": "version",
+      "cwd": "<fixture>",
+      "argv": [
+        "--version"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": ""
+    },
+    {
+      "label": "context-help",
+      "cwd": "<fixture>",
+      "argv": [
+        "context",
+        "--help"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "Usage: impeccable context [--target <path>] [--command <verb>] [--focus web|slides|motion]\nRead project context and cached taste for the surface; --command animate selects motion taste.\n",
+      "stderr": ""
+    },
+    {
+      "label": "lookup-help",
+      "cwd": "<fixture>",
+      "argv": [
+        "design-lookup",
+        "--help"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "Usage: impeccable design-lookup <term>... [--target <path>]\n\nPrint the design tokens, components and DESIGN.md sections whose name or value\ncontains a term (case-insensitive), each with the file it lives in: DESIGN.md's\nfrontmatter, .impeccable/design.json, the token files DESIGN.md names, and its\nsections. Use it for a detail the DESIGN.md map in `context` leaves out instead\nof reading a whole file.\n\n--target <path>  Select a workspace in a monorepo.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-root-context",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        ".",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n# Architecture\n\n## Ownership\nROOT_ARCH_MARKER: authoritative requirements.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\".\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/target\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"invalid-target\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-root-lookup",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        ".",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "\n## Ownership\nROOT_ARCH_MARKER: authoritative requirements.\n(DESIGN.md:3)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-child-context",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n# Architecture\n\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/target/ui\",\"repoRoot\":\"<fixture>/colocated/target\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"ui/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/colocated/target/ui` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-child-lookup",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n(ui/DESIGN.md:3)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-explicit-visual-file-context",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/UI-DESIGN.md",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n# Architecture\n\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/UI-DESIGN.md\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/target/ui\",\"repoRoot\":\"<fixture>/colocated/target\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"ui/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/colocated/target/ui` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-explicit-visual-file-lookup",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/UI-DESIGN.md",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n(ui/DESIGN.md:3)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-fallback-env-context",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/colocated/private-stage"
+      },
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n# Architecture\n\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/target/ui\",\"repoRoot\":\"<fixture>/colocated/target\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"ui/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/colocated/target/ui` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-fallback-env-lookup",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/colocated/private-stage"
+      },
+      "exit": 0,
+      "stdout": "\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n(ui/DESIGN.md:3)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-external-stage-target-context",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        "<fixture>/colocated/private-stage/ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"<fixture>/colocated/private-stage/ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"../private-stage/PRODUCT.md\",\"designPath\":\"../private-stage/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/colocated/private-stage` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-sidecar-schema-outdated\",\"path\":\".impeccable/design.json\"},{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-external-stage-target-lookup",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "<fixture>/colocated/private-stage/ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (../private-stage/.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(../private-stage/DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-stage-context",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-stage-lookup",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-missing-target-context",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/absent.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/absent.html\",\"targetExists\":false,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-missing-target-lookup",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/absent.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-explicit-design-option",
+      "cwd": "<fixture>/colocated/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--design-path",
+        "ui/UI-DESIGN.md",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n# Architecture\n\n## Ownership\nCHILD_ARCH_MARKER: authoritative requirements.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/target/ui\",\"repoRoot\":\"<fixture>/colocated/target\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"ui/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/colocated/target/ui` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-env-only-fallback",
+      "cwd": "<fixture>/colocated/empty",
+      "argv": [
+        "context",
+        "--command",
+        "polish"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/colocated/private-stage"
+      },
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"projectRoot\":\"<fixture>/colocated/empty\",\"productPath\":\"../private-stage/PRODUCT.md\",\"designPath\":\"../private-stage/DESIGN.md\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"<fixture>/colocated/private-stage/DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-unsupported-target-decision",
+      "target": "ui/absent.html",
+      "decision": "refuse before staging (missing source)"
+    },
+    {
+      "label": "colocated-stage-tokens",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n--marker-token: #e8eaed (styles/tokens.css:1)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-ambiguous",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-ambiguous-decision",
+      "decision": "refuse generation: multiple conventional candidates"
+    },
+    {
+      "label": "colocated-init-before",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "init"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "NO_PRODUCT_MD: No PRODUCT.md or visual authority found. For `init`, `teach`, `shape`, or any new build or redesign, complete reference/init.md with the user (or label explicit-brief assumptions if no answer mechanism exists) to write PRODUCT.md first (product truth only; never DESIGN.md), then use reference/new-work.md to establish the world and surface. Scoped fixes against existing code may proceed and suggest `/impeccable init`.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-init-after",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "init"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-document-before",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-stamp",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-sidecar",
+        "stamp",
+        "--target",
+        "ui/index.html"
+      ],
+      "env_override": {},
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Unknown command: \"design-sidecar\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n"
+    },
+    {
+      "label": "colocated-document-after",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "panel"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\nPanel (component): Use concise labels and review evidence. (DESIGN.md:14)\n\n### Panel\nUse concise labels and review evidence.\n(DESIGN.md:14)\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-polish-before",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n## Components\n\n### Panel\nUse concise labels and review evidence.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-sidecar-stale\",\"path\":\".impeccable/design.json\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "ui/DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "ui/alias.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "../tracking/DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "/outside.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "ui/absent.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "colocated-agent-destination",
+      "destination": "ui/UI-DESIGN.md",
+      "decision": "copy reviewed candidate"
+    },
+    {
+      "label": "colocated-missing-design",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/colocated/private-stage\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-missing-lookup",
+      "cwd": "<fixture>/colocated/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "panel"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "colocated-missing-decision",
+      "decision": "refuse refinement: no explicit visual input"
+    },
+    {
+      "label": "colocated-architecture",
+      "before": {
+        "colocated/target/DESIGN.md": "7f52d7065b3f831529c3172aa88c43d41490fcf6c52b145b75cde0437a971a73",
+        "colocated/target/ui/DESIGN.md": "b73c08fe043685f88dbf67b48d35d9d162ac5a3b83449416f570b52c86f5061b"
+      },
+      "after": {
+        "colocated/target/DESIGN.md": "7f52d7065b3f831529c3172aa88c43d41490fcf6c52b145b75cde0437a971a73",
+        "colocated/target/ui/DESIGN.md": "b73c08fe043685f88dbf67b48d35d9d162ac5a3b83449416f570b52c86f5061b"
+      }
+    },
+    {
+      "label": "split-root-context",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        ".",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\".\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/target\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"invalid-target\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-root-lookup",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        ".",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-child-context",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/target\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-child-lookup",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-explicit-visual-file-context",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/UI-DESIGN.md",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/UI-DESIGN.md\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/target\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-explicit-visual-file-lookup",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/UI-DESIGN.md",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-fallback-env-context",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/split/private-stage"
+      },
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/target\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-fallback-env-lookup",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/split/private-stage"
+      },
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-external-stage-target-context",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        "<fixture>/split/private-stage/ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"<fixture>/split/private-stage/ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"../private-stage/PRODUCT.md\",\"designPath\":\"../private-stage/DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` from `<fixture>/split/private-stage` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-sidecar-schema-outdated\",\"path\":\".impeccable/design.json\"},{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-external-stage-target-lookup",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "<fixture>/split/private-stage/ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (../private-stage/.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(../private-stage/DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-stage-context",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-stage-lookup",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-missing-target-context",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/absent.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/absent.html\",\"targetExists\":false,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-missing-target-lookup",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/absent.html",
+        "overview",
+        "ownership",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-explicit-design-option",
+      "cwd": "<fixture>/split/target",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--design-path",
+        "ui/UI-DESIGN.md",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/target\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-env-only-fallback",
+      "cwd": "<fixture>/split/empty",
+      "argv": [
+        "context",
+        "--command",
+        "polish"
+      ],
+      "env_override": {
+        "IMPECCABLE_CONTEXT_DIR": "<fixture>/split/private-stage"
+      },
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"projectRoot\":\"<fixture>/split/empty\",\"productPath\":\"../private-stage/PRODUCT.md\",\"designPath\":\"../private-stage/DESIGN.md\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"<fixture>/split/private-stage/DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-unsupported-target-decision",
+      "target": "ui/absent.html",
+      "decision": "refuse before staging (missing source)"
+    },
+    {
+      "label": "split-stage-tokens",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "marker-token",
+        "PanelMarker"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\n--marker-token: #e8eaed (styles/tokens.css:1)\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-ambiguous",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-ambiguous-decision",
+      "decision": "refuse generation: multiple conventional candidates"
+    },
+    {
+      "label": "split-init-before",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "init"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "NO_PRODUCT_MD: No PRODUCT.md or visual authority found. For `init`, `teach`, `shape`, or any new build or redesign, complete reference/init.md with the user (or label explicit-brief assumptions if no answer mechanism exists) to write PRODUCT.md first (product truth only; never DESIGN.md), then use reference/new-work.md to establish the world and surface. Scoped fixes against existing code may proceed and suggest `/impeccable init`.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-init-after",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "init"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-document-before",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-stamp",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-sidecar",
+        "stamp",
+        "--target",
+        "ui/index.html"
+      ],
+      "env_override": {},
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Unknown command: \"design-sidecar\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n"
+    },
+    {
+      "label": "split-document-after",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "panel"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "PanelMarker (component): SIDECAR_MARKER compact panel. .panel { color: white; } (.impeccable/design.json)\nPanel (component): Use concise labels and review evidence. (DESIGN.md:14)\n\n### Panel\nUse concise labels and review evidence.\n(DESIGN.md:14)\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-polish-before",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "polish"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `styles/tokens.css`.\n\n## Components\n\n### Panel\nUse concise labels and review evidence.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-sidecar-stale\",\"path\":\".impeccable/design.json\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "ui/DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "ui/alias.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "../tracking/DESIGN.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "/outside.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "ui/absent.md",
+      "decision": "refuse"
+    },
+    {
+      "label": "split-agent-destination",
+      "destination": "ui/UI-DESIGN.md",
+      "decision": "copy reviewed candidate"
+    },
+    {
+      "label": "split-missing-design",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "document"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/split/private-stage\",\"productPath\":\"PRODUCT.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nWORLD_DISCOVERY_REQUIRED: PRODUCT.md exists, but no DESIGN.md or incumbent visual implementation was found. For a new build or redesign, load reference/new-work.md and establish the visual world with the user before developing the task concept. Scoped fixes to existing code do not need this flow.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-missing-lookup",
+      "cwd": "<fixture>/split/private-stage",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "panel"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "No DESIGN.md here. `/impeccable document` writes one from the code.\n",
+      "stderr": ""
+    },
+    {
+      "label": "split-missing-decision",
+      "decision": "refuse refinement: no explicit visual input"
+    },
+    {
+      "label": "split-architecture",
+      "before": {
+        "split/tracking/DESIGN.md": "7f52d7065b3f831529c3172aa88c43d41490fcf6c52b145b75cde0437a971a73",
+        "split/tracking/ui/DESIGN.md": "b73c08fe043685f88dbf67b48d35d9d162ac5a3b83449416f570b52c86f5061b",
+        "split/target/other/DESIGN.md": "2b07d500f28ba238713e4b124f705ce1a7bd70e55504790c7b248e08096cbff2"
+      },
+      "after": {
+        "split/tracking/DESIGN.md": "7f52d7065b3f831529c3172aa88c43d41490fcf6c52b145b75cde0437a971a73",
+        "split/tracking/ui/DESIGN.md": "b73c08fe043685f88dbf67b48d35d9d162ac5a3b83449416f570b52c86f5061b",
+        "split/target/other/DESIGN.md": "2b07d500f28ba238713e4b124f705ce1a7bd70e55504790c7b248e08096cbff2"
+      }
+    },
+    {
+      "label": "real-panel-context",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "context",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "--command",
+        "critique"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nSynthetic operator reviews prerequisites.\n\n---\n\n# DESIGN.md\n\n---\nname: Fixture visual\ncolors:\n  ink: \"#e8eaed\"\n---\n# Fixture visual\n## Overview\nVISUAL_MARKER: compact operational evidence.\n## Colors\nTokens live in `cascade/war_room/static/war_room.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"<fixture>/scan\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `<engine> detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": ""
+    },
+    {
+      "label": "real-panel-lookup",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "design-lookup",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "overview",
+        "--panel"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "--panel: #1a1d24 (cascade/war_room/static/war_room.css:5)\n--context-panel-size: 20rem (cascade/war_room/static/war_room.css:132)\n--utilities-panel-size: 20rem (cascade/war_room/static/war_room.css:133)\n\n## Overview\nVISUAL_MARKER: compact operational evidence.\n(DESIGN.md:7)\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-dependency_review.css",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/dependency_review.css"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-dependency_review_ui.js",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/dependency_review_ui.js"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-war_room.css",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/war_room.css"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-plan_viewer.css",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/plan_viewer.css"
+      ],
+      "env_override": {},
+      "exit": 2,
+      "stdout": "[\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"<fixture>/scan/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 573,\n    \"snippet\": \"border-left: 4px solid #1f6feb\"\n  },\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"<fixture>/scan/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 795,\n    \"snippet\": \"border-left: 3px solid LinkText\"\n  }\n]\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-war_room.html",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/templates/war_room.html"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": "impeccable detect: could not read linked stylesheet /static/architecture_tab.css?v=20261114-hierarchy (resolved to <fixture>/scan/cascade/war_room/templates/static/architecture_tab.css); color and custom-property rules will be incomplete\n"
+    },
+    {
+      "label": "detect-plan_viewer.html",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/templates/plan_viewer.html"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": ""
+    },
+    {
+      "label": "detect-bounded-markup",
+      "cwd": "<fixture>/scan",
+      "argv": [
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/templates/war_room.html",
+        "cascade/war_room/templates/plan_viewer.html"
+      ],
+      "env_override": {},
+      "exit": 0,
+      "stdout": "[]\n",
+      "stderr": "impeccable detect: could not read linked stylesheet /static/architecture_tab.css?v=20261114-hierarchy (resolved to <fixture>/scan/cascade/war_room/templates/static/architecture_tab.css); color and custom-property rules will be incomplete\n"
+    }
+  ]
+}

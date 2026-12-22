@@ -57,6 +57,7 @@ custom "cascade-feature-code" {
     include code_feature_mandatory_gates
     include code_feature_supersede_task
     include code_feature_publication_retirements
+    include code_feature_validate_skills
     autoLayout lr
 }
 
@@ -79,6 +80,9 @@ custom "cascade-task-code" {
     include code_task_operator_request
     include code_task_operator_answer
     include code_task_operator_read
+    include code_task_load_playbooks
+    include code_task_restore_runs code_task_refresh_playbooks
+    include code_task_prompt_playbooks
     autoLayout lr
 }
 
@@ -178,6 +182,8 @@ custom "cascade-watchdog-code" {
     include code_watchdog_team_turn code_watchdog_team_delivery_role
     include code_watchdog_feature_retirement_dispatch
     include code_watchdog_supersession_refusal
+    include code_watchdog_effective_skills code_watchdog_planning_skill_root
+    include code_watchdog_skill_paths code_watchdog_dispatch_task
     autoLayout lr
 }
 
@@ -291,7 +297,9 @@ custom "cascade-workspace-code" {
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
-    include code_workspace_fetch_target
+    include code_workspace_design_path code_workspace_fetch_target
+    include code_workspace_ui_audit_main code_workspace_ui_audit_run code_workspace_ui_audit_select code_workspace_ui_audit_bounded
+    include code_workspace_visual_context code_workspace_visual_stage code_workspace_visual_resolve code_workspace_visual_destination code_workspace_visual_stage_fn code_workspace_visual_error
     include code_workspace_checkout_capture code_workspace_checkout_reconstruct code_workspace_checkout_reopen code_workspace_checkout_rehearse
     include code_workspace_operator_publish
     include code_workspace_operator_submit code_workspace_operator_reconcile

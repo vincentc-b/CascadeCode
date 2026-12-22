@@ -613,9 +613,11 @@ identity is lifted to its owning Feature while Feature and Epic identity retain
 their rooms. Multiple resolved owners, missing plans and unsafe work IDs remain
 pending. Split product/tracking roots follow the registered document worktree,
 while the graph fence remains anchored at the canonical tracking runtime root.
-Before a coding or testing Task graph turn, [kickoff](kickoff.py) refreshes
-playbook text from the Task checkout under the existing graph lock. A refused
-refresh returns before graph invocation.
+
+Before a Task graph turn on a coding or testing run, [kickoff](kickoff.py) refreshes
+playbooks using the [Task checkpoint contract](../task/DESIGN.md#scoped-playbooks-at-boot).
+The existing graph lock serializes the refresh and turn. A refused refresh
+returns before graph invocation.
 
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
@@ -1448,3 +1450,134 @@ choice applies through Board as a deterministic operation. The existing ledger
 retains its application receipt, and startup replays a saved answer whose
 application was interrupted. A stale owner or conflicting response keeps the
 record for inspection and leaves the lifecycle hold in effect.
+
+## Visual context ownership
+
+`REQ-WORKSPACE-VISUAL-001` — Visual review takes an explicit product checkout,
+surface and visual specification. The product owns its visual inputs even when
+the tracking repository owns its architecture. This implements the
+[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md#2-goals).
+[ProjectContext.design_path](types.py) locates the architecture destination used
+by [resolve_design_ownership](architecture.py). Visual resolution uses
+ProjectContext's repository roots and reserves architecture filenames and paths,
+so it does not need to resolve or mutate the architecture mappings.
+
+`DEC-WORKSPACE-VISUAL-001` — A tool requiring conventional filenames receives
+copies in a private directory. This keeps generated documentation away from
+mapped architecture files. Only explicit existing product-side PRODUCT.md and
+UI-DESIGN.md destinations are eligible for an authorized edit. A fresh run
+resolves current inputs again.
+
+The [Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-workspace-code`) links the implemented
+[visual context interface](visual_context.py).
+
+| Interface | Contract |
+|---|---|
+| `resolve_visual_context` | ProjectContext, product-relative surface file and explicit UI-DESIGN.md path → VisualContext containing absolute, checked paths; PRODUCT.md is at the target root. |
+| `stage_visual_context` | VisualContext and optional explicit token paths → context manager yielding StagedVisualContext (private cwd, relative target and conventional document paths). Sources are reopened, copied without links, and scratch is removed at exit. Token files beneath the visual document directory retain both product-relative and document-relative paths. |
+| `validate_visual_destination` | ProjectContext and explicit product-relative existing document path → checked absolute edit destination. Cooperating callers recheck their selected destination before an authorized edit. |
+| `VisualContextError` | Refusal for missing, ambiguous, aliased, conflicting or unsupported inputs and destinations. |
+
+Colocated target ownership and distinct, disjoint target/tracking roots are
+supported. The adapter rejects traversal, absolute paths, case-ambiguous
+components, symlink and hard-link aliases, architecture names and reserved
+metadata paths. It stages one regular surface file and explicitly supplied
+token files. Other source files, dependencies and runtime assets require their
+own scoped evidence. The caller verifies tool-resolved paths, target existence
+and context content before using output. Architecture links in copied visual
+text can be unresolved in scratch; callers retain the original links and
+inspect full staged text when the engine emits a summary. Generation writes conventional files
+and any sidecars in scratch; applying reviewed text requires existing
+repository authorization and a fresh destination check.
+
+```mermaid
+flowchart LR
+  Inputs[ProjectContext and explicit paths] --> Check{Unique and confined?}
+  Check -->|yes| Stage[Reopen and copy selected files into private cwd]
+  Stage --> Verify{Tool selected intended files?}
+  Verify -->|yes| Review[Review candidate and recheck selected destination]
+  Verify -->|no| Stop[Refuse and discard staged output]
+  Check -->|no| Stop
+  Review --> Cleanup[Remove private copies]
+  Stop --> Cleanup
+  Cleanup -->|new operation| Inputs
+```
+
+An exception exits the context manager and removes scratch. Abrupt process
+termination can leave temporary files; they have no authority and later runs
+create a fresh directory. No persistent runtime state is needed. This is a
+cooperating-code path and ownership boundary. Unrestricted shell access or
+concurrent hostile filesystem mutation requires separate isolation.
+
+[Visual context tests](../../tests/workspace/test_visual_context.py) exercise
+colocated and mapped tracking layouts, resolution refusals, generation candidate
+application, cleanup, restart and optional pinned engine context and lookup.
+The [local usage guide](../../README.md#visual-context-for-ui-work) describes
+verification and maintenance.
+
+## Advisory UI verification
+
+`REQ-WORKSPACE-UI-AUDIT-001` — Scoped UI verification binds the admitted
+product checkout and source identities, selected visual context, approved tool
+identity, declared source coverage, command outcomes and findings to each
+work evidence artifact. Missing or mismatched inputs, unsupported sources,
+command failures, exceeded bounds and interrupted runs remain observable.
+
+`DEC-WORKSPACE-UI-AUDIT-001` — Advisory analysis runs on demand with the
+explicit visual context interface above. It uses private copies of scoped
+sources, bounded local tool processes and existing work artifacts. The
+Workspace component owns this tooling because source selection and context
+identity are checkout responsibilities. The existing Task callers supply
+scope and review evidence through their ordinary playbooks and lifecycle.
+The browser fixture uses actual UI sources and representative synthetic data;
+qualitative critique and technical audit use the approved guidance. A static
+pattern scan covers only the rules and inputs it can analyze. Findings are
+advisory; delivery validation and approval retain their existing contracts.
+
+```mermaid
+flowchart TD
+  A[Admitted project, scope and approved tools] --> B[Resolve context and inventory scoped sources]
+  B --> C[Stage fresh copies and verify dependency pins and context]
+  C --> D[Analyze each selected file with bounded processes]
+  D --> E[Recheck source, context, revision and dependency identities]
+  B -->|refused| F[Record incomplete evidence]
+  C -->|failed| F
+  D -->|interrupted or limited| F
+  E -->|changed| F
+  E -->|current| G[Atomically publish advisory evidence]
+  F --> G
+  G --> H[Review alongside rendered evidence and guidance]
+  G -->|fresh rerun| A
+```
+
+The [runner module](ui_audit.py) supplies the following entry points in the
+[Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-workspace-code`).
+
+| Interface | Contract |
+|---|---|
+| `main` | `python -m cascade.workspace.ui_audit` takes explicit target/tracking roots, surface, visual document, tokens, scope, exclusions, approved absolute archive/engine paths and unused output destination. It maps SIGTERM to interruption; exit 0 denotes complete evidence, exit 1 incomplete evidence. |
+| `run_ui_audit` | ProjectContext plus explicit inputs → advisory JSON evidence. Calls visual context resolution and staging, verifies approved digests/metadata/version, checks native context and lookup, scans per file and rechecks identities before publishing. |
+| `select_sources` | Declared paths → sorted source rows with selected digests, exclusions, unsupported types and refusal reasons. Regular HTML, HTM, CSS and JS files are supported. Inventory, aliases, file counts and sizes are bounded. |
+| `run_bounded_command` | Explicit argv, cwd, private environment and limits → outcome, exit, elapsed time and bounded streams. Uses Python subprocess and selectors, terminating the process group on failure. |
+
+The process budget is 30 seconds per command, 180 seconds per audit attempt
+and 32 KiB per stream. A source inventory can explicitly exclude vendor,
+generated and hidden directories. Exit 2 with valid native findings is a
+completed scan; missing output, failed invocations or linked stylesheet
+diagnostics leave coverage incomplete. The artifact records its own run ID,
+source revision, input and dependency hashes, coverage, command outcomes
+and findings. A fresh rerun uses a distinct output destination and leaves
+earlier evidence intact. An interrupted invocation can publish an incomplete
+artifact; abrupt termination may leave scratch, which has no evidence
+authority. The visual context manager removes copies on ordinary or
+exceptional exit. The runner has no persistent runtime state.
+
+[Runner scenarios](../../tests/workspace/test_ui_audit.py) exercise bounded
+commands, source selection, approved native findings, incomplete evidence,
+interruption, cleanup and fresh reruns. [Source contract tests](../../tests/workspace/test_c4_source.py)
+and the [browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py)
+exercise ownership, pinned source declaration validation and Code navigation.
+The [local usage guide](../../README.md#advisory-static-ui-audit) defines
+the reproducible invocation and evidence interpretation.

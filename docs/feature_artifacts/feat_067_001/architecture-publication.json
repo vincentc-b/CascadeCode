@@ -1,0 +1,129 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "349a31602e533fa48259cd6257566d1c7c66f63c",
+  "proposal": {
+    "owner_work_id": "feat_067_001",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/workspace",
+    "design_owner_directory": "cascade/workspace",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_067",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_067_001_prove_impeccable_visual_context_and_architecture_compatibility.md",
+      "revision": "349a31602e533fa48259cd6257566d1c7c66f63c",
+      "content_digest": "228cc69e39e377350d4557979bccc65467a9844467a325ce585847b64c4656c2"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/workspace",
+        "design_owner_directory": "cascade/workspace",
+        "owning_work": "feat_067_001",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/workspace/DESIGN.md",
+        "revision": "eb4fd1e41ce08eb02358b7756738810d39b9ab9c"
+      },
+      "content_digest": "60a080992f4aea96bf63f07d82ee57ad7f18d86690dad74f4e39a5a56cb1419d"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade/workspace",
+          "design_owner_directory": "cascade/workspace",
+          "owning_work": "feat_067_001",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "eb4fd1e41ce08eb02358b7756738810d39b9ab9c"
+        },
+        "content_digest": "f1915ef59ef97726911ea4b492281f40f8cd250f458ff2c971b38734715bb3a4"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/workspace",
+            "design_owner_directory": "cascade/workspace",
+            "owning_work": "feat_067_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "eb4fd1e41ce08eb02358b7756738810d39b9ab9c"
+          },
+          "content_digest": "862fc89c087de2ad805edfbb87e49ab893a97adffca97c7f2a02d495b3b38435"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/workspace",
+            "design_owner_directory": "cascade/workspace",
+            "owning_work": "feat_067_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "eb4fd1e41ce08eb02358b7756738810d39b9ab9c"
+          },
+          "content_digest": "ec4567bf4539053e2cc9213e1d7485839b1d1c9260a88fb344be670a1104a97f"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/workspace",
+            "design_owner_directory": "cascade/workspace",
+            "owning_work": "feat_067_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "eb4fd1e41ce08eb02358b7756738810d39b9ab9c"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "822ee0d163a4b0a9f61828e7127c2d35b1f7572bbf2b7e7b9252710812fe1f85",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "41a1159e09dd39eda57f4e453df498c2aed12918b5bc68b60e6953844f017243",
+      "render_identity": "c089e8646731d2f09f9f2395c5d4ab959a15579d224f38b12c55d4722933e912"
+    },
+    "requirement_citations": [
+      "REQ-WORKSPACE-VISUAL-001"
+    ],
+    "decision_citations": [
+      "DEC-WORKSPACE-VISUAL-001"
+    ],
+    "view_citations": [
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-workspace-code"
+    ],
+    "affected_work_ids": [
+      "feat_067_001"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "The Workspace component and native Code view describe the implemented visual context adapter, its six source declarations, explicit destination validation, private staging and refusal paths. Temporary copies add no persistent store, deployed service or provider interface. The War Room design links product-owned visual inputs. Independent browser navigation and restart proof belong to Task 003."
+  }
+}

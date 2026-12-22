@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "run_id": "27957797b0d64cf7b2a9d311d7fdc528",
+  "advisory": true,
+  "adapter_version": "1.0.0",
+  "runner_sha256": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5",
+  "complete": false,
+  "status": "incomplete",
+  "errors": [
+    "invalid_or_oversized_context_input: ui/ABSENT.md"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/synthetic",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "325dacff0cb69cbcb544d56d4cfaf014bb14819a\n",
+      "stderr": "",
+      "duration_seconds": 0.007306,
+      "purpose": "revision",
+      "cwd_role": "target"
+    }
+  ],
+  "target_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "tracking_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "architecture_destination": "target",
+  "scope": {
+    "surface": "ui/index.html",
+    "visual": "ui/ABSENT.md",
+    "product": "PRODUCT.md",
+    "scan_paths": [
+      "ui/warning.css"
+    ],
+    "tokens": [],
+    "exclusions": [],
+    "lookup_terms": [
+      "overview"
+    ]
+  },
+  "dependencies": {},
+  "sources": [],
+  "input_sha256": {},
+  "findings": [],
+  "limits": {
+    "process_seconds": 30,
+    "attempt_seconds": 180,
+    "stream_bytes": 32768,
+    "sources": 128,
+    "entries": 512,
+    "source_bytes": 524288,
+    "total_source_bytes": 16777216
+  },
+  "limitations": [
+    "Static rule coverage only; JavaScript DOM behavior is unverified.",
+    "Server-rendered template and linked CSS coverage can be incomplete.",
+    "Browser review, agent critique and technical audit are separate evidence.",
+    "Local Linux pilot; package review acquisition_incomplete is informational."
+  ],
+  "source_revision": "325dacff0cb69cbcb544d56d4cfaf014bb14819a",
+  "duration_seconds": 0.009285,
+  "coverage": {
+    "selected": 0,
+    "attempted": 0,
+    "excluded": 0,
+    "unsupported": 0,
+    "refused": 0,
+    "valid_results": 0
+  }
+}

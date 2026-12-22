@@ -92,6 +92,14 @@ def test_init_installs_loadable_guidance_for_every_role(tmp_path: Path) -> None:
         design = next(item for item in context if item["path"] == "skills/design/SKILL.md")
         assert "## Document contract and first use" in design["text"]
         assert "## Review and closeout" in design["text"]
+    adapter = "skills/ui-design/SKILL.md"
+    default_context = load_role_skills_context(root, "swe")
+    assert adapter not in [item["path"] for item in default_context]
+    assigned = load_role_skills_context(root, "swe", task_skills=[adapter])
+    assert assigned == default_context + [
+        {"path": adapter, "text": (root / adapter).read_text(encoding="utf-8")}
+    ]
+    assert "version: 1.0.0" in assigned[-1]["text"]
     template = root / "skills/design/templates/DESIGN.md"
     assert "## Decisions and Rationale" in template.read_text()
     assert not (root / "DESIGN.md").exists()
