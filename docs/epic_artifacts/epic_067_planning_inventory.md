@@ -3,6 +3,22 @@
 Owner: Epic Manager. Work record for epic_067; this is not a published
 architecture proposal or current architecture documentation.
 
+## F3 source/test disposition for active delivery
+
+The human monitor authorized Epic-owned read-only disposition after external
+routing failed. [Source and test evidence](epic_067_f3_disposition.md) supports
+retaining independent approval/retry eligibility and exact server authority:
+49 focused tests passed. A synthetic deferred-response reproduction exposed a
+specific renderer defect: an older Retry response replaces a newer approval
+projection. The existing Feature 4 operator-panel owner (002) is reachable and
+owns this file; its lead has been notified. Address response lifetime and
+canonical reconciliation through the existing delivery/review path, with
+independent proof by 005 and design/model reconciliation by 004. No competing
+implementation or runtime repair generation is requested. This disposition
+replaces the need to await an unreachable Boss for the observed button
+eligibility alone; final repair/acceptance remains pending. Earlier review
+repair and stale scope-approval ownership is unchanged.
+
 ## Feature 4 active planning handoff
 
 Canonical `read_doc` at revision `589101fe6b5e7cd488ec4dc81057813c5ddff2ea`
