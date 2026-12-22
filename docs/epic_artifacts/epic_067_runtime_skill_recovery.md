@@ -1,0 +1,158 @@
+# Branch-local skill runtime recovery
+
+## Request and verified prerequisite
+
+The human requested a narrow authorized backport or supported deployment of
+delivered correction `219f424effd8d18a839f9b89258544d245680b2d`, followed by
+verification of original `task_067_003_001` dispatch. Implementation belongs to
+the runtime owner; this Epic planning checkout cannot modify trunk or another
+team's worktree. No implementation, activation or Task restart occurred here.
+
+Read-only inspection on 2026-12-22 confirms trunk HEAD
+`df1743d5a9730e408aca02c43d8994d73de0b361` and the incumbent dispatch/boot
+lookup against trunk. Calling incumbent `effective_skill_paths` with explicit
+`skills/ui-design/SKILL.md` raises `SkillPathError` at trunk and returns the
+same relative path at Feature 3's checkout. This is a path-validation
+reproduction, not an actual dispatch attempt or proof that all other gates pass.
+
+Live `/api/health` on loopback port 34448 reports automation ready,
+`admission.deployment_verified=false`, and `operator_upgrade` unavailable with
+`reason=no_transition` and `safe_next_step=prepare_candidate`. `/api/board`
+timed out after 15 seconds. Supervised Feature inspection reports active with
+no incidents. The actual Task 001 record remains in `1_backlog` with status
+`backlog` and its explicit UI skill assignment; no startup is confirmed.
+
+Feature Architect reports ready review unit
+`architecture-review-06982e339bf5a6f273bfd9955ea127715f268ca540b8cd9feeacbf4789a8694a`
+for plan `a360d2cec7cfa14711e9eb9b7ca0bf35712f7fe3` and proposal
+`46949e989af2356f2f9b828a4e2a2268658434ee`. Preserve this publication and the
+four disjoint Task contracts and explicit skill assignments.
+
+## Proposed minimum runtime recovery for owner review
+
+Use the delivered correction as source, not a blind cherry-pick of the entire
+Feature or its planning records. Runtime owner must produce a clean reviewed
+candidate against current runtime source, with its own normal PR/CI gates.
+
+| Source in delivered correction | Required behavior |
+|---|---|
+| `cascade/watchdog/dispatch.py::_dispatch_task` | Validate explicit paths at admitted `feat_wt.path`, retain assignment and lifecycle guards; expose skill-path refusal. |
+| `cascade/task/wiring.py::boot_task_wired` | Retain dispatch-created Task run/Feature base; load guidance from the Task checkout. |
+| `cascade/task/wiring.py::refresh_task_playbooks`, `restore_active_task_runs` | Refresh validated playbooks on restore; fail visibly for missing, escaping or unreadable paths. |
+| `cascade/workspace/kickoff.py::_invoke_role_turn` | Refresh before coding/testing corrective invocation; refuse execution when refresh fails. |
+| `cascade/task/skills_context.py::load_skills_context`, `apply_skill_playbooks` | Normalize read errors to SkillPathError; retain parent identity and board-root checkpoint, messages and queue cursor. |
+| `cascade/watchdog/skills.py::effective_skill_paths` | Preserve relative-path and symlink confinement, filesystem error handling and stable deduplication. |
+
+The larger delivered change also contains planning-role root selection and
+skill-mint transport exposure. The runtime owner must assess import and test
+dependencies before choosing the minimum backport; those broader interfaces
+are not automatically part of this urgent Task startup correction.
+
+Required verification includes delivered
+`tests/workspace/test_integration_worktrees.py::test_branch_local_skill_boot_and_restart`
+(`updated`, `missing`, `invalid_utf8`, `escape`), active-run restoration, blocked
+refresh/corrective execution, unchanged checkpoint fields and confinement.
+That delivered regression also exercises `planning_skill_root`; a narrower
+candidate must retain equivalent checks without asserting an omitted interface
+exists. Run applicable Task wiring/dispatch and publication safeguards, and
+fix isolated fixtures through reviewed work. No tests of a new candidate were
+run here because this team did not create an implementation candidate.
+
+## Architecture impact and deployment acceptance
+
+Runtime owner must reconcile `cascade/watchdog/DESIGN.md`,
+`cascade/task/DESIGN.md`, `cascade/workspace/DESIGN.md` and the model/contract
+against the actual backport. Affected native views: `cascade-watchdog-code`,
+`cascade-task-code`, `cascade-workspace-code`. Include real source anchors for
+dispatch, boot, refresh, restore and corrective invocation. Verify normal
+dispatch and failure/restart flow, context-to-Code navigation, pinned source,
+Level up and restoration. Landscape/context and container boundaries need no
+change if the candidate retains existing actors, processes and checkpoint
+store. Component ownership likewise stays unchanged if only checkout selection
+and playbook refresh change; verify those conditions against the candidate.
+
+[README upgrade contract](../../README.md) requires a clean exact
+source candidate (or independently attested package), bounded recipe and
+separately supplied deployment-authority evidence. Use supported
+`cascade upgrade prepare` then authority-backed `cascade upgrade activate`.
+The runtime owner/operator must supply the accepted review, exact candidate
+revision, configuration/environment binding and deployment authority; this
+planning team has no supplied candidate/authority file and cannot issue one.
+Human review/merge and installation-actor activation are required only as the
+normal selected candidate workflow demands. No new dependency approval is
+needed for the declared ready environment. Current live health is not a
+deployment receipt.
+
+After activation, verify loaded runtime identity and health/admission plus
+board availability. Then let the normal supervisor dispatch the original
+Task 001; capture its actual attempt/event ID, admitted Feature/Task base,
+loaded UI playbook from Task checkout and board-root checkpoint continuity.
+If refused, return the exact gate and evidence. Do not remove metadata, copy
+an untracked playbook into trunk, bypass architecture/review/CI/deployment
+guards, fabricate success or restart successful Tasks.
+
+## Routing and separate review repair
+
+`message_team` to Boss under request
+`epic067-branch-local-runtime-backport-20261222` returned `not found: boss`.
+Request `epic067-runtime-skill-deployment-owner-20261222` to Epic 065 returned
+`communication is scoped to direct parent or child`. Neither is a delivered
+Boss/runtime-owner request. Operator/supervisor must route this scoped handoff
+to the authorized runtime/deployment owner; no new brief or repair action was
+created. An original-PR comment is an additional visible handoff, not owner
+acknowledgment or admission.
+
+GitHub confirmed the scoped handoff on the
+[original PR #354](https://github.com/vincentc-b/CascadeCode/pull/354#issuecomment-7937396492).
+Runtime-owner acknowledgment, reviewed candidate and activation remain pending.
+
+Feature 3 continuation was successfully enqueued as
+`epic_067:epic067-feat003-runtime-skill-prerequisite-20261222`. It requests
+startup evidence after supported deployment and preserves all four contracts.
+
+The distinct original repair actions remain preserved:
+
+- PR #352: `feature_repair:feat_067_001:a743d463ee254b8a4b79b892`.
+- PR #354: `feature_repair:feat_067_002:4f8c4fc8ac25f3c62b561b09`.
+
+Prior exact observation/admission failures remain in
+[the existing recovery record](epic_067_feature3_recovery.md). This turn did not
+mutate their generations, claims, approvals, Task deliveries or registry heads.
+GitHub confirms PR #354 remains OPEN targeting `feat/feat_067_001`, with failed
+[Recovery contract job](https://github.com/vincentc-b/CascadeCode/actions/runs/50959887367/job/157319453786).
+Fixture commit `8eeec470` remains queued input to the admitted Feature 2 repair
+Task, not a runtime deployment receipt. Runtime admission defects assigned by
+merged PR #355 remain separate from this skill lookup/deployment prerequisite.
+
+## Planning closeout
+
+### Follow-up inspection after Feature-owned prerequisite confirmation
+
+Fresh supported `supervise_child(inspect)` confirms Feature 3 remains active
+with no reported incidents. The Feature's latest report still has all four
+Tasks in backlog, with zero attempts for 001/002; this parent inspection does
+not establish a Task start. Architecture publication remains ready at the
+receipt above and needs no duplicate publication or recovery request.
+
+Live health still reports worker PID `90643`,
+`runtime_identity.reason=runtime_authority_missing`,
+`admission.deployment_verified=false`, and upgrade
+`reason=no_transition` / `safe_next_step=prepare_candidate`. These fields
+provide no evidence of activation of the delivered correction. GitHub inspection
+of original PR #354 still shows Recovery contract `FAILURE`; its only returned
+comment is the existing handoff, with no runtime-owner acknowledgment.
+
+The outstanding action remains operator/supervisor routing of that handoff to
+the runtime/deployment owner, followed by the reviewed candidate and supported
+authority-backed activation. No concrete activation approval can be requested
+before that candidate and authority prerequisite are supplied. Existing routing
+refusals are preserved above; no duplicate messages, repair requests, Task
+restarts, spec edits or runtime changes were made in this follow-up.
+
+Reviewed incumbent/delivered dispatch, Task wiring, skills context, corrective
+kickoff, README deployment contract and runtime authority/candidate schemas;
+checked design/view anchors. This diff only adds an owned recovery work record:
+no current architecture/design/model changes or render are required. Proposed
+runtime edits and their required architecture verification remain with the
+runtime owner. No board-spec change, sign-off, installation, candidate test or
+deployment is claimed. `git diff --check` is the focused artifact check.

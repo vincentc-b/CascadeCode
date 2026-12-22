@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1182,7 +1182,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1204,7 +1204,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            if family in {"visual-context", "scoped-skills"}:
+            if family in {"visual-context", "scoped-skills", "ui-audit"}:
                 _capture(page, f"{symbol}-pinned-source.png")
             page.locator("#architecture-document-preview-close").click()
             if leave:
@@ -1213,7 +1213,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
 
         warm = time.monotonic()
         cli_nodes = ()
-        if family == "visual-context":
+        if family == "ui-audit":
+            nodes = (
+                ("workspace", "workspace", "workspace.ui-audit-main", "main"),
+                ("workspace", "workspace", "workspace.ui-audit-run", "run_ui_audit"),
+                ("workspace", "workspace", "workspace.ui-audit-select", "select_sources"),
+                ("workspace", "workspace", "workspace.ui-audit-bounded", "run_bounded_command"),
+                ("workspace", "workspace", "workspace.visual-stage-function", "stage_visual_context"),
+            )
+            war_room_nodes = ()
+        elif family == "visual-context":
             nodes = (
                 ("workspace", "workspace", "workspace.visual-resolve", "resolve_visual_context"),
                 ("workspace", "workspace", "workspace.visual-stage-function", "stage_visual_context"),
@@ -1375,7 +1384,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family in {"visual-context", "scoped-skills"}:
+        if family in {"visual-context", "scoped-skills", "ui-audit"}:
             _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,

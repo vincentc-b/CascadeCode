@@ -1,0 +1,50 @@
+{
+  "revision": "fd6f001dbe779fe9b5d34ae9a717e34bec7c9b27",
+  "render_seconds": 85.2877254486084,
+  "status": "ready",
+  "attempts": 1,
+  "settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "closure_digest": "4cc6b527c05a91b0f4559884dec24d51acae225c6ed8dea878b44319b40eaaff",
+  "semantic_workspace_sha256": "2ebc18b79ed4c8998968251d4c3e71689ab11cd820805bddbe803616fb861bec",
+  "image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+  "views": [
+    "cascade-agent-code",
+    "cascade-approval-code",
+    "cascade-architecture-browser-code",
+    "cascade-board-code",
+    "cascade-boss-code",
+    "cascade-cli-components",
+    "cascade-collaboration-code",
+    "cascade-comparison-render-code",
+    "cascade-containers",
+    "cascade-context",
+    "cascade-dashboard-code",
+    "cascade-diagnostics-code",
+    "cascade-diagram-review-code",
+    "cascade-epic-code",
+    "cascade-feature-code",
+    "cascade-landscape",
+    "cascade-supervisor-components",
+    "cascade-task-code",
+    "cascade-team-components",
+    "cascade-teams-code",
+    "cascade-war-room-components",
+    "cascade-war-room-http-code",
+    "cascade-watchdog-code",
+    "cascade-workspace-code",
+    "cascade-workspace-commands-code"
+  ],
+  "model_sha256": {
+    "model.dsl": "5964d4cff8e7992fce6b1634aed87fb940af68a6532b655fa6af4c6fb50e1eff",
+    "views.dsl": "a434a5ed9c9b9915d51e46e9e487ba9acb6db1beda22f51d6e68e5f512959f03",
+    "workspace.contract.json": "e2aefeae693f5cb688ad4b32e8c02a1c4ee500922c71f7600dde703809a96363",
+    "workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+  },
+  "runner_sha256": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5"
+}

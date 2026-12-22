@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "run_id": "126e6fff4496441d8ad8612f367bba67",
+  "advisory": true,
+  "adapter_version": "1.0.0",
+  "runner_sha256": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5",
+  "complete": false,
+  "status": "incomplete",
+  "errors": [
+    "missing_or_relative_pin: dep_impeccable_engine"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/synthetic",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "325dacff0cb69cbcb544d56d4cfaf014bb14819a\n",
+      "stderr": "",
+      "duration_seconds": 0.002902,
+      "purpose": "revision",
+      "cwd_role": "target"
+    }
+  ],
+  "target_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "tracking_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "architecture_destination": "target",
+  "scope": {
+    "surface": "ui/index.html",
+    "visual": "ui/UI-DESIGN.md",
+    "product": "PRODUCT.md",
+    "scan_paths": [
+      "ui/warning.css"
+    ],
+    "tokens": [],
+    "exclusions": [],
+    "lookup_terms": [
+      "overview"
+    ]
+  },
+  "dependencies": {
+    "dep_impeccable_skill": {
+      "path": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+      "expected_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+    },
+    "dep_impeccable_engine": {
+      "path": "/tmp/067-proof-EqXrjD/absent",
+      "expected_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
+    }
+  },
+  "sources": [
+    {
+      "path": "ui/warning.css",
+      "status": "selected",
+      "size": 58,
+      "sha256": "e89ec191aa2ac86ac70c31c5ec75616918284fac8cf63735ff2e4119e0eedb63"
+    }
+  ],
+  "input_sha256": {
+    "PRODUCT.md": "218308574e412cb60988e33e71b4f138a9da9b58021e7132daa06f8accf3cc9e",
+    "ui/UI-DESIGN.md": "045cc7fdd681b8c23943e807d908463d0b830bbc5d64eeb267d3bc0f1785e087",
+    "ui/index.html": "0764fb45dcfd6a30e0eaf41b4347f2a4dba7948d30b38efb8838d22c2dc8fdd1"
+  },
+  "findings": [],
+  "limits": {
+    "process_seconds": 30,
+    "attempt_seconds": 180,
+    "stream_bytes": 32768,
+    "sources": 128,
+    "entries": 512,
+    "source_bytes": 524288,
+    "total_source_bytes": 16777216
+  },
+  "limitations": [
+    "Static rule coverage only; JavaScript DOM behavior is unverified.",
+    "Server-rendered template and linked CSS coverage can be incomplete.",
+    "Browser review, agent critique and technical audit are separate evidence.",
+    "Local Linux pilot; package review acquisition_incomplete is informational."
+  ],
+  "source_revision": "325dacff0cb69cbcb544d56d4cfaf014bb14819a",
+  "duration_seconds": 0.27327,
+  "coverage": {
+    "selected": 1,
+    "attempted": 0,
+    "excluded": 0,
+    "unsupported": 0,
+    "refused": 0,
+    "valid_results": 0
+  }
+}
