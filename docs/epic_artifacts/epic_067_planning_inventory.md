@@ -1323,3 +1323,60 @@ needed. It does not establish independent repair acceptance.
 Validation: canonical Epic/Feature reads, Epic child inspection, pinned Task
 metadata/body, scoped Git diff and owning design review, and diff check.
 No product tests repeated. Return control for supervised Task 007 delivery.
+
+
+### Feature K1 acceptance acknowledged; external verification gates retained
+
+Acknowledged Feature message
+`feat_067_004:feat067004:k1-accepted:eb20f9973`. Fresh canonical
+`read_doc` confirms Feature revision
+`eb20f9973e08ffcea4e2b4b77efbb71ff4e7b97d` records `dec_009`, accepting
+K1 as resolved while retaining Feature-wide acceptance as open. Epic
+`list_children` still records Feature 4 active; the three core Features
+are completed. Read-only Git inspection confirms all seven Task records
+in completed and merge `4fe639238` ancestral to that clean Feature head.
+A scoped diff of product, tests, skills, root/product designs and architecture
+against repair candidate `15268d159` is empty. No Epic plan scope change,
+new Task, implementation edit or lifecycle action is needed for this receipt.
+
+Reviewed the independent keyboard report again: 177 focused passes, both
+1440px and 390px widths, all six Epic/Feature lane controls, selection and
+focus restoration, removal fallback, obsolete/failed reads, nested actions,
+reorder and unchanged attachment. Its source-contract, pinned Code navigation
+and bounded rendering evidence remains revision-specific delivered evidence,
+not an Epic rerun. Preserve the synthetic-data, single-context, Chromium,
+provider and physical accessibility limitations, and Task 005's separate
+broad production/F3 report.
+
+Fresh forge inspection finds PR #359 OPEN/CLEAN, no merge commit and a
+successful completed Recovery contract. Issues #360, #361 and #362 remain
+OPEN and assigned to `vincentc-b`; this does not establish acknowledgment or
+accepted repair. Existing routes suffice; do not create competing corrections.
+Feature and Epic acceptance remain pending:
+
+- PR #359 acceptance, controlled sync, all six responsive tests and affected
+  production disclosure fetch/keyboard/geometry proof on the integrated revision.
+- Eleven priority API cases after the reviewed fixture correction and again
+  on the integrated candidate, preserving real approval validation (#360).
+- Four provider/activation browser lifecycle cases, with refusal reasons and
+  accountable configured-fixture disposition and candidate results (#362).
+- Three historical reconstruction comparisons and the separate base-view
+  owner assertion: reviewed correction and candidate reruns or accountable
+  per-check historical dispositions, preserving accepted snapshots (#361).
+
+Design closeout review: revisited the owning War Room DESIGN focused-read,
+selection and failure/recovery contract and the independent report's design,
+source/navigation and normal/failure evidence. Root DESIGN, UI-DESIGN and C4
+remain byte-identical to the verified repaired candidate. This receipt changes
+no landscape/context actors, container persistence or communication, component
+ownership, native Code symbols, or execution/restart behavior. Existing
+Dashboard Code and behavioral flow still explain the verified local lens.
+No additional DESIGN/model edit, publication or render is warranted for an
+acknowledgment artifact. External corrections retain their own impact reviews
+and exact-candidate acceptance gates.
+
+Validation: canonical Epic/Feature reads, child lifecycle projection, merge
+ancestry, completed-record inventory, scoped byte comparison, delivered report
+and owning design review, fresh forge reads and diff check. No redundant
+product tests run. Return control for existing external-owner review and
+supervised reconciliation; acceptance is not declared complete.
