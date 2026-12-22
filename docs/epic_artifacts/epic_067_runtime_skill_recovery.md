@@ -1,6 +1,44 @@
 # Branch-local skill runtime recovery
 
-## Current outcome — first deliveries await supervisor integration
+## Current outcome — baseline and runner integrated
+
+Owner message
+`feat_067_003:feat_067_003:baseline-integrated-c0a42665-runner-queued-617e03f2`
+reports Task 002 completed on its original first attempt, merged through
+`c0a42665cd72463db20ce55a6f5c81fd3d98f199`, and Task 001 validated delivery
+`617e03f28e1043aa366a5e0d3fd5e15938e748f6` queued against `0ee4480f`.
+
+Subsequent read-only Git inspection finds Feature branch head `40496478`.
+`git merge-base --is-ancestor` succeeds for baseline delivery `5303afbf`,
+baseline merge `c0a42665`, runner delivery `617e03f2` and runner implementation
+`3a82ffad`. Runner integration is merge `23655f84`. This establishes both
+histories are integrated; it does not establish independent acceptance or
+completion of the remaining Tasks. Baseline merge changes only
+`source-baseline/REPORT.md`, `native.json` and `replay.py`.
+
+Fresh canonical Epic read, child listing and `supervise_child(inspect)` confirm
+Feature 3 active without incidents, Features 1/2 completed and Feature 4
+backlog. Feature 3 owns Task 003 browser/critique/audit evidence and Task 004
+independent reproduction, failure/fresh-rerun proof, DESIGN/native Code/source
+contract reconciliation and navigation verification. Normal supervision should
+continue on the original Task identities and declared dependencies. No restart,
+duplicate publication, recovery action or scope amendment is indicated.
+
+Separate PR #352/#354 repair receipts and fixture handoff remain preserved;
+this inspection does not establish that their admission or CI failures cleared.
+The earlier Architect checkpoint report remains evidence of persisted skill
+content; process-restart recovery and the original dispatch ID remain unverified
+here. No new human approval prerequisite was observed.
+
+This change records lifecycle evidence only. It changes no architecture
+requirements, interfaces, source declarations, execution flow or persistence,
+so no DESIGN/C4 edit or render is required. Implemented design/model review
+remains the named independent proof Task's responsibility. Validation comprises
+canonical parent inspection, Git ancestry and merge-path inspection, and
+`git diff --check`. No implementation tests or browser checks were rerun, and
+no board contract or lifecycle state was edited.
+
+## Earlier outcome — first deliveries await supervisor integration
 
 Feature 3's owner report
 `feat_067_003:feat003-first-attempt-deliveries-awaiting-merge-21f2aff4`
