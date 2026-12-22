@@ -63,3 +63,29 @@ def load_role_skills_context(
 
     paths = resolve_effective_skills(role, task_skills, root=root)
     return load_skills_context(root, paths)
+
+
+def planning_skill_root(root: Path, scope_id: str) -> Path:
+    """Resolve planning guidance in the admitted product checkout when registered."""
+
+    from cascade.board.context import get_project_context
+    from cascade.board.errors import SchemaError
+    from cascade.board.work_ids import tier_of_work_id
+    from cascade.workspace.errors import MutationOwnerError
+    from cascade.workspace.integration_worktree import doc_filesystem_root, load_registry_readonly
+
+    repo = root.resolve()
+    project = get_project_context()
+    product = project.target.root.resolve() if project else repo
+    tier = tier_of_work_id(scope_id)
+    try:
+        entries = load_registry_readonly(product, strict=True)
+        for entry in entries:
+            if entry.kind == tier and entry.work_id == scope_id:
+                # Prove registry identity and ownership even when the document
+                # is stored separately in the tracking repository.
+                doc_filesystem_root(scope_id, trunk=product)
+                return entry.path
+    except (MutationOwnerError, SchemaError) as exc:
+        raise SkillPathError(str(exc)) from exc
+    return product

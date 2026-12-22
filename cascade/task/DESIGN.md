@@ -336,8 +336,12 @@ Git history, and durable action receipts remain the delivery evidence.
 Dispatch pins the Feature plan in the Task and `TaskDispatched` event before
 cutting the execution branch. The boot hook verifies the dispatched parent
 revision and task/feature identities; a later sibling mint does not invalidate
-a valid dispatched pin. Task wiring loads the role skills and transitions the
-worktree from `booting` to `coding`. Both direct kickoff and queued delivery
+a valid dispatched pin. [Task wiring](wiring.py) loads role and assigned
+playbooks from the admitted Task checkout before transitioning from `booting`
+to `coding`. Eligible restart restoration and corrective turns refresh the
+playbook text in the supervisor-root checkpoint while preserving its queue
+cursor and other fields. Invalid or unreadable playbooks fail the Task before
+SWE execution. Both direct kickoff and queued delivery
 refuse to start a Task that is not active or whose run is still booting. The
 scripted-provider recovery tests install these same boot hooks instead of
 bypassing the gate.

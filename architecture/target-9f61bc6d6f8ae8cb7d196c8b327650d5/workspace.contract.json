@@ -13,6 +13,7 @@
     {"dsl_identifier": "code_board_canonical_lifecycle", "semantic_id": "element.code.board.canonical-lifecycle", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_supersede_feature", "semantic_id": "element.code.epic.supersede-feature", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_supersede_task", "semantic_id": "element.code.feature.supersede-task", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_execution_view", "semantic_id": "element.code.task.execution-view", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_supersession", "semantic_id": "element.code.board.supersession", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_supersession_read", "semantic_id": "element.code.board.supersession-read", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_supersession_outcome", "semantic_id": "element.code.board.supersession-outcome", "fragment": "model.dsl"},
@@ -544,7 +545,6 @@
     {"dsl_identifier": "code_task_upstream_review_fence", "semantic_id": "element.code.task.upstream-review-fence", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_upstream_dependency", "semantic_id": "element.code.task.upstream-review-dependency", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_revalidation", "semantic_id": "element.code.task.delivery-revalidation", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_task_execution_view", "semantic_id": "element.code.task.execution-view", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_leases", "semantic_id": "element.code.task.leases", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
