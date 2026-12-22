@@ -271,6 +271,11 @@ acceptance gates even when deterministic tests pass.
   Chose Queue four ordered Features: actual-target admission, delivered-repair/history continuation, exact publication/effective runtime authority, and independent verification/audit..
   Rationale: The work shares review/repair/publication writers. Sequential dependencies isolate the two known handoff risks before proving live authority and end-to-end acceptance. Each Feature assigns named implementation Tasks and native Code/design acceptance; only the human approval path authorizes execution.
   Honors: All six brief success criteria; no operator-shell recovery or unrelated dispatch/checkout scope..
+
+- `dec_003` · 2026-12-22 · Epic Manager · **Core dependencies**
+  Chose Keep all twelve verified prerequisites declared and the unsupported-source package-review gap explicit; withhold Manager sign-off pending the Architect's committed, guarded architecture publication and final review..
+  Rationale: All existing-installation checks succeeded without installation. The PyPI-only acquisition path cannot establish native-tool/Docker closure. Removing known prerequisites would misstate evidence. Architecture publication is intentionally absent from the Manager's admitted tools and current C4 source owner lineage must be reconciled by the Architect; callable internals are not permission to bypass the role gate.
+  Honors: Dependency declaration phase, exact software/install authority, both-role sign-off and design implementation-depth contract..
 ## Amendment log
 
 _(none)_
