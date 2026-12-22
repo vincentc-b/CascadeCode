@@ -18,9 +18,11 @@ from cascade.task.skills_context import apply_skill_playbooks
 from cascade.watchdog.role_skills import load_role_skills_context
 from cascade.watchdog.skills import SkillPathError
 from cascade.task.worktree import (
+    TaskRun,
     create_task_worktree,
     get_task_run,
     install_task_worktree_teardown_hook,
+    worktree_path,
 )
 from cascade.watchdog.hooks import register_boot_hook
 
@@ -88,30 +90,49 @@ def boot_task_wired(task_id: str) -> None:
 
     skills = [str(p) for p in task.meta.skills]
     parent_rev = task.meta.parent_rev
+    from cascade.workspace.integration_worktree import get_integration_worktree, integration_branch
+
+    # Dispatch has already cut the Task from its Feature. Retain that base on boot.
+    feature = (
+        get_integration_worktree(root, "feature", task.meta.parent)
+        if task.meta.parent else None
+    )
+    base_ref = integration_branch("feature", feature.work_id) if feature else None
 
     try:
-        run = create_task_worktree(
-            task_id,
-            root=root,
-            parent_rev=parent_rev,
-            skills=skills,
-        )
+        run = get_task_run(task_id)
+        if (
+            run is None
+            or run.state != "booting"
+            or run.worktree != worktree_path(task_id, root=root).resolve()
+        ):
+            run = create_task_worktree(
+                task_id,
+                root=root,
+                parent_rev=parent_rev,
+                skills=skills,
+                base_ref=base_ref,
+            )
     except GitError as exc:
         detail = str(exc).strip() or "worktree_creation_failed"
         fail_task(task_id, f"worktree_error: {detail}", root=root)
         return
+    run.skills = skills
+    if refresh_task_playbooks(run, root=root):
+        run.state = "coding"
+
+
+def refresh_task_playbooks(run: TaskRun, *, root: Path) -> bool:
+    """Refresh guidance from the Task checkout, retaining the board-root checkpoint."""
+
     try:
-        playbooks = load_role_skills_context(
-            root,
-            "swe",
-            task_skills=skills,
-        )
+        playbooks = load_role_skills_context(run.worktree, "swe", task_skills=run.skills)
     except SkillPathError as exc:
         detail = str(exc).strip() or "illegal_skill_path"
-        fail_task(task_id, f"skill_path_error: {detail}", root=root)
-        return
-    apply_skill_playbooks(task_id, playbooks, root=root)
-    run.state = "coding"
+        fail_task(run.task_id, f"skill_path_error: {detail}", root=root)
+        return False
+    apply_skill_playbooks(run.task_id, playbooks, root=root)
+    return True
 
 
 def on_tests_finished(task_id: str, result: dict[str, object], *, root: Path) -> None:
@@ -321,6 +342,8 @@ def restore_active_task_runs(root: Path) -> list[tuple[str, str]]:
             skills=[str(path) for path in meta.skills],
             base_ref=integration_branch("feature", meta.parent),
         )
+        if not refresh_task_playbooks(run, root=repo):
+            continue
         run.state = "coding"
         restored.append((task_id, meta.parent))
     return restored

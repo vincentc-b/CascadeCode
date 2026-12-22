@@ -20,10 +20,14 @@ def effective_skill_paths(root: Path, skills: list[Path]) -> list[str]:
             raise SkillPathError(str(skill))
         if not path.parts or any(part in {"", "."} for part in path.parts):
             raise SkillPathError(str(skill))
-        resolved = (root_resolved / path).resolve()
-        if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
-            raise SkillPathError(str(skill))
-        normalized.append(path.as_posix())
+        try:
+            resolved = (root_resolved / path).resolve()
+            if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
+                raise SkillPathError(str(skill))
+        except (OSError, RuntimeError) as exc:
+            raise SkillPathError(str(skill)) from exc
+        if path.as_posix() not in normalized:
+            normalized.append(path.as_posix())
     return normalized
 
 

@@ -264,6 +264,10 @@ current execution ownership before resuming delivery.
 validation boundary; a Feature tool cannot declare its own merge successful.
 [mint_task](mint.py) serializes child creation with the lifecycle lock and refuses
 blocked parents. Ordinary active Features allocate and persist a child directly.
+The optional `skills` array names additive repository-relative paths, deduplicated
+and checked for containment in the admitted Feature product checkout. Paths
+that a prerequisite will deliver may be named before they exist; dispatch checks
+file availability and the Task assignment is persisted in frontmatter.
 An active repair generation additionally requires its admitted request identity;
 [reserve_repair_child](repair.py) stores the Task ID, request fingerprint and
 rendered specification digest in `executions.json` before the Task or parent
