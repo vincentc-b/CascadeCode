@@ -187,3 +187,56 @@ model, views and contract differ at the same paths. The owner must establish
 which source bytes produced the export and what the lineage pin represents
 before changing the comparisons. Commit `77ae79e82` updated the manifest and
 test together. The seven-case rerun and candidate acceptance remain open.
+
+## Internal repair review and retained historical disposition
+
+Operator authorization and Epic `dec_005` supersede the outside-owner wait
+above. Feature `dec_011` assigns the correction to Task 009 and independent
+integrated verification to Task 010. Issue #361 remains the evidence reference;
+no inaccessible historical-owner acknowledgment is needed for this repair.
+
+Epic Manager reviewed queued deliverable `fbacc809b3b195950896272c59af01c6d39c499c`,
+including `reconstruction-repair/REPORT.md`, `provenance.tsv`, the Git-blob
+helper and all three changed/added test modules. The diff from `bf8852a09`
+contains only six test/evidence files. Historical exports, reports, model,
+designs and production code are untouched.
+
+Independently checked all five manifest input SHA256 values against Git blobs
+at generation revision `01ad07aaf5f2895e3538aedfdb85b77dfb4e9357` and their
+exact blob-ID/digest table entries in contemporaneous inventory
+`199e82ae54873b8b2b083066360a5153c3b6d938`. All five matched. Original
+four-view lineage `50b9c0f19` and captured 25-view generation `77ae79e82`
+remain distinct. Tests check historical evidence at its recorded revision,
+enforce current owner/fragment agreement and reciprocal board linkage, and
+retain the original `epic_064` assertion against its historical contract.
+Negative checks cover missing commits/blobs, wrong revisions/digests and
+invalid, missing or disagreeing ownership. This review finds no need to widen
+the authorized repair scope.
+
+The historical `source_revision` labeling discrepancy remains an accountable
+limitation, supported by the generation inventory rather than a digest-search
+fallback. The historical acceptance report's 2,021 unresolved entries and
+pending reconciliation/review state remain historical facts; passing these
+tests does not accept that historical architecture. Task 010 and Feature
+closeout must retain these distinctions in their dispositions. Do not rewrite
+historical evidence or mark its blockers resolved.
+
+Task 009 reports all 12 original cases passing, plus an earlier 168-case
+extended run; its report distinguishes that run from final refinements and
+the supervised final-validation receipt. These are Task-owner results, not
+Epic reruns. Feature Lead reports validated delivery awaiting merge, 008 still
+running, and no incident. Task 010 must verify all 27 original cases and
+focused negatives on the candidate containing both accepted repairs,
+including affected K1/responsive evidence. No merge, issue closure or Feature
+acceptance is claimed here.
+
+Reviewed root DESIGN §§12.1–12.2 and the Workspace/War Room C4 provenance,
+closure and pinned-source contracts against the six-file diff. Context actors,
+container persistence, component ownership and native Code declarations are
+unchanged because the helpers are test-only Git readers. Existing
+normal/failure/restart contracts are preserved; missing or corrupted evidence
+fails rather than authorizing acceptance. No design/model edit or new render
+is warranted for this planning acknowledgment. Validation: canonical Epic and
+child reads, scoped Git diff/code review, five-input provenance check and
+`git diff --check`. Return control for ordinary repair integration and
+independent Task 010 delivery.
