@@ -42,3 +42,23 @@ including integrated Structurizr Code views, with the delivered implementation.
 Check their diagram-impact inventory, navigation/source evidence and concrete
 no-change rationales. Route missing material coverage to the owner before
 recommending completion; do not turn this into an exhaustive class inventory.
+
+## Conditional UI delivery evidence
+
+For a rollup with UI acceptance, consult
+[the scoped UI adapter](../../ui-design/SKILL.md). Check that implementation
+and independent verification Tasks were explicitly assigned the adapter in
+skills metadata, and inspect actual delivered-revision evidence of effective
+assignment, loaded guidance identity, approved pins, provider and resolved
+visual context. Require the independent Task's own rendered state/viewport
+and interaction evidence against the accepted flow, mode and experience
+criteria, together with material findings and their dispositions. Inspect
+unavailable or degraded checks, provider limitations and any unverified
+claims. Source-only checks, detector scores and SWE self-review cannot
+substitute for missing independent rendered verification.
+
+Route material unresolved findings or evidence gaps to their owning team
+through existing review, acceptance and amendment paths. Confirm
+architecture preservation or authorized reviewed changes where applicable.
+Retain the ordinary merge and rollup gates and repository authority. Non-UI
+work follows its usual closeout process.

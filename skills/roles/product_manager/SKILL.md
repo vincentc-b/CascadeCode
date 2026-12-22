@@ -35,3 +35,27 @@ When a human comment on your owning graph starts a planning turn:
 3. `reply_comment` with what changed or why not.
 4. If a feature turn needs an epic contract change: `propose_epic_amendment`; do not silently edit the epic.
 5. Never `resolve_comment`.
+
+## UI scope and experience acceptance
+
+When the Epic or Feature includes user-facing interface work, consult
+[the scoped UI adapter](../../ui-design/SKILL.md). Use its pinned shape
+guidance to establish the audience, job, important flows and states, mode
+(Operate for operational tools), and observable experience outcomes.
+Epic plans define cross-Feature visual and interaction conventions and
+bound the UI scope. Feature plans name the affected surfaces, shared
+component/token ownership, realistic states, representative viewports and
+acceptance evidence for usability, accessibility and functional behavior.
+Reuse confirmed product/visual decisions and escalate material open choices
+through ordinary planning review, decisions and Epic amendments.
+
+For each skin-in-scope UI implementation Task and separate independent UI
+verification Task, the Feature team explicitly passes
+`skills: ["skills/ui-design/SKILL.md"]` to the guarded `mint_task` tool,
+alongside any other authorized skills. Check the persisted Task metadata
+and mirrored Skills section; a mention in the body alone is insufficient.
+Sequence independent verification against the delivered candidate revision
+and require dispositions for material findings. If assignment is unavailable
+or refused, record the blocker and route it through the existing owning
+Feature workflow. UI guidance is conditional; non-UI Tasks need no extra
+assignment or visual evidence.

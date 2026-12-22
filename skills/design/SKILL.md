@@ -192,3 +192,23 @@ promise.
 A successful render alone is insufficient: disconnected code views, stale source
 symbols, documentation-only substitutes for required integrated views, and
 incorrect sandbox claims are material completion gaps.
+
+## Conditional UI experience planning
+
+When an Epic or Feature includes a user-facing interface, consult
+[the scoped UI adapter](../ui-design/SKILL.md) for pinned shape and review
+guidance. Epic Architects establish cross-Feature interaction and visual
+conventions with the Epic Manager. Feature Architects reconcile the declared
+flows, mode (Operate for operational tools), important states, accessibility,
+responsive behavior, component/token ownership and measurable experience
+acceptance with the Feature Lead and existing architecture. Assign scoped UI
+implementation and independent verification work with the adapter in Task
+skills metadata; use existing planning tools and review gates.
+
+Product-side PRODUCT.md and explicit UI-DESIGN.md capture durable product
+facts and visual conventions. Use the Workspace visual-context contract for
+upstream tools that expect conventional filenames; hierarchical DESIGN.md
+retains architecture ownership. Keep the surface brief, acceptance, rendered
+evidence and dispositions in work records. Reconcile architectural effects
+through the diagram-impact inventory above when present. Non-UI changes
+continue through ordinary architecture review.
