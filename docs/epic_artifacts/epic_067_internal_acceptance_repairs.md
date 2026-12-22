@@ -100,3 +100,52 @@ persisted decision and enqueued ownership handoff, plus `git diff --check`.
 No repair tests, actual refusal capture, source-contract/render/navigation checks,
 Feature plan sign-offs or repaired acceptance are claimed by this handoff.
 Return the parent boundary for Feature planning and ordinary Supervisor delivery.
+
+## Scoped Task planning acknowledgment
+
+Epic Manager reviewed canonical Feature plan
+`95bccd308bf057bd329bc7cde3a9252a861c4bb3` and the three complete backlog
+Task contracts at Feature integration head
+`f5d85c14fc85385d4b5ce5dfa79be98ab8e8e312`:
+
+- `task_067_004_008` owns #360/#362 fixture repairs and actual per-node
+  activation refusal capture; guarded contract revision `2218cf743cf3be72e2362535211fced11f149b1c`.
+- `task_067_004_009` owns #361 historical Git provenance and current
+  ownership checks; guarded contract revision `dbb0ba89dad6d7d57f440e4dacb7e63f79322813`.
+- `task_067_004_010` independently verifies both integrated repairs;
+  guarded contract revision `f5d85c14fc85385d4b5ce5dfa79be98ab8e8e312`.
+
+Tasks 008 and 009 each depend on completed 007; 010 depends on both repairs.
+There is no dependency on Feature completion and no circular prerequisite.
+The persisted Task files confirm explicit UI adapter metadata and mirrored
+Skills in 008/010; 009 is non-UI. All contracts contain scope, acceptance,
+test plans and exclusions without unfinished placeholders. Together they
+require all 27 original cases (11 + 4 + 7 + 5), meaningful negative checks,
+shared-helper regressions and affected accepted UI proof. Implementation and
+independent verification remain separate owned deliveries.
+
+Scope agrees with Epic dec_005 and Feature dec_011. Existing K1 dec_009,
+responsive dec_010 and completed 001–007 remain accepted. The three issues
+remain evidence references until verified delivery; no outside-owner wait,
+duplicate work or new human approval is introduced by this acknowledgment.
+
+Reviewed the Feature's full-level impact inventory against the existing
+root/Workspace/Watchdog/Feature/War Room design contracts, approval and
+activation entry points, test provider helpers and both reconstruction
+modules. Consulted `skills/ui-design/SKILL.md` for the bounded browser
+verification assignment. The proposal changes isolated test setup and
+evidence selection, leaving runtime responsibilities, persistence, APIs,
+native Code declarations and current design rules intact. Its concrete
+per-level no-change reasons are consistent with that scope. No additional
+Epic design/model edit is required. Feature Architect must authenticate
+their own review/sign-off and publish the exact current Feature plan and
+artifacts before admission; this Epic scope review supplies neither receipt.
+Any discovered production defect or irreconcilable provenance must be
+reported before widening scope or claiming acceptance.
+
+Canonical Epic/Feature reads and child inspection confirm Feature 4 active
+without reported incidents. This review ran no repair tests and claims no
+new browser, rendering or source-validation result. Owners must confirm
+guarded contract consumption on ordinary admission and reconcile actual
+design/model impact at delivery. Return control for architecture review,
+normal Supervisor dispatch, integration of 008/009 and independent 010.
