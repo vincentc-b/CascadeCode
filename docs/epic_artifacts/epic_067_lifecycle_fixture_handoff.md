@@ -105,3 +105,11 @@ Validation: canonical Epic/Feature reads, Epic child inspection, immutable
 delivered log and fixture/source/design/view inspection, baseline byte
 comparison and work-record diff check. No product tests repeated, live
 lifecycle action, provider setup or dependency change performed.
+
+## Maintainer relay
+
+[Issue #362](https://github.com/vincentc-b/CascadeCode/issues/362) routes the
+four named cases to repository maintainer `vincentc-b`. The issue requests the
+two missing activation refusal reasons, scoped review, and per-case results
+on the repair and integrated candidate. Maintainer acknowledgment, disposition
+and candidate reruns remain pending.
