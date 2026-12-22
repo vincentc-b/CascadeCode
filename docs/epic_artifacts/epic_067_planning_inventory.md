@@ -1027,3 +1027,48 @@ Validation in this turn: canonical Feature and supervisor inspection,
 read-only Task/source/design/view inspection, forge status and work-record
 diff check. No product tests repeated for this documentation-only handoff;
 independent candidate acceptance and PR acceptance/sync remain pending.
+
+### Keyboard repair publication acknowledgment and delivery sequencing
+
+Feature-owner message
+`feat_067_004:feat_067_004:keyboard-finding-disposition:816003ba`
+reports publication
+`architecture-publication-545b30ef2cb9ddfe44f2ec55681b37a9d91d8db0d74aa83c2af556124b055791`
+READY for canonical plan `816003ba0482b82961a550317169d8340c839eaa`.
+This is an owner-reported publication receipt, not an independently queried
+publication unit. Fresh Epic `read_doc` confirms that plan and `dec_008`;
+supervisor inspection confirms Feature active without incidents. The owner
+reports 005 running on attempt 1 and 006 at zero attempts. Read-only Git
+inspection at the same Feature head confirms 005 active, 006/007 backlog,
+the original dependency chain and explicit UI skill metadata/mirrors.
+
+Preserve normal delivery order: original independent 005 evidence integrates,
+then scoped keyboard repair 006, then separate independent 007 against the
+delivered candidate. A ready publication does not establish Task startup or
+acceptance. The inspected 006/007 mirrors still have `TBD.` under Acceptance
+criteria, Files likely touched, Test plan and Out of scope; detailed requirements
+remain in Implementation notes. The Feature owners must verify/reconcile the
+guarded execution contracts before admission, retaining the already scoped
+requirements. No competing Task, implementation edit or dispatch is requested.
+
+Fresh forge inspection confirms PR #359 OPEN/CLEAN, Recovery contract SUCCESS,
+reviewed head `2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`, mergeCommit null.
+Acceptance remains the prerequisite for controlled owning sync. Preserve the
+original correction and six-test isolated evidence. After accepted sync, the
+verification owner reruns affected responsive tests and production lazy-fetch,
+keyboard and expanded-geometry proof on the actual resulting candidate;
+007's existing contract retains that obligation if sync follows 005.
+
+Architecture disposition remains the preceding view-by-view inventory:
+unchanged actors, containers and component ownership; 006 owns actual Dashboard
+Code/source and selection/failure-flow reconciliation, and 007 independently
+checks final source/design links and affected navigation. This acknowledgment
+changes only the Epic work record, so no DESIGN/model update or render is
+needed for this diff. It does not sign off the pending implementation design.
+F3, Plan/Board, full inventory and native Code proof from 005 remain required;
+keyboard repair and independent acceptance remain open. Existing review repairs
+and stale-approval reconciliation keep their owners.
+
+Validation: canonical Feature read, supervisor inspection, read-only Task
+metadata/contracts and forge status, plus work-record diff check. No product
+tests rerun for this acknowledgment; no new implementation or test change.
