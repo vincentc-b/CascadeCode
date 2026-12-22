@@ -114,3 +114,10 @@ check. Repair implementation, full eleven-test pass, required CI, review,
 accepted sync and integrated candidate rerun remain **pending**. These gaps
 must remain explicit in Feature closeout; a baseline classification alone is
 not evidence that the priority API checks passed.
+
+### Maintainer relay
+
+[Issue #360](https://github.com/vincentc-b/CascadeCode/issues/360) routes the
+existing handoff to repository maintainer vincentc-b for runtime/test-owner
+triage. The issue requests the fixture-only PR and full eleven-case result.
+Maintainer acknowledgment, repair PR, review and integrated rerun remain pending.
