@@ -365,6 +365,7 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
             self.enable_work()
         self.attachment = AttachmentState()
         self._request_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
+        self._board_read_lock = threading.Lock()
         self._draining = draining if draining is not None else threading.Event()
         self._handler_threads: set[threading.Thread] = set()
         self._handler_threads_lock = threading.Lock()
@@ -1686,6 +1687,22 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         return paths
 
     def _handle_board(self) -> None:
+        # The connection deadline cannot interrupt Python projection work.
+        # Keep a timed-out board read from being multiplied by browser retries
+        # or other tabs while its computation is still running.
+        if not self.server._board_read_lock.acquire(blocking=False):
+            self._json_response_with_headers(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                {"error": "Board refresh already in progress"},
+                headers={"Retry-After": "3"},
+            )
+            return
+        try:
+            self._build_board_response()
+        finally:
+            self.server._board_read_lock.release()
+
+    def _build_board_response(self) -> None:
         try:
             from cascade.board.store import board_scan_snapshot
 
