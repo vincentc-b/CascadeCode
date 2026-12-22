@@ -86,6 +86,28 @@ successor planning/dispatch; an active parent turn must not hold up child delive
 
 ## Authority and bounded workflow
 
+### Final independent-finding handoff acknowledged
+
+Acknowledged Feature handoff `feat067004-task010-followup-visual-p2-a16baf8e6`.
+Epic `dec_012` above supplies the requested fixture and P2 visual repair
+authorization; it supersedes the earlier `dec_011` restriction on UI repair.
+No additional approval or outside-owner relay is pending for this bounded work.
+Cascade confirmed Feature 4 active without reported incidents. Read-only Git
+inspection still found its integration head at `af2450d7d`, while Task 010's
+final report is committed at `a16baf8e6`; no Task 010 merge is claimed here.
+
+Rechecked the unchanged baseline/current fixture and admission source paths,
+the post-approval model edit in the dispatch test, and the explicit long-string
+wrapping requirement in `cascade/war_room/UI-DESIGN.md`. These support the
+existing dispositions above without a new decision or expanded repair scope.
+The independent original 27-case result and prior proof remain preserved.
+Feature acknowledgment/authorization was enqueued through Cascade request
+`epic_067:epic_067:dec012-authority-confirmed:a16baf8e6`, including dual review,
+exact-plan publication, independent verification and final managed-MR gates.
+No implementation, test execution, lifecycle change or issue closure occurred
+in this acknowledgment. Return control for normal Task 010 integration, then
+Feature-owned successor planning and supervised dispatch.
+
 The human operator authorizes Epic and Feature teams to implement issues
 [#360](https://github.com/vincentc-b/CascadeCode/issues/360),
 [#361](https://github.com/vincentc-b/CascadeCode/issues/361) and
