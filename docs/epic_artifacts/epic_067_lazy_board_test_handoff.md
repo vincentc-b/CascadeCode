@@ -163,3 +163,73 @@ boundaries and outstanding verification gaps above remain applicable; no source,
 interface, persistence, behavior or diagram changes require another architecture
 proposal. No tests were repeated for this acknowledgment. Validation is limited
 to canonical state, read-only Git inspection and `git diff --check`.
+
+## Original correction PR reviewed; controlled sync after acceptance
+
+The human assumed the otherwise unreachable test ownership and published
+[PR #359](https://github.com/vincentc-b/CascadeCode/pull/359), targeting `main`
+at `2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`. This is the existing correction;
+no duplicate patch or Task is needed. Independent forge inspection found it
+OPEN, CLEAN and MERGEABLE, with Recovery contract COMPLETED/SUCCESS
+([check run](https://github.com/vincentc-b/CascadeCode/actions/runs/51162938055/job/158012661592)).
+There were no submitted reviews. Passing CI and this source review do not
+establish merge acceptance or integration into the Feature.
+
+Reviewed the entire diff: only `tests/war_room/test_responsive_layout.py`
+changes (20 additions, one deletion). It preserves the original geometry and
+control checks, asserts visible summary/closed disclosure/hidden Refresh,
+opens by click, checks visible enabled Refresh, and rechecks expanded order,
+widths and document overflow. No review findings; it satisfies the scoped
+correction requested above and preserves production lazy behavior.
+
+The human's isolated candidate `3a73ee271` has parent candidate `8e9a962fe`
+and the identical corrected test bytes as the PR. This Epic independently ran
+`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /opt/conda/bin/python3.12 -m pytest -q
+ tests/war_room/test_responsive_layout.py` from a disposable `git archive`
+export of that candidate: **6 passed in 8.74s**, no skips. The candidate diff
+check passed. No delegated checkout, product or test file was edited. The
+human also reports six passing tests on the PR baseline; this Epic did not
+repeat that baseline run. The test fixture removes production scripts, so
+these results do not prove actual fetches or keyboard behavior.
+
+Controlled sync remains conditional on normal PR acceptance and merge. The
+operator/supervisor retains the main merge, followed by owning guarded
+integration updates to Epic and Feature. Preserve original review identities,
+accepted implementation, approval receipts and Task dependencies. Verify the
+actual accepted patch in the resulting candidate, rerun the six responsive
+tests there, and report exact ancestry or a precise refusal. Do not directly
+push, cherry-pick a duplicate correction into the live Feature, or bypass a
+guard. No merge or sync is claimed in this turn.
+
+Fresh canonical supervisor inspection confirms Feature 4 active without
+incidents; `read_doc` retains plan `841778775264a57def439e4c6382461d2d2eda19`.
+Read-only Feature branch inspection at `8e5c6bb73` finds Task 005's document
+active with its explicit UI skill, exact parent revision and dependency on
+004. This establishes lifecycle activation, not an inspected live attempt or
+independent acceptance. Human reports replacement publication `70cdfc00233b`
+and its C4 render ready; this Epic did not query that publication receipt.
+Allow normal canonical reconciliation and child delivery without another
+plan edit, dispatch, restart or approval request.
+
+The successful owner message
+`epic_067:epic_067:epic_067:pr359-reviewed-controlled-sync:2fd42db8c` relays
+review, CI, acceptance/sync conditions and original Task 005 obligations.
+Task 005 retains actual production-script on-demand fetch, click and keyboard
+opening, reachable Refresh and expanded geometry, alongside full candidate
+inventory, F3 response reconciliation and native Code/pinned-source navigation.
+The correction remains unintegrated until accepted bytes reach the candidate;
+production proof remains pending regardless of this fixture test passing.
+Existing review repairs and stale approval reconciliation retain their owners.
+
+Design closeout review: inspected War Room DESIGN's
+`REQ-WARROOM-REFRESH-001` lazy disclosure boundary and candidate presentation
+flow/verification references. No design update is needed for a test aligning
+with that current behavior. Landscape/context add no actors or systems;
+containers change no runtime/storage/communication; components retain their
+responsibilities; native Code views change no production symbol, ownership or
+relationship. The supplementary behavior is unchanged and now has corrected
+fixture evidence. This work-record update adds no architecture proposal or
+snapshot. Task 005's independent design/model/source-contract/navigation
+acceptance remains outstanding. Validation includes complete PR diff review,
+exact test-byte comparison, candidate diff check, six responsive tests,
+canonical Feature inspection and the work-record diff check.
