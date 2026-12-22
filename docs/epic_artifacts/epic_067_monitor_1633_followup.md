@@ -1,0 +1,121 @@
+# Monitor follow-up: existing repairs and approval reconciliation
+
+## Observed state and owner actions
+
+Follow-up to the human's 16:33 UTC monitor report on 2026-12-22. Runtime main is
+`09d9ee00c75639f9e953c40383b2dc712b214cb7`. Local Feature 1 is `f2422ae8`,
+Feature 2 `5ed2233f`; both ancestry checks (Feature 1 into 2, Feature 2 into 3)
+pass. Main is also an ancestor of Feature 1. The reviewed runtime/fixture fix is
+therefore available locally; it does not change the old published CI result.
+
+Direct-parent `recover_feature` replayed the **identical original request** for
+each action, preserving its evidence, references and fingerprint:
+
+| Original review | Existing action | Canonical replay result |
+|---|---|---|
+| [352](https://github.com/vincentc-b/CascadeCode/pull/352) | `feature_repair:feat_067_001:a743d463ee254b8a4b79b892` | generation 1, waiting, `stale_target_head`, next `refresh_review_observation` |
+| [354](https://github.com/vincentc-b/CascadeCode/pull/354) | `feature_repair:feat_067_002:4f8c4fc8ac25f3c62b561b09` | generation 1, waiting, `stale_target_head`, next `refresh_review_observation` |
+
+Both return replayed/requested/acknowledged true, admitted/executed/verified
+false, wakeup_acknowledged false and owner_live false. Neither has a claim or
+repair Task. No new action generation or request-content change was attempted.
+
+Independent GitHub API reads confirm #352 OPEN at `2a3ad775 -> 13fa0905`,
+Recovery contract SUCCESS ([job](https://github.com/vincentc-b/CascadeCode/actions/runs/50959882948/job/157319440505));
+#354 OPEN at `3c22689a -> 2a3ad775`, Recovery contract FAILURE
+([exact job](https://github.com/vincentc-b/CascadeCode/actions/runs/50959887367/job/157319453786)).
+No current-local-head CI or passing republication is claimed.
+
+The monitor reports fresh authenticated recheck failures: #352
+`review_evidence_persistence_failed/evidence_unavailable`; #354 connection ended,
+then `review_observation_in_progress/coalesced`. Read-only registry inspection
+also finds #354's periodic observation `current_candidate_pair_unproven` and
+prospective state `conflict_or_moving_target`. These are separate observations,
+not inferred causes. No competing HTTP observation was started in this turn.
+
+Deployed `cascade/feature/repair.py` still hardcodes the Epic review target and
+parent checkout in the open-review admission gate. The earlier waiting-phase
+pre/post-introduction defect remains in the existing handoff. Existing Epic 065
+ownership through merged PR #355 must cover guarded observation persistence,
+the actual stacked target, moving-head validation and same-action re-admission.
+Do not create another brief or bypass review/CI. Feature 2 must inspect the
+already-integrated fixture correction rather than blindly apply `8eeec470` again.
+
+## Scope comparison and exact authorization boundary
+
+[Full retained-scope diffs](epic_067_scope_receipt_deltas.md) compare each current
+Feature to approved Epic revision `3aa688cb136a8cb9125f03fc5961884671b906cb`.
+The historical scope digests reproduce all four original approval receipts.
+Titles, dependencies, providers, models, reasoning and flex settings are unchanged.
+
+- Feature 1: stale `a428666c`; concrete pilot surface, dependency pins, safety and
+  architecture evidence elaborate the approved work; closeout is hash-retained.
+- Feature 2: stale `08d824ad`; concrete runtime/provider proof and architecture
+  details elaborate the skill integration contract; closeout is hash-retained.
+- Feature 3: stale `5f163007`; intent/scope/acceptance are unchanged. Retained
+  headings `Planned Task ownership` and `Architecture and validation` now contain
+  the four disjoint Tasks and detailed Workspace verification contract.
+- Feature 4: current; unchanged approved scope, still dependent on Feature 3.
+
+No new Epic contract expansion or changed provider authorization was identified.
+This assessment is not a replacement approval receipt. `_scope_body` retains
+these headings, while `_feature_needs_approval` skips ordinary active/completed
+Features. Authenticated `approve_feature` would therefore skip receipt renewal.
+No direct ledger write, timestamp reset, rollback of accepted planning, digest-
+forcing spec edit, or unauthenticated approval helper invocation was performed.
+
+The documented completed-delivery route is
+`approve_delivered_feature_revision` (Feature DESIGN, approval/readiness code).
+It appends explicit operator acceptance while preserving the original receipt,
+bound to the original approval commit, original review URL, full current document
+revision, exact reviewed source and native two-parent delivery merge. That
+concrete evidence bundle and explicit operator acceptance are required before
+using it; the open reviews have not supplied accepted final delivery evidence
+in this turn. It does not support active Feature 3. Runtime owner must provide
+supported active-scope reconciliation/renewal, distinguishing nonmaterial
+planning elaboration from a material choice requiring authenticated review.
+No actionable new scope-approval request is ready yet.
+
+## Routing, activation prerequisite and continued delivery
+
+Updated message to Epic 065 (`epic067-1633-existing-runtime-owner-updated-gates`)
+was rejected: `communication is scoped to direct parent or child`. It was not
+delivered. The operator/supervisor must relay this evidence to Boss/the existing
+runtime owner. GitHub confirmed the [update on original ownership PR #355](https://github.com/vincentc-b/CascadeCode/pull/355#issuecomment-7959169948).
+It provides a visible handoff, not acknowledged runtime assignment or successful activation.
+
+Read-only provider ledger has an active Epic 065 blocker: `cursor`,
+`provider_not_authenticated`, with `claude-opus-5-5` for Epic roles,
+`claude-sonnet-5-5` for Feature roles and `composer-2.5` for SWE. It lacks an
+observation timestamp, so fresh supported availability/authentication preflight
+is required. Operator must authenticate the selected provider or explicitly
+review a supported provider/model selection change before activation. This
+Epic cannot change another owner's selection or credentials. No installation
+or configuration change is authorized by this record.
+
+Owner handoffs were enqueued to Features 1/2 with current heads, original action
+IDs and preserved guards. Feature 3 continuation was enqueued, explicitly
+preserving the live Task 003 merge and Task 004 dependency execution. Subsequent
+read-only Git observation found Feature 3 head `85831a63`, containing Task 003
+merge `a8de7321`, Task 003 in completed and Task 004 in active with its original
+UI skill and dependencies. This establishes integration and activation records,
+not completed independent acceptance. Feature 4 remains backlog; its Feature
+team owns Task minting after canonical prerequisite qualification. This Epic
+must not mint duplicate Tasks or start Feature 4 early.
+
+## Design review and validation
+
+Reviewed Feature DESIGN approval contract, approval service, retained-scope
+hashing, periodic closeout gate, direct-parent supervision and deployed repair
+admission against these work records. This change only records evidence and
+handoffs. Landscape/context, container boundaries, components, native Code
+symbols, persistent state and execution flows are unchanged; no DESIGN/C4 edit
+or render is required for this diff. Runtime implementation owners retain
+design/model/source-contract and normal/failure/restart verification obligations.
+Actual checks: read-only board/receipt and ledger inspection, historical scope
+comparison, Git ancestry and delivery/status inspection, independent forge CI
+reads and canonical same-action recovery replays. No implementation tests or
+dependency setup were needed for these planning artifacts. `git diff --check`
+is the focused pre-commit check. Original PRs, approvals and completed Task
+deliveries remain preserved; repair admission and approval reconciliation are
+still unresolved.
