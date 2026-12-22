@@ -155,11 +155,13 @@ remains REQ-ROOT-009 for the forge boundary and shared REQ-REVIEW-OWNER-001 for
 scoped owner conflict repair; child designs own local details and link to those
 IDs.
 
-Architecture publication and Architect sign-off remain blocked on actual browser
-navigation evidence. The current-source ownership/contract/Code-link suite passes,
-but the isolated mandatory-review Chromium journey stayed HTTP 202 pending for
-the full 240-second UI bound, so context → container → component → Code, Level up,
-deep-link, pinned-source opening and warm reuse are not yet proven.
+Actual browser navigation evidence now clears the planning architecture gate. The
+isolated mandatory-review Chromium journey completed one bounded render attempt
+for all 25 native views, reached ready in 124.64 seconds, traversed the warm
+artifact in 152.52 seconds, and passed in 282.22 seconds. It proved context →
+container → component → Code, Level up, deep-link restoration, pinned-source
+opening and reuse without another render. These loaded-host measurements are not
+universal latency promises.
 
 ### Verification and evidence gates
 
@@ -189,13 +191,13 @@ deep-link, pinned-source opening and warm reuse are not yet proven.
    navigation, pinned source opening and warm reuse without loosening render
    bounds. Record measurements and limitations, not universal latency claims.
 
-Planning baseline evidence: all five current-source checks in
-`tests/architecture/test_reconstructed_design.py` pass. Three historical
-final-reconstruction snapshot checks fail because their captured semantic IDs and
-artifact hashes no longer match current model/contract bytes; those accepted
-snapshots were not rewritten. The isolated mandatory-review Chromium journey
-timed out after 240 seconds while its snapshot stayed pending, so UI navigation is
-unverified. Separately, a bounded 120-second run of
+Planning evidence: all five current-source checks in
+`tests/architecture/test_reconstructed_design.py` pass. The isolated
+mandatory-review Chromium journey also passes with one render attempt and the
+measured cold/warm timings above. Three historical final-reconstruction snapshot
+checks still fail because their captured semantic IDs and artifact hashes no
+longer match current model/contract bytes; those accepted snapshots were not
+rewritten. Separately, a bounded 120-second run of
 `tests/test_late_repair_convergence.py` reported two passing tests and timed out
 with exit 124; the complete suite is unverified. No live credential proof or
 successful PR regression journey is claimed by planning. The proposal records
@@ -268,12 +270,10 @@ acceptance gates even when deterministic tests pass.
   history/empty-queue continuation. These are the first two Feature boundaries;
   production authority and full original-review postcheck follow sequentially.
 - Pending architecture publication: the current-source design/model ownership
-  checks pass and the planning decision keeps DESIGN.md and the accepted C4
-  closure unchanged until implementation provides real symbols. The required
-  browser path is still unverified because the mandatory-review snapshot stayed
-  pending past the 240-second UI bound. Resolve that renderer/navigation blocker,
-  then publish the exact no-diagram-change plan/design tuple and obtain both
-  current-role sign-offs.
+  checks and the actual mandatory-review browser journey pass. The planning
+  decision keeps DESIGN.md and the accepted C4 closure unchanged until
+  implementation provides real symbols. Publish the exact no-diagram-change
+  plan/design tuple, then obtain both current-role sign-offs on that revision.
 - Required external acceptance evidence is explicitly assigned to Feature 3/4:
   identify the controlled GitHub test route and exact live authority before the
   disposable push. No unspecified repository or credential is authorized here.
