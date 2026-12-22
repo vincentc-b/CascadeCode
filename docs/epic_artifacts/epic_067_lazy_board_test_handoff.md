@@ -1,0 +1,73 @@
+# Lazy-board responsive test owner handoff
+
+## Disposition
+
+Feature 4 reported that the narrow-shell responsive test fails at initial
+visibility of `#btn-refresh-open-reviews`. Independent Epic inspection confirms
+an outdated test expectation against the intentional closed disclosure, rather
+than a demonstrated stylesheet regression. Preserve lazy loading. The test
+remains failing until its owner supplies and integrates the correction.
+
+The originating change is human-authored commit
+`1b150ae74fe03c70ee7e46793de06297e743a279`, authored by Vincent
+Caux-Brisebois. It removes `open` from `#open-reviews-pane` in
+`cascade/war_room/templates/war_room.html`. The `toggle` listener in
+`cascade/war_room/static/war_room.js` calls `refreshOpenReviews` on opening;
+background refresh skips the closed pane. No reachable graph owner for this
+human-authored change has been established. Boss routing was already refused;
+no repeat routing attempt or new repair generation was made.
+
+The operator/supervisor should relay this correction to the lazy-board
+change/test owner through its existing workflow. This handoff grants no product
+editing authority to the Epic or a competing Task. Feature 4's existing Task
+004 continues its shared-style scope and Task 005 independently verifies the
+integrated result. No new Feature, Task, scope approval or restart is needed.
+
+## Exact correction and acceptance
+
+In `tests/war_room/test_responsive_layout.py`, retain the narrow-shell geometry
+and existing reachable-control checks. Replace the assumption of initially
+visible Refresh with assertions that the Open reviews summary is visible and
+the disclosure starts closed. Open it through a user click, assert Refresh is
+visible/reachable, and recheck expanded geometry and document overflow.
+Do not force the production pane open or remove the responsive checks.
+
+The shell helper removes production scripts. This test can prove native
+disclosure interaction and layout; actual on-demand requests and production
+interaction require the separate integrated functional/browser evidence owned
+by Task 005. Rerun the corrected responsive test on the exact delivered
+candidate, and retain the current failure as unresolved until that happens.
+
+## Independent checks
+
+Examined clean Epic revision `afbe16d6a08fdd85979252fe3067dd281e93bf49`, the
+originating commit diff, current template/listener and existing test helper.
+`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /opt/conda/bin/python3.12 -m pytest -q
+tests/war_room/test_responsive_layout.py::test_narrow_shell_stacks_board_context_and_utilities_without_overflow`
+reproduced the failure: **1 failed in 2.43s**, at line 182 initial Refresh
+visibility. All preceding geometry/control assertions passed.
+
+A read-only Chromium 156.0.8078.4 probe imported the existing `_load_shell`
+helper, at 720 × 1000. It verified visible summary, closed disclosure and
+hidden Refresh; clicked the summary; verified open disclosure and visible
+Refresh; rechecked board/context/utilities order, aligned widths and document
+width **720 ≤ 720**. It passed. This used the existing shell fixture without
+modifying tests or product files, and does not prove live lazy fetches or
+candidate CSS acceptance.
+
+Fresh canonical supervisor inspection reports Feature 4 active without
+incidents. The findings and exact acceptance were enqueued to its owner as
+`epic_067:epic_067:lazy-board-responsive-disposition:afbe16d6`.
+
+## Design review and boundaries
+
+Reviewed the owning War Room design's review-projection/refresh boundary and
+current template/host listener. This handoff changes only a work record.
+Landscape/context, containers and components retain their boundaries. No
+implementation symbol or relationship is changed here, so no native Code model
+update is proposed. Feature 4 Task 004 retains final War Room DESIGN and
+Dashboard Code reconciliation for the actual lazy-board source and delivered
+UI; Task 005 retains navigation, source-contract and behavioral verification.
+No design/model completeness or independent acceptance is claimed by this
+test-expectation disposition. Separate review repairs and approval receipts
+retain their existing owners.
