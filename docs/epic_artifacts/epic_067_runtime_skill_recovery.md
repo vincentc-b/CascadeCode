@@ -1,5 +1,47 @@
 # Branch-local skill runtime recovery
 
+## Current outcome — original Tasks running
+
+Feature 3's owner report
+`feat_067_003:feat_067_003:first-task-activation:21f2aff4` confirms canonical
+activation of original `task_067_003_001` and `task_067_003_002`: both active,
+`phase=running`, `attempt_count=1`, owner `1159595`, `incident=null`,
+`action=none`. Both retain explicit `skills/ui-design/SKILL.md`, parent revision
+`a360d2ce` and the existing ready architecture unit
+`architecture-review-06982e339bf5a6f273bfd9955ea127715f268ca540b8cd9feeacbf4789a8694a`.
+The owner reports a clean Feature activation head `21f2aff4`. Tasks 003/004
+remain backlog behind their declared dependencies. This supersedes the earlier
+backlog/startup status below; those sections preserve the recovery evidence.
+
+Fresh Epic `list_children` and `supervise_child(inspect)` confirm Feature 3 is
+active with no incidents, Features 1/2 completed and Feature 4 backlog. Direct
+`read_doc` of Tasks 001/002 returned `content_access_denied`; this Epic does not
+independently claim inspection of their bodies or internal runtime state.
+
+The owned integration checkout now contains merge `09d9ee00` (PR #356,
+branch-local skill bootstrap) through integration head `33128b34`. Source
+inspection confirms `_dispatch_task` validates at `feat_wt.path`,
+`refresh_task_playbooks` loads at `run.worktree`, restore uses that refresh,
+and corrective invocation checks refresh before execution. The merge includes
+architecture/design reconciliation and regression test files. This source
+inspection is neither a rerun of those tests nor an activation receipt.
+
+The original Task 001 startup requirement now has Feature-owner evidence of
+actual activation and running first attempt. Original dispatch ID, admitted
+checkout revision, loaded playbook payload, runtime deployment identity and
+checkpoint continuity remain unverified by this Epic. The Feature owner retains
+execution and independent proof responsibility; obtain remaining evidence in
+normal delivery without restarting successful Tasks or duplicating recovery.
+No activation approval is requested on the basis of this report.
+
+This follow-up changes only the owned recovery record. DESIGN/model edits are
+unnecessary for recording observed lifecycle progress; runtime architecture
+acceptance remains with the reviewed correction and Feature proof owners.
+No board contract, dependency, repair generation, approval, original PR or Task
+identity was changed. The distinct PR #352/#354 admission failures and fixture
+handoff remain recorded below; startup does not establish their resolution.
+Focused verification: source anchors and merge inspected; `git diff --check`.
+
 ## Request and verified prerequisite
 
 The human requested a narrow authorized backport or supported deployment of
