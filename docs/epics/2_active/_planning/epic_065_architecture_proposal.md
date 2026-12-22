@@ -277,3 +277,52 @@ deep-link restoration, pinned source opening and warm reuse. Historical snapshot
 failures, package-review source coverage and live GitHub permission/end-to-end
 proof remain explicit downstream gaps; they do not establish current design and
 are not rewritten or claimed by this publication.
+
+## Current artifact reconciliation
+
+The accepted mainline update at `ded46146cd300968c52fbc1d40c1365403bc466f`
+changed the root, package, War Room, Watchdog and Workspace designs together with
+the target model, views and source contract after the preceding publication.
+Those changes document focused War Room board reads, bounded/compressed HTTP
+responses, on-demand utility panels, and queue eligibility before checkpoint
+access. They are current implemented behavior and remain intact; this proposal
+does not claim ownership of them or roll them back.
+
+The full-stack impact review preserves the Epic planning disposition:
+
+- Landscape and context retain the same operator, Cascade system, provider and
+  Git forge. No external responsibility or trust boundary used by original-review
+  recovery changed.
+- Containers retain the same War Room, Service, repositories and durable action,
+  queue and checkpoint stores. Focused reads and early queue filtering add no
+  process, store or credential path.
+- Component descriptions now make the Dashboard, HTTP and Workspace behavior
+  more precise. Watchdog observation/postcheck, Feature and Epic owner admission,
+  Task delivery, Teams publication and Boss closeout ownership remains unchanged.
+- Native Code additions are confined to the already-cited War Room HTTP,
+  Dashboard and Workspace read/restart paths. The existing recovery nodes and
+  source anchors cited by this proposal retain their semantic identities,
+  declaration kinds, source paths and component ownership. The merged additions
+  do not implement actual-target admission, open-review descendant reconciliation,
+  delivered-repair continuation or original-source publication.
+- The updated supplementary design flows describe focused board reads and queue
+  restart eligibility. They do not supersede this proposal's owner-repair and
+  publication normal/failure/restart flow.
+
+Fresh verification on the merged checkout passed all five checks in
+`tests/architecture/test_reconstructed_design.py`. The current-model isolated
+`mandatory-review` Chromium journey passed in 230.52 seconds and again proved
+context → container → component → Code navigation, Level up, deep-link
+restoration, pinned-source opening and warm reuse. After pytest reported success,
+server teardown logged one concurrent HTTP 503 and a client-disconnect
+`BrokenPipeError`; this did not fail the journey but remains a recorded runtime
+limitation. The historical snapshots remain untouched.
+
+Fresh publication must pin the unchanged canonical plan revision
+`0fefa7d1f2569ca143cfbc0248f9f7e87603cd70` and the committed current package
+design bytes. The separate DESIGN.md no-change reason remains that Epic 065
+proposes behavior not yet implemented, while the current designs accurately
+describe both the pre-existing recovery boundaries and the subsequently merged
+War Room/Workspace behavior. The no-diagram-change rationale remains that the
+proposal adds no actor, container, store or component owner and its named Tasks
+must reconcile native Code views only when their implementation symbols change.
