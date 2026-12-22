@@ -279,6 +279,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_34a6242641d3f13caa3ba588040f5f87fb9154e2aca501b4c347cd59f69cf8e9",
+      "dependency_id": "dep_setuptools",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8d409c552393cdf03d8d4a4c8435ebb58180335f142174db6f263a3093c073f8",
+      "recipe_revision": "sha256:65a1086a19747fb04aed99f1ffb96d0eaef7b4dcc491b76092bf83bf41984330",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('setuptools') == '80.9.0'\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:39.344811+00:00",
+      "completed_at": "2026-12-22T17:13:40.791606+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "80.9.0",
+      "integrity_reference": "sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
