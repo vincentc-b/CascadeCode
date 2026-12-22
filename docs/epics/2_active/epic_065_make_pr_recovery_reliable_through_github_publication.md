@@ -301,6 +301,11 @@ acceptance gates even when deterministic tests pass.
   Chose Retain the independently reproducible concurrent-Epic recovery acceptance and route Epic 070 coordination through the owning supervisor/authorized shared planning channel..
   Rationale: A concrete integration-seam message to epic_070 was refused by message_team: communication is scoped to direct parent or child. No cross-Epic message was delivered and no dependency or live-ref authority was created. The supervisor handoff must relay the coordination request; feat_065_003/004 retain the shared scenario and evidence interface requirements.
   Honors: Success criteria 5 concurrent-Epic acceptance, scope isolation and no invented cross-Epic execution dependency..
+
+- `dec_005` · 2026-12-22 · Epic Architect · **Macro-architecture**
+  Chose Keep the current DESIGN.md files and accepted C4 closure unchanged for planning, assign symbol-level reconciliation to the implementing Features, and withhold architecture publication and Architect sign-off until the actual browser navigation path completes within its bound..
+  Rationale: Current-source design ownership, required views and mandatory-review Code-node ownership all validate, and the plan changes in-process behavior that is not implemented yet. Editing current design or native Code nodes now would be speculative. The isolated Chromium journey never reached a ready snapshot within 240 seconds, so the required context-to-Code, Level up, deep-link and pinned-source evidence cannot honestly be claimed.
+  Honors: Success criterion 6; full-stack C4 impact review; one-owner DESIGN.md contract; exact-lineage publication and navigable native Code requirements..
 ## Amendment log
 
 _(none)_
