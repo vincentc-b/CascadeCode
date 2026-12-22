@@ -1,5 +1,43 @@
 # Branch-local skill runtime recovery
 
+## Follow-up — browser evidence running, independent proof pending
+
+Owner report
+`feat_067_003:feat_067_003:runner-merged-focused-check-40496478`
+confirms Tasks 001/002 completed, Task 003 running on its original first
+attempt without incident or recovery action, and Task 004 backlog behind
+001/002/003. The owner reports six focused runner tests passing in 20.99
+seconds with `python -m pytest -q tests/workspace/test_ui_audit.py`, plus
+a clean `git diff --check 21f2aff4..HEAD` on the Feature checkout. These
+are owner-reported checks, not independent acceptance by this Epic turn.
+
+Fresh canonical Epic read, child listing and supervised Feature inspection
+confirm Feature 3 active without incidents and Feature 4 still backlog.
+Read-only Git checks independently confirm Feature head
+`404964783dcebd7d040be4b769cb3895dfe61594` contains runner merge `23655f84`
+and baseline merge `c0a42665`. No further startup recovery is indicated.
+
+The Feature owner retains browser/critique/audit evidence in Task 003 and
+independent actual-runner reproduction, missing/failed/bounded/interrupted
+and fresh-rerun scenarios in Task 004. Task 004 also owns reconciliation of
+the Workspace DESIGN, native `cascade-workspace-code` declarations and source
+contract, plus navigation, Level up, deep links, pinned source and warm reuse.
+Do not substitute the focused tests or proposal render for that proof. Feature 4
+remains sequenced after usable completed verification; no scope or dependency
+change is needed. Separate original PR repair evidence remains preserved;
+this inspection does not establish re-admission or passing CI for those PRs.
+
+This turn changes only this owned evidence record. Reviewed the existing
+recovery handoff and root/Task design anchors for visual-context ownership
+and scoped-playbook persistence. No requirements, runtime/data boundaries,
+components, source symbols or behavior change here: DESIGN/C4 edits and
+rendering would add no architecture information. Implemented runner/design
+reconciliation remains pending with its named Task owner. Validation is
+canonical parent inspection, Git ancestry/diff scope and `git diff --check`;
+no repeated implementation tests, installation, lifecycle mutation, new repair
+action, restart or approval request is needed. Return control for normal
+supervised child execution and integration.
+
 ## Current outcome — baseline and runner integrated
 
 Owner message
