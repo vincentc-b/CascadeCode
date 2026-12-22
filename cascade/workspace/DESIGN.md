@@ -1515,3 +1515,69 @@ colocated and mapped tracking layouts, resolution refusals, generation candidate
 application, cleanup, restart and optional pinned engine context and lookup.
 The [local usage guide](../../README.md#visual-context-for-ui-work) describes
 verification and maintenance.
+
+## Advisory UI verification
+
+`REQ-WORKSPACE-UI-AUDIT-001` — Scoped UI verification binds the admitted
+product checkout and source identities, selected visual context, approved tool
+identity, declared source coverage, command outcomes and findings to each
+work evidence artifact. Missing or mismatched inputs, unsupported sources,
+command failures, exceeded bounds and interrupted runs remain observable.
+
+`DEC-WORKSPACE-UI-AUDIT-001` — Advisory analysis runs on demand with the
+explicit visual context interface above. It uses private copies of scoped
+sources, bounded local tool processes and existing work artifacts. The
+Workspace component owns this tooling because source selection and context
+identity are checkout responsibilities. The existing Task callers supply
+scope and review evidence through their ordinary playbooks and lifecycle.
+The browser fixture uses actual UI sources and representative synthetic data;
+qualitative critique and technical audit use the approved guidance. A static
+pattern scan covers only the rules and inputs it can analyze. Findings are
+advisory; delivery validation and approval retain their existing contracts.
+
+```mermaid
+flowchart TD
+  A[Admitted project, scope and approved tools] --> B[Resolve context and inventory scoped sources]
+  B --> C[Stage fresh copies and verify dependency pins and context]
+  C --> D[Analyze each selected file with bounded processes]
+  D --> E[Recheck source, context, revision and dependency identities]
+  B -->|refused| F[Record incomplete evidence]
+  C -->|failed| F
+  D -->|interrupted or limited| F
+  E -->|changed| F
+  E -->|current| G[Atomically publish advisory evidence]
+  F --> G
+  G --> H[Review alongside rendered evidence and guidance]
+  G -->|fresh rerun| A
+```
+
+The [runner module](ui_audit.py) supplies the following entry points in the
+[Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-workspace-code`).
+
+| Interface | Contract |
+|---|---|
+| `main` | `python -m cascade.workspace.ui_audit` takes explicit target/tracking roots, surface, visual document, tokens, scope, exclusions, approved absolute archive/engine paths and unused output destination. It maps SIGTERM to interruption; exit 0 denotes complete evidence, exit 1 incomplete evidence. |
+| `run_ui_audit` | ProjectContext plus explicit inputs → advisory JSON evidence. Calls visual context resolution and staging, verifies approved digests/metadata/version, checks native context and lookup, scans per file and rechecks identities before publishing. |
+| `select_sources` | Declared paths → sorted source rows with selected digests, exclusions, unsupported types and refusal reasons. Regular HTML, HTM, CSS and JS files are supported. Inventory, aliases, file counts and sizes are bounded. |
+| `run_bounded_command` | Explicit argv, cwd, private environment and limits → outcome, exit, elapsed time and bounded streams. Uses Python subprocess and selectors, terminating the process group on failure. |
+
+The process budget is 30 seconds per command, 180 seconds per audit attempt
+and 32 KiB per stream. A source inventory can explicitly exclude vendor,
+generated and hidden directories. Exit 2 with valid native findings is a
+completed scan; missing output, failed invocations or linked stylesheet
+diagnostics leave coverage incomplete. The artifact records its own run ID,
+source revision, input and dependency hashes, coverage, command outcomes
+and findings. A fresh rerun uses a distinct output destination and leaves
+earlier evidence intact. An interrupted invocation can publish an incomplete
+artifact; abrupt termination may leave scratch, which has no evidence
+authority. The visual context manager removes copies on ordinary or
+exceptional exit. The runner has no persistent runtime state.
+
+[Runner scenarios](../../tests/workspace/test_ui_audit.py) exercise bounded
+commands, source selection, approved native findings, incomplete evidence,
+interruption, cleanup and fresh reruns. [Source contract tests](../../tests/workspace/test_c4_source.py)
+and the [browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py)
+exercise ownership, pinned source declaration validation and Code navigation.
+The [local usage guide](../../README.md#advisory-static-ui-audit) defines
+the reproducible invocation and evidence interpretation.

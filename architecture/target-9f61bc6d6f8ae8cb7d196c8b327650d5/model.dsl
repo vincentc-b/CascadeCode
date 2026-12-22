@@ -100,7 +100,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues, resolves explicit visual context and serves revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues, resolves explicit visual context, owns scoped advisory UI verification tooling and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -9590,5 +9590,71 @@ workspace_turn_skill_refresh = code_workspace_invoke -> code_task_refresh_playbo
 workspace_kickoff_invoke = code_workspace_kickoff_live -> code_workspace_invoke "Routes authorized graph invocation" {
     properties {
         "cascade.semanticId" "relationship.workspace-kickoff-invoke"
+    }
+}
+
+code_workspace_ui_audit_main = element "ui_audit.main" "Function" "Parses explicit CLI scope and installs a SIGTERM interruption handler." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-main"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "main"
+    }
+}
+
+code_workspace_ui_audit_run = element "run_ui_audit" "Function" "Coordinates scoped source identities, private context, pinned native invocations and atomic advisory JSON evidence." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-run"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "run_ui_audit"
+    }
+}
+
+code_workspace_ui_audit_select = element "select_sources" "Function" "Inventories declared regular HTML, CSS and JavaScript files with explicit exclusion, refusal and size bounds." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-select"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "select_sources"
+    }
+}
+
+code_workspace_ui_audit_bounded = element "run_bounded_command" "Function" "Uses subprocess and selectors to bound elapsed time and both output streams and terminate the process group on failure." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.ui-audit-bounded"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "run_bounded_command"
+    }
+}
+
+workspace_ui_audit_main_run = code_workspace_ui_audit_main -> code_workspace_ui_audit_run "Invokes explicit advisory audit" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-main-run"
+    }
+}
+
+workspace_ui_audit_run_select = code_workspace_ui_audit_run -> code_workspace_ui_audit_select "Selects and rechecks scoped source inventory" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-select"
+    }
+}
+
+workspace_ui_audit_run_bounded = code_workspace_ui_audit_run -> code_workspace_ui_audit_bounded "Runs Git and verified native engine commands within bounds" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-bounded"
+    }
+}
+
+workspace_ui_audit_run_resolve = code_workspace_ui_audit_run -> code_workspace_visual_resolve "Resolves and rechecks declared visual context" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-resolve"
+    }
+}
+
+workspace_ui_audit_run_stage = code_workspace_ui_audit_run -> code_workspace_visual_stage_fn "Stages private context and scoped source copies" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-ui-audit-run-stage"
     }
 }
