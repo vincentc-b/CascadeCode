@@ -1300,7 +1300,7 @@ board_physical_identity_to_index = code_board_physical_identity -> code_board_in
 
 // Agent runtime — implementation.
 
-code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, prepares scoped inputs with delegated implementation ownership and invokes the role runner." {
+code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, prepares scoped inputs including role playbooks from the admitted planning checkout, and invokes the role runner." {
     properties {
         "cascade.semanticId" "element.code.agent.planning"
         "cascade.parent" "element.component.agent"
@@ -1396,7 +1396,7 @@ code_watchdog_tick = element "watchdog_tick" "Function" "Checks active work, con
     }
 }
 
-code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock before Task dispatch." {
+code_watchdog_dispatch = element "dispatch_task" "Function" "Checks the durable supersession fence under the lifecycle lock and validates assigned playbooks in the admitted Feature checkout before Task dispatch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch"
         "cascade.parent" "element.component.watchdog"
@@ -3011,7 +3011,7 @@ code_watchdog_incident_projection = element "_incident_projection" "Function" "S
     }
 }
 
-code_feature_mint = element "mint_task" "Function" "Under the lifecycle lock, join one admitted repair reservation and idempotently repair Task, parent and dispatch event persistence." {
+code_feature_mint = element "mint_task" "Function" "Validates assigned skill paths in the admitted product checkout and persists Task assignment under the lifecycle lock, including reserved repair children." {
     properties {
         "cascade.semanticId" "element.code.feature.mint"
         "cascade.parent" "element.component.feature-team"
@@ -3260,7 +3260,7 @@ code_task_leases = element "execution_lease_is_live" "Function" "Reject reuse wh
     }
 }
 
-code_task_execution_view = element "execution_view" "Function" "Projects execution history for supersession and heartbeat health for queued or running Tasks, including idle pre-dispatch revisions." {
+code_task_execution_view = element "execution_view" "Function" "Projects execution history for supersession, idle pre-dispatch revisions, and heartbeat health for queued or running Tasks." {
     properties {
         "cascade.semanticId" "element.code.task.execution-view"
         "cascade.parent" "element.component.task-team"
@@ -5248,7 +5248,7 @@ code_task_transition_notify = element "_notify_transition" "Function" "Best-effo
     }
 }
 
-code_workspace_invoke = element "_invoke_role_turn" "Function" "Invokes the graph and mirrors new planning messages after return." {
+code_workspace_invoke = element "_invoke_role_turn" "Function" "Refreshes admitted Task playbooks before eligible coding or testing graph invocation and mirrors new planning messages after return." {
     properties {
         "cascade.semanticId" "element.code.workspace.invoke"
         "cascade.parent" "element.component.workspace"
@@ -6910,7 +6910,7 @@ code_epic_review_snapshot = element "ReviewSnapshot" "TypedDict" "Schema-1 norma
     }
 }
 
-code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes optional closed review request for owned manifest write" {
+code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes guarded role-scoped MCP options for manifest review and Task skill assignment" {
     properties {
         "cascade.semanticId" "element.code.agent.review-catalog"
         "cascade.parent" "element.component.agent"
@@ -6919,7 +6919,7 @@ code_agent_review_catalog = element "mcp_tool_catalog" "Function" "Exposes optio
     }
 }
 
-code_agent_review_custom = element "build_planning_custom_tools" "Function" "Exposes equivalent guarded in-process authoring schema" {
+code_agent_review_custom = element "build_planning_custom_tools" "Function" "Exposes equivalent guarded in-process authoring and Task skill assignment schemas" {
     properties {
         "cascade.semanticId" "element.code.agent.review-custom"
         "cascade.parent" "element.component.agent"

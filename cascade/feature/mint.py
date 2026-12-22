@@ -86,7 +86,12 @@ def _mint_task(
         raise FeatureToolDenied(str(exc)) from exc
 
     deps = list(depends_on or [])
-    skill_paths = _validate_skills(list(skills or []), trunk)
+    from cascade.watchdog.role_skills import planning_skill_root
+
+    skill_paths = (
+        _validate_skills(list(skills), planning_skill_root(trunk, feature_id))
+        if skills else []
+    )
 
     board = list_board(checkout)
     for dep_id in deps:
@@ -336,7 +341,8 @@ def _validate_skills(skills: list[str], root: Path) -> list[Path]:
             inside = str(resolved).startswith(str(repo))
         if not inside:
             raise FeatureToolDenied(f"skill path is not inside the repo: {skill}")
-        validated.append(path)
+        if path not in validated:
+            validated.append(path)
     return validated
 
 

@@ -152,6 +152,11 @@ authoritative. See [Feature delivery ownership](../feature/DESIGN.md#delegated-t
 
 Verification: [role prompt regressions](../../tests/watchdog/test_role_skills.py).
 
+[run_planning_role_turn](graph_turn.py) loads default role playbooks from the
+admitted product checkout. [mcp_tool_catalog and build_planning_custom_tools](mcp_wrappers.py)
+expose the optional `skills` array on guarded Task minting in both transports.
+Playbook content remains prompt context and existing tool authorization applies.
+
 ### Bounded turn input
 
 The [role prompt builder](graph_turn.py) includes the most recent contiguous

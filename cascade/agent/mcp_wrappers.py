@@ -700,6 +700,7 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "properties": {
             "title": {"type": "string"},
             "depends_on": {"type": "array", "items": {"type": "string"}},
+            "skills": {"type": "array", "items": {"type": "string"}},
             "body_stub": {"type": "string"},
         },
         "required": ["title"],

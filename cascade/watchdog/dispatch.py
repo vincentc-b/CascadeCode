@@ -848,9 +848,9 @@ def _dispatch_task(
 
     chosen = list(meta.skills) if skills is None else [Path(item) for item in skills]
     try:
-        skill_paths = effective_skill_paths(root, chosen)
-    except SkillPathError:
-        return _fail("bad_state")
+        skill_paths = effective_skill_paths(feat_wt.path, chosen)
+    except SkillPathError as exc:
+        return _fail("bad_state", detail=f"skill_path_error: {exc}")
 
     # A Feature Team commonly mints several Tasks while it continues editing
     # the Feature plan.  The revision captured at mint time is therefore only

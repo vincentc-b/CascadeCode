@@ -1615,6 +1615,13 @@ def _invoke_role_turn(
     from cascade.task.checkpoint import thread_config
     from cascade.task.graph import ensure_task_graph
     from cascade.task.failure import defer_task_teardown, flush_deferred_task_teardown
+    from cascade.task.worktree import get_task_run
+    from cascade.task.wiring import refresh_task_playbooks
+
+    run = get_task_run(work_id)
+    if run is not None and run.state in {"coding", "testing"}:
+        if not refresh_task_playbooks(run, root=root):
+            return
 
     graph = ensure_task_graph(work_id, root=root, feature_id=feature_id)
     config = thread_config(work_id)

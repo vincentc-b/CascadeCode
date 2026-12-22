@@ -1,0 +1,129 @@
+{
+  "version": 2,
+  "epic_id": "epic_067",
+  "approvals": [
+    {
+      "schema_version": 2,
+      "approval_id": "dep-approval-2a231717-f08e-41e8-9276-442260b3c451",
+      "binding": {
+        "dependency_id": "dep_impeccable_skill",
+        "version": "4.13.16",
+        "source": "https://codeload.github.com/pbakaus/impeccable/tar.gz/cd6468b3fa292d0c1625ebf275e0221d14858b77",
+        "digest": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+        "target_environment": {
+          "environment_id": "ip-172-31-37-14",
+          "kind": "host",
+          "platform": "linux",
+          "architecture": "x86_64",
+          "runner": "ip-172-31-37-14",
+          "repository": "/home/ubuntu/dev/CascadeCode",
+          "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+          "sandbox": "host",
+          "runtime": "/opt/conda/bin/python3.12",
+          "container_digest": "not_applicable"
+        },
+        "install_scope": "epic-local source archive; no provider hooks or global skill installation",
+        "install_destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+        "operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://codeload.github.com/pbakaus/impeccable/tar.gz/cd6468b3fa292d0c1625ebf275e0221d14858b77\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; p.write_bytes(data)'",
+        "cleanup_plan": "Remove only /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz if acquired under separate authority."
+      },
+      "approver_id": "local:ubuntu",
+      "approved_at": "2026-12-21T21:51:49.912346+00:00",
+      "reviewed_manifest_revision": 1,
+      "reviewed_entry": {
+        "dependency_id": "dep_impeccable_skill",
+        "version": "4.13.16",
+        "source": "https://codeload.github.com/pbakaus/impeccable/tar.gz/cd6468b3fa292d0c1625ebf275e0221d14858b77",
+        "digest": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+        "target_environment": {
+          "environment_id": "ip-172-31-37-14",
+          "kind": "host",
+          "platform": "linux",
+          "architecture": "x86_64",
+          "runner": "ip-172-31-37-14",
+          "repository": "/home/ubuntu/dev/CascadeCode",
+          "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+          "sandbox": "host",
+          "runtime": "/opt/conda/bin/python3.12",
+          "container_digest": "not_applicable"
+        },
+        "install_scope": "epic-local source archive; no provider hooks or global skill installation",
+        "operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://codeload.github.com/pbakaus/impeccable/tar.gz/cd6468b3fa292d0c1625ebf275e0221d14858b77\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; p.write_bytes(data)'",
+        "cleanup_plan": "Remove only /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz if acquired under separate authority.",
+        "verification_recipe": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+        "requested_range": "==4.13.16",
+        "resolved_version": "4.13.16",
+        "expected_verification_result": "success",
+        "feasibility_proof_requirements": [],
+        "feasibility_proof_references": [],
+        "install_destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+        "lock_references": [
+          "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+        ],
+        "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+      }
+    },
+    {
+      "schema_version": 2,
+      "approval_id": "dep-approval-e4999001-dd9a-4e85-9654-97f25694bbbb",
+      "binding": {
+        "dependency_id": "dep_impeccable_engine",
+        "version": "0.1.51",
+        "source": "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64",
+        "digest": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+        "target_environment": {
+          "environment_id": "ip-172-31-37-14",
+          "kind": "host",
+          "platform": "linux",
+          "architecture": "x86_64",
+          "runner": "ip-172-31-37-14",
+          "repository": "/home/ubuntu/dev/CascadeCode",
+          "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+          "sandbox": "host",
+          "runtime": "/opt/conda/bin/python3.12",
+          "container_digest": "not_applicable"
+        },
+        "install_scope": "epic-local native Linux x86_64 engine; no automatic updates, hooks or provider installations",
+        "install_destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+        "cleanup_plan": "Remove only /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable if acquired under separate authority."
+      },
+      "approver_id": "local:ubuntu",
+      "approved_at": "2026-12-21T21:51:49.912346+00:00",
+      "reviewed_manifest_revision": 1,
+      "reviewed_entry": {
+        "dependency_id": "dep_impeccable_engine",
+        "version": "0.1.51",
+        "source": "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64",
+        "digest": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+        "target_environment": {
+          "environment_id": "ip-172-31-37-14",
+          "kind": "host",
+          "platform": "linux",
+          "architecture": "x86_64",
+          "runner": "ip-172-31-37-14",
+          "repository": "/home/ubuntu/dev/CascadeCode",
+          "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+          "sandbox": "host",
+          "runtime": "/opt/conda/bin/python3.12",
+          "container_digest": "not_applicable"
+        },
+        "install_scope": "epic-local native Linux x86_64 engine; no automatic updates, hooks or provider installations",
+        "operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+        "cleanup_plan": "Remove only /home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable if acquired under separate authority.",
+        "verification_recipe": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+        "requested_range": "==0.1.51",
+        "resolved_version": "0.1.51",
+        "expected_verification_result": "success",
+        "feasibility_proof_requirements": [],
+        "feasibility_proof_references": [],
+        "install_destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "lock_references": [
+          "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+          "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+        ],
+        "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
+      }
+    }
+  ]
+}

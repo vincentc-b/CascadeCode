@@ -129,6 +129,10 @@ def _completed_feature(
     """Run the normal mint, dispatch, validation, and queued-delivery path."""
 
     root = make_repo(tmp_path, role_skills=role_skills)
+    if role_skills:
+        # Role playbooks must be tracked to follow the admitted child checkouts.
+        _git(root, "add", "skills")
+        _git(root, "commit", "-m", "seed role skill fixtures")
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     _select_roles(
