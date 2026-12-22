@@ -310,6 +310,11 @@ acceptance gates even when deterministic tests pass.
   Chose Keep the current DESIGN.md files and accepted C4 closure unchanged for planning, assign symbol-level reconciliation to the implementing Features, and withhold architecture publication and Architect sign-off until the actual browser navigation path completes within its bound..
   Rationale: Current-source design ownership, required views and mandatory-review Code-node ownership all validate, and the plan changes in-process behavior that is not implemented yet. Editing current design or native Code nodes now would be speculative. The isolated Chromium journey never reached a ready snapshot within 240 seconds, so the required context-to-Code, Level up, deep-link and pinned-source evidence cannot honestly be claimed.
   Honors: Success criterion 6; full-stack C4 impact review; one-owner DESIGN.md contract; exact-lineage publication and navigable native Code requirements..
+
+- `dec_006` · 2026-12-22 · Epic Manager · **Feature breakdown**
+  Chose Include the reported three-review published-descendant evidence-persistence failure in existing feat_065_001 route/generation and real-Git regression Tasks, without new Features or duplicate repair Tasks..
+  Rationale: The 19:02–19:03 Epic 067 report shows current green original reviews blocked by older registry source identities. Source inspection confirms expected_route rejects a differing open source revision while external merge observation addresses merged reviews. Reconciliation must establish ancestry/content and exact candidate check evidence while preserving original repair identity and approval boundaries. Use isolated fixtures; leave Epic 067 worktrees and active Feature 4 untouched. Architecture publication remains a separate gate.
+  Honors: Existing success criteria 2, 4, 5 stacked and 6; owner-scoped evidence recovery, passive healthy polls, no fabricated approvals, duplicate writers or live-ref authority..
 ## Amendment log
 
 _(none)_
