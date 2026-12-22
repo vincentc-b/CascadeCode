@@ -868,3 +868,51 @@ This handoff changes no architecture or source behavior, so no additional Epic
 DESIGN/model edit or render is warranted. Checks in this turn: canonical reads,
 proposal/source inspection and `git diff --check`. No product edit, dependency
 setup, lifecycle reset, new review repair, approval write or new sign-off.
+
+## Feature 4 exact-plan publication continuation
+
+Canonical `read_doc` confirms current Feature plan
+`841778775264a57def439e4c6382461d2d2eda19`; Epic supervisor inspection reports
+Feature active with no incidents. The Feature owner's message reports 001–003
+completed and Task 004 refused `architecture_proposal_stale`; 004/005 remain
+dependency-sequenced. This Epic inspection does not independently expose the
+Task dispatch refusal or a new ready publication receipt.
+
+Read-only Git inspection confirms Feature integration head
+`16a4cf20103c2c63609567d1f140e57309b34d1d`. Root DESIGN, War Room DESIGN and
+architecture model/contract bytes are unchanged from proposal `203a0387`.
+Source inspection confirms `bootstrapPlanViewer` now mounts the software
+dependency projection from `meta.software_dependency_status` with the readiness
+mount retained. The dependency renderer uses host generation/currentness checks,
+waits for overlapping actions to settle, and reads canonical projection before
+applying their result. These are implementation observations, not independent
+acceptance of all ordering, refusal and retry-identity scenarios.
+
+The reachable next owner is the existing Feature Architect through Feature 4's
+team. Validate the exact current plan and baseline, then publish through the
+normal revision-pinned architecture gate and report the operation/unit and
+actual ready/refused status. Identical model bytes alone do not renew a stale
+receipt. Retain proposal/source links and the normal Task 004 dispatch path;
+do not revert the reconciled plan or alter accepted Task identities to fit the
+old receipt. Task 005 follows Task 004's guarded delivery.
+
+Design impact review: landscape/context retain the operator/system boundary;
+containers retain API, runtime and persistence boundaries; components retain
+Dashboard, diagram review, architecture browser and HTTP ownership. Task 004
+must reconcile `cascade-dashboard-code` with Plan canonical GET and the focused,
+lazy Board loading source; review `cascade-architecture-browser-code`,
+`cascade-diagram-review-code` and `cascade-war-room-http-code` against final
+symbols and callers. War Room DESIGN must explain overlap settlement, current
+host/generation fencing, same-revision evidence, refusal/refresh failure, saved
+approval feedback and reload, with server receipts/retry state remaining
+canonical. Task 005 independently verifies those flows, source contracts,
+native Code navigation, pinned source/deep links, Level up and warm reuse on
+the exact integrated candidate. Feature-owner contract validation reports
+572 elements, 781 relationships and 25 views; it was not rerun by this Epic.
+
+No new Epic architecture proposal is required for this coordination-only change.
+Final Feature design/source reconciliation remains explicitly owned and pending;
+this is not architecture sign-off. No scope amendment, human authorization or
+runtime activation is indicated by the reported stale-publication guard. Existing
+review repairs and scope-receipt reconciliation retain their owners. No product
+edits, dependency setup, recovery generation or Task restart were performed.
