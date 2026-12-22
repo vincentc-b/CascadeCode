@@ -1380,3 +1380,23 @@ ancestry, completed-record inventory, scoped byte comparison, delivered report
 and owning design review, fresh forge reads and diff check. No redundant
 product tests run. Return control for existing external-owner review and
 supervised reconciliation; acceptance is not declared complete.
+### Responsive acceptance integrated; three owner handoffs remain
+
+Acknowledged `feat_067_004:feat_067_004:responsive-acceptance:518a6e5f5`.
+Canonical Feature plan `518a6e5f5` records `dec_010`, resolving PR #359's
+responsive acceptance on candidate `4b68511d0`. Epic verified accepted merge
+`de7da6d13` ancestry, exact test blob, test-only integration, all 33 source
+hashes and six recorded production-host browser observations. The Feature
+records six responsive tests passing and pointer/keyboard disclosure proof
+at 1440, 720 and 390 px. See the [acceptance receipt and design closeout
+review](epic_067_lazy_board_test_handoff.md#integrated-responsive-acceptance-acknowledged)
+for exact revisions, evidence and synthetic-browser limitations.
+
+Preserve accepted K1 `dec_009` and original independent Task 005/007 evidence.
+All seven Tasks are completed; Feature 4 remains active. Feature and Epic
+acceptance still await issue #360's eleven priority API cases, issue #362's
+four lifecycle cases, and issue #361's three historical comparisons plus
+base-view owner assertion through their existing correction/rerun or
+accountable disposition paths. No new implementation, Task, plan revision,
+dispatch, dependency setup or architecture publication is needed for this
+receipt. Return control for normal external-owner reconciliation.

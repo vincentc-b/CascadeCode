@@ -274,3 +274,61 @@ test, interface, state or model bytes change in this turn. Independent
 design/model/source/navigation acceptance remains pending with Task 005.
 No tests were repeated because no candidate changed; checks were canonical
 Feature inspection, read-only Git/forge state and `git diff --check`.
+## Integrated responsive acceptance acknowledged
+
+Feature message `feat_067_004:feat_067_004:responsive-acceptance:518a6e5f5`
+reports this handoff resolved in `dec_010`. Canonical `read_doc` confirms
+Feature plan `518a6e5f56f8586de74cf0d5dab5534b43ac8ab1` contains that
+disposition and retains Feature-wide acceptance as open. Epic `list_children`
+confirms Feature 4 remains active and the three core Features completed.
+
+Read-only Git checks confirm accepted PR #359 merge
+`de7da6d13eaf8626f064c46c4b0dd915876e3c36` is ancestral to both tested
+Feature candidate `4b68511d00542ef5fa0bc75cb0772d89d6a21ae0` and Epic
+HEAD `46bfe0e26`. The candidate diff from `eb20f9973` contains only
+`tests/war_room/test_responsive_layout.py`. Its blob
+`416df1a7779cfb46294ef2ba1212c6218b308859` matches accepted main and the
+Epic checkout exactly. Acceptance and controlled integration are established;
+the earlier unresolved responsive-test condition is superseded by this receipt.
+
+Reviewed committed evidence at `e967ccbc11696c8e1fdca79f493df2c5c24081ea`,
+`docs/feature_artifacts/feat_067_004/responsive-acceptance/REPORT.md`, replay,
+and browser JSON. The Feature records six responsive tests passing in 6.11s
+with no skips. Six production-host synthetic HTTP cases cover pointer and
+Enter opening at 1440, 720 and 390 px: zero initial review GETs, one on
+opening, enabled reachable Refresh, native Tab after keyboard opening, a
+second GET on explicit refresh and no page errors or horizontal overflow.
+Epic checks independently matched all 33 recorded source hashes to the pinned
+candidate and validated those six recorded observations. These are reviewed
+Feature-run results, not an Epic browser or pytest rerun. Synthetic Chromium
+evidence does not establish live provider, screen-reader, physical-touch or
+cross-browser coverage. Preserve original independent Task 005/007 reports
+and accepted K1 disposition `dec_009`.
+
+Design review covered root `DESIGN.md` and
+`cascade/war_room/DESIGN.md` refresh requirements and lazy disclosure/read
+flow. Production, visual guidance, owning designs and C4 bytes are unchanged
+by the test integration. Landscape/context actors, container runtime and
+persistence, component responsibilities, native Code symbols and relationships,
+and supplementary execution/recovery flows therefore remain applicable.
+No DESIGN/model change or fresh render is needed for this receipt. Historical
+snapshots and publication receipts are preserved.
+
+Feature and Epic acceptance remain pending the existing owner paths:
+
+- [Priority API fixtures](epic_067_priority_api_fixture_handoff.md), issue #360:
+  eleven cases require the reviewed fixture repair and accepted-candidate rerun,
+  preserving real approval validation and API assertions.
+- [Lifecycle fixtures](epic_067_lifecycle_fixture_handoff.md), issue #362:
+  four browser cases require accountable configured-fixture disposition and
+  candidate results; activation behavior remains unverified.
+- [Reconstruction checks](epic_067_reconstruction_test_handoff.md), issue #361:
+  three historical comparisons plus the base-view owner assertion require
+  reviewed correction/reruns or accountable per-check disposition, preserving
+  accepted historical artifacts.
+
+Validation: canonical Epic/Feature reads and child projection, accepted merge
+ancestry, exact test blob and scoped diff, 33 source identities, six browser
+observations, committed evidence inventory and work-record diff check.
+No duplicate correction, Task, dispatch or provider setup is needed. Return
+control for existing owner delivery and normal supervised reconciliation.
