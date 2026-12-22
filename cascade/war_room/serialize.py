@@ -79,6 +79,7 @@ def work_meta_to_dict(
     board_snapshot: BoardIndex | None = None,
     delivery_actions: dict[str, dict] | None = None,
     pending_deliveries: set[str] | None = None,
+    epic_snapshots: dict[str, EpicReviewSnapshot | None] | None = None,
 ) -> dict:
     value = {
         "id": meta.id,
@@ -162,7 +163,7 @@ def work_meta_to_dict(
             from cascade.review import epic_review_snapshot, feature_review_view
             from cascade.epic.dependency_status import project_dependency_status
 
-            snapshot = epic_review_snapshot(meta.id, root=root)
+            snapshot = epic_snapshots.get(meta.id) if epic_snapshots is not None else epic_review_snapshot(meta.id, root=root)
             value["implementation_review"] = (
                 epic_review_snapshot_to_dict(snapshot) if snapshot is not None else None
             )
@@ -1280,13 +1281,17 @@ def _delivery_payload_too_large(value: object) -> bool:
         return True
 
 
-def board_view_from_index(board, *, root: Path) -> dict:
+def board_view_from_index(
+    board, *, root: Path, focused: bool = False, epic_id: str | None = None,
+    feature_id: str | None = None, room_feature_id: str | None = None,
+) -> dict:
     """Build feat_003 BoardView from a BoardIndex scan."""
 
     from cascade.review import (
         feature_delivery_satisfies_integration,
         feature_delivery_views,
         feature_review_views,
+        epic_review_snapshots,
     )
     from cascade.task.execution import execution_views
     from cascade.workspace.kickoff import graph_turn_owner_is_live
@@ -1298,7 +1303,40 @@ def board_view_from_index(board, *, root: Path) -> dict:
 
     from cascade.war_room.team_checks import work_delivery_views
 
-    metas = sorted(board.by_id.values(), key=lambda meta: meta.id)
+    all_metas = sorted(board.by_id.values(), key=lambda meta: meta.id)
+    epic_metas = [meta for meta in all_metas if meta.tier == "epic"]
+    epic_snapshots = epic_review_snapshots([meta.id for meta in epic_metas], root=root)
+    staged_epics = epic_close_documents_staged(epic_metas, root=root)
+    from cascade.war_room.completed_epics import (
+        bound_completed_epic_rows,
+        completed_epics_board_settings,
+    )
+
+    settings = completed_epics_board_settings(root)
+    limit = int(settings["completed_epic_display_limit"])
+    metas = all_metas
+    if focused:
+        active_epics = set()
+        completed_epics = []
+        for meta in epic_metas:
+            folder = column_folder_for_meta(meta, root=root)
+            snapshot = epic_snapshots[meta.id]
+            if folder == "2_active" or (folder == "3_completed" and (
+                (snapshot is not None and snapshot.stage != "completed")
+                or (snapshot is None and staged_epics.get(meta.id, False))
+            )):
+                active_epics.add(meta.id)
+            elif folder == "3_completed":
+                completed_epics.append(meta.id)
+        visible_epics = active_epics | set(bound_completed_epic_rows(completed_epics, limit=limit))
+        visible_epics.update(meta.id for meta in epic_metas if column_folder_for_meta(meta, root=root) == "1_backlog")
+        parents = {epic_id} if epic_id else active_epics
+        metas = [meta for meta in all_metas if (
+            (meta.tier == "epic" and meta.id in visible_epics)
+            or (meta.tier == "feature" and (meta.parent in parents or meta.id == room_feature_id))
+            or (meta.tier == "task" and feature_id is not None and meta.parent == feature_id)
+        )]
+    backlog_feature_ids = {meta.id for meta in metas if _backlog_open_feature(meta)}
     team_views = work_delivery_views(root, metas)
     executions = execution_views(
         {meta.id for meta in metas if meta.tier == "task"}, root=root
@@ -1308,12 +1346,16 @@ def board_view_from_index(board, *, root: Path) -> dict:
         root=root,
         board_snapshot=board,
     )
+    # A readiness explanation includes the complete pending-review revision.
+    # When no backlog Feature is displayed, only the visible Features need
+    # delivery evidence for their cards.
+    delivery_metas = all_metas if backlog_feature_ids else metas
     deliveries = feature_delivery_views(
-        {meta.id for meta in metas if meta.tier == "feature"}, root=root, board_snapshot=board
+        {meta.id for meta in delivery_metas if meta.tier == "feature"}, root=root, board_snapshot=board
     )
     pending_review_ids = frozenset(
         meta.id
-        for meta in metas
+        for meta in delivery_metas
         if meta.tier == "feature"
         and not feature_delivery_satisfies_integration(deliveries[meta.id])
         and (
@@ -1321,7 +1363,6 @@ def board_view_from_index(board, *, root: Path) -> dict:
             or deliveries[meta.id].get("phase") != "implementation_ready"
         )
     )
-    backlog_feature_ids = {meta.id for meta in metas if _backlog_open_feature(meta)}
     from cascade.comments.gate import blocking_threads_for_many, gate_refusal_reason
 
     gate_results = blocking_threads_for_many(
@@ -1337,12 +1378,16 @@ def board_view_from_index(board, *, root: Path) -> dict:
 
     actions = recovery_actions(root=root)
     delivery_actions = {action["action_id"]: action for action in actions}
-    progress = read_recovery_progress_many(root, [meta.id for meta in metas])
+    # Keep global recovery notifications even when their cards are off-screen.
+    progress_ids = [meta.id for meta in metas]
+    if focused:
+        visible_ids = set(progress_ids)
+        progress_ids.extend(meta.id for meta in all_metas if meta.id not in visible_ids)
+    progress = read_recovery_progress_many(root, progress_ids)
     projected_progress = {
         work_id: board_recovery_projection(result)
         for work_id, result in progress.items()
     }
-    staged_epics = epic_close_documents_staged(metas, root=root)
     pending_deliveries = pending_task_merges(root)
 
     # A board render is one projection boundary.  Acquire the bounded cache
@@ -1384,6 +1429,7 @@ def board_view_from_index(board, *, root: Path) -> dict:
             board_snapshot=board,
             delivery_actions=delivery_actions,
             pending_deliveries=pending_deliveries,
+            epic_snapshots=epic_snapshots,
         )
         item.update(team_views.get(meta.id, {}))
         if meta.tier in {"epic", "feature"}:
@@ -1510,16 +1556,14 @@ def board_view_from_index(board, *, root: Path) -> dict:
         item["provider_recovery"] = provider_recovery
         view[key][folder].append(item)
 
-    from cascade.war_room.completed_epics import (
-        bound_completed_epic_rows,
-        completed_epics_board_settings,
-    )
-
-    settings = completed_epics_board_settings(root)
-    limit = int(settings["completed_epic_display_limit"])
     view["epics"]["3_completed"] = bound_completed_epic_rows(
         view["epics"]["3_completed"],
         limit=limit,
     )
     view["board"] = settings
+    if focused:
+        view["recovery_incidents"] = [
+            {"id": work_id, "recovery_incident": result[0]}
+            for work_id, result in projected_progress.items() if result[0] is not None
+        ]
     return view

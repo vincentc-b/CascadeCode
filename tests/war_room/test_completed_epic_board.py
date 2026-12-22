@@ -84,6 +84,41 @@ def test_board_respects_configured_completed_epic_limit(tmp_path: Path) -> None:
     assert payload["board"]["completed_epic_display_limit"] == 2
 
 
+def test_focused_board_projects_only_requested_feature_and_task_rows(tmp_path, monkeypatch):
+    from cascade.war_room import serialize
+
+    root = make_repo(tmp_path, git=False)
+    for epic, status in (("epic_001", "active"), ("epic_002", "completed")):
+        add_doc(root, id=epic, title=epic, tier="epic", status=status)
+    add_doc(root, id="feat_001", title="Current", tier="feature", status="active", parent="epic_001")
+    add_doc(root, id="feat_002", title="Historical", tier="feature", status="completed", parent="epic_002")
+    add_doc(root, id="task_001", title="Current task", tier="task", status="active", parent="feat_001")
+    add_doc(root, id="task_002", title="Historical task", tier="task", status="completed", parent="feat_002")
+    board = merged_board(root)
+    projected = []
+    original = serialize.work_meta_to_dict
+
+    def record(meta, **kwargs):
+        projected.append(meta.id)
+        return original(meta, **kwargs)
+
+    monkeypatch.setattr(serialize, "work_meta_to_dict", record)
+    initial = board_view_from_index(board, root=root, focused=True)
+    assert [row["id"] for row in initial["features"]["2_active"]] == ["feat_001"]
+    assert all(not rows for rows in initial["tasks"].values())
+    assert "feat_002" not in projected and "task_001" not in projected and "task_002" not in projected
+
+    projected.clear()
+    selected = board_view_from_index(board, root=root, focused=True, epic_id="epic_002", feature_id="feat_002")
+    assert [row["id"] for row in selected["features"]["3_completed"]] == ["feat_002"]
+    assert [row["id"] for row in selected["tasks"]["3_completed"]] == ["task_002"]
+    assert "feat_001" not in projected and "task_001" not in projected
+
+    full = board_view_from_index(board, root=root)
+    assert full["tasks"]["2_active"][0]["id"] == "task_001"
+    assert full["tasks"]["3_completed"] == selected["tasks"]["3_completed"]
+
+
 @pytest.mark.parametrize(
     ("toml", "expected"),
     [
