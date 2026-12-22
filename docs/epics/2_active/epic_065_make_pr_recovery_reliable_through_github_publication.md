@@ -95,7 +95,94 @@ A second regression occurred on December 22, 2026, with the open stacked reviews
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+### Delivery approach
+
+Keep the existing bounded observer, generation-bound action/repair writer, owned
+worktree, exact candidate validator, scoped publisher and independent postcheck.
+The accountable team owns semantic repair; the supervisor retains trusted forge
+credentials and deterministic observation. No additional scheduler, ledger,
+provider or service is proposed.
+
+Resolve two separate identities at admission: the direct parent Epic authorizes
+Feature scope, while the original registered review determines the actual merge
+target. Stacked review refresh/retarget must preserve authority and immutable
+observations while recording fresh evidence; clean descendants require real Git
+and content proof. Material change, dirty work, unrelated divergence or stale
+scope returns to reassessment or an explicit decision, never implicit approval.
+
+After Task delivery, resume the same repair action from durable delivery evidence
+even when its scheduling queue is empty. History preparation must retain resolved
+content, repair authority, completed Task records, accepted history and exact target
+merge proof. Validate the final candidate, recheck ownership/generation/remote
+pair, and push only the exact authorized original source with an exact lease.
+A crash after push is recovered by observing the remote effect before retry.
+
+Fresh forge evidence independently proves exact new PR head, clean mergeability
+and current mandatory checks. Publication, source-check restoration, human merge,
+accepted-merge CI, intended-target integration and lifecycle retirement remain
+separate facts. Healthy, pending, approval-only, unknown and unchanged polls stay
+passive; actionable evidence joins one durable owner request with finite budgets,
+backoff and a single writer. War Room reads that state and identifies the next
+concrete actor/prerequisite.
+
+### Architecture proposal and implementation ownership
+
+The committed [architecture proposal and diagram-impact inventory](_planning/epic_065_architecture_proposal.md)
+is the planning handoff, with real source entry points, persistence, normal and
+failure/restart flows, exact affected view keys, owning designs, named Task
+boundaries and verification requirements. It is not accepted architecture or a
+claim that the proposed behavior is implemented.
+
+The proposed context/landscape and container levels retain existing systems,
+runtime and state stores because this scope changes in-process routing,
+continuation and publication checks. Component relationships and native Code
+must be reconciled for Feature/Watchdog admission, Task/Feature/Boss delivery,
+Agent/tier tools, shared validation/publication and independent postchecks.
+Each Feature must mint the named implementation Tasks from its contract and copy
+the Code-view/source-link/navigation acceptance criteria before dispatch.
+
+The Epic Architect owns full-stack reconciliation, actual DESIGN.md/model/contract
+proposal edits, owner-lineage resolution, pinned rendering, navigation/source
+verification and authenticated architecture publication. The current contract
+names epic_064 as workspace owner; do not rewrite accepted ownership or snapshots
+to bypass the amendment/publication workflow. Root requirement ownership remains
+REQ-ROOT-009 for the forge boundary and shared REQ-REVIEW-OWNER-001 for scoped
+owner conflict repair; child designs own local details and link to those IDs.
+
+### Verification and evidence gates
+
+1. Use production-path real Git journeys for PR #342, stacked PR #352/#354,
+   ordinary Feature CI repair and concurrent-Epic conflict. Script forge/provider
+   transport only. Every journey must reach the same original review and exact
+   newly published head, then independent current-check verification, without
+   operator shell repair.
+2. Exercise role/tool admission and provider sandbox for ordinary retained Epic
+   and Feature owners. A callable Python helper does not prove runtime tool
+   visibility or credential/ruleset/workflow permission. Capture an authorized
+   disposable GitHub review push through each distinct production credential and
+   policy path; classify absent tool, missing credential and denied write apart.
+3. Test exact leases, movement during validation, competing writers, dirty/missing
+   worktrees, red final validation, interruption before/after push, repeat sweeps
+   and restart. Assert preservation of work, original action/child and budgets.
+4. Prove zero model calls from passive polling; stale green, missing/skipped/
+   cancelled/pending checks and a green source run cannot certify a different
+   head or accepted merge. After human merge require exact accepted CI and the
+   intended target before closeout.
+5. Finalize the coverage matrix by owner, route, failure class, stage, effective
+   authority, inspectable proof and operator prerequisite. Supported repair gaps
+   and missing required live proof block completion; unknown evidence is explicit.
+6. Run the README's bounded Recovery contract selection against the final
+   committed revision plus focused new journeys. Reconcile changed DESIGN.md,
+   model, contract and native Code with actual source; verify actual browser
+   navigation, pinned source opening and warm reuse without loosening render
+   bounds. Record measurements and limitations, not universal latency claims.
+
+Planning baseline evidence: the existing C4 source contract validates (542 elements,
+740 relationships, 25 views). A bounded 120-second run of
+`tests/test_late_repair_convergence.py` reported two passing tests and timed out
+with exit 124; the complete suite is unverified. No model render/UI navigation,
+live credential proof or successful PR regression journey is claimed by planning.
+The proposal records the reviewed designs and all remaining architecture gaps.
 
 ## Cross-module constraints
 
@@ -103,19 +190,73 @@ Reuse the existing review-health check, resolution action, owned workspace, inci
 
 ## Core dependencies
 
-To be identified during epic planning.
+- Software declaration completed before planning: canonical manifest revision 1
+  selects the existing local Linux x86_64 host ip-172-31-37-14 for local runtime
+  and verification, with the complete executor/target identity recorded there.
+  It does not claim this host represents every deployed provider/runtime.
+- Exact existing prerequisites: Python 3.12.8; PyYAML 6.0.3; cursor-sdk 1.0.37;
+  langgraph 1.2.14; langgraph-checkpoint-sqlite 3.1.1; pytest 9.0.3;
+  setuptools 80.9.0; Git 2.34.1; gh 2.4.0+dfsg1; Codex CLI 0.179.0;
+  Docker 28.0.0; Structurizr 2026.09.19-playwright at repository-pinned digest
+  `sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c`.
+  All twelve existing-installation checks succeeded. No installation or upgrade
+  is authorized. No new package requirement is proposed by this plan.
+- Resolved package review remains incomplete: `acquisition_incomplete` reports
+  `unsupported prerequisite source` because the acquisition lane accepts PyPI
+  bindings but the honest declaration also includes native tools and a Docker
+  image. Runtime prerequisite status is ready; this separate closure/evidence
+  gap must stay visible and be resolved through supported review inputs/tooling,
+  not by dropping known prerequisites or claiming an empty package delta.
+- External release proof: a controlled disposable GitHub repository or exact
+  authorized test refs, usable production-path credentials and applicable branch,
+  ruleset and workflow-file permissions. Installation readiness does not establish
+  these permissions. Feature 3 captures the live proof; absence blocks acceptance,
+  with a specific owner/operator prerequisite, not a fabricated success.
+- Epic 064 retains operator checkout recovery; Epic 066 retains downstream
+  dispatch/harmless-divergence scope. Reuse their existing contracts without
+  silently expanding this plan. Epic 070 owns concurrent-Epic orchestration;
+  coordinate integrated acceptance while keeping this Epic's two-Epic conflict
+  recovery journey independently reproducible. No unreviewed cross-Epic execution
+  dependency or out-of-scope spec access is inferred from these references.
+- Approval requires both current planning-role sign-offs and revision-pinned
+  architecture evidence. Architecture publication is role-restricted to the Epic
+  Architect; the Manager must review its final tuple and sign the same revision.
+  Feature creation here queues planning scope and does not approve execution.
 
 ## Feature breakdown
-- feat_065_004
-- feat_065_003
-- feat_065_002
-- feat_065_001
 
-The Epic Team will create and sequence feature plans here.
+Execute the four Features in order to avoid concurrent writers in shared repair,
+review and publication modules. Each Feature has scoped acceptance and named
+implementation/architecture Task boundaries in its own board record.
+
+| Feature | Smallest shippable outcome | Depends on | Brief coverage |
+|---|---|---|---|
+| feat_065_001 — Admit original-review repairs against the actual registered target | Start the audit; separate direct Epic authority from actual review target, reconcile fresh evidence and clean descendants, and admit stacked/retargeted repairs without duplicate writers | none | 2, 4, 5 stacked |
+| feat_065_002 — Preserve delivered repairs through Feature review history and resume | PR #342 repair content, ancestry/proof and terminal records survive shaping; already-delivered/empty-queue state resumes the same action | feat_065_001 | 1, 5, 6 |
+| feat_065_003 — Publish exact owner repairs with proven runtime and branch authority | Ordinary retained Epic/Feature tools, scoped diagnostics and exact leased original-review publication work through production credentials, with push/crash recovery and concurrent-Epic conflict | feat_065_002 | 2, 3, 4, 5 concurrent Epic |
+| feat_065_004 — Independently verify repaired original reviews and publish the recovery audit | Complete all four end-to-end regressions, exact-head/accepted-merge postchecks, actionable War Room evidence and reproducible audit | feat_065_003 | 2, 4, 5, 6 and integrated 1/3 |
+
+Do not add general provider abstractions, a new scheduler, a parallel recovery
+ledger, operator checkout repair, autonomous review merge or unrelated dispatch
+changes. Feature discoveries that need parent contract/ownership changes require
+an explicit amendment; supported required-path failures cannot be silently
+reclassified as optional backlog. Live permission and architecture evidence remain
+acceptance gates even when deterministic tests pass.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- Implementation-risk decision: first reproduce actual-target admission and
+  clean-descendant evidence under real registered worktrees, then delivered repair
+  history/empty-queue continuation. These are the first two Feature boundaries;
+  production authority and full original-review postcheck follow sequentially.
+- Pending Epic Architect action: reconcile and commit the actual owning designs,
+  source contract and native Code proposal; resolve artifact-owner lineage; render
+  and publish the exact plan/design/C4 tuple through the authenticated role tool.
+  The Manager will re-read that final revision before signing. This is an internal
+  planning prerequisite, not a request for human implementation intervention.
+- Required external acceptance evidence is explicitly assigned to Feature 3/4:
+  identify the controlled GitHub test route and exact live authority before the
+  disposable push. No unspecified repository or credential is authorized here.
 
 ## Decision log
 
