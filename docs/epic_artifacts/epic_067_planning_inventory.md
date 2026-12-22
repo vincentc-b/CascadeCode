@@ -327,3 +327,335 @@ War Room comparison owner handoff: verify document startup at the current
 deadline and bounded pagination on the published review. Check that the
 operator can inspect both changed designs and the Task Code view on the plan
 page and that load failures remain distinguishable from an empty comparison.
+
+## Approved-plan handoff to compatibility pilot
+
+Human approval is recorded on the canonical Epic at `3aa688cb`; the child
+rollup reports `feat_067_001` active with that parent pin and no Tasks yet.
+The other three Features remain backlog with the dependency edges in Scope
+and sequencing. This handoff restates the approved contract; it adds no scope,
+dependency edge, installation authority or strategic decision. The approved
+Epic and published proposal `0e0435fa` remain the governing references.
+
+Feature Lead and Architect for `feat_067_001` should carry these constraints
+into their Task contracts and delivery evidence:
+
+- Prove actual consumption of the selected product/visual context in both
+  colocated and separate tracking layouts. Use distinguishable visual and
+  architecture content, exercise setup/document generation and refinement,
+  and record architecture bytes before and after. A selected path or loaded
+  prompt alone does not prove resolver consumption or document preservation.
+- Deliver a representative rendered War Room pilot with initial critique,
+  audit and detector findings. Record the tested revision, commands, context,
+  representative states/viewports and capability limitations. Keep findings
+  advisory and separate unavailable evidence from a successful empty result.
+- Establish the smallest proven context route and its ownership. `PRODUCT.md`,
+  `cascade/war_room/UI-DESIGN.md` and `resolve_visual_context` remain provisional
+  choices until the pilot supplies evidence. Do not build the later reusable
+  audit system or perform the broad UI improvement pass inside this pilot.
+- Assign independent context/preservation verification and actual new
+  implementation symbols to named Tasks. If executable context selection is
+  needed, reconcile Workspace's owning design, native Code view and source
+  contract, including failure and restart. Use the existing full-stack impact
+  inventory and verify pinned source, Explore, Level up and deep-link behavior
+  for affected views. Do not describe prompt guidance as OS isolation.
+- Make the downstream handoff repeatable: identify the exact supported input
+  route, pinned tool invocation, documentation ownership, normal and missing/
+  ambiguous-context behavior, observed write behavior and unresolved limits.
+  Feature 2 consumes that proof; Feature 3 consumes delivered integration;
+  Feature 4 consumes all three verified core deliveries before the broad pass.
+
+If upstream behavior cannot meet architecture preservation in either layout,
+or satisfying it requires changing an Epic constraint, use
+`propose_epic_amendment` before proceeding under a different contract. Retain
+the informational package-review acquisition limitation; current prerequisite
+readiness does not establish resolver compatibility or release acceptance.
+The recorded viewer timeout and 413 remain a War Room owner handoff, not an
+additional pilot implementation assignment.
+
+Manager verification for this handoff: read the canonical Epic through Cascade
+and inspected child metadata, the approved scope and the prior architecture
+review evidence. Reviewed the root visual-context requirement/decision and Task
+playbook lifecycle against this documentation-only addition. No DESIGN or C4
+change is needed: no architecture or implementation choice changes, and the
+existing inventory already assigns each affected level and proof owner. The
+prior render/navigation results retain their stated revision and limitations;
+they do not prove the unexecuted pilot. No product tests or renders were rerun.
+
+## Approved-plan handoff to scoped skill integration
+
+Cascade reports `feat_067_001` completed and `feat_067_002` active against
+approved parent `3aa688cb136a8cb9125f03fc5961884671b906cb`, with no Tasks yet.
+Features 3 and 4 retain their dependency edges. Read the canonical Epic and both
+Feature records through Cascade; no architecture amendments were pending.
+This handoff applies the approved contract without changing scope, sequencing,
+setup authority or approval.
+
+### Pilot evidence and integration boundary
+
+The completed pilot record is `406f9e3221692ff6a774a6e79877d3dca2399067`.
+Cascade historical evidence identifies review
+<https://github.com/vincentc-b/CascadeCode/pull/352> and source revision
+`2a3ad775b306b937b01f192eeb1d9343e7e0d25f`. Inspected, using `git show`,
+`docs/feature_artifacts/feat_067_001/independent/REPORT.md`,
+`docs/feature_artifacts/feat_067_001/visual-context-implementation.md`,
+`cascade/workspace/visual_context.py`, Workspace's visual-context design
+section and `cascade/war_room/UI-DESIGN.md` at that revision.
+
+The historical projection reports `reconciliation_receipt_missing`, no accepted
+architecture promotion, and staged review units. That source revision is not
+an ancestor of this Epic checkout's `13fa0905` HEAD. Lifecycle completion and
+inspected committed evidence therefore do not establish integration here.
+The supervisor owns integration between turns. Feature 2 must consume the
+delivered sources through its normal base and record the actual revision;
+this planning team does not merge or recreate delegated implementation.
+
+The independent report records real engine selection/lookup, unchanged
+architecture bytes in both layouts, 81 protected real-checkout architecture
+paths, cleanup/retry checks, ten rendered board/plan cases, 113 focused passes,
+seven renderer passes and one browser navigation pass. These are inspected
+child results at their recorded revisions, not Manager reruns. The baseline
+covers the dependency panel, not the whole UI or an executed provider workflow.
+
+### Constraints for Feature planning and Task acceptance
+
+- Consume the delivered PRODUCT.md, explicit War Room UI-DESIGN.md and Workspace
+  `resolve_visual_context`, `stage_visual_context` and
+  `validate_visual_destination`. Stage copies under conventional names outside
+  both repositories. The caller owns pinned invocation, actual selected-path/
+  content and target verification, candidate review and destination revalidation
+  before an authorized edit. Do not substitute a prompt-only alias or default
+  document generation in the product checkout.
+- Preserve the supported boundary: existing nonempty documents, one explicit
+  surface and explicit token files. Sidecar stamping returns unknown-command;
+  initial document creation, live hook repair and full runtime staging remain
+  unsupported. Context summaries, dead architecture links and
+  `hasVisualImplementation=false` require interpretation using actual full
+  inputs and rendered evidence, without automatic repair. Abrupt termination
+  can leave inert scratch; restart creates fresh copies. No OS isolation is
+  claimed.
+- Bind T-role-guidance, T-skill-wiring and T-provider-proof to named Tasks.
+  Cover Epic/Feature experience planning, Operate mode, scoped SWE refinement,
+  self-review, independent verification and Boss closeout. Relevant newly
+  minted and verification Tasks explicitly receive the skill. Preserve non-UI
+  behavior, path validation, deduplication and existing authority.
+- Prove planning through actual configured-provider work and closeout, retaining
+  revision, provider, skill/tool pins and evidence. Loaded guidance is not
+  executed work. Native context/lookup/detect are executable operations;
+  critique/audit/refinement are agent playbooks. The pilot did not execute the
+  full upstream two-agent assessment. Missing native commands use the supported
+  adapter; unavailable browser/optional capabilities remain explicit gaps.
+- Verify assignment in Task frontmatter, checkpoint playbooks and fresh context
+  on restart, including missing/stale path failure. T-skill-wiring retains the
+  four inherited wording failures: current directive says "native Structurizr
+  Code views" while the test expects "integrated Structurizr Code views".
+- Carry F1–F5 as advisory baseline findings to Features 3 and 4. Feature 3 owns
+  the reusable audit runner; Feature 4 owns improvements across the component
+  inventory after all three core deliveries. Mandatory gates and expanded
+  compatibility promises require the established approval/amendment path.
+
+### Design review and verification for this handoff
+
+Reviewed root visual-context ownership, Task boot/checkpoint lifecycle,
+Watchdog skill ownership and Agent delegation/isolation against current source;
+reviewed the delivered Workspace interface/flow and War Room visual specification
+at the child revision above. Normal Task boot validates and loads playbooks
+before coding. Worktree/path errors fail the Task; reentry refreshes playbooks
+while retaining other checkpoint fields. Workspace staging reopens inputs,
+copies them and cleans up on normal exit or exception; caller verification
+remains essential.
+
+No DESIGN or C4 edit is required by this handoff: no implementation, interface,
+state or architecture choice changes. Landscape/context retain existing actors
+and local tooling; containers retain target/tracking, provider and evidence
+boundaries; component owners remain Watchdog, Feature, Task, Agent, Boss and
+Workspace. Actual native Code and behavioral integration changes remain assigned
+by the full-stack inventory above. Feature planners must name exact symbols,
+owners and affected views in Task acceptance, including Workspace consumer and
+Boss changes where needed. Verify source contracts, pinned-source opening,
+Explore/Level up, deep links, stale symbols, warm reuse and render bounds against
+the final diff before publication.
+
+Verified cited artifact paths/source declarations, approved dependency sequence,
+current wording mismatch and `git diff --check`. No tests or renders were rerun
+for this planning-only addition. No board spec edit, new strategic decision,
+sign-off, installation or implementation was performed. Feature 2 owns the next
+planning/execution turn; material contract changes require amendment.
+
+## Feature 2 independent proof recovery handoff
+
+In reply to TeamMessage
+`feat_067_002:feat_067_002:task003-approval-recovery:acf01bc3`, read the
+canonical Epic `3aa688cb136a8cb9125f03fc5961884671b906cb` and Feature
+`acf01bc38420a02b04ce6831a80694808ff16e79` through Cascade. Feature 2 is active
+with its original three children. Its team reports Tasks 001/002 completed,
+Task 002 merged at `125103c2` (implementation `219f424e`), and Task 003 backlog
+with dependencies satisfied. Those Task results and stale scope fingerprints
+`65f9f634…` to `55bda586…` are child-reported, not independently recomputed here.
+`supervise_child(action=inspect)` returned active with no incidents.
+
+### Supported boundary and next prerequisite
+
+Read-only inspection at Epic source `251850ad3f9f7e48e0ab8ed1ddad5a360d63b274`
+and product checkout HEAD `df1743d5a9730e408aca02c43d8994d73de0b361`
+confirms `cascade/approvals.py::_feature_needs_approval` returns false for an
+ordinary already-approved active Feature. `_set_feature_approved` consequently
+does not renew that receipt. This establishes the inspected source behavior,
+not the identity of modules already loaded in the running service.
+`cascade/feature/readiness_evidence.py::approve_delivered_feature_revision`
+requires completed state and cannot approve this active Feature.
+
+The Feature Architect owns publishing and inspecting the fresh current
+delivered architecture review through the canonical architect-only tool while
+retaining `architecture-review-19cb76dd9b34b3499f515f6a339e55311e629e306e5353b48f1c81921f588ed0`.
+That review and scope approval are distinct evidence. Normal Task dispatch
+checks current parent planning architecture and the Task lifecycle review gate
+in `cascade/watchdog/dispatch.py::_dispatch_task`. A stale approval that blocks
+Feature dispatch does not by itself establish the next Task-dispatch refusal.
+Feature 2 must inspect its normal supported recovery result after publication.
+
+If scope renewal is the actual remaining refusal, the runtime owner must first
+provide a supported active-scope approval capability in the running service.
+The authenticated operator can then review and approve the exact current scope
+through that supported path, followed by normal recovery of original Task 003.
+PR #353 remains separately owned systemic work; neither its deployment nor its
+sufficiency is established by this handoff. Do not reset state, delete or
+rewrite receipts directly, manufacture corrective classification, bypass guards,
+or recreate the Task. Preserve completed children and earlier review evidence.
+
+### Routing and design review
+
+Attempted `message_team(recipient_id=boss)` returned `not found: boss`.
+`cascade/team_supervision.py::message_team` only addresses direct parent/child
+work records; this Epic tool has no Boss recipient or scope-renewal operation.
+Boss/runtime-owner escalation therefore remains an explicit operator/supervisor
+handoff, not a successfully delivered Boss message. Cascade successfully
+enqueued the findings and prerequisites to Feature 2 under request
+`epic_067:task003-approval-recovery-response:acf01bc3`.
+
+Reviewed root visual/approval ownership, Feature approval evidence design and
+Task boot/checkpoint design against the relevant dispatch and approval source.
+No design/model proposal or behavior changes occur in this investigation:
+landscape/context actors, containers/persistence, component ownership and native
+Code source anchors remain unchanged. No diagram edit or render is justified
+for this routing-only handoff. The deployed recovery capability, if changed,
+requires design/C4 reconciliation by its implementation owner. No test or
+browser execution, dependency operation, spec change or new sign-off is claimed.
+Validation is bounded source inspection and `git diff --check`. The Epic
+contract and downstream Feature sequence remain unchanged; the Feature team
+owns Task execution, and the supervisor integrates deliveries between turns.
+
+## Feature 2 independent proof dispatch recovered
+
+In reply to TeamMessage
+`feat_067_002:feat_067_002:task003-dispatch-recovered:219f424e`, Feature 2
+reports successful normal dispatch of the original `task_067_002_003` after
+canonical Architect publication. Ready review unit
+`architecture-review-a78855fa478ab7440c0a8fa4feacb319610e59db0fc4964e8a697df40eec2038`
+pins Feature plan `acf01bc3` and delivered architecture `219f424e`; the earlier
+review unit is preserved. The Feature team's child listing reports Tasks
+001/002 completed and 003 active. Its supervision inspection reports running,
+in_progress, attempt_count=1 and incident=null. These Task-level observations
+are child-reported; this Epic turn independently reread the canonical Epic at
+`3aa688cb136a8cb9125f03fc5961884671b906cb` and listed its direct children,
+confirming Feature 1 completed, Feature 2 active and Features 3/4 backlog.
+
+The conditional dispatch escalation above is resolved: stale Feature scope
+approval was not a Task dispatch blocker, and no human approval action is needed
+for this dispatch. Supported renewal of active Feature scope remains a separate
+runtime capability gap for future lifecycle operations. This report establishes
+neither renewal nor Task completion. Preserve the original Task, completed
+children, prior review units and existing guards. If a later lifecycle operation
+refuses stale scope, route that exact refusal through the supported owner path;
+do not preemptively reset lifecycle state or broaden this Epic's scope.
+
+Feature 2 owns independent configured-provider, skill/context, restart and
+failure-path proof and normal closeout. Features 3 and 4 retain their approved
+dependencies; the supervisor integrates validated deliveries between parent
+turns. No Epic contract amendment or new sign-off is required for this recovery
+report.
+
+Design closeout: reviewed the preceding root/Feature/Task design and full-stack
+impact findings against this handoff's documentation-only diff. There is no
+implementation, interface, persistence, recovery rule or source-anchor change.
+Landscape/context actors, container boundaries, component owners and native Code
+views therefore retain their existing definitions; no DESIGN.md/model edit or
+new render is warranted. Actual delivered architecture reconciliation remains
+with Feature 2. Validation: canonical Epic/direct-child reads and
+`git diff --check`; no tests, browser checks, dependency operations or delegated
+implementation changes were performed.
+## Approved-plan handoff to advisory verification
+
+On the Feature 3 planning event and subsequent ownership-reconciliation messages,
+read the canonical Epic `3aa688cb136a8cb9125f03fc5961884671b906cb` and Feature
+`a360d2cec7cfa14711e9eb9b7ca0bf35712f7fe3`. Direct-child listing confirms
+Features 1/2 completed, Feature 3 active and Feature 4 backlog with its original
+three prerequisites. `supervise_child(inspect)` reports Feature 3 active with
+no incidents. This is Feature startup evidence, not Task dispatch or completion.
+
+The current Feature plan records `dec_002` and `dec_003`: Task 001 alone owns
+the runner; revised Task 002 owns bounded source inventory and native baseline
+evidence in `source-baseline/`; Task 003 owns browser/critique/audit evidence;
+Task 004 independently verifies all three and reconciles implemented architecture.
+Task 003 depends on 001; Task 004 depends on 001/002/003. Retaining the newly
+bounded Task 002 makes the earlier duplicate-retirement request unnecessary;
+it does not constitute authenticated supersession or change lifecycle state.
+This split serves criterion 3 without an Epic contract amendment. The Feature
+plan reports all four Tasks assigned `skills/ui-design/SKILL.md`.
+
+Direct reads of Tasks 002 and 004 returned `content_access_denied`. Their
+individual metadata/contracts are therefore not independently verified here;
+the Feature owners must verify the revised bodies, disjoint write paths and
+dependencies before exact-revision architecture publication and normal dispatch.
+Do not infer scoped content access from satisfied dependencies. Earlier requests
+to remove 002 from proof dependencies apply to retirement, not the retained
+source-evidence ownership recorded in the current plan.
+
+### Architecture and execution constraints
+
+Reviewed proposal `46949e989af2356f2f9b828a4e2a2268658434ee`, including the
+Workspace visual-context and advisory-verification sections, against root visual
+ownership, Task scoped-playbook boot/checkpoint behavior and the declared
+War Room source-consumer boundary. The proposal owns
+`REQ-WORKSPACE-UI-AUDIT-001` and `DEC-WORKSPACE-UI-AUDIT-001` in Workspace,
+describes normal scoped analysis, refused/limited/interrupted runs and fresh
+reruns with separate evidence destinations, and changes the Workspace component
+description. It is a proposal; runner implementation and execution proof remain
+pending. No delivery-history attribution was found in the added design text.
+
+The Feature plan's full-stack inventory names `cascade-landscape`,
+`cascade-context`, `cascade-containers`, `cascade-supervisor-components`,
+`cascade-team-components`, `cascade-workspace-code`, `cascade-task-code` and
+War Room consumer views. Context/containers keep their actors, deployment and
+persistence boundaries because this is on-demand local tooling and Git evidence.
+Workspace retains component ownership; Task boot and War Room product behavior
+are consumers rather than new components. Native Code must still gain the real
+`run_ui_audit`, `select_sources`, `run_bounded_command` and `main` declarations
+in `cascade/workspace/ui_audit.py`, connected to `resolve_visual_context` and
+`stage_visual_context`. Task 004 owns exact source kinds/anchors, relationships,
+model/views/contract synchronization and owning-design reconciliation. Existing
+adapter nodes alone do not establish runner implementation coverage.
+
+Feature Architect owns publication against the current reconciled plan, not an
+earlier duplicate-runner revision. Independent proof must trace normal and
+failure/fresh-rerun behavior, validate source contracts, render supported views,
+exercise context-to-Code navigation, Level up, deep-link restoration and pinned
+source opening, and record stale-symbol checks, warm reuse and measured timing.
+This parent handoff does not claim those checks ran or authorize skipping them.
+
+Keep actual source/browser coverage and unsupported capability limits visible.
+Use the existing approved pins and scoped private-copy context adapter; findings
+remain advisory under existing delivery gates. Feature 4 retains substantive UI
+remediation and consumes accepted usable verification, not merely an active
+Feature. PR #352/#354 open-review repairs and their exact receipts remain
+separate runtime-owner prerequisites as recorded in the recovery artifact.
+
+Sent this handoff through `message_team` request
+`epic_067:feat003-reconciled-planning-handoff:a360d2ce`. This turn changes only
+the owned work record: no new architecture interface, requirement, diagram or
+source-anchor change is warranted by the parent routing itself. No Epic spec
+edit, new sign-off, installation, implementation or Task restart was performed.
+Validation: canonical spec/direct-child/supervision reads, committed proposal
+inspection, current design/view inspection and `git diff --check`. No tests or
+browser renders were rerun for this documentation-only handoff. Feature owners
+and supervisor own the next publication, execution and integration steps.
