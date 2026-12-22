@@ -193,3 +193,93 @@ canonical Epic/Feature reads, read-only Feature Git review, child inspection
 and `git diff --check`. No repaired-case pass, new browser/render evidence,
 or issue closure is claimed. Return control for ordinary supervised 008/009
 delivery, integration and independent 010 admission.
+
+## Integrated repairs and independent verification admission
+
+Epic Manager verified that candidate
+`cac2f39d901398a16605e11010c2d4a454be6f0a` contains both Task 008
+merge `69510647180cc1c360c99e1e5a5c8b74498c1a69` and Task 009 merge
+`181b4d0ef797ba52ed616f0cafb5e927b5755884`. Compared with admitted
+pre-repair Feature head `bf8852a09`, the integrated diff contains only tests,
+Task records and repair evidence. `cascade/`, `architecture/`, root
+`DESIGN.md` and `PRODUCT.md` are unchanged; the integrated diff passes
+`git diff --check`. Read-only inspection at later Feature head `af2450d7d`
+also reviewed the Architect's integrated reconciliation record; its later
+changes document the review rather than change repair inputs.
+
+The canonical mirrored Task 010 record is active, depends on both repairs,
+pins plan `95bccd308` and retains explicit UI adapter metadata and Skills.
+Feature Lead reports first-attempt admission without incident and consumed
+contract `f5d85c14fc85385d4b5ce5dfa79be98ab8e8e312`, execution digest
+`2a74d13df909240b5013f5668c578366c74607637c44b64650b01e64766b3737`.
+Epic child inspection independently confirms Feature 4 active without
+reported incidents; individual Task runtime receipts remain owner-reported.
+
+Reviewed the committed provider and reconstruction repair reports and actual
+shared-fixture diff. The provider report captures typed baseline refusals for
+all four lifecycle nodes: each activation reports missing configuration,
+rather than an assumed cause. It records all eleven priority cases and four
+named lifecycle cases passing after isolated configuration and real admission.
+The reconstruction report records all twelve original cases passing, exact
+generation provenance and meaningful missing/corrupt/revision/owner negatives.
+These are implementation-owner results; Task 010's independent integrated
+matrix remains pending. Historical source-label discrepancies and the 2,021
+unresolved historical entries retain their existing disposition. No historical
+artifact or acceptance state has been rewritten or retroactively approved.
+
+### Additional shared-consumer and visual findings
+
+The provider Task's expanded shared-consumer command records **56 passed,
+1 failed**. Preserve the failure as an outstanding regression check:
+
+`tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario`
+
+The failure is at the existing `gate_rollup["features"]` assertion: expected
+`["feat_090"]`, actual `[]`. The report's actual delivery projection is
+`merge_verification_pending`, blocker `accepted_current_generation_missing`,
+evidence status `legacy_unverified`, prerequisite
+`restore_review_evidence_or_record_terminal_disposition`. Read-only source
+inspection confirms this direct shared-scenario consumer still seeds only
+`closed=True` before expecting merge-gated rollup. Later follow-up dispatch,
+Epic completion and restart assertions are therefore not verified by that run.
+A green 27-case matrix alone does not dispose of this shared-consumer gap.
+
+Feature Lead remains accountable for disposition through its lifecycle/forge
+fixture workflow. Task 010 must independently reproduce the exact node and
+report the actual refusal and acceptance impact before selecting a further
+bounded repair. Keep real current-generation acceptance, target/merge identity,
+completion and restart assertions meaningful. A synthetic terminal closure
+used by the setup-only serial-dispatch test is not evidence of verified forge
+integration for this full-rollup scenario. No production gate relaxation,
+skipped assertion, competing fix or new Task is authorized by this record.
+If a further repair is warranted, use the owning Feature's guarded planning,
+architecture review and separate independent verification; escalate any
+demonstrated production change beyond dec_005 before implementation.
+
+The provider report also identifies long context evidence crossing its local
+column in the desktop blocked-close view, despite no page-width overflow.
+Task 010 independently assesses readability, overlap with controls, keyboard
+operation and materiality, with exact candidate/viewport evidence. Page width
+alone is not sufficient visual acceptance. Preserve the finding until the
+Feature owner records its supported disposition or scopes a required repair;
+this handoff neither classifies it as harmless nor expands product/UI scope.
+
+### Design review and next owner boundary
+
+Reviewed root DESIGN §§12.1–12.2, Workspace C4 evidence/ownership contracts,
+Watchdog accepted-selection/restart rules, War Room native navigation/source
+contracts, the Architect's integrated review, reports and actual test diff.
+Landscape/context actors, container storage/communication, approval and review
+component ownership, native Code declarations and production failure/restart
+paths are unchanged. New provenance helpers are test-only and do not create
+runtime components. Existing designs/model therefore need no Epic edit for
+this diff. The final Task 010 report must reconcile source contracts and
+affected prior proof against its exact candidate; this review claims no fresh
+render, navigation, browser or functional test execution.
+
+Keep all seven completed Tasks, accepted K1 and responsive proof intact.
+Task 010 retains the 27-case matrix, shared/negative regressions and affected
+responsive/keyboard/native-source verification. Feature acceptance and issue
+#360–#362 closure remain pending independent delivery and accountable material
+finding dispositions. No canonical plan, sign-off or lifecycle state is
+changed here. Return control for normal supervised independent delivery.
