@@ -254,9 +254,12 @@ def test_completed_feature_discovery_batches_delivery_projection(tmp_path, monke
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     for i in range(1, 5):
-        add_doc(root, id=f"feat_{i:03d}", title=f"Feature {i}", tier="feature", status="completed", parent="epic_001")
+        work_id = f"feat_{i:03d}"
+        add_doc(root, id=work_id, title=f"Feature {i}", tier="feature", status="completed", parent="epic_001")
+        append_event(work_id, Event(type="TeamMessage", ts=datetime.now(timezone.utc),
+                                   payload={}, dest=work_id), root=root)
     calls = []
-    def project(ids, *, root):
+    def project(ids, *, root, board_snapshot):
         calls.append(set(ids))
         return {work_id: {"phase": "verified_integrated"} for work_id in ids}
     monkeypatch.setattr("cascade.review.feature_delivery_views", project)
@@ -267,3 +270,50 @@ def test_completed_feature_discovery_batches_delivery_projection(tmp_path, monke
     deliver_queue_kickoffs(root)
     expected = {f"feat_{i:03d}" for i in range(1, 5)}
     assert calls == [expected, expected]
+
+
+def test_retired_historical_feature_is_not_opened_during_restart_or_idle_poll(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Closed Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Historical Feature", tier="feature",
+            status="completed", parent="epic_001")
+    # Legacy review records may still project an unresolved delivery because
+    # they predate the current merge-verification receipt.
+    monkeypatch.setattr("cascade.review.feature_delivery_views", lambda ids, **_kwargs: {
+        work_id: {"phase": "merge_verification_pending", "actionable": False}
+        for work_id in ids
+    })
+
+    resume_inflight_graphs(root)
+    deliver_queue_kickoffs(root)
+
+    assert not (root / ".cascade/checkpoints/feat_001.sqlite").exists()
+
+    # A newly delivered queue event must still be inspected for this owner.
+    append_event("feat_001", Event(type="TeamMessage", ts=datetime.now(timezone.utc),
+                                  payload={}, dest="feat_001"), root=root)
+    resume_inflight_graphs(root)
+    assert (root / ".cascade/checkpoints/feat_001.sqlite").exists()
+
+
+def test_empty_queue_check_does_not_open_graph(tmp_path):
+    root = make_repo(tmp_path, git=False)
+    assert not _queue_is_ahead("feat_001", "feature", root=root, feature_id=None)
+    assert not (root / ".cascade/checkpoints/feat_001.sqlite").exists()
+
+
+def test_explicit_recovery_of_retired_feature_still_checks_checkpoint(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Closed Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Historical Feature", tier="feature",
+            status="completed", parent="epic_001")
+    monkeypatch.setattr("cascade.task.action_recovery.pending_recovery_team_ids",
+                        lambda **_kwargs: {"feat_001"})
+    monkeypatch.setattr("cascade.review.feature_delivery_views", lambda ids, **_kwargs: {
+        work_id: {"phase": "merge_verification_pending", "actionable": False}
+        for work_id in ids
+    })
+
+    resume_inflight_graphs(root)
+
+    assert (root / ".cascade/checkpoints/feat_001.sqlite").exists()
