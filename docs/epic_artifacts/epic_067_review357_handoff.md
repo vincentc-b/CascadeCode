@@ -98,3 +98,72 @@ Verification: canonical document/child/owner reads, fresh original-PR and
 exact-head CI API reads, Git lifecycle diff and Task merge-parent checks,
 read-only existing action ledger, approval source/design inspection and
 `git diff --check`. Published CI was inspected, not rerun by this Epic.
+
+## Completed stacked-base recovery and actual Feature 4 startup
+
+Following the operator's 17:02 UTC instruction, invoked the registered
+`retry_integration_branch_update` on the existing exact action
+`feat_067_003:integration_branch_update`. Its receipt reports `completed`,
+attempt 1, no failure classification. The durable attempt finalized at
+17:04:12 UTC with merge `8eadbeef38b260022a563020de995a6a879fc718`.
+No second action or repair generation was created.
+
+The native merge's parents are the completed Feature 3 head
+`99fb7d8ce581860eef282a57bf38f578f62b337f` and actual stacked target
+`5ed2233ffc664ced68b34adc1a7c589aab6bed16` (Feature 2).
+Both parents, Feature 1 head `f2422ae8`, and published Feature 3 head
+`4fb37727` are ancestors of the recovery merge. The merge and its first
+parent have identical Git trees:
+`86f66fc3c23fd4889b264dba827a03d53a53b357`. No tracked bytes or managed
+lifecycle conflicts changed. Accepted Task implementation, proof artifacts,
+approval receipts and architecture were preserved byte for byte.
+
+The earlier guarded Task merge `ca4bf570` remains outside this compacted
+branch's ancestry. Comparing it with `8eadbeef` finds only the Feature and
+Task 004 lifecycle document relocations/content; no implementation or proof
+delta. This ancestry recovery is not a new native Feature delivery into the
+Epic, nor an approval or architecture-promotion receipt.
+
+The normal supervisor subsequently recorded actual Feature 4 dispatch
+`dispatch-00000000000000000950` at 17:05:19 UTC, outcome `started`.
+The dispatch projection names `feat/feat_067_003` as its base and
+`feat_067_003` as covering predecessor. Approval, dependency, provider and
+review source states are `current`; the attempt's dispatch-base source state
+is `unknown`, so no stronger source-state claim is inferred. Fresh
+`supervise_child(inspect)` and `read_doc` independently confirm Feature 4
+`active`, no incidents, original three dependencies and no children yet.
+The reported prior refusal `dispatch-00000000000000000947` is historical;
+startup is now observed. No recovery dispatch endpoint or Task mint was used
+by this Epic. Feature 4's owners continue normal planning and Task minting.
+
+### Publication, remaining gates and design review
+
+Fresh GitHub API inspection still shows original PR #357 open/clean at
+`4fb37727`, targeting `5ed2233f`, with its exact-head Recovery contract
+completed successfully. The recovery merge `8eadbeef` is local; no CI on
+that SHA or guarded republication is claimed. Feature 3 owns original-review
+reconciliation, normal publication checks, delivery and any exact approval
+prerequisite. Existing generation-1 actions for PRs #352 and #354 remain
+`waiting`, blocker `stale_target_head`, next `refresh_review_observation`,
+with no claim or repair Task. Their IDs and earlier runtime-owner handoff
+above remain authoritative; this update does not repeat admission or alter
+review/approval identities. No new human authorization gate was returned.
+
+Reviewed the recovered Workspace advisory section and independent proof
+report, and verified root, Workspace, Task and War Room designs exist at the
+merge. AST inspection confirms `run_ui_audit`, `select_sources`,
+`run_bounded_command` and `main` remain actual Function declarations.
+The full-tree identity proves landscape/context actors, container and state
+boundaries, component interfaces, native Code declarations/contracts and
+behavior diagrams are unchanged. No design/model edit or new render is
+needed for this ancestry-only operation. The recorded normal, interruption,
+fresh-run and actual Code navigation evidence remains unchanged, with its
+single-context/synthetic coverage limitations. This does not claim a new
+architecture acceptance or restart experiment.
+
+Verification: authoritative retry receipt and durable attempt, native merge
+parents, ancestor and tree equality checks, lifecycle-only comparison to the
+guarded Task merge, actual dispatch ledger and fresh owner/document reads,
+published-head CI API read, preserved action inspection and diff checks.
+No tests were rerun for the byte-identical recovery tree. Runtime regression
+work, open-review admission and scope reconciliation remain separate.
