@@ -13,7 +13,8 @@ _DEFAULT_EPIC_FALLBACK = "epic_001"
 _TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "war_room.html"
 _PLAN_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "plan_viewer.html"
 _BOSS_PANEL_MARKUP = (
-    '<div id="boss-view-summary" class="boss-summary" aria-live="polite"></div>'
+    '<details id="boss-view-pane"><summary>Dispatch summary</summary>'
+    '<div id="boss-view-summary" class="boss-summary" aria-live="polite"></div></details>'
 )
 
 
