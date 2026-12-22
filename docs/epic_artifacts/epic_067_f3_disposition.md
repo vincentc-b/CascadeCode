@@ -128,3 +128,25 @@ No additional scope approval, dependency setup, runtime activation or duplicate
 repair is required for the acknowledged presentation fix. Earlier review repair
 and stale approval work retain their existing owners. Return control for normal
 supervised implementation and delivery.
+
+## Final disposition confirmed in canonical Feature plan
+
+Read-only `read_doc(feat_067_004)` at `afbf99e513f6092f5f71a52aeed0251ffd3a9971`
+confirms decision `dec_006` and revised API/risk sections incorporate the final
+source/test disposition at `1f79a11c`. The plan distinguishes approval receipts
+from retry deduplication and explicitly requires same-revision evidence,
+reverse success/refusal completion, host lifetime, canonical reconciliation and
+submitted-identity cleanup checks. This confirms persisted requirements rather
+than relying only on the owner's message reporting write `6a7e74c5`.
+
+The owner reports full handoffs enqueued to original Tasks 002, 004 and 005.
+Fresh Epic supervision confirms Feature 4 active with no reported incidents.
+No candidate repair evidence was reviewed in this turn; implementation and
+independent acceptance remain pending with those owners. No new tests were run
+because this change records a verified plan acknowledgment only. The design
+impact review above remains applicable: no source, interface, authority,
+persistence, design or model changes result from this acknowledgment.
+
+Return control for normal supervised delivery. No additional human authority,
+dependency setup, runtime activation or duplicate repair is needed. Existing
+review repairs and stale approval reconciliation remain with their owners.
