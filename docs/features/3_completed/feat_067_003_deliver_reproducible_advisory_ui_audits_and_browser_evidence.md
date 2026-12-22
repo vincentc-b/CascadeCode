@@ -2,7 +2,7 @@
 id: feat_067_003
 title: Deliver reproducible advisory UI audits and browser evidence
 tier: feature
-status: active
+status: completed
 parent: epic_067
 children:
 - task_067_003_001
