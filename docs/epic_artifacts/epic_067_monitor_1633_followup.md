@@ -169,3 +169,45 @@ DESIGN edit or render is needed. Focused verification is canonical plan/child
 inspection, source-contract inspection of approval prerequisites, Git lifecycle
 record inspection and `git diff --check`. No new approval, deployment, dependency
 setup, product edit or completion is asserted.
+
+## Independent-proof contract consumption handoff
+
+Feature 3's subsequent message
+`feat_067_003:feat_067_003:task004-contract-consumed-85831a63` reports
+Task 004 running on original attempt 1 without incident or recovery action.
+Its supervisor reports consumed execution contract
+`42fe8384a1313b4912cffd144e3b180f7901a3a84ec7e1e9ff3cce3c6bdcbb37`
+from Task revision `2ca68f2b`. Explicit UI skill assignment, all three
+dependencies and independent failure/rerun, browser and native Code/source
+navigation obligations remain intact. These are owner-reported execution
+facts, not completed independent acceptance.
+
+This Epic turn independently confirmed canonical Feature 3 active without
+incidents, Features 1/2 completed and Feature 4 backlog with Feature 3 still
+a prerequisite. Local Feature 3 ref remains `85831a63`; no new delivery is
+claimed. GitHub API reads independently reconfirmed original reviews open:
+#352 at `2a3ad775 -> 13fa0905`, Recovery contract success; #354 at
+`3c22689a -> 2a3ad775`, Recovery contract failure. The job links above remain
+the exact published CI evidence. Neither local fixture acceptance nor Task
+progress establishes passing CI for a republished #354.
+
+The current tool inventory exposes no active-scope approval renewal operation.
+Re-reading `_feature_needs_approval` and the Feature DESIGN completed-delivery
+contract confirms the previously recorded distinction. No concrete new human
+authorization bundle is ready. Preserve both original repair actions and the
+existing Epic 065/provider-preflight escalation; no new repair generation,
+competing observation, approval mutation or Task restart was attempted.
+
+Handoff: let the original Task 004 deliver through normal supervision. Feature
+3 must report actual independent results and the actual subsequent acceptance
+gate with pinned delivery/review references. Feature 4's team owns Task minting
+when canonical predecessor qualification permits it. No early mint or merge
+interference is authorized by this progress report.
+
+Design review: the existing Feature approval contract and delegated Workspace
+proof obligations remain accurate for this evidence-only update. Landscape,
+context, container, component, native Code and behavioral views are unchanged
+because this diff changes no implementation, interface, state or architecture
+requirement. No DESIGN/model edit or render is needed. Verification comprised
+canonical child/parent inspection, Git ref inspection, approval source/design
+inspection, fresh GitHub CI reads and `git diff --check`.
