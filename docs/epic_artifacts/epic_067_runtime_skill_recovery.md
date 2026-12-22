@@ -126,6 +126,29 @@ merged PR #355 remain separate from this skill lookup/deployment prerequisite.
 
 ## Planning closeout
 
+### Follow-up inspection after Feature-owned prerequisite confirmation
+
+Fresh supported `supervise_child(inspect)` confirms Feature 3 remains active
+with no reported incidents. The Feature's latest report still has all four
+Tasks in backlog, with zero attempts for 001/002; this parent inspection does
+not establish a Task start. Architecture publication remains ready at the
+receipt above and needs no duplicate publication or recovery request.
+
+Live health still reports worker PID `90643`,
+`runtime_identity.reason=runtime_authority_missing`,
+`admission.deployment_verified=false`, and upgrade
+`reason=no_transition` / `safe_next_step=prepare_candidate`. These fields
+provide no evidence of activation of the delivered correction. GitHub inspection
+of original PR #354 still shows Recovery contract `FAILURE`; its only returned
+comment is the existing handoff, with no runtime-owner acknowledgment.
+
+The outstanding action remains operator/supervisor routing of that handoff to
+the runtime/deployment owner, followed by the reviewed candidate and supported
+authority-backed activation. No concrete activation approval can be requested
+before that candidate and authority prerequisite are supplied. Existing routing
+refusals are preserved above; no duplicate messages, repair requests, Task
+restarts, spec edits or runtime changes were made in this follow-up.
+
 Reviewed incumbent/delivered dispatch, Task wiring, skills context, corrective
 kickoff, README deployment contract and runtime authority/candidate schemas;
 checked design/view anchors. This diff only adds an owned recovery work record:
