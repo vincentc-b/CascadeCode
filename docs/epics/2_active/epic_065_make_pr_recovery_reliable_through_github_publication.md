@@ -262,6 +262,10 @@ acceptance gates even when deterministic tests pass.
 
 - 2026-12-13 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-22 · Epic Manager · **Macro-architecture**
+  Chose Separate direct-parent scope authority from the original registered review target; retain current action, claim, approval and accepted-history boundaries across refresh, repair delivery and publication..
+  Rationale: Source review confirms Feature repair admission hard-codes the parent Epic ref/checkout as target. Actual review target and scope parent serve different purposes. A refreshed observation must not grant publication authority, reset budgets or allocate a duplicate child.
+  Honors: Success criteria 1, 4 and 5, including stacked and concurrent-Epic reviews; shared REQ-REVIEW-OWNER-001..
 ## Amendment log
 
 _(none)_
