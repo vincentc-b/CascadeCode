@@ -157,6 +157,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_32a7fa0ecef84f25c03374dd871a851004f36f33359a5e2134abaf15c1fa1e25",
+      "dependency_id": "dep_langgraph-checkpoint-sqlite",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:755c95ec5063ad34e98f49c02c3a158fa7f533fc66e3a74455f113c28d52558a",
+      "recipe_revision": "sha256:936d5a7ab2912e2b865f329ef3ea01370f7213cd7a82c43e676c34afae0cb9ac",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('langgraph-checkpoint-sqlite') == '3.1.1'\"",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:33.592816+00:00",
+      "selected_version": "3.1.1",
+      "integrity_reference": "sha256:8505c54c94a658080525d7e6780fdd4e0c078ff2566b30d399c02cc9f9af1c63",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
