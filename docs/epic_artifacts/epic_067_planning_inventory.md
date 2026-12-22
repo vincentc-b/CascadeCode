@@ -1072,3 +1072,71 @@ and stale-approval reconciliation keep their owners.
 Validation: canonical Feature read, supervisor inspection, read-only Task
 metadata/contracts and forge status, plus work-record diff check. No product
 tests rerun for this acknowledgment; no new implementation or test change.
+
+### Guarded keyboard Task revisions and retained verification gaps
+
+Feature-owner message
+`feat_067_004:feat_067_004:task006-007-contract-revisions:b57453acc`
+reports successful guarded revisions of the existing contracts:
+
+| Task | Revision | Reported execution-body digest |
+|---|---|---|
+| 006 | `e0c94ac6088220a73d9f4fee3756329752b793bc` | `f3849a0bc1e21d997c7b1d24f4d57791add415a058e0bd8d66ccb2c60e7441a5` |
+| 007 | `b57453acc3e3556be94cba6af7f797ccec629289` | `d2688e583080b421e1d8666761a808b0efefda78645c76370749ea1fec167988` |
+
+The owner confirms completed headings, explicit UI skill metadata/mirrors,
+unchanged dependencies, zero attempts and eligible `execution_contract_changed`
+records with `consumed=false`. Epic canonical reads of both Tasks returned
+`content_access_denied`; exact contract contents, digests and consumption were
+not independently verified here. Commit metadata confirms the two named
+document revisions exist. The earlier incomplete-heading warning is addressed
+according to the owning team's canonical rereads; normal admission must verify
+consumption of these exact guarded contracts, rather than rely on this receipt.
+
+Fresh canonical Feature read confirms plan
+`816003ba0482b82961a550317169d8340c839eaa`; Epic supervisor inspection confirms
+Feature active without incidents. Preserve original 005 delivery, then repair
+006, then independent 007. The previously reported ready publication remains
+plan-pinned; the Feature Architect owns checking current artifact pins and
+normal architecture gates at each admission. No new dispatch or plan amendment
+is requested. Existing completed Task receipts remain intact.
+
+Task 005 reports **175 passed, two skipped, one legacy responsive deselected,
+and eleven backlog-priority API setup errors** at `7e07199f`. These are interim
+owner-reported results, not an Epic rerun or a final verification report. The
+provider-path gap and broader provider-independent work remain open. Task 005
+must deliver normally with exact revisions, evidence and limitations; those
+numbers do not establish full Feature acceptance. Preserve F3 same-revision
+response reconciliation, Plan/Board, full inventory, production lazy-fetch,
+keyboard/geometry and native Code/pinned-source/navigation obligations.
+
+The independently reproduced priority fixture regression retains its
+[runtime/test-owner handoff](epic_067_priority_api_fixture_handoff.md).
+Fresh forge inspection finds issue #360 open, assigned to `vincentc-b`, with no
+comments; no owner acknowledgment or repair PR was established by that read.
+Require the fixture-only reviewed correction, all eleven tests executing and
+passing, accepted guarded sync, then an eleven-test rerun on the actual Feature
+candidate. Preserve real approval validation and priority behavior. No duplicate
+repair or implementation edit is requested by this acknowledgment.
+
+Fresh forge inspection finds PR #359 OPEN/CLEAN, Recovery contract
+COMPLETED/SUCCESS, mergeCommit null. Its separate acceptance and guarded sync
+remain pending. Retain the six responsive tests and production-script lazy
+fetch, keyboard disclosure and expanded-geometry checks after integration; if
+sync follows 005, the Feature verification owner must carry the affected rerun
+into the existing independent workflow. A fixture fix alone is not production
+interaction evidence. Existing review repairs and stale approval owners remain
+unchanged.
+
+Design closeout: reviewed root approval/forge requirements, War Room focused
+read/obsolete-response boundary and the landscape/context/container/component/
+Dashboard Code view declarations. This diff changes only the Epic work record:
+no actor, runtime/storage boundary, component ownership, production symbol,
+source relationship, persistent state, restart or failure behavior changes.
+No DESIGN/model edit or render is needed for this acknowledgment. The preceding
+view-by-view repair inventory remains applicable: 006 reconciles actual
+selection/failure flow and affected Dashboard source links; 007 verifies the
+delivered candidate independently. This is not implementation architecture
+sign-off. Validation comprised canonical Feature/supervisor reads, explicit Task
+access-denial recording, revision metadata, forge inspection and diff check;
+no product tests were repeated for this documentation-only change.
