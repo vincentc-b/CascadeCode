@@ -1,5 +1,89 @@
 # Internally owned acceptance repairs
 
+## Final acceptance ownership and bounded follow-ups
+
+The human requests completion of the existing Feature workflow, including its
+managed MR. Epic `dec_012` keeps all three additional findings with active
+`feat_067_004`; no outside-owner wait, new Feature or circular prerequisite is
+needed. Feature inspection confirms active state with no reported incident.
+Task 010's branch `a16baf8e6` contains the final independent report and follow-up
+measurements. Its validated delivery must integrate through the Supervisor
+before successor implementation begins. This review does not claim that merge.
+
+The report independently records all **27 original cases passing** on
+`63e957e092938e0b4c390309324ab58de55bf78c`, plus 228 focused passes, four
+Chromium lifecycle passes, responsive/K1 and native Code evidence. Its later
+`84baab369` follow-up verifies unchanged relevant product/test/model inputs.
+Preserve these results, immutable historical artifacts, provenance dispositions
+and prior 001–009 evidence. The following work resolves additional evidenced
+gaps rather than replacing the accepted original matrix.
+
+| Finding | Accountable disposition and required evidence |
+|---|---|
+| Lifecycle approval-to-rollup direct caller | Repair its isolated fixture in Feature 4. Original line 83 fails after actual setup/Task merge/open-review blocking succeeds. Fresh observer records `closed=true`, generation 0, `legacy_unverified`, `merge_verification_pending`, `accepted_current_generation_missing`, integration false. Closure alone must remain refused. Exercise real current-generation acceptance and intended-target ancestry before release, then execute all original follow-up dispatch, Epic rollup and restart/idempotence assertions. Never treat a fabricated closure or terminal disposition as evidence of accepted integration. |
+| Provider-preflight negative | Repair its assertion/setup separation in Feature 4. The test approves the Feature, changes models and expects provider refusal; actual readiness correctly returns `not_approved` before preflight. Assert that stale-approval refusal and absence of effects. Independently reach actual provider refusal with current approved selection and changed deterministic inventory/capability evidence; retain actual manual/automatic and Task branches and state/event/launch refusal assertions. Do not reorder or weaken production gates or fabricate a current receipt. |
+| Desktop Context text overlap | Repair narrow wrapping under the original War Room shared visual ownership. Task 010's final follow-up upgrades the initial P3 advisory to P2: the Feature path crosses Context by 51.22 px and extends 35.22 px into Board, colliding with Accountable Epic text at 1440×900. The Next identifier also crosses the boundary. Screenshot independently inspected by Epic Manager; document-level width alone does not establish readability. At 390×900, a 5.22 px gutter extension remains P3 and action is usable; verify it alongside the desktop repair. Preserve full path/identifier text, copying, links, focus, Finish close authority and hit-testing. No unrelated restyling. |
+
+Exact Git comparison `99fb7d8c..af2450d7d` shows no changes in either failing
+test module, `cascade/approvals.py` or `cascade/watchdog/dispatch.py`. Thus the
+provider assertion is an existing fixture-contract disagreement, while the
+rollup scenario is also a direct consumer of the repaired lifecycle setup.
+Both are material red verification gaps retained for repair, not waived by
+baseline ancestry. Source inspection of `approval_evidence` and dispatch shows
+the stale receipt/readiness gate precedes `_provider_preflight_refusal`.
+
+The screenshot and final measured evidence are in Task 010's
+`acceptance-repair-verification/evidence/followup/blocked-layout.json` and
+`blocked-context-1440.png`. `cascade/war_room/UI-DESIGN.md` explicitly requires
+long evidence strings to wrap and copied identifiers to remain exact. The
+measured collision violates existing readable evidence acceptance even though
+Finish close remains enabled, focused, visible and hit-testable. Do not dispose
+of this as a nonmaterial baseline advisory.
+
+### Planning, architecture and completion sequence
+
+Feature Lead revises the canonical plan and mints the smallest bounded fixture
+and UI writer Tasks, followed by separate focused independent verification.
+Preserve existing completed Tasks. UI implementation and independent browser
+verification require explicit UI adapter metadata and mirrored Skills. Lead
+and Architect review the exact plan, complete Task contracts and architecture
+impact; Architect publishes READY evidence before ordinary supervised admission.
+
+| Architecture level | Proposed impact and required reconciliation |
+|---|---|
+| Landscape/context: `cascade-landscape`, `cascade-context` | No new people, systems or external dependencies; temporary fixtures and CSS wrapping retain existing responsibilities. |
+| Containers: `cascade-containers` | Same runtime, HTTP and persistence boundaries. Review evidence lives in disposable test Git/registry fixtures; no product store or provider installation. |
+| Components: supervisor/team/War Room views | Existing approval, dispatch, review reconciliation and Dashboard own the same operations. Narrow Context CSS changes no collaborator, API or lifecycle authority. |
+| Native Code: `cascade-approval-code`, `cascade-watchdog-code`, `cascade-dashboard-code` | Trace `approval_evidence`, `dispatch_feature`, `_provider_preflight_refusal`, real review delivery/target checks and `renderFlightReport` in `war_room.js`. Existing symbols remain; CSS wrapping adds no production declaration. Architect checks source/view coverage against actual diff; no invented test-scaffolding nodes. |
+| Behavior, persistence and recovery | Stale approval refuses before provider admission; current approval plus unavailable selection refuses preflight without effects. Closed-only review blocks; accepted current generation integrated on intended target releases once and survives restart without duplicate events. Context wraps long evidence at desktop/narrow widths while actions and exact identifiers remain usable. |
+
+Reviewed root, Watchdog, War Room and existing acceptance-repair architecture
+handoff, UI-DESIGN typography/layout, current dispatch/readiness source and
+native view inventory. No Epic-owned DESIGN/model edits are proposed: test
+fixtures exercise existing rules and wrapping implements the existing visual
+contract. Feature Architect must separately reconcile directly affected designs,
+actual source/view links and final publication; this record supplies no sign-off
+or publication receipt for a revised Feature plan. Material scope expansion must
+return through the existing amendment path.
+
+After integrated repairs, the independent owner reruns affected exact-candidate
+checks, including both full formerly failing nodes, actual refusal/acceptance
+negatives, shared fixture consumers and rendered Context states at 1440/390 px.
+Bound prior-proof reruns using source hashes; CSS changes require affected
+responsive/K1/disclosure and shared panel checks, preserving native C4 evidence
+when its inputs remain unchanged. Feature Lead owns final dispositions and
+acceptance; Architect reconciles current designs/model/source contracts and
+publication. Then publish the managed Feature MR through normal review. Close
+#360–#362 only after verified delivery/appropriate authoritative disposition,
+linking original and final candidate evidence. If publication is refused, record
+the exact guard and needed decision in War Room; do not grant human approval.
+
+Epic validation here: canonical Epic/Feature reads and Feature inspection,
+read-only Git/source/design/view review, actual screenshot inspection, canonical
+decision and enqueued Feature handoff, plus diff checks. No new test/browser/render
+execution is claimed. Return control for Task 010's normal merge and bounded
+successor planning/dispatch; an active parent turn must not hold up child delivery.
+
 ## Authority and bounded workflow
 
 The human operator authorizes Epic and Feature teams to implement issues
