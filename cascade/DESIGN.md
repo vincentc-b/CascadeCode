@@ -497,7 +497,7 @@ behavior and verification behind each Code view.
 | War Room | HTTP and operator identity | `cascade-war-room-http-code` | [War Room](war_room/DESIGN.md) |
 | War Room | Architecture browser | `cascade-architecture-browser-code` | [Source inspection](war_room/DESIGN.md#integrated-c4-exploration-and-source-inspection) |
 | War Room | Diagram comparison | `cascade-diagram-review-code` | [Plan preview](war_room/DESIGN.md#committed-planning-comparisons-and-project-previews) |
-| War Room | Dashboard and audit reads | `cascade-dashboard-code` | [Audit HTTP](war_room/DESIGN.md#health-audit-http-consumer), [recovery and transcripts](war_room/DESIGN.md#recovery-summaries-and-planning-transcripts) |
+| War Room | Dashboard and audit reads | `cascade-dashboard-code` | [Focused board and refresh](war_room/DESIGN.md#refresh-latency-and-coherent-read-projections), [Audit HTTP](war_room/DESIGN.md#health-audit-http-consumer), [recovery and transcripts](war_room/DESIGN.md#recovery-summaries-and-planning-transcripts) |
 | Service | Approval authority | `cascade-approval-code` | [Approval authority](#feature-approval-authority) |
 | Service | Board | `cascade-board-code` | [Board](board/DESIGN.md) |
 | Service | Agent runtime | `cascade-agent-code` | [Agent](agent/DESIGN.md) |

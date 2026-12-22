@@ -193,6 +193,16 @@ The usual branch shape is `task/* → feat/* → epic/* → main`. Follow the re
 links and readiness state shown by the War Room rather than moving work records
 between directories by hand.
 
+The Epic lanes are visible on load and the Feature lanes default to the active
+Epics. Select an Epic to inspect its Features, including the backlog and completed items, then select
+a Feature to load its Tasks. Expand **Dispatch summary**, **Open merge requests
+and team delivery checks**, or **Providers** when those details are needed.
+Health, current work and recent toasts continue updating independently. The
+focused board uses compressed JSON when the browser accepts gzip, including
+when accessing the loopback port over SSH forwarding. The
+[War Room refresh design](cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections)
+describes the request scope, deadlines and failure behavior.
+
 ### After merging a review
 
 A green source-branch check is not proof that the final merge result is green.
