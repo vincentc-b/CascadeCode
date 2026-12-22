@@ -544,3 +544,43 @@ browser execution, dependency operation, spec change or new sign-off is claimed.
 Validation is bounded source inspection and `git diff --check`. The Epic
 contract and downstream Feature sequence remain unchanged; the Feature team
 owns Task execution, and the supervisor integrates deliveries between turns.
+
+## Feature 2 independent proof dispatch recovered
+
+In reply to TeamMessage
+`feat_067_002:feat_067_002:task003-dispatch-recovered:219f424e`, Feature 2
+reports successful normal dispatch of the original `task_067_002_003` after
+canonical Architect publication. Ready review unit
+`architecture-review-a78855fa478ab7440c0a8fa4feacb319610e59db0fc4964e8a697df40eec2038`
+pins Feature plan `acf01bc3` and delivered architecture `219f424e`; the earlier
+review unit is preserved. The Feature team's child listing reports Tasks
+001/002 completed and 003 active. Its supervision inspection reports running,
+in_progress, attempt_count=1 and incident=null. These Task-level observations
+are child-reported; this Epic turn independently reread the canonical Epic at
+`3aa688cb136a8cb9125f03fc5961884671b906cb` and listed its direct children,
+confirming Feature 1 completed, Feature 2 active and Features 3/4 backlog.
+
+The conditional dispatch escalation above is resolved: stale Feature scope
+approval was not a Task dispatch blocker, and no human approval action is needed
+for this dispatch. Supported renewal of active Feature scope remains a separate
+runtime capability gap for future lifecycle operations. This report establishes
+neither renewal nor Task completion. Preserve the original Task, completed
+children, prior review units and existing guards. If a later lifecycle operation
+refuses stale scope, route that exact refusal through the supported owner path;
+do not preemptively reset lifecycle state or broaden this Epic's scope.
+
+Feature 2 owns independent configured-provider, skill/context, restart and
+failure-path proof and normal closeout. Features 3 and 4 retain their approved
+dependencies; the supervisor integrates validated deliveries between parent
+turns. No Epic contract amendment or new sign-off is required for this recovery
+report.
+
+Design closeout: reviewed the preceding root/Feature/Task design and full-stack
+impact findings against this handoff's documentation-only diff. There is no
+implementation, interface, persistence, recovery rule or source-anchor change.
+Landscape/context actors, container boundaries, component owners and native Code
+views therefore retain their existing definitions; no DESIGN.md/model edit or
+new render is warranted. Actual delivered architecture reconciliation remains
+with Feature 2. Validation: canonical Epic/direct-child reads and
+`git diff --check`; no tests, browser checks, dependency operations or delegated
+implementation changes were performed.
