@@ -99,3 +99,32 @@ No human authorization or runtime activation is required for this disposition
 or an owned presentation fix preserving the existing authority contract. Earlier
 review repairs and stale approval reconciliation remain with their existing
 owners and were not changed.
+
+## Feature-owner acknowledgment and acceptance handoff
+
+Feature 4 acknowledged this disposition through request
+`feat_067_004:feat067004-f3-disposition-relayed-dec005`. Its owner reports that
+board decision `dec_005` records the client reconciliation scope and retained
+server authority, independent eligibility and exact payloads. The owner directly
+checked the existing Task 002 and Task 005 contracts and enqueued the repair
+and independent verification requirements to those original owners. This is
+acknowledged assignment, not evidence of an implemented or accepted repair.
+
+Fresh Epic-scope `supervise_child(inspect)` confirms Feature 4 active with no
+reported incidents; `list_children` retains all five original Task identities
+and all three completed Feature predecessors. Task-level execution status is
+reported by the Feature owner: 001–003 active, 004–005 dependency-sequenced in
+backlog. The Epic inspection does not independently expose their attempts.
+
+Normal delivery remains the next step. Task 002 must supply the response-order,
+external-render/detached-host, stale-refusal and retry-identity regression
+evidence above. Task 004 reconciles the actual implementation with its owning
+design and native Code source contract; Task 005 independently verifies the
+integrated candidate. Neither repair acceptance nor new architecture validation
+is claimed by this acknowledgment. The prior source-review design impact
+assessment remains applicable because this change records coordination only.
+
+No additional scope approval, dependency setup, runtime activation or duplicate
+repair is required for the acknowledged presentation fix. Earlier review repair
+and stale approval work retain their existing owners. Return control for normal
+supervised implementation and delivery.
