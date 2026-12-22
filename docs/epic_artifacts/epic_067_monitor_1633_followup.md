@@ -119,3 +119,53 @@ dependency setup were needed for these planning artifacts. `git diff --check`
 is the focused pre-commit check. Original PRs, approvals and completed Task
 deliveries remain preserved; repair admission and approval reconciliation are
 still unresolved.
+
+## Feature-owner scope and independent-proof continuation
+
+The subsequent Feature 3 owner report pins completed Task 003 to merge
+`a8de73212fc67268416d945713fef0e700756502` and active Task 004 to clean
+Feature head `85831a63`. This Epic turn independently read the canonical
+Feature plan: revision remains `a360d2cec7cfa14711e9eb9b7ca0bf35712f7fe3`,
+status active, original approval timestamp unchanged. Direct-parent inspection
+returned active with no incidents. Canonical children still show Features 1/2
+completed and Feature 4 backlog. Task 004 running/first-attempt status and the
+browser measurements remain Feature-owner reports, not independent acceptance
+by this Epic team. No restart or interference with that execution is indicated.
+
+Re-read `cascade/feature/readiness_evidence.py`, `cascade/approvals.py`,
+`cascade/feature/DESIGN.md` and the Watchdog acceptance prerequisite. The
+retained-scope comparison above still explains the Feature 3 receipt drift:
+`Planned Task ownership` and `Architecture and validation` are not excluded
+planning headings. Ordinary already-approved active Features are skipped by
+`_feature_needs_approval`; no supported active-scope renewal operation is
+exposed to this Epic role. Do not rename headings to manufacture digest equality.
+
+The completed-delivery helper requires **both** the current and delivered
+Feature documents to be completed. It verifies the original stored full/scope
+digests and timestamp, the exact reviewed full revision, review URL, and a
+native two-parent delivery merge whose second parent is the reviewed source.
+It appends a receipt rather than replacing original approval evidence. These
+are prerequisites to explicit operator acceptance, not authorization to mark
+the active Feature completed or invoke the helper now. If the actual delivery
+path refuses before those prerequisites exist, retain its exact refusal and
+route supported active-scope renewal to the existing runtime owner. The known
+acceptance code is `approval_evidence_stale`, next
+`refresh_exact_revision_approval`; a fresh post-delivery refusal is not claimed.
+
+Feature 3 should finish independent proof and report the actual delivery gate
+with the exact validated delivery/source/merge and review references when
+available. Keep F1–F7 advisory, with authority/retry semantics assigned to their
+runtime owner rather than changed by evidence work. Feature 4's team owns Task
+minting after canonical predecessor qualification. Original PR #352/#354 repair
+actions, CI, approvals and the existing Epic 065/provider-preflight handoff
+remain separate and unchanged; no new repair request is justified by this report.
+
+Design review for this continuation covered the Feature approval contract and
+the existing Workspace proof ownership in the current Feature plan. Task 004
+still owns implementation-to-DESIGN/native Code reconciliation and actual
+navigation verification. This evidence-only diff changes no actors, container
+or component boundaries, Code symbols, persistence or behavior; no model,
+DESIGN edit or render is needed. Focused verification is canonical plan/child
+inspection, source-contract inspection of approval prerequisites, Git lifecycle
+record inspection and `git diff --check`. No new approval, deployment, dependency
+setup, product edit or completion is asserted.
