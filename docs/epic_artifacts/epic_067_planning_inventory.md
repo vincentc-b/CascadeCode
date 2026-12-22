@@ -1228,6 +1228,53 @@ Validation: canonical Feature and supervisor reads, scoped Git byte comparison,
 report/handoff review and diff check; no product tests or forge-status refresh.
 Acceptance remains open. Return control for supervised delivery.
 
+### Independent keyboard proof integrated; broader acceptance retained
+
+Received Feature message
+`feat_067_004:feat_067_004:task007-queued-k1-proof:85bbd2255`.
+Fresh Epic supervisor inspection reports Feature 4 active without incidents;
+canonical Feature plan remains `816003ba`. Read-only Git review confirms
+Task 007 delivery `85bbd22557f7e5f53ba75d24d033d8ae1d97c819` subsequently
+merged at `4fe639238`; Feature head `f2c1ae4da` records Task 007 completed.
+The delivery is an ancestor of that head. Product, tests, skills, root DESIGN
+and architecture bytes match repaired candidate `15268d159`; the delivery
+adds independent proof artifacts only. No merge or dispatch was performed
+by this Epic turn.
+
+Reviewed the committed `keyboard-lens-verification/REPORT.md`, its scoped
+delivery inventory and War Room DESIGN's current lens/focus contract.
+Independent evidence reports K1 passing at 1440x900 and 390x900: native
+Epic/Feature toggles in all lanes, pressed state, identity-based focus after
+replacement, removal fallback, failed/obsolete reads, pointer/drag and nested
+actions, focused passive reads and unchanged attachment. It records 177
+passing focused tests, a 591-element/810-relationship/25-view source contract,
+six source anchors, nine negative checks and a pinned Dashboard Code journey
+with bounded cold/warm rendering. These checks are delivered independent
+evidence reviewed here, not tests rerun by the Epic. Retain the single-context,
+synthetic projection, browser/provider and transient fixture-log limitations.
+The Feature Lead's targeted K1 acceptance is supported by this evidence;
+Feature-wide and Epic acceptance remain open.
+
+Preserve the separate existing owner handoffs: PR #359 acceptance, guarded
+sync and six responsive tests plus affected production disclosure proof;
+eleven priority API setup errors (#360); four provider lifecycle setup errors
+(#362); and three reconstruction comparisons plus the additional base-view
+owner assertion (#361). This turn establishes no fresh forge status, external
+owner acknowledgment, accepted correction, sync or passing rerun for those
+gaps. Require the recorded candidate reruns or accountable dispositions;
+preserve historical snapshots and real provider/approval validation. No
+duplicate repair is requested.
+
+Design review: landscape/context actors, container/state boundaries,
+War Room component ownership and native Dashboard Code anchors still match
+the unchanged repaired bytes. The owning War Room DESIGN describes current
+selection, focus fallback, passive reads and failure recovery; the report
+traces normal/failure paths and actual Code/Level-up/source navigation.
+No DESIGN/model edit or new render is warranted for this proof-only delivery.
+Validation: canonical Feature/supervisor reads, report/design review, merge
+ancestry, scoped byte comparison and diff check. Return control for normal
+Feature closeout coordination with the unresolved acceptance gates visible.
+
 ### Independent keyboard verification admitted
 
 Acknowledged Feature message
