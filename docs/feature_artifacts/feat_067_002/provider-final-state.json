@@ -1,0 +1,79 @@
+{
+  "readiness": {
+    "status": "planning",
+    "plan_revision": "1e29d0d693268a4763d2bc8c7436b9fa587563c4",
+    "sign_offs": {},
+    "can_approve_plan": false,
+    "approve_disabled_reason": "architecture_proposal_missing",
+    "dependency_blockers": [],
+    "approve_disabled_explanation": "architecture_proposal_missing: Publish C4 and DESIGN.md evidence for this plan.",
+    "dependency_status": {
+      "owner_work_id": "epic_001",
+      "observed_at": "2026-12-22T03:00:33.383807+00:00",
+      "snapshot_fingerprint": "sha256:bdd28d75434dbc4e9202a0e3e48d5e378240fd5e138a62c9d51a768c17bd8499",
+      "outcome": "satisfied",
+      "dependencies": [],
+      "explanation": "All declared dependencies are complete in canonical lifecycle state."
+    },
+    "blockers": [
+      {
+        "code": "missing_epic_manager_sign_off",
+        "category": "plan_readiness",
+        "explanation": "Epic Manager must sign off on the current plan revision."
+      },
+      {
+        "code": "missing_epic_architect_sign_off",
+        "category": "plan_readiness",
+        "explanation": "Epic Architect must sign off on the current plan revision."
+      },
+      {
+        "code": "architecture_proposal_missing",
+        "category": "plan_readiness",
+        "explanation": "architecture_proposal_missing: Publish C4 and DESIGN.md evidence for this plan."
+      }
+    ]
+  },
+  "work_items": {
+    "epic_001": {
+      "status": "active",
+      "provider": "codex",
+      "skills": []
+    },
+    "feat_001_001": {
+      "status": "backlog",
+      "provider": "codex",
+      "skills": []
+    }
+  },
+  "checkpoint_id": "1f1fdb3c-11c1-6a98-8008-0c2dae2ee517",
+  "pending_nodes": [
+    "manager"
+  ],
+  "messages": [
+    {
+      "role": "event",
+      "name": "EpicActivated",
+      "sha256": "8ad07169e09fc7da8f7cc3231d28e40844009f1404f804305881eebcfa558acf"
+    },
+    {
+      "role": "tool",
+      "name": "read_doc",
+      "sha256": "7642602a7649057ea2c23d4f45ae24536f92d32af8bbcf1eff97bb08037aac92"
+    },
+    {
+      "role": "tool",
+      "name": "list_children",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "role": "tool",
+      "name": "mint_feature",
+      "sha256": "73b49838dffe3bfacb59472b4b1d938e0cad0d0444ea1d6555b6c1d56584e708"
+    },
+    {
+      "role": "tool",
+      "name": "read_doc",
+      "sha256": "9a7f00f537965ad03f25819053fbf25066b349a27afc1ffe2e4dd9a12c66e22f"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: 3aa688cb136a8cb9125f03fc5961884671b906cb
 created: '2026-12-21'
-updated: '2026-12-21'
+updated: '2026-12-22'
 provider: codex
 flex_mode: false
 models:
@@ -140,3 +140,7 @@ The live provider-facing mint tool currently exposes no skills argument. The fir
   Chose Deliver guidance, then fix the existing mint/dispatch/reload path, then independently prove the actual provider lifecycle..
   Rationale: Inspection found missing skills in the shared provider mint schema, supervisor-root validation/load despite branch-local skills, and restart restoring the run without refreshing checkpoint playbooks. Reuse existing task metadata, effective skill loaders and checkpoint; scope changes to demonstrated gaps. Proposal e7098d2831e9e3bbb1db00ba5d6a4ee856a97723 links current source anchors. No new runtime service or dependency acquisition.
   Honors: epic_067 criteria 2 and 5, REQ-ROOT-VISUAL-CONTEXT-001, DEC-ROOT-VISUAL-CONTEXT-001, REQ-WATCHDOG-SKILLS-001, existing provider/ownership/lifecycle boundaries..
+
+## Closeout
+
+Completed child work: `task_067_002_001` (Author versioned scoped UI design adapter and conditional role guidance), `task_067_002_002` (Wire scoped skill assignment, admitted checkout loading and restart refresh), `task_067_002_003` (Independently prove configured provider UI workflow, restart and pinned Code navigation).

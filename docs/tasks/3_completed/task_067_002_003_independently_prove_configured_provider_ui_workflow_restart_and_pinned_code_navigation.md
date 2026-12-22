@@ -2,7 +2,7 @@
 id: task_067_002_003
 title: Independently prove configured provider UI workflow, restart and pinned Code navigation
 tier: task
-status: backlog
+status: completed
 parent: feat_067_002
 children: []
 depends_on:
@@ -10,9 +10,9 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 0c8b00e4bec285e12bfbf088b43aed8781d267e6
+parent_rev: acf01bc38420a02b04ce6831a80694808ff16e79
 created: '2026-12-21'
-updated: '2026-12-21'
+updated: '2026-12-22'
 provider: codex
 flex_mode: false
 models:

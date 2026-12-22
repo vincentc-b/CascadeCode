@@ -2,7 +2,7 @@
 id: task_067_002_002
 title: Wire scoped skill assignment, admitted checkout loading and restart refresh
 tier: task
-status: active
+status: completed
 parent: feat_067_002
 children: []
 depends_on:

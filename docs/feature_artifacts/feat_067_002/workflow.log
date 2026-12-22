@@ -1,0 +1,17 @@
+fixture revision [main 2b506ef] Local UI fixture
+ 14 files changed, 852 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 PRODUCT.md
+ create mode 100644 README.md
+ create mode 100644 cascade.toml
+ create mode 100644 skills/design/SKILL.md
+ create mode 100644 skills/design/templates/DESIGN.md
+ create mode 100644 skills/roles/code_reviewer/SKILL.md
+ create mode 100644 skills/roles/engineering_manager/SKILL.md
+ create mode 100644 skills/roles/frugal_engineering/SKILL.md
+ create mode 100644 skills/roles/product_manager/SKILL.md
+ create mode 100644 skills/roles/software_developer/SKILL.md
+ create mode 100644 skills/ui-design/SKILL.md
+ create mode 100644 ui/UI-DESIGN.md
+ create mode 100644 ui/index.html 2b506ef51f38f95354c37fdaa9d4d83ed39ed127
+accepted selection {"provider": "codex", "models": {"epic_manager": "gpt-6.2-sol", "epic_architect": "gpt-6.2-sol", "feature_lead": "gpt-6.2-sol", "feature_architect": "gpt-6.2-sol", "swe": "gpt-6.2-sol"}, "reasoning": {"epic_manager": "medium", "epic_architect": "medium", "feature_lead": "medium", "feature_architect": "medium", "swe": "medium"}}

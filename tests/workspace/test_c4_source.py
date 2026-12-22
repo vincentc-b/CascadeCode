@@ -211,6 +211,12 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
 
 @pytest.mark.parametrize(("marker", "component"), [
     ("code_workspace_visual_resolve", "workspace"),
+    ("code_feature_validate_skills", "feature-team"),
+    ("code_agent_review_catalog", "agent"),
+    ("code_watchdog_dispatch_task", "watchdog"),
+    ("code_task_restore_runs", "task-team"),
+    ("code_teams_skills", "teams"),
+    ("code_workspace_invoke", "workspace"),
     ("code_watchdog_team_admit", "watchdog"),
     ("code_workspace_receipt_store", "workspace"),
     ("code_workspace_operator_submit", "workspace"),
@@ -253,6 +259,12 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
     ("cascade/workspace/visual_context.py", "resolve_visual_context"),
+    ("cascade/feature/mint.py", "_validate_skills"),
+    ("cascade/agent/mcp_wrappers.py", "mcp_tool_catalog"),
+    ("cascade/watchdog/dispatch.py", "_dispatch_task"),
+    ("cascade/task/wiring.py", "restore_active_task_runs"),
+    ("cascade/watchdog/role_skills.py", "load_role_skills_context"),
+    ("cascade/workspace/kickoff.py", "_invoke_role_turn"),
     ("cascade/workspace/visual_context.py", "stage_visual_context"),
     ("cascade/workspace/visual_context.py", "validate_visual_destination"),
     ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
