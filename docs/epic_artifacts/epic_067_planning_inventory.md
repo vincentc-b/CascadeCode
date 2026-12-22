@@ -481,3 +481,66 @@ current wording mismatch and `git diff --check`. No tests or renders were rerun
 for this planning-only addition. No board spec edit, new strategic decision,
 sign-off, installation or implementation was performed. Feature 2 owns the next
 planning/execution turn; material contract changes require amendment.
+
+## Feature 2 independent proof recovery handoff
+
+In reply to TeamMessage
+`feat_067_002:feat_067_002:task003-approval-recovery:acf01bc3`, read the
+canonical Epic `3aa688cb136a8cb9125f03fc5961884671b906cb` and Feature
+`acf01bc38420a02b04ce6831a80694808ff16e79` through Cascade. Feature 2 is active
+with its original three children. Its team reports Tasks 001/002 completed,
+Task 002 merged at `125103c2` (implementation `219f424e`), and Task 003 backlog
+with dependencies satisfied. Those Task results and stale scope fingerprints
+`65f9f634…` to `55bda586…` are child-reported, not independently recomputed here.
+`supervise_child(action=inspect)` returned active with no incidents.
+
+### Supported boundary and next prerequisite
+
+Read-only inspection at Epic source `251850ad3f9f7e48e0ab8ed1ddad5a360d63b274`
+and product checkout HEAD `df1743d5a9730e408aca02c43d8994d73de0b361`
+confirms `cascade/approvals.py::_feature_needs_approval` returns false for an
+ordinary already-approved active Feature. `_set_feature_approved` consequently
+does not renew that receipt. This establishes the inspected source behavior,
+not the identity of modules already loaded in the running service.
+`cascade/feature/readiness_evidence.py::approve_delivered_feature_revision`
+requires completed state and cannot approve this active Feature.
+
+The Feature Architect owns publishing and inspecting the fresh current
+delivered architecture review through the canonical architect-only tool while
+retaining `architecture-review-19cb76dd9b34b3499f515f6a339e55311e629e306e5353b48f1c81921f588ed0`.
+That review and scope approval are distinct evidence. Normal Task dispatch
+checks current parent planning architecture and the Task lifecycle review gate
+in `cascade/watchdog/dispatch.py::_dispatch_task`. A stale approval that blocks
+Feature dispatch does not by itself establish the next Task-dispatch refusal.
+Feature 2 must inspect its normal supported recovery result after publication.
+
+If scope renewal is the actual remaining refusal, the runtime owner must first
+provide a supported active-scope approval capability in the running service.
+The authenticated operator can then review and approve the exact current scope
+through that supported path, followed by normal recovery of original Task 003.
+PR #353 remains separately owned systemic work; neither its deployment nor its
+sufficiency is established by this handoff. Do not reset state, delete or
+rewrite receipts directly, manufacture corrective classification, bypass guards,
+or recreate the Task. Preserve completed children and earlier review evidence.
+
+### Routing and design review
+
+Attempted `message_team(recipient_id=boss)` returned `not found: boss`.
+`cascade/team_supervision.py::message_team` only addresses direct parent/child
+work records; this Epic tool has no Boss recipient or scope-renewal operation.
+Boss/runtime-owner escalation therefore remains an explicit operator/supervisor
+handoff, not a successfully delivered Boss message. Cascade successfully
+enqueued the findings and prerequisites to Feature 2 under request
+`epic_067:task003-approval-recovery-response:acf01bc3`.
+
+Reviewed root visual/approval ownership, Feature approval evidence design and
+Task boot/checkpoint design against the relevant dispatch and approval source.
+No design/model proposal or behavior changes occur in this investigation:
+landscape/context actors, containers/persistence, component ownership and native
+Code source anchors remain unchanged. No diagram edit or render is justified
+for this routing-only handoff. The deployed recovery capability, if changed,
+requires design/C4 reconciliation by its implementation owner. No test or
+browser execution, dependency operation, spec change or new sign-off is claimed.
+Validation is bounded source inspection and `git diff --check`. The Epic
+contract and downstream Feature sequence remain unchanged; the Feature team
+owns Task execution, and the supervisor integrates deliveries between turns.
