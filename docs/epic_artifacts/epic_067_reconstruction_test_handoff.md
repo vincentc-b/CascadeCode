@@ -103,3 +103,18 @@ test-byte comparison, canonical Epic read, supervisor inspection (Feature 4
 active, no incidents), and work-record diff check. Owner assignment, reviewed
 repair/disposition and exact-candidate rerun remain unresolved. Feature and Epic
 acceptance remain pending. Return control for normal child integration.
+
+## Maintainer relay and revision check
+
+[Issue #361](https://github.com/vincentc-b/CascadeCode/issues/361) routes the
+three failures to repository maintainer `vincentc-b` for architecture test
+triage. Acknowledgment and reviewed disposition remain pending.
+
+Read-only Git blob comparisons confirm all four report artifact digests at
+their individual revisions, including review units at `8c047492a`.
+At the manifest's lineage artifact revision `50b9c0f19`, only
+`workspace.dsl` matches its recorded input digest. The architecture README,
+model, views and contract differ at the same paths. The owner must establish
+which source bytes produced the export and what the lineage pin represents
+before changing the comparisons. Commit `77ae79e82` updated the manifest and
+test together. The seven-case rerun and candidate acceptance remain open.
