@@ -227,6 +227,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c89b3e63e91941de4e346a6f7f5bb0f549cc2abd45cce7f34a106f559680ed3a",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:f057fef6e2ba8cd99148a58af737fa08726cf30bd01978dc40de29814632b5a6",
+      "recipe_revision": "sha256:a247f245f629d2919b85a56a355df071d0c1d7d239f2685495b657d88d1d033b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('pytest') == '9.0.3'\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:36.660260+00:00",
+      "completed_at": "2026-12-22T17:13:38.074063+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
