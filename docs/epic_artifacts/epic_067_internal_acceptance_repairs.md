@@ -6,9 +6,10 @@ The human requests completion of the existing Feature workflow, including its
 managed MR. Epic `dec_012` keeps all three additional findings with active
 `feat_067_004`; no outside-owner wait, new Feature or circular prerequisite is
 needed. Feature inspection confirms active state with no reported incident.
-Task 010's branch `a16baf8e6` contains the final independent report and follow-up
-measurements. Its validated delivery must integrate through the Supervisor
-before successor implementation begins. This review does not claim that merge.
+Task 010's final independent report and follow-up measurements at `a16baf8e6`
+integrated through Supervisor merge `c9ea9cef79d63ba5d4a5ef34d90a8de37495ac28`.
+Feature head `3b1cd5990` records the original Task as completed. The predecessor
+delivery prerequisite is satisfied; successor planning can now proceed.
 
 The report independently records all **27 original cases passing** on
 `63e957e092938e0b4c390309324ab58de55bf78c`, plus 228 focused passes, four
@@ -85,6 +86,37 @@ execution is claimed. Return control for Task 010's normal merge and bounded
 successor planning/dispatch; an active parent turn must not hold up child delivery.
 
 ## Authority and bounded workflow
+
+### Task 010 integrated; successor planning released
+
+Acknowledged Feature request `feat067004-dec012-ack-await010-merge` against
+fresh canonical Feature and owned-child inspection, plus read-only Git evidence.
+Feature 4 remains active with no reported incidents. Merge `c9ea9cef7` has parents
+`af2450d7d` and final independent report commit `a16baf8e6`; head `3b1cd5990`
+contains that report and moves Task 010 to `3_completed`. The Feature checkout
+was clean at inspection. Comparison `af2450d7d..3b1cd5990` returned no changes
+under `cascade`, `architecture`, root `DESIGN.md`, `UI-DESIGN.md`, `PRODUCT.md`,
+`skills` or `tests`. Original 27-case green and prior accepted proof remain valid
+for their recorded inputs and limitations; this acknowledgment adds no test run.
+
+Feature Lead now owns canonical plan revision and the smallest complete fixture
+writer, Context wrapping writer and distinct independent verifier contracts
+already authorized by Epic `dec_012`. No new human approval or external owner
+is required for this scope. Preserve original assertions and real approval,
+current-generation acceptance and target-ancestry authority. Both planning roles
+must review the revised plan; the Feature Architect must refresh exact-plan
+architecture publication before normal supervised admission. UI writer and
+verifier require the adapter in persisted metadata and mirrored Skills.
+
+Rechecked the existing full-level impact inventory, named views and owning
+review/closeout/dispatch requirements. This integration only delivers independent
+evidence and a Task lifecycle record, so no Epic-owned design or C4 changes are
+needed. The actual successor CSS/test diff still requires Feature-level design
+reconciliation and final source/navigation validation. Acceptance, original issue
+closure and managed MR publication remain pending those repairs, independent
+results and ordinary final review. No lifecycle mutation, duplicate repair or
+dispatch was performed here. Return control for Feature planning and supervised
+delivery rather than holding the parent turn open.
 
 ### Final independent-finding handoff acknowledged
 
