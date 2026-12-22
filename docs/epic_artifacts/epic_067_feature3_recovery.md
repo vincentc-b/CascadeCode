@@ -191,3 +191,123 @@ API reads, local Git head checks and read-only registry/dispatch inspection.
 `git diff --check` passed before commit. No product implementation, dependency
 installation, successful Task restart, approval mutation, plan sign-off or
 independent CI rerun occurred.
+
+## Independent-monitor escalation and existing runtime ownership
+
+The human's 04:28 UTC monitor supplied new guarded observation failures:
+
+| Original review | Operator-reported `/api/open-reviews/recheck` result |
+|---|---|
+| PR #352 | `review_evidence_persistence_failed` / `evidence_unavailable` |
+| PR #354 | `current_candidate_pair_unproven` / `conflict_or_moving_target` |
+
+These endpoint results are operator evidence; this Epic turn did not repeat
+the mutating observation requests. Read-only canonical ledger inspection
+independently confirms both original generation-1 actions remain `waiting`,
+`stale_target_head` -> `refresh_review_observation`, without `claim_id`,
+`task_id`, local-head pins or `target_head_after_introduction`:
+
+- `feature_repair:feat_067_001:a743d463ee254b8a4b79b892`.
+- `feature_repair:feat_067_002:4f8c4fc8ac25f3c62b561b09`.
+
+GitHub API and registry reads independently confirm the distinct review pairs:
+
+| Review | Registry source -> target | Forge source -> target | Mandatory Recovery contract |
+|---|---|---|---|
+| [PR #352](https://github.com/vincentc-b/CascadeCode/pull/352) | `147144e1` -> `13fa0905` | `2a3ad775` -> `13fa0905` | SUCCESS |
+| [PR #354](https://github.com/vincentc-b/CascadeCode/pull/354) | `3c22689a` -> `2a3ad775` | `3c22689a` -> `2a3ad775` | FAILURE |
+
+Both PRs remain open and mergeable; #354 is `unstable`. Its exact failed
+[Recovery contract job](https://github.com/vincentc-b/CascadeCode/actions/runs/50959887367/job/157319453786)
+is preserved. Local refs at this turn's observation are Feature 1 `685a3b27`,
+Feature 2 `07a27470`, and Epic `cc38411c`. The monitor's earlier Epic head
+`c9ee1373` is an earlier observation, not the current target. PR #354 targets
+`feat/feat_067_001`; its actual local review target is `685a3b27`, not the Epic
+checkout. Future admission must reobserve current exact refs and heads.
+
+### Precise source findings for the runtime owner
+
+Reviewed the local implementation in
+[`cascade/feature/repair.py`](../../cascade/feature/repair.py):
+
+- `_open_review_admission_gates` (around lines 1701–1741) requires
+  `target_ref == integration_branch("epic", parent)` and uses the Epic's
+  mutation checkout for target-head checks. That condition rejects the
+  registered Feature-to-Feature target of an original stacked review.
+- `_recheck_action` (around line 1820) also resolves the Epic mutation owner
+  as target. Its pre-introduction branch includes only `prepared` and
+  `authority_recorded`; `waiting` instead selects
+  `target_head_after_introduction`, which is absent on both observed actions.
+  A retry can therefore compare a real target head with an unset
+  post-introduction head before introduction occurred.
+
+These source findings establish defects needing scoped implementation and
+regression proof; they do not independently establish the internal cause of
+each operator-reported observation error. Runtime work must cover refresh
+persistence as well as exact original-route resolution and pre/post-introduction
+waiting/restart handling. Preserve moving-head, ancestry, approval, CI and
+ownership guards. Re-admission must resume the existing requests and original
+reviews, with no replacement actions or successful Task restarts.
+
+### Existing assignment, routing receipt and next prerequisite
+
+GitHub confirms [PR #355](https://github.com/vincentc-b/CascadeCode/pull/355)
+is **merged**, commit `e53b90569881585ee36a0d242d92242db15ba6ea`.
+It assigns stacked review admission, refreshed exact evidence, original-PR
+repair/publication and failed fixture regression to **Epic 065**, and managed
+document-relocation topology/recovery to **Epic 066**. This is a brief change,
+not evidence that runtime fixes are deployed. No duplicate brief, Feature,
+repair request or cross-team implementation was created here.
+
+The Epic attempted the registered `message_team` route to `epic_065` with
+request ID `epic067-runtime-review-admission-0428-20261222`, carrying the
+defect, original action IDs, existing ownership and preservation requirements.
+Cascade refused it with **`communication is scoped to direct parent or child`**.
+No enqueue or Boss/runtime-owner receipt is claimed. The registered Epic tool
+set has no Boss messaging route; `resume_owner` is bound to this Epic and does
+not confer authority over another Epic.
+
+**Required routing prerequisite:** the operator or supervisor must relay this
+section to Boss/the existing Epic 065 owner through its authorized channel.
+Boss/runtime ownership should continue the already-assigned scope via normal
+implementation PR, review and focused regression tests, then supply the
+deployed revision and supported observation/re-admission result for the exact
+two actions. No new human scope or installation approval refusal was observed.
+This routing limitation is not a request to broaden this planning team's
+implementation authority or bypass a guard. If a later canonical operation
+requires authenticated approval, report that exact receipt separately.
+
+The `8eeec470` four-line fixture input is already durably enqueued according to
+the operator and prior owner acknowledgement. It remains input to Feature 2's
+admitted repair Task, with its own validation and original-PR republication;
+neither isolated merge nor fixture commit was pushed by this Epic turn.
+
+### Feature 3 continuation and closeout
+
+Fresh `list_children` and `supervise_child(inspect)` confirm Features 1/2
+completed and Feature 3 active, all with no reported incidents. Feature 3's
+Architect reports **ready** review unit
+`architecture-review-06982e339bf5a6f273bfd9955ea127715f268ca540b8cd9feeacbf4789a8694a`,
+binding plan `a360d2ce` and proposal `46949e98`. This is owner-reported
+publication evidence, not independent Task execution proof.
+
+Continuation was successfully enqueued to Feature 3 under
+`epic_067:epic067-feat003-ready-owner-handoff-20261222`. It preserves the four
+disjoint contracts: 001 runner; 002 source baseline; 003 browser/critique/audit;
+004 independent verification, design/native Code/source/navigation proof.
+Normal supervisor dispatch follows publication readiness. No duplicate owner
+recovery, publication attempt, Task mint or Task restart was requested. Actual
+Task startup/delivery remains unverified by this Epic turn; Feature 4 retains
+its declared dependencies.
+
+Reviewed Epic immediate-child recovery DESIGN, `team_supervision.message_team`,
+the bound `resume_owner` implementation and the repair functions above. This
+owned work-record addition changes no architecture: landscape/context actors,
+container/persistence boundaries, component ownership, native Code symbols and
+behavioral interfaces remain the same. DESIGN/model edits and rendering are
+unnecessary for this evidence-only diff; runtime implementation owners must
+reconcile their actual changes with the owning designs and views. Validation
+used canonical spec/child inspections, filtered read-only action/review
+ledgers, Git refs, forge PR/check reads and source tracing. `git diff --check`
+passed before commit. No implementation tests, dependency setup, approval
+mutation, board-spec edit or new sign-off occurred.
