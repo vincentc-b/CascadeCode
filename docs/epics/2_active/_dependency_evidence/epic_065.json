@@ -435,6 +435,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_0bb33541e14c710193b137eb7f25a2e5db0b91a7d8135a60ba1ef6ddce82dce1",
+      "dependency_id": "dep_gh",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:791e5e9e0face19439206ddf7f396fd8f0c7bdc3b2222c65b7cdf9bbe3208398",
+      "recipe_revision": "sha256:c5a8c35db6dd4437c7f3e7c06fa5e6e3750fc94149d487f7b3187610345bb727",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert 'gh version 2.4.0+dfsg1' in subprocess.check_output(['/usr/bin/gh','--version'],text=True)\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:53.479327+00:00",
+      "completed_at": "2026-12-22T17:13:55.012352+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "2.4.0+dfsg1",
+      "integrity_reference": "sha256:2b61ea0d3a5654bbefaf6f75def59d13d37a791a95196764db19414ac50d0524",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
