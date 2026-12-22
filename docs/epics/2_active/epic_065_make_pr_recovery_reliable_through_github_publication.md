@@ -276,6 +276,11 @@ acceptance gates even when deterministic tests pass.
   Chose Keep all twelve verified prerequisites declared and the unsupported-source package-review gap explicit; withhold Manager sign-off pending the Architect's committed, guarded architecture publication and final review..
   Rationale: All existing-installation checks succeeded without installation. The PyPI-only acquisition path cannot establish native-tool/Docker closure. Removing known prerequisites would misstate evidence. Architecture publication is intentionally absent from the Manager's admitted tools and current C4 source owner lineage must be reconciled by the Architect; callable internals are not permission to bypass the role gate.
   Honors: Dependency declaration phase, exact software/install authority, both-role sign-off and design implementation-depth contract..
+
+- `dec_004` · 2026-12-22 · Epic Manager · **Core dependencies**
+  Chose Retain the independently reproducible concurrent-Epic recovery acceptance and route Epic 070 coordination through the owning supervisor/authorized shared planning channel..
+  Rationale: A concrete integration-seam message to epic_070 was refused by message_team: communication is scoped to direct parent or child. No cross-Epic message was delivered and no dependency or live-ref authority was created. The supervisor handoff must relay the coordination request; feat_065_003/004 retain the shared scenario and evidence interface requirements.
+  Honors: Success criteria 5 concurrent-Epic acceptance, scope isolation and no invented cross-Epic execution dependency..
 ## Amendment log
 
 _(none)_
