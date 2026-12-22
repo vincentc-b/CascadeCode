@@ -9,6 +9,7 @@ with event type ``BossDispatchRequested``; does not call ``dispatch_*``.
 
 from __future__ import annotations
 
+import gzip
 import json
 import mimetypes
 import socket
@@ -599,6 +600,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             deadline = REQUEST_DEADLINE_S
             if getattr(self, "command", "") == "GET" and path == "/api/board":
                 deadline = BOARD_READ_DEADLINE_S
+            elif getattr(self, "command", "") == "GET" and path in {"/api/boss_view", "/api/open-reviews"}:
+                deadline = 85.0
             elif getattr(self, "command", "") == "POST":
                 if path == "/api/confirm_epic_complete":
                     deadline = EPIC_CLOSE_DEADLINE_S
@@ -1314,7 +1317,12 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         )
 
     def _handle_boss_view(self) -> None:
-        view = compute_boss_view(root=self.server.root)
+        from cascade.board.store import board_scan_snapshot
+
+        with board_scan_snapshot():
+            board = merged_board(self.server.root)
+            with merged_board_snapshot(self.server.root, board):
+                view = compute_boss_view(root=self.server.root)
         self._json_response(HTTPStatus.OK, _boss_view_to_dict(view))
 
     def _handle_orphans(self) -> None:
@@ -1690,7 +1698,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         # The connection deadline cannot interrupt Python projection work.
         # Keep a timed-out board read from being multiplied by browser retries
         # or other tabs while its computation is still running.
-        if not self.server._board_read_lock.acquire(blocking=False):
+        # Allow a nearly finished projection to release the slot before
+        # rejecting a competing read (for example after a page navigation).
+        if not self.server._board_read_lock.acquire(timeout=min(0.5, REQUEST_DEADLINE_S / 2)):
             self._json_response_with_headers(
                 HTTPStatus.SERVICE_UNAVAILABLE,
                 {"error": "Board refresh already in progress"},
@@ -1706,10 +1716,17 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         try:
             from cascade.board.store import board_scan_snapshot
 
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            focused = query.get("view") == ["focused"]
             with board_scan_snapshot():
                 board = merged_board(self.server.root)
                 with merged_board_snapshot(self.server.root, board):
-                    payload = board_view_from_index(board, root=self.server.root)
+                    payload = board_view_from_index(
+                        board, root=self.server.root, focused=focused,
+                        epic_id=query.get("epic", [None])[0],
+                        feature_id=query.get("feature", [None])[0],
+                        room_feature_id=query.get("room_feature", [None])[0],
+                    )
                     priorities = read_backlog_priorities(board, root=self.server.root)
                     payload["backlog_feature_priorities"] = {
                         epic_id: _backlog_priority_to_dict(priority)
@@ -1892,7 +1909,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             # This preserves receipt-backed approval and typed prerequisite
             # evidence without introducing a second readiness interpretation.
             board_view = board_view_from_index(
-                board, root=self.server.root
+                board, root=self.server.root, focused=True, epic_id=meta.parent,
+                room_feature_id=meta.id,
             )
             for column in ("1_backlog", "2_active", "3_completed"):
                 row = next(
@@ -2245,9 +2263,21 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         headers: Mapping[str, str] | None = None,
     ) -> None:
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        # SSH-forwarded boards contain highly repetitive JSON. Respect the
+        # browser's encoding negotiation and keep small responses inexpensive.
+        accepts_gzip = any(
+            encoding.strip().lower() == "gzip"
+            for encoding in self.headers.get("Accept-Encoding", "").split(",")
+        )
+        compressed = len(body) >= 4096 and accepts_gzip
+        if compressed:
+            body = gzip.compress(body, compresslevel=1)
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Vary", "Accept-Encoding")
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.send_header("Content-Length", str(len(body)))
