@@ -2,7 +2,7 @@
 id: feat_067_002
 title: Integrate scoped UI design skills into existing agent teams
 tier: feature
-status: active
+status: completed
 parent: epic_067
 children:
 - task_067_002_001
