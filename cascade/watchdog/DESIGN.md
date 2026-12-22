@@ -374,6 +374,21 @@ acceptance criteria; SWE, self-review and Boss playbooks reference the same
 depth contract. Merely having
 a rendered diagram is not proof of completeness.
 
+[resolve_effective_skills](role_skills.py) selects defaults and additive SWE
+paths, then delegates confinement and file-presence checks to
+[effective_skill_paths](skills.py). [dispatch_task](dispatch.py) also validates
+assigned paths against the registered Feature product checkout at admission,
+including paths delivered by a prerequisite before trunk integration.
+[`planning_skill_root`](role_skills.py) selects the admitted Epic or Feature
+product checkout for scoped planning guidance (the document owner can reside
+in a separate tracking repository). Boss guidance uses the supervisor product
+root. The `cascade-watchdog-code` view shows these
+validation entry points, and `cascade-teams-code` shows the shared
+load_role_skills_context entry used by the teams. The same path checks apply
+to all playbooks offered through the repository skill mechanism. File read
+failures propagate as skill-path errors; Task loading and refresh use the
+actual Task checkout while persistence continues at the supervisor root.
+
 Verification: [role defaults and loading](../../tests/watchdog/test_role_skills.py),
 [Task playbooks](../../tests/task/test_skills_context.py),
 [SWE prompt delivery](../../tests/task/test_swe_turn.py), and

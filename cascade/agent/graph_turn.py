@@ -336,12 +336,16 @@ async def run_planning_role_turn(
     reasoning_level, reasoning_source = reasoning_for_role(state, role)
     flex_mode = flex_mode_for_role(state, role)
 
-    from cascade.watchdog.role_skills import load_role_skills_context
+    from cascade.watchdog.role_skills import load_role_skills_context, planning_skill_root
     from cascade.watchdog.skills import SkillPathError
 
     repo = Path(root).resolve()
     try:
-        role_skills = load_role_skills_context(repo, role)
+        skill_root = (
+            planning_skill_root(repo, scope_id)
+            if isinstance(scope_id, str) and scope_id else repo
+        )
+        role_skills = load_role_skills_context(skill_root, role)
     except SkillPathError as exc:
         return role_skills_error_message(role, exc)
 

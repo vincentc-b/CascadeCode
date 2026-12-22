@@ -66,3 +66,57 @@ def test_stdio_servers_speak_jsonl(
     responses = [json.loads(line) for line in completed.stdout.splitlines()]
     assert [response["id"] for response in responses] == [1, 2]
     assert responses[1]["result"]["tools"][0]["name"] == config["tool_names"][0]
+
+
+def test_mint_skill_assignment_over_stdio(tmp_path: Path) -> None:
+    from cascade.agent.mcp_wrappers import ToolEffectCollector, build_planning_custom_tools
+    from cascade.agent.planning_sandbox import PlanningSandbox
+    from cascade.board.store import read_doc
+    from tests.support import add_doc, make_repo
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="active", parent="epic_001")
+    config_path = tmp_path / "mint.json"
+    config_path.write_text(json.dumps({
+        "tier": "feature", "scope_id": "feat_001", "repo_root": str(root),
+        "role": "feature_lead", "tool_names": ["mint_task"],
+    }))
+    skill = "skills/ui-design/SKILL.md"
+
+    def call(method, params, request_id):
+        return {"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}
+
+    def invoke(messages):
+        result = subprocess.run(
+            [sys.executable, "-m", "cascade.agent.mcp_stdio"],
+            input="".join(json.dumps(message) + "\n" for message in messages),
+            cwd=tmp_path, text=True, capture_output=True, check=True, timeout=30,
+            env={**os.environ, "CASCADE_MCP_CONFIG": str(config_path),
+                 "PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        )
+        return [json.loads(line)["result"] for line in result.stdout.splitlines()]
+
+    catalog, first = invoke([
+        call("tools/list", {}, 1),
+        call("tools/call", {"name": "mint_task", "arguments": {
+            "title": "Implement UI", "skills": [skill, skill],
+        }}, 2),
+    ])
+    schema = catalog["tools"][0]["inputSchema"]
+    assert schema["properties"]["skills"] == {"type": "array", "items": {"type": "string"}}
+    assert "skills" not in schema["required"]
+    assert not first.get("isError"), first
+    task_id = json.loads(first["content"][0]["text"])
+    custom = build_planning_custom_tools(PlanningSandbox(
+        scratch_dir=tmp_path, repo_root=root, tier="feature", scope_id="feat_001",
+        role="feature_lead", workspace_dir=root,
+    ), ToolEffectCollector())["mint_task"]
+    assert custom.input_schema == schema
+    verifier = custom.execute({"title": "Verify UI independently", "depends_on": [task_id],
+                               "skills": [skill]}, None)
+    for work_id in (task_id, verifier):
+        doc = read_doc(work_id, root=root)
+        assert doc.meta.skills == [Path(skill)]
+        assert doc.body.split("## Skills\n")[1].split("##")[0].strip() == f"- {skill}"
+    assert read_doc(verifier, root=root).meta.depends_on == [task_id]

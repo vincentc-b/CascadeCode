@@ -293,6 +293,9 @@ def test_mutation_owner_uses_tracking_root_in_split_project(tmp_path: Path) -> N
     move_doc("epic_001", "active", root=target)
     assert read_doc("epic_001", root=target).meta.status == "active"
     assert not list((entry.path / "docs").rglob("*.md"))
+    from cascade.watchdog.role_skills import planning_skill_root
+    assert planning_skill_root(target, "epic_001") == entry.path
+    assert planning_skill_root(tracking, "epic_001") == entry.path
 
 
 def test_mutation_owner_split_root_rejects_changed_owner_despite_completed_sibling(
@@ -558,7 +561,8 @@ def test_dispatch_stacked_branches_and_paths(tmp_path: Path) -> None:
 
 
 def test_active_task_run_is_restored_after_process_restart(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=True)
+    commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -576,6 +580,123 @@ def test_active_task_run_is_restored_after_process_restart(tmp_path: Path) -> No
     assert restored is not None
     assert restored.state == "coding"
     assert restore_active_task_runs(root) == []
+
+
+@pytest.mark.parametrize("change", ["updated", "missing", "invalid_utf8", "escape"])
+def test_branch_local_skill_boot_and_restart(tmp_path: Path, change: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from cascade.task.checkpoint import thread_config
+    from cascade.task.graph import ensure_task_graph
+    from cascade.task.wiring import install_task_wiring, restore_active_task_runs
+    from cascade.task.worktree import clear_task_runs, get_task_run
+    from cascade.watchdog import hooks
+    from cascade.watchdog.role_skills import planning_skill_root
+
+    monkeypatch.setattr(hooks, "_boot", {tier: [] for tier in ("epic", "feature", "task")})
+    monkeypatch.setattr(hooks, "_teardown", {tier: [] for tier in ("epic", "feature", "task")})
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", lambda *_: None)
+    clear_task_runs()
+
+    root = make_repo(tmp_path, models=True, role_skills=True)
+    commit_board(root)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    rel = "skills/ui-design/SKILL.md"
+    add_doc(root, id="task_002", title="Prerequisite", tier="task",
+            status="completed", parent="feat_001")
+    add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001",
+            depends_on=["task_002"], skills=[Path(rel)])
+    _chain(root)
+    feature = get_integration_worktree(root, "feature", "feat_001")
+    skill = feature.path / rel
+    skill.parent.mkdir(parents=True)
+    skill.write_text("branch-local guidance")
+    subprocess.run(["git", "add", rel], cwd=feature.path, check=True)
+    subprocess.run(["git", "commit", "-m", "prerequisite delivers skill"], cwd=feature.path, check=True)
+    assert not (root / rel).exists()
+    assert planning_skill_root(root, "feat_001") == feature.path
+    if change == "updated":
+        import asyncio
+        from cascade.agent.graph_turn import run_planning_role_turn
+        from cascade.agent.types import RoleResult
+        role_skill = "skills/roles/frugal_engineering/SKILL.md"
+        (feature.path / role_skill).write_text("Feature revision guidance")
+        subprocess.run(["git", "add", role_skill], cwd=feature.path, check=True)
+        subprocess.run(["git", "commit", "-m", "update branch role guidance"], cwd=feature.path, check=True)
+
+        async def consume(role, model_id, prompt, **kwargs):
+            assert "Feature revision guidance" in prompt
+            assert "FIXTURE_FRUGAL_PHILOSOPHY" not in prompt
+            return RoleResult(text="scoped role guidance", status="finished")
+
+        monkeypatch.setattr("cascade.workspace.kickoff.model_turn_authorized", lambda: True)
+        assert asyncio.run(run_planning_role_turn(
+            "feature_lead",
+            {"messages": [{"role": "human", "content": "Plan"}],
+             "model_ids": {"feature_lead": "model"},
+             "provider_ids": {"feature_lead": "cursor"}},
+            root=root, run_turn=consume, feature_id="feat_001",
+        )) == "scoped role guidance"
+    install_task_wiring(root)
+    dispatched = dispatch_task("task_001", "human", root=root)
+    assert dispatched.ok, dispatched
+    assert dispatched.event.payload["skills"] == [rel]
+    run = get_task_run("task_001")
+    assert run.state == "coding"
+    graph = ensure_task_graph("task_001", root=root)
+    config = thread_config("task_001")
+    before = graph.get_state(config).values
+    assert before["skill_playbooks"][-1] == {"path": rel, "text": "branch-local guidance"}
+    graph.update_state(config, {"last_queue_offset": 123, "messages": [{"role": "human", "content": "preserved"}]})
+    before = graph.get_state(config).values
+
+    target = run.worktree / rel
+    if change == "updated":
+        target.write_text("refreshed guidance")
+    elif change == "missing":
+        target.unlink()
+    elif change == "invalid_utf8":
+        target.write_bytes(b"\xff")
+    else:
+        target.unlink()
+        outside = tmp_path / "outside.md"
+        outside.write_text("escaped")
+        target.symlink_to(outside)
+    clear_task_runs()
+    from cascade.task.graph import clear_task_graph_sessions
+    clear_task_graph_sessions()
+    restored = restore_active_task_runs(root)
+    if change == "updated":
+        assert restored == [("task_001", "feat_001")]
+        graph = ensure_task_graph("task_001", root=root)
+        after = graph.get_state(config).values
+        assert after["skill_playbooks"][-1] == {"path": rel, "text": "refreshed guidance"}
+        assert {k: v for k, v in after.items() if k != "skill_playbooks"} == {
+            k: v for k, v in before.items() if k != "skill_playbooks"
+        }
+        # A corrective turn after red validation may still have a testing run.
+        # Observe the actual checkpoint prompt at the graph invocation boundary.
+        from cascade.task.swe_turn import augment_swe_prompt_with_skill_paths
+        from cascade.workspace.kickoff import _invoke_role_turn
+
+        run = get_task_run("task_001")
+        run.state = "testing"
+        target.write_text("corrective turn guidance")
+        prompts = []
+        monkeypatch.setattr(graph, "invoke", lambda *_: prompts.append(
+            augment_swe_prompt_with_skill_paths("task_001", "retry", root=root)
+        ))
+        _invoke_role_turn("task_001", "task", root=root, feature_id="feat_001")
+        assert len(prompts) == 1 and "corrective turn guidance" in prompts[0]
+        target.unlink()
+        _invoke_role_turn("task_001", "task", root=root, feature_id="feat_001")
+        assert len(prompts) == 1
+        assert get_task_run("task_001").state == "failed"
+    else:
+        assert restored == []
+        assert get_task_run("task_001").state == "failed"
+        events, _ = read_events("feat_001", 0, root=root)
+        assert any(e.type == "TaskFailed" and "skill_path_error" in e.payload["reason"] for e in events)
+        assert read_doc("task_001", root=root).meta.status == "blocked"
 
 
 def test_active_task_with_fresh_live_lease_is_not_resumed_twice(tmp_path: Path) -> None:
@@ -634,7 +755,8 @@ def test_merge_ready_task_is_not_restarted_as_swe_work(tmp_path: Path) -> None:
 def test_active_task_with_stale_lease_is_reclaimed_once(tmp_path: Path) -> None:
     from datetime import datetime, timedelta, timezone
 
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=True)
+    commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -695,7 +817,8 @@ def test_repair_restores_worktree_without_new_dispatch(tmp_path: Path) -> None:
 def test_startup_resumes_interrupted_task_once_without_new_dispatch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=True)
+    commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")

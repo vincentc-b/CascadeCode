@@ -48,6 +48,8 @@ def _clear_process_state() -> None:
 def _task_board(tmp_path: Path) -> tuple[Path, str]:
     root = make_repo(tmp_path, models=True)
     write_swe_default_role_skills(root)
+    subprocess.run(["git", "add", "skills"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "role skills"], cwd=root, check=True)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
         root,

@@ -614,6 +614,11 @@ their rooms. Multiple resolved owners, missing plans and unsafe work IDs remain
 pending. Split product/tracking roots follow the registered document worktree,
 while the graph fence remains anchored at the canonical tracking runtime root.
 
+Before a Task graph turn on a coding or testing run, [kickoff](kickoff.py) refreshes
+playbooks using the [Task checkpoint contract](../task/DESIGN.md#scoped-playbooks-at-boot).
+The existing graph lock serializes the refresh and turn. A refused refresh
+returns before graph invocation.
+
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 place the invocation and live-observation functions in `cascade-workspace-code`, below

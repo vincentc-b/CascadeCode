@@ -1,5 +1,14 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_dispatch_task", "semantic_id": "element.code.watchdog.dispatch-task", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_planning_skill_root", "semantic_id": "element.code.watchdog.planning-skill-root", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_refresh_playbooks", "semantic_id": "element.code.task.refresh-playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_effective_skills", "semantic_id": "element.code.watchdog.effective-skills", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_skill_paths", "semantic_id": "element.code.watchdog.skill-paths", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_load_playbooks", "semantic_id": "element.code.task.load-playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_restore_runs", "semantic_id": "element.code.task.restore-runs", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_prompt_playbooks", "semantic_id": "element.code.task.prompt-playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_validate_skills", "semantic_id": "element.code.feature.validate-skills", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_visual_context", "semantic_id": "element.code.workspace.visual-context", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_visual_stage", "semantic_id": "element.code.workspace.visual-stage", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_visual_resolve", "semantic_id": "element.code.workspace.visual-resolve", "fragment": "model.dsl"},
@@ -556,10 +565,27 @@
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
   "fragments": [
-    {"path": "model.dsl", "owner": "feat_067_001"},
-    {"path": "views.dsl", "owner": "feat_067_001"}
+    {"path": "model.dsl", "owner": "feat_067_002"},
+    {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "workspace_kickoff_invoke", "semantic_id": "relationship.workspace-kickoff-invoke", "source": "code_workspace_kickoff_live", "destination": "code_workspace_invoke", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_turn_skill_refresh", "semantic_id": "relationship.workspace-turn-skill-refresh", "source": "code_workspace_invoke", "destination": "code_task_refresh_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "feature_mint_skill_root", "semantic_id": "relationship.feature-mint-skill-root", "source": "code_feature_mint", "destination": "code_watchdog_planning_skill_root", "fragment": "model.dsl"},
+    {"dsl_identifier": "agent_planning_skill_root", "semantic_id": "relationship.agent-planning-skill-root", "source": "code_agent_planning", "destination": "code_watchdog_planning_skill_root", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_dispatch_admitted", "semantic_id": "relationship.watchdog-dispatch-admitted", "source": "code_watchdog_dispatch", "destination": "code_watchdog_dispatch_task", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_refresh_checkpoint", "semantic_id": "relationship.task-refresh-checkpoint", "source": "code_task_refresh_playbooks", "destination": "code_task_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_restore_refresh", "semantic_id": "relationship.task-restore-refresh", "source": "code_task_restore_runs", "destination": "code_task_refresh_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_runtime_prompt_playbooks", "semantic_id": "relationship.task-runtime-prompt-playbooks", "source": "code_task_runtime", "destination": "code_task_prompt_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_prompt_graph_read", "semantic_id": "relationship.task-prompt-graph-read", "source": "code_task_prompt_playbooks", "destination": "code_task_graph", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_restoration_lease_check", "semantic_id": "relationship.task-restoration-lease-check", "source": "code_task_restore_runs", "destination": "code_task_leases", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_effective_skill_paths", "semantic_id": "relationship.watchdog-effective-skill-paths", "source": "code_watchdog_effective_skills", "destination": "code_watchdog_skill_paths", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_dispatch_skill_paths", "semantic_id": "relationship.watchdog-dispatch-skill-paths", "source": "code_watchdog_dispatch_task", "destination": "code_watchdog_skill_paths", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_load_playbooks_paths", "semantic_id": "relationship.task-load-playbooks-paths", "source": "code_task_load_playbooks", "destination": "code_watchdog_skill_paths", "fragment": "model.dsl"},
+    {"dsl_identifier": "task_boot_load_playbook_text", "semantic_id": "relationship.task-boot-load-playbook-text", "source": "code_task_refresh_playbooks", "destination": "code_teams_skills", "fragment": "model.dsl"},
+    {"dsl_identifier": "teams_skills_effective", "semantic_id": "relationship.teams-skills-effective", "source": "code_teams_skills", "destination": "code_watchdog_effective_skills", "fragment": "model.dsl"},
+    {"dsl_identifier": "teams_skills_load_text", "semantic_id": "relationship.teams-skills-load-text", "source": "code_teams_skills", "destination": "code_task_load_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "feature_mint_skill_validation", "semantic_id": "relationship.feature-mint-skill-validation", "source": "code_feature_mint", "destination": "code_feature_validate_skills", "fragment": "model.dsl"},
     {"dsl_identifier": "workspace_visual_resolve_destination", "semantic_id": "relationship.workspace-visual-resolve-destination", "source": "code_workspace_visual_resolve", "destination": "code_workspace_visual_destination", "fragment": "model.dsl"},
     {"dsl_identifier": "workspace_visual_resolve_context", "semantic_id": "relationship.workspace-visual-resolve-context", "source": "code_workspace_visual_resolve", "destination": "code_workspace_visual_context", "fragment": "model.dsl"},
     {"dsl_identifier": "workspace_visual_stage_resolve", "semantic_id": "relationship.workspace-visual-stage-resolve", "source": "code_workspace_visual_stage_fn", "destination": "code_workspace_visual_resolve", "fragment": "model.dsl"},
@@ -1109,7 +1135,7 @@
     {"dsl_identifier": "code_feature_rel_40", "semantic_id": "relationship.code-feature-runtime-to-code-feature-registry", "source": "code_feature_runtime", "destination": "code_feature_registry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_rel_41", "semantic_id": "relationship.code-feature-registry-to-code-feature-guard", "source": "code_feature_registry", "destination": "code_feature_guard", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_rel_42", "semantic_id": "relationship.code-feature-runtime-to-code-feature-provider", "source": "code_feature_runtime", "destination": "code_feature_provider", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_task_boot_load", "semantic_id": "relationship.code-task-boot-load", "source": "code_task_boot_skills", "destination": "code_task_playbooks", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_task_boot_load", "semantic_id": "relationship.code-task-boot-load", "source": "code_task_boot_skills", "destination": "code_task_refresh_playbooks", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_playbooks_graph", "semantic_id": "relationship.code-task-playbooks-graph", "source": "code_task_playbooks", "destination": "code_task_graph", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_rel_43", "semantic_id": "relationship.code-task-graph-to-code-task-state", "source": "code_task_graph", "destination": "code_task_state", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_rel_44", "semantic_id": "relationship.code-task-graph-to-code-task-checkpoint", "source": "code_task_graph", "destination": "code_task_checkpoint", "fragment": "model.dsl"},
@@ -1342,5 +1368,5 @@
     {"key": "cascade-diagnostics-code", "fragment": "views.dsl"},
     {"key": "cascade-workspace-code", "fragment": "views.dsl"}
   ],
-  "workspace": {"source": "workspace.dsl", "owner": "feat_067_001"}
+  "workspace": {"source": "workspace.dsl", "owner": "feat_067_002"}
 }

@@ -256,6 +256,21 @@ Libraries, provider/MCP wiring, and the precise sandbox boundaries are described
 
 The integrated Structurizr code view is `cascade-feature-code`. From the supervisor components view, Explore **Feature team**; select a code node for its pinned source. This view is the navigable implementation structure; the diagrams above supplement it with lifecycle context.
 
+## Scoped Task skill assignment
+
+[mint_task](mint.py) accepts additive repository-relative skill paths and
+[_validate_skills](mint.py) checks containment in the Feature product checkout
+and deduplicates paths. It records the assignment in
+Task metadata and the Skills section; the dispatch gate checks file availability.
+A future skill path can be named at minting when a prerequisite Task will deliver
+it. The shared provider-facing mint schema accepts the optional string array
+through guarded planning dispatch. The Task frontmatter is the assignment authority. See [Watchdog skill
+resolution](../watchdog/DESIGN.md#architecture-authoring-skill-delivery) and
+[Task playbook delivery](../task/DESIGN.md#scoped-playbooks-at-boot). The
+`cascade-feature-code` view identifies the mint and validation entry points.
+[Mint tests](../../tests/feature/test_mint.py) exercise metadata persistence
+and confinement.
+
 ## Child admission and recovery
 
 `REQ-FEATURE-REPAIR-001`: Task recovery preserves direct-child scope and checks
