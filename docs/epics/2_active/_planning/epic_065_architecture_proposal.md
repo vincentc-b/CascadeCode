@@ -128,7 +128,7 @@ when implemented; existing anchors must be verified rather than copied blindly.
 | Landscape / context: `cascade-landscape`, `cascade-context` | [root](../../../../DESIGN.md), [package](../../../../cascade/DESIGN.md) | Proposed unchanged: same operator, local Cascade, provider and Git forge. Both owner types already communicate with these systems; target selection changes no system boundary. Architect must confirm labels still describe scoped publication and human merge. | Compare baseline and proposal relationships; trace one Feature CI repair and one Epic conflict through forge and owner. |
 | Containers: `cascade-containers` | [package](../../../../cascade/DESIGN.md), [workspace](../../../../cascade/workspace/DESIGN.md) | Proposed unchanged: existing runtime, Git repository, checkpoint/action state and trusted service operations. No new daemon/store or credential exposure. | Trace persistence and restart against actual modules; verify no module is depicted as a separate deployment. |
 | Components: `cascade-supervisor-components`, `cascade-team-components` | [watchdog](../../../../cascade/watchdog/DESIGN.md), [Feature](../../../../cascade/feature/DESIGN.md), [Epic](../../../../cascade/epic/DESIGN.md), [Boss](../../../../cascade/boss/DESIGN.md) | Admission Task in feat_065_001 and continuation Task in feat_065_002 reconcile observer → owner → Task delivery → publisher → independent postcheck relationships. Retain current component ownership; update descriptions/edges where they obscure actual-target resolution or continuation. | Source trace ordinary, retained-owner and stacked/retargeted routes; confirm ownership and failure fences on both sides. |
-| Code: `cascade-feature-code`, `cascade-watchdog-code` | Feature and Watchdog designs | feat_065_001 route/generation Task owns admission/refresh target source anchors above; its real-Git contract Task owns stacked, local descendant and restart proof. | Native custom views, real declaration kinds, current source paths/symbols and current-generation rejection scenarios. |
+| Code: `cascade-feature-code`, `cascade-watchdog-code`, `cascade-teams-code` | Feature, Watchdog and package designs | feat_065_001 route/generation Task owns admission/refresh target anchors and shared registry evidence persistence in `cascade/review.py::record_feature_review_evidence` and `_observe_external_merge`; its real-Git contract Task owns stacked, local/published descendant and restart proof. | Native custom views, real declaration kinds, current source paths/symbols, current-generation rejection and the reported three-review open-source drift scenario. |
 | Code: `cascade-task-code`, `cascade-feature-code`, `cascade-boss-code`, `cascade-teams-code` | Task, Feature, Boss and package designs | feat_065_002 continuation Task owns delivered/empty-queue and obligation links; history Task owns preparation, validation, target ancestry and terminal-history links. | PR #342 exact journey with completed Task records/unrelated tree assertions; interruption before and after normalization and receipt persistence. |
 | Code: `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code` | Agent, Epic, Feature and package designs | feat_065_003 effective-runtime Task owns role/tool/sandbox wiring; leased-publisher Task owns merge/validation/push/reconciliation links and concurrent-Epic normal/control/failure flows. | Actual ordinary launch/tool path, exact source lease, moved target and competing writer; sanitized disposable GitHub permission proof via production credential path. |
 | Code: `cascade-watchdog-code`, `cascade-boss-code`, `cascade-dashboard-code` | Watchdog, Boss and War Room designs | feat_065_004 postcheck/operator-evidence Task owns exact-head, accepted-merge and actionable projection links. Audit Task reconciles every changed native Code view. | Stale green, current required Recovery contract, accepted merge versus source CI, retained ownership and concrete permission response links. |
@@ -218,3 +218,32 @@ relay is still needed for Epic 070's shared concurrent-Epic acceptance interface
 Package-review closure remains a separate unsupported-source evidence gap.
 Neither queued Feature scope nor this review authorizes execution, installation
 or live writes.
+
+## Published-descendant regression handoff
+
+The human's 19:03 UTC Epic 067 report adds a concrete case to existing
+feat_065_001 scope: open reviews #352/#354/#357 have green published sources
+equal to local Feature refs, while registry source pins remain older and guarded
+recheck reports `review_evidence_persistence_failed/evidence_unavailable`. This
+is supplied production evidence, not a live check performed by this team. The
+Epic and Feature board records preserve exact abbreviated heads and acceptance.
+
+Source inspection confirms `record_feature_review_evidence` rejects differing
+open source revisions at `expected_route`; `_observe_external_merge` does not
+establish open-review descendant reconciliation. The route/generation Task owns
+that shared registry boundary; its existing regression Task must prove legitimate
+published descendants using ancestry/content, immutable original observations,
+unchanged approvals and repair identity, independent exact-candidate checks, and
+repeat/restart deduplication. Healthy reconciliation allocates no repair Task.
+Material divergence, dirty work, changed review identity and lost authority remain
+failure gates. Use isolated worktrees; leave Epic 067 and its active Feature 4
+untouched. Full publication/postcheck remains in the assigned downstream scope.
+
+This case retains landscape/context systems and container/state boundaries.
+Component review must trace observer → shared registry → Feature admission; the
+Code inventory above explicitly includes the shared registry owner. Existing
+DESIGN.md and accepted model remain current-behavior documents; implementing
+Tasks reconcile actual changed symbols and normal/failure/restart diagrams before
+delivery. No speculative current-design edits or snapshot rewrite is proposed.
+Architecture publication must bind the updated plan and proposal; the passing
+browser evidence remains separate from this unimplemented regression.
