@@ -13,9 +13,9 @@ with [model](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/mo
 [views](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 and [source contract](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
 This proposal does not change accepted artifacts, snapshots, ownership or receipts.
-The source contract identifies epic_064 as workspace/fragment owner. The Epic
-Architect must resolve current lineage and use the owner/amendment publication
-path; changing that identifier locally is not authority.
+The source contract identifies epic_064 as workspace/fragment owner. The reviewed
+planning decision keeps the accepted C4 closure unchanged, so no fragment-owner
+amendment is requested and that identifier must not be rewritten locally.
 
 ## Proposed responsibility boundaries
 
@@ -136,10 +136,17 @@ when implemented; existing anchors must be verified rather than copied blindly.
 
 The root design needs no new requirement copy: REQ-ROOT-009 already owns the
 forge boundary, and the shared REQ-REVIEW-OWNER-001 owns scoped conflict repair.
-This is a proposed no-change rationale, pending reconciliation of all interfaces.
-Child designs must own local constraints and link to these IDs. Current design
-edits and native model/contract changes are still outstanding, not waived by this
-inventory or by a successful baseline validator.
+The current root, package, Agent, Epic, Feature, Task, Watchdog, Boss and War Room
+designs already describe the existing observation, owner handoff, durable action,
+exact candidate, scoped publication, independent postcheck and restart contracts.
+Changing them during planning would describe unimplemented behavior as current.
+The same is true of the native model: its landscape, context, container,
+supervisor/team component and affected Code views already explain the present
+boundaries and source entry points. Each implementation Feature must reconcile
+its owning designs, model, source contract and native Code views against the real
+symbols and relationships it changes before delivery. This is the separate
+DESIGN.md no-change reason and the full-stack C4 no-diagram-change rationale for
+the Epic planning proposal.
 
 ## Evidence and outstanding publication work
 
@@ -150,8 +157,10 @@ inventory or by a successful baseline validator.
   its PyPI-only prerequisite lane cannot represent the declared native tools and
   pinned renderer. This remains an explicit evidence gap, despite canonical
   runtime prerequisites being ready.
-- Baseline C4 source-contract validation succeeded: 542 elements, 740
-  relationships, 25 views. This proves source/contract consistency only.
+- Current-source architecture validation succeeded: all five checks in
+  `tests/architecture/test_reconstructed_design.py` passed, including design
+  ownership, stable design IDs/evidence, required base views and mandatory-review
+  Code-node ownership. This proves source/contract consistency only.
 - Proposal verification resolved all 32 local links, all 13 referenced view keys
   against the source contract, and all 26 named source declarations against the
   Python AST. No speculative source anchor was accepted as implemented code.
@@ -164,16 +173,21 @@ inventory or by a successful baseline validator.
   Feature generation-bound repair/publication; Watchdog observation/postcheck;
   Agent sandbox/tool admission; Workspace architecture source/publication;
   Epic sign-off and Boss Feature obligation/closeout interfaces.
-- Epic Architect must reconcile owning DESIGN.md prose, source-linked native
-  Code/model/contract proposal and owner lineage, validate/render using the
-  pinned image, verify source links and actual browsing navigation, commit and
-  publish the exact plan/design/C4 tuple through its authenticated role tool.
-  That publication tool is intentionally unavailable to Epic Manager.
-- Actual UI context → container → component → Code, Level up/deep-link/source
-  opening and warm-reuse performance have not been exercised in this turn.
-  Rendering is not being represented as navigation proof.
+- The final-reconstruction snapshot suite is not current acceptance evidence:
+  three of seven checks in `tests/architecture/test_final_reconstruction_validation.py`
+  fail because captured semantic IDs and artifact hashes do not match the current
+  model/contract bytes. Those historical snapshots were not rewritten.
+- The actual Chromium navigation journey remains a publication blocker. The
+  isolated `mandatory-review` case in
+  `test_mandatory_review_code_navigation_uses_actual_model_and_sources` kept its
+  snapshot operation at HTTP 202 for the full 240-second UI bound, and the page
+  never exposed `#architecture-ready`. A broader run reached the same first-case
+  failure and was stopped before repeating the delay for the remaining cases.
+  Context → container → component → Code, Level up, deep-link, pinned-source
+  opening and warm reuse are therefore not claimed.
 - Live GitHub credential/ruleset/workflow permission and disposable-review push
   proof remain release acceptance prerequisites. No live refs were mutated.
-- Manager sign-off is withheld until the architect publication and open planning
-  questions are resolved and the manager has re-read the final revision. Both
-  planning-role receipts must bind that same current revision/evidence.
+- Architecture publication and Architect sign-off are withheld until the browser
+  navigation blocker is resolved and the exact current plan/design tuple is
+  published. The Manager must then re-read that final revision. Both planning-role
+  receipts must bind the same current revision/evidence.
