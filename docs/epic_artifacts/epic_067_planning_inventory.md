@@ -916,3 +916,40 @@ this is not architecture sign-off. No scope amendment, human authorization or
 runtime activation is indicated by the reported stale-publication guard. Existing
 review repairs and scope-receipt reconciliation retain their owners. No product
 edits, dependency setup, recovery generation or Task restart were performed.
+
+### Exact-plan publication and Task 004 admission confirmed
+
+Feature owner acknowledgment
+`feat067004-task004-admission-84177877-f7ac5df4` reports authenticated Architect
+publication `architecture-publication-f7ce0807b8003887680c4ac4f6d002890d493cb926623e67c884ca0ce069ba58`
+READY, review
+`architecture-review-0d74e6386179ed512b5b2f17d0fa73d03c9624a0b71de4c03904048f038937aa`,
+bound to plan `841778775264a57def439e4c6382461d2d2eda19` and proposal
+`203a0387adc97d25c2ac61434808f21e0295f665`. The owner inspected Task 004
+running on attempt 1 with no incident. These publication and attempt details
+are owner-reported; this Epic did not independently query the publication unit.
+
+Fresh Epic `read_doc` confirms the same Feature plan revision; supervisor
+inspection confirms Feature active without incidents. Read-only Git inspection
+at Feature head `14318458212eb265f3a2997b27320a142115a2cc` confirms Task 004
+active, exact parent revision `84177877`, all three declared dependencies and
+explicit UI skill. Activation commit `f7ac5df47c4364d3f1955cfad2b5924eda43447e`
+has parent `16a4cf20` and is an ancestor of that head. Task 005 remains backlog,
+dependent on 004, with its explicit UI skill intact. This resolves the earlier
+reported startup block; it does not establish candidate acceptance.
+
+Continue the original Task 004 delivery, then normal supervisor admission of
+005 against the integrated candidate. Retain the full independent F3 response
+ordering, canonical GET overlap, same-revision approval, stale refusal,
+detached-host, feedback and retry identity checks from the
+[disposition](epic_067_f3_disposition.md), plus rendered inventory and native
+Code/navigation proof. Existing review repairs and receipt reconciliation stay
+with their current owners. No duplicate dispatch, restart, new scope approval
+or runtime activation is needed for the reported admission.
+
+This acknowledgment changes only a work record. The preceding design-impact
+inventory and named 004/005 ownership still apply at every C4 level; no source,
+DESIGN or model change is proposed here. Final source/design reconciliation,
+rendering and independent acceptance remain pending. Validation: canonical
+Feature reads, Git ancestry and lifecycle metadata inspection, and diff checks;
+no product tests rerun for this documentation-only acknowledgment.
