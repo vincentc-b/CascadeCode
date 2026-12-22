@@ -300,6 +300,8 @@ def test_boot_seeds_swe_model_in_checkpoint(tmp_path: Path) -> None:
 def _boot_ready_board(tmp_path: Path, *, skills: list | None = None) -> tuple[Path, str]:
     root = make_repo(tmp_path, models=True)
     write_swe_default_role_skills(root)
+    from tests.support import commit_board
+    commit_board(root)
     add_doc(root, id="epic_001", title="Parent epic", tier="epic", status="active")
     add_doc(
         root,
@@ -345,6 +347,8 @@ def test_boot_unions_extra_task_skill_with_role_defaults(tmp_path: Path) -> None
     extra = root / "skills" / "custom" / "SKILL.md"
     extra.parent.mkdir(parents=True)
     extra.write_text("custom\n", encoding="utf-8")
+    from tests.support import commit_board
+    commit_board(root)
     task = read_doc(task_id, root=root)
     task.meta.skills = [extra.relative_to(root)]
     write_doc(task, root=root)

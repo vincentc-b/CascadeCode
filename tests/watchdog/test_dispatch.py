@@ -337,6 +337,8 @@ def test_task_boot_uses_the_feature_revision_admitted_at_dispatch(
     from cascade.workspace.types import KickoffReason
 
     root = make_repo(tmp_path, role_skills=True)
+    from tests.support import commit_board
+    commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     _open_feature(root)
@@ -451,9 +453,14 @@ def test_skills_override_and_rejected_paths(tmp_path: Path) -> None:
         skills=[Path("skills/old/SKILL.md")],
     )
     _open_feature(root)
-    skill = root / "skills" / "demo" / "SKILL.md"
+    from cascade.workspace.integration_worktree import get_integration_worktree
+    feature = get_integration_worktree(root, "feature", "feat_001")
+    skill = feature.path / "skills" / "demo" / "SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("# demo\n", encoding="utf-8")
+    import subprocess
+    subprocess.run(["git", "add", "skills"], cwd=feature.path, check=True)
+    subprocess.run(["git", "commit", "-m", "branch-local skill"], cwd=feature.path, check=True)
 
     missing = dispatch_task("task_001", "human", skills=[Path("skills/missing/SKILL.md")], root=root)
     assert missing.reason == "bad_state"
@@ -469,6 +476,15 @@ def test_skills_override_and_rejected_paths(tmp_path: Path) -> None:
     absolute = dispatch_task("task_001", "human", skills=[skill.resolve()], root=root)
     assert absolute.reason == "bad_state"
     assert read_doc("task_001", root=root).meta.path.parent.name == "1_backlog"
+
+    outside = tmp_path / "outside.md"
+    outside.write_text("outside")
+    link = feature.path / "skills" / "escape.md"
+    link.symlink_to(outside)
+    refused = dispatch_task("task_001", "human", skills=[Path("skills/escape.md")], root=root)
+    assert refused.reason == "bad_state"
+    assert "skill_path_error" in refused.detail
+    link.unlink()
 
     accepted = dispatch_task(
         "task_001",

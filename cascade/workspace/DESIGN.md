@@ -613,6 +613,9 @@ identity is lifted to its owning Feature while Feature and Epic identity retain
 their rooms. Multiple resolved owners, missing plans and unsafe work IDs remain
 pending. Split product/tracking roots follow the registered document worktree,
 while the graph fence remains anchored at the canonical tracking runtime root.
+Before a coding or testing Task graph turn, [kickoff](kickoff.py) refreshes
+playbook text from the Task checkout under the existing graph lock. A refused
+refresh returns before graph invocation.
 
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)

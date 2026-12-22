@@ -364,6 +364,13 @@ skills extend and deduplicate SWE defaults; missing or escaping skill paths fail
 validation. Planning and Boss prompts load effective playbook text; Task activation
 loads SWE playbooks into graph state for subsequent turns.
 
+[Task dispatch](dispatch.py) validates assigned paths against the registered
+Feature product checkout, including skills delivered by earlier work on the
+Feature branch. [planning_skill_root](role_skills.py) chooses the admitted
+Epic or Feature product checkout for planning playbooks; Boss uses the
+supervisor product root. [effective_skill_paths](skills.py) checks confinement
+and presence and deduplicates paths.
+
 `DEC-WATCHDOG-SKILLS-001`: [role_skills.py](role_skills.py) owns defaults and
 resolution. [The design skill](../../skills/design/SKILL.md) owns the authoring
 contract, including integrated component-to-code navigation, real source symbols,
