@@ -864,7 +864,7 @@ Registry: `.cascade/worktrees.json`. Paths: `.cascade/worktrees/epic_{id}`, `.ca
 | `dispatch_feature` / `dispatch_task` | Cut branch/worktree + boot + opening / implementation turn |
 | Human chat or comment on live epic/feature | One turn of that team |
 | Queue event the graph must answer | One turn after ingest |
-| `up` resume | Re-attach checkpointer; **recreate missing worktrees and active TaskRun records**; active Tasks resume execution while idle Epic/Feature graphs stay idle |
+| `up` resume | **Recreate missing worktrees and active TaskRun records**; reopen eligible interrupted graphs and queue owners, preserving idle retired Feature checkpoints unopened under the [Workspace restart contract](cascade/workspace/DESIGN.md#queue-eligibility-and-restart) |
 
 Cursor SWE turns receive guarded in-process custom tools because the Cursor bridge does not reliably expose stdio MCP. CLI providers use the equivalent out-of-process SWE MCP server; before dispatching a tool it reconstructs the scoped active `TaskRun` from the worktree registry. Both paths operate on the same Task branch as the watchdog. A failed Task keeps its worktree for supervisor diagnosis and retry; successful merge teardown removes it after the graph invocation has finished checkpointing, including when the merge runs in a LangGraph worker thread.
 
@@ -878,7 +878,12 @@ These do **not** directly start a model turn: the mint tool call itself; War Roo
 pending state and suppress duplicate submissions across background refreshes.
 A durable acknowledgement is shown independently of optional panels; canonical
 board reads determine the final lane and approval state without a page reload.
-See the [War Room refresh design](cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections).
+The browser projects the selected Epic/Feature scope and loads utility details
+on demand. The HTTP boundary serializes expensive board computations and
+negotiates compressed JSON for remote browser sessions. Global attention and
+recovery notifications remain visible across scopes. See the
+[War Room refresh design](cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections)
+for `REQ-WARROOM-REFRESH-001` and `REQ-WARROOM-REFRESH-002`.
 New Epic checkouts are prepared before board registration; a human may resume
 a provably unstarted checkout through the same activation action without
 discarding committed or uncommitted work. See [Watchdog provisioning](cascade/watchdog/DESIGN.md#interrupted-epic-provisioning).

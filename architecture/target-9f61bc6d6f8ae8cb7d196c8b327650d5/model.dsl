@@ -9,7 +9,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
         "cascade.semanticId" "element.system.cascade"
     }
 
-    war_room = container "War Room" "Loopback operator UI and HTTP API." "Python HTTP" {
+    war_room = container "War Room" "Loopback operator UI and HTTP API with focused board reads and on-demand utility panels." "Python HTTP" {
         properties {
             "cascade.semanticId" "element.container.war-room"
         }
@@ -20,7 +20,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
         }
 
-        war_room_http = component "HTTP and operator identity" "Serves the loopback UI and dispatches API requests with local operator identity checks." "cascade.war_room.server" {
+        war_room_http = component "HTTP and operator identity" "Serves the loopback UI, dispatches bounded API requests with local identity checks, and negotiates compressed JSON." "cascade.war_room.server" {
             properties {
                 "cascade.semanticId" "element.component.war-room-http"
                 "cascade.designPath" "cascade/war_room/DESIGN.md"
@@ -33,7 +33,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
         }
 
-        dashboard = component "Dashboard and audit reads" "Owns the safe recovery-progress entry contract and shows work state, immediate lifecycle-action feedback, routing summaries, accountable Feature and Epic review recovery, stored team obligations, independent operator trunk evidence, team transcripts and published projections." "cascade.war_room" {
+        dashboard = component "Dashboard and audit reads" "Projects visible work and on-demand utilities, global attention and recovery notifications, immediate lifecycle feedback, accountable reviews, team obligations, operator evidence and published transcripts." "cascade.war_room" {
             properties {
                 "cascade.semanticId" "element.component.dashboard"
                 "cascade.designPath" "cascade/war_room/DESIGN.md"
@@ -100,7 +100,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/boss/DESIGN.md"
             }
         }
-        workspace_component = component "Workspace" "Resolves lifecycle owners, fences operator trunk synchronization, resumes graph queues and serves revision-pinned architecture." "cascade.workspace" {
+        workspace_component = component "Workspace" "Resolves lifecycle owners, fences trunk synchronization, filters queue and restart candidates before graph access, and serves revision-pinned architecture." "cascade.workspace" {
             properties {
                 "cascade.semanticId" "element.component.workspace"
                 "cascade.designPath" "cascade/workspace/DESIGN.md"
@@ -1052,7 +1052,7 @@ war_room_http_to_diagram_review = war_room_http -> diagram_review "Dispatches pl
     }
 }
 
-war_room_http_to_dashboard = war_room_http -> dashboard "Serves board and audit routes with session-specific badge dismissal, approval readiness and team closure from review and checkout evidence. Team actions have a separate acknowledgement deadline." {
+war_room_http_to_dashboard = war_room_http -> dashboard "Serves focused board and on-demand utility routes with session-specific attention, approval readiness and team closure evidence. Team actions have a separate acknowledgement deadline." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-dashboard"
     }
@@ -1705,6 +1705,15 @@ code_http_handler = element "WarRoomRequestHandler" "Class" "Dispatches API and 
     }
 }
 
+code_http_json_response = element "WarRoomRequestHandler._json_response_with_headers" "Method" "Serializes JSON, negotiates gzip for responses of at least 4096 bytes and sets the encoded length and Vary header." {
+    properties {
+        "cascade.semanticId" "element.code.http.json-response"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._json_response_with_headers"
+    }
+}
+
 code_http_brief_template = element "brief_template" "Function" "Returns provider-neutral defaults and saved neutral or legacy brief selections without provider discovery." {
     properties {
         "cascade.semanticId" "element.code.http.brief-template"
@@ -1792,6 +1801,12 @@ code_http_health_projection = element "supervisor_health_http_payload" "Function
         "cascade.parent" "element.component.war-room-http"
         "cascade.sourcePath" "cascade/workspace/supervisor_readiness.py"
         "cascade.sourceSymbol" "supervisor_health_http_payload"
+    }
+}
+
+http_handler_to_json_response = code_http_handler -> code_http_json_response "Serializes negotiated JSON responses" {
+    properties {
+        "cascade.semanticId" "relationship.http-handler-to-json-response"
     }
 }
 
@@ -1923,7 +1938,25 @@ code_dashboard_router = element "WarRoomRequestHandler.do_GET" "Method" "Routes 
     }
 }
 
-code_dashboard_render = element "render_war_room_page" "Function" "Renders the main work dashboard shell, including the collapsed Feature Merged section." {
+code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time, briefly waits for a finishing read and returns 503 with Retry-After when busy. Holds the slot through disconnect and response completion." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-gate"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_board"
+    }
+}
+
+code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Parses the requested focus, reuses one merged board snapshot and appends canonical priority and attention evidence before encoding the response." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-response"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._build_board_response"
+    }
+}
+
+code_dashboard_render = element "render_war_room_page" "Function" "Renders the dashboard shell with collapsed completed lanes and demand-loaded utility panels." {
     properties {
         "cascade.semanticId" "element.code.dashboard.render"
         "cascade.parent" "element.component.dashboard"
@@ -1968,7 +2001,7 @@ code_dashboard_reader = element "read_audit_projection" "Function" "Reads a boun
     }
 }
 
-code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Reads accountable review rows from persisted evidence and excludes observed merged and closed reviews, including merges pending delivery verification." {
+code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Reads accountable open reviews and team checks on demand under one request-local board scan snapshot. Excludes observed merged and closed reviews, including merges pending delivery verification." {
     properties {
         "cascade.semanticId" "element.code.dashboard.open-reviews"
         "cascade.parent" "element.component.dashboard"
@@ -1977,12 +2010,21 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Read
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Projects observed merged Features into the collapsed Merged section, with outstanding delivery and live-team attention separate from canonical lifecycle status. Open or closed-unmerged reviews remain Active. Provider-neutral Epic briefs show selection required until activation." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Scopes row enrichment to visible Epics, selected or active-Epic Features and selected Feature Tasks. Batches review evidence, retains global recovery notifications and uses the complete board for readiness. Keeps Merged and Active presentation and delivery attention separate from canonical lifecycle." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/serialize.py"
         "cascade.sourceSymbol" "board_view_from_index"
+    }
+}
+
+code_dashboard_epic_snapshots = element "epic_review_snapshots" "Function" "Decodes all requested Epic review snapshots from one persisted registry revision for presentation and scope selection." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.epic-snapshots"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "epic_review_snapshots"
     }
 }
 
@@ -2094,7 +2136,34 @@ code_dashboard_lifecycle_ui = element "lifecycleActionButton" "Function" "Shows 
     }
 }
 
-code_dashboard_board_refresh = element "loadBoardView" "Function" "Shares bounded board reads, fetches after writes, defers row replacement during a button press and refreshes Open Reviews when awaiting-review ID and URL pairs change." {
+code_dashboard_scope_query = element "boardScopeQuery" "Function" "Specifies the selected Epic, selected Feature and attached Feature room for the focused board read." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.scope-query"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "boardScopeQuery"
+    }
+}
+
+code_dashboard_bootstrap = element "bootstrapWarRoom" "Function" "Starts health and audit alongside board loading, defers expensive utility reads until expansion, and starts chat and recent toast polling after the board." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.bootstrap"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "bootstrapWarRoom"
+    }
+}
+
+code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Schedules one visible-tab board poll after ten seconds on success, backing off to sixty seconds after failures." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-poll"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "scheduleBoardPoll"
+    }
+}
+
+code_dashboard_board_refresh = element "loadBoardView" "Function" "Shares reads for a matching focus, fetches after writes or lens changes, discards superseded responses and renders before cancellation lookup completes with cancellation disabled. Defers row replacement during a pointer gesture. Refreshes Open Reviews only when open." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-refresh"
         "cascade.parent" "element.component.dashboard"
@@ -2142,12 +2211,42 @@ dashboard_chat_compose_to_transcript_ui = code_dashboard_chat_compose -> code_da
     }
 }
 
+dashboard_router_to_board_gate = code_dashboard_router -> code_dashboard_board_gate "Routes board GET to single-flight admission" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-router-to-board-gate"
+    }
+}
+
+dashboard_board_gate_to_response = code_dashboard_board_gate -> code_dashboard_board_response "Runs only one expensive board computation" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-gate-to-response"
+    }
+}
+
+dashboard_board_response_to_columns = code_dashboard_board_response -> code_dashboard_board_columns "Supplies one full board snapshot and requested lens" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-response-to-columns"
+    }
+}
+
+dashboard_board_response_to_json = code_dashboard_board_response -> code_http_json_response "Returns negotiated compressed JSON" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-response-to-json"
+    }
+}
+
 dashboard_router_to_open_reviews = code_dashboard_router -> code_dashboard_open_reviews "Dispatches the open-review read route" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-router-to-open-reviews"
     }
 }
 
+
+dashboard_columns_to_epic_snapshots = code_dashboard_board_columns -> code_dashboard_epic_snapshots "Batches Epic review records before row projection" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-columns-to-epic-snapshots"
+    }
+}
 
 dashboard_board_columns_to_review_projection = code_dashboard_board_columns -> code_dashboard_review_projection "Consumes review disposition and verification state for the Merged presentation without changing canonical lifecycle or granting closeout authority" {
     properties {
@@ -2215,13 +2314,43 @@ dashboard_lifecycle_to_board_refresh = code_dashboard_lifecycle_ui -> code_dashb
     }
 }
 
-dashboard_board_refresh_to_review_ui = code_dashboard_board_refresh -> code_dashboard_review_ui "Refreshes Open Reviews when awaiting-review membership changes" {
+dashboard_board_refresh_to_review_ui = code_dashboard_board_refresh -> code_dashboard_review_ui "Refreshes open review panel when visible membership changes" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-board-refresh-to-review-ui"
     }
 }
 
-dashboard_board_refresh_to_router = code_dashboard_board_refresh -> code_dashboard_router "Reads fresh lifecycle projections" {
+dashboard_refresh_to_scope_query = code_dashboard_board_refresh -> code_dashboard_scope_query "Captures scope and rejects a superseded response" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-refresh-to-scope-query"
+    }
+}
+
+dashboard_bootstrap_to_refresh = code_dashboard_bootstrap -> code_dashboard_board_refresh "Loads initial focused board before optional details" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-bootstrap-to-refresh"
+    }
+}
+
+dashboard_bootstrap_to_health = code_dashboard_bootstrap -> code_dashboard_health_poll "Starts health independently of board latency" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-bootstrap-to-health"
+    }
+}
+
+dashboard_bootstrap_to_poll = code_dashboard_bootstrap -> code_dashboard_board_poll "Starts visible-tab polling after initial load" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-bootstrap-to-poll"
+    }
+}
+
+dashboard_poll_to_refresh = code_dashboard_board_poll -> code_dashboard_board_refresh "Refreshes after the previous request settles" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-poll-to-refresh"
+    }
+}
+
+dashboard_board_refresh_to_router = code_dashboard_board_refresh -> code_dashboard_router "Requests the current focused board projection" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-board-refresh-to-router"
     }
@@ -5236,7 +5365,7 @@ code_workspace_owner_live = element "graph_turn_owner_is_live" "Function" "Obser
     }
 }
 
-code_workspace_queue_kickoff = element "kickoff_graph_queue_event" "Function" "Schedule delivery only when the durable queue is ahead of its checkpoint cursor." {
+code_workspace_queue_kickoff = element "kickoff_graph_queue_event" "Function" "Schedule delivery when the nonempty durable queue differs from its checkpoint cursor, including recreated queues." {
     properties {
         "cascade.semanticId" "element.code.workspace.queue-kickoff"
         "cascade.parent" "element.component.workspace"
@@ -5625,7 +5754,7 @@ watchdog_result_to_transition_notify = code_watchdog_result -> code_watchdog_tra
 
 // Review observation and graph queue eligibility.
 
-code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Select active, recovery, or retained nonterminal Feature owners whose queue is ahead of its cursor." {
+code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Filter to nonempty durable queues, batch retained Feature delivery evidence for queued owners, and schedule eligible cursors that differ from queue size." {
     properties {
         "cascade.semanticId" "element.code.workspace.delivery"
         "cascade.parent" "element.component.workspace"
@@ -5634,12 +5763,21 @@ code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Select ac
     }
 }
 
-code_workspace_resume = element "resume_inflight_graphs" "Function" "Reconcile saved operator answers and rejoin eligible graphs by durable queue and checkpoint evidence after restart." {
+code_workspace_resume = element "resume_inflight_graphs" "Function" "Reconcile saved operator answers and resume eligible graph state. Skip idle completed Features under completed Epics with no pending recovery, actionable delivery or queued bytes." {
     properties {
         "cascade.semanticId" "element.code.workspace.resume"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/kickoff.py"
         "cascade.sourceSymbol" "resume_inflight_graphs"
+    }
+}
+
+code_workspace_queue_ahead = element "_queue_is_ahead" "Function" "Checks queue bytes before graph access. Empty queues bypass the checkpoint and nonempty changed sizes detect unread or recreated queues." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.queue-ahead"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "_queue_is_ahead"
     }
 }
 
@@ -5658,6 +5796,15 @@ code_workspace_delivery_locked = element "_run_queue_delivery_locked" "Function"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/kickoff.py"
         "cascade.sourceSymbol" "_run_queue_delivery_locked"
+    }
+}
+
+code_workspace_retained_features = element "_retained_feature_deliveries" "Function" "Batches nonterminal completed Feature delivery projections against the existing merged board, optionally limited to owners with queued bytes." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.retained-features"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "_retained_feature_deliveries"
     }
 }
 
@@ -5769,19 +5916,31 @@ code_boss_review_pending = element "feature_review_pending" "Function" "Retain o
     }
 }
 
+workspace_delivery_to_queue_ahead = code_workspace_delivery -> code_workspace_queue_ahead "Inspects cursor only for nonempty queues" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-delivery-to-queue-ahead"
+    }
+}
+
+workspace_queue_kickoff_to_queue_ahead = code_workspace_queue_kickoff -> code_workspace_queue_ahead "Avoids opening checkpoints for empty queue wakeups" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-queue-kickoff-to-queue-ahead"
+    }
+}
+
 code_workspace_delivery_to_schedule = code_workspace_delivery -> code_workspace_schedule "Schedules unread queue delivery" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-delivery-to-schedule"
     }
 }
 
-code_workspace_delivery_to_retained_feature = code_workspace_delivery -> code_workspace_retained_feature "Includes retained completed Feature owners" {
+code_workspace_delivery_to_retained_feature = code_workspace_delivery -> code_workspace_retained_features "Batches retained owners with nonempty queues" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-delivery-to-retained-feature"
     }
 }
 
-code_workspace_resume_to_retained_feature = code_workspace_resume -> code_workspace_retained_feature "Rechecks retained ownership during restart" {
+code_workspace_resume_to_retained_feature = code_workspace_resume -> code_workspace_retained_features "Rechecks retained ownership before restart eligibility" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-resume-to-retained-feature"
     }
@@ -5802,6 +5961,12 @@ code_workspace_retained_feature_to_delivery_view = code_workspace_retained_featu
 code_workspace_descendant_proof_to_delivery_view = code_workspace_descendant_proof -> code_boss_delivery_view "Requires terminal current-generation delivery before persistence or removal" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-descendant-proof-to-delivery-view"
+    }
+}
+
+workspace_resume_to_queue_ahead = code_workspace_resume -> code_workspace_queue_ahead "Checks unread input only after restart eligibility" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-resume-to-queue-ahead"
     }
 }
 

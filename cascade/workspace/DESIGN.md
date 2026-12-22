@@ -530,16 +530,38 @@ and repository-lifecycle owner.
 
 ### Queue eligibility and restart
 
+`REQ-WORKSPACE-QUEUE-001`: Recovery preserves the original queue, graph and
+admitted action identities across restart. An idle historical Feature under a
+physically completed Epic needs current delivery work before recovery opens
+its checkpoint. The absence of a queue also permits the ordinary queue poll
+to bypass checkpoint access. Persisted recovery actions and eligible
+interrupted turns remain resumable through the owning graph.
+
 [deliver_queue_kickoffs](kickoff.py) selects active teams and teams named by
-pending durable recovery actions when their queue is ahead of its saved cursor.
-It also retains a completed Feature whose shared delivery projection is
-nonterminal, preserving its original review and graph identity.
+pending durable recovery actions when their nonempty queue is ahead of its
+saved cursor. It checks queue sizes first and batches retained-delivery
+projection only for those queue owners. [`_queue_is_ahead`](kickoff.py) returns
+false for an empty or absent queue before opening the graph; a nonempty queue
+whose size differs from its cursor remains eligible, including a recreated
+shorter queue. A completed Feature whose shared delivery projection is
+nonterminal retains its original review and graph identity when it has queued
+input.
 [resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
 interrupted turns, unread events and unanswered staged input. A completed-path
-Feature with an open, missing, stale or otherwise nonterminal review remains in
-this boundary. A generic queued message advances its checkpoint cursor but does
-not admit repair or start a role turn; an interrupted checkpoint or current
-admitted repair resumes the same graph.
+Feature with nonterminal review evidence and a physically completed Epic
+parent skips checkpoint inspection when no pending recovery names it, the
+delivery is nonactionable and its queue is empty. The active parent, a nonempty
+queue, an actionable delivery or pending recovery preserves the established
+restart path. A generic queued message advances its checkpoint cursor; repair
+authority and role invocation still require the existing admitted input and
+ownership gates.
+
+`DEC-WORKSPACE-QUEUE-001`: Use the cheap durable queue-size observation and
+parent lifecycle evidence before compiling or opening a graph. Batch
+[`_retained_feature_deliveries`](kickoff.py) against the merged board snapshot;
+legacy unverified review records remain visible in delivery projections while
+idle retired teams avoid retaining SQLite connections and graph instances.
+The locked delivery path independently rechecks its owning Feature.
 
 [_schedule_queue_delivery](kickoff.py) coalesces process-local jobs.
 [_run_queue_delivery_locked](kickoff.py) rechecks eligibility under the graph
@@ -549,8 +571,13 @@ are process-local. Restart reconstructs eligible jobs from durable inputs.
 
 ```mermaid
 flowchart LR
-    Scan[Queue scan or startup resume] --> Eligible{Active, pending recovery or retained Feature?}
-    Eligible -->|no| Retain[Leave queue without a role turn]
+    Scan[Ordinary queue scan] --> Queue{Nonempty queue?}
+    Queue -->|no| Retain[Leave checkpoint unopened]
+    Queue -->|yes| Eligible{Active, pending recovery or retained Feature?}
+    Startup[Startup resume] --> Historical{Idle completed Feature under completed Epic?}
+    Historical -->|yes, no recovery or queued work| Retain
+    Historical -->|eligible resume candidate| Eligible
+    Eligible -->|no| Retain
     Eligible -->|yes and actionable input| Schedule[Coalesced graph worker]
     Eligible -->|retained Feature with unread input| Schedule
     Schedule --> Recheck[Recheck eligibility under graph lock]
@@ -562,7 +589,9 @@ flowchart LR
 These entry points appear in `cascade-workspace-code`, reached through the
 [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
 The [completed-recovery kickoff tests](../../tests/workspace/test_completed_recovery_kickoff.py)
-exercise eligible recovery and completed-team refusal. Shared authority remains
+exercise empty queues, retired historical Features, explicit completed-team
+recovery and completed-team refusal. The [restart convergence tests](../../tests/workspace/test_feat_017_restart_convergence.py)
+verify interrupted and staged role input resumes once. Shared authority remains
 owned by [the package recovery contract](../DESIGN.md#delivery-and-review-boundaries).
 
 ### Invocation evidence

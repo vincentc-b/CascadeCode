@@ -525,6 +525,10 @@ introduction evidence and event identity before
 queue cursor under graph ownership. The [Epic checkpoint](../epic/checkpoint.py),
 [Feature checkpoint](../feature/checkpoint.py) and durable queue retain role progress and cursor; a new process resumes eligible
 interrupted work rather than treating an unread event as a new repair generation.
+The watchdog hands queue discovery to the [Workspace eligibility and restart
+contract](../workspace/DESIGN.md#queue-eligibility-and-restart) under
+`REQ-WORKSPACE-QUEUE-001`. Empty queues and idle retired Features are filtered
+before checkpoint access while pending admitted recovery remains wakeable.
 
 [bind_incident_budget](../task/incident_budget.py) and
 [admit_provider_turn](../agent/provider_metering.py) retain the original
