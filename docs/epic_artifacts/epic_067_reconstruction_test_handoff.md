@@ -106,6 +106,75 @@ acceptance remain pending. Return control for normal child integration.
 
 ## Maintainer relay and revision check
 
+### Additional current-owner assertion after keyboard repair
+
+Feature message `feat_067_004:feat_067_004:006-merged-007-architecture-repin:15268d159`
+reports Task 006 completed and merged at `f7cef9cba2c94bcdebf4d3b561479ff4e6fa86d4`.
+Read-only Git confirms that merge is an ancestor of Feature candidate
+`15268d159dac34fcaeb06a91b1a2e9668a28374c`. Canonical Feature plan remains
+`816003ba0482b82961a550317169d8340c839eaa`; Epic supervisor inspection reports
+Feature 4 active with no incidents. Task 007 remains the existing independent
+verifier. The Feature owner reproduced planning gate refusal `artifact_changed`;
+its authenticated Architect must renew publication against the actual current
+artifacts and verify the gate before normal supervised 007 admission. No renewal
+receipt or 007 startup is established by this handoff.
+
+The additional failing check is
+`tests/architecture/test_reconstructed_design.py::test_current_c4_contract_retains_required_base_views`.
+It passes its required-view assertion, then fails at line 83 because the test
+expects `contract.owner == "epic_064"`, while the current owner is
+`feat_067_002`. Epic reproduction on `0ab455a66`:
+
+```text
+python -m pytest -q tests/architecture/test_reconstructed_design.py::test_current_c4_contract_retains_required_base_views --tb=short
+1 failed in 0.79s (exit 1)
+```
+
+The test SHA256 is
+`9c5ceefa3913827e07834c468c4270a495dbf597d0ee419d23ee7896d41e2c8b`
+at baseline `99fb7d8c`, admitted repair base `44c75ff1`, Feature candidate
+`15268d159` and Epic `0ab455a66`; all four contracts have owner `feat_067_002`.
+The full Epic and Feature contracts differ in Code declarations, so the Epic
+run is corroboration, not an exact-candidate rerun. Feature separately reports
+the same single failure in 1.34s on `15268d159`. Baseline classification does
+not establish the correct ownership invariant or waive the failure.
+
+Added the assertion to the existing assigned maintainer route in
+[issue #361](https://github.com/vincentc-b/CascadeCode/issues/361#issuecomment-7968617886).
+Owner acknowledgment and disposition remain pending. Require a provenance-based
+reviewed correction or an accountable disposition identifying the check, impact
+and follow-up. Preserve fragment-owner consistency, required views, semantic-ID
+integrity and invalid-owner failures. Do not obtain green tests by substituting
+another delivery-specific literal or rewriting historical snapshots. In addition
+to the original seven-case module, require all five cases in
+`test_reconstructed_design.py` on the reviewed correction and again on the
+integrated Feature candidate after accepted guarded sync, or accountable
+per-check dispositions for remaining failures. The original three reconstruction
+failures and export provenance question remain unresolved.
+
+Reviewed Task 006 report, actual `war_room.js` selection/focus diff and War Room
+DESIGN update. The design describes native lens toggles, local pressed state,
+keyed restoration and heading fallback without delivery attribution. Root DESIGN
+§§12.1–12.2 continues to own verification/provenance boundaries. Root DESIGN,
+UI-DESIGN and C4 artifacts are unchanged from `8e9a962fe` to `15268d159`.
+The report records current validation of 591 elements, 810 relationships and
+25 views; that result is owner evidence, not an Epic rerun. Its level-by-level
+rationale retains context actors, container persistence, component ownership and
+the existing Dashboard focused-read/failure anchors; local `selectLens` remains
+inside `buildRow`. Independent 007 must verify actual repaired interaction,
+source links, normal/failure paths and navigation at its admitted revision.
+The changed owning design bytes still require exact-artifact publication; an
+unchanged model does not discharge that gate.
+
+This turn changes only this planning handoff. No additional DESIGN/model edit
+is needed for routing a test-invariant question: actors, runtime boundaries,
+source symbols, persistence and recovery are unchanged by the handoff itself.
+No independent render/navigation or keyboard acceptance is claimed. The separate
+responsive PR #359, eleven priority API cases and four provider lifecycle errors
+retain their existing owner paths and candidate-rerun requirements. No duplicate
+repair, configuration, dispatch or approval bypass is authorized. Feature and
+Epic acceptance remain pending. Return control for normal supervised delivery.
+
 [Issue #361](https://github.com/vincentc-b/CascadeCode/issues/361) routes the
 three failures to repository maintainer `vincentc-b` for architecture test
 triage. Acknowledgment and reviewed disposition remain pending.
