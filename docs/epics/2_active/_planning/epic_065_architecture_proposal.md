@@ -161,8 +161,8 @@ the Epic planning proposal.
   `tests/architecture/test_reconstructed_design.py` passed, including design
   ownership, stable design IDs/evidence, required base views and mandatory-review
   Code-node ownership. This proves source/contract consistency only.
-- Proposal verification resolved all 32 local links, all 13 referenced view keys
-  against the source contract, and all 26 named source declarations against the
+- Proposal verification resolved all 33 local links, all 13 referenced view keys
+  against the source contract, and all 28 named source declarations against the
   Python AST. No speculative source anchor was accepted as implemented code.
 - `timeout --kill-after=10s 120s python -m pytest -q
   tests/test_late_repair_convergence.py --tb=short` reported two passing tests
@@ -247,3 +247,33 @@ Tasks reconcile actual changed symbols and normal/failure/restart diagrams befor
 delivery. No speculative current-design edits or snapshot rewrite is proposed.
 Architecture publication must bind the updated plan and proposal; the passing
 browser evidence remains separate from this unimplemented regression.
+
+## Current Architect publication handoff
+
+Reviewed plan revision `0fefa7d1f2569ca143cfbc0248f9f7e87603cd70`,
+including the published-descendant regression and the Architect's resolved
+no-diagram-change decision. The added case changes the implementation acceptance
+for the existing observer → shared registry → Feature admission boundary; it does
+not add a person, system, container, store, component owner or implemented code
+relationship. The current model's `record_feature_review_evidence` node describes
+only the existing merged-source proof, so the proposal does not misrepresent the
+open-review descendant behavior as implemented.
+
+Publication pins [the package design](../../../../cascade/DESIGN.md), which owns
+`REQ-REVIEW-OWNER-001`, while citing root `REQ-ROOT-009` and every affected view
+listed above. The separate DESIGN.md no-change reason is that the current root,
+package and child designs already describe today's observation, owner handoff,
+durable action, exact publication, independent postcheck and restart contracts;
+the implementing Features must reconcile changed symbols and behavior before
+delivery. The full-stack no-diagram-change reason is that landscape/context
+actors, container/state boundaries and component ownership remain the same, and
+the 13 affected native Code views already expose the current entry points without
+claiming the proposed behavior.
+
+The current-source architecture suite passes (5 tests). A fresh proposal check
+resolves 33 local links, 13 view keys and 28 Python declarations. The recorded
+bounded Chromium journey proves context → container → component → Code, Level up,
+deep-link restoration, pinned source opening and warm reuse. Historical snapshot
+failures, package-review source coverage and live GitHub permission/end-to-end
+proof remain explicit downstream gaps; they do not establish current design and
+are not rewritten or claimed by this publication.
