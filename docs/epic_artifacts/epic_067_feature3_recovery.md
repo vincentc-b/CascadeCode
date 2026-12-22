@@ -85,6 +85,95 @@ The next Epic turn must inspect the owner results and verify Feature 3's actual
 canonical dispatch; neither topology repair nor Feature 3 startup is claimed
 here. End this planning turn so child delivery can proceed.
 
+## Registered branch recovery and verified Feature 3 dispatch
+
+The operator supplied isolated merge `af4967f5` and fixture correction
+`8eeec4708b0acb092867ed7a1a30c568eaf4cac5`, and explicitly directed the Epic
+owner to retry the existing branch-update action. The registered
+`retry_integration_branch_update` call for
+`feat_067_002:integration_branch_update` returned **completed**, attempt **1**,
+with no failure classification. Its durable successful attempt completed at
+`2026-12-22T04:16:04.633047+00:00` and records merge
+`07a2747095a852a2011537739f87b222bc50648f`, `no_op=false`.
+
+Git independently confirms that this canonical merge has parents
+`dedf080be0386f9e50287d7a27a9d6a4cf64eefb` and
+`2a3ad775b306b937b01f192eeb1d9343e7e0d25f`. Both ancestry checks pass and
+`git diff --quiet dedf080b 07a27470` passes: the merge preserves both histories
+and changes no tracked file bytes. The isolated operator merge was not pushed
+or published as a Task deliverable.
+
+**Feature 3 actually started.** The canonical dispatch attempt sidecar records
+`dispatch-00000000000000000938` at
+`2026-12-22T04:16:33.487981+00:00`, outcome `started`, no reason code or detail.
+The dispatch registry binds `feat_067_003` to base `feat/feat_067_002` and
+predecessor `feat_067_002`. Its branch exists, contains `07a27470`, and has
+subsequent Feature/Task planning commits. The attempt records approval, board,
+dependencies, provider and review as current; its `dispatch_base` observation
+remains `unknown`, so no claim is made that every readiness projection has
+settled. That projection does not erase the durable successful dispatch.
+
+The Epic also invoked `supervise_child(recover)` for Feature 3. That client
+wait was terminated after a prolonged no-result call; its return value is
+unknown. Read-only queue inspection confirms its generation-keyed TeamMessage
+was durably appended at `2026-12-22T04:16:35.034241+00:00` with identity
+`epic_067:supervise:feat_067_003:4f53cda18c2baa0c`. A later inspect call also
+did not return during the bounded client wait. Startup evidence above comes
+from canonical sidecars and Git, not an assumed supervision response. No
+duplicate recovery or successful Task restart was requested.
+
+## Separate open-review repair input and remaining runtime prerequisite
+
+The two original generation-1 review repair actions remain unchanged in the
+canonical execution sidecar: phase `waiting`, blocker `stale_target_head`, next
+action `refresh_review_observation`, no repair Task assigned:
+
+- Feature 1: `feature_repair:feat_067_001:a743d463ee254b8a4b79b892`.
+- Feature 2: `feature_repair:feat_067_002:4f8c4fc8ac25f3c62b561b09`.
+
+The review registry still pins PR #352 source `147144e1` and PR #354 source
+`3c22689a`; PR #354's recorded mandatory Recovery contract remains failed.
+Neither review reconciliation nor green CI is claimed. Local Feature 1 has
+advanced again through managed Feature 3 document relocation (`685a3b27` at
+observation); any later review admission must inspect exact current heads
+rather than treat the former head as permanently current. Preserve the
+original receipts and reviews. Their supported observation/admission recovery
+remains a distinct runtime-owner prerequisite, rather than a current Feature 3
+dispatch blocker. No new human approval requirement was observed.
+
+When normal admission permits Feature 2's repair Task, use only the four-line
+fixture correction from `8eeec470` as its prepared input. In
+`tests/test_late_repair_convergence.py::_completed_feature`, immediately after
+`make_repo(tmp_path, role_skills=role_skills)`, it conditionally stages and
+commits `skills` when `role_skills` is true. This makes branch-local playbooks
+follow admitted child checkouts. The operator reports both exact previously
+failing parametrizations passed (2 passed in 62.11 seconds); this Epic turn
+inspected the diff but did not independently rerun those implementation tests.
+The Feature owner must validate the repair and normal publication safeguards,
+reconcile current architecture evidence as needed, and republish original
+PR #354 through its existing gates. Preserve successful Tasks and managed
+lifecycle documents; do not publish the isolated merge as implementation.
+
+The attempted direct-child fixture-input message used stable request ID
+`epic_067:feature3-branch-retry-fixture-input-20261222`. Its client wait was
+terminated without a result, and subsequent queue inspection did not establish
+that message's persistence. This committed section is the shared planning
+handoff; message acknowledgement is not claimed. A later owner turn may retry
+that same request identity rather than inventing a second repair action.
+
+Reviewed `cascade/epic/DESIGN.md` Turn lifecycle and Immediate-child recovery,
+`cascade/epic/branch_recovery.py::retry_integration_branch_update`,
+`cascade/team_branch_recovery.py::retry_team_integration_branch_update`, and
+`cascade/workspace/branch_synchronization.py::_update_integration_branch`.
+The implemented completed-Feature recovery path, persisted owner decision,
+attempt receipt and guarded merge explain the observed result. This closeout
+changes only the owned work record: landscape/context actors, containers,
+components, native Code symbols and behavioral contracts remain unchanged.
+No architecture/model publication or design edit is required. Checks consist
+of the registered recovery result, read-only canonical receipt/dispatch/queue
+inspection, Git ancestry and tree equality, and `git diff --check`. Feature 3
+owns execution; the review owners retain the separate CI/review repairs.
+
 ## Design review and validation
 
 Reviewed [Epic immediate-child recovery](../../cascade/epic/DESIGN.md#immediate-child-recovery)
