@@ -463,3 +463,34 @@ def test_server_rejects_work_beyond_handler_limit(tmp_path):
         server.server_close()
         thread.join(timeout=5)
     assert not first_error
+
+
+def test_board_retry_does_not_duplicate_timed_out_projection(war_room_server, monkeypatch):
+    base, _root, server = war_room_server
+    entered = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def slow_board(handler):
+        calls.append(handler)
+        entered.set()
+        release.wait(timeout=5)
+        handler._json_response(HTTPStatus.OK, {"ok": True})
+
+    monkeypatch.setattr(WarRoomRequestHandler, "_build_board_response", slow_board)
+    monkeypatch.setattr("cascade.war_room.server.REQUEST_DEADLINE_S", 0.1)
+    monkeypatch.setattr("cascade.war_room.server.BOARD_READ_DEADLINE_S", 0.2)
+    try:
+        with pytest.raises((urllib.error.URLError, http.client.RemoteDisconnected, ConnectionError)):
+            urllib.request.urlopen(base + "/api/board", timeout=2)
+        assert entered.is_set()
+        code, body = _get_expect_error(base + "/api/board")
+        assert code == HTTPStatus.SERVICE_UNAVAILABLE
+        assert body == {"error": "Board refresh already in progress"}
+        assert len(calls) == 1
+    finally:
+        release.set()
+        assert not server.join_handler_threads(server.snapshot_handler_threads(), timeout=2)
+
+    assert _get(base + "/api/board")[1] == {"ok": True}
+    assert len(calls) == 2
