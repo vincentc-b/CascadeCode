@@ -8,6 +8,7 @@ children:
 - feat_065_001
 - feat_065_002
 - feat_065_003
+- feat_065_004
 depends_on: []
 owners:
 - epic_manager
@@ -105,6 +106,7 @@ Reuse the existing review-health check, resolution action, owned workspace, inci
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_065_004
 - feat_065_003
 - feat_065_002
 - feat_065_001
