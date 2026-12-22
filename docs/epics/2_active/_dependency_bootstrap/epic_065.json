@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "epic_id": "epic_065",
+  "snapshots": [
+    {
+      "revision": 1,
+      "recorded_at": "2026-12-22T17:13:24.365415+00:00",
+      "scope": {
+        "manifest_revision": 1,
+        "entries": [
+          {
+            "dependency_id": "dep_pyyaml",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('PyYAML') == '6.0.3'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('PyYAML') == '6.0.3'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_cursor-sdk",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:18f841c8a0fe5be6e13a7294875e17b5cb1f58ed95c8d2e9c05340fa7911f3f7",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('cursor-sdk') == '1.0.37'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('cursor-sdk') == '1.0.37'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_langgraph",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:e3f5f8ff4259f9281b73ff50fc9ef5cc3b025b8936b8283ecdca7cc0c4128690",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('langgraph') == '1.2.14'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('langgraph') == '1.2.14'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_langgraph-checkpoint-sqlite",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:8505c54c94a658080525d7e6780fdd4e0c078ff2566b30d399c02cc9f9af1c63",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('langgraph-checkpoint-sqlite') == '3.1.1'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('langgraph-checkpoint-sqlite') == '3.1.1'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_pytest",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('pytest') == '9.0.3'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('pytest') == '9.0.3'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_setuptools",
+            "source": "https://pypi.org",
+            "integrity_reference": "sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('setuptools') == '80.9.0'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('setuptools') == '80.9.0'\"",
+            "paths": [
+              "/opt/conda/lib/python3.12/site-packages"
+            ],
+            "destination": "/opt/conda/lib/python3.12/site-packages",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_python",
+            "source": "conda-forge existing runtime",
+            "integrity_reference": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import sys; assert sys.version_info[:3] == (3,12,8)\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import sys; assert sys.version_info[:3] == (3,12,8)\"",
+            "paths": [
+              "/opt/conda/bin/python3.12"
+            ],
+            "destination": "/opt/conda/bin/python3.12",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_git",
+            "source": "Ubuntu existing /usr/bin/git",
+            "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert subprocess.check_output(['/usr/bin/git','--version'],text=True).strip() == 'git version 2.34.1'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert subprocess.check_output(['/usr/bin/git','--version'],text=True).strip() == 'git version 2.34.1'\"",
+            "paths": [
+              "/usr/bin/git"
+            ],
+            "destination": "/usr/bin/git",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_gh",
+            "source": "Ubuntu existing /usr/bin/gh",
+            "integrity_reference": "sha256:2b61ea0d3a5654bbefaf6f75def59d13d37a791a95196764db19414ac50d0524",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert 'gh version 2.4.0+dfsg1' in subprocess.check_output(['/usr/bin/gh','--version'],text=True)\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert 'gh version 2.4.0+dfsg1' in subprocess.check_output(['/usr/bin/gh','--version'],text=True)\"",
+            "paths": [
+              "/usr/bin/gh"
+            ],
+            "destination": "/usr/bin/gh",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_codex",
+            "source": "Existing configured Codex CLI /home/ubuntu/.local/bin/codex",
+            "integrity_reference": "sha256:edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert subprocess.check_output(['/home/ubuntu/.local/bin/codex','--version'],text=True).strip() == 'codex-cli 0.179.0'\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert subprocess.check_output(['/home/ubuntu/.local/bin/codex','--version'],text=True).strip() == 'codex-cli 0.179.0'\"",
+            "paths": [
+              "/home/ubuntu/.local/bin/codex"
+            ],
+            "destination": "/home/ubuntu/.local/bin/codex",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_docker",
+            "source": "Existing Docker CLI /usr/bin/docker",
+            "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert 'Docker version 28.0.0,' in subprocess.check_output(['/usr/bin/docker','--version'],text=True)\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import subprocess; assert 'Docker version 28.0.0,' in subprocess.check_output(['/usr/bin/docker','--version'],text=True)\"",
+            "paths": [
+              "/usr/bin/docker"
+            ],
+            "destination": "/usr/bin/docker",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          },
+          {
+            "dependency_id": "dep_structurizr",
+            "source": "docker.io/structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+            "integrity_reference": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+            "setup_operation": "/opt/conda/bin/python3.12 -c \"import json,subprocess; d=json.loads(subprocess.check_output(['/usr/bin/docker','image','inspect','structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c'],text=True))[0]; assert d['Os']=='linux' and d['Architecture']=='amd64'; assert 'structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c' in d['RepoDigests']\"",
+            "check_operation": "/opt/conda/bin/python3.12 -c \"import json,subprocess; d=json.loads(subprocess.check_output(['/usr/bin/docker','image','inspect','structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c'],text=True))[0]; assert d['Os']=='linux' and d['Architecture']=='amd64'; assert 'structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c' in d['RepoDigests']\"",
+            "paths": [
+              "Existing Docker image store on ip-172-31-37-14"
+            ],
+            "destination": "Existing Docker image store on ip-172-31-37-14",
+            "cleanup": "No installation or upgrade authorized; read-only verification requires no cleanup."
+          }
+        ],
+        "feasibility_artifacts": [],
+        "limits": {
+          "timeout_seconds": 180,
+          "max_attempts": 5,
+          "max_output_bytes": 32768,
+          "memory_bytes": null
+        }
+      },
+      "authorization": null,
+      "checking": false,
+      "feasibility_results": [],
+      "blockers": []
+    }
+  ]
+}
