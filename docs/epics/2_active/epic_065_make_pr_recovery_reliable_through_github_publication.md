@@ -266,6 +266,11 @@ acceptance gates even when deterministic tests pass.
   Chose Separate direct-parent scope authority from the original registered review target; retain current action, claim, approval and accepted-history boundaries across refresh, repair delivery and publication..
   Rationale: Source review confirms Feature repair admission hard-codes the parent Epic ref/checkout as target. Actual review target and scope parent serve different purposes. A refreshed observation must not grant publication authority, reset budgets or allocate a duplicate child.
   Honors: Success criteria 1, 4 and 5, including stacked and concurrent-Epic reviews; shared REQ-REVIEW-OWNER-001..
+
+- `dec_002` · 2026-12-22 · Epic Manager · **Feature breakdown**
+  Chose Queue four ordered Features: actual-target admission, delivered-repair/history continuation, exact publication/effective runtime authority, and independent verification/audit..
+  Rationale: The work shares review/repair/publication writers. Sequential dependencies isolate the two known handoff risks before proving live authority and end-to-end acceptance. Each Feature assigns named implementation Tasks and native Code/design acceptance; only the human approval path authorizes execution.
+  Honors: All six brief success criteria; no operator-shell recovery or unrelated dispatch/checkout scope..
 ## Amendment log
 
 _(none)_
