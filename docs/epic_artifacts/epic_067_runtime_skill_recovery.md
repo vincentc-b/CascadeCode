@@ -1,6 +1,47 @@
 # Branch-local skill runtime recovery
 
-## Current outcome — original Tasks running
+## Current outcome — first deliveries await supervisor integration
+
+Feature 3's owner report
+`feat_067_003:feat003-first-attempt-deliveries-awaiting-merge-21f2aff4`
+records original Tasks 001/002 on attempt 1, `phase=awaiting_merge`,
+`action=none`, and `delivery_wait=parent_turn_boundary`:
+
+| Task | Owner-reported delivery | Integration status |
+|---|---|---|
+| 001 — runner | Branch tip `6531c9e2`, implementation `3a82ffad`; consumed contract `9cfe69f6`; no incident | Merge queued; not independently confirmed integrated |
+| 002 — source baseline | Validated queued deliverable `5303afbfe6db1f2a653dd98ef0e0e26be1d0fa4d`, base `21f2aff4ae9f3cb019fc73c5b4d63c2262220655`; checkpoint present and clean Task checkout | `already_delivered` / `validated_delivery_already_queued`; not independently confirmed integrated |
+
+The owner reports baseline evidence `e7b5a029`: 25 owned files and two vendor
+files identified, seven individually sampled, two preexisting side-tab warnings,
+native phase 2.95 seconds, and explicit unsupported/failed semantics and JS/DOM
+coverage limits. These are reported findings, not independent acceptance proof.
+The Feature owner has enqueued the scope/evidence handoff to Tasks 001/003/004.
+
+Fresh Epic canonical spec, direct-child listing and supervised inspection confirm
+Feature 3 active with no incidents, Features 1/2 completed and Feature 4 backlog.
+This Epic inspection does not expose grandchildren's queued merge receipts.
+The supervisor owns integration between parent turns; Feature 3 owns subsequent
+browser/critique/audit work and independent verification in dependency order.
+Feature 4 still requires completed usable verification. No recovery or restart
+is indicated for these reported successful first attempts.
+
+The earlier Epic Architect report separately records nine parent-linked Task 001
+checkpoints, eight containing the assigned UI playbook text matching `a360d2ce`.
+That inspection was not repeated here. Process-restart recovery remains untested;
+the original dispatch ID remains unavailable in the supported owner inspection.
+The separate PR #352/#354 repair actions and fixture handoff retain their earlier
+evidence; this delivery report does not establish their resolution.
+
+Only this owned work record changes. Its lifecycle evidence changes no system
+context, container, component, native Code symbol, design requirement or execution
+interface, so DESIGN/model edits and rendering are unnecessary. Implemented
+runner/design/source-contract/navigation reconciliation remains Task 004's
+acceptance work. Validation is canonical Epic/child inspection and
+`git diff --check`; no implementation tests or browser checks were rerun.
+No board contract, approval, dependency, repair action or Task identity changes.
+
+## Earlier outcome — original Tasks running
 
 Feature 3's owner report
 `feat_067_003:feat_067_003:first-task-activation:21f2aff4` confirms canonical
