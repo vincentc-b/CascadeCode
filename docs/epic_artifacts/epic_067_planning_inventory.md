@@ -1140,3 +1140,61 @@ delivered candidate independently. This is not implementation architecture
 sign-off. Validation comprised canonical Feature/supervisor reads, explicit Task
 access-denial recording, revision metadata, forge inspection and diff check;
 no product tests were repeated for this documentation-only change.
+
+### Original independent delivery integrated; keyboard repair admitted
+
+Acknowledged Feature-owner message
+`feat_067_004:feat_067_004:005-merged-006-consumed:eddba5a3e`.
+Read-only Git inspection confirms independent delivery `f10923aba` is a parent
+of merge `dbbfd92f4403b567b655dd083be548760219774b`, which is an ancestor of
+reported Feature head `eddba5a3e7ee090b5aad0cda051ce9a7d399ea15`.
+The diff from `8e9a962fe` contains no changes under `cascade`, `tests`,
+`architecture` or root `DESIGN.md`. Fresh canonical Feature read retains plan
+`816003ba0482b82961a550317169d8340c839eaa`; Epic supervisor inspection reports
+Feature active without incidents.
+
+The Feature owner reports 005 completed on attempt 1 and 006 running on attempt
+1 without incident, with guarded contract `e0c94ac6088220a73d9f4fee3756329752b793bc`
+consumed, body digest
+`f3849a0bc1e21d997c7b1d24f4d57791add415a058e0bd8d66ccb2c60e7441a5`.
+Consumption is owner-reported; Epic child inspection does not expose individual
+Task execution records. Preserve original receipts and normal 006 delivery,
+then independent 007. Verify consumption of 007's guarded contract
+`b57453acc3e3556be94cba6af7f797ccec629289` at its normal admission, together with
+current plan/artifact architecture pins. No duplicate dispatch or repair.
+
+Reviewed the delivered independent `REPORT.md` at `eddba5a3e`, including its
+exact candidate `e8bcdfaf` and limitations. It records fresh 25/25 native scans,
+production-script Board/Plan lazy-fetch/keyboard/geometry checks, canonical
+software projection reconciliation and eight F3 response permutations with
+same-revision changes, detached/external renders and request-identity fencing.
+Its architecture proof records 591 elements, 810 relationships and 25 views,
+all four native Code journeys with source previews, nine stale-symbol/ownership
+refusals and one render reused during warm navigation. These are delivered
+independent results reviewed here, not Epic reruns. The report's older
+"owner disposition pending" keyboard wording is superseded by canonical
+`dec_008` and the existing 006/007 sequence; the original evidence is preserved.
+
+Acceptance remains open with separate required dispositions:
+
+| Gap | Existing owner path and remaining evidence |
+|---|---|
+| K1 keyboard lens | 006 repair followed by 007 exact-candidate keyboard, pointer, nested-action, focus and obsolete/failed refresh proof; preserve read-only lens and attachment/authority boundaries. |
+| Responsive assertion | Existing PR #359 acceptance and guarded sync, then six responsive tests and affected production-script proof on resulting candidate. 005 already supplies original production lazy-fetch/keyboard/width evidence; retain it and rerun affected checks after sync. This turn does not refresh forge status or accept the PR. |
+| Eleven priority API setup errors | [Issue #360 handoff](epic_067_priority_api_fixture_handoff.md): reviewed fixture-only correction, real approval validation intact, eleven-case pass before and after accepted guarded sync. |
+| Three historical reconstruction failures | [Issue #361 handoff](epic_067_reconstruction_test_handoff.md): provenance-based reviewed correction and seven-case candidate rerun, or explicit accountable disposition for each remaining failure. Preserve historical exports and review status. |
+| Four provider lifecycle setup errors | Delivered `independent/evidence/authority.log` and REPORT identify branch-sync lifecycle/busy and Open Reviews/epic-close activation fixture failures. Feature owner must retain exact failing node IDs, revision and diagnostics and obtain reachable runtime/test-owner disposition through the existing workflow. No live lifecycle success or configured-provider acceptance follows from synthetic browser proof. Reuse any existing owner repair; otherwise report the specific unresolved owner/check gap at closeout. No provider installation or approval bypass is authorized. |
+
+Design review for this acknowledgment: root visual-context/architecture boundary,
+War Room presentation and canonical reconciliation sections in the delivered
+report, and existing landscape/context, containers, components and four native
+Code declarations/evidence. The documentation-only diff changes no actors,
+runtime/storage boundaries, component ownership, symbols, persistence, restart
+or failure semantics; no DESIGN/model edit or render is warranted. This does
+not sign off 006's pending implementation. Its actual Dashboard selection/source
+and behavioral changes require owner reconciliation and 007 verification.
+
+Validation: canonical Feature read, supervisor inspection, merge-parent and
+ancestry checks, scoped byte comparison, delivered report review and diff check.
+No product tests repeated. Return control for supervised child delivery;
+Feature and Epic completion remain unclaimed.
