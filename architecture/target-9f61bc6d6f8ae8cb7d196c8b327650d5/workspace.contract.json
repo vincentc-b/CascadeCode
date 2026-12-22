@@ -543,7 +543,6 @@
     {"dsl_identifier": "code_task_upstream_review_fence", "semantic_id": "element.code.task.upstream-review-fence", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_upstream_dependency", "semantic_id": "element.code.task.upstream-review-dependency", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_revalidation", "semantic_id": "element.code.task.delivery-revalidation", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_task_execution_view", "semantic_id": "element.code.task.execution-view", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_leases", "semantic_id": "element.code.task.leases", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
