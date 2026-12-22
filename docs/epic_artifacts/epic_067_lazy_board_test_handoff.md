@@ -233,3 +233,44 @@ snapshot. Task 005's independent design/model/source-contract/navigation
 acceptance remains outstanding. Validation includes complete PR diff review,
 exact test-byte comparison, candidate diff check, six responsive tests,
 canonical Feature inspection and the work-record diff check.
+
+## Replacement publication acknowledged; original correction awaits acceptance
+
+Owner message `feat_067_004:feat067004:005:gate-ready-pr359-await`
+reports the canonical planning gate passing for plan
+`841778775264a57def439e4c6382461d2d2eda19`, publication
+`architecture-publication-70cdfc00233bf2b141c97ea8d0dcf47f5324558dadf5af7292a192d57e7e16dd`
+READY, staged review
+`architecture-review-bdce5e1e4c26b6338c49c34d1c7a8c070eb027fd5899e5ce0b450d6dcd3be179`
+and render
+`c4-render-47865cfea1a10d763d249cd65e4d8c8db675796c5cbb8d1dbabedcd6843da6bf`.
+It also reports Task 005 running on attempt 1 without incidents. These are
+owner-reported publication/attempt receipts, not independent ledger inspection.
+Fresh Epic supervisor inspection independently confirms Feature 4 active
+without incidents. Read-only branch inspection confirms
+head `8e5c6bb730bee01bb3fb4850563f2c7c6ac17efc` contains Task 005's active
+lifecycle document, original dependency on 004, explicit UI skill and exact
+parent plan revision. No additional admission action is needed from this Epic.
+
+Fresh forge inspection of the original PR #359 confirms OPEN, mergeable,
+clean, at `2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`, with Recovery contract
+COMPLETED/SUCCESS and no submitted reviews. The API explicitly reports
+`merged=false`; its generated `merge_commit_sha` is not evidence of an accepted
+merge. Normal operator/supervisor acceptance remains the sync prerequisite.
+No merge, guarded sync or correction integration is claimed here.
+
+Continue original Task 005 without a duplicate correction, dispatch or plan
+edit. Retain the unresolved candidate assertion and production-script lazy
+fetch, keyboard, geometry, F3 reconciliation and full architecture obligations
+above. Once PR #359 is accepted, use normal owning guarded synchronization,
+verify the accepted bytes and actual ancestry, rerun the six responsive tests
+on the resulting candidate and repeat affected independent proof. If a guard
+refuses, report its exact code and supported next action. Existing review
+repairs and stale approval work remain with their established owners.
+
+This acknowledgment changes only the work record. The prior owning-design
+review and explicit unchanged C4-level reasons still apply: no production,
+test, interface, state or model bytes change in this turn. Independent
+design/model/source/navigation acceptance remains pending with Task 005.
+No tests were repeated because no candidate changed; checks were canonical
+Feature inspection, read-only Git/forge state and `git diff --check`.
