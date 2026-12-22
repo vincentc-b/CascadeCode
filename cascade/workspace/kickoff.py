@@ -317,6 +317,20 @@ def resume_inflight_graphs(root: Path) -> None:
             continue
         if meta.tier == "task":
             continue
+        # Historical review evidence can predate the current delivery contract.
+        # A completed Feature under a closed Epic may consequently project an
+        # unresolved delivery even though its owning team has retired. Only
+        # reopen its checkpoint on restart when there is actual recovery work.
+        if retained_delivery is not None and work_id not in pending_recovery:
+            parent = board.by_id.get(meta.parent)
+            if (
+                parent is not None
+                and parent.status == "completed"
+                and parent.path.parent.name == "3_completed"
+                and not retained_delivery.get("actionable")
+                and not queue_byte_size(work_id, root=repo)
+            ):
+                continue
         feature_id = meta.parent if meta.tier == "task" else None
         inflight = _graph_has_inflight_turn(
             work_id, meta.tier, root=repo, feature_id=feature_id
@@ -384,8 +398,11 @@ def deliver_queue_kickoffs(root: Path) -> None:
     from cascade.epic.return_graph import recover_returns
     recover_returns(root=repo)
     pending_recovery = pending_recovery_team_ids(root=repo)
-    retained_deliveries = _retained_feature_deliveries(board, root=repo)
-    for work_id in sorted(board.by_id):
+    queued_ids = {
+        work_id for work_id in board.by_id if queue_byte_size(work_id, root=repo)
+    }
+    retained_deliveries = _retained_feature_deliveries(board, root=repo, work_ids=queued_ids)
+    for work_id in sorted(queued_ids):
         meta = board.by_id[work_id]
         retained_delivery = retained_deliveries.get(work_id)
         if not _team_accepts_queue_delivery(
@@ -446,9 +463,11 @@ def _queue_is_ahead(
     root: Path,
     feature_id: str | None,
 ) -> bool:
-    cursor = _queue_offset(work_id, tier, root=root, feature_id=feature_id)
     size = queue_byte_size(work_id, root=root)
-    return size > cursor or (size > 0 and cursor > size)
+    if not size:
+        return False
+    cursor = _queue_offset(work_id, tier, root=root, feature_id=feature_id)
+    return size != cursor
 
 
 def _schedule_queue_delivery(
@@ -728,7 +747,9 @@ def _run_queue_delivery_locked(
             _service_child_deliveries_between_turns(work_id, tier, repo)
 
 
-def _retained_feature_deliveries(board, *, root: Path) -> dict[str, dict]:
+def _retained_feature_deliveries(
+    board, *, root: Path, work_ids: set[str] | None = None
+) -> dict[str, dict]:
     """Batch discovery; locked delivery still rechecks the individual owner."""
     from cascade.review import feature_delivery_views
 
@@ -736,11 +757,14 @@ def _retained_feature_deliveries(board, *, root: Path) -> dict[str, dict]:
         meta.id for meta in board.by_id.values()
         if meta.tier == "feature" and meta.status == "completed"
         and meta.path.parent.name == "3_completed"
+        and (work_ids is None or meta.id in work_ids)
     }
     if not ids:
         return {}
     return {
-        work_id: delivery for work_id, delivery in feature_delivery_views(ids, root=root).items()
+        work_id: delivery for work_id, delivery in feature_delivery_views(
+            ids, root=root, board_snapshot=board
+        ).items()
         if delivery.get("phase") not in {"verified_integrated", "terminal_cancelled", "terminal_closed"}
     }
 
