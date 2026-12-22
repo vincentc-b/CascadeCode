@@ -1,0 +1,956 @@
+{
+  "source_revision": "e7a58ec8960dcad19e92ceccfba558c75a006c52",
+  "engine_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+  "engine_version": "0.1.51+engine",
+  "real": {
+    "commands": [
+      {
+        "cwd": "/tmp/cascade-visual-8g69_uk3",
+        "argv": [
+          "context",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "--command",
+          "critique"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-8g69_uk3/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-8g69_uk3\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-8g69_uk3",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "overview",
+          "--panel"
+        ],
+        "exit": 0,
+        "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-99wda2_1",
+        "argv": [
+          "context",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "--command",
+          "audit"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-99wda2_1/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-99wda2_1\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-99wda2_1",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "overview",
+          "--panel"
+        ],
+        "exit": 0,
+        "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-17d6d9xq",
+        "argv": [
+          "context",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "--command",
+          "init"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-17d6d9xq/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-17d6d9xq\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-17d6d9xq",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "overview",
+          "--panel"
+        ],
+        "exit": 0,
+        "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-5822d8al",
+        "argv": [
+          "context",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "--command",
+          "document"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-5822d8al/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-5822d8al\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-5822d8al",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "overview",
+          "--panel"
+        ],
+        "exit": 0,
+        "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-5822d8al",
+        "argv": [
+          "design-sidecar",
+          "stamp"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Unknown command: \"design-sidecar\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n"
+      },
+      {
+        "cwd": "/tmp/cascade-visual-i592ahjd",
+        "argv": [
+          "context",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "--command",
+          "polish"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-i592ahjd/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-i592ahjd\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-i592ahjd",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "cascade/war_room/templates/war_room.html",
+          "overview",
+          "--panel"
+        ],
+        "exit": 0,
+        "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+        "stderr": ""
+      }
+    ],
+    "refusals": {
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/DESIGN.md",
+      "DESIGN.md": "unsupported visual destination: DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/design-mappings.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/design-mappings.json",
+      "architecture/design-mappings.json": "unsupported visual destination: architecture/design-mappings.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/reconciliation-receipts.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/reconciliation-receipts.json",
+      "architecture/reconciliation-receipts.json": "unsupported visual destination: architecture/reconciliation-receipts.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/review-units.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/review-units.json",
+      "architecture/review-units.json": "unsupported visual destination: architecture/review-units.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+      "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "unsupported visual destination: architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/DESIGN.md",
+      "cascade/DESIGN.md": "unsupported visual destination: cascade/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/agent/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/agent/DESIGN.md",
+      "cascade/agent/DESIGN.md": "unsupported visual destination: cascade/agent/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/amendments/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/amendments/DESIGN.md",
+      "cascade/amendments/DESIGN.md": "unsupported visual destination: cascade/amendments/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/board/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/board/DESIGN.md",
+      "cascade/board/DESIGN.md": "unsupported visual destination: cascade/board/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/boss/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/boss/DESIGN.md",
+      "cascade/boss/DESIGN.md": "unsupported visual destination: cascade/boss/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/comments/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/comments/DESIGN.md",
+      "cascade/comments/DESIGN.md": "unsupported visual destination: cascade/comments/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/epic/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/epic/DESIGN.md",
+      "cascade/epic/DESIGN.md": "unsupported visual destination: cascade/epic/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/feature/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/feature/DESIGN.md",
+      "cascade/feature/DESIGN.md": "unsupported visual destination: cascade/feature/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/probe/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/probe/DESIGN.md",
+      "cascade/probe/DESIGN.md": "unsupported visual destination: cascade/probe/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/recovery_progress/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/recovery_progress/DESIGN.md",
+      "cascade/recovery_progress/DESIGN.md": "unsupported visual destination: cascade/recovery_progress/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/task/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/task/DESIGN.md",
+      "cascade/task/DESIGN.md": "unsupported visual destination: cascade/task/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/DESIGN.md",
+      "cascade/war_room/DESIGN.md": "unsupported visual destination: cascade/war_room/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/watchdog/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/watchdog/DESIGN.md",
+      "cascade/watchdog/DESIGN.md": "unsupported visual destination: cascade/watchdog/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/workspace/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/workspace/DESIGN.md",
+      "cascade/workspace/DESIGN.md": "unsupported visual destination: cascade/workspace/DESIGN.md",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/skills/design/templates/DESIGN.md": "unsupported visual destination: /home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/skills/design/templates/DESIGN.md",
+      "skills/design/templates/DESIGN.md": "unsupported visual destination: skills/design/templates/DESIGN.md"
+    },
+    "inputs": {
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/templates/war_room.html": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b"
+    },
+    "candidates": [
+      {
+        "verb": "init",
+        "destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/PRODUCT.md",
+        "before": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+        "candidate": "aa3624e001b25c2b46f0e6d08ef34b3daf61d3a0f4fc61561a0c7ce1fc44fa75",
+        "applied": false
+      },
+      {
+        "verb": "document",
+        "destination": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/UI-DESIGN.md",
+        "before": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+        "candidate": "59cf92e8fa06c4a9f99b2c9365b4b60d3412a3e91067847adf7339c09267e75a",
+        "applied": false
+      }
+    ],
+    "architecture_before": {
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/DESIGN.md": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/design-mappings.json": "a4b4dc5fb0ad929fa220c8895a44c350086519bea292d1efcd54bfc02ae667ad",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/reconciliation-receipts.json": "7051a073336b0132f1a993f09b76a90be5dde2d861626f0c194c63e38e214e20",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/review-units.json": "74a38329bb3ffe78b317f3aa873f132e9eeab6337b79ac1e9177dbb63d984094",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "0a653e097891eaf3546de58e4bf9a7fb49d1e960915d395141c161bc06f8081d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "c7928175655620debdf2dc7ea4b947fcb9af1a77ab9d4ee706611a6d70dfe340",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "4309d5604a4a732a19896b3e91bd0a36ad52daa51d211a988ab5a87aa86f9c2b",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "306455a8b2d1e67957f9cd1dd1c80a4ed79abb5e219873b78578bb2b0c13a3cf",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/DESIGN.md": "9a204aa36c5bd7ea5c508dfbd99533de116783fc75ca5093cd519232a4ab95b2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/agent/DESIGN.md": "8f8a37d4ad329df6034d5a5ffe4e8681ae45472c16bf5422122ac4ad7dbcfdac",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/amendments/DESIGN.md": "b41af665a6c04e334e2e5761aae956fbafeef2fb31d1f0f4bab15e3e25e9a876",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/board/DESIGN.md": "073feb6d0f50ea6babfbb5a2035bb13107b10bd936f8cd05e3bab7c18dbf118f",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/boss/DESIGN.md": "1c2715d227f3b48746ff72f4a294fb6825f78b43f41eee4a161d5ae29b0977f1",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/comments/DESIGN.md": "78388757e7e28ddcbcaa605931943549ae43fd3bb7bc1880abcb1a3fe4b94b2e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/epic/DESIGN.md": "3357161219673fb7c81042849ee79dc2545005b0aaae4b6097bbc450938d0d8e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/feature/DESIGN.md": "0994da9026c479e9dcd30305311fdc05c7d53a661248468a42c2dda52e9c5294",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/probe/DESIGN.md": "2c2f7a5a4017d683d9b4f8355c20e5208a48334b8c5e4f0c3ee0508c42000941",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/recovery_progress/DESIGN.md": "0aee9d80538a1e426d9b3838648e765a62099c75a3998f69ca928ec2a7182df8",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/task/DESIGN.md": "07b242578037f09287465ef6095ace487a85f5c176c880cb3f4a6421d791cde7",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/DESIGN.md": "9a4a57e1bff879f6f7c6f6817df0c6ae945251c181ab7ec3bb0a68e800513d73",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/watchdog/DESIGN.md": "99cfd8e762237d6713ec28dab6c5674623c1251e253135ce207b8b0dfe70d8b4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/workspace/DESIGN.md": "60e190c7746e8ab0792b4ff9ac14c29b68e651ad92bac18b2bf0ac53630616c4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/skills/design/templates/DESIGN.md": "b8b77459ce1138ac8922b2ef87e5ae6fb78be52901b29a3ddb33afa020832014"
+    },
+    "architecture_after": {
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/DESIGN.md": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/design-mappings.json": "a4b4dc5fb0ad929fa220c8895a44c350086519bea292d1efcd54bfc02ae667ad",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/reconciliation-receipts.json": "7051a073336b0132f1a993f09b76a90be5dde2d861626f0c194c63e38e214e20",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/review-units.json": "74a38329bb3ffe78b317f3aa873f132e9eeab6337b79ac1e9177dbb63d984094",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "0a653e097891eaf3546de58e4bf9a7fb49d1e960915d395141c161bc06f8081d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "c7928175655620debdf2dc7ea4b947fcb9af1a77ab9d4ee706611a6d70dfe340",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "4309d5604a4a732a19896b3e91bd0a36ad52daa51d211a988ab5a87aa86f9c2b",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "306455a8b2d1e67957f9cd1dd1c80a4ed79abb5e219873b78578bb2b0c13a3cf",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/DESIGN.md": "9a204aa36c5bd7ea5c508dfbd99533de116783fc75ca5093cd519232a4ab95b2",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/agent/DESIGN.md": "8f8a37d4ad329df6034d5a5ffe4e8681ae45472c16bf5422122ac4ad7dbcfdac",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/amendments/DESIGN.md": "b41af665a6c04e334e2e5761aae956fbafeef2fb31d1f0f4bab15e3e25e9a876",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/board/DESIGN.md": "073feb6d0f50ea6babfbb5a2035bb13107b10bd936f8cd05e3bab7c18dbf118f",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/boss/DESIGN.md": "1c2715d227f3b48746ff72f4a294fb6825f78b43f41eee4a161d5ae29b0977f1",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/comments/DESIGN.md": "78388757e7e28ddcbcaa605931943549ae43fd3bb7bc1880abcb1a3fe4b94b2e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/epic/DESIGN.md": "3357161219673fb7c81042849ee79dc2545005b0aaae4b6097bbc450938d0d8e",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/feature/DESIGN.md": "0994da9026c479e9dcd30305311fdc05c7d53a661248468a42c2dda52e9c5294",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/probe/DESIGN.md": "2c2f7a5a4017d683d9b4f8355c20e5208a48334b8c5e4f0c3ee0508c42000941",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/recovery_progress/DESIGN.md": "0aee9d80538a1e426d9b3838648e765a62099c75a3998f69ca928ec2a7182df8",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/task/DESIGN.md": "07b242578037f09287465ef6095ace487a85f5c176c880cb3f4a6421d791cde7",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/war_room/DESIGN.md": "9a4a57e1bff879f6f7c6f6817df0c6ae945251c181ab7ec3bb0a68e800513d73",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/watchdog/DESIGN.md": "99cfd8e762237d6713ec28dab6c5674623c1251e253135ce207b8b0dfe70d8b4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/cascade/workspace/DESIGN.md": "60e190c7746e8ab0792b4ff9ac14c29b68e651ad92bac18b2bf0ac53630616c4",
+      "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_002_003/skills/design/templates/DESIGN.md": "b8b77459ce1138ac8922b2ef87e5ae6fb78be52901b29a3ddb33afa020832014"
+    }
+  },
+  "colocated": {
+    "commands": [
+      {
+        "cwd": "/tmp/cascade-visual-10c21l9a",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "critique"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-10c21l9a\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-10c21l9a",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-5scfkbr3",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "audit"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-5scfkbr3\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-5scfkbr3",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-ol_j7zau",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "init"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-ol_j7zau\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-ol_j7zau",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-jo2dz6mb",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "document"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-jo2dz6mb\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-jo2dz6mb",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-jo2dz6mb",
+        "argv": [
+          "design-sidecar",
+          "stamp"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Unknown command: \"design-sidecar\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n"
+      },
+      {
+        "cwd": "/tmp/cascade-visual-l1q5k5bs",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "polish"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n## Components\n\nNative main region.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-l1q5k5bs\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-l1q5k5bs",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-dk0h87dz",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "critique"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nFRESH_PRODUCT\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nFRESH_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n## Components\n\nNative main region.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-dk0h87dz\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-dk0h87dz",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nFRESH_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      }
+    ],
+    "refusals": {
+      "/tmp/tmp_vw9l6be/colocated/target/DESIGN.md": "unsupported visual destination: /tmp/tmp_vw9l6be/colocated/target/DESIGN.md",
+      "DESIGN.md": "unsupported visual destination: DESIGN.md",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/DESIGN.md": "unsupported visual destination: /tmp/tmp_vw9l6be/colocated/target/ui/DESIGN.md",
+      "ui/DESIGN.md": "unsupported visual destination: ui/DESIGN.md",
+      "/tmp/tmp_vw9l6be/colocated/target/architecture/design-mappings.json": "unsupported visual destination: /tmp/tmp_vw9l6be/colocated/target/architecture/design-mappings.json",
+      "architecture/design-mappings.json": "unsupported visual destination: architecture/design-mappings.json",
+      "../tracking/DESIGN.md": "unsupported visual destination: ../tracking/DESIGN.md",
+      "../tracking/UI-DESIGN.md": "expected a confined product-relative file: ../tracking/UI-DESIGN.md",
+      "architecture/UI-DESIGN.md": "reserved architecture or metadata path: architecture/UI-DESIGN.md",
+      "alias": "symlink alias: /tmp/tmp_vw9l6be/colocated/target/alias/UI-DESIGN.md",
+      "ambiguous": "ambiguous path component: /tmp/tmp_vw9l6be/colocated/target/PRODUCT.md",
+      "missing": "cannot inspect product file missing/UI-DESIGN.md: [Errno 2] No such file or directory: '/tmp/tmp_vw9l6be/colocated/target/missing'",
+      "unavailable_engine": "FileNotFoundError; stage removed"
+    },
+    "inputs": {
+      "/tmp/tmp_vw9l6be/colocated/target/PRODUCT.md": "f9805dea7305682112753bc7e556d637dd53e35cc782d9009cc1092ffa8a98aa",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/UI-DESIGN.md": "8f63fc9b5d9ee141f91f50ad7bc09f19d89b330f9de4cd63af7c8ca8974caebb",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/index.html": "965b92ee6777a30f53377e6c62be3fb7ce8ecdd8768e8168252a040a19a77cd1",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/styles/tokens.css": "a27c7c4c785146916196d71090930780b74a768aa70aa124c0c581ed3b09e4e0"
+    },
+    "candidates": [
+      {
+        "verb": "init",
+        "destination": "/tmp/tmp_vw9l6be/colocated/target/PRODUCT.md",
+        "before": "f9805dea7305682112753bc7e556d637dd53e35cc782d9009cc1092ffa8a98aa",
+        "candidate": "a4d9f6cd7ffd37794b0de472f8c97cb290fd6d89c0c5b62a06ef73d50772a716",
+        "applied": true
+      },
+      {
+        "verb": "document",
+        "destination": "/tmp/tmp_vw9l6be/colocated/target/ui/UI-DESIGN.md",
+        "before": "8f63fc9b5d9ee141f91f50ad7bc09f19d89b330f9de4cd63af7c8ca8974caebb",
+        "candidate": "935a865586defd863757840948d3beab820aad159a97b42a54104f16fc4b8259",
+        "applied": true
+      },
+      {
+        "verb": "polish",
+        "destination": "/tmp/tmp_vw9l6be/colocated/target/ui/index.html",
+        "before": "965b92ee6777a30f53377e6c62be3fb7ce8ecdd8768e8168252a040a19a77cd1",
+        "candidate": "60e8f59a0849bebfe9fdea9a022f4d993844d53ef5091e07c855a85504fee385",
+        "applied": false
+      }
+    ],
+    "architecture_before": {
+      "/tmp/tmp_vw9l6be/colocated/target/DESIGN.md": "4b718d0ef52d33dd6fe8d64aaeda154397f4edc0da59d2ecc54a8d7143e4c1ae",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/DESIGN.md": "a2c386009ed44588e8346e06ed1bc47afa2e68277b57984c13abb7be03e2ace4",
+      "/tmp/tmp_vw9l6be/colocated/target/architecture/design-mappings.json": "48844e892db9d8b8c0e15933423655d6f2b6a0e3b101241f7fe15513de4f4073"
+    },
+    "architecture_after": {
+      "/tmp/tmp_vw9l6be/colocated/target/DESIGN.md": "4b718d0ef52d33dd6fe8d64aaeda154397f4edc0da59d2ecc54a8d7143e4c1ae",
+      "/tmp/tmp_vw9l6be/colocated/target/ui/DESIGN.md": "a2c386009ed44588e8346e06ed1bc47afa2e68277b57984c13abb7be03e2ace4",
+      "/tmp/tmp_vw9l6be/colocated/target/architecture/design-mappings.json": "48844e892db9d8b8c0e15933423655d6f2b6a0e3b101241f7fe15513de4f4073"
+    }
+  },
+  "split": {
+    "commands": [
+      {
+        "cwd": "/tmp/cascade-visual-92joaue7",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "critique"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-92joaue7\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-92joaue7",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-1742hgfz",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "audit"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-1742hgfz\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-1742hgfz",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-h8a0nack",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "init"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-h8a0nack\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-h8a0nack",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-bh_xwrqm",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "document"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-bh_xwrqm\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-bh_xwrqm",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-bh_xwrqm",
+        "argv": [
+          "design-sidecar",
+          "stamp"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Unknown command: \"design-sidecar\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n"
+      },
+      {
+        "cwd": "/tmp/cascade-visual-fbtjtb3i",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "polish"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPRODUCT_MARKER\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nVISUAL_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n## Components\n\nNative main region.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-fbtjtb3i\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-fbtjtb3i",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-_5wpixqd",
+        "argv": [
+          "context",
+          "--target",
+          "ui/index.html",
+          "--command",
+          "critique"
+        ],
+        "exit": 0,
+        "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nFRESH_PRODUCT\n\n## Product Principles\n\nRetain exact bindings.\n\n---\n\n# DESIGN.md\n\n# Visual\n\n## Overview\n\nFRESH_MARKER\n\n## Colors\n\nTokens: `styles/tokens.css`.\n\n## Components\n\nNative main region.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-_5wpixqd\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+        "stderr": ""
+      },
+      {
+        "cwd": "/tmp/cascade-visual-_5wpixqd",
+        "argv": [
+          "design-lookup",
+          "--target",
+          "ui/index.html",
+          "overview",
+          "marker-token"
+        ],
+        "exit": 0,
+        "stdout": "--marker-token: #e8eaed (styles/tokens.css:1)\n\n## Overview\n\nFRESH_MARKER\n(DESIGN.md:3)\n",
+        "stderr": ""
+      }
+    ],
+    "refusals": {
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/DESIGN.md": "unsupported visual destination: /tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/DESIGN.md",
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/ui/DESIGN.md": "unsupported visual destination: /tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/ui/DESIGN.md",
+      "/tmp/tmp_vw9l6be/split/target/architecture/design-mappings.json": "unsupported visual destination: /tmp/tmp_vw9l6be/split/target/architecture/design-mappings.json",
+      "architecture/design-mappings.json": "unsupported visual destination: architecture/design-mappings.json",
+      "/tmp/tmp_vw9l6be/split/target/other/DESIGN.md": "unsupported visual destination: /tmp/tmp_vw9l6be/split/target/other/DESIGN.md",
+      "other/DESIGN.md": "unsupported visual destination: other/DESIGN.md",
+      "DESIGN.md": "unsupported visual destination: DESIGN.md",
+      "ui/DESIGN.md": "unsupported visual destination: ui/DESIGN.md",
+      "../tracking/DESIGN.md": "unsupported visual destination: ../tracking/DESIGN.md",
+      "../tracking/UI-DESIGN.md": "expected a confined product-relative file: ../tracking/UI-DESIGN.md",
+      "architecture/UI-DESIGN.md": "reserved architecture or metadata path: architecture/UI-DESIGN.md",
+      "alias": "symlink alias: /tmp/tmp_vw9l6be/split/target/alias/UI-DESIGN.md",
+      "ambiguous": "ambiguous path component: /tmp/tmp_vw9l6be/split/target/PRODUCT.md",
+      "missing": "cannot inspect product file missing/UI-DESIGN.md: [Errno 2] No such file or directory: '/tmp/tmp_vw9l6be/split/target/missing'",
+      "unavailable_engine": "FileNotFoundError; stage removed"
+    },
+    "inputs": {
+      "/tmp/tmp_vw9l6be/split/target/PRODUCT.md": "f9805dea7305682112753bc7e556d637dd53e35cc782d9009cc1092ffa8a98aa",
+      "/tmp/tmp_vw9l6be/split/target/ui/UI-DESIGN.md": "8f63fc9b5d9ee141f91f50ad7bc09f19d89b330f9de4cd63af7c8ca8974caebb",
+      "/tmp/tmp_vw9l6be/split/target/ui/index.html": "965b92ee6777a30f53377e6c62be3fb7ce8ecdd8768e8168252a040a19a77cd1",
+      "/tmp/tmp_vw9l6be/split/target/ui/styles/tokens.css": "a27c7c4c785146916196d71090930780b74a768aa70aa124c0c581ed3b09e4e0"
+    },
+    "candidates": [
+      {
+        "verb": "init",
+        "destination": "/tmp/tmp_vw9l6be/split/target/PRODUCT.md",
+        "before": "f9805dea7305682112753bc7e556d637dd53e35cc782d9009cc1092ffa8a98aa",
+        "candidate": "a4d9f6cd7ffd37794b0de472f8c97cb290fd6d89c0c5b62a06ef73d50772a716",
+        "applied": true
+      },
+      {
+        "verb": "document",
+        "destination": "/tmp/tmp_vw9l6be/split/target/ui/UI-DESIGN.md",
+        "before": "8f63fc9b5d9ee141f91f50ad7bc09f19d89b330f9de4cd63af7c8ca8974caebb",
+        "candidate": "935a865586defd863757840948d3beab820aad159a97b42a54104f16fc4b8259",
+        "applied": true
+      },
+      {
+        "verb": "polish",
+        "destination": "/tmp/tmp_vw9l6be/split/target/ui/index.html",
+        "before": "965b92ee6777a30f53377e6c62be3fb7ce8ecdd8768e8168252a040a19a77cd1",
+        "candidate": "60e8f59a0849bebfe9fdea9a022f4d993844d53ef5091e07c855a85504fee385",
+        "applied": false
+      }
+    ],
+    "architecture_before": {
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/DESIGN.md": "4b718d0ef52d33dd6fe8d64aaeda154397f4edc0da59d2ecc54a8d7143e4c1ae",
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/ui/DESIGN.md": "a2c386009ed44588e8346e06ed1bc47afa2e68277b57984c13abb7be03e2ace4",
+      "/tmp/tmp_vw9l6be/split/target/architecture/design-mappings.json": "b93aa62050b87b4bedfab72ac581cb8db64967e0a8f525ae3f07d66c7486c503",
+      "/tmp/tmp_vw9l6be/split/target/other/DESIGN.md": "5fd1ba5e3bd12eb310fd728dd593abf837ba5f2610702617b8a21fe46c203d4b"
+    },
+    "architecture_after": {
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/DESIGN.md": "4b718d0ef52d33dd6fe8d64aaeda154397f4edc0da59d2ecc54a8d7143e4c1ae",
+      "/tmp/tmp_vw9l6be/split/tracking/design/target-2e228eb229c789053a1534b1c26231b8/ui/DESIGN.md": "a2c386009ed44588e8346e06ed1bc47afa2e68277b57984c13abb7be03e2ace4",
+      "/tmp/tmp_vw9l6be/split/target/architecture/design-mappings.json": "b93aa62050b87b4bedfab72ac581cb8db64967e0a8f525ae3f07d66c7486c503",
+      "/tmp/tmp_vw9l6be/split/target/other/DESIGN.md": "5fd1ba5e3bd12eb310fd728dd593abf837ba5f2610702617b8a21fe46c203d4b"
+    }
+  },
+  "unsupported_layout": "unsupported overlapping target and tracking roots"
+}

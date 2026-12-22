@@ -1,0 +1,240 @@
+{
+  "probes": [
+    {
+      "id": "cursor",
+      "installed": true,
+      "authenticated": false,
+      "auth_source": "missing"
+    },
+    {
+      "id": "claude",
+      "installed": false,
+      "authenticated": false,
+      "auth_source": "missing"
+    },
+    {
+      "id": "codex",
+      "installed": true,
+      "authenticated": true,
+      "auth_source": "env"
+    }
+  ],
+  "compatibility": {
+    "codex": {
+      "cli_compatible": true,
+      "sdk_compatible": true,
+      "required_tool_host_compatible": true,
+      "setup_evidence_available": false
+    },
+    "cursor": {
+      "cli_compatible": true,
+      "sdk_compatible": true,
+      "required_tool_host_compatible": true,
+      "setup_evidence_available": false
+    },
+    "claude": {
+      "cli_compatible": null,
+      "sdk_compatible": true,
+      "required_tool_host_compatible": null,
+      "setup_evidence_available": false
+    }
+  },
+  "failures": [
+    {
+      "provider_id": "claude",
+      "reason": "not_installed",
+      "message": "Provider is not installed",
+      "failure_kind": "provider_not_installed"
+    },
+    {
+      "provider_id": "cursor",
+      "reason": "not_authenticated",
+      "message": "Provider is not authenticated",
+      "failure_kind": "provider_not_authenticated"
+    }
+  ],
+  "available": [
+    {
+      "provider": "codex",
+      "models": [
+        "codex-auto-review",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+        "gpt-6-astra",
+        "gpt-6-luna",
+        "gpt-6-sol",
+        "gpt-6.1-terra",
+        "gpt-6.1-sol",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
+        "gpt-reserve"
+      ]
+    }
+  ],
+  "preflight": [
+    {
+      "outcome": "supported",
+      "reason": "available",
+      "reason_code": "available",
+      "provider": "codex",
+      "model_id": "gpt-6.2-sol",
+      "tier": "feature",
+      "message": "Selected agent configuration is supported",
+      "retryable": false,
+      "classification": null,
+      "remedies": [],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    },
+    {
+      "outcome": "supported",
+      "reason": "available",
+      "reason_code": "available",
+      "provider": "codex",
+      "model_id": "gpt-6.2-sol",
+      "tier": "task",
+      "message": "Selected agent configuration is supported",
+      "retryable": false,
+      "classification": null,
+      "remedies": [],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    },
+    {
+      "outcome": "supported",
+      "reason": "available",
+      "reason_code": "available",
+      "provider": "codex",
+      "model_id": "gpt-5.6-sol",
+      "tier": "task",
+      "message": "Selected agent configuration is supported",
+      "retryable": false,
+      "classification": null,
+      "remedies": [],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    },
+    {
+      "outcome": "unavailable",
+      "reason": "provider_unavailable",
+      "reason_code": "provider_unavailable",
+      "provider": "cursor",
+      "model_id": "claude-opus-5-5",
+      "tier": "epic",
+      "message": "Provider is not authenticated",
+      "retryable": true,
+      "classification": "transient",
+      "remedies": [
+        "refresh_and_retry"
+      ],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    },
+    {
+      "outcome": "unavailable",
+      "reason": "provider_unavailable",
+      "reason_code": "provider_unavailable",
+      "provider": "cursor",
+      "model_id": "claude-sonnet-5-5",
+      "tier": "feature",
+      "message": "Provider is not authenticated",
+      "retryable": true,
+      "classification": "transient",
+      "remedies": [
+        "refresh_and_retry"
+      ],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    },
+    {
+      "outcome": "unavailable",
+      "reason": "provider_unavailable",
+      "reason_code": "provider_unavailable",
+      "provider": "cursor",
+      "model_id": "composer-2.5",
+      "tier": "task",
+      "message": "Provider is not authenticated",
+      "retryable": true,
+      "classification": "transient",
+      "remedies": [
+        "refresh_and_retry"
+      ],
+      "work_id": null,
+      "reasoning_level": null,
+      "reasoning_effective": null,
+      "reviewed_flex_mode": null,
+      "effective_flex_mode": null,
+      "field_sources": null,
+      "document_path": null,
+      "document_revision": null,
+      "selection_fingerprint": null,
+      "capability_scope": null,
+      "inventory_freshness": null,
+      "flex_waiver_id": null,
+      "flex_waiver_receipt_id": null,
+      "flex_waiver_source_work_id": null
+    }
+  ]
+}

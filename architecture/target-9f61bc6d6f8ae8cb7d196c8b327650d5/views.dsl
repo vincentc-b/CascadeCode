@@ -57,6 +57,7 @@ custom "cascade-feature-code" {
     include code_feature_mandatory_gates
     include code_feature_supersede_task
     include code_feature_publication_retirements
+    include code_feature_validate_skills
     autoLayout lr
 }
 
@@ -79,6 +80,9 @@ custom "cascade-task-code" {
     include code_task_operator_request
     include code_task_operator_answer
     include code_task_operator_read
+    include code_task_load_playbooks
+    include code_task_restore_runs code_task_refresh_playbooks
+    include code_task_prompt_playbooks
     autoLayout lr
 }
 
@@ -178,6 +182,8 @@ custom "cascade-watchdog-code" {
     include code_watchdog_team_turn code_watchdog_team_delivery_role
     include code_watchdog_feature_retirement_dispatch
     include code_watchdog_supersession_refusal
+    include code_watchdog_effective_skills code_watchdog_planning_skill_root
+    include code_watchdog_skill_paths code_watchdog_dispatch_task
     autoLayout lr
 }
 

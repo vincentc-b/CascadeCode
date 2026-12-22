@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context",
+    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1182,7 +1182,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family == "visual-context" or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1204,7 +1204,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            if family == "visual-context":
+            if family in {"visual-context", "scoped-skills"}:
                 _capture(page, f"{symbol}-pinned-source.png")
             page.locator("#architecture-document-preview-close").click()
             if leave:
@@ -1218,6 +1218,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.visual-resolve", "resolve_visual_context"),
                 ("workspace", "workspace", "workspace.visual-stage-function", "stage_visual_context"),
                 ("workspace", "workspace", "workspace.visual-destination", "validate_visual_destination"),
+            )
+            war_room_nodes = ()
+        elif family == "scoped-skills":
+            nodes = (
+                ("feature-team", "feature", "feature.validate-skills", "_validate_skills"),
+                ("agent", "agent", "agent.review-catalog", "mcp_tool_catalog"),
+                ("watchdog", "watchdog", "watchdog.dispatch-task", "_dispatch_task"),
+                ("task-team", "task", "task.restore-runs", "restore_active_task_runs"),
+                ("teams", "teams", "teams.skills", "load_role_skills_context"),
+                ("workspace", "workspace", "workspace.invoke", "_invoke_role_turn"),
             )
             war_room_nodes = ()
         elif family == "child-closeout":
@@ -1365,8 +1375,8 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family == "visual-context":
-            _record_evidence("visual-context-navigation.json", {
+        if family in {"visual-context", "scoped-skills"}:
+            _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,
                 "warm_seconds": elapsed,
