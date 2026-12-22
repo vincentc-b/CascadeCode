@@ -211,3 +211,61 @@ because this diff changes no implementation, interface, state or architecture
 requirement. No DESIGN/model edit or render is needed. Verification comprised
 canonical child/parent inspection, Git ref inspection, approval source/design
 inspection, fresh GitHub CI reads and `git diff --check`.
+
+## Independent proof integrated; late Feature planning handoff
+
+The owner message `feat_067_003:feat_067_003:feat003-independent-proof-awaiting-merge-1c872128`
+reported original Task 004 awaiting its parent-turn merge. This Epic turn's
+canonical `list_children`, `read_doc(feat_067_003)` and direct-parent inspection
+now show Feature 3 **completed**, with all four completed children named in
+its closeout and no incidents. The current Feature revision is
+`99fb7d8ce581860eef282a57bf38f578f62b337f`; its current history includes
+independent proof integration `4fb37727`. The previously queued Task tip is
+historical evidence, not the current integration identity.
+
+Read the integrated `docs/feature_artifacts/feat_067_003/independent/REPORT.md`,
+Workspace DESIGN diff and native model function declarations at that Feature
+revision. The report records actual native and browser reproduction, explicit
+single-context critique degradation, negative/interrupted/fresh-run evidence,
+25-view rendering, five pinned Code/source journeys and warm render reuse.
+It distinguishes synthetic UI transport, static detector limits, unexercised
+states and the focused safeguard timeout/retry environment. These are delivered
+Task results reviewed by the Epic; the Epic did not rerun those executions.
+F1–F7/D1–D2 remain advisory inputs, with authority/retry semantics routed to
+the runtime owner rather than implicitly authorized for UI alteration.
+
+Canonical children now show all three core Features completed. Feature 4 is
+still backlog, has no Tasks and retains its three declared dependencies.
+Direct-parent inspection reports backlog without incidents. The read-only
+dispatch projection `.cascade/feature_dispatch.json` has no Feature 4 entry.
+Thus predecessor qualification is observed; Feature 4 startup is not claimed.
+Ordinary dispatch belongs to the supervisor between parent turns. The exposed
+`restore_feature_dispatch` recovery path requires an admitted Epic action;
+no such recovery action was supplied by this event.
+
+Both coordination messages were successfully enqueued:
+`epic_067:epic_067:feat003-proof-integrated:99fb7d8c` requests exact closeout
+review/source/delivery and actual approval prerequisites from Feature 3;
+`epic_067:epic_067:feat004-core-qualified:99fb7d8c` hands qualified predecessors,
+integrated artifacts, sole shared-style ownership, bounded component Tasks,
+independent proof and full DESIGN/C4 acceptance to Feature 4. Its team owns
+Task minting after normal admission. No new Task, restart or lifecycle write
+was performed by the Epic.
+
+Completion status alone does not prove scope-receipt reconciliation or a green
+published review. The preserved PR #352/#354 generation-1 repair evidence,
+runtime-owner handoff and original approval receipts remain separate; no new
+CI observation or approval renewal is asserted here. No concrete human
+authorization bundle is available from this event.
+
+Design review: the delivered Workspace section describes current source-linked
+entry points, atomic evidence, bounded processes and interruption/fresh-run
+behavior without delivery attribution. Its native Code nodes identify actual
+Function symbols and Workspace ownership. The report covers root, Task and War
+Room boundaries and higher C4 levels with concrete unchanged reasons. This
+Epic diff only records evidence and sequencing: no actor, runtime/container,
+component, Code or behavioral contract changes, so no Epic DESIGN/model edit
+or render is needed. Verification is canonical board/owner inspection, pinned
+Git/report/design/model reads and `git diff --check`. Final publication and
+approval receipts remain owner-reported prerequisites rather than inferred
+from canonical completion.
