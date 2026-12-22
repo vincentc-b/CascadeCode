@@ -63,6 +63,18 @@ An open Feature-to-Epic or stacked Feature-to-Feature review reaches its account
 - Preserve dependency gates and intended-target closeout semantics after an authorized stack retarget; do not equate predecessor target with Epic acceptance.
 - Complete the regression through admission and reserve the same repair identity; full publication/postcheck is consumed by the final integrated acceptance.
 
+## Additional reported production regression
+
+At 19:02–19:03 UTC on December 22, the Epic 067 monitor reported three green, mergeable original reviews whose forge source heads matched registered local Feature refs: #352 `58954e0a` → `epic/epic_067` `33128b34`; #354 `53711385` → `feat/feat_067_001` `58954e0a`; #357 `e2c4dc09` → `feat/feat_067_002` `53711385`. Registry source pins remained `147144e1`, `3c22689a`, `4fb37727`. Guarded `POST /api/open-reviews/recheck` returned HTTP 200 with `waiting/review_evidence_persistence_failed/evidence_unavailable` for all three. Original Feature 1/2 repair actions remained generation 1, awaiting `refresh_review_observation/stale_target_head`, with no claim or repair Task. This is reported production evidence, not an independently repeated live check.
+
+The existing route/generation Task and real-Git regression Task also own:
+
+- Reproduce the three-review chain through production observation and evidence persistence, including green published source descendants equal to local Feature refs but different from registry pins. Inspect `cascade/review.py::record_feature_review_evidence` (`expected_route`) and `_observe_external_merge`; the merged-review path alone does not establish open-review reconciliation.
+- Reconcile legitimate published descendants through the existing generation-bound mechanism using real ancestry/content proof and fresh source/actual-target evidence. Preserve original observations, repair/request identity, accepted history, budgets and approval receipts. Observation refresh grants no publication authority. Material changes, unrelated divergence, dirty work, identity changes and lost authority remain gated.
+- Independently verify required checks on the exact reconciled candidate; stale green checks cannot verify old pins or another head. Healthy reconciliation stays passive and allocates no repair Task. Reassess original waiting actions without duplicate Tasks or writers; demonstrate repeat sweeps, restart and competing observation updates.
+- Use isolated registered worktrees and scripted forge transport. Do not modify Epic 067 worktrees, live refs or active Feature 4 execution. Final integrated publication/postcheck remains assigned to the existing downstream Features.
+- Reconcile the shared registry source anchors and `cascade/DESIGN.md` / `cascade-teams-code` coverage alongside the existing Feature/Watchdog views; validate normal refresh and rejected-evidence/restart paths, with exact source links and navigation acceptance from the shared delivery contract.
+
 ## Planned Task boundaries and architecture
 1. Route and generation reconciliation Task: cascade/feature/repair.py::_open_review_admission_gates, _prepare_open_review_action and _admit_or_resume; cascade/review_health.py::reconcile_open_review_health and _route_actionable_review_health; registered review/ref resolution in cascade/review.py. Own cascade-feature-code, affected cascade-watchdog-code anchors and component relationships, cascade/feature/DESIGN.md and cascade/watchdog/DESIGN.md.
 2. Real-Git admission/retarget/restart contract Task: tests/test_late_repair_convergence.py and tests/test_review_health.py, linked to those designs. Explicit assertions on original pins and new observations, unchanged approval and one repair reservation.
