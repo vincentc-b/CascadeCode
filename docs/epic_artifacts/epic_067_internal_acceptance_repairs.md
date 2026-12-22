@@ -283,3 +283,98 @@ responsive/keyboard/native-source verification. Feature acceptance and issue
 #360–#362 closure remain pending independent delivery and accountable material
 finding dispositions. No canonical plan, sign-off or lifecycle state is
 changed here. Return control for normal supervised independent delivery.
+
+## Independently reproduced rollup gap and bounded follow-up
+
+Epic decision `dec_011` extends the existing internal repair workflow to the
+shared-consumer fixture gap. It is an Epic decision, separate from Feature
+`dec_011` that established Tasks 008–010. The human's internal repair authority
+and Epic `dec_005` cover this test-only follow-up; no new Feature, outside-owner
+wait or Feature-completion prerequisite is needed.
+
+Task 010 independently reproduced the exact rollup node on candidate
+`63e957e092938e0b4c390309324ab58de55bf78c`: **1 failed in 17.18s**.
+Real setup, Task merge, open review and pre-close gating passed; line 83
+expected `["feat_090"]` and received `[]`. The supplied diagnostics remain
+`merge_verification_pending` / `accepted_current_generation_missing` /
+`legacy_unverified` / `restore_review_evidence_or_record_terminal_disposition`.
+Later dependency release, follow-up Feature/Epic rollup and restart assertions
+did not execute. This is independent-owner evidence, not an Epic test rerun.
+
+Read-only inspection of that candidate confirms
+`tests/lifecycle/test_approval_to_rollup_scenario.py::_close_feature_review_and_rollup`
+calls `write_scenario_open_review(..., closed=True)` and immediately reconciles.
+The shared writer records route and closure but no accepted generation or Git
+integration proof. Current `cascade/review.py::feature_delivery_view` and
+`cascade/boss/rollup.py::current_feature_obligation` require those facts before
+normal completion. The fixture's existing expectations must be exercised with
+valid evidence; closure alone cannot establish verified integration.
+
+### Feature ownership and delivery sequence
+
+1. Task 010 finishes its original independent report and delivers through normal
+   supervision. Preserve the 27-case matrix, negative/shared regressions,
+   accepted K1/responsive evidence and its independent visual assessment. Do not
+   reopen completed repairs or turn the verifier into an implementation owner.
+2. Feature Lead revises the canonical plan and mints one complete, bounded
+   lifecycle/forge fixture repair Task, dependent on completed Task 010. Its
+   owned paths are the failing scenario test and only necessary shared test
+   helpers, focused regression tests and evidence. The Task must diagnose and
+   record the actual generation, source/target identities, accepted merge and
+   intended-target ancestry through established isolated fixture and acceptance
+   observation boundaries. Use real local Git objects and production admission,
+   delivery and reconciliation logic with deterministic test-only forge inputs.
+3. A separate independent verification Task depends on repair integration. Run
+   the exact failing node through all original assertions, including both Feature
+   completions, dependency release, exactly-once events and restart idempotence.
+   Verify missing, stale or mismatched acceptance and absent target ancestry
+   remain blocked using economical focused regressions. Rerun all 27 original
+   cases plus affected shared-helper consumers on the same integrated candidate;
+   preserve source hashes and justify any retained prior browser/Code proof.
+4. Both Feature planning roles review contracts, ownership and full architecture
+   impact before sign-off. Refresh exact-plan architecture publication before
+   ordinary supervised admission. Confirm actual guarded-contract consumption;
+   record repair merge, tested candidate and independent dispositions at delivery.
+
+Do not simulate successful gate returns, replace verified integration with
+terminal closure, drop original assertions, skip blocked behavior, change
+production gates or install/configure providers outside disposable fixtures.
+Existing historical evidence stays immutable. A demonstrated production defect
+requires a further explicit scope review before implementation. These Tasks are
+non-UI unless their actual scope includes browser experience work; any separate
+UI implementation and independent verification require the UI adapter in both
+Task metadata and mirrored Skills.
+
+The desktop blocked-close context-column finding remains separate. Task 010
+must supply exact candidate/viewport evidence and an independent materiality
+assessment. This authorization includes no UI repair or harmlessness finding.
+Feature acceptance remains pending accountable disposition and verified delivery;
+the original issues remain evidence links, with closure based on their verified
+contracts rather than this planning decision.
+
+### Architecture impact and owned review
+
+Reviewed root `DESIGN.md` test ownership, `cascade/DESIGN.md`
+`REQ-REVIEW-DELIVERY-001` / `DEC-REVIEW-DELIVERY-001`,
+`cascade/boss/DESIGN.md` `REQ-BOSS-CLOSEOUT-001`,
+`cascade/watchdog/DESIGN.md` `REQ-WATCHDOG-DISPATCH-001`, and the Workspace
+revision-pinned evidence contract against the fixture and production source.
+
+| Level / views | Impact and Feature Architect verification |
+|---|---|
+| `cascade-landscape`, `cascade-context` | Isolated fixture correction adds no people, systems or product responsibility; retain views and verify delivered scope. |
+| `cascade-containers` | Same runtime/data boundaries. Temporary Git objects and review registry fixtures exercise existing persistence; no new store or communication path. |
+| `cascade-supervisor-components`, `cascade-team-components` | Existing Boss, review, completion and Watchdog collaborators keep their responsibilities; fixture preparation supplies evidence to their actual gates. |
+| `cascade-boss-code`, `cascade-watchdog-code`, `cascade-workspace-code` | Existing anchors cover `feature_delivery_view`, `current_feature_obligation`, review observation/acceptance, dependency delivery and Git evidence. Test-only helper symbols add no production component. Check actual model/source links at final diff; do not invent native Code nodes for test scaffolding. |
+| Behavior / restart | Open review → closure without acceptance remains blocked; current-generation acceptance plus intended-target ancestry → real reconciliation → dependency release → follow-up completion → restart without duplicate events. Persist evidence in disposable Git/registry fixtures and trace missing/stale/mismatched evidence failure. |
+
+Separate owning DESIGN.md and model edits are unnecessary for this proposal:
+the existing rules already require precisely the acceptance, ancestry and
+restart behavior the fixture must exercise. This is a scoped no-change finding,
+not a claim that repair execution or final architecture validation passed.
+Feature Architect reconciles it against the delivered diff and publication.
+No production source, design/model or another team's worktree was modified by
+this Epic review. Validation is canonical reads, read-only source/design/view
+inspection, recorded decision and `git diff --check`; no additional functional,
+browser, render or source-contract check was run here. Return control for Task
+010 delivery and Feature planning of the bounded follow-up.
