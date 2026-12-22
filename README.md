@@ -474,6 +474,81 @@ documents the native command limitations and initial rendered assessment.
 This local adapter is available for explicit use by cooperating callers.
 The existing role boot, review and authorization workflow remains authoritative.
 
+### Advisory static UI audit
+
+The Workspace runner uses the pinned local archive and engine described in
+[the UI adapter](skills/ui-design/SKILL.md). Supply the actual product and
+tracking checkout roots, explicit scan scope, visual context, and a previously
+unused JSON destination in an authorized work-artifact directory outside the declared scan scope. For the War
+Room pilot, set `AUDIT_DEPS` to the approved absolute Epic dependency directory
+and `AUDIT_OUTPUT` to an unused absolute evidence filename.
+
+```sh
+python -m cascade.workspace.ui_audit \
+  --target-root "$PWD" --tracking-root "$PWD" \
+  --surface cascade/war_room/templates/war_room.html \
+  --visual-path cascade/war_room/UI-DESIGN.md \
+  --token cascade/war_room/static/war_room.css \
+  --token cascade/war_room/static/plan_viewer.css \
+  --token cascade/war_room/static/dependency_review.css \
+  --context-marker 'Cascade War Room' \
+  --lookup-term=--panel --lookup-expected='--panel: #1a1d24' \
+  --scan cascade/war_room/templates \
+  --scan cascade/war_room/static \
+  --exclude cascade/war_room/static/vendor \
+  --archive "$AUDIT_DEPS/impeccable-source.tar.gz" \
+  --engine "$AUDIT_DEPS/impeccable" --output "$AUDIT_OUTPUT"
+```
+
+For split repositories, supply the configured tracking root and
+`--architecture-destination tracking` if architecture is owned there.
+Choose a distinctive marker from the actual visual specification and a
+source-derived expected lookup value (with a corresponding lookup term).
+The runner verifies both pins, archive metadata, native version, staged
+document hashes, resolved context and lookup before scanning. It uses
+private scratch copies with relative asset paths, private HOME/config/cache
+and offline flags.
+
+Scope accepts explicit relative files or directories of HTML/HTM (including
+server-rendered HTML templates), CSS and JavaScript. Vendor, generated,
+build, dist, node_modules and hidden directories are excluded by name.
+Declare other generated locations with repeatable `--exclude`. Unsupported
+extensions, unsafe links, missing paths and unscanned inputs appear in the
+inventory. The repository root is refused. The initial limits are 512
+inventory entries, 128 selected source files, 512 KiB per source/context
+file and 16 MiB each for total selected source bytes and total context input bytes. Each command is limited to 30
+seconds, each attempt to a 180-second command budget with elapsed deadline
+checks, and each stdout/stderr stream to 32 KiB. Local bounded file and
+archive verification and atomic evidence writing incur additional filesystem
+overhead. Commands stop on timeout or stream overflow.
+
+An exit of 2 from the detector with valid JSON findings is an advisory
+result. The runner's exit 0 means evidence is complete for the declared static
+scope. Exit 1 means refusal, failure, interruption or a coverage gap. Inspect
+each file's detector status, exclusions, findings and captured diagnostics.
+Missing linked stylesheets can leave color and custom-property rules incomplete;
+JavaScript DOM behavior and template rendering require actual browser and
+agent critique/audit evidence. The native scanner has limited rule coverage
+even for a successful empty list. The local Linux pilot makes no downstream
+platform or accessibility conformance claim. Findings remain advisory and
+existing delivery validation is governed by its existing configuration.
+
+Each attempt records source revision, hashes, tool/skill identities, scope,
+command arguments, duration, outputs and completeness. Choose a new output
+filename for every attempt. Prior files are preserved and results are
+published atomically. A forcibly killed process may leave no final artifact.
+Interruption with SIGINT/SIGTERM during scanning records incomplete evidence.
+Re-resolve inputs and rerun against the current checkout after a source change
+or failed attempt. The runner checks current inventory, context hashes, pins
+and revision before marking an attempt complete.
+
+For a pin update, follow the UI adapter's dependency review and approval
+procedure. Verify archive and executable digests, metadata and actual verbs.
+Update the reviewed runner constants and adapter together, reproduce the
+context checks in both repository layouts and rerun focused tests and browser
+evidence. The runner does not acquire dependencies. The recorded package-review
+acquisition limitation remains informational.
+
 ## Architecture review
 
 Use C4 views for significant architecture and focused behavior diagrams for

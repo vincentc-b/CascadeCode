@@ -199,6 +199,17 @@ rendered review using source inspection alone or independent verification
 using SWE self-review alone. Route material gaps through existing review and
 planning gates. No extra automated merge gate is introduced.
 
+## Reproducible advisory detector evidence
+
+Use the explicit Workspace runner in `cascade/workspace/ui_audit.py` for
+bounded static source scans. The [local command and evidence contract](../../README.md#advisory-static-ui-audit)
+describe the explicit project roots, source scope, context marker, expected
+lookup value, verified local inputs, limits and fresh output destination.
+Record the current run artifact and inspect per-source findings, diagnostics
+and incomplete coverage before applying the archived critique and audit
+guidance to actual rendered evidence. Findings remain advisory. Reruns use
+new destinations and fresh source identities.
+
 ## Maintenance and recovery
 
 The context manager removes scratch on normal or exceptional exit. On retry
