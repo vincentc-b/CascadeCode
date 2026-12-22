@@ -1135,6 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "war-room-refresh",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1193,6 +1194,8 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.board.feedback", "element.code.cli.cancellation",
                 "element.code.boss.epic-review-children", "element.code.workspace.physical-closeout-board",
                 "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
+                "element.code.dashboard.board-gate", "element.code.workspace.queue-ahead",
+                "element.code.http.json-response",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1239,6 +1242,19 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.invoke", "_invoke_role_turn"),
             )
             war_room_nodes = ()
+        elif family == "war-room-refresh":
+            nodes = (
+                ("workspace", "workspace", "workspace.queue-ahead", "_queue_is_ahead"),
+                ("workspace", "workspace", "workspace.retained-features", "_retained_feature_deliveries"),
+                ("workspace", "workspace", "workspace.resume", "resume_inflight_graphs"),
+            )
+            war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.json-response", "_json_response_with_headers"),
+                ("dashboard", "dashboard", "dashboard.bootstrap", "bootstrapWarRoom"),
+                ("dashboard", "dashboard", "dashboard.scope-query", "boardScopeQuery"),
+                ("dashboard", "dashboard", "dashboard.board-gate", "_handle_board"),
+                ("dashboard", "dashboard", "dashboard.board-columns", "board_view_from_index"),
+            )
         elif family == "child-closeout":
             nodes = (
                 ("boss", "boss", "boss.epic-child-gate", "_epic_close_blocker"),

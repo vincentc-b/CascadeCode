@@ -106,6 +106,17 @@ path and stops at context. `cascade-landscape` is available in the view selector
 The owning designs' Mermaid diagrams supplement the structural views with
 execution, persistence and recovery flows.
 
+The War Room component view leads to `cascade-war-room-http-code` for
+negotiated JSON responses and `cascade-dashboard-code` for the initial load,
+focused board request, single-flight admission, scoped projection and polling.
+The [refresh sequence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections)
+shows admission and busy-response behavior. The Service component view leads
+to `cascade-workspace-code` for queue-size checks, batched retained-Feature
+eligibility and restart recovery. The
+[queue eligibility flow](../../cascade/workspace/DESIGN.md#queue-eligibility-and-restart)
+shows when a persisted graph checkpoint is needed. These views describe the
+same local worker and repository boundaries as the container diagram.
+
 ## Integrated code level
 
 Read the kind label under a code box's name. It comes from the second quoted
