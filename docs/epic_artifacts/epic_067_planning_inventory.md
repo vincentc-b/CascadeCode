@@ -953,3 +953,77 @@ DESIGN or model change is proposed here. Final source/design reconciliation,
 rendering and independent acceptance remain pending. Validation: canonical
 Feature reads, Git ancestry and lifecycle metadata inspection, and diff checks;
 no product tests rerun for this documentation-only acknowledgment.
+
+### Independent keyboard finding: bounded repair and separate verification
+
+Owner message `feat_067_004:feat067004:dec008-keyboard-lens:816003ba`
+reports Task 005's material P2 click-only Board lens finding, reproduced with
+production assets in Chromium at 1440×900 and 390×900. Fresh canonical
+`read_doc` confirms active Feature plan
+`816003ba0482b82961a550317169d8340c839eaa`, seven children and `dec_008`.
+Epic supervisor inspection confirms active without incidents. Read-only Git
+inspection at that revision confirms Tasks 001–004 completed, 005 active,
+006 backlog depending on 005, and 007 backlog depending on 006. Both new
+Tasks persist `skills/ui-design/SKILL.md` in frontmatter and mirrored Skills.
+No Task attempt or replacement architecture publication receipt was queried.
+
+The repair serves existing Feature acceptance 3, 5 and 6 and Epic success
+criterion 4. It does not require an Epic scope amendment: selection is an
+existing read-only operator flow, and keyboard access is an accepted outcome.
+Retain original completed Task receipts and Task 005's broad independent
+evidence. Task 005 delivers its findings before normal supervisor admission
+of 006; 007 verifies the exact integrated repair independently. This Epic
+does not duplicate, implement or dispatch the repair.
+
+Inspected `war_room.js::buildRow`, which creates a DIV/title, and
+`board_focus.js::toggleFeatureSelection` / `toggleEpicSelection`, which
+derive presentation focus from current view data. The Feature owner reports
+the actual click-only browser reproduction; this turn did not repeat it.
+Task 006 must preserve pointer parity, nested action isolation, drag/reorder,
+focused GET scope, attached-room identity and server authority. Its existing
+instructions require named/stateful keyboard controls, visible focus,
+selection/deselection and focus continuity across sync/async rerenders,
+removed-target fallback and failed/obsolete read recovery. Task 007 checks
+these at both viewports, without lifecycle mutations or team attachment.
+
+The new Tasks' detailed Implementation notes carry these requirements, but
+Acceptance criteria, Test plan, Files likely touched and Out of scope still
+say `TBD.` in the inspected records. Feature owners must reconcile those
+headings through their normal guarded Task contract tools before dispatch,
+retaining the existing acceptance and ownership rather than expanding scope.
+Exact execution-contract consumption and architecture readiness remain
+admission checks; metadata presence alone does not establish either.
+
+Architecture review for this handoff: inspected the Feature's owning War Room
+DESIGN requirements `REQ-WARROOM-REFRESH-002` and
+`REQ-WARROOM-PRESENTATION-001`, the explicit UI-DESIGN keyboard/focus
+conventions, source entry points above and the existing view keys. The
+landscape/context retain the same operator and systems; containers retain
+the same UI/API, storage and communication; components retain Dashboard
+ownership. `cascade-dashboard-code` and supplementary selection/read/failure
+flows are the affected implementation views: 006 owns actual source-linked
+reconciliation and concrete no-change reasons; 007 owns independent checks
+against the delivered candidate. No persistent state or restart authority is
+added; reload derives presentation from canonical reads. The Feature
+Architect must renew exact-current-plan publication through the normal gate
+before 006 dispatch and reconcile final artifact pins before 007. The earlier
+publication against plan `84177877` is not evidence for this new plan. This
+work-record-only acknowledgment changes no owning DESIGN or model bytes and
+claims no final render, navigation or architecture sign-off.
+
+Fresh forge read confirms original PR #359 still OPEN/CLEAN at reviewed head
+`2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`, Recovery contract SUCCESS,
+mergeCommit null. Normal acceptance precedes owning guarded sync; verify the
+accepted bytes/ancestry, rerun the six responsive tests and affected production
+lazy-fetch/keyboard/expanded-geometry proof on the resulting candidate.
+No duplicate correction or direct Feature cherry-pick. Original Task 005's
+F3 response-order/same-revision reconciliation, Plan/Board, inventory and
+native Code/pinned-source/navigation obligations remain intact; 007 retains
+and updates affected evidence after repair and any accepted sync. Material
+findings still block Feature acceptance. Existing review repair and stale
+approval owners are unchanged.
+
+Validation in this turn: canonical Feature and supervisor inspection,
+read-only Task/source/design/view inspection, forge status and work-record
+diff check. No product tests repeated for this documentation-only handoff;
+independent candidate acceptance and PR acceptance/sync remain pending.
