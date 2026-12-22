@@ -1,0 +1,1560 @@
+{
+  "chromium": "156.0.8078.4",
+  "board-populated-1440-dark": {
+    "measurements": {
+      "panel": {
+        "width": 672.8125,
+        "height": 788.734375,
+        "x": 383.59375,
+        "y": 401.671875
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 671,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "fields": [
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "none"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 407.1875,
+          "y": 716.484375,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 633.625,
+          "height": 15,
+          "x": 403.1875,
+          "y": 782.453125,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(238, 238, 238) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 633.625,
+          "height": 15,
+          "x": 403.1875,
+          "y": 1002.328125,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 394.1875,
+          "y": 1035.921875,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 394.1875,
+          "y": 1131.828125,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(238, 238, 238) auto 1px"
+    }
+  },
+  "board-incomplete-1440-dark": {
+    "measurements": {
+      "panel": {
+        "width": 672.8125,
+        "height": 209.296875,
+        "x": 383.59375,
+        "y": 401.671875
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 671,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "fields": [],
+      "warnings": [
+        {
+          "text": "Package review: incomplete",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Package delta evidence is unavailable.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Waiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [],
+      "text": "Software dependencies\nAwaiting Epic Team Declaration\n\nPackage review: incomplete\n\nPackage delta evidence is unavailable.\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action."
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": []
+  },
+  "board-pending-1440-dark": {
+    "measurements": {
+      "panel": {
+        "width": 672.8125,
+        "height": 810.921875,
+        "x": 383.59375,
+        "y": -0.328125
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 671,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "fields": [
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "none"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 407.1875,
+          "y": 336.671875,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 633.625,
+          "height": 15,
+          "x": 403.1875,
+          "y": 402.640625,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 633.625,
+          "height": 15,
+          "x": 403.1875,
+          "y": 622.515625,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 394.1875,
+          "y": 656.109375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 394.1875,
+          "y": 752.015625,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": true
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n\nRequesting a same-run dependency recheck\u2026\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/ping_dependency_team",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": [
+      {
+        "epic_id": "epic_901",
+        "request_id": "dependency-ping-epic_901-1797895966364-45733952434490954",
+        "approval_references": {}
+      }
+    ]
+  },
+  "board-populated-390-dark": {
+    "measurements": {
+      "panel": {
+        "width": 310.8125,
+        "height": 1240.578125,
+        "x": 39.59375,
+        "y": -134.015625
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 309,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "none"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 63.1875,
+          "y": 376.390625,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 442.359375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(238, 238, 238) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 873.484375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 907.078125,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 1032.984375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(238, 238, 238) auto 1px"
+    }
+  },
+  "board-incomplete-390-dark": {
+    "measurements": {
+      "panel": {
+        "width": 310.8125,
+        "height": 309.671875,
+        "x": 39.59375,
+        "y": 538.984375
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 309,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [],
+      "warnings": [
+        {
+          "text": "Package review: incomplete",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Package delta evidence is unavailable.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Waiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [],
+      "text": "Software dependencies\nAwaiting Epic Team Declaration\n\nPackage review: incomplete\n\nPackage delta evidence is unavailable.\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action."
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": []
+  },
+  "board-pending-390-dark": {
+    "measurements": {
+      "panel": {
+        "width": 310.8125,
+        "height": 1277.765625,
+        "x": 39.59375,
+        "y": -381.015625
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 309,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "none"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 63.1875,
+          "y": 166.578125,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 232.546875,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 663.671875,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 697.265625,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 823.171875,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": true
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n\nRequesting a same-run dependency recheck\u2026\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/ping_dependency_team",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": [
+      {
+        "epic_id": "epic_901",
+        "request_id": "dependency-ping-epic_901-1797895970202-6804193335082777",
+        "approval_references": {}
+      }
+    ]
+  },
+  "board-populated-390-light": {
+    "measurements": {
+      "panel": {
+        "width": 310.8125,
+        "height": 1240.578125,
+        "x": 39.59375,
+        "y": -134.015625
+      },
+      "style": {
+        "color": "rgb(232, 234, 237)",
+        "background": "rgb(26, 29, 36)",
+        "font": "12.48px",
+        "outline": "rgb(232, 234, 237) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 309,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "none"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 63.1875,
+          "y": 376.390625,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 442.359375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(16, 16, 16) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 271.625,
+          "height": 15,
+          "x": 59.1875,
+          "y": 873.484375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 907.078125,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 50.1875,
+          "y": 1032.984375,
+          "color": "rgb(232, 234, 237)",
+          "background": "rgb(26, 29, 36)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 234, 237) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/amendments",
+      "/api/board",
+      "/api/boss_view",
+      "/api/brief/cancellations",
+      "/api/flight",
+      "/api/health",
+      "/api/health/audit",
+      "/api/open-reviews",
+      "/api/providers",
+      "/api/recovery/progress",
+      "/api/room-settings/epic_901",
+      "/api/toasts",
+      "/api/transcript/v1/epic_901",
+      "/static/activation_dialog_ui.js",
+      "/static/architecture_tab.css",
+      "/static/architecture_tab.js",
+      "/static/audit_status_ui.js",
+      "/static/backlog_priority_ui.js",
+      "/static/board_focus.js",
+      "/static/branch_sync_ui.js",
+      "/static/brief_defaults_ui.js",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/dependency_status_ui.js",
+      "/static/epic_close_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/feature_readiness_ui.js",
+      "/static/open_reviews_pane.js",
+      "/static/operator_decision_ui.js",
+      "/static/panel_resizing.js",
+      "/static/plan_viewer.js",
+      "/static/provider_recovery_dialog_ui.js",
+      "/static/vendor/marked.min.js",
+      "/static/war_room.css",
+      "/static/war_room.js",
+      "/war-room"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(16, 16, 16) auto 1px"
+    }
+  },
+  "plan-populated-1440-dark": {
+    "measurements": {
+      "panel": {
+        "width": 1400,
+        "height": 789.578125,
+        "x": 20,
+        "y": 105.5625
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 1398,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "fields": [
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "grid"
+        },
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "grid"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 43.59375,
+          "y": 458.765625,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 1360.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 535.15625,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(238, 238, 238) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 1360.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 774.71875,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 30.59375,
+          "y": 822.4375,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 1280.046875,
+          "y": 822.4375,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/comments/epic_901",
+      "/api/doc/epic_901",
+      "/plan",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/operator_decision_ui.js",
+      "/static/plan_viewer.css",
+      "/static/plan_viewer.js",
+      "/static/vendor/marked.min.js",
+      "/static/vendor/mermaid.min.js"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(238, 238, 238) auto 1px"
+    }
+  },
+  "plan-populated-390-dark": {
+    "measurements": {
+      "panel": {
+        "width": 350,
+        "height": 1468.078125,
+        "x": 20,
+        "y": -0.5
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 348,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(251, 191, 36)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(251, 191, 36) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 43.59375,
+          "y": 604.921875,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 310.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 681.3125,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(238, 238, 238) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 310.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 1199.71875,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 30.59375,
+          "y": 1238.28125,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 30.59375,
+          "y": 1384.0625,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/comments/epic_901",
+      "/api/doc/epic_901",
+      "/plan",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/operator_decision_ui.js",
+      "/static/plan_viewer.css",
+      "/static/plan_viewer.js",
+      "/static/vendor/marked.min.js",
+      "/static/vendor/mermaid.min.js"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(238, 238, 238) auto 1px"
+    }
+  },
+  "plan-populated-390-light": {
+    "measurements": {
+      "panel": {
+        "width": 350,
+        "height": 1468.078125,
+        "x": 20,
+        "y": -0.5
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "display": "block"
+      },
+      "scrollWidth": 348,
+      "viewport": 390,
+      "documentWidth": 390,
+      "fields": [
+        {
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "block"
+        },
+        {
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "block"
+        }
+      ],
+      "warnings": [
+        {
+          "text": "Verification: failed",
+          "color": "rgb(146, 64, 14)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(146, 64, 14) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Review the exact installation binding.",
+          "color": "rgb(146, 64, 14)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(146, 64, 14) none 3px",
+          "display": "block"
+        },
+        {
+          "text": "Planning readiness: planning \u2014 dependency evidence not ready",
+          "color": "rgb(146, 64, 14)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(146, 64, 14) none 3px",
+          "display": "block"
+        }
+      ],
+      "controls": [
+        {
+          "text": "checkbox",
+          "width": 13,
+          "height": 13,
+          "x": 43.59375,
+          "y": 604.921875,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Exact installation binding",
+          "width": 310.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 681.3125,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(16, 16, 16) auto 1px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Verification evidence and guidance",
+          "width": 310.8125,
+          "height": 19.96875,
+          "x": 39.59375,
+          "y": 1199.71875,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "list-item",
+          "disabled": null
+        },
+        {
+          "text": "Approve selected installations",
+          "width": 195.9375,
+          "height": 26.59375,
+          "x": 30.59375,
+          "y": 1238.28125,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "block",
+          "disabled": false
+        },
+        {
+          "text": "Retry verification",
+          "width": 118.859375,
+          "height": 26.59375,
+          "x": 30.59375,
+          "y": 1384.0625,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "display": "block",
+          "disabled": false
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready"
+    },
+    "errors": [],
+    "requests": [
+      "/api/comments/epic_901",
+      "/api/doc/epic_901",
+      "/plan",
+      "/static/dependency_review.css",
+      "/static/dependency_review_ui.js",
+      "/static/epic_plan_readiness_ui.js",
+      "/static/operator_decision_ui.js",
+      "/static/plan_viewer.css",
+      "/static/plan_viewer.js",
+      "/static/vendor/marked.min.js",
+      "/static/vendor/mermaid.min.js"
+    ],
+    "actions": [],
+    "focus": {
+      "tag": "SUMMARY",
+      "outline": "rgb(16, 16, 16) auto 1px"
+    }
+  }
+}

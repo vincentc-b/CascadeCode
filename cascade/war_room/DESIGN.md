@@ -1558,3 +1558,14 @@ The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650
 `cascade-war-room-http-code` and `cascade-dashboard-code` link the read, answer and
 presentation sources. The [HTTP journey](../../tests/war_room/test_operator_request_journey.py)
 checks passive readback, authentication, generation refusal and answer replay.
+
+## Visual specification
+
+The Dashboard’s product-side [visual specification](UI-DESIGN.md) and
+[root product context](../../PRODUCT.md) describe its Operate mode, incumbent
+visual identity, tokens and interaction guidance. The root
+`REQ-ROOT-VISUAL-CONTEXT-001` and `DEC-ROOT-VISUAL-CONTEXT-001` remain in
+[the root architecture](../../DESIGN.md). The dependency review panel's
+[renderInto](static/dependency_review_ui.js) supplies its rendered states.
+The [Workspace visual context contract](../workspace/DESIGN.md#visual-context-ownership)
+governs how review tools consume these inputs.

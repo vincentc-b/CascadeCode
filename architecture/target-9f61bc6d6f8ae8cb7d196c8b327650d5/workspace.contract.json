@@ -1,5 +1,12 @@
 {
   "elements": [
+    {"dsl_identifier": "code_workspace_visual_context", "semantic_id": "element.code.workspace.visual-context", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_visual_stage", "semantic_id": "element.code.workspace.visual-stage", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_visual_resolve", "semantic_id": "element.code.workspace.visual-resolve", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_visual_destination", "semantic_id": "element.code.workspace.visual-destination", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_visual_stage_fn", "semantic_id": "element.code.workspace.visual-stage-function", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_visual_error", "semantic_id": "element.code.workspace.visual-error", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_design_path", "semantic_id": "element.code.workspace.design-path", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_retain_publication_cancellations", "semantic_id": "element.code.board.retain-publication-cancellations", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_publication_retirements", "semantic_id": "element.code.feature.publication-retirements", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_epic_tracking_pin", "semantic_id": "element.code.boss.epic-tracking-pin", "fragment": "model.dsl"},
@@ -549,10 +556,18 @@
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"}
   ],
   "fragments": [
-    {"path": "model.dsl", "owner": "epic_067"},
-    {"path": "views.dsl", "owner": "epic_067"}
+    {"path": "model.dsl", "owner": "feat_067_001"},
+    {"path": "views.dsl", "owner": "feat_067_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "workspace_visual_resolve_destination", "semantic_id": "relationship.workspace-visual-resolve-destination", "source": "code_workspace_visual_resolve", "destination": "code_workspace_visual_destination", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_resolve_context", "semantic_id": "relationship.workspace-visual-resolve-context", "source": "code_workspace_visual_resolve", "destination": "code_workspace_visual_context", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_stage_resolve", "semantic_id": "relationship.workspace-visual-stage-resolve", "source": "code_workspace_visual_stage_fn", "destination": "code_workspace_visual_resolve", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_stage_context", "semantic_id": "relationship.workspace-visual-stage-context", "source": "code_workspace_visual_stage_fn", "destination": "code_workspace_visual_context", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_stage_result", "semantic_id": "relationship.workspace-visual-stage-result", "source": "code_workspace_visual_stage_fn", "destination": "code_workspace_visual_stage", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_destination_error", "semantic_id": "relationship.workspace-visual-destination-error", "source": "code_workspace_visual_destination", "destination": "code_workspace_visual_error", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_visual_stage_error", "semantic_id": "relationship.workspace-visual-stage-error", "source": "code_workspace_visual_stage_fn", "destination": "code_workspace_visual_error", "fragment": "model.dsl"},
+    {"dsl_identifier": "workspace_ownership_design_path", "semantic_id": "relationship.workspace-ownership-design-path", "source": "code_workspace_ownership", "destination": "code_workspace_design_path", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_retirement_to_physical_closeout", "semantic_id": "relationship.code-workspace-retirement-to-physical-closeout", "source": "code_workspace_descendant_proof", "destination": "code_workspace_physical_closeout_board", "fragment": "model.dsl"},
     {"dsl_identifier": "workspace_checks_board_retirement", "semantic_id": "relationship.workspace-checks-board-retirement", "source": "workspace_component", "destination": "board_component", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_retirement_to_cancellation_proof", "semantic_id": "relationship.code-workspace-retirement-to-cancellation-proof", "source": "code_workspace_descendant_proof", "destination": "code_board_cancellation_closeout", "fragment": "model.dsl"},
@@ -1327,5 +1342,5 @@
     {"key": "cascade-diagnostics-code", "fragment": "views.dsl"},
     {"key": "cascade-workspace-code", "fragment": "views.dsl"}
   ],
-  "workspace": {"source": "workspace.dsl", "owner": "epic_067"}
+  "workspace": {"source": "workspace.dsl", "owner": "feat_067_001"}
 }

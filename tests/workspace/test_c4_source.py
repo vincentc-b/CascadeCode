@@ -210,6 +210,7 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("marker", "component"), [
+    ("code_workspace_visual_resolve", "workspace"),
     ("code_watchdog_team_admit", "watchdog"),
     ("code_workspace_receipt_store", "workspace"),
     ("code_workspace_operator_submit", "workspace"),
@@ -251,6 +252,9 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
+    ("cascade/workspace/visual_context.py", "resolve_visual_context"),
+    ("cascade/workspace/visual_context.py", "stage_visual_context"),
+    ("cascade/workspace/visual_context.py", "validate_visual_destination"),
     ("cascade/watchdog/team_delivery.py", "reconcile_owner_delivery"),
     ("cascade/epic/registry.py", "supersede_feature"),
     ("cascade/feature/registry.py", "supersede_task"),
