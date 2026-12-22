@@ -15,20 +15,20 @@ Current state/revision: `('stale', 'a428666cdf49cb45758ead6098c0c733f0fe94be488b
 @@ -3,27 +3,38 @@
 
  ## Parent Epic
- 
+
 -epic_067
 +epic_067, revision 3aa688cb136a8cb9125f03fc5961884671b906cb. Own success criterion 1, using the approved pins and preserving architecture ownership, existing review gates and provider neutrality.
- 
+
  ## Scope
- 
+
 -## Intent
 -Establish a proven documentation and visual-context contract for Impeccable before integrating it into agent execution. Own success criterion 1.
 +Pilot one real rendered War Room surface: the dependency review panel, including populated, incomplete/unavailable, and action/pending states, at desktop and narrow viewport. Include actual shared page styles and script, representative synthetic data and no operator secrets. Use Operate mode. Capture baseline critique, technical audit, detector findings, and limitations. Author root PRODUCT.md and cascade/war_room/UI-DESIGN.md as product-side visual guidance; link to the War Room architecture design and REQ-ROOT-VISUAL-CONTEXT-001. Establish the compatibility adapter boundary for downstream skill/verification Features. No broad UI redesign, provider hooks, automatic updates, additional installations or new paid services; no integration into role loading or mandatory delivery check in this Feature.
- 
+
 -## Scope
 -Use the approved pins (skill 4.13.16 at cd6468b3fa292d0c1625ebf275e0221d14858b77; engine 0.1.51). Evaluate a rendered representative War Room component with realistic states, record critique, audit and deterministic detector baseline, then publish PRODUCT.md and an explicitly resolved visual specification (provisionally cascade/war_room/UI-DESIGN.md). Preserve hierarchical architecture DESIGN.md files and their single-owner requirements. Evaluate the smallest provider-neutral context adapter; do not choose an upstream fork or global provider installation without an Epic decision.
 +Approved local inputs: skill 4.13.16 at cd6468b3fa292d0c1625ebf275e0221d14858b77 and engine 0.1.51, epic-local archive/binary at .cascade/dependencies/epic_067 in registered Epic worktree (read-only verified inputs). pytest 9.0.3, Playwright 1.64.0, Chromium 156.0.8078.4 and Node 20.20.2 are verified existing dependencies. No additional setup authorization. Package-review acquisition remains incomplete informational evidence.
- 
+
 -## Planned Task ownership
 -- T-context-pilot: rendered baseline and context-resolution experiments for colocated and separately tracked product/architecture repositories.
 -- T-visual-contract: product context, visual vocabulary and selected compatibility contract, with explicit read/write destinations and architecture links.
@@ -49,7 +49,7 @@ Current state/revision: `('stale', 'a428666cdf49cb45758ead6098c0c733f0fe94be488b
 +| Supplementary behavior | Workspace design traces explicit resolution, scoped staging, write checks, cleanup, interrupted retry/reopen against current source. War Room design links visual context without rewriting architecture contract. |
 +
 +Feature Architect must review and commit the proposed owning designs and C4/source-contract amendments (no invented present source symbols) before plan publication/sign-off. Visual-contract Task reconciles exact implemented symbols and source/contract/view; independent proof Task verifies real context -> container -> component -> Code, Level up, restored deep link, pinned source, stale renamed/deleted links, warm artifact reuse and existing batch render bounds. Use tests/workspace/test_c4_source.py, test_c4_render.py, tests/war_room/test_architecture_browsing_browser_journey.py as anchors. Planning inspection only, no render/navigation evidence yet. Current changes are planning scope; proposal and independent proof remain owed.
- 
+
  ## Acceptance criteria
 -1. Demonstrate the actual upstream context input used by critique, audit, setup/document generation and refinement; a prompt claiming an alternate path is insufficient. Record resolved source paths, command versions, inputs, output and real rendered evidence.
 -2. In both documentation layouts, prove architecture files are neither selected as visual input nor overwritten. Include ambiguous/missing context, attempted architecture destination and unsupported layout behavior. Use disposable fixtures; compare architecture contents before/after.
@@ -57,7 +57,7 @@ Current state/revision: `('stale', 'a428666cdf49cb45758ead6098c0c733f0fe94be488b
 -4. Select a maintainable compatibility approach from evidence; if it changes the Epic contract, propose an amendment before integration. Optional upstream contribution must not block delivery.
 -5. Feature Architect owns affected C4/design reconciliation. T-context-proof verifies context -> container -> component -> native Code, Level up, deep-link restoration and pinned source for changed symbols. New adapter entry points must appear in native Code and source contract under their actual owner.
 -6. Publish supported setup/use/maintenance and limitations; no global hooks, auto-update, new paid services or unapproved dependency setup. This Feature does not authorize broad UI improvements.
- 
+
 -## Architecture and evidence
 -Owning designs: cascade/agent/DESIGN.md, cascade/workspace/DESIGN.md, cascade/war_room/DESIGN.md and their ancestors as affected. Existing context anchors: cascade/watchdog/role_skills.py::resolve_effective_skills and cascade/task/skills_context.py::load_skills_context. Inspect upstream context_cli.rs/design_lookup.rs from the pinned archive. Plan exact adapter symbols and normal/failure/restart flows before Feature sign-off. Record evidence and limitations in Feature/Task artifacts, not DESIGN.md history.
 +1. Run the pinned engine on a representative rendered dependency review panel and invoke/read actual upstream critique, audit, init/document and refinement playbooks; record real context inputs, detector output and rendered evidence with command/version/source provenance.
@@ -84,16 +84,16 @@ Current state/revision: `('stale', '08d824ade7db6c9aefdfbef7710268fdb28fd913abd0
 @@ -3,28 +3,45 @@
 
  ## Parent Epic
- 
+
 -epic_067
 +epic_067, pinned revision 3aa688cb136a8cb9125f03fc5961884671b906cb. Implement success criterion 2 and the reusable workflow portion of criterion 5. Dependency feat_067_001 is canonically complete.
- 
+
  ## Scope
- 
+
 -## Intent
 -Make the proven Impeccable workflow available through existing Cascade skill assignment and supported provider paths. Own success criterion 2 and the reusable workflow portion of criterion 5.
 +Make the proven Impeccable workflow available through existing Cascade skill assignment and supported provider paths. Deliver a versioned repository adapter at skills/ui-design/SKILL.md, role guidance and explicit UI Task assignment. Use the accepted Workspace visual-context contract and the existing approval, validation and delivery lifecycle. Operate is the default mode for operational tools. Broad UI improvements belong to the later UI Feature; reproducible detector automation belongs to the audit Feature.
- 
+
 -## Scope
 -Deliver a versioned repository adapter (provisionally skills/ui-design/SKILL.md), role guidance and UI Task skill assignment using the accepted context contract from feat_067_001. Scope runtime edits to gaps demonstrated by the existing skill path; prefer guidance and existing loaders over a new dispatch mechanism.
 -
@@ -102,7 +102,7 @@ Current state/revision: `('stale', '08d824ade7db6c9aefdfbef7710268fdb28fd913abd0
 -- T-skill-wiring: explicit Task assignment and provider-neutral execution/context integration, including newly minted and independent verification Tasks.
 -- T-provider-proof: independent real workflow verification on configured providers and observable fallback on unsupported capabilities.
 +Approved local inputs are Impeccable skill 4.13.16 at cd6468b3fa292d0c1625ebf275e0221d14858b77 and engine 0.1.51 from the registered Epic-local verified archive and executable; exact digests and approvals are in canonical manifest revision 1. Existing pytest, Playwright, Chromium and Node are verified. No additional setup or upgrade authority. Package-review acquisition remains an informational limitation. Use README's explicit Workspace adapter instructions and the completed visual-context pilot evidence. No provider hook, global skill install, new role, service, paid subscription or automatic gate.
- 
+
  ## Acceptance criteria
 -1. UI plans define user flows, experience acceptance, mode (Operate for operational tools), shared visual conventions and evidence; relevant Tasks explicitly receive the skill. Non-UI Tasks retain normal behavior.
 -2. Exercise real planning -> Task minting -> SWE skill loading -> self-review -> independent verification -> Boss closeout. Retain exact revision, skill version, provider and evidence references.
@@ -119,7 +119,7 @@ Current state/revision: `('stale', '08d824ade7db6c9aefdfbef7710268fdb28fd913abd0
 +5. Assignment persists via existing frontmatter and checkpoint. Restart/resume proves proper scoped reload and visible failure for missing/stale paths without disturbing checkpoint state or execution fencing.
 +6. Independent proof owns final source/model/contract reconciliation and navigation evidence for changed native Code nodes, renamed/deleted symbols, Level up, deep-link restoration, pinned source, warm cache and bounds. Record actual executed and unexecuted checks.
 +7. Maintenance guidance covers incorporating repository adapter into newly initialized projects, existing repositories' explicitly authorized updates, reviewing new pins and recovering from unavailable tooling. Existing repository policy remains authoritative.
- 
+
  ## Architecture and verification
 -Inspect cascade/watchdog/role_skills.py::resolve_effective_skills/load_role_skills_context, cascade/watchdog/skills.py::effective_skill_paths, cascade/task/skills_context.py::load_skills_context/apply_skill_playbooks, cascade/feature/mint.py and cascade/agent/graph_turn.py. Owners: Watchdog, Task, Agent and Feature designs, with root/cascade summaries only for shared contracts. Expected affected views: cascade-watchdog-code, cascade-task-code, cascade-agent-code, cascade-feature-code and cascade-team-components. Verify meaningful integration behavior with focused existing skill/dispatch/provider tests and actual workflow evidence; avoid redundant mocked tests.
 +
@@ -160,18 +160,18 @@ Current state/revision: `('stale', '5f163007b56f4d98194316c01f4e58af998d44356805
 
 @@ -14,7 +14,6 @@
 
- 
+
  ## Planned Task ownership
 -- T-audit-runner: pinned invocation, source selection, exit/result interpretation, bounded output and observable failure. Exact location and entry points selected in Feature plan.
 -- T-browser-evidence: representative local fixtures, desktop/narrow viewports, keyboard/focus, accessibility and loading/empty/error/recovery state evidence.
 -- T-verification-proof: independent reproducibility, failure/resume and artifact-to-source checks; native Code reconciliation for new audit entry points.
 +
 +Four non-overlapping Tasks cover the reusable audit runner, source inventory and detector baseline, browser fixture and findings, and independent verification with native Code reconciliation. The runner owns Workspace tooling, source baseline owns read-only baseline evidence, the browser Task owns rendered evidence fixtures, and the proof Task owns final design/model reconciliation. UI refinement is reserved for the dependent UI improvement Feature.
- 
+
  ## Acceptance criteria
 @@ -28,3 +27,17 @@
 
- 
+
  ## Architecture and validation
 -Owning design follows actual runner placement; evaluate cascade/workspace/DESIGN.md for tooling/validation, cascade/task/DESIGN.md for execution and cascade/war_room/DESIGN.md for rendered surfaces. Existing validation interfaces and provider wiring remain authoritative. Feature Architect must name the owning component, exact planned runner entry points and native Code view before sign-off; do not create a C4 deployment container for a helper script. Use focused CLI/integration and browser scenarios, not exhaustive synthetic detector tests.
 +
