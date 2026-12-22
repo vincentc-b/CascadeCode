@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-21'
-updated: '2026-12-21'
+updated: '2026-12-22'
 provider: codex
 flex_mode: false
 models:
@@ -162,6 +162,11 @@ Epic closeout requires all five success criteria, actual configured-provider evi
   Chose Require the full committed DESIGN/C4 proposal from Epic Architect before final plan sign-off; use docs/epic_artifacts/epic_067_planning_inventory.md as the impact and implementation-ownership handoff..
   Rationale: Inventory commit efec387c identifies landscape/context, container, component, native Code and behavioral impacts, existing source anchors and named Feature proof Tasks. No blanket no-impact or DESIGN no-change conclusion is justified: adapter selection still needs pilot evidence, and affected owning designs/model must be reconciled and published by the Architect. Static higher-level boundaries may stay unchanged because no role, service, state store or approval authority is added, but actual model inspection is required. No source-contract/render/navigation evidence or architecture publication is claimed in this turn.
   Honors: Design skill implementation depth, one-owner documentation, revision-pinned publication and truthful completion evidence..
+
+- `dec_005` · 2026-12-22 · Epic Architect · **Feature breakdown**
+  Chose Take internal ownership of issues #360, #361 and #362 as bounded acceptance repairs under active feat_067_004, using new scoped implementation Tasks and separate independent verification after integration; no new Feature or dependency on Feature 004 completion..
+  Rationale: The human operator explicitly authorizes Epic/Feature planning and implementation. These are existing Feature acceptance gaps under preserved functionality, non-UI behavior and accountable evidence; fixture/provenance repair adds no product/UI scope. Feature Lead must revise the canonical plan, mint complete bounded Tasks, obtain both role sign-offs and refreshed exact-plan architecture publication before ordinary Supervisor dispatch. Preserve Tasks 001–007, dec_009/dec_010 and PR359 evidence. Escalate any demonstrated production/admission or historical-evidence change beyond this boundary before implementation; do not install providers or weaken gates. Independent verifier reruns all 11 priority cases, four named lifecycle cases and seven reconstruction checks plus the owner assertion on exact integrated revision, retaining refusal/provenance and negative-check evidence.
+  Honors: Explicit human operator ownership instruction; existing Feature acceptance criteria 4, 5, 8 and 9; delegated implementation ownership, independent verification and immutable historical evidence..
 ## Amendment log
 
 _(none)_
