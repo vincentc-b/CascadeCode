@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "epic_id": "epic_065",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_b4846ad822d7b9399ac29a71f454bdcf2dd66c9a1bbcff120640956d7a0bb8d5",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:6e6a4158eaad95968751e5b553ce44e6c569cf1efd2e574d93b4159b5dbdd125",
+      "recipe_revision": "sha256:d963ac4d6218dee96a03f30a001e6b984681e635469e0595caf141cc5d261b05",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('PyYAML') == '6.0.3'\"",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:27.295814+00:00",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    }
+  ],
+  "snapshots": []
+}
