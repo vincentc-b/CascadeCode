@@ -1,0 +1,179 @@
+# Original-review recovery: planning architecture proposal
+
+This is a proposal and review record for epic_065, not an accepted design or
+implementation receipt. The owning Epic specification retains success criteria,
+decisions and delivery state. Feature plans retain Task scope and acceptance.
+
+## Baseline and authority
+
+Reviewed baseline: `02034de84afa3f0b790102acfd9fbdad97524532`.
+The authoritative C4 entry point is
+[workspace.dsl](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl),
+with [model](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl),
+[views](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+and [source contract](../../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
+This proposal does not change accepted artifacts, snapshots, ownership or receipts.
+The source contract identifies epic_064 as workspace/fragment owner. The Epic
+Architect must resolve current lineage and use the owner/amendment publication
+path; changing that identifier locally is not authority.
+
+## Proposed responsibility boundaries
+
+The existing local supervisor observes the forge deterministically. The
+accountable Epic or Feature owns semantic repair. The direct Epic parent owns
+Feature scope authority, while the registered review route identifies the actual
+merge target. Those identities must be resolved independently for stacked reviews.
+The trusted publisher validates the exact candidate and leases only its original
+source branch. Independent supervision verifies the new forge head and checks;
+human review/merge and accepted-target closeout remain distinct gates.
+
+No new service, scheduler, provider, persistence store, credential store or target
+branch writer is proposed. Existing implementation modules remain components of
+the current local runtime; they are not separate deployments.
+
+```mermaid
+flowchart LR
+    Operator[Operator: scope, permission and merge] --> Room[Existing War Room]
+    Forge[GitHub original PR and exact check runs] --> Observer[Bounded review observer]
+    Observer --> Admission[Current owner, scope and actual review route]
+    Admission --> Team[Retained Epic or Feature owner]
+    Team --> Repair[Owned Git repair and delivered Task evidence]
+    Repair --> Candidate[Exact candidate and history validator]
+    Candidate --> Publisher[Trusted original-source lease publisher]
+    Publisher --> Forge
+    Forge --> Verify[Independent exact-head and accepted-merge postchecks]
+    Verify --> Room
+```
+
+## Implementation and state
+
+| Responsibility | Existing entry points to inspect/update | Persistent evidence / restart rule |
+|---|---|---|
+| Observation and routing | [review_health.py](../../../../cascade/review_health.py): `reconcile_open_review_health`, `_mandatory_request`, `_route_actionable_review_health` | Registered original review, source/target/check identities and action ledger; unchanged/passive evidence cannot create a provider turn. |
+| Feature repair authority | [repair.py](../../../../cascade/feature/repair.py): `_prepare_open_review_action`, `_open_review_admission_gates`, `_admit_or_resume` | Original request, generation, direct parent authority, approval/scope, child reservation and incident claim. Refresh never edits approval. Resume/join the live writer. |
+| Task delivery continuation | [task_rollup.py](../../../../cascade/task_rollup.py): `_feature_repair_delivery_link`, `queued_delivery_evidence`, `delivery_evidence_is_current`; [repair.py](../../../../cascade/feature/repair.py): `mark_feature_repair_delivery_pending` | Task queue/action evidence and repair ledger are separate facts. An empty scheduling index must not erase the delivered obligation or allocate another Task. |
+| History preparation | [publication.py](../../../../cascade/feature/publication.py): `prepare_feature_publication`, `_build_publication_tail`, `validate_feature_publication` | Source Git history, completed Task records, original remote lease and recovery ref. Retain repair authority, resolution and exact target merge proof through shaping. |
+| Exact validation | [review_validation.py](../../../../cascade/review_validation.py): `materialize_exact_merge_candidate`, `prove_accepted_terminal_history`, `validate_exact_merge_candidate` | Exact material fingerprint and metered validation receipt. Changed target/head/authority invalidates reuse; failed validation preserves the source. |
+| Owner publication | [team_review_recovery.py](../../../../cascade/team_review_recovery.py): `resolve_owned_review_conflict`, `local_review_resolution_ready`, `publish_team_review_resolution`; [Epic wrapper](../../../../cascade/epic/review_recovery.py) and [Feature wrapper](../../../../cascade/feature/review_recovery.py): `publish_review_resolution` | Original review/action, owned checkout and exact lease. Observe a prior successful push before attempting another mutation; owner evidence cannot independently certify itself. |
+| Effective runtime authority | [mcp_wrappers.py](../../../../cascade/agent/mcp_wrappers.py), [planning_sandbox.py](../../../../cascade/agent/planning_sandbox.py), [capability_contract.py](../../../../cascade/agent/capability_contract.py), [codex_cli.py](../../../../cascade/agent/codex_cli.py), [cli_common.py](../../../../cascade/agent/cli_common.py) | Real role/tool admission and provider sandbox; transport capability is not GitHub credential or branch/workflow permission. Retained owners must use the ordinary launch path. |
+| Independent verification | [incident_postcheck.py](../../../../cascade/watchdog/incident_postcheck.py): `reconcile_epic_check_publication`, `record_mandatory_check_restoration`; [repair.py](../../../../cascade/feature/repair.py): `mark_feature_repair_verified`; [epic_complete.py](../../../../cascade/boss/epic_complete.py) | Fresh original PR/head, current checks, accepted-merge SHA and intended-target proof. Re-read after restart and before release; stale green and publication alone never close the action. |
+| Closeout and presentation | [rollup.py](../../../../cascade/boss/rollup.py): `current_feature_obligation`; [review.py](../../../../cascade/review.py): `feature_delivery_view`; [War Room design](../../../../cascade/war_room/DESIGN.md#accountable-open-review-projection) | Existing projections show accountable owner, stage, last check and actionable prerequisite without creating authority from UI state. |
+
+Source review confirms a current limitation: `_open_review_admission_gates`
+requires the target ref to equal the direct parent Epic integration branch and
+uses the parent checkout for its target-head comparison. The proposed repair
+separates target resolution from parent authority, with fresh generation-bound
+evidence. It must retain rejection of dirty, material or unrelated divergence.
+
+The history-preparation and delivery-pending paths are implicated by the brief;
+their precise failure mechanism still needs the full isolated regression. This
+proposal does not claim that a source inspection proves the PR #342 root cause.
+
+## Principal execution and interruption flow
+
+```mermaid
+sequenceDiagram
+    participant O as Deterministic observer
+    participant A as Action / claim / budget
+    participant T as Retained owner
+    participant G as Owned Git and Task delivery
+    participant P as Validator / scoped publisher
+    participant F as Original forge review
+    O->>F: Read original route, heads and current checks
+    O->>A: Persist one material request, or join current action
+    A->>T: Admit current authority and actual target
+    T->>G: Resolve, validate and deliver original repair
+    G->>A: Reconcile durable delivery, including empty queue
+    T->>P: Prepare exact candidate and history proof
+    P->>A: Recheck scope, generation, claim and allowance
+    P->>F: Recheck pair; push exact head with source lease
+    Note over P,F: Crash after push: observe exact remote effect before retry
+    O->>F: Independently read published head and current checks
+    O->>A: Record exact verification, or typed wait
+    Note over O,A: Human merge then requires accepted-merge CI and intended target
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Observed
+    Observed --> Passive: healthy / pending / unknown / unchanged
+    Observed --> Requested: material supported failure
+    Requested --> Waiting: stale route / missing authority / writer / external wait
+    Waiting --> Requested: fresh evidence and reassessment
+    Requested --> Admitted: current scope, route and claim
+    Admitted --> Delivered: same reserved repair validated and integrated
+    Delivered --> Validated: exact candidate and history proof
+    Validated --> Waiting: head movement / red check / lease refusal
+    Validated --> Published: exact original source lease
+    Published --> Published: restart independently observes successful push
+    Published --> Verified: exact new head, clean mergeability, current green checks
+    Verified --> CloseoutPending: human merge
+    CloseoutPending --> Complete: exact accepted CI and intended-target integration
+```
+
+These are proposed logical stages, not new enum values or an independent ledger.
+Tasks must map them to current durable phases and retain interrupted-operation
+accounting. A failure or denied authority preserves Git work, accepted history,
+action identity, child reservation and original budgets.
+
+## Diagram-impact inventory and named Task ownership
+
+All entries below require Epic Architect review before publication. Feature
+planners must turn the named boundaries into actual Task records with these
+acceptance criteria before dispatch. New symbols must receive exact source links
+when implemented; existing anchors must be verified rather than copied blindly.
+
+| Level / exact views | Owning designs | Proposal and owner | Verification |
+|---|---|---|---|
+| Landscape / context: `cascade-landscape`, `cascade-context` | [root](../../../../DESIGN.md), [package](../../../../cascade/DESIGN.md) | Proposed unchanged: same operator, local Cascade, provider and Git forge. Both owner types already communicate with these systems; target selection changes no system boundary. Architect must confirm labels still describe scoped publication and human merge. | Compare baseline and proposal relationships; trace one Feature CI repair and one Epic conflict through forge and owner. |
+| Containers: `cascade-containers` | [package](../../../../cascade/DESIGN.md), [workspace](../../../../cascade/workspace/DESIGN.md) | Proposed unchanged: existing runtime, Git repository, checkpoint/action state and trusted service operations. No new daemon/store or credential exposure. | Trace persistence and restart against actual modules; verify no module is depicted as a separate deployment. |
+| Components: `cascade-supervisor-components`, `cascade-team-components` | [watchdog](../../../../cascade/watchdog/DESIGN.md), [Feature](../../../../cascade/feature/DESIGN.md), [Epic](../../../../cascade/epic/DESIGN.md), [Boss](../../../../cascade/boss/DESIGN.md) | Admission Task in feat_065_001 and continuation Task in feat_065_002 reconcile observer → owner → Task delivery → publisher → independent postcheck relationships. Retain current component ownership; update descriptions/edges where they obscure actual-target resolution or continuation. | Source trace ordinary, retained-owner and stacked/retargeted routes; confirm ownership and failure fences on both sides. |
+| Code: `cascade-feature-code`, `cascade-watchdog-code` | Feature and Watchdog designs | feat_065_001 route/generation Task owns admission/refresh target source anchors above; its real-Git contract Task owns stacked, local descendant and restart proof. | Native custom views, real declaration kinds, current source paths/symbols and current-generation rejection scenarios. |
+| Code: `cascade-task-code`, `cascade-feature-code`, `cascade-boss-code`, `cascade-teams-code` | Task, Feature, Boss and package designs | feat_065_002 continuation Task owns delivered/empty-queue and obligation links; history Task owns preparation, validation, target ancestry and terminal-history links. | PR #342 exact journey with completed Task records/unrelated tree assertions; interruption before and after normalization and receipt persistence. |
+| Code: `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code` | Agent, Epic, Feature and package designs | feat_065_003 effective-runtime Task owns role/tool/sandbox wiring; leased-publisher Task owns merge/validation/push/reconciliation links and concurrent-Epic normal/control/failure flows. | Actual ordinary launch/tool path, exact source lease, moved target and competing writer; sanitized disposable GitHub permission proof via production credential path. |
+| Code: `cascade-watchdog-code`, `cascade-boss-code`, `cascade-dashboard-code` | Watchdog, Boss and War Room designs | feat_065_004 postcheck/operator-evidence Task owns exact-head, accepted-merge and actionable projection links. Audit Task reconciles every changed native Code view. | Stale green, current required Recovery contract, accepted merge versus source CI, retained ownership and concrete permission response links. |
+| Supplementary behavior | Feature, package, Watchdog and affected child designs | Promote reconciled versions of the proposed sequences/state transitions above into the one owning DESIGN per contract. Keep delivery IDs and review chronology here. | Trace one normal and one failure/restart path per significant component; map diagram states to real persisted fields. |
+
+The root design needs no new requirement copy: REQ-ROOT-009 already owns the
+forge boundary, and the shared REQ-REVIEW-OWNER-001 owns scoped conflict repair.
+This is a proposed no-change rationale, pending reconciliation of all interfaces.
+Child designs must own local constraints and link to these IDs. Current design
+edits and native model/contract changes are still outstanding, not waived by this
+inventory or by a successful baseline validator.
+
+## Evidence and outstanding publication work
+
+- Dependency manifest revision 1 declares twelve exact existing software
+  prerequisites on the identified Linux x86_64 host. All twelve bounded checks
+  succeeded. No install/upgrade was authorized or executed. Package-review closure
+  is incomplete with `acquisition_incomplete: unsupported prerequisite source`;
+  its PyPI-only prerequisite lane cannot represent the declared native tools and
+  pinned renderer. This remains an explicit evidence gap, despite canonical
+  runtime prerequisites being ready.
+- Baseline C4 source-contract validation succeeded: 542 elements, 740
+  relationships, 25 views. This proves source/contract consistency only.
+- Proposal verification resolved all 32 local links, all 13 referenced view keys
+  against the source contract, and all 26 named source declarations against the
+  Python AST. No speculative source anchor was accepted as implemented code.
+- `timeout --kill-after=10s 120s python -m pytest -q
+  tests/test_late_repair_convergence.py --tb=short` reported two passing tests
+  before exit 124. The suite did not pass; no failing-test root cause or complete
+  PR regression result was established. Use the documented eight-minute Recovery
+  contract bound at delivery, with the focused acceptance additions.
+- Reviewed source/design boundaries: root and package review contracts;
+  Feature generation-bound repair/publication; Watchdog observation/postcheck;
+  Agent sandbox/tool admission; Workspace architecture source/publication;
+  Epic sign-off and Boss Feature obligation/closeout interfaces.
+- Epic Architect must reconcile owning DESIGN.md prose, source-linked native
+  Code/model/contract proposal and owner lineage, validate/render using the
+  pinned image, verify source links and actual browsing navigation, commit and
+  publish the exact plan/design/C4 tuple through its authenticated role tool.
+  That publication tool is intentionally unavailable to Epic Manager.
+- Actual UI context → container → component → Code, Level up/deep-link/source
+  opening and warm-reuse performance have not been exercised in this turn.
+  Rendering is not being represented as navigation proof.
+- Live GitHub credential/ruleset/workflow permission and disposable-review push
+  proof remain release acceptance prerequisites. No live refs were mutated.
+- Manager sign-off is withheld until the architect publication and open planning
+  questions are resolved and the manager has re-read the final revision. Both
+  planning-role receipts must bind that same current revision/evidence.
