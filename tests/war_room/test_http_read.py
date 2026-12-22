@@ -156,6 +156,41 @@ def test_get_board_shape(war_room_server):
     assert "path" in tasks_active[0]
 
 
+def test_focused_board_supports_gzip_and_leaves_hidden_tasks_out(war_room_server):
+    import gzip
+
+    base, root, _server = war_room_server
+    for i in range(2, 15):
+        add_doc(root, id=f"task_{i:03d}", title="Large historical work item " * 3,
+                tier="task", parent="feat_001", status="completed")
+    request = urllib.request.Request(base + "/api/board?view=focused&epic=epic_001&feature=feat_001",
+                                     headers={"Accept-Encoding": "gzip"})
+    with urllib.request.urlopen(request) as response:
+        assert response.headers["Content-Encoding"] == "gzip"
+        encoded = response.read()
+    body = gzip.decompress(encoded)
+    assert len(encoded) < len(body) / 2
+    assert len(json.loads(body)["tasks"]["3_completed"]) == 13
+    _, initial, _ = _get(base + "/api/board?view=focused&epic=epic_001")
+    assert all(not rows for rows in initial["tasks"].values())
+
+
+def test_recent_toast_history_preserves_live_cursor(war_room_server):
+    from datetime import datetime, timezone
+    from cascade.watchdog import Event, append_event
+
+    base, root, _server = war_room_server
+    for i in range(105):
+        append_event("war_room", Event(type="Toast", ts=datetime.now(timezone.utc),
+                     payload={"kind": "comment", "message": str(i)}, dest="war_room"), root=root)
+    _, recent, _ = _get(f"{base}/api/toasts?after=0&recent=1")
+    assert len(recent["toasts"]) == 100
+    assert recent["toasts"][0]["body"] == "5"
+    assert recent["toasts"][-1]["body"] == "104"
+    _, tail, _ = _get(f"{base}/api/toasts?after={recent['offset']}")
+    assert tail["toasts"] == []
+
+
 def test_recovery_progress_route_returns_pending_and_published_evidence(war_room_server):
     base, root, _server = war_room_server
     status, pending, _headers = _get(f"{base}/api/recovery/progress?work_id=task_001")

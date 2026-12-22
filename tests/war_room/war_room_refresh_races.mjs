@@ -102,8 +102,14 @@ async function testActionRefreshFetchesAfterPendingPoll() {
   };
   const script = `
     const BOARD_LOAD_DEADLINE_MS = 50000;
+    let boardFocus = null, attachedGraphId = null, lastBoardView = null;
+    let defaultEpicId = "epic_001", focusGraphId = defaultEpicId, amendmentEpicId = defaultEpicId;
+    const el = {};
+    function updateFocusUi() {}
+    const recordRender = renderBoard;
+    renderBoard = function(view) { lastBoardView = view; recordRender(view); };
     ${section("  let boardPointerDown = false;", "  function epicIdForFlightLens()")}
-    ({ pollBoard, refreshBoard });
+    ({ pollBoard, refreshBoard, selectEpic(id) { boardFocus = {selected_epic_id: id}; } });
   `;
   const board = vm.runInNewContext(script, context);
 
@@ -116,6 +122,16 @@ async function testActionRefreshFetchesAfterPendingPoll() {
   requests[1].resolve({ version: "after action" });
   assert.equal(await actionRefresh, true);
   assert.deepEqual(rendered, ["before action", "after action"]);
+
+  const stale = board.pollBoard();
+  board.selectEpic("epic_002");
+  const newLens = board.pollBoard();
+  requests[2].resolve({version: "old lens"});
+  await stale;
+  await waitFor(() => requests.length === 4);
+  requests[3].resolve({version: "new lens"});
+  await newLens;
+  assert.deepEqual(rendered, ["before action", "after action", "new lens"]);
 }
 
 await testStaleChatReplyCannotReplaceCurrentRoom();
@@ -190,6 +206,12 @@ async function testBoardAndCancellationLookupRunInParallel() {
   };
   const board = vm.runInNewContext(`
     const BOARD_LOAD_DEADLINE_MS = 50000;
+    let boardFocus = null, attachedGraphId = null, lastBoardView = null;
+    let defaultEpicId = "epic_001", focusGraphId = defaultEpicId, amendmentEpicId = defaultEpicId;
+    const el = {};
+    function updateFocusUi() {}
+    const recordRender = renderBoard;
+    renderBoard = function(view) { lastBoardView = view; recordRender(view); };
     ${section("  let boardPointerDown = false;", "  function epicIdForFlightLens()")}
     ({ pollBoard });
   `, context);
@@ -197,10 +219,10 @@ async function testBoardAndCancellationLookupRunInParallel() {
   assert.ok(cancellationStarted, "cancellation lookup must start before board response");
   boardRequest.resolve({ version: 1 });
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(rendered.length, 0, "retain cancellation safety before enabling board actions");
+  assert.equal(rendered.length, 1, "render the board before the independent cancellation lookup completes");
   cancellationRequest.resolve();
   await pending;
-  assert.equal(rendered.length, 1);
+  assert.equal(rendered.length, 2, "render fresh cancellation controls after the lookup");
 }
 
 async function testSlowOptionalPanelsDoNotBlockStartupPolling() {
@@ -214,6 +236,7 @@ async function testSlowOptionalPanelsDoNotBlockStartupPolling() {
     refreshAmendments() { return slow.promise; }, refreshProviders() { return slow.promise; },
     refreshOpenReviews() { return slow.promise; }, pollToasts() { return slow.promise; },
     pollSupervisorHealth() { return slow.promise; }, pollAuditStatus() { return slow.promise; },
+    el: {}, lastBoardView: {},
     document: { hidden: false, addEventListener() {} }, handleVisibilityChange() {},
     scheduleBoardPoll() { calls.push('polling'); }, boardPollDelayMs: 3000,
     setInterval() { calls.push('interval'); }, pollChatSidecar() {},

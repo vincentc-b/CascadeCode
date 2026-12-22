@@ -205,6 +205,10 @@ def handle_get_toasts(handler: WarRoomRequestHandler) -> None:
         return
     events, new_offset = read_events("war_room", after, root=handler.server.root)
     toasts = events_to_toasts(events)
+    # The browser replays recent history on page load. Incremental polling
+    # still receives every new event after its acknowledged byte cursor.
+    if after == 0 and params.get("recent") == ["1"]:
+        toasts = toasts[-100:]
     handler._json_response(HTTPStatus.OK, {"toasts": toasts, "offset": new_offset})
 
 

@@ -15,7 +15,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Literal, Mapping
+from typing import Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
 from cascade.board.errors import BoardError, GitError, NotFound
@@ -278,6 +278,17 @@ def epic_review_snapshot(epic_id: str, *, root: Path) -> EpicReviewSnapshot | No
     """Load an epic snapshot, accepting records written before typed fields existed."""
 
     return epic_review_snapshot_from_record(_load(locate_trunk(root)).get(epic_id))
+
+
+def epic_review_snapshots(
+    epic_ids: Iterable[str], *, root: Path
+) -> dict[str, EpicReviewSnapshot | None]:
+    """Decode board Epic snapshots from a single persisted registry revision."""
+    records = _load(locate_trunk(root))
+    return {
+        epic_id: epic_review_snapshot_from_record(records.get(epic_id))
+        for epic_id in epic_ids
+    }
 
 
 def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | None:
