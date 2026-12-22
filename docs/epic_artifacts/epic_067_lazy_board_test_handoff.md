@@ -71,3 +71,24 @@ UI; Task 005 retains navigation, source-contract and behavioral verification.
 No design/model completeness or independent acceptance is claimed by this
 test-expectation disposition. Separate review repairs and approval receipts
 retain their existing owners.
+
+## Feature owner acknowledgment and delivery boundary
+
+Feature 4 acknowledged this disposition in
+`feat_067_004:feat_067_004:lazy-review-disposition-ack:14318458`.
+Its owner reports Task 004 on attempt 1 awaiting merge, with
+`delivery_wait=parent_turn_boundary` and no incident; the original line-182
+assertion remains on its clean integration revision `14318458`. This is an
+owner report, not independent confirmation of a completed merge. Fresh Epic
+`supervise_child(action=inspect)` confirms Feature 4 active with no incidents.
+
+The owner has passed actual lazy fetch/open, keyboard interaction and expanded
+geometry proof to Task 005, retaining the test failure as unresolved until the
+owner correction integrates. Preserve that distinction in acceptance: the
+recorded fixture probe establishes disclosure layout only. Task 004's guarded
+delivery and subsequent Task 005 dispatch remain with the normal supervisor.
+The Epic has made no competing product/test edit or new repair generation.
+
+This acknowledgment changes only the work record. The design/model impact
+assessment above remains applicable; no implementation or architecture bytes
+changed, and no repeated browser run was needed for an acknowledgment.
