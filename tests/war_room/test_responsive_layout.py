@@ -179,7 +179,26 @@ def test_narrow_shell_stacks_board_context_and_utilities_without_overflow(
     # Core controls from all three regions remain present and reachable.
     assert page.locator("#btn-create-brief").is_visible()
     assert page.locator("#chat-body").is_visible()
-    assert page.locator("#btn-refresh-open-reviews").is_visible()
+    reviews = page.locator("#open-reviews-pane")
+    summary = reviews.locator("summary")
+    refresh = page.locator("#btn-refresh-open-reviews")
+    assert summary.is_visible()
+    assert not reviews.evaluate("element => element.open")
+    assert not refresh.is_visible()
+
+    summary.click()
+    assert reviews.evaluate("element => element.open")
+    assert refresh.is_visible()
+    assert refresh.is_enabled()
+
+    expanded_board = _box(page, "#war-room-board")
+    expanded_context = _box(page, "#room-panels")
+    expanded_utilities = _box(page, ".side-panels")
+    assert expanded_board["y"] < expanded_context["y"] < expanded_utilities["y"]
+    assert expanded_board["width"] == pytest.approx(board["width"], abs=0.5)
+    assert expanded_context["width"] == pytest.approx(context["width"], abs=0.5)
+    assert expanded_utilities["width"] == pytest.approx(utilities["width"], abs=0.5)
+    assert page.evaluate("document.documentElement.scrollWidth") <= 720
 
 
 def test_resize_persist_restore_and_reset_flow_is_bounded_and_accessible(browser):
