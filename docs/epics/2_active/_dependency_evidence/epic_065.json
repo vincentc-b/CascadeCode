@@ -53,6 +53,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_454439bac1fe254ea3427d7b76bf3f0f25fa39f538722c98a726698e5fd6597f",
+      "dependency_id": "dep_cursor-sdk",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:53b5244961e0c666ab72619619f22707109fa4a8d130be37ae955dff983b99b0",
+      "recipe_revision": "sha256:6cdbdce94360e9349e453fd0c2ae3671bb478206fdd5fef19e6ef9cb1b0ba071",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"import importlib.metadata as m; assert m.version('cursor-sdk') == '1.0.37'\"",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-22T17:13:29.172955+00:00",
+      "selected_version": "1.0.37",
+      "integrity_reference": "sha256:18f841c8a0fe5be6e13a7294875e17b5cb1f58ed95c8d2e9c05340fa7911f3f7",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
