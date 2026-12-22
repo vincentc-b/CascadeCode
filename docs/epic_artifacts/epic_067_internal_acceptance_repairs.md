@@ -149,3 +149,47 @@ new browser, rendering or source-validation result. Owners must confirm
 guarded contract consumption on ordinary admission and reconcile actual
 design/model impact at delivery. Return control for architecture review,
 normal Supervisor dispatch, integration of 008/009 and independent 010.
+
+## Repair admission acknowledgment
+
+Canonical Feature read retains plan `95bccd308bf057bd329bc7cde3a9252a861c4bb3`.
+Epic child inspection confirms Feature 4 active with no reported incidents.
+Read-only Git inspection at Feature head
+`bf8852a0957a2d77c70bba1af640e437dc020334` confirms Tasks 008 and 009
+are active. The delta from the reviewed Task-contract head `f5d85c14f`
+contains only their work records and the Architect review record; it adds
+no repair implementation, product, design or model changes.
+
+Reviewed the committed Architect sign-off in
+`docs/feature_artifacts/feat_067_004/acceptance-repair-plan-review.md`.
+It covers the full architecture impact inventory, existing design ownership,
+normal admission and refusal/restart behavior, and the independent 27-case
+matrix. Its reported 591-element/810-relationship/25-view source check is
+Architect evidence, not a new Epic execution. Existing designs and native
+Code coverage need no additional Epic edit for this admission-only delta.
+Reconcile them against actual delivered repairs before acceptance.
+
+Feature Lead reports exact-plan READY publication
+`be1a3b0130adb4d5b8af39c0f8d3e0408ce191df00149f718d15836b055e509d`
+and first-attempt admission without incidents for both original repair Tasks.
+The Lead confirms consumed contract revisions `2218cf743` (008) and
+`dbb0ba89d` (009), with execution digests respectively
+`af3620601e3e437be208c99f20c29dd3c1a7f32f11d7449d1887816371fdc99f`
+and `4da82b9ef42414d9ab990b1d6b291dd6af827175a382389d900d4df44e76dec9`.
+These admission details are owner-reported; Epic inspection independently
+confirms Feature lifecycle and mirrored Task status, not Task runtime receipts.
+
+Task 010 remains the separate independent owner after both repairs integrate,
+retaining contract `f5d85c14f`, explicit UI skill, all 27 original cases,
+negative regressions and affected prior-proof checks on the exact candidate.
+Actual activation refusal capture, attributable historical provenance,
+immutable evidence preservation and real positive/negative admission remain
+delivery obligations. Completed 001–007 and accepted K1/responsive proof
+retain their dispositions. Issues #360–#362 and Feature acceptance remain
+open pending verified delivery; no new approval or competing dispatch is needed.
+
+This acknowledgment changes no canonical plan or decision. Validation:
+canonical Epic/Feature reads, read-only Feature Git review, child inspection
+and `git diff --check`. No repaired-case pass, new browser/render evidence,
+or issue closure is claimed. Return control for ordinary supervised 008/009
+delivery, integration and independent 010 admission.
