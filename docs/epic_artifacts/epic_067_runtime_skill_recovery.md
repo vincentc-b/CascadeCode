@@ -148,6 +148,39 @@ canonical Epic/child inspection, source inspection of publication and messaging
 boundaries, and `git diff --check`. Managed review identity and intended-target
 integration remain unverified; issues #360–#362 remain open.
 
+### Operator escalation: assignment prerequisite
+
+Feature request `feat067004-operator0202-runtime-owner-binding` reports the
+operator's Boss chat returned `403 not attached` and attachment returned `404`.
+Those are operator-reported routing failures, not owner acknowledgments.
+They supplement the confirmed Epic `not found: boss` receipt. Source inspection
+again confirms that `message_team` accepts only direct parent/child WorkDocs;
+the Epic tools expose no Boss attachment or runtime-owner assignment operation.
+No supported existing recovery has been demonstrated for the mixed history.
+
+| Responsibility | Current accountable state | Required concrete handoff |
+|---|---|---|
+| Coordination | Epic Manager, `dec_015` | Retain this contract and preserve Feature acceptance until runtime delivery. |
+| Runtime implementation | Unassigned | Supervisor/operator binds an accessible runtime work item and acknowledged implementer; record its normal PR identity and exact candidate. |
+| Independent review | Unassigned | Bind an acknowledged reviewer for the provenance/lease/partial-publication regressions and architecture reconciliation. |
+| Deployment | Unassigned | Bind the authorized activation actor and exact environment/configuration, reviewed revision or attested package, bounded recipe and authentic deployment authority. |
+
+This is a request for an executable assignment route, not renewed approval of
+the repair. No runtime PR, reviewer acceptance, activation authority or loaded
+fix is established. Bootstrap `ready` and satisfied Epic dependencies do not
+satisfy any of these runtime deployment requirements. The first publication
+retry requires the reviewed passing candidate and supported activation with
+loaded identity, health and admission proof; it must then report the original
+managed review identity or a new exact completion exception.
+
+This update records the additional routing evidence only. Product, tests,
+DESIGN, C4, Task receipts and final evidence are unchanged. The existing
+full-level architecture inventory and runtime regression contract remain with
+the future implementation/review owners; no implementation, render, deployment
+or completed publication is claimed. Validation: canonical Epic read, routing
+and publication source inspection, and `git diff --check`. No stale-parent
+recovery, Feature repair, ref mutation or repeated completion retry was made.
+
 ## Follow-up — browser evidence running, independent proof pending
 
 Owner report
