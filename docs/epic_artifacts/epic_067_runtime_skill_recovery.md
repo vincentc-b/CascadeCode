@@ -1,5 +1,40 @@
 # Branch-local skill runtime recovery
 
+## Manager verification of the remaining finalization prerequisite
+
+The Feature continuation is acknowledged without reopening implementation.
+Fresh `supervise_child(action="inspect", child_id="feat_067_003")` returns
+`status=completed`, `incidents=[]`. The separate canonical review record still
+has generation 0, evidence revision 9, `closed=false`,
+`accepted_merge_sha=null`, `reconciliation_status=pending`; its post-merge CI
+is green. Accepted source `b1217487de6909e994f893ef45d4f1be3a2dfcd5` is the
+second parent of merge `85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`, reachable
+from both this Epic and the actual remote Epic tip
+`7c3023a4d948ac8e9ef29663b61e15b9f5e4b702`. No matching child incident is
+available for guarded recovery. Supervisor/Feature 003 owns ordinary accepted
+generation finalization or the exact failed postcheck; lifecycle completion is
+already established and must not be replaced with an invented review receipt.
+
+Remote readback confirms `feat/feat_067_003` remains absent and Feature 004's
+checkpoint remains `14318458212eb265f3a2997b27320a142115a2cc`. Feature 004's
+stored selection is `epic/epic_067`, predecessor null, with no review registry
+identity. Its clean local head and tree remain `a3f27ae6d` / `b9bc00bb0` with
+the exact signed-head/reviewed-trunk parents documented below. These checks
+establish the intended target; they grant no publication or activation authority.
+
+The existing owner handoff requires the final predecessor receipt, both Feature
+roles' reconciliation of the incoming reviewed changes, runtime-owner native
+C4 navigation evidence and authorized activation with loaded identity/health/
+admission proof before ordinary managed publication. All accepted evidence stays
+bound to its original revision. No unchanged-incumbent publication retry,
+runtime activation, implementation edit or issue closure was performed.
+
+This receipt-only follow-up changes no requirements, source or architecture.
+The owning design/model review and explicit navigation gap below remain current;
+no new design proposal or test run is warranted. Verification used canonical
+child inspection, review/dispatch readback, exact Git parents and ancestry,
+remote refs, unchanged Epic plan and clean checkout.
+
 ## Manager reconciliation of the Feature continuation
 
 Feature 004's handoff `feat067004-pr364-integrated-predecessor-closed-a3f27ae6`
