@@ -270,16 +270,37 @@ def _reconcile_open_review_health(
         except OSError:
             persisted = False
         if not persisted:
-            results.append(
-                _health_wait(
-                    owner_id,
-                    "evidence_unavailable",
-                    "review_evidence_persistence_failed",
-                )
-            )
+            reason = "review_evidence_persistence_failed"
+            if (owner.tier == "feature" and snapshot.get("state") in {"open", "opened"}
+                and any(snapshot.get(f"{role}_revision") != record.get(f"{role}_head") for role in ("source", "target"))):
+                from cascade.review import _git_ancestor, clean_review_pins, coordination_descendant
+                if snapshot.get("source_branch") == record.get("source_branch") and snapshot.get("target_branch") == record.get("target_branch"):
+                    try:
+                        clean_review_pins(owner_id, {
+                            **record, "source_head": snapshot.get("source_revision"),
+                            "target_head": snapshot.get("target_revision"),
+                        }, root=trunk)
+                    except (GitError, OSError, ValueError, subprocess.SubprocessError) as exc:
+                        reason = str(exc)
+                    else:
+                        for role, other in (("source", "target"), ("target", "source")):
+                            if not _git_ancestor(trunk, record.get(f"{role}_head"), snapshot.get(f"{role}_revision")):
+                                reason = f"stale_{role}_head"
+                                break
+                            if not coordination_descendant(trunk, record.get(f"{role}_head"),
+                                                           snapshot.get(f"{role}_revision"), record.get(f"{other}_head")):
+                                reason = f"material_{role}_change"
+                                break
+            results.append(_health_wait(owner_id, "evidence_unavailable", reason))
             continue
         # Route against the persisted pair, not the pre-observation stack base.
+        prior_revision = int(record.get("review_evidence_revision") or 0)
         record = review_record_for_feature(owner_id, root=trunk) or record
+        if snapshot.get("state") != "merged" and int(record.get("review_evidence_revision") or 0) != prior_revision + 1:
+            results.append(_health_wait(owner_id, "coalesced", "review_observation_changed_refresh"))
+            continue
+        if record.get("open_source_observation") and record.get("source_head") == snapshot.get("source_revision"):
+            snapshot = {**snapshot, "review_health": record.get("review_health")}
         if snapshot.get("state") == "merged":
             results.append(_merged_health_outcome(owner_id, trunk))
             continue
@@ -984,29 +1005,44 @@ def _route_actionable_review_health(
         core_identity, evidence = _actionable_evidence_identity(record, canonical_snapshot, record["review_health"])
     else:
         core_identity, evidence = _actionable_evidence_identity(record, snapshot, health)
-    if health.get("reason") == "merge_conflict":
-        if not (
-            snapshot.get("source_branch") == record.get("source_branch")
-            and snapshot.get("target_branch") == record.get("target_branch") == f"epic/{owner.parent}"
-            and snapshot.get("source_revision") == record.get("source_head")
-            and snapshot.get("target_revision") == record.get("target_head")
-        ):
-            return _health_wait(owner.id, "evidence_unavailable", "review_route_or_heads_changed")
-        # Separate the remote review pair from local owner revisions. Changed
-        # local material invalidates an unadmitted request without editing a checkout.
-        try:
-            source_owner = resolve_mutation_owner(owner.id, trunk=root)
-            target_owner = resolve_mutation_owner(str(owner.parent), trunk=root)
-            evidence["local_source_head"] = _git(source_owner, "rev-parse", "HEAD")
-            evidence["local_target_head"] = _git(target_owner, "rev-parse", "HEAD")
-            for checkout in (source_owner, target_owner):
-                if _git(checkout, "status", "--porcelain", "--untracked-files=no") != "":
-                    return _health_wait(owner.id, "owner_unavailable", "repair_checkout_dirty_or_unreadable")
-        except (GitError, OSError, ValueError):
-            return _health_wait(owner.id, "evidence_unavailable", "repair_checkout_unavailable")
-        core_identity = hashlib.sha256(
-            json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest()
+    if not (
+        snapshot.get("source_branch") == record.get("source_branch")
+        and snapshot.get("target_branch") == record.get("target_branch")
+        and snapshot.get("source_revision") == record.get("source_head")
+        and snapshot.get("target_revision") == record.get("target_head")
+    ):
+        return _health_wait(owner.id, "evidence_unavailable", "review_route_or_heads_changed")
+    # Join admitted writers before asking for a clean checkout: the writer may
+    # have introduced its durable active document since the last observation.
+    for action in reversed(feature_repair_actions(owner.id, root=root)):
+        if action.get("phase") in {"parent_enabled", "delivery_pending",
+                                  "review_pending", "integration_pending", "retirement_pending"}:
+            for role in ("source", "target"):
+                evidence[f"local_{role}_head"] = action.get(f"local_{role}_head", action.get(f"{role}_head"))
+            writer_identity = hashlib.sha256(
+                json.dumps([core_identity, evidence["local_source_head"], evidence["local_target_head"]],
+                           sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+            original_health = (action.get("request_evidence") or {}).get("review_health") or {}
+            _record_downstream_review_fence(
+                root, owner.id, source_ref=str(record["source_branch"]),
+                target_ref=str(record["target_branch"]), evidence=evidence,
+                evidence_generation=writer_identity, repair_action_id=action["action_id"],
+                repair_generation=action["generation"],
+            )
+            return {"owner_id": owner.id, "action_id": action["action_id"],
+                    "repair_generation": action["generation"], "outcome": "waiting",
+                    "wait_type": "repair_generation_reused" if writer_identity == original_health.get("core_identity") else "repair_writer_active",
+                    "replayed": True, "next_prerequisite": "join_current_repair_generation"}
+    from cascade.review import clean_review_pins
+    try:
+        evidence.update(clean_review_pins(owner.id, record, root=root))
+    except (GitError, OSError, ValueError, subprocess.SubprocessError) as exc:
+        return _health_wait(owner.id, "evidence_unavailable", str(exc))
+    core_identity = hashlib.sha256(
+        json.dumps([core_identity, evidence["local_source_head"], evidence["local_target_head"]],
+                   sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
     existing = _existing_repair_identity(owner.id, core_identity, root=root)
     replay_action = None
     if existing is not None:
@@ -1167,6 +1203,9 @@ def _route_actionable_review_health(
         or "repair_generation_pending",
         "reason": health.get("reason") or health.get("state"),
         "replayed": bool(routed.get("replayed")),
+        "admitted": bool(routed.get("admitted")),
+        "wakeup_acknowledged": bool(routed.get("wakeup_acknowledged")),
+        "next_prerequisite": routed.get("next_prerequisite"),
     }
 
 
@@ -1281,6 +1320,62 @@ def _reconcile_completed_review(
         if changed:
             payload["actions"] = actions
             _write_payload(root, payload)
+        if reason != "review_health_restored" or not work_id.startswith("feat_"):
+            return
+        # A green, proven descendant can obsolete a never-admitted automated
+        # request. Reuse the existing disposition and its full absence checks.
+        from cascade.feature.repair import supersede_unexecuted_feature_repair
+        from cascade.review import _registry_write_lock, clean_review_pins, coordination_descendant
+        from cascade.board.store import read_doc_in_worktree
+        from cascade.board.errors import BoardError
+        from cascade.watchdog.incident_postcheck import _required_checks
+        from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+        candidate = max(
+            (row for row in actions.values() if row.get("kind") == "feature_repair"
+             and row.get("feature_id") == work_id),
+            key=lambda row: int(row.get("generation") or 0), default=None,
+        )
+        if (not candidate or candidate.get("phase") != "waiting"
+            or not str(candidate.get("request_id", "")).startswith("review-health:")
+            or graph_turn_owner_is_live(work_id)):
+            return
+        with _registry_write_lock(root):
+            record = review_record_for_feature(work_id, root=root)
+            if (not record or not record.get("open_source_observation")
+                or (record.get("review_health") or {}).get("state") != "green"
+                or any(candidate.get(field) != record.get(key) for field, key in (
+                    ("review_url", "url"), ("review_forge", "forge"),
+                    ("source_ref", "source_branch"), ("target_ref", "target_branch"),
+                    ("review_generation", "current_generation"),
+                )) or not _required_checks(record, record.get("source_head"), record.get("target_head")).get("verified")):
+                return
+            if all(candidate.get(f"{role}_head") == record.get(f"{role}_head") for role in ("source", "target")):
+                return
+            try:
+                pins = clean_review_pins(work_id, record, root=root)
+                checkout = resolve_mutation_owner(work_id, trunk=root)
+                meta = read_doc_in_worktree(work_id, checkout).meta
+                parent = merged_board(root).by_id.get(meta.parent)
+            except (BoardError, OSError, ValueError, subprocess.SubprocessError):
+                return
+            if (parent is None or parent.status != "active" or meta.approved_at is None
+                or candidate.get("approved_at") != meta.approved_at.isoformat()
+                or candidate.get("request_authority") != {"kind": "parent", "id": meta.parent}
+                or any(not coordination_descendant(root, candidate.get(f"{role}_head"),
+                     pins[f"local_{role}_head"], candidate.get(f"{other}_head"))
+                       for role, other in (("source", "target"), ("target", "source")))):
+                return
+            supersede_unexecuted_feature_repair(
+                work_id, candidate["action_id"], candidate["generation"],
+                expected_action=candidate, requesting_parent_id=meta.parent, root=root,
+                evidence_references={
+                    "review": str(record["url"]),
+                    "observation_revision": str(record["review_evidence_revision"]),
+                    "source_head": str(record["source_head"]),
+                    "target_head": str(record["target_head"]),
+                },
+            )
 
 
 def retry_review_health(

@@ -173,6 +173,26 @@ def supervise_child(
             "action": action,
         }
     if action == "recover":
+        from cascade.board.errors import BoardError
+        from cascade.board.store import read_doc_in_worktree
+        from cascade.review import review_record_for_feature
+        from cascade.review_health import reconcile_open_review_health
+        from cascade.workspace.integration_worktree import resolve_mutation_owner
+
+        record = review_record_for_feature(child_id, root=root)
+        if record and not record.get("closed") and not record.get("forge_acceptance") and not record.get("stacked_acceptance"):
+            try:
+                checkout = resolve_mutation_owner(child_id, trunk=root)
+                owned = read_doc_in_worktree(child_id, checkout)
+            except (BoardError, OSError, ValueError):
+                return {"child_id": child_id, "outcome": "waiting", "reason": "review_checkout_unavailable"}
+            if owned.meta.status == "completed":
+                outcomes = reconcile_open_review_health(root, owner_id=child_id)
+                return {
+                    **(outcomes[0] if outcomes else {"outcome": "waiting", "reason": "review_observation_unavailable"}),
+                    "child_id": child_id, "status": owned.meta.status, "action": action,
+                    "incidents": incidents,
+                }
         from hashlib import sha256
         import json
         from cascade.workspace.kickoff import kickoff_graph_queue_event

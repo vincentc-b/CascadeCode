@@ -3239,7 +3239,7 @@ code_epic_recover = element "recover_feature" "Function" "Expose immediate child
     }
 }
 
-code_epic_supervise = element "supervise_child" "Function" "Inspect incidents and wake accountable team." {
+code_epic_supervise = element "supervise_child" "Function" "Inspect incidents, reconcile completed Feature original review health and wake the accountable team." {
     properties {
         "cascade.semanticId" "element.code.epic.supervise"
         "cascade.parent" "element.component.epic-team"
@@ -5937,7 +5937,7 @@ code_watchdog_review_evidence_health = element "_review_health" "Function" "Clas
     }
 }
 
-code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Records bounded forge facts. For an advanced source, polling verifies both Git parents, source ancestry, tree and target reachability before appending evidence to the original generation." {
+code_watchdog_review_evidence_record = element "record_feature_review_evidence" "Function" "Records bounded forge facts. For advanced open sources, verifies exact registered local heads and coordination content before refreshing evidence; merged sources retain native merge proof." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-evidence-record"
         "cascade.parent" "element.component.watchdog"
@@ -10146,5 +10146,116 @@ rel_dashboard_document_serialize_to_dashboard_review_serialization = code_dashbo
 rel_browse_snapshot_load_to_browse_projection = code_browse_snapshot_load -> code_browse_projection "GET pinned snapshot projection and remaining view metadata" {
     properties {
         "cascade.semanticId" "relationship.rel-browse-snapshot-load-to-browse-projection"
+    }
+}
+
+code_feature_admit_resume = element "_admit_or_resume" "Function" "Serializes repair generations under the lifecycle lock and rejoins matching request identity." {
+    properties {
+        "cascade.semanticId" "element.code.feature.admit-resume"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "_admit_or_resume"
+    }
+}
+
+code_feature_prepare_open_review = element "_prepare_open_review_action" "Function" "Snapshots original review, request, owner, scope and planned document introduction before authority." {
+    properties {
+        "cascade.semanticId" "element.code.feature.prepare-open-review"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "_prepare_open_review_action"
+    }
+}
+
+code_watchdog_external_merge_observation = element "_observe_external_merge" "Function" "Checks native merged-review ancestry, merge parent and target reachability evidence." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.external-merge-observation"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_observe_external_merge"
+    }
+}
+
+code_feature_repair_to_admit_resume = code_feature_repair -> code_feature_admit_resume "Admits or replays the scoped request" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-repair-to-admit-resume"
+    }
+}
+
+code_feature_admit_resume_to_prepare = code_feature_admit_resume -> code_feature_prepare_open_review "Prepares one new open-review generation under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-admit-resume-to-prepare"
+    }
+}
+
+code_watchdog_record_to_external_merge = code_watchdog_review_evidence_record -> code_watchdog_external_merge_observation "Checks advanced merged source evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-record-to-external-merge"
+    }
+}
+
+code_teams_review_checkouts = element "registered_review_checkouts" "Function" "Resolve canonical source and actual registered predecessor or Epic target independently of parent authority." {
+    properties {
+        "cascade.semanticId" "element.code.teams.registered-review-checkouts"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "registered_review_checkouts"
+    }
+}
+
+code_teams_coordination_descendant = element "coordination_descendant" "Function" "Prove Git ancestry and exact shared blobs or lifecycle document moves." {
+    properties {
+        "cascade.semanticId" "element.code.teams.coordination-descendant"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "coordination_descendant"
+    }
+}
+
+code_teams_clean_review_pins = element "clean_review_pins" "Function" "Bind clean local source and target heads to the remote pair with coordination content proof." {
+    properties {
+        "cascade.semanticId" "element.code.teams.clean-review-pins"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "clean_review_pins"
+    }
+}
+
+code_watchdog_open_source_observation = element "_open_source_observation" "Function" "Reconcile advanced published source and actual target with local pins, authority and exact check evidence." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.open-source-observation"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_open_source_observation"
+    }
+}
+
+code_teams_pins_to_checkouts = code_teams_clean_review_pins -> code_teams_review_checkouts "Resolves both registered checkouts" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-pins-to-checkouts"
+    }
+}
+
+code_teams_pins_to_coordination = code_teams_clean_review_pins -> code_teams_coordination_descendant "Checks descendant content against the observed other side" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-pins-to-coordination"
+    }
+}
+
+code_watchdog_record_to_open_source = code_watchdog_review_evidence_record -> code_watchdog_open_source_observation "Proves an open source advance before observation CAS" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-record-to-open-source"
+    }
+}
+
+code_watchdog_open_source_to_pins = code_watchdog_open_source_observation -> code_teams_clean_review_pins "Proves the actual registered pair" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-open-source-to-pins"
+    }
+}
+
+code_feature_gate_to_review_pins = code_feature_mandatory_gates -> code_teams_clean_review_pins "Rechecks exact local pins before authority" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-gate-to-review-pins"
     }
 }

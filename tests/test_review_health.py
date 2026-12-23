@@ -558,6 +558,25 @@ def test_snapshot_outage_is_a_transient_wait_without_an_action(
     ]
 
 
+def _register_health_checkouts(root: Path) -> None:
+    """Give evidence routing the actual pair instead of a single-checkout rebase fixture."""
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+
+    _git(root, "checkout", "--detach")
+    entries = []
+    for tier, identifier, branch in (
+        ("epic", "epic_035", "epic/epic_035"),
+        ("feature", "feat_035_001", "feat/feat_035_001"),
+    ):
+        path = integration_worktree_path(tier, identifier, trunk=root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _git(root, "worktree", "add", str(path), branch)
+        entries.append(IntegrationWorktree(tier, identifier, branch, path, _git(path, "rev-parse", "HEAD")))
+    save_registry(root, entries)
+
+
 def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluates_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -565,6 +584,7 @@ def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluate
     import cascade.team_supervision as team_supervision
 
     root, turn = _execution_ready_turn(tmp_path)
+    _register_health_checkouts(root)
     monkeypatch.setattr(review_health, "detect_forge", lambda _root: "github")
     run = {"id": 41}
 
@@ -577,6 +597,8 @@ def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluate
         return {
             "state": "open",
             "mergeability": "mergeable",
+            "source_branch": "feat/feat_035_001",
+            "target_branch": "epic/epic_035",
             "source_revision": turn.observed_source_sha,
             "target_revision": turn.observed_target_sha,
             "required_check_results": {
@@ -666,6 +688,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     import cascade.team_supervision as team_supervision
 
     root, turn = _execution_ready_turn(tmp_path)
+    _register_health_checkouts(root)
     review_path = root / ".cascade" / "reviews.json"
     review_rows = json.loads(review_path.read_text())
     review_rows["feat_035_001"].update(
@@ -840,7 +863,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert replay["wait_type"] == "repair_generation_reused"
     assert changed["wait_type"] == "repair_writer_active"
     assert source_changed["wait_type"] == "evidence_unavailable"
-    assert target_changed["reason"] == "current_candidate_pair_unproven"
+    assert target_changed["reason"] == "stale_target_head"
     assert (
         first_observation["blocker_identity"] == changed_observation["blocker_identity"]
     )
@@ -851,10 +874,9 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert source_observation == changed_observation
     assert target_observation == changed_observation
     persisted = json.loads(review_path.read_text())["feat_035_001"]
-    assert persisted["periodic_check"]["outcome"] == "unavailable"
-    assert persisted["periodic_check"]["reason"] == "current_candidate_pair_unproven"
-    assert persisted["unproven_target_source"] == turn.observed_source_sha
-    assert reconcile_open_review_health(root)[0]["reason"] == "current_candidate_pair_unproven"
+    assert persisted["target_head"] == turn.observed_target_sha
+    assert persisted["periodic_check"]["outcome"] == "actionable_failure"
+    assert reconcile_open_review_health(root)[0]["reason"] == "stale_target_head"
     assert target_action["attempt_count"] == 0
     assert first_observation["feature_id"] == "feat_035_001"
     assert first_observation["dependent_feature_id"] == "feat_035_002"

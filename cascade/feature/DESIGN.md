@@ -165,14 +165,15 @@ live action, current registered mutation owner and exact committed introduction;
 the event is not independently executable authority. A stale event cannot
 authorize an older generation even when its marker and commit remain in history.
 
-For automated confirmed merge conflicts, `feature_repair` binds the observed
-remote source/target pair independently of the local source/target pins carried
-by the health request. Admission checks exact current local pins and, when a
-pin differs from the remote SHA, requires a clean checkout and Git ancestry
-from that remote SHA. This preserves local owner commits without authorizing
-publication of them. A superseded unadmitted waiting generation cannot resume
-after a newer one is recorded; an authority-bearing or budget-bound wait remains
-single-writer fenced. Publication and independent postcheck still require the
+For all open-review repair reasons, the action binds the observed remote pair
+independently of clean local source and actual-target pins. The shared
+[registered checkout and content proof](../DESIGN.md#owned-review-conflict-resolution)
+resolves a predecessor Feature or owning Epic. Parent approval stays with
+the direct Epic. Admission rechecks the local pins, dependencies, comments
+and approval under the lifecycle fence. A newer observation can reserve a
+generation for a stale unadmitted request while retaining its original pins
+and request digest. Authority-bearing, claim-bound and budget-bound work
+joins the current writer. Publication and independent postcheck require the
 current exact review identity and heads.
 
 For a mandatory-check repair, [`_open_review_admission_gates`](repair.py)
@@ -184,6 +185,12 @@ the authority event. A prepared or authority-recorded action can resume
 with the exact stored request content after interruption; unchanged active
 authority joins rather than allocates a new child. The existing reserved Task
 and scoped publisher use the same allowance and original review generation.
+The native Code view also exposes [the request snapshot](repair.py) through
+`_prepare_open_review_action` and the lifecycle-locked `_admit_or_resume`
+entry point. The snapshot preserves the original request digest, approval
+reference, review pair and intended document introduction before the ledger
+permits an authority event.
+
 The [Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 `cascade-feature-code` links the admission gate to the Watchdog request contract;
 [Task](../task/DESIGN.md#interrupted-review-publication-attempts) owns the
@@ -224,6 +231,12 @@ generation, `FeatureRepairAuthorized` event, introduction commit/blob, reserved
 child, claim, incident budget, lease-bearing child, final validation, execution
 result or verification receipt exists. Unreadable evidence, changed content or
 any positive authority/execution fact returns a typed refusal without mutation.
+If the original stacked PR was natively retargeted and merged into the owning
+Epic, fresh forge identity, exact native merge ancestry and successful source
+and merge checks can prove the retarget while retaining the old request pins.
+The disposed request grants no acceptance. The independent postcheck then
+rechecks the actual original review acceptance under the work's bound
+architecture rollout policy.
 
 The action remains in the existing `executions.json` action map. Its original
 request and pins are unchanged; only `phase = superseded_unexecuted`,

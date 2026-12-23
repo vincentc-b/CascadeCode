@@ -44,6 +44,10 @@ def reconcile_open_review_repair(
     if not candidates:
         return _recheck_original_review_acceptance(feature_id, repo)
     action = max(candidates, key=lambda row: int(row.get("generation") or 0))
+    if action.get("phase") == "superseded_unexecuted":
+        # No repair was authorized. Verify the original accepted delivery,
+        # keeping the obsolete generation as immutable disposition evidence.
+        return _recheck_original_review_acceptance(feature_id, repo)
     if str(action.get("phase") or "").startswith(("blocked", "refused", "superseded")):
         return _pending("repair_generation_not_actionable", "join_current_repair_owner")
     record = review_record_for_feature(feature_id, root=repo)
@@ -453,11 +457,12 @@ def _acceptance_policy_prerequisite(
             f"approval_evidence_{approval_state}", "refresh_exact_revision_approval"
         )
     try:
-        require_lifecycle_review_gate(feature_id, "closeout", root=repo)
-        from cascade.lifecycle_review_gate import require_published_delivery_architecture
-        require_published_delivery_architecture(
-            feature_id, feature.parent, str(accepted["merge_sha"]), root=repo
-        )
+        gate = require_lifecycle_review_gate(feature_id, "closeout", root=repo)
+        if gate.rollout_version > 0:
+            from cascade.lifecycle_review_gate import require_published_delivery_architecture
+            require_published_delivery_architecture(
+                feature_id, feature.parent, str(accepted["merge_sha"]), root=repo
+            )
     except ArchitectureProposalError as exc:
         return _pending(exc.code, "accept_current_architecture_tuple")
     return None

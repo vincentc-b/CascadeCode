@@ -1008,6 +1008,185 @@ def _external_source_observation(
     return row
 
 
+def registered_review_checkouts(feature_id: str, target_ref: str, *, root: Path) -> tuple[Path, Path]:
+    """Resolve the actual review checkout pair independently of parent authority."""
+    from cascade.workspace.integration_worktree import resolve_mutation_owner
+    from cascade.stacked_dispatch import read_feature_dispatch_selection
+
+    board = merged_board(root)
+    feature = board.by_id.get(feature_id)
+    if feature is None or feature.tier != "feature" or not feature.parent:
+        raise GitError("feature_review_owner_missing")
+    if target_ref == f"epic/{feature.parent}":
+        target_id, tier = feature.parent, "epic"
+    elif target_ref.startswith("feat/"):
+        target_id, tier = target_ref.removeprefix("feat/"), "feature"
+        predecessor = board.by_id.get(target_id)
+        selection = read_feature_dispatch_selection(feature_id, root=root)
+        if (target_id == feature_id or predecessor is None or predecessor.parent != feature.parent
+            or predecessor.tier != "feature" or selection is None
+            or selection.predecessor_id != target_id or selection.base_branch != target_ref):
+            raise GitError("review_target_not_registered_predecessor")
+    else:
+        raise GitError("review_target_not_accountable")
+    registry = load_registry(root, strict=True)
+    paths = []
+    for kind, identifier in (("feature", feature_id), (tier, target_id)):
+        entry = get_integration_worktree(root, kind, identifier)
+        branch = integration_branch(kind, identifier)
+        has_ref = subprocess.run(
+            ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
+            cwd=root, capture_output=True, timeout=5,
+        ).returncode == 0
+        if entry is None and (registry or tier == "feature" or has_ref):
+            raise GitError("review_checkout_missing")
+        try:
+            owner = resolve_mutation_owner(identifier, trunk=root)
+            paths.append(entry.path if entry is not None else owner)
+        except BoardError as exc:
+            raise GitError("review_checkout_unavailable") from exc
+    return paths[0], paths[1]
+
+
+def coordination_descendant(root: Path, original: object, current: object, counterpart: object) -> bool:
+    """Prove ancestry and no unique material tree changes against the other side.
+
+    Exact shared blobs include inherited role playbooks. Lifecycle moves must
+    preserve the complete document apart from status and updated date.
+    """
+    if not _git_ancestor(root, original, current):
+        return False
+    if original == current:
+        return True
+    if not isinstance(counterpart, str) or not re.fullmatch(r"[0-9a-f]{40}", counterpart):
+        return False
+
+    def git(*args: str) -> bytes:
+        return subprocess.check_output(
+            ["git", "--literal-pathspecs", *args], cwd=root, stderr=subprocess.DEVNULL, timeout=5,
+        )
+    try:
+        paths = git("diff", "--name-only", "--no-renames", "-z", original, current).split(b"\0")
+        unmatched = []
+        for raw in filter(None, paths):
+            path = raw.decode("utf-8")
+            if git("ls-tree", current, "--", path) == git("ls-tree", counterpart, "--", path):
+                continue
+            unmatched.append(path)
+        # Only a paired lifecycle move of the identical document is permitted.
+        while unmatched:
+            old = unmatched.pop()
+            path = Path(old)
+            if path.suffix != ".md" or path.parent.parent.as_posix() not in {
+                "docs/features", "docs/tasks", "docs/epics",
+            }:
+                return False
+            peers = [p for p in unmatched if Path(p).name == path.name
+                     and Path(p).parent.parent == path.parent.parent]
+            if len(peers) != 1:
+                return False
+            new = peers[0]
+            unmatched.remove(new)
+            if not git("ls-tree", original, "--", old):
+                old, new = new, old
+            if (Path(old).parent.name != "2_active" or Path(new).parent.name != "3_completed"
+                or git("ls-tree", current, "--", old) or git("ls-tree", original, "--", new)
+                or not git("ls-tree", original, "--", old).startswith(b"100644 blob ")
+                or not git("ls-tree", current, "--", new).startswith(b"100644 blob ")):
+                return False
+            before, after = (git("show", f"{rev}:{name}").decode("utf-8")
+                             for rev, name in ((original, old), (current, new)))
+            parts = before.split("---", 2)
+            updated = after.split("---", 2)
+            if len(parts) != 3 or len(updated) != 3:
+                return False
+            before_header = parts[1].replace("\nstatus: active\n", "\nstatus: completed\n", 1)
+            if before_header == parts[1] or "\nstatus: completed\n" not in updated[1]:
+                return False
+            if (parts[0] != updated[0] or parts[2] != updated[2]
+                or re.sub(r"(?m)^updated: .*?$", "updated:", before_header)
+                != re.sub(r"(?m)^updated: .*?$", "updated:", updated[1])):
+                return False
+        return True
+    except (OSError, subprocess.SubprocessError, UnicodeError, ValueError):
+        return False
+
+
+def clean_review_pins(feature_id: str, route: Mapping[str, object], *, root: Path) -> dict[str, str]:
+    """Capture checked-out heads and prove any unpublished delta is coordination."""
+    source, target = registered_review_checkouts(feature_id, str(route.get("target_branch")), root=root)
+    pins = {}
+    for role, checkout in (("source", source), ("target", target)):
+        pathspec = ["--", ".", ":(exclude).cascade", ":(exclude)docs/_queue", ":(exclude)docs/_comments"] if checkout == root else []
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all", *pathspec],
+            cwd=checkout, capture_output=True, text=True, timeout=5,
+        )
+        if status.returncode or status.stdout:
+            raise GitError("repair_checkout_dirty_or_unreadable")
+        head = head_sha(checkout)
+        if not head:
+            raise GitError("review_checkout_missing")
+        pins[f"local_{role}_head"] = head
+    for role, other in (("source", "target"), ("target", "source")):
+        observed = route.get(f"{role}_head")
+        pinned = pins[f"local_{role}_head"]
+        if not isinstance(observed, str) or not _git_ancestor(root, observed, pinned):
+            raise GitError(f"stale_{role}_head")
+        if not coordination_descendant(root, observed, pinned, route.get(f"{other}_head")):
+            raise GitError(f"material_{role}_change")
+    return pins
+
+
+def _open_source_observation(
+    feature_id: str, record: Mapping[str, object], snapshot: Mapping[str, object], *, root: Path,
+) -> dict[str, object] | None:
+    """Refresh a published coordination descendant only with exact local proof."""
+    if (snapshot.get("state") not in {"open", "opened"}
+        or snapshot.get("observation_prerequisite")
+        or record.get("closed") or record.get("forge_acceptance") or record.get("stacked_acceptance")
+        or record.get("candidate_proof_required") or record.get("exact_candidate_proof")
+        or record.get("publication_action_id")
+        or any(snapshot.get(key) != record.get(key) for key in ("url", "source_branch", "target_branch"))
+        or snapshot.get("source_revision") == record.get("source_head")):
+        return None
+    source, target = snapshot.get("source_revision"), snapshot.get("target_revision")
+    if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (source, target)):
+        return None
+    identity = snapshot.get("review_identity")
+    if not isinstance(identity, Mapping) or any(identity.get(k) != record.get(k) for k in (
+        "url", "forge", "source_branch", "target_branch", "number"
+    )):
+        return None
+    try:
+        source_checkout, _ = registered_review_checkouts(feature_id, str(record.get("target_branch")), root=root)
+        feature = read_doc_in_worktree(feature_id, source_checkout).meta
+        parent = merged_board(root).by_id.get(feature.parent)
+        if feature.approved_at is None or parent is None or parent.status != "active":
+            return None
+        pins = clean_review_pins(feature_id, {**record, "source_head": source, "target_head": target}, root=root)
+    except (BoardError, OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if (pins["local_source_head"] != source
+        or not coordination_descendant(root, record.get("source_head"), source, record.get("target_head"))
+        or not coordination_descendant(root, record.get("target_head"), target, record.get("source_head"))):
+        return None
+    policy, results = snapshot.get("required_check_policy"), snapshot.get("required_check_results")
+    if any(not isinstance(row, Mapping) or row.get("available") is not True
+           or row.get("source_head") != source or row.get("target_head") != target
+           for row in (policy, results)):
+        return None
+    try:
+        base = subprocess.check_output(
+            ["git", "merge-base", source, target], cwd=root, text=True,
+            stderr=subprocess.DEVNULL, timeout=5,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {"original_source_head": record.get("source_head"), "original_target_head": record.get("target_head"),
+            "source_head": source, "target_head": target, "merge_base": base, **pins}
+
+
 def record_feature_review_evidence(
     feature_id: str, snapshot: Mapping[str, object], *, root: Path,
     expected_review: Mapping[str, object] | None = None,
@@ -1039,7 +1218,23 @@ def record_feature_review_evidence(
     )}
     if expected_review is not None and any(expected_review.get(k) != v for k, v in identity_fields.items()):
         return False
-    snapshot = reconcile_review_observation(snapshot, expected, intended_target=intended_target)
+    open_advance = None
+    if expected_review is not None and snapshot.get("state") in {"open", "opened"}:
+        if int(expected_review.get("review_evidence_revision") or 0) != expected_evidence_revision:
+            return False
+        open_advance = _open_source_observation(feature_id, expected, snapshot, root=trunk)
+    if open_advance:
+        # An exact new source run and content-equivalent target movement can
+        # supersede the old pair's unproven-target marker.
+        snapshot = reconcile_review_observation(
+            {**snapshot, "unproven_target_source": None},
+            {**expected, **open_advance, "unproven_target_source": None},
+            intended_target=intended_target,
+        )
+        from cascade.tracking import _review_health
+        snapshot["review_health"] = _review_health(snapshot)
+    else:
+        snapshot = reconcile_review_observation(snapshot, expected, intended_target=intended_target)
     live_target = snapshot.get("target_branch")
     live_head = snapshot.get("target_revision")
     refresh_target = (
@@ -1048,11 +1243,24 @@ def record_feature_review_evidence(
         and not expected.get("closed") and not expected.get("forge_acceptance")
         and not expected.get("stacked_acceptance")
         and snapshot.get("source_branch") == expected.get("source_branch")
-        and snapshot.get("source_revision") == expected.get("source_head")
+        and (open_advance or snapshot.get("source_revision") == expected.get("source_head"))
         and isinstance(live_target, str)
         and live_target in {expected.get("target_branch"), intended_target}
         and isinstance(live_head, str) and re.fullmatch(r"[0-9a-f]{40}", live_head)
     )
+    if (refresh_target and not open_advance and feature_id.startswith("feat_")
+        and get_integration_worktree(trunk, "feature", feature_id) is not None
+        and (live_target != expected.get("target_branch") or live_head != expected.get("target_head"))):
+        try:
+            clean_review_pins(feature_id, {**expected, "target_branch": live_target,
+                                          "target_head": live_head,
+                                          "source_head": snapshot.get("source_revision")}, root=trunk)
+        except (GitError, OSError, ValueError, subprocess.SubprocessError):
+            return False
+        if (live_target == expected.get("target_branch")
+            and not coordination_descendant(trunk, expected.get("target_head"), live_head,
+                                             expected.get("source_head"))):
+            return False
     external_observation: dict[str, object] | None = None
     if external_source is None:
         external_source = _observe_external_merge(expected, snapshot, trunk)
@@ -1070,7 +1278,7 @@ def record_feature_review_evidence(
         "source_revision": (
             external_observation["observed_source_sha"]
             if external_observation is not None
-            else expected.get("source_head")
+            else open_advance["source_head"] if open_advance else expected.get("source_head")
         ),
     }
     if any(
@@ -1405,6 +1613,13 @@ def record_feature_review_evidence(
         return False
     if refresh_target:
         observation.update(target_branch=live_target, target_head=live_head)
+    if open_advance:
+        observation.update(
+            source_head=open_advance["source_head"],
+            original_open_source_head=expected.get("original_open_source_head", expected.get("source_head")),
+            original_open_target_head=expected.get("original_open_target_head", expected.get("target_head")),
+            open_source_observation=open_advance,
+        )
     # Epic review records initially have only the original route. Pin the
     # first complete observation without replacing an existing source pin.
     live_identity = snapshot.get("review_identity")
@@ -1424,6 +1639,35 @@ def record_feature_review_evidence(
     ):
         observation.update(source_head=snapshot["source_revision"], target_head=live_head,
                            forge=live_identity["forge"], number=live_identity.get("number"))
+    if open_advance:
+        from cascade.task.action_recovery import _actions, _read_payload, ActionRecoveryUnavailable
+        from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+        with task_lifecycle_lock(root=trunk):
+            try:
+                actions = _actions(_read_payload(trunk))
+                events, _ = read_events(feature_id, 0, root=trunk)
+            except (ActionRecoveryUnavailable, OSError, ValueError):
+                return False
+            queued = {event.payload.get("action_id") for event in events
+                      if event.type == "FeatureRepairAuthorized"}
+            if any(
+                action.get("feature_id") == feature_id
+                and action.get("phase") not in {"verified", "superseded_unexecuted", "refused"}
+                and (action.get("action_id") in queued or any(action.get(field) for field in (
+                    "authority_event_id", "incident_budget_id", "claim_id", "claim_owner",
+                    "introduction_commit", "reserved_task_id", "reserved_verifier_task_id",
+                )))
+                for action in actions.values()
+            ):
+                return False
+            if _open_source_observation(feature_id, expected, snapshot, root=trunk) != open_advance:
+                return False
+            return _update_record(
+                trunk, feature_id, observation, expected_generation=expected_generation,
+                expected_url=expected.get("url"), expected_evidence_revision=expected_evidence_revision,
+                expected_identity=identity_fields,
+            ) is not None
     return _update_record(
         trunk, feature_id, observation,
         expected_generation=expected_generation,

@@ -1,5 +1,12 @@
 {
   "elements": [
+    {"dsl_identifier": "code_teams_review_checkouts", "semantic_id": "element.code.teams.registered-review-checkouts", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_coordination_descendant", "semantic_id": "element.code.teams.coordination-descendant", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_clean_review_pins", "semantic_id": "element.code.teams.clean-review-pins", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_open_source_observation", "semantic_id": "element.code.watchdog.open-source-observation", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_admit_resume", "semantic_id": "element.code.feature.admit-resume", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_prepare_open_review", "semantic_id": "element.code.feature.prepare-open-review", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_external_merge_observation", "semantic_id": "element.code.watchdog.external-merge-observation", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_document_serialize", "semantic_id": "element.code.dashboard.document-serialize", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_document_read", "semantic_id": "element.code.dashboard.document-read", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_plan_readiness_update", "semantic_id": "element.code.dashboard.plan-readiness-update", "fragment": "model.dsl"},
@@ -601,6 +608,14 @@
     {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_teams_pins_to_checkouts", "semantic_id": "relationship.code-teams-pins-to-checkouts", "source": "code_teams_clean_review_pins", "destination": "code_teams_review_checkouts", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_pins_to_coordination", "semantic_id": "relationship.code-teams-pins-to-coordination", "source": "code_teams_clean_review_pins", "destination": "code_teams_coordination_descendant", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_record_to_open_source", "semantic_id": "relationship.code-watchdog-record-to-open-source", "source": "code_watchdog_review_evidence_record", "destination": "code_watchdog_open_source_observation", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_open_source_to_pins", "semantic_id": "relationship.code-watchdog-open-source-to-pins", "source": "code_watchdog_open_source_observation", "destination": "code_teams_clean_review_pins", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_gate_to_review_pins", "semantic_id": "relationship.code-feature-gate-to-review-pins", "source": "code_feature_mandatory_gates", "destination": "code_teams_clean_review_pins", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_repair_to_admit_resume", "semantic_id": "relationship.code-feature-repair-to-admit-resume", "source": "code_feature_repair", "destination": "code_feature_admit_resume", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_admit_resume_to_prepare", "semantic_id": "relationship.code-feature-admit-resume-to-prepare", "source": "code_feature_admit_resume", "destination": "code_feature_prepare_open_review", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_record_to_external_merge", "semantic_id": "relationship.code-watchdog-record-to-external-merge", "source": "code_watchdog_review_evidence_record", "destination": "code_watchdog_external_merge_observation", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_browse_snapshot_load_to_browse_projection", "semantic_id": "relationship.rel-browse-snapshot-load-to-browse-projection", "fragment": "model.dsl", "source": "code_browse_snapshot_load", "destination": "code_browse_projection"},
     {"dsl_identifier": "rel_dashboard_document_serialize_to_dashboard_review_serialization", "semantic_id": "relationship.rel-dashboard-document-serialize-to-dashboard-review-serialization", "fragment": "model.dsl", "source": "code_dashboard_document_serialize", "destination": "code_dashboard_review_serialization"},
     {"dsl_identifier": "rel_dashboard_document_read_to_dashboard_document_serialize", "semantic_id": "relationship.rel-dashboard-document-read-to-dashboard-document-serialize", "fragment": "model.dsl", "source": "code_dashboard_document_read", "destination": "code_dashboard_document_serialize"},

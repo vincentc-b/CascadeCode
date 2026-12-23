@@ -344,7 +344,7 @@ publication pipeline. `element.component.teams` owns that pipeline;
 | [record_exact_candidate_proof / matching_exact_result_receipt](review.py) | Bind the settled candidate proof to one review generation and make publication, acceptance and independent postcheck consume the same exact receipt comparison. |
 | [_actual_accepted_merge_identity](review.py) / [merge_request_snapshot](tracking.py) | Keep actual forge merge SHA, observed target head, route and local generation separate from the prospective candidate proof; incomplete identity fails closed. |
 | [_paged_rows / _post_merge_ci](tracking.py) | Read every result page for the exact accepted merge SHA and classify its required checks independently from source-head validation; incomplete pagination or identity remains unknown. |
-| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. An explicitly proven externally advanced source appends a generation-bound observation without replacing the original pin. |
+| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. Merged-source evidence appends native merge proof; an open coordination descendant refreshes current observation pins and retains the original open pair. |
 | [materialize_exact_merge_candidate](review_validation.py) | Use a private Git clone and real merge path to produce deterministic prospective commit/tree identity or a typed refusal without mutating shared worktrees, refs, indexes or caches. |
 | [validate_exact_merge_candidate](review_validation.py) | Scan candidate lifecycle documents, establish fresh source/bytecode and dependency identity, run the approved argv, and return classified bounded evidence. |
 | [validate_publication_board](review_validation.py) | Request Board's exhaustive read-only identity scan for the exact publication checkout before validation. Board owns physical schema and hierarchy invariants; Teams owns this publication gate. |
@@ -1085,6 +1085,21 @@ head pair and conflict paths. Restart preserves dirty and unresolved edits.
 Readiness requires clean ancestry of both observed heads and, for checkpointed
 merges, a fresh preview comparison limiting semantic changes to the pinned paths.
 This is not publication or independent verification.
+
+[registered_review_checkouts](review.py) resolves the source and actual target
+using the canonical checkout registry and persisted predecessor selection.
+[clean_review_pins](review.py) checks tracked and untracked material and
+[coordination_descendant](review.py) verifies Git ancestry and content.
+An exact shared blob already present on the observed opposite side (including
+inherited role playbooks) or an exact active-to-completed document move with
+unchanged body and approval is eligible coordination evidence. A divergent
+or unique material change waits for the owner. These functions serve both
+Watchdog observation and Feature admission under
+[REQ-REVIEW-DELIVERY-001](#delivery-and-review-boundaries); the actual
+predecessor target does not establish intended Epic integration. The
+`cascade-teams-code` view links the checkout resolver and content proof
+to the exact-pin capture. The registry writer compares the observation
+revision and review generation, retaining original pins and accepted history.
 
 ```mermaid
 flowchart TD

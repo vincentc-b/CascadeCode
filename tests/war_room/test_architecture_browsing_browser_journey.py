@@ -1135,7 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh",
+    "war-room-refresh", "original-review",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1183,7 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1280,6 +1280,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.cancellation", "project_cancellation_feedback"),
                 ("dashboard", "dashboard", "dashboard.cancellation-ui", "appendCancellationEvidence"),
             )
+        elif family == "original-review":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.open-source-observation", "_open_source_observation"),
+                ("teams", "teams", "teams.registered-review-checkouts", "registered_review_checkouts"),
+                ("teams", "teams", "teams.clean-review-pins", "clean_review_pins"),
+                ("teams", "teams", "teams.coordination-descendant", "coordination_descendant"),
+                ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
+                ("epic-team", "epic", "epic.supervise", "supervise_child"),
+            )
+            war_room_nodes = ()
         elif family == "mandatory-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),

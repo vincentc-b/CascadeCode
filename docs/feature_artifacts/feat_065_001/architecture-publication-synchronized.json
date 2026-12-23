@@ -1,0 +1,129 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a",
+  "proposal": {
+    "owner_work_id": "feat_065_001",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/feature",
+    "design_owner_directory": "cascade/feature",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_065",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_065_001_admit_original_review_repairs_against_the_actual_registered_target.md",
+      "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a",
+      "content_digest": "f69ddddb07442461dcfd17216d60f2a56351f5bad53dc4fd662ddf588d9f7492"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/feature",
+        "design_owner_directory": "cascade/feature",
+        "owning_work": "feat_065_001",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/feature/DESIGN.md",
+        "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a"
+      },
+      "content_digest": "66f6ae42822758957034670bdf21a46396abe9e3771fcaf3b336ecaf1ed854db"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade/feature",
+          "design_owner_directory": "cascade/feature",
+          "owning_work": "feat_067_002",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a"
+        },
+        "content_digest": "c16eb8c3b8bee8b254eb1b7b159b02342474b9d4036df7961cc13d2c02635f3b"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a"
+          },
+          "content_digest": "47b23c0edb963e089d3fca3f4998457ced356a5fed75c43ce15709512738fd52"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a"
+          },
+          "content_digest": "fa7ae0d45d76b83f3b390d6d3ebd4118f3dbe98d52386d1493a84474537c5711"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "a287c6c66e01d473c94fe7081fd0bf2812848f2a"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "d342e7a1e04f95072af402c1a6d6edbb761d978651652f5ebd7b8949710c6453",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "efb8831d41cecf76c029d6a24dc527b8b991cdf48a85df9120969b7b9bb0ea04",
+      "render_identity": "2115e0dd5b27d39f3d0fb3c31fddeb5e81a8126f047dcde89ab7b462157a5bbd"
+    },
+    "requirement_citations": [
+      "REQ-FEATURE-REPAIR-002",
+      "REQ-FEATURE-REPAIR-003"
+    ],
+    "decision_citations": [
+      "DEC-FEATURE-REPAIR-001"
+    ],
+    "view_citations": [
+      "cascade-feature-code",
+      "cascade-watchdog-code"
+    ],
+    "affected_work_ids": [
+      "feat_065_001"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "Feature and Watchdog native Code views add the request snapshot, lifecycle-locked admission and merged-source observation functions. The Feature and Watchdog designs at the model revision trace evidence persistence, restart and refusal. Existing actors, containers, components and persistence boundaries cover these functions."
+  }
+}
