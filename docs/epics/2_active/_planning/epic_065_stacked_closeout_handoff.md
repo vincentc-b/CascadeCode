@@ -205,3 +205,44 @@ artifact. The previously reviewed design/view ownership and correction boundary
 above remain applicable; no current architecture claim changes from receiving
 delivery evidence. No implementation, branch update or test rerun is performed
 by the Epic Manager for this acknowledgement.
+
+### Delivered link correction and final Feature publication
+
+Feature 001 reports independent Lead acceptance of Task 004, delivered as
+`e948696a8ca4e15dd0437d1a1d4975fb543d5d19` and integrated at
+`934c0825222d5e9df4b1c6e87361d7ab2f52ae9e`. The fix commit is
+`8b4f7d37d0a7e768dfd07b9478e265f7d9f970fa`. Epic Manager inspection of that
+merge against its first parent confirms exactly the authorized parent-design
+fragment replacement plus `docs/task_artifacts/task_065_001_004/README.md`.
+The corrected relative target exists, with the owning heading at
+`cascade/feature/DESIGN.md:102`. The delivered and reported published revision
+`2d2abd55be1ce52c206b27d11f4a44c69ecafb79` have identical `cascade/` and
+`architecture/` trees. These are read-only Git checks, not an Epic integration
+or a new runtime acceptance run.
+
+The Lead reports 150 source-contract tests passing in 23.09 seconds on that
+published tree and registration of PR #377. The Feature Architect subsequently
+reports final guarded architecture publication ready for completed Feature plan
+`2b5f159b30b5a719f55557cbcceeb7472e99e6aa`, review unit
+`architecture-review-a5572a7f44deb0eaa41d35564daf32f2f0e1bcddb98e711b7dced8c4686d018e`,
+150 source-contract tests passing in 49.54 seconds, and successful pinned-model
+rendering. These publication and test outcomes are attributed to the Feature
+owners; this acknowledgement does not substitute for guarded publication or
+accepted architecture promotion. Prior staged evidence and Task 003's original
+real-Git/browser evidence remain preserved with their original attribution.
+
+The single-link delivery and final Feature publication are no longer awaiting a
+Feature report. Review and merge of the original PR and any parent-level exact
+tuple reconciliation remain normal guarded lifecycle obligations. No new parent
+sign-off, approval or accepted promotion is asserted. The reviewed design passage
+and owning heading agree; landscape/context, containers, components, native Code
+and behavioral views require no change for this acknowledgement because it
+changes only evidence routing, with no implementation or architecture change.
+
+Feature 004 retains both named stacked-closeout regressions and the split-root
+Watchdog dispatch finding. The latter's baseline attribution remains unknown and
+the broader run interrupted. Its planning and independent acceptance must retain
+the diagnosis and negative/restart controls above; neither the link correction
+nor architecture publication establishes downstream convergence. Return causal
+Feature 001 admission evidence to that owner if diagnosis establishes it. Scope,
+sequential dependencies and human approval authority remain unchanged.
