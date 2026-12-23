@@ -87,6 +87,69 @@ successor planning/dispatch; an active parent turn must not hold up child delive
 
 ## Authority and bounded workflow
 
+### Final follow-up contracts reviewed
+
+Acknowledged Feature request `epic067-final-followup-plan-a0ba06edc`.
+Canonical Feature read confirms active plan
+`a0ba06edc500da456c2989c985000d30f0cc7688` with Tasks 011–013 registered.
+Read-only inspection at Feature head `ef4936387` confirms complete backlog
+contracts at `9bd779893` and the committed Feature Lead review in
+`docs/feature_artifacts/feat_067_004/final-acceptance-plan-review.md`.
+No new Epic scope decision is needed: Epic `dec_012` already authorizes these
+exact fixture and Context readability repairs.
+
+- Task 011 depends on completed 010 and owns only lifecycle/Watchdog fixture
+  corrections and necessary shared test support. Both original failing nodes
+  must execute fully. Closure-only refusal, real current-generation acceptance,
+  intended-target ancestry, downstream release and restart remain required.
+  Stale model approval and actual provider refusal have separate assertions,
+  including manual/automatic Feature and Task behavior and absence of effects.
+- Task 012 also depends on 010 and owns only local Context CSS, necessary
+  geometry regression and evidence. Its contract requires complete copied
+  text, no adjacent collision, and usable authorized actions at 1440, 720 and
+  390 px. Product JS, authority and unrelated styles remain outside scope.
+- Task 013 depends on both writers and owns independent evidence only. It
+  repeats all 27 original cases, affected shared/negative checks, responsive
+  disclosure and K1 checks, current native navigation/source evidence and
+  measured Context geometry on the integrated candidate. It cannot patch
+  either repair. Tasks 012/013 both have the UI adapter in persisted skills
+  metadata and mirrored Skills; Task 011 is non-UI.
+
+This dependency graph has no circular wait or Feature-completion prerequisite.
+Preserve completed 001–010 evidence, immutable history, original 27-case green
+result and recorded limitations. The Feature reports zero-attempt eligible
+unused guarded contract revisions; the admission owner must verify actual
+consumption on ordinary dispatch. Epic review does not claim Task admission.
+
+Reviewed the canonical plan's full-level impact inventory, the actual Task
+contracts and Lead review against root/Cascade, Watchdog, Boss and War Room
+design contracts, explicit UI-DESIGN wrapping rules, approval/dispatch source
+and native view declarations. Existing landscape/context actors and container
+persistence/communication are unchanged. Supervisor/team/War Room component
+ownership is unchanged. Approval, Watchdog, Boss and Dashboard native Code
+anchors continue to own admission, accepted delivery, rollup and presentation;
+test scaffolding and local CSS introduce no production declaration or interface.
+Existing behavior covers revision-bound approval, refusal before effects,
+current-generation/target evidence and restart. Thus no Epic-owned DESIGN or
+model change is needed for this proposal. Feature Architect must independently
+confirm owning-design/source coverage and reconcile against the final diff.
+
+Validation here: canonical Epic/Feature/child reads, read-only contract,
+source/design/view inspection and `git diff --check 3b1cd5990 ef4936387`.
+The planning diff contains only the Feature spec, three Task records and Lead
+review; product, tests, design, model and skills are unchanged. Lead reports
+C4 validation at 591 elements, 810 relationships and 25 views; Epic did not
+rerun functional/browser/render checks in this planning review.
+
+Feature Architect sign-off and READY publication/gate for exact plan
+`a0ba06edc` remain required before normal supervised writer dispatch. After
+both integrations, Task 013 independently verifies the delivered candidate;
+Feature Lead records final dispositions, Architect reconciles final architecture,
+then the Feature publishes its managed MR through ordinary review. Original
+issues remain evidence links pending verified delivery. No additional human
+approval is identified, and no issue closure or Feature acceptance is claimed.
+Return control for authenticated Architect review and supervised delivery.
+
 ### Task 010 integrated; successor planning released
 
 Acknowledged Feature request `feat067004-dec012-ack-await010-merge` against
