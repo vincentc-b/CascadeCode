@@ -13,7 +13,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'
 provider: codex
 flex_mode: false
 models:
@@ -69,6 +69,17 @@ Ordinary retained Epic and Feature owners can repair conflicts or material requi
 1. Effective runtime/tool authority Task: actual Epic/Feature registry and MCP entry, source-linked cascade-agent-code, cascade-epic-code and cascade-feature-code; cascade/agent/DESIGN.md and tier designs. Integration tests must execute ordinary admission rather than infer tools from Python-call availability.
 2. Exact leased publisher and crash recovery Task: cascade/team_review_recovery.py::resolve_owned_review_conflict, local_review_resolution_ready and publish_team_review_resolution; cascade/epic/review_recovery.py::publish_review_resolution, cascade/feature/review_recovery.py::publish_review_resolution; cascade/review_health.py::retry_review_health and cascade/review_validation.py::validate_exact_merge_candidate. Own cascade-teams-code, cascade-epic-code and cascade-feature-code and the shared cascade/DESIGN.md interfaces. Include real-Git concurrent-Epic scenario and scripted forge tests/test_review_recovery_journey.py and tests/test_review_rebase.py.
 
+## Accepted-scope reconciliation and ownership
+
+Planning baseline: main `0b7d43119`, integrated by `bd543c5f2`. Preserve this Feature identity and dependency order. Retain merged runtime fixes and prove remaining gaps through ordinary role/tool admission before implementation.
+
+- Extend the effective-runtime Task to support the retained Epic/Feature owner's bounded semantic repair session selected by Feature 001, within the existing durable review action and exclusive checkout. No new Task/Feature planning round solely for branch reconciliation. Substantial implementation and risk-required independent execution retain normal Task/approval routes.
+- Extend that Task with durable independent acceptance assignment during active repair. Reproduce `_mint_repair_action`, `_mint_task` and `reserve_repair_child` refusing a second verifier specification after the immutable implementation reservation. Provide a supported owner tool path that preserves the implementation reservation, original review/request, role separation and separate verifier identity. Bind verification to the exact delivered candidate and relevant material inputs; changed relevant bytes invalidate it, restart rejoins it. Do not substitute Watchdog post-merge CI for pre-human-review independent product acceptance. Feature 004 independently exercises both successful and failed verifier outcomes.
+- For UI-scoped implementation and independent verification, the Feature team must pass `skills: ["skills/ui-design/SKILL.md"]` to guarded Task minting and inspect persisted metadata, mirrored Skills text and available worktree skill. If tools/assignment are refused, report the exact blocker through the owning workflow; never rewrite the implementation reservation or waive required acceptance.
+- The leased-publisher Task consumes the same durable action from mechanical or owner repair and publishes only its exact validated source once. Recheck lease, candidate, review generation, scope, ownership and all material acceptance prerequisites immediately before publication/readiness. A changed acceptance obligation routes to scoped independent Feature/Epic review under the accepted Epic 061 model; unchanged relevant evidence can be reused with proof. Required forge checks and human approval/merge remain separate.
+- Add production-path tests for zero-turn mechanical publication and one-session bounded semantic repair; preserve the substantial-change Task control. Cover changed inputs, independent acceptance missing/red, lost authority, movement, competing writer and interruption at every durable stage. Feature 004 owns end-to-end latency/audit evidence.
+- Runtime/assignment Task owns `cascade-agent-code`, `cascade-feature-code`, `cascade-epic-code`, `cascade-task-code` and relevant component edges; inspect `cascade/feature/repair.py::reserve_repair_child` and actual Task minting/role gates before selecting new symbols. Publisher owns `cascade-teams-code` and tier wrapper views. Reconcile Agent/Feature/Epic/Task/shared designs and source contracts, including assignment persistence and failed-verifier recovery.
+
 ## Shared delivery contract
 
 Implement only the assigned slice of the owning Epic brief. Reuse the existing action ledger, registry, single-writer claims, finite incident/validator budgets, scoped provider/service operations and approved checks. A refreshed observation is evidence, never approval to push or reopen accepted work. Preserve original review URL, accepted history, completed Tasks, unrelated paths and operator checkout.
@@ -98,7 +109,7 @@ _(empty — Feature Team mints tasks after dispatch)_
 
 ## Risks & upward questions
 
-None.
+Implementation remains unapproved. Feature planning must assess current-main fixes, name exact implementation/independent verification Tasks and reconcile architecture before dispatch. External live-ref/credential authority and any unavailable UI evidence remain explicit acceptance prerequisites.
 
 ## Decision log
 
