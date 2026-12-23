@@ -2,7 +2,7 @@
 id: feat_065_001
 title: Admit original-review repairs against the actual registered target
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_001_001
