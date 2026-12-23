@@ -1,5 +1,60 @@
 # Branch-local skill runtime recovery
 
+## Canonical Feature completion and acknowledged accepted-review follow-up
+
+The `FeatureCompleted` event is corroborated by fresh supported
+`supervise_child(inspect)`: Feature 004 is **completed**. Its publication
+validation incident is completed/succeeded at source `af5cb10a8` and proof
+tree `0d4200595`. The local completed Feature record is present in Epic head
+`de7fe807e0417768da1c1b699ba3e37954f8a38b`; remote Epic readback matches.
+Earlier backlog and delivery-pending owner reports do not establish the
+current lifecycle state. No Task requeue or recovery retry is required by
+this readback, and no fresh repair-ledger terminal receipt is claimed.
+
+Fresh forge API checks confirm original PR #366 is merged to `epic/epic_067`
+at `adbf14b3327ee1f0d7a6f39fde639a5f7da97168`, with source
+`af5cb10a83f523a38939438aa027ed342780966a`. Both exact revisions have a
+completed/successful `Recovery contract`. Git confirms accepted-merge ancestry
+and no subsequent differences in product, architecture, tests or Feature 004
+evidence. The remaining changed paths are the Epic plan/recovery record and
+the completed Feature lifecycle document. These checks establish integration
+and lifecycle completion, not independent UI acceptance under `dec_016`.
+
+Reviewed PR #371 at merge `a11b6caabce1085e5c81cf06f3177552a82b852d`:
+`cascade/feature/mint.py` reserves a separate skills-assigned verifier for an
+admitted open-review repair. `repair.py::_open_review_admission_gates` rejects
+closed/accepted reviews with `review_is_not_open` and
+`use_accepted_review_followup`. This is source evidence, not a newly attempted
+admission or a confirmed runtime refusal. No post-merge verifier authority is
+established by that open-review implementation.
+
+Owner follow-up
+`epic_067:epic067-feature-completed-postmerge-verifier-disposition-0500` is
+**confirmed enqueued** to Feature 004. It requests the supported accepted-review
+verification/acceptance disposition against exact merge `adbf14b33` and tree
+`0d4200595`, or the precise supported-route refusal and accountable
+Supervisor/runtime-owner escalation. It expressly prohibits minting an
+open-review Task to probe admission. The verifier must be independent, carry
+`skills/ui-design/SKILL.md` in metadata and mirrored Skills, and record actual
+admission, rendered findings and dispositions. This acknowledged follow-up
+does not establish the outcome of the earlier unacknowledged request.
+
+Preserve the actual human merge, all fourteen Task receipts, 80 evidence
+hashes and historical verification results. Issues #360–#362 remain open
+pending the owning acceptance disposition. No new Feature, Task, publication,
+runtime activation or acceptance waiver occurred here. Current immediate-family
+message tools do not provide a direct Supervisor recipient; the acknowledged
+Feature handoff is the available owner route, not Supervisor acknowledgment.
+
+Design closeout: reviewed the Feature and Task ownership/receipt interfaces,
+War Room focused-board refresh and failure contracts, and PR #371 admission
+source. This work-record update changes no context actors, container/state
+boundaries, component interfaces, native Code anchors or normal/failure/resume
+flows. Existing owning designs and C4 levels therefore need no edits or
+render. Verification comprises supported child inspection, exact forge/check
+readbacks, Git ancestry and scoped byte comparison, routing acknowledgment and
+`git diff --check`; no new browser review or test-suite run is claimed.
+
 ## Accepted human merge, owner synchronization and post-merge verification disposition
 
 This readback supersedes the open/conflicting PR and pending-check statements
