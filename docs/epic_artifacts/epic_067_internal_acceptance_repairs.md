@@ -2,6 +2,35 @@
 
 ## Managed publication refusal and fresh-parent handoff
 
+### Follow-up recovery receipt
+
+Acknowledged the Feature's final reconciliation/publication handoff at
+`89533962c`. A fresh canonical Epic read identifies plan `55229eb56`;
+`supervise_child(action="inspect")` returns Feature 004 active with no
+incidents. The subsequent normal `supervise_child(action="recover")` call
+returned successfully with that same active/no-incidents result. This receipt
+supersedes the earlier absence of a recovery response for this new call only;
+it does not establish an outcome for the earlier interrupted calls.
+
+Source review of `cascade/team_supervision.py::supervise_child` confirms that
+the normal no-incident recovery route requests the Feature owner's durable
+continuation. It does not itself publish the Feature or refresh its parent pin.
+The result supplies no MR identity, parent-refresh confirmation or verified
+integration. The Feature reports its pinned parent as `3aa688cb1`, older than
+the current Epic plan. Publication therefore still awaits the ordinary fresh
+parent continuation and completion/review reconciliation. Do not invoke the
+Epic's completion tool as a substitute: its recovery implementation reconciles
+the Epic, not this child Feature.
+
+No further plan or implementation change is needed for this handoff. Existing
+final design/C4 reconciliation remains applicable because this turn changes
+only the owned work record. No tests, browser replay or render were rerun.
+Return control for Supervisor processing rather than holding the parent turn
+open or repeatedly retrying stale publication authority. Preserve Epic ownership
+of the offline promotion defect and keep original issue links open until
+authoritative reviewed delivery. Next evidence required is the actual managed
+MR identity or the exact refusal from the refreshed Feature continuation.
+
 Acknowledged Feature request
 `feat067004-final-architecture-publication-89533962c`. Final Architect
 reconciliation remains committed at `89533962c`; the existing scoped acceptance,
