@@ -151,7 +151,7 @@ def read_closeout_board(checkout: Path, revision: str, ids: set[str]) -> BoardIn
     from cascade.board.paths import column_dir, column_for_status
     from cascade.board.work_ids import filename_work_id_prefix
 
-    entries = _git(checkout, "ls-tree", "-rz", revision, "--", "docs")
+    entries = _git(checkout, "ls-tree", "-rz", revision, "--", "docs/epics", "docs/features", "docs/tasks")
     if entries.returncode:
         raise CloseoutHistoryError(f"cannot read physical board at {revision}: {entries.stderr.strip()}")
     board = BoardIndex(by_id={})
