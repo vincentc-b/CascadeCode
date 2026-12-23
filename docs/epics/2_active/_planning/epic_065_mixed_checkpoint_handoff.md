@@ -79,3 +79,34 @@ was refused: `communication is scoped to direct parent or child`. No message
 was delivered. Supervisor/operator relay must convey this acknowledgment and
 bind any separately authorized earlier runtime lane; no cross-Epic dependency
 or execution authority was created.
+
+## Epic Architect concurrence
+
+The Architect concurs that this is a Feature 002 regression input, not a plan
+amendment. The reported path terminates in the already assigned
+`prepare_feature_publication`, `_build_publication_tail` and
+`validate_feature_publication` boundary. Its safe resolution must classify an
+ordinary unpublished checkpoint from authoritative provenance while retaining
+the existing partial-publication, divergence, lease and retry refusals. That is
+the same history-preservation and exact-candidate responsibility already named
+by the canonical plan and Feature contract.
+
+Full-stack impact remains implementation-owned. Landscape/context retains the
+same operator, Cascade runtime and forge; containers retain the same Supervisor,
+team runtime, Git repository and durable lifecycle/action state. Component
+collaboration remains Feature publication, shared Teams validation and Boss
+completion. The implementing Task must reconcile `cascade-feature-code`,
+`cascade-teams-code` and `cascade-boss-code` against the actual diff, add native
+source-linked declarations only for significant new or changed symbols, and
+update `cascade/feature/DESIGN.md`, `cascade/DESIGN.md` and affected Boss
+interfaces with the final normal/refusal/restart behavior. Current artifacts
+must not describe the proposed classifier as implemented before that review.
+
+No architecture proposal, DESIGN.md, model, view, contract or published review
+is changed by this concurrence. Canonical plan `0fefa7d1f2569ca143cfbc0248f9f7e87603cd70`,
+its current Architect and Manager sign-offs, and the human approval authority
+remain untouched. Accountable implementation and independent review are owned
+by the normal Feature 002 Task plan after genuine Epic approval and Feature 001
+delivery. Any earlier runtime lane still requires separate authorization,
+acknowledged implementation/review owners, a reviewed PR candidate and an
+authorized activation actor. No runtime PR identity is currently available.
