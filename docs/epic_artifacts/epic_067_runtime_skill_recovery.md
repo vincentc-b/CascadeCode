@@ -110,6 +110,26 @@ a closed record, editing dispatch JSON, recreating the deleted predecessor or
 manually pushing either branch. The registered publication base and remote
 lease above are separate from this intended target and remain unchanged.
 
+### Epic Architect exact-head review and Feature source drift
+
+I accept the bounded checkpoint classification in PR #364 at `74ce3b0c0`.
+The merge into main at `893cf99aa` has the identical Git tree. I traced the
+ancestor admission, completed merge-action proof, exact recovery-ref retry and
+lease through the publication code and checked the new function and caller edge
+in the Feature Code view. The Manager's test results and the native navigation
+evidence gap above retain their stated scope.
+
+A fresh read of the local Feature ref found a separate publication prerequisite.
+`feat/feat_067_004` now resolves to `a3f27ae6d22c5f6edadbdb88717dce26559c66a8`,
+tree `b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`. Its diff from signed
+`89533962c` includes publication code, tests, design, C4 and an Epic record.
+The signed commit and its evidence remain in history. The disposable rehearsal
+established tree equality for the signed commit only. Feature 004's owners must
+reconcile the actual proposed source and acceptance evidence before publication.
+The remote Feature lease still reads `143184582`. PR #357's accepted source is
+the second parent of `85dbb1ace`, which is reachable from this Epic checkout.
+The intended target and canonical reconciliation route above still apply.
+
 ### Release and publication handoff
 
 The operator/runtime owner must establish authorized supported activation of
