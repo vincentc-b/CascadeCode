@@ -28,6 +28,13 @@
       "signed_at": "2026-12-23T06:17:48.132266+00:00",
       "evidence_snapshot_id": "evidence_90bcc6b2d71a41e590670b02ec9ce9c2",
       "architecture_review_unit_id": "architecture-review-b32cb9c140067d3ce31e0bc6ffab967a67f240d49115592a62ad01b88127f917"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "18a6e09e585644f90bcc5ba6b29b57a0dc891bf0",
+      "signed_at": "2026-12-23T06:20:42.155881+00:00",
+      "evidence_snapshot_id": "evidence_91ee144c914c4925acab75260d7e3ebb",
+      "architecture_review_unit_id": "architecture-review-b32cb9c140067d3ce31e0bc6ffab967a67f240d49115592a62ad01b88127f917"
     }
   ]
 }
