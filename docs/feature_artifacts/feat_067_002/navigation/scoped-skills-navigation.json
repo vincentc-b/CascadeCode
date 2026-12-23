@@ -1,0 +1,22 @@
+{
+  "attempts": 1,
+  "cold_seconds": 95.4108501260016,
+  "revision": "b81bf638ccf5d8b2391a1351ba652dd18a252a63",
+  "settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "structurizr_image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+  "symbols": [
+    "_validate_skills",
+    "mcp_tool_catalog",
+    "_dispatch_task",
+    "restore_active_task_runs",
+    "load_role_skills_context",
+    "_invoke_role_turn"
+  ],
+  "warm_seconds": 177.53729623799882
+}

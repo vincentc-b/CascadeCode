@@ -296,8 +296,6 @@ assert.ok(descendants(missingDeclaration).some((node) =>
 ));
 
 
-console.log("dependency_review_ui_cases: ok");
-
 const verifiedHost = enhancedElement("section");
 DependencyReviewUi.renderInto(document, verifiedHost, {
   ...projection,
@@ -379,3 +377,188 @@ DependencyReviewUi.renderInto(document, packageHost, staleApproval);
 assert.ok(descendants(packageHost).some(node => String(node.textContent).includes("needs fresh approval")));
 assert.ok(descendants(packageHost).some(node => node.tagName === "DETAILS" && node.open &&
   byText(node, "summary", "Exact installation binding")));
+
+// Overlapping action responses are observations of different points in time,
+// including within the same manifest revision. Re-read after both settle.
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+
+function actionRefusal(next, detail) {
+  return Object.assign(new Error(detail), {
+    body: { refusal: { detail }, dependency_status: next },
+  });
+}
+
+const originalFetch = globalThis.fetch;
+for (const { approvalFirst, revision, refused } of [true, false].flatMap(approvalFirst =>
+  [4, 5].flatMap(revision => [true, false].map(refused => ({ approvalFirst, revision, refused }))))) {
+  const concurrentHost = enhancedElement("section");
+  const requests = [];
+  const applied = [];
+  const read = deferred();
+  const canonical = structuredClone(projection);
+  canonical.manifest.revision = revision;
+  canonical.dependencies[0].installation_approval = {
+    state: "current", current: [{ approval_id: "canonical-receipt" }], stale: [],
+  };
+  canonical.dependencies[0].evidence.next_action = "Current canonical evidence";
+  let reads = 0;
+  globalThis.fetch = (url, options) => {
+    assert.equal(url, "/api/doc/epic_001");
+    assert.equal(options.cache, "no-store");
+    reads++;
+    return read.promise;
+  };
+  DependencyReviewUi.renderInto(document, concurrentHost, projection, {
+    post(path, payload) {
+      const transport = deferred();
+      requests.push({ path, payload, ...transport });
+      return transport.promise;
+    },
+    onProjection: next => applied.push(next),
+  });
+  const retry = byText(concurrentHost, "button", "Retry verification");
+  const approve = byText(concurrentHost, "button", "Approve selected installations");
+  retry.dispatch("click");
+  assert.equal(approve.disabled, false);
+  approve.dispatch("click");
+  await tick();
+  assert.deepEqual(requests[1].payload, {
+    epic_id: "epic_001", manifest_revision: 4, entries: [{ dependency_id: "dep_tool", binding }],
+  });
+  const [pingRequest, approvalRequest] = requests;
+  const approveResult = {
+    dependency_status: canonical, approvals: [{ approval_id: "canonical-receipt" }],
+    continuation: { ready: false, next_action: "Verification remains blocked." },
+  };
+  const completePing = () => refused
+    ? pingRequest.reject(actionRefusal(projection, "Retry refused."))
+    : pingRequest.resolve({ dependency_status: projection, ping: { ready: false, next_action: "Retry still blocked." } });
+  if (approvalFirst) approvalRequest.resolve(approveResult);
+  else completePing();
+  await tick();
+  assert.deepEqual(applied, []);
+  assert.equal(reads, 0);
+  if (approvalFirst) completePing();
+  else approvalRequest.resolve(approveResult);
+  await tick();
+  assert.equal(reads, 1);
+  assert.deepEqual(applied, []);
+  const status = concurrentHost.querySelector(".dependency-review-feedback");
+  assert.match(status.textContent, /Installation approval saved\. Verification remains blocked\./);
+  assert.match(status.textContent, refused ? /Retry refused\./ : /Retry still blocked\./);
+  read.resolve({ ok: true, json: async () => ({ meta: { software_dependency_status: canonical } }) });
+  await tick();
+  assert.deepEqual(applied, [canonical]);
+  assert.ok(byText(concurrentHost, "p", "Current canonical evidence"));
+  assert.equal(byText(concurrentHost, "button", "Approve selected installations"), undefined);
+  assert.match(concurrentHost.querySelector(".dependency-review-feedback").textContent, /Installation approval saved/);
+}
+
+// Replaced and detached hosts cannot apply late success or refusal. A replay
+// can acknowledge an old retry after a new request ID has already been issued.
+const replayStorage = new Map();
+globalThis.sessionStorage = {
+  getItem: key => replayStorage.get(key) || null,
+  setItem: (key, value) => replayStorage.set(key, value),
+  removeItem: key => replayStorage.delete(key),
+};
+const replayHost = enhancedElement("section");
+const replayRequests = [];
+const replayApplied = [];
+const replayOptions = {
+  post(path, payload) {
+    const transport = deferred();
+    replayRequests.push({ path, payload, ...transport });
+    return transport.promise;
+  },
+  onProjection: next => replayApplied.push(next),
+};
+const drawReplay = () => DependencyReviewUi.renderInto(document, replayHost, projection, replayOptions);
+const clickRetry = async () => {
+  byText(replayHost, "button", "Retry verification").dispatch("click");
+  await tick();
+};
+drawReplay();
+await clickRetry();
+drawReplay();
+await clickRetry();
+assert.equal(replayRequests[0].payload.request_id, replayRequests[1].payload.request_id);
+replayRequests[0].resolve({ dependency_status: projection });
+await tick();
+assert.deepEqual(replayApplied, []);
+drawReplay();
+await clickRetry();
+assert.notEqual(replayRequests[2].payload.request_id, replayRequests[1].payload.request_id);
+assert.equal(replayStorage.get("cascade-dependency-ping:epic_001:4"), replayRequests[2].payload.request_id);
+replayRequests[1].resolve({ dependency_status: projection });
+await tick();
+assert.deepEqual(replayApplied, []);
+assert.equal(replayStorage.get("cascade-dependency-ping:epic_001:4"), replayRequests[2].payload.request_id);
+drawReplay();
+await clickRetry();
+assert.equal(replayRequests[3].payload.request_id, replayRequests[2].payload.request_id);
+replayRequests[2].reject(actionRefusal(projection, "Obsolete refusal"));
+await tick();
+assert.equal(byText(replayHost, "p", "Obsolete refusal"), undefined);
+replayHost.isConnected = false;
+replayRequests[3].reject(actionRefusal(projection, "Detached refusal"));
+await tick();
+assert.deepEqual(replayApplied, []);
+assert.equal(byText(replayHost, "p", "Detached refusal"), undefined);
+replayHost.isConnected = true;
+drawReplay();
+await clickRetry();
+replayHost.isConnected = false;
+replayRequests[4].resolve({ dependency_status: projection });
+await tick();
+assert.deepEqual(replayApplied, []);
+assert.equal(replayStorage.has("cascade-dependency-ping:epic_001:4"), false);
+delete globalThis.sessionStorage;
+globalThis.fetch = originalFetch;
+
+// A failed canonical read retains both results and exposes a read-only retry.
+// A subsequent external render fences that read just like an action response.
+const refreshHost = enhancedElement("section");
+const refreshRequests = [];
+const refreshApplied = [];
+const refreshRead = deferred();
+let refreshReads = 0;
+globalThis.fetch = () => {
+  refreshReads++;
+  return refreshReads === 1
+    ? Promise.reject(new Error("read unavailable"))
+    : refreshRead.promise;
+};
+const refreshOptions = {
+  post(path, payload) {
+    const transport = deferred();
+    refreshRequests.push({ path, payload, ...transport });
+    return transport.promise;
+  },
+  onProjection: next => refreshApplied.push(next),
+};
+DependencyReviewUi.renderInto(document, refreshHost, projection, refreshOptions);
+byText(refreshHost, "button", "Retry verification").dispatch("click");
+byText(refreshHost, "button", "Approve selected installations").dispatch("click");
+await tick();
+refreshRequests[0].resolve({ dependency_status: projection });
+refreshRequests[1].resolve({ dependency_status: projection, approvals: [{}] });
+await tick();
+assert.match(refreshHost.querySelector(".dependency-review-feedback").textContent, /Current dependency status could not be refreshed/);
+assert.equal(byText(refreshHost, "button", "Approve selected installations").disabled, true);
+byText(refreshHost, "button", "Refresh dependency status").dispatch("click");
+await tick();
+assert.equal(refreshReads, 2);
+assert.equal(refreshRequests.length, 2);
+DependencyReviewUi.renderInto(document, refreshHost, projection, refreshOptions);
+refreshRead.resolve({ ok: true, json: async () => ({ meta: { software_dependency_status: projection } }) });
+await tick();
+assert.deepEqual(refreshApplied, []);
+assert.equal(byText(refreshHost, "button", "Approve selected installations").disabled, false);
+globalThis.fetch = originalFetch;
+
+console.log("dependency_review_ui_cases: ok");

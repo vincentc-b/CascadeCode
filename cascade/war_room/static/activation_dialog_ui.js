@@ -93,6 +93,7 @@
         label.textContent = role.replaceAll("_", " ");
         const select = document.createElement("select");
         select.dataset.role = role;
+        select.setAttribute?.("aria-label", role.replaceAll("_", " ") + " model");
         provider.models.forEach(function (model) {
           const opt = document.createElement("option");
           opt.value = model.id;
@@ -102,6 +103,7 @@
         });
         const reasoning = document.createElement("select");
         reasoning.dataset.reasoningRole = role;
+        reasoning.setAttribute?.("aria-label", role.replaceAll("_", " ") + " reasoning");
         const selectedModel = function () { return provider.models.find(function (m) { return m.id === select.value; }); };
         function updateReasoning() {
           reasoning.replaceChildren();
@@ -139,6 +141,9 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!inventory || options.submit.disabled) return;
+      options.status.textContent = "Confirming activation…";
+      options.status.tabIndex = -1;
+      if (document.activeElement === options.submit) options.status.focus();
       options.submit.disabled = true;
       const models = {}, reasoning = {};
       options.roles.querySelectorAll("select[data-role]").forEach(function (node) { models[node.dataset.role] = node.value; });

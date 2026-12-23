@@ -1,0 +1,1426 @@
+[
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow",
+    "phase": "behind",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      }
+    ],
+    "screenshot": "00-behind-1440.png"
+  },
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow",
+    "phase": "behind",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      }
+    ],
+    "screenshot": "01-behind-390.png"
+  },
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow",
+    "phase": "disabled",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      }
+    ],
+    "screenshot": "02-disabled-1440.png"
+  },
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow",
+    "phase": "disabled",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      }
+    ],
+    "screenshot": "03-disabled-390.png"
+  },
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_browser_flow_busy_disabled",
+    "phase": "disabled",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      }
+    ],
+    "screenshot": "04-disabled-1440.png"
+  },
+  {
+    "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_browser_flow_busy_disabled",
+    "phase": "disabled",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "feat_001 \u2014 Feature\nConfiguration ready\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work feat_001\nEvidence: recovery progress has not been published\nfeat/feat_001 \u00b7 \u2190 epic/epic_001 \u00b7 +2 / \u22121\nUpdate branch\nShow tasks\nOpen team\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_001",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_001",
+        "status": 200
+      }
+    ],
+    "screenshot": "05-disabled-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "empty",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests. 2 stored team checks.\n\nNo open merge requests.\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "06-empty-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "empty",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests. 2 stored team checks.\n\nNo open merge requests.\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "07-empty-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "open",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n1 open merge request. 2 stored team checks.\n\nGate feature\n\nfeat_090 \u00b7 Epic: epic_090 \u00b7 Lifecycle sandbox epic\n\nAwaiting review\n\nImplementation: complete \u00b7 Delivery: review_pending \u00b7 Repair generation: 0\n\nCI: unknown \u00b7 policy: unknown \u00b7 feedback: unknown \u00b7 freshness: unknown\n\nRoute: feat/feat_090 \u2192 epic/epic_090 \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified\n\nProspective: pending \u00b7 Accepted: pending \u00b7 Merge CI: unavailable \u00b7 Trunk: unavailable \u00b7 Board: unavailable \u00b7 Closure: pending\n\nNext: await_current_review_acceptance\n\nOpen review\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: https://github.example/o/r/pull/lifecycle-gate\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nRecheck now\n\nRequest repair\n\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "08-open-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "open",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n1 open merge request. 2 stored team checks.\n\nGate feature\n\nfeat_090 \u00b7 Epic: epic_090 \u00b7 Lifecycle sandbox epic\n\nAwaiting review\n\nImplementation: complete \u00b7 Delivery: review_pending \u00b7 Repair generation: 0\n\nCI: unknown \u00b7 policy: unknown \u00b7 feedback: unknown \u00b7 freshness: unknown\n\nRoute: feat/feat_090 \u2192 epic/epic_090 \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified\n\nProspective: pending \u00b7 Accepted: pending \u00b7 Merge CI: unavailable \u00b7 Trunk: unavailable \u00b7 Board: unavailable \u00b7 Closure: pending\n\nNext: await_current_review_acceptance\n\nOpen review\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: https://github.example/o/r/pull/lifecycle-gate\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nRecheck now\n\nRequest repair\n\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      }
+    ],
+    "screenshot": "09-open-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "closed",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests. 2 stored team checks.\n\nNo open merge requests.\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "10-closed-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+    "phase": "closed",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests. 2 stored team checks.\n\nNo open merge requests.\nStored team delivery obligations\nTeam delivery \u00b7 epic_090\n\nCheck: team-delivery:epic_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed\n\nRemote acceptance: unavailable \u00b7 Merge: unknown\n\nOperator-local synchronization: unavailable \u00b7 Local: unknown \u00b7 Remote: unknown\n\nStored inspection: unavailable \u00b7 Branch: unknown \u00b7 Target: unknown/unknown \u00b7 Ancestry: unknown \u00b7 Ahead: unknown \u00b7 Behind: unknown\n\nOwnership: unknown \u00b7 Accountable owner: unknown \u00b7 Inspection generation: unknown\n\nTeam delivery \u00b7 feat_090\n\nCheck: team-delivery:feat_090 \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: feature / feat_090 \u00b7 Scope: owned_delivery\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nTeam check: unavailable\n\nObservation: periodic check evidence missing\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: await_stored_team_observation\n\nObserved checkout: unknown \u00b7 Head: unknown \u00b7 Queue cursor: unavailable\n\nOwner request: none recorded \u00b7 Generation: unknown \u00b7 Repair generation: unknown \u00b7 State: not observed",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      },
+      {
+        "path": "/api/open-reviews",
+        "status": 200
+      }
+    ],
+    "screenshot": "11-closed-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "pending",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration ready\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nImplementation review pending\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "12-pending-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "pending",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration ready\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nImplementation review pending\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      }
+    ],
+    "screenshot": "13-pending-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "pending",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration readiness unknown \u00b7 stale\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nImplementation review pending\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      }
+    ],
+    "screenshot": "14-pending-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "pending",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration readiness unknown \u00b7 stale\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nImplementation review pending\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      }
+    ],
+    "screenshot": "15-pending-390.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "blocked_finish",
+    "browser": "156.0.8078.4",
+    "viewport": 1440,
+    "geometry": {
+      "viewport": 1440,
+      "documentWidth": 1440
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration readiness unknown \u00b7 stale\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nClose blocked\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nRestore forge access <script>globalThis.pwned=true</script>, then retry.\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nFinish close\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      }
+    ],
+    "screenshot": "16-blocked_finish-1440.png"
+  },
+  {
+    "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+    "phase": "blocked_finish",
+    "browser": "156.0.8078.4",
+    "viewport": 390,
+    "geometry": {
+      "viewport": 390,
+      "documentWidth": 390
+    },
+    "content": "epic_090 \u2014 Lifecycle sandbox epic\nConfiguration readiness unknown \u00b7 stale\nOne or more graph members still have an unquiesced or unknown turn.\nSoftware dependencies\nAwaiting Epic Team Declaration\n\nWaiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete.\n\nThe Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.\n\nPackage review: unavailable\n\nA valid manifest is required for package review.\n\nCurrent recovery \u00b7 Recovery evidence pending\ncoverage pending \u00b7 work epic_090\nEvidence: recovery progress has not been published\nPlan not ready\nClose blocked\nAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pending\nAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation\n\nCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missing\n\nOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090\n\nObserved: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknown\n\nPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recorded\n\nEvidence: unavailable \u00b7 Generation: unknown\n\nIndependent check restoration: not_observed \u00b7 Not delivery acceptance\n\nCheck prerequisite: refresh_review_observation\n\nNext: finish_independent_delivery_verification\nRestore forge access <script>globalThis.pwned=true</script>, then retry.\nepic/epic_090 \u00b7 \u2190 main \u00b7 +8 / \u22120\nShow features\nApprove plan\nClose epic\nReturn to backlog\n1 New feature\nOpen implementation review\nFinish close\nAttach\nView plan",
+    "requests": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/audit",
+        "status": 200
+      },
+      {
+        "path": "/api/brief/cancellations",
+        "status": 503
+      },
+      {
+        "path": "/api/board",
+        "status": 200
+      },
+      {
+        "path": "/api/recovery/progress",
+        "status": 200
+      },
+      {
+        "path": "/api/amendments",
+        "status": 200
+      },
+      {
+        "path": "/api/transcript/v1/epic_090",
+        "status": 200
+      },
+      {
+        "path": "/api/toasts",
+        "status": 200
+      },
+      {
+        "path": "/api/flight",
+        "status": 200
+      },
+      {
+        "path": "/api/room-settings/epic_090",
+        "status": 200
+      }
+    ],
+    "screenshot": "17-blocked_finish-390.png"
+  }
+]

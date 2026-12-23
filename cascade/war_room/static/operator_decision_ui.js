@@ -163,6 +163,8 @@
       const refresh = append(host, "button", "Refresh outcome");
       refresh.type = "button";
       refresh.addEventListener("click", async () => {
+        outcome.textContent = "Refreshing checkout outcome…";
+        if (document.activeElement === refresh) outcome.focus();
         refresh.disabled = true;
         try {
           const {result: current} = await read();
@@ -198,6 +200,7 @@
     }
     const submit = append(form, "button", view.saved ? "Retry delivery" : "Submit answer");
     submit.type = "submit";
+    form.appendChild(outcome);
     const messages = {
       stale_evidence: "The evidence changed. Open the current request from the board.",
       conflicting_answer: "A different answer was already saved.",
@@ -218,8 +221,9 @@
       }
       const answer = choice ? {choice_id: choice} : {text: written};
       const {action_id, request_id, generation, evidence_ref} = request;
-      submit.disabled = true;
       outcome.textContent = "Submitting answer…";
+      if (document.activeElement === submit) outcome.focus();
+      submit.disabled = true;
       let message;
       let responseLost = false;
       try {

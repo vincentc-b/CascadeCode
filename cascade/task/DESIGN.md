@@ -336,12 +336,8 @@ Git history, and durable action receipts remain the delivery evidence.
 Dispatch pins the Feature plan in the Task and `TaskDispatched` event before
 cutting the execution branch. The boot hook verifies the dispatched parent
 revision and task/feature identities; a later sibling mint does not invalidate
-a valid dispatched pin. [Task wiring](wiring.py) loads role and assigned
-playbooks from the admitted Task checkout before transitioning from `booting`
-to `coding`. Eligible restart restoration and corrective turns refresh the
-playbook text in the supervisor-root checkpoint while preserving its queue
-cursor and other fields. Invalid or unreadable playbooks fail the Task before
-SWE execution. Both direct kickoff and queued delivery
+a valid dispatched pin. Task wiring loads the role skills and transitions the
+worktree from `booting` to `coding`. Both direct kickoff and queued delivery
 refuse to start a Task that is not active or whose run is still booting. The
 scripted-provider recovery tests install these same boot hooks instead of
 bypassing the gate.
@@ -533,3 +529,48 @@ checks the durable admission before launching or retrying a Task. The
 (`cascade-task-code`) anchors the execution reader.
 [Integration tests](../../tests/board/test_child_supersession.py) cover the
 dispatch race and an unstarted Task with a provisioned checkout.
+
+### Scoped playbooks at boot
+
+[Feature minting](../feature/mint.py) records the assigned skill paths in the
+Task document. [`boot_task_wired`](wiring.py) uses the admitted Task worktree.
+[`refresh_task_playbooks`](wiring.py) supplies that checkout and the Task
+assignment to [`load_role_skills_context`](../watchdog/role_skills.py).
+Watchdog owns default selection and path validation under
+[`REQ-WATCHDOG-SKILLS-001`](../watchdog/DESIGN.md#architecture-authoring-skill-delivery).
+
+```mermaid
+flowchart LR
+    A[Task metadata and admitted checkout] --> B[Resolve SWE playbooks from Task worktree]
+    R[Restart or corrective turn] --> H{Eligible execution?}
+    H -->|Live lease or integration pending at restart| S[Skip restoration]
+    H -->|Eligible| B
+    B -->|Missing, escaping or unreadable file| F[Record Task failure]
+    B -->|Validated path and text| C[Read graph checkpoint]
+    C -->|Empty| D[Seed playbooks and recovered queue offset]
+    C -->|Existing| E[Update playbooks in place]
+    D --> G[Enter coding]
+    E --> G
+```
+
+[`apply_skill_playbooks`](skills_context.py) addresses the graph by Task ID.
+Boot, eligible restoration and admitted corrective turns refresh playbooks
+from the Task checkout while preserving other checkpoint fields, including the
+queue cursor. The graph checkpoint, board, and execution lease are addressed
+through the supervisor root. An invalid or unreadable playbook fails the Task
+through its normal failure lifecycle before SWE continuation. A checkpoint containing the playbook establishes what guidance was
+loaded. Execution and rendered results require their own work evidence.
+
+[load_skills_context](skills_context.py) reads validated paths and text.
+[augment_swe_prompt_with_skill_paths](swe_turn.py) reads the checkpoint entries
+into the SWE prompt. [restore_active_task_runs](wiring.py) recreates active
+TaskRun records after supervisor restart, preserving the Task assignment
+from metadata and skipping deliveries already awaiting integration or
+owned by a live executor. Eligible runs reload the files and update the
+checkpoint before entering coding. The checkpoint remains the persistent store for
+loaded playbook text. See [Watchdog skill resolution](../watchdog/DESIGN.md#architecture-authoring-skill-delivery).
+
+The [Task Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-task-code`) connects the boot hook, playbook writer and graph.
+[Checkpoint scenarios](../../tests/task/test_skills_context.py) and
+[path validation scenarios](../../tests/watchdog/test_skills.py) cover these boundaries.

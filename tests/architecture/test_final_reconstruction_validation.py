@@ -6,6 +6,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from cascade.workspace import build_acceptance_summary
+from tests.architecture.reconstruction_provenance import (
+    CAPTURE_REVISION,
+    LINEAGE_REVISION,
+    captured_json,
+    generation_inputs,
+    pinned_blob,
+    report_artifacts,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,7 +22,7 @@ ARCHITECTURE = ROOT / "architecture" / TARGET_KEY
 
 
 def _load(name: str) -> dict:
-    return json.loads((ARCHITECTURE / name).read_text())
+    return captured_json(name)
 
 
 def _sha256(path: Path) -> str:
@@ -55,7 +63,8 @@ def test_captured_pinned_exports_match_hashes_views_and_stable_model_ids() -> No
     validation = report["structurizr_validation"]
     output = ARCHITECTURE / "final-validation"
     workspace = json.loads((output / validation["json"]["path"].split("/", 1)[1]).read_text())
-    contract = _load("workspace.contract.json")
+    contract = json.loads(generation_inputs()["workspace.contract.json"])
+    assert validation["source_revision"] == LINEAGE_REVISION
 
     assert validation["status"] == "passed"
     assert _sha256(output / "json/workspace.json") == validation["json"]["sha256"]
@@ -114,8 +123,27 @@ def test_reconstruction_manifest_pins_inputs_and_every_exported_output() -> None
         "views.dsl",
         "workspace.contract.json",
     }
-    for row in manifest["inputs"]:
-        assert _sha256(ARCHITECTURE / row["path"]) == row["sha256"]
+    assert generation_inputs().keys() == {row["path"] for row in manifest["inputs"]}
+    report = _load("final-validation-report.json")["structurizr_validation"]
+    reconstruction = _load("reconstruction-evidence.json")["task_052_004_002_reconstruction"]
+    assert report["inputs"] == reconstruction["inputs"] == manifest["inputs"]
+    assert report["view_keys"] == reconstruction["view_keys"] == manifest["view_keys"]
+    assert reconstruction["lineage"] == manifest["lineage"]
+    assert reconstruction["outputs"] == manifest["output_sha256"]
+
+    # The earlier accepted four-view export was captured by the original
+    # reconstruction validation, after the source proposal's lineage revision.
+    original = json.loads(pinned_blob(
+        "79d58659a2837b593c6e5c2ceca1d73ee5e1e779",
+        output / "json/workspace.json",
+        "00fe63b83dd6a9da44bfe67667223b8beea9afe66a0ae6c419ad984a9cf962b0",
+    ))
+    original_contract = json.loads(pinned_blob(LINEAGE_REVISION, ARCHITECTURE / "workspace.contract.json"))
+    assert {
+        view["key"]
+        for collection in ("systemLandscapeViews", "systemContextViews", "containerViews", "componentViews")
+        for view in original["views"].get(collection, [])
+    } == {view["key"] for view in original_contract["views"]}
 
     exported = {
         path.relative_to(output).as_posix()
@@ -125,12 +153,14 @@ def test_reconstruction_manifest_pins_inputs_and_every_exported_output() -> None
     }
     assert set(manifest["output_sha256"]) == exported
     for relative_path, expected in manifest["output_sha256"].items():
-        assert _sha256(output / relative_path) == expected
+        path = output / relative_path
+        assert _sha256(path) == expected
+        assert path.read_bytes() == pinned_blob(CAPTURE_REVISION, path, expected)
 
 
 def test_final_report_names_every_pending_and_material_gap() -> None:
     report = _load("final-validation-report.json")
-    ledger = _load("replay-ledger.json")
+    ledger = json.loads(report_artifacts(report)["replay-ledger.json"])
 
     assert report["clean_closeout"] is False
     assert report["outcome"] == "acceptance_pending_with_material_mismatch"
@@ -196,22 +226,21 @@ def test_design_heading_references_and_declared_leaf_sections_resolve() -> None:
 
 def test_acceptance_summary_pins_artifact_bytes_and_review_units() -> None:
     report = _load("final-validation-report.json")
-    expected = {
-        "historical-evidence-inventory.json": ARCHITECTURE / "historical-evidence-inventory.json",
-        "replay-ledger.json": ARCHITECTURE / "replay-ledger.json",
-        "reconciliation-report.json": ARCHITECTURE / "reconciliation-report.json",
-        "architecture/review-units.json": ROOT / "architecture/review-units.json",
-    }
-
-    for artifact in report["artifact_revisions"]:
-        assert _sha256(expected[artifact["name"]]) == artifact["sha256"]
-        subprocess.run(
-            ["git", "cat-file", "-e", f'{artifact["revision"]}^{{commit}}'],
-            cwd=ROOT,
-            check=True,
-        )
-    store = json.loads((ROOT / "architecture/review-units.json").read_text())
+    artifacts = report_artifacts(report)
+    store = json.loads(artifacts["architecture/review-units.json"])
     for review in report["architecture_reviews"]:
         stored = store["review_units"][review["review_unit_id"]]
         assert stored["status"] == review["status"]
+        assert stored["owner_work_id"] == review["owner"]
         assert stored["design"]["reference"]["revision"] == review["artifact_revision"]
+        model = stored["proposed_model"]
+        references = [stored["design"]]
+        if model is not None:
+            references.extend([model["contract"], *model["sources"]])
+        for artifact in references:
+            reference = artifact["reference"]
+            assert reference["revision"] == review["artifact_revision"]
+            pinned_blob(
+                reference["revision"], ROOT / reference["repository_path"],
+                artifact["content_digest"],
+            )

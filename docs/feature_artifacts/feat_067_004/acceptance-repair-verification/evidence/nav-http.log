@@ -1,0 +1,84 @@
+....                                                                     [100%]
+==================================== PASSES ====================================
+______ test_ready_snapshot_exposes_validated_semantics_and_annotated_svg _______
+----------------------------- Captured stderr call -----------------------------
+22/Dec/2026 23:34:15 [127.0.0.1] "POST /api/architecture/snapshots HTTP/1.1" 202 -
+22/Dec/2026 23:34:15 [127.0.0.1] done POST /api/architecture/snapshots 1.579s
+22/Dec/2026 23:34:15 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:15 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.135s
+22/Dec/2026 23:34:15 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:15 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.206s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.144s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.079s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.072s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.134s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.111s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.087s
+22/Dec/2026 23:34:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.130s
+22/Dec/2026 23:34:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.184s
+22/Dec/2026 23:34:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.154s
+22/Dec/2026 23:34:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.133s
+22/Dec/2026 23:34:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 202 -
+22/Dec/2026 23:34:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.108s
+22/Dec/2026 23:34:18 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 200 -
+22/Dec/2026 23:34:18 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.911s
+22/Dec/2026 23:34:19 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?cursor=0 HTTP/1.1" 200 -
+22/Dec/2026 23:34:19 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?cursor=0 0.895s
+22/Dec/2026 23:34:20 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?cursor=1 HTTP/1.1" 200 -
+22/Dec/2026 23:34:20 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?cursor=1 0.812s
+22/Dec/2026 23:34:24 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/context?view=cascade-context&level=systemContextViews HTTP/1.1" 200 -
+22/Dec/2026 23:34:24 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/context?view=cascade-context&level=systemContextViews 2.577s
+22/Dec/2026 23:34:24 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a HTTP/1.1" 413 -
+22/Dec/2026 23:34:24 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a 0.004s
+22/Dec/2026 23:34:25 [127.0.0.1] "GET /api/architecture/artifacts/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/bcb05ab4e6a7a0b72e1a1c3109a3d3d52b8f7020d97fef3953db377d002be14a HTTP/1.1" 200 -
+22/Dec/2026 23:34:25 [127.0.0.1] done GET /api/architecture/artifacts/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/bcb05ab4e6a7a0b72e1a1c3109a3d3d52b8f7020d97fef3953db377d002be14a 1.113s
+22/Dec/2026 23:34:26 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/context?view=cascade-context&level=systemContextViews HTTP/1.1" 200 -
+22/Dec/2026 23:34:26 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/context?view=cascade-context&level=systemContextViews 1.147s
+22/Dec/2026 23:34:27 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/1754e1f5e0195480badfd254d053e73edc1baade46425d7b67d926dfd1ae8a2e HTTP/1.1" 200 -
+22/Dec/2026 23:34:27 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/1754e1f5e0195480badfd254d053e73edc1baade46425d7b67d926dfd1ae8a2e 0.973s
+22/Dec/2026 23:34:28 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/e0295532cbb8e28133f1a83257910e3c04ed2892775b5134c468080851c86e4d HTTP/1.1" 410 -
+22/Dec/2026 23:34:28 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/e0295532cbb8e28133f1a83257910e3c04ed2892775b5134c468080851c86e4d 0.811s
+22/Dec/2026 23:34:29 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/d7d440ad8757717057203eb5422fdd733578486e64a0ec1bb4fbe35120cbce4f HTTP/1.1" 410 -
+22/Dec/2026 23:34:29 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/d7d440ad8757717057203eb5422fdd733578486e64a0ec1bb4fbe35120cbce4f 0.920s
+22/Dec/2026 23:34:30 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/1754e1f5e0195480badfd254d053e73edc1baade46425d7b67d926dfd1ae8a2e HTTP/1.1" 200 -
+22/Dec/2026 23:34:30 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/1754e1f5e0195480badfd254d053e73edc1baade46425d7b67d926dfd1ae8a2e 1.252s
+22/Dec/2026 23:34:31 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/forged HTTP/1.1" 404 -
+22/Dec/2026 23:34:31 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a/forged 0.781s
+22/Dec/2026 23:34:31 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?target=forged HTTP/1.1" 400 -
+22/Dec/2026 23:34:31 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-a9a2567312ec2232914b50ace63fa7dface328e04b6d95c3ff64311181ee035a?target=forged 0.738s
+_______ test_opaque_resource_is_pinned_readable_bounded_and_tamper_safe ________
+----------------------------- Captured stderr call -----------------------------
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b417 HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b417 0.023s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/reviews/feat_001 HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/reviews/feat_001 0.378s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/52574005ec1f72224d7ce9cf47a0583466765cc92233f873328d4cc00d89ffc5 HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/52574005ec1f72224d7ce9cf47a0583466765cc92233f873328d4cc00d89ffc5 0.040s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/reviews/feat_001/context?side=proposed&view=context&level=systemContextViews&kind=element&target=element.api HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/reviews/feat_001/context?side=proposed&view=context&level=systemContextViews&kind=element&target=element.api 0.009s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/ce0e837242e55866a950e92a0fa7948845e624f04a4317d05d2e3cfbc38614b3 HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/ce0e837242e55866a950e92a0fa7948845e624f04a4317d05d2e3cfbc38614b3 0.045s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/bc3644a4632d2dffac0b8b2e7db4bd934c53193349b35c23e71b25a04568d180 HTTP/1.1" 200 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/bc3644a4632d2dffac0b8b2e7db4bd934c53193349b35c23e71b25a04568d180 0.044s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/reviews/feat_001/context?side=proposed&view=context&level=systemContextViews&kind=element&target=forged HTTP/1.1" 400 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/reviews/feat_001/context?side=proposed&view=context&level=systemContextViews&kind=element&target=forged 0.007s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b410 HTTP/1.1" 404 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b410 0.026s
+22/Dec/2026 23:34:32 [127.0.0.1] "GET /api/architecture/resources/not-architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b417 HTTP/1.1" 404 -
+22/Dec/2026 23:34:32 [127.0.0.1] done GET /api/architecture/resources/not-architecture-review-0042ed345fcd2f0c4b5be11117317a1e74e30aef4a282766b069a1050e4ea203/3e1f70ce01ac5a8f8a0b80fe64fcf6a4da2fe31f7398ac2072d7ffbd4248b417 0.003s
+=========================== short test summary info ============================
+PASSED tests/war_room/test_architecture_http.py::test_ready_snapshot_exposes_validated_semantics_and_annotated_svg
+PASSED tests/war_room/test_architecture_http.py::test_opaque_resource_is_pinned_readable_bounded_and_tamper_safe
+PASSED tests/war_room/test_architecture_tab_ui.py::test_architecture_tab_navigation_cases
+PASSED tests/war_room/test_architecture_tab_ui.py::test_war_room_exposes_accessible_architecture_tab_and_shared_viewer
+4 passed in 22.32s

@@ -152,10 +152,20 @@ authoritative. See [Feature delivery ownership](../feature/DESIGN.md#delegated-t
 
 Verification: [role prompt regressions](../../tests/watchdog/test_role_skills.py).
 
-[run_planning_role_turn](graph_turn.py) loads default role playbooks from the
-admitted product checkout. [mcp_tool_catalog and build_planning_custom_tools](mcp_wrappers.py)
-expose the optional `skills` array on guarded Task minting in both transports.
-Playbook content remains prompt context and existing tool authorization applies.
+### Scoped skill and tool delivery
+
+[run_planning_role_turn](graph_turn.py) resolves role-default playbooks and
+formats their paths and text into the role prompt using the admitted planning
+checkout selected by [planning_skill_root](../watchdog/role_skills.py). [mcp_tool_catalog and
+build_planning_custom_tools](mcp_wrappers.py) expose planning schemas through
+the MCP and Cursor transports respectively, including the optional `skills`
+string array for `mint_task`. Their guarded dispatch still
+uses the owning tier tool. A playbook is prompt context; tool authority
+remains governed by the tier catalog and existing guards. The
+`cascade-agent-code` view identifies these transport entry points.
+See [Watchdog skill resolution](../watchdog/DESIGN.md#architecture-authoring-skill-delivery),
+[Task prompt delivery](../task/DESIGN.md#scoped-playbooks-at-boot), and
+[provider transport tests](../../tests/agent/test_mcp_stdio_transport.py).
 
 ### Bounded turn input
 

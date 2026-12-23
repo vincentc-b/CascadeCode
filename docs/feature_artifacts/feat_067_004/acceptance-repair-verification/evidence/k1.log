@@ -1,0 +1,37 @@
+Exception in callback Connection.dispatch.<locals>._done_callback(<Task cancell..._page.py:298>>) at /home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py:546
+handle: <Handle Connection.dispatch.<locals>._done_callback(<Task cancell..._page.py:298>>) at /home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py:546>
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_010/docs/feature_artifacts/feat_067_004/keyboard-lens-verification/probe.py", line 332, in <module>
+    evidence["cases"].append(run_case(browser, width, baseline, output))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_010/docs/feature_artifacts/feat_067_004/keyboard-lens-verification/probe.py", line 186, in run_case
+    assert "read" not in fixture.held
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/conda/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 547, in _done_callback
+    exc = future.exception()
+          ^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 312, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_helper.py", line 443, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_helper.py", line 485, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_010/docs/feature_artifacts/feat_067_004/keyboard-lens-verification/probe.py", line 332, in <module>
+    evidence["cases"].append(run_case(browser, width, baseline, output))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_010/docs/feature_artifacts/feat_067_004/keyboard-lens-verification/probe.py", line 186, in run_case
+    assert "read" not in fixture.held
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

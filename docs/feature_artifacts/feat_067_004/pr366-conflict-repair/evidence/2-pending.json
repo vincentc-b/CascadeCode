@@ -1,0 +1,220 @@
+{
+  "revision": "75fabcd4a3745f8b06bc7d8f232c281966c0a2a6",
+  "css_sha256": "720f534546d9fd5529c01abd25003c06852cca7e0380cfd12e58cd398337799d",
+  "baseline_css_revision": null,
+  "cases": [
+    {
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "context": {
+        "x": 20,
+        "y": -0.46875,
+        "width": 320,
+        "height": 1628.890625,
+        "top": -0.46875,
+        "right": 340,
+        "bottom": 1628.421875,
+        "left": 20
+      },
+      "board": {
+        "x": 356,
+        "y": -0.46875,
+        "width": 728,
+        "height": 2062.09375,
+        "top": -0.46875,
+        "right": 1084,
+        "bottom": 2061.625,
+        "left": 356
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Implementation review pendingAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationOpen implementation review",
+          "bounds": {
+            "x": 37,
+            "y": 43.53125,
+            "width": 286,
+            "height": 641.5,
+            "top": 43.53125,
+            "right": 323,
+            "bottom": 685.03125,
+            "left": 37
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 286,
+          "clientWidth": 286,
+          "lineCount": 36,
+          "outside": []
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 50,
+            "y": 732.421875,
+            "width": 260,
+            "height": 77.390625,
+            "top": 732.421875,
+            "right": 310,
+            "bottom": 809.8125,
+            "left": 50
+          },
+          "links": [],
+          "scrollWidth": 260,
+          "clientWidth": 260,
+          "lineCount": 5,
+          "outside": []
+        }
+      ],
+      "label": "2-pending-1440-actual",
+      "browser": "156.0.8078.4"
+    },
+    {
+      "viewport": 720,
+      "documentWidth": 720,
+      "context": {
+        "x": 12,
+        "y": 83.9375,
+        "width": 696,
+        "height": 1180.359375,
+        "top": 83.9375,
+        "right": 708,
+        "bottom": 1264.296875,
+        "left": 12
+      },
+      "board": {
+        "x": 12,
+        "y": -1978.15625,
+        "width": 696,
+        "height": 2062.09375,
+        "top": -1978.15625,
+        "right": 708,
+        "bottom": 83.9375,
+        "left": 12
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Implementation review pendingAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationOpen implementation review",
+          "bounds": {
+            "x": 29,
+            "y": 127.9375,
+            "width": 662,
+            "height": 331.5,
+            "top": 127.9375,
+            "right": 691,
+            "bottom": 459.4375,
+            "left": 29
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 662,
+          "clientWidth": 662,
+          "lineCount": 18,
+          "outside": []
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 42,
+            "y": 506.828125,
+            "width": 636,
+            "height": 47.390625,
+            "top": 506.828125,
+            "right": 678,
+            "bottom": 554.21875,
+            "left": 42
+          },
+          "links": [],
+          "scrollWidth": 636,
+          "clientWidth": 636,
+          "lineCount": 3,
+          "outside": []
+        }
+      ],
+      "label": "2-pending-720-actual",
+      "browser": "156.0.8078.4"
+    },
+    {
+      "viewport": 390,
+      "documentWidth": 390,
+      "context": {
+        "x": 12,
+        "y": -138.71875,
+        "width": 366,
+        "height": 1496.046875,
+        "top": -138.71875,
+        "right": 378,
+        "bottom": 1357.328125,
+        "left": 12
+      },
+      "board": {
+        "x": 12,
+        "y": -2939.84375,
+        "width": 366,
+        "height": 2801.125,
+        "top": -2939.84375,
+        "right": 378,
+        "bottom": -138.71875,
+        "left": 12
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Implementation review pendingAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationOpen implementation review",
+          "bounds": {
+            "x": 29,
+            "y": -94.71875,
+            "width": 332,
+            "height": 554.5,
+            "top": -94.71875,
+            "right": 361,
+            "bottom": 459.78125,
+            "left": 29
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 332,
+          "clientWidth": 332,
+          "lineCount": 31,
+          "outside": []
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 42,
+            "y": 507.171875,
+            "width": 306,
+            "height": 62.390625,
+            "top": 507.171875,
+            "right": 348,
+            "bottom": 569.5625,
+            "left": 42
+          },
+          "links": [],
+          "scrollWidth": 306,
+          "clientWidth": 306,
+          "lineCount": 4,
+          "outside": []
+        }
+      ],
+      "label": "2-pending-390-actual",
+      "browser": "156.0.8078.4"
+    }
+  ]
+}

@@ -37,3 +37,18 @@ Check actual source symbols, library/tool wiring, persistence and isolation
 claims. An existing diagram or successful render does not establish coverage.
 Verify reachable code views and pinned source; unresolved material gaps must be
 reported before claiming completion.
+
+## Conditional UI self-review
+
+For a Task with UI scope, use the assigned
+[UI adapter](../../ui-design/SKILL.md) to select critique, audit and refinement
+guidance. Compare the delivered interface with accepted flows, mode, states,
+shared conventions and experience criteria using actual rendered evidence
+at representative sizes. Check usability, focus/keyboard access, responsive
+layout, status and recovery behavior, and real functional interactions.
+Assess material issues against the scoped brief; preserve product and
+architecture ownership. Record actual playbook/context provenance, findings,
+fixes and remaining limitations. Supply the evidence to the separately assigned
+independent verification Task. Self-review cannot stand in for independent
+delivery evidence; retain unavailable or degraded checks explicitly. Non-UI
+work uses the existing self-check.

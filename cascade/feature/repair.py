@@ -562,6 +562,9 @@ def supersede_unexecuted_feature_repair(
             "authority_event_id", "authority_recorded_at", "introduction_commit",
             "introduction_blob", "introduced_at", "reserved_task_id",
             "reserved_task_spec_digest", "reserved_mint_request_digest", "child_persisted",
+            "reserved_verifier_task_id", "reserved_verifier_task_spec_digest",
+            "reserved_verifier_mint_request_digest", "verifier_child_persisted",
+            "verifier_final_validation",
             "claim_id", "claim_owner", "incident_budget_id", "final_validation",
             "verification_postcheck", "verified_at", "execution_result",
         )
@@ -678,6 +681,7 @@ def reserve_repair_child(
     spec_digest: str,
     request_digest: str,
     root: Path,
+    verifier: bool = False,
 ) -> dict[str, Any]:
     """Persist one child identity and exact spec before either parent write.
 
@@ -694,22 +698,32 @@ def reserve_repair_child(
         raise FeatureRepairError(
             "feature repair action disappeared before child reserve"
         )
-    existing_id = action.get("reserved_task_id")
-    existing_digest = action.get("reserved_task_spec_digest")
+    if verifier and (
+        action.get("repair_route") != "open_review"
+        or not action.get("final_validation")
+        or not action.get("reserved_task_id")
+        or action.get("reserved_task_id") == task_id
+    ):
+        raise FeatureRepairError("verifier requires a distinct validated repair child")
+    reservation = "reserved_verifier" if verifier else "reserved"
+    existing_id = action.get(f"{reservation}_task_id")
+    existing_digest = action.get(f"{reservation}_task_spec_digest")
     if existing_id is not None or existing_digest is not None:
         if (
             existing_id != task_id
             or existing_digest != spec_digest
-            or action.get("reserved_mint_request_digest") != request_digest
+            or action.get(f"{reservation}_mint_request_digest") != request_digest
         ):
             raise FeatureRepairError("reserved repair child specification changed")
         return action
     action.update(
-        reserved_task_id=task_id,
-        reserved_task_spec_digest=spec_digest,
-        reserved_mint_request_digest=request_digest,
+        {
+            f"{reservation}_task_id": task_id,
+            f"{reservation}_task_spec_digest": spec_digest,
+            f"{reservation}_mint_request_digest": request_digest,
+        },
         phase="delivery_pending",
-        next_action="persist_reserved_task",
+        next_action="persist_reserved_verifier" if verifier else "persist_reserved_task",
         updated_at=datetime.now(timezone.utc).isoformat(),
     )
     actions[action_id] = action
@@ -718,7 +732,9 @@ def reserve_repair_child(
     return action
 
 
-def mark_repair_child_persisted(action_id: str, *, root: Path) -> None:
+def mark_repair_child_persisted(
+    action_id: str, *, root: Path, verifier: bool = False
+) -> None:
     """Checkpoint both idempotent child writes after canonical readback."""
 
     repo = lifecycle_root(root)
@@ -728,9 +744,9 @@ def mark_repair_child_persisted(action_id: str, *, root: Path) -> None:
     if action is None or action.get("kind") != "feature_repair":
         raise FeatureRepairError("feature repair action disappeared after child write")
     action.update(
-        child_persisted=True,
+        {"verifier_child_persisted" if verifier else "child_persisted": True},
         phase="delivery_pending",
-        next_action="deliver_reserved_task",
+        next_action="deliver_reserved_verifier" if verifier else "deliver_reserved_task",
         updated_at=datetime.now(timezone.utc).isoformat(),
     )
     actions[action_id] = action
@@ -980,6 +996,7 @@ def mark_feature_repair_delivery_pending(
             and (
                 action.get("task_id") == task_id
                 or action.get("reserved_task_id") == task_id
+                or action.get("reserved_verifier_task_id") == task_id
                 or action.get("request_id") == f"{task_id}:queued_merge"
             )
         ]
@@ -992,10 +1009,11 @@ def mark_feature_repair_delivery_pending(
             raise FeatureRepairError(
                 "Task validation cannot precede repair parent introduction"
             )
+        verifier = action.get("reserved_verifier_task_id") == task_id
         action.update(
+            {"verifier_final_validation" if verifier else "final_validation": dict(delivery_evidence)},
             phase="delivery_pending",
-            final_validation=dict(delivery_evidence),
-            next_action="merge_original_task_delivery",
+            next_action="merge_verifier_task_delivery" if verifier else "merge_original_task_delivery",
             updated_at=datetime.now(timezone.utc).isoformat(),
         )
         actions[action_id] = action

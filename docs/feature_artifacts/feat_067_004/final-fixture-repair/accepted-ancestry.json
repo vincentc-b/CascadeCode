@@ -1,0 +1,118 @@
+{
+  "feat_090": {
+    "current_generation": 2,
+    "accepted_merge_sha": "9954cbd73c6f41e6f39f80db28e5af025f9d036d",
+    "accepted_source_head": "9ce498d16faf63dad35733051a581dc20fd725b1",
+    "accepted_target_head": "5016dd87343bb4467d2a16e0b9d760d31fa3bd28",
+    "reconciliation_status": "accepted",
+    "accepted_merge_identity": {
+      "available": true,
+      "merge_sha": "9954cbd73c6f41e6f39f80db28e5af025f9d036d",
+      "observed_target_head": "9954cbd73c6f41e6f39f80db28e5af025f9d036d",
+      "review_generation": 2,
+      "review_url": "https://github.example/o/r/pull/feat_090/2",
+      "source_branch": "feat/feat_090",
+      "source_revision": "9ce498d16faf63dad35733051a581dc20fd725b1",
+      "target_branch": "epic/epic_090"
+    },
+    "terminal_disposition": null,
+    "ancestor_of_epic/epic_090": true,
+    "ancestor_of_main": true
+  },
+  "feat_091": {
+    "current_generation": 2,
+    "accepted_merge_sha": "2cac3ff828d3abfab1fb13fbd9429ce71a871df5",
+    "accepted_source_head": "da7e7ebb0ea3d527ba0942eaedaaba950f29646b",
+    "accepted_target_head": "6c6a8941862717d99742bd37a5e9dc0d450b5655",
+    "reconciliation_status": "accepted",
+    "accepted_merge_identity": {
+      "available": true,
+      "merge_sha": "2cac3ff828d3abfab1fb13fbd9429ce71a871df5",
+      "observed_target_head": "2cac3ff828d3abfab1fb13fbd9429ce71a871df5",
+      "review_generation": 2,
+      "review_url": "https://github.example/o/r/pull/feat_091/2",
+      "source_branch": "feat/feat_091",
+      "source_revision": "da7e7ebb0ea3d527ba0942eaedaaba950f29646b",
+      "target_branch": "epic/epic_090"
+    },
+    "terminal_disposition": null,
+    "ancestor_of_epic/epic_090": true,
+    "ancestor_of_main": true
+  },
+  "epic_090": {
+    "stage": "completed",
+    "verified_closure": true,
+    "current_generation": 1,
+    "accepted_merge_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+    "observed_target_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+    "board_fingerprint": "a2acb190e6c1ccc0da1233a150e62b5b187a2cf0da0f23b92e37db38be6fe466",
+    "sync_receipt": {
+      "board_fingerprint": "9e006ab715ba90b69408fdce023391bca1e1b66532ffaedec387404fccd5e796",
+      "inspection": {
+        "accepted_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+        "ahead": 0,
+        "behind": 0,
+        "current_branch": "main",
+        "expected_remote_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+        "generation": "9435b802e031c0910e7e7f6ee5dea954c12ef49fa9b31a7244c56cfca359edb5",
+        "local_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+        "ok": true,
+        "omitted_paths": 0,
+        "operations": [],
+        "owner": "operator",
+        "ownership": "none",
+        "paths": [],
+        "prerequisite": "",
+        "reason": null,
+        "remote": "origin",
+        "remote_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+        "target": "main"
+      },
+      "local_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+      "ok": true,
+      "owner": "operator",
+      "prerequisite": "",
+      "reason": null,
+      "recovery_ref": null,
+      "remote_sha": "b9de4f714a9ddf344652fe79e87b23c8aafdf848",
+      "sync_result": "current",
+      "target": "main"
+    }
+  },
+  "events": {
+    "epic_090": [
+      "EpicActivated",
+      "FeaturePlanningStarted",
+      "FeatureCompleted",
+      "FeaturePlanningStarted",
+      "FeatureCompleted"
+    ],
+    "feat_090": [
+      "FeatureReadyToPlan",
+      "TaskMerged"
+    ],
+    "feat_091": [
+      "FeatureReadyToPlan",
+      "TaskMerged"
+    ],
+    "task_090": [
+      "TaskDispatched"
+    ],
+    "task_091": [
+      "TaskDispatched"
+    ],
+    "war_room": [
+      "Toast",
+      "Toast",
+      "EpicCompleted"
+    ]
+  },
+  "branches": [
+    "  epic/epic_090 b6fc4d3afaee203e337813e08557887b102e2a3f docs: epic_090 Lifecycle sandbox epic",
+    "  feat/feat_090 9ce498d16faf63dad35733051a581dc20fd725b1 docs: feat_090 Gate feature",
+    "  feat/feat_091 da7e7ebb0ea3d527ba0942eaedaaba950f29646b docs: feat_091 Follow feature",
+    "* main          b9de4f714a9ddf344652fe79e87b23c8aafdf848 Accept Epic",
+    "  task/task_090 98bdab7a83b1fd29c57bb1831061e037bcb66746 task_090 scenario work",
+    "  task/task_091 2944cb11c827e49741bf34186eaddf07fc84fd14 task_091 scenario work"
+  ]
+}

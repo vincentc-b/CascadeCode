@@ -592,6 +592,17 @@ def test_review_poll_routes_scoped_repair_without_generic_push(tmp_path: Path, m
     ledger.write_text(json.dumps(payload))
     review.poll_feature_reviews(root)
     assert calls == ["feat_001"]
+    # Binding the original review before delivery must not suppress polling.
+    original = review.review_record_for_feature("feat_001", root=root)
+    generation = original["current_generation"] + 1
+    payload["actions"][admitted["action_id"]]["generation"] = generation
+    ledger.write_text(json.dumps(payload))
+    review._store_review_generation(
+        root, "feat_001", review._generation_projection(original),
+        generation=generation, action_id=admitted["action_id"],
+    )
+    review.poll_feature_reviews(root)
+    assert calls == ["feat_001", "feat_001"]
 
 
 def test_merged_callback_cannot_close_under_old_generation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -809,3 +820,47 @@ def test_normalized_feedback_poll_reuses_durable_repair_generation(tmp_path, mon
     assert action["source_head"] == action["target_head"] == head
     events, _ = read_events("feat_001", 0, root=root)
     assert [event.type for event in events] == ["FeatureRepairAuthorized"]
+
+
+def test_open_review_repair_reserves_independent_verifier(tmp_path: Path) -> None:
+    from cascade.board.store import move_doc
+    from cascade.feature.guard import FeatureToolDenied
+    from cascade.feature.mint import mint_task
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    _open_review_request(root)
+    request_id = "review-fix:comment-7"
+    primary = mint_task("Repair", feature_id="feat_001", repair_request_id=request_id, root=root)
+    verifier_args = dict(
+        feature_id="feat_001", repair_request_id=request_id, repair_verifier=True,
+        depends_on=[primary], skills=["skills/ui-design/SKILL.md"], root=root,
+    )
+    with pytest.raises(FeatureToolDenied, match="validated completed repair"):
+        mint_task("Verify", **verifier_args)
+
+    evidence = {"task_id": primary, "deliverable_sha": "repair", "feature_base_sha": "base"}
+    repair.mark_feature_repair_delivery_pending(primary, evidence, root=root)
+    move_doc(primary, "completed", root=root)
+    append_event("feat_001", Event(
+        type="TaskMerged", ts=datetime.now(timezone.utc),
+        payload={"task_id": primary, "merge_sha": "merged"}, dest="feat_001",
+    ), root=root)
+    verifier = mint_task("Verify", **verifier_args)
+    assert verifier != primary
+    assert mint_task("Verify", **verifier_args) == verifier
+    with pytest.raises(FeatureToolDenied, match="specification changed"):
+        mint_task("Verify", body_stub="Different verifier scope", **verifier_args)
+    doc = read_doc(verifier, root=root)
+    assert doc.meta.depends_on == [primary]
+    assert [str(path) for path in doc.meta.skills] == ["skills/ui-design/SKILL.md"]
+    assert "skills/ui-design/SKILL.md" in doc.body.split("## Skills")[1]
+    assert set(read_doc("feat_001", root=root).meta.children) == {primary, verifier}
+
+    verification = {"task_id": verifier, "deliverable_sha": "verify", "feature_base_sha": "merged"}
+    repair.mark_feature_repair_delivery_pending(verifier, verification, root=root)
+    action = repair.current_feature_repair_record("feat_001", root=root)
+    assert action["reserved_task_id"] == primary
+    assert action["final_validation"] == evidence
+    assert action["reserved_verifier_task_id"] == verifier
+    assert action["verifier_final_validation"] == verification

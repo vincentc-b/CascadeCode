@@ -1,0 +1,21 @@
+{
+  "attempts": 1,
+  "cold_seconds": 94.62855085299816,
+  "revision": "fd6f001dbe779fe9b5d34ae9a717e34bec7c9b27",
+  "settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "structurizr_image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+  "symbols": [
+    "main",
+    "run_ui_audit",
+    "select_sources",
+    "run_bounded_command",
+    "stage_visual_context"
+  ],
+  "warm_seconds": 124.83065214000817
+}

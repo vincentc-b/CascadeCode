@@ -1,0 +1,36 @@
+{
+  "fixture_revision": "2b506ef51f38f95354c37fdaa9d4d83ed39ed127",
+  "candidate_revision": "e7a58ec8960dcad19e92ceccfba558c75a006c52",
+  "process_exit": 143,
+  "checkpoint_id": "1f1fdb35-dce3-6601-8005-610e33e24e38",
+  "next_nodes": [
+    "manager"
+  ],
+  "model_ids": {
+    "epic_manager": "gpt-6.2-sol",
+    "epic_architect": "gpt-6.2-sol"
+  },
+  "provider_ids": {
+    "epic_manager": "codex",
+    "epic_architect": "codex"
+  },
+  "reasoning_ids": {
+    "epic_manager": "medium",
+    "epic_architect": "medium"
+  },
+  "last_queue_offset": 173,
+  "messages": [
+    {
+      "role": "event",
+      "content_sha256": "8ad07169e09fc7da8f7cc3231d28e40844009f1404f804305881eebcfa558acf",
+      "tool": "EpicActivated",
+      "content_prefix": "EpicActivated {\"epic_id\":\"epic_001\",\"by\":\"human\",\"run_id\":\"5ccd5da4c76346df8cb0dc1ed4aa9da3\"}"
+    },
+    {
+      "role": "tool",
+      "content_sha256": "7642602a7649057ea2c23d4f45ae24536f92d32af8bbcf1eff97bb08037aac92",
+      "tool": "read_doc",
+      "content_prefix": "\"WorkDoc(meta=WorkMeta(id='epic_001', title='Local UI workflow proof', tier='epic', status='active', parent=None, children=[], dep"
+    }
+  ]
+}

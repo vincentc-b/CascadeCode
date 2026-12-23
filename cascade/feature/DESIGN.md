@@ -195,6 +195,10 @@ delivery postcheck.
 Delivery of the reserved repair Task authorizes entry into exact scoped
 publication, not completion. The normal review poller delegates to that
 publisher only after delivery evidence exists and the Feature owner is idle.
+Binding the original review to a repair generation before the child delivers
+does not establish candidate publication. The poller must resume the scoped
+publisher after delivery on that same generation until its exact candidate
+proof is recorded; replay of a published candidate retains its receipt.
 The source remains active until the independent current-generation verification
 receipt is consumed, including when the target already contains a terminal
 Feature document. Older accepted generations without an exact candidate receipt
@@ -256,6 +260,21 @@ Libraries, provider/MCP wiring, and the precise sandbox boundaries are described
 
 The integrated Structurizr code view is `cascade-feature-code`. From the supervisor components view, Explore **Feature team**; select a code node for its pinned source. This view is the navigable implementation structure; the diagrams above supplement it with lifecycle context.
 
+## Scoped Task skill assignment
+
+[mint_task](mint.py) accepts additive repository-relative skill paths and
+[_validate_skills](mint.py) checks containment in the Feature product checkout
+and deduplicates paths. It records the assignment in
+Task metadata and the Skills section; the dispatch gate checks file availability.
+A future skill path can be named at minting when a prerequisite Task will deliver
+it. The shared provider-facing mint schema accepts the optional string array
+through guarded planning dispatch. The Task frontmatter is the assignment authority. See [Watchdog skill
+resolution](../watchdog/DESIGN.md#architecture-authoring-skill-delivery) and
+[Task playbook delivery](../task/DESIGN.md#scoped-playbooks-at-boot). The
+`cascade-feature-code` view identifies the mint and validation entry points.
+[Mint tests](../../tests/feature/test_mint.py) exercise metadata persistence
+and confinement.
+
 ## Child admission and recovery
 
 `REQ-FEATURE-REPAIR-001`: Task recovery preserves direct-child scope and checks
@@ -264,10 +283,6 @@ current execution ownership before resuming delivery.
 validation boundary; a Feature tool cannot declare its own merge successful.
 [mint_task](mint.py) serializes child creation with the lifecycle lock and refuses
 blocked parents. Ordinary active Features allocate and persist a child directly.
-The optional `skills` array names additive repository-relative paths, deduplicated
-and checked for containment in the admitted Feature product checkout. Paths
-that a prerequisite will deliver may be named before they exist; dispatch checks
-file availability and the Task assignment is persisted in frontmatter.
 An active repair generation additionally requires its admitted request identity;
 [reserve_repair_child](repair.py) stores the Task ID, request fingerprint and
 rendered specification digest in `executions.json` before the Task or parent

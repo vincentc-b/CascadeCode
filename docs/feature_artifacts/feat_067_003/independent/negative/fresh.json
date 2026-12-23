@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "run_id": "146b48b1bb4d44ccb6ee335341a8428b",
+  "advisory": true,
+  "adapter_version": "1.0.0",
+  "runner_sha256": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5",
+  "complete": true,
+  "status": "complete",
+  "errors": [],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/synthetic",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "325dacff0cb69cbcb544d56d4cfaf014bb14819a\n",
+      "stderr": "",
+      "duration_seconds": 0.00495,
+      "purpose": "revision",
+      "cwd_role": "target"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "--version"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": "",
+      "duration_seconds": 0.004404,
+      "purpose": "engine_version",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "context",
+        "--target",
+        "ui/index.html",
+        "--command",
+        "critique"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "# PRODUCT.md\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n---\n\n# DESIGN.md\n\n# Fixture\n\n## Overview\n\nVISUAL_MARKER\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"ui/index.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": "",
+      "duration_seconds": 0.021369,
+      "purpose": "context",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "design-lookup",
+        "--target",
+        "ui/index.html",
+        "overview"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "\n## Overview\n\nVISUAL_MARKER\n(DESIGN.md:3)\n",
+      "stderr": "",
+      "duration_seconds": 0.006506,
+      "purpose": "design_lookup",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt/ui/warning.css"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.056397,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/tmp/067-proof-EqXrjD/synthetic",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "325dacff0cb69cbcb544d56d4cfaf014bb14819a\n",
+      "stderr": "",
+      "duration_seconds": 0.00542,
+      "purpose": "revision",
+      "cwd_role": "target"
+    }
+  ],
+  "target_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "tracking_root": "/tmp/067-proof-EqXrjD/synthetic",
+  "architecture_destination": "target",
+  "scope": {
+    "surface": "ui/index.html",
+    "visual": "ui/UI-DESIGN.md",
+    "product": "PRODUCT.md",
+    "scan_paths": [
+      "ui/warning.css"
+    ],
+    "tokens": [],
+    "exclusions": [],
+    "lookup_terms": [
+      "overview"
+    ]
+  },
+  "dependencies": {
+    "dep_impeccable_skill": {
+      "path": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+      "expected_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+    },
+    "dep_impeccable_engine": {
+      "path": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+      "expected_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
+    },
+    "engine_version_in_archive": "0.1.51",
+    "skill_version": "4.13.16",
+    "upstream_revision": "cd6468b3fa292d0c1625ebf275e0221d14858b77",
+    "guidance_sha256": {
+      "SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+      "reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+      "reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+      "reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9"
+    }
+  },
+  "sources": [
+    {
+      "path": "ui/warning.css",
+      "status": "selected",
+      "size": 22,
+      "sha256": "7ac4a39d02551f2c7dd9375cdadc6c91f3eec958cd27c27ed7a0ba7d2d6c938f",
+      "command_index": 4,
+      "detector_status": "no_findings"
+    }
+  ],
+  "input_sha256": {
+    "PRODUCT.md": "218308574e412cb60988e33e71b4f138a9da9b58021e7132daa06f8accf3cc9e",
+    "ui/UI-DESIGN.md": "045cc7fdd681b8c23943e807d908463d0b830bbc5d64eeb267d3bc0f1785e087",
+    "ui/index.html": "0764fb45dcfd6a30e0eaf41b4347f2a4dba7948d30b38efb8838d22c2dc8fdd1"
+  },
+  "findings": [],
+  "limits": {
+    "process_seconds": 30,
+    "attempt_seconds": 180,
+    "stream_bytes": 32768,
+    "sources": 128,
+    "entries": 512,
+    "source_bytes": 524288,
+    "total_source_bytes": 16777216
+  },
+  "limitations": [
+    "Static rule coverage only; JavaScript DOM behavior is unverified.",
+    "Server-rendered template and linked CSS coverage can be incomplete.",
+    "Browser review, agent critique and technical audit are separate evidence.",
+    "Local Linux pilot; package review acquisition_incomplete is informational."
+  ],
+  "source_revision": "325dacff0cb69cbcb544d56d4cfaf014bb14819a",
+  "context": {
+    "resolved": {
+      "targetPath": "ui/index.html",
+      "targetExists": true,
+      "projectRoot": "/tmp/067-proof-EqXrjD/scratch/cascade-visual-kzm1nptt",
+      "productPath": "PRODUCT.md",
+      "designPath": "DESIGN.md",
+      "surfaceBriefReason": "not-found",
+      "hasVisualImplementation": false,
+      "platform": "web"
+    },
+    "diagnostics": [],
+    "marker": "VISUAL_MARKER"
+  },
+  "lookup_expected": "VISUAL_MARKER",
+  "duration_seconds": 3.237957,
+  "coverage": {
+    "selected": 1,
+    "attempted": 1,
+    "excluded": 0,
+    "unsupported": 0,
+    "refused": 0,
+    "valid_results": 1
+  }
+}

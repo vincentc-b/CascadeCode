@@ -1,0 +1,77 @@
+{
+  "revision": "95236e124e31432a811e1f96415f06c92b9c5366",
+  "archive": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+  "archive_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+  "engine_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+  "reference_sha256": {
+    "SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+    "reference/operate.md": "66db3c97508195074f8dbaee1bf964dc69424c99d3d0ac2b65bc8ceac966e37f",
+    "reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+    "reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    "reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9",
+    "reference/layout.md": "9d5546711d51122cb47ec855a7e7f223bfb9ceed22f04fbd7add431c7dd26b02",
+    "reference/harden.md": "4167eb7fc456cdfe09ff0ac2dbcb5e59cee57e590137aab6cc8ec08aafb6d775",
+    "reference/adapt.md": "fa68e46b9d163923717da6b3826782ded4a4d32434553994b5dd10bdf08d7399",
+    "reference/polish.md": "e5f14064b59379f7c1fe1939485806342108b055f79c1fd1eda49516f8f4389c",
+    "reference/craft-floor.md": "af89bf8e7209a4b35dec426ccab416cab543bd84740b729c42c10e309a6999bc"
+  },
+  "source_sha256": {
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "cascade/war_room/templates/war_room.html": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+    "cascade/war_room/static/war_room.css": "720f534546d9fd5529c01abd25003c06852cca7e0380cfd12e58cd398337799d",
+    "cascade/war_room/static/plan_viewer.css": "0cbcbc6ebfceda9798a70873dc26dc9137d1ea25ff15f47736710533bb67fa36",
+    "cascade/war_room/static/dependency_review.css": "f806a9a95072af7c3998f0c4e35240320083f390867001bc233ccd97bb79d531",
+    "skills/roles/code_reviewer/SKILL.md": "5cb37b69c2768dd7e001f39de7fc77e1feae5433175f50a7b4ea9cc2df384609",
+    "skills/roles/frugal_engineering/SKILL.md": "c8c4c01cb2be021c55a4d99e74e06fce79154ba9ebfae3b6eb47ad29ed2cd479",
+    "skills/roles/software_developer/SKILL.md": "8489b86e46405c4ccd02b66ddbc6dee6aa4628e66a387c55ff4a5856b9ecfb58",
+    "skills/design/SKILL.md": "dda709ad9b9fd584b8894c1f4355bdc29a5fd53b1ca480cd4f270dbe486ea5b2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "cascade/war_room/static/war_room.js": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+    "cascade/war_room/static/branch_sync_ui.js": "a8064dcf44fddf9b1b35bcde0a99b183175e299a209baf50e9e0b0711fbc7725",
+    "cascade/war_room/static/open_reviews_pane.js": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "--version"
+      ],
+      "cwd": "/tmp/cascade-visual-pbxp9cbs",
+      "exit": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "context",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "--command",
+        "critique"
+      ],
+      "cwd": "/tmp/cascade-visual-pbxp9cbs",
+      "exit": 0,
+      "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+12 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.875rem, panel-heading 1rem, panel-badge 0.75rem\nSpacing: panel-padding 0.75rem, entry-padding 0.65rem, control-gap 0.5rem, control-min-height 2rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-pbxp9cbs/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-pbxp9cbs\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "design-lookup",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "overview",
+        "--panel"
+      ],
+      "cwd": "/tmp/cascade-visual-pbxp9cbs",
+      "exit": 0,
+      "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.875rem (DESIGN.md frontmatter)\ntypography.panel-body.lineHeight: 1.5 (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 1rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.75rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.75rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:121)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:138)\n--utilities-panel-size: 20rem (static/war_room.css:139)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nThe shared control height and focus tokens apply to board and plan controls,\nincluding architecture navigation.\n(DESIGN.md:59)\n",
+      "stderr": ""
+    }
+  ],
+  "ENGINE_VERSION": "0.1.51",
+  "staged_bytes_match": true
+}

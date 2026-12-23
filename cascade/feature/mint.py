@@ -29,11 +29,16 @@ def mint_task(
     skills: list[str] | None = None,
     body_stub: str = "",
     repair_request_id: str | None = None,
+    repair_verifier: bool = False,
     *,
     feature_id: str,
     root: Path,
 ) -> WorkId:
-    """Create a backlog task under this feature; does not dispatch or move columns."""
+    """Create a backlog task without dispatching it.
+
+    For an admitted open-review repair, repair_verifier reserves a separate
+    skills-assigned verification Task dependent on the delivered repair Task.
+    """
 
     trunk = Path(root).resolve()
     from cascade.task.lifecycle_lock import task_lifecycle_lock
@@ -49,6 +54,7 @@ def mint_task(
                 skills=skills,
                 body_stub=body_stub,
                 repair_request_id=repair_request_id,
+                repair_verifier=repair_verifier,
                 feature_id=feature_id,
                 root=trunk,
             )
@@ -60,6 +66,7 @@ def _mint_task(
     skills: list[str] | None = None,
     body_stub: str = "",
     repair_request_id: str | None = None,
+    repair_verifier: bool = False,
     *,
     feature_id: str,
     root: Path,
@@ -103,6 +110,31 @@ def _mint_task(
         if dep.parent != feature_id:
             raise FeatureToolDenied(f"depends_on {dep_id} is not owned by {feature_id}")
 
+    if repair_verifier:
+        primary_id = repair_action.get("reserved_task_id") if repair_action else None
+        primary = board.by_id.get(primary_id)
+        if (
+            not repair_action
+            or repair_action.get("repair_route") != "open_review"
+            or not repair_action.get("final_validation")
+            or primary_id not in deps
+            or primary is None
+            or primary.status != "completed"
+            or primary.path.parent.name != "3_completed"
+            or not skill_paths
+        ):
+            raise FeatureToolDenied(
+                "repair verifier requires an admitted open review, its validated "
+                "completed repair Task as a dependency, and assigned skills"
+            )
+        events, _ = read_events(feature_id, 0, root=trunk)
+        if not any(
+            event.type == "TaskMerged" and event.payload.get("task_id") == primary_id
+            for event in events
+        ):
+            raise FeatureToolDenied("repair verifier requires the original Task merge receipt")
+
+    reservation = "reserved_verifier" if repair_verifier else "reserved"
     today = date.today()
     parent_rev = feature.sha
     from cascade.board.store import read_doc as read_board_doc
@@ -131,7 +163,7 @@ def _mint_task(
         ).encode("utf-8")
     ).hexdigest()
     reserved_id = (
-        str(repair_action.get("reserved_task_id") or "") if repair_action else ""
+        str(repair_action.get(f"{reservation}_task_id") or "") if repair_action else ""
     )
     task_id: WorkId | None = reserved_id or None
     doc: WorkDoc | None = None
@@ -161,8 +193,8 @@ def _mint_task(
             digest = hashlib.sha256(render_doc(doc).encode("utf-8")).hexdigest()
             if (
                 repair_action is None
-                or digest != repair_action.get("reserved_task_spec_digest")
-                or request_digest != repair_action.get("reserved_mint_request_digest")
+                or digest != repair_action.get(f"{reservation}_task_spec_digest")
+                or request_digest != repair_action.get(f"{reservation}_mint_request_digest")
             ):
                 raise FeatureToolDenied("reserved repair child specification changed")
             task_id = candidate
@@ -221,6 +253,7 @@ def _mint_task(
                     task_id=candidate,
                     spec_digest=spec_digest,
                     request_digest=request_digest,
+                    verifier=repair_verifier,
                     root=trunk,
                 )
             except FeatureRepairError as exc:
@@ -261,7 +294,9 @@ def _mint_task(
     if repair_action is not None:
         from cascade.feature.repair import mark_repair_child_persisted
 
-        mark_repair_child_persisted(str(repair_action["action_id"]), root=trunk)
+        mark_repair_child_persisted(
+            str(repair_action["action_id"]), verifier=repair_verifier, root=trunk
+        )
 
     events, _ = read_events(feature_id, 0, root=trunk)
     if not any(

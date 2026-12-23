@@ -1,0 +1,1547 @@
+{
+  "revision": "9827d67084426dcfcbf8fcbf3ed05bf5cdb17fdd",
+  "sources": {
+    "cascade/war_room/static/activation_dialog_ui.js": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+    "cascade/war_room/static/architecture_tab.css": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+    "cascade/war_room/static/architecture_tab.js": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+    "cascade/war_room/static/audit_status_ui.js": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+    "cascade/war_room/static/brief_defaults_ui.js": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+    "cascade/war_room/static/operator_decision_ui.js": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/plan_viewer.js": "e6fabf03039defce298c054aa5e287e6e2a6678c9cb09f30b18a70b32d9b6981",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/war_room.js": "f51149e9f66875528fac9b7c77cf4ae2a7ec3eacf294dbee4292b60cf510e7f9",
+    "cascade/war_room/templates/plan_viewer.html": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+    "cascade/war_room/templates/war_room.html": "0f2caeae4b294ac9514588de8969fb74a97e16f967123d5f4b2a4655d2a5d65e",
+    "cascade/war_room/views.py": "0de956b8b4f7ba509be2a980d63d968827f2b1fc3e833e1cc2ba3b0817d1c79a",
+    "cascade/war_room/server.py": "2fd89b0b53e1306da245ef729694db7bcf462e9bb148e63d8cb1db6a2626c261",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "baseline": false,
+  "cases": {
+    "board-recovery-1440-dark": {
+      "observations": [
+        {
+          "name": "board-recovery-1440-dark-retained",
+          "locator": "#war-room-board",
+          "observation": {
+            "element": {
+              "x": 356,
+              "y": 161.53125,
+              "width": 728,
+              "height": 819.796875,
+              "scrollWidth": 726,
+              "clientWidth": 726
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(26, 29, 36)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "viewport": 1440,
+            "documentWidth": 1440,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Change provider",
+              "id": "",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(45, 51, 59)",
+              "font": "12px",
+              "outline": "rgb(191, 219, 254) solid 2px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "Change provider",
+                "label": null,
+                "disabled": false,
+                "x": 383.59375,
+                "y": 491.015625,
+                "width": 105.109375,
+                "height": 22.375,
+                "scrollWidth": 103,
+                "clientWidth": 103,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(191, 219, 254) solid 2px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve plan",
+                "label": null,
+                "disabled": false,
+                "x": 494.296875,
+                "y": 491.015625,
+                "width": 87.09375,
+                "height": 22.375,
+                "scrollWidth": 85,
+                "clientWidth": 85,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Close epic",
+                "label": null,
+                "disabled": false,
+                "x": 586.984375,
+                "y": 491.015625,
+                "width": 72.40625,
+                "height": 22.375,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Attach",
+                "label": null,
+                "disabled": false,
+                "x": 664.984375,
+                "y": 491.015625,
+                "width": 50.40625,
+                "height": 22.375,
+                "scrollWidth": 48,
+                "clientWidth": 48,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "View plan",
+                "label": null,
+                "disabled": false,
+                "x": 720.984375,
+                "y": 491.015625,
+                "width": 68.203125,
+                "height": 22.375,
+                "scrollWidth": 66,
+                "clientWidth": 66,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed epics column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 530.390625,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle merged features column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 734.765625,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed tasks column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 923.546875,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Board\n\nDismissing a New badge clears it for everyone in this workspace. Approval is a separate action.\n\nslots free: 2 \u00b7 dispatchable features: 0 \u00b7 dispatchable tasks: 0 \u00b7 failed: none\nEpics\n\nDrag backlog epics to reorder them. Move up and Move down work without dragging.\n\nepic_901 \u2014 Verify diagram renderer\nConfiguration readiness unknown \u00b7 stale\nProvider recovery: Provider recovery is required.\nChange provider\nApprove plan\nClose epic\nAttach\nView plan\nCompleted\nExpand\n\n0 cards\n\nFeatures\n\nSelect an epic, then drag its backlog features to reorder them. Move up and Move down work without dragging.\n\nMerged And Closed\nExpand\n\n0 cards\n\nTasks\n\nSelect a feature to show its tasks.\n\nCompleted\nExpand\n\n0 cards"
+          }
+        },
+        {
+          "name": "board-recovery-1440-dark-removed",
+          "locator": "#war-room-board",
+          "observation": {
+            "element": {
+              "x": 356,
+              "y": 80.53125,
+              "width": 728,
+              "height": 1566.34375,
+              "scrollWidth": 726,
+              "clientWidth": 726
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(26, 29, 36)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "viewport": 1440,
+            "documentWidth": 1440,
+            "focus": {
+              "tag": "H2",
+              "text": "Board",
+              "id": "board-heading",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(238, 238, 238) auto 1px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "controls": [
+              {
+                "tag": "INPUT",
+                "text": "",
+                "label": null,
+                "disabled": false,
+                "x": 407.1875,
+                "y": 682.640625,
+                "width": 13,
+                "height": 13,
+                "scrollWidth": 13,
+                "clientWidth": 13,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "0px none rgb(255, 255, 255)"
+              },
+              {
+                "tag": "SUMMARY",
+                "text": "Exact installation binding",
+                "label": null,
+                "disabled": null,
+                "x": 403.1875,
+                "y": 748.609375,
+                "width": 633.625,
+                "height": 15,
+                "scrollWidth": 634,
+                "clientWidth": 634,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "12.48px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "SUMMARY",
+                "text": "Verification evidence and guidance",
+                "label": null,
+                "disabled": null,
+                "x": 403.1875,
+                "y": 968.484375,
+                "width": 633.625,
+                "height": 15,
+                "scrollWidth": 634,
+                "clientWidth": 634,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "12.48px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve selected installations",
+                "label": null,
+                "disabled": false,
+                "x": 394.1875,
+                "y": 1002.078125,
+                "width": 195.9375,
+                "height": 26.59375,
+                "scrollWidth": 194,
+                "clientWidth": 194,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(26, 29, 36)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Retry verification",
+                "label": null,
+                "disabled": false,
+                "x": 394.1875,
+                "y": 1097.984375,
+                "width": 118.859375,
+                "height": 26.59375,
+                "scrollWidth": 117,
+                "clientWidth": 117,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(26, 29, 36)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve plan",
+                "label": null,
+                "disabled": false,
+                "x": 383.59375,
+                "y": 1156.5625,
+                "width": 87.09375,
+                "height": 22.375,
+                "scrollWidth": 85,
+                "clientWidth": 85,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Close epic",
+                "label": null,
+                "disabled": false,
+                "x": 476.28125,
+                "y": 1156.5625,
+                "width": 72.40625,
+                "height": 22.375,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Attach",
+                "label": null,
+                "disabled": false,
+                "x": 554.28125,
+                "y": 1156.5625,
+                "width": 50.40625,
+                "height": 22.375,
+                "scrollWidth": 48,
+                "clientWidth": 48,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "View plan",
+                "label": null,
+                "disabled": false,
+                "x": 610.28125,
+                "y": 1156.5625,
+                "width": 68.203125,
+                "height": 22.375,
+                "scrollWidth": 66,
+                "clientWidth": 66,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed epics column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 1195.9375,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle merged features column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 1400.3125,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed tasks column",
+                "disabled": false,
+                "x": 1014.265625,
+                "y": 1589.09375,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Board\n\nDismissing a New badge clears it for everyone in this workspace. Approval is a separate action.\n\nslots free: 2 \u00b7 dispatchable features: 0 \u00b7 dispatchable tasks: 0 \u00b7 failed: none\nEpics\n\nDrag backlog epics to reorder them. Move up and Move down work without dragging.\n\nepic_901 \u2014 Verify diagram renderer\nSoftware dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready\n\nApprove plan\nClose epic\nAttach\nView plan\nCompleted\nExpand\n\n0 cards\n\nFeatures\n\nSelect an epic, then drag its backlog features to reorder them. Move up and Move down work without dragging.\n\nMerged And Closed\nExpand\n\n0 cards\n\nTasks\n\nSelect a feature to show its tasks.\n\nCompleted\nExpand\n\n0 cards"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/war-room",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.css",
+          "query": "v=20261114-hierarchy",
+          "asset": "cascade/war_room/static/architecture_tab.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/board_focus.js",
+          "query": "",
+          "asset": "cascade/war_room/static/board_focus.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/backlog_priority_ui.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/backlog_priority_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/open_reviews_pane.js",
+          "query": "",
+          "asset": "cascade/war_room/static/open_reviews_pane.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/branch_sync_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/branch_sync_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_close_review_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_close_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/feature_readiness_ui.js",
+          "query": "v=20261113",
+          "asset": "cascade/war_room/static/feature_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_status_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/dependency_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/brief_defaults_ui.js",
+          "query": "v=20261025",
+          "asset": "cascade/war_room/static/brief_defaults_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/provider_recovery_dialog_ui.js",
+          "query": "v=20261208-neutral-readiness",
+          "asset": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/activation_dialog_ui.js",
+          "query": "v=20261208-confirmation",
+          "asset": "cascade/war_room/static/activation_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/audit_status_ui.js",
+          "query": "v=20261114-history-refresh",
+          "asset": "cascade/war_room/static/audit_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/panel_resizing.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/panel_resizing.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-context-entry",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.js",
+          "query": "v=20261114-hierarchy-document-context",
+          "asset": "cascade/war_room/static/architecture_tab.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.js",
+          "query": "v=20261208-activation-confirmation",
+          "asset": "cascade/war_room/static/war_room.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.css",
+          "query": "v=20261129-merged-features",
+          "asset": "cascade/war_room/static/war_room.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_901",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965380939",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/boss_view",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_901",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/providers",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965384018",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965387038",
+          "status": 200
+        }
+      ]
+    },
+    "board-recovery-390-dark": {
+      "observations": [
+        {
+          "name": "board-recovery-390-dark-retained",
+          "locator": "#war-room-board",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 268.84375,
+              "width": 366,
+              "height": 927.765625,
+              "scrollWidth": 364,
+              "clientWidth": 364
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(26, 29, 36)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Change provider",
+              "id": "",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(45, 51, 59)",
+              "font": "12px",
+              "outline": "rgb(191, 219, 254) solid 2px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "Change provider",
+                "label": null,
+                "disabled": false,
+                "x": 39.59375,
+                "y": 663.328125,
+                "width": 105.109375,
+                "height": 22.375,
+                "scrollWidth": 103,
+                "clientWidth": 103,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(191, 219, 254) solid 2px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve plan",
+                "label": null,
+                "disabled": false,
+                "x": 150.296875,
+                "y": 663.328125,
+                "width": 87.09375,
+                "height": 22.375,
+                "scrollWidth": 85,
+                "clientWidth": 85,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Close epic",
+                "label": null,
+                "disabled": false,
+                "x": 242.984375,
+                "y": 663.328125,
+                "width": 72.40625,
+                "height": 22.375,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Attach",
+                "label": null,
+                "disabled": false,
+                "x": 39.59375,
+                "y": 691.296875,
+                "width": 50.40625,
+                "height": 22.375,
+                "scrollWidth": 48,
+                "clientWidth": 48,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "View plan",
+                "label": null,
+                "disabled": false,
+                "x": 95.59375,
+                "y": 691.296875,
+                "width": 68.203125,
+                "height": 22.375,
+                "scrollWidth": 66,
+                "clientWidth": 66,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed epics column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 730.671875,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle merged features column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 950.046875,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed tasks column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 1138.828125,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Board\n\nDismissing a New badge clears it for everyone in this workspace. Approval is a separate action.\n\nslots free: 2 \u00b7 dispatchable features: 0 \u00b7 dispatchable tasks: 0 \u00b7 failed: none\nEpics\n\nDrag backlog epics to reorder them. Move up and Move down work without dragging.\n\nepic_901 \u2014 Verify diagram renderer\nConfiguration readiness unknown \u00b7 stale\nProvider recovery: Provider recovery is required.\nChange provider\nApprove plan\nClose epic\nAttach\nView plan\nCompleted\nExpand\n\n0 cards\n\nFeatures\n\nSelect an epic, then drag its backlog features to reorder them. Move up and Move down work without dragging.\n\nMerged And Closed\nExpand\n\n0 cards\n\nTasks\n\nSelect a feature to show its tasks.\n\nCompleted\nExpand\n\n0 cards"
+          }
+        },
+        {
+          "name": "board-recovery-390-dark-removed",
+          "locator": "#war-room-board",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": -0.15625,
+              "width": 366,
+              "height": 2082.1875,
+              "scrollWidth": 364,
+              "clientWidth": 364
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(26, 29, 36)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "H2",
+              "text": "Board",
+              "id": "board-heading",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(238, 238, 238) auto 1px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "controls": [
+              {
+                "tag": "INPUT",
+                "text": "",
+                "label": null,
+                "disabled": false,
+                "x": 63.1875,
+                "y": 846.546875,
+                "width": 13,
+                "height": 13,
+                "scrollWidth": 13,
+                "clientWidth": 13,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "0px none rgb(255, 255, 255)"
+              },
+              {
+                "tag": "SUMMARY",
+                "text": "Exact installation binding",
+                "label": null,
+                "disabled": null,
+                "x": 59.1875,
+                "y": 912.515625,
+                "width": 271.625,
+                "height": 15,
+                "scrollWidth": 272,
+                "clientWidth": 272,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "12.48px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "SUMMARY",
+                "text": "Verification evidence and guidance",
+                "label": null,
+                "disabled": null,
+                "x": 59.1875,
+                "y": 1343.640625,
+                "width": 271.625,
+                "height": 15,
+                "scrollWidth": 272,
+                "clientWidth": 272,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "12.48px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve selected installations",
+                "label": null,
+                "disabled": false,
+                "x": 50.1875,
+                "y": 1377.234375,
+                "width": 195.9375,
+                "height": 26.59375,
+                "scrollWidth": 194,
+                "clientWidth": 194,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(26, 29, 36)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Retry verification",
+                "label": null,
+                "disabled": false,
+                "x": 50.1875,
+                "y": 1503.140625,
+                "width": 118.859375,
+                "height": 26.59375,
+                "scrollWidth": 117,
+                "clientWidth": 117,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(26, 29, 36)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Approve plan",
+                "label": null,
+                "disabled": false,
+                "x": 39.59375,
+                "y": 1576.71875,
+                "width": 87.09375,
+                "height": 22.375,
+                "scrollWidth": 85,
+                "clientWidth": 85,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Close epic",
+                "label": null,
+                "disabled": false,
+                "x": 132.28125,
+                "y": 1576.71875,
+                "width": 72.40625,
+                "height": 22.375,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Attach",
+                "label": null,
+                "disabled": false,
+                "x": 210.28125,
+                "y": 1576.71875,
+                "width": 50.40625,
+                "height": 22.375,
+                "scrollWidth": 48,
+                "clientWidth": 48,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "View plan",
+                "label": null,
+                "disabled": false,
+                "x": 266.28125,
+                "y": 1576.71875,
+                "width": 68.203125,
+                "height": 22.375,
+                "scrollWidth": 66,
+                "clientWidth": 66,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "12px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed epics column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 1616.09375,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle merged features column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 1835.46875,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed tasks column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 2024.25,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Board\n\nDismissing a New badge clears it for everyone in this workspace. Approval is a separate action.\n\nslots free: 2 \u00b7 dispatchable features: 0 \u00b7 dispatchable tasks: 0 \u00b7 failed: none\nEpics\n\nDrag backlog epics to reorder them. Move up and Move down work without dragging.\n\nepic_901 \u2014 Verify diagram renderer\nSoftware dependencies\nDependency Blocked\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\nApprove selected installations\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready\n\nApprove plan\nClose epic\nAttach\nView plan\nCompleted\nExpand\n\n0 cards\n\nFeatures\n\nSelect an epic, then drag its backlog features to reorder them. Move up and Move down work without dragging.\n\nMerged And Closed\nExpand\n\n0 cards\n\nTasks\n\nSelect a feature to show its tasks.\n\nCompleted\nExpand\n\n0 cards"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/war-room",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.css",
+          "query": "v=20261114-hierarchy",
+          "asset": "cascade/war_room/static/architecture_tab.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/board_focus.js",
+          "query": "",
+          "asset": "cascade/war_room/static/board_focus.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/backlog_priority_ui.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/backlog_priority_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/open_reviews_pane.js",
+          "query": "",
+          "asset": "cascade/war_room/static/open_reviews_pane.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/branch_sync_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/branch_sync_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_close_review_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_close_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/feature_readiness_ui.js",
+          "query": "v=20261113",
+          "asset": "cascade/war_room/static/feature_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_status_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/dependency_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/brief_defaults_ui.js",
+          "query": "v=20261025",
+          "asset": "cascade/war_room/static/brief_defaults_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/provider_recovery_dialog_ui.js",
+          "query": "v=20261208-neutral-readiness",
+          "asset": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/activation_dialog_ui.js",
+          "query": "v=20261208-confirmation",
+          "asset": "cascade/war_room/static/activation_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/audit_status_ui.js",
+          "query": "v=20261114-history-refresh",
+          "asset": "cascade/war_room/static/audit_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/panel_resizing.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/panel_resizing.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-context-entry",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.js",
+          "query": "v=20261114-hierarchy-document-context",
+          "asset": "cascade/war_room/static/architecture_tab.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.js",
+          "query": "v=20261208-activation-confirmation",
+          "asset": "cascade/war_room/static/war_room.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.css",
+          "query": "v=20261129-merged-features",
+          "asset": "cascade/war_room/static/war_room.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_901",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965388182",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/boss_view",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_901",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/providers",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965391263",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797965394294",
+          "status": 200
+        }
+      ]
+    }
+  },
+  "chromium": "156.0.8078.4",
+  "screenshots": {
+    "board-recovery-390-dark-retained.png": "0d22a40647b2fb001adab65993460ae379ca78d8070a1b7e851b2f9f871ae48b",
+    "board-recovery-1440-dark-retained.png": "70ddedb7455c290c40ec0254c3154fecee3d1d54e256b6df399f8de272a64e30",
+    "board-recovery-390-dark-removed.png": "dfb705dc7602be37530d58ed8a59f70cb358a8720ea064f5482540f4d4af52d5",
+    "board-recovery-1440-dark-removed.png": "233d0ca13bd44a18b4614d325cc14c85d31d0e7319c128717797cc8db53d23ea"
+  },
+  "elapsed_seconds": 16.284678618000044
+}

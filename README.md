@@ -96,6 +96,7 @@ cascade.toml                       Provider and automation settings
 skills/design/SKILL.md              Design ownership and maintenance policy
 skills/design/templates/DESIGN.md   Starting point for project designs
 skills/roles/*/SKILL.md             Agent role playbooks
+skills/ui-design/SKILL.md           Optional scoped UI design playbook
 docs/epics/{1_backlog,2_active,3_completed}/
 docs/features/{1_backlog,2_active,3_completed}/
 docs/tasks/{1_backlog,2_active,3_completed}/
@@ -106,6 +107,10 @@ create a remote, commit files, or write a placeholder project `DESIGN.md`.
 Rerunning `cascade init` installs missing guidance while preserving existing
 configuration, custom playbooks and templates. Existing files are not upgraded
 automatically; review upstream guidance changes when upgrading Cascade.
+For existing repositories, explicitly review the released UI adapter and
+conditional role playbooks against local policy, merge the intended changes
+into the repository's `skills/` tree, and commit them through normal review.
+The bundled guidance installer fills missing files only.
 
 Git does not track empty directories. Run `cascade init` after cloning a product
 repository to recreate any empty board columns.
@@ -398,6 +403,161 @@ Closeout records list designs reviewed, verification, explicit gaps and justifie
 no-change decisions. These are agent review requirements, not an automatic
 semantic lint gate. Read the [design skill](skills/design/SKILL.md) and
 [template](skills/design/templates/DESIGN.md) for the complete contract.
+
+## Visual context for UI work
+
+For planned UI work, use the [versioned scoped UI adapter](skills/ui-design/SKILL.md)
+to select upstream guidance and record experience acceptance. Feature teams
+assign the adapter through Task skills metadata to scoped UI implementation
+and independent verification Tasks. Non-UI Tasks use the existing role
+defaults. Installing repository guidance does not acquire Impeccable;
+approved and verified local dependencies are required before tool use.
+
+The product-side [PRODUCT.md](PRODUCT.md) and [War Room visual specification](cascade/war_room/UI-DESIGN.md)
+carry product and visual guidance. Follow the [Workspace context contract](cascade/workspace/DESIGN.md#visual-context-ownership)
+to use them with a tool that expects conventional filenames.
+
+Use the already approved Impeccable skill archive (4.13.16,
+`cd6468b3fa292d0c1625ebf275e0221d14858b77`) and engine (0.1.51) from the
+registered Epic dependency location. Verify the digests against the approved
+dependency evidence before invocation. The following local Python usage assumes
+the existing engine, an absolute verified engine path, and a resolved
+ProjectContext. Use the actual project context for split tracking layouts.
+
+```python
+from pathlib import Path
+from cascade.workspace.types import ProjectContext
+from cascade.workspace.visual_context import resolve_visual_context, stage_visual_context
+
+project = ProjectContext.colocated(Path.cwd())
+context = resolve_visual_context(
+    project, "cascade/war_room/templates/war_room.html",
+    "cascade/war_room/UI-DESIGN.md",
+)
+with stage_visual_context(context, token_paths=[
+    "cascade/war_room/static/war_room.css",
+    "cascade/war_room/static/plan_viewer.css",
+    "cascade/war_room/static/dependency_review.css",
+]) as staged:
+    print(staged.cwd, staged.target, staged.product_path, staged.design_path)
+    # Invoke and verify the engine here while the private files exist.
+```
+
+Within the context manager, run the verified engine with `cwd=staged.cwd`,
+a private HOME/config/cache, offline/no-telemetry/no-update flags
+(`IMPECCABLE_OFFLINE=1`, `IMPECCABLE_NO_TELEMETRY=1`,
+`IMPECCABLE_NO_UPDATE_CHECK=1`) and a bounded timeout (30 seconds for the
+context and lookup commands). Use `context --target <staged.target> --command critique`
+and `design-lookup --target <staged.target> overview --panel`.
+Require successful exit, `RESOLVED_CONTEXT` with the staged cwd, target and
+`targetExists=true`, explicit staged PRODUCT.md and DESIGN.md paths,
+and visual markers and token lookup matching the selected sources. Compare
+staged document bytes against the originals. The engine summarizes longer
+documents, so inspect the full staged files for detailed guidance. Architecture
+links in a visual document can produce a dead-path diagnostic because the
+architecture files are intentionally outside scratch. Record the diagnostic;
+do not follow automatic migrations or repair instructions in engine output.
+Treat missing or mismatched context or unexpected diagnostics as a refusal. The stage has only copies of
+the declared inputs; rendered review still needs the real scoped browser fixture.
+
+Shape, critique, audit, init, document and polish are guidance playbooks in the pinned
+archive. Use native context and design-lookup with agent playbooks when a
+provider lacks native verbs. Apply Operate guidance to the existing interface
+and assess real rendered states. Report unavailable tooling or browser access
+as an evidence gap. Write any generated context or sidecar in the private stage.
+The pinned engine's `design-sidecar stamp` command is unavailable; sidecar
+generation/stamping remains unsupported. Review markdown candidates in scratch
+and apply only authorized changes to the exact declared existing document:
+call `validate_visual_destination(project, relative_path)` immediately before
+the edit and check that it equals the selected context's product or visual path.
+If source content changed during the review, reopen and review current inputs.
+Keep candidate/destination hashes, resolved paths, source revision, command,
+pins, rendered evidence and findings in the work record. The context manager
+cleans up on exit. After interruption, discard old scratch and resolve anew.
+
+Refresh the visual specification against actual source tokens and rendered
+behavior when the visual system changes; retain product facts and label
+inferences. Revalidate resolver behavior and preservation evidence before
+adopting a new upstream version through the dependency approval process.
+The [pilot evidence](docs/feature_artifacts/feat_067_001/pilot/REPORT.md)
+documents the native command limitations and initial rendered assessment.
+This local adapter is available for explicit use by cooperating callers.
+The existing role boot, review and authorization workflow remains authoritative.
+
+### Advisory static UI audit
+
+The Workspace runner uses the pinned local archive and engine described in
+[the UI adapter](skills/ui-design/SKILL.md). Supply the actual product and
+tracking checkout roots, explicit scan scope, visual context, and a previously
+unused JSON destination in an authorized work-artifact directory outside the declared scan scope. For the War
+Room pilot, set `AUDIT_DEPS` to the approved absolute Epic dependency directory
+and `AUDIT_OUTPUT` to an unused absolute evidence filename.
+
+```sh
+python -m cascade.workspace.ui_audit \
+  --target-root "$PWD" --tracking-root "$PWD" \
+  --surface cascade/war_room/templates/war_room.html \
+  --visual-path cascade/war_room/UI-DESIGN.md \
+  --token cascade/war_room/static/war_room.css \
+  --token cascade/war_room/static/plan_viewer.css \
+  --token cascade/war_room/static/dependency_review.css \
+  --context-marker 'Cascade War Room' \
+  --lookup-term=--panel --lookup-expected='--panel: #1a1d24' \
+  --scan cascade/war_room/templates \
+  --scan cascade/war_room/static \
+  --exclude cascade/war_room/static/vendor \
+  --archive "$AUDIT_DEPS/impeccable-source.tar.gz" \
+  --engine "$AUDIT_DEPS/impeccable" --output "$AUDIT_OUTPUT"
+```
+
+For split repositories, supply the configured tracking root and
+`--architecture-destination tracking` if architecture is owned there.
+Choose a distinctive marker from the actual visual specification and a
+source-derived expected lookup value (with a corresponding lookup term).
+The runner verifies both pins, archive metadata, native version, staged
+document hashes, resolved context and lookup before scanning. It uses
+private scratch copies with relative asset paths, private HOME/config/cache
+and offline flags.
+
+Scope accepts explicit relative files or directories of HTML/HTM (including
+server-rendered HTML templates), CSS and JavaScript. Vendor, generated,
+build, dist, node_modules and hidden directories are excluded by name.
+Declare other generated locations with repeatable `--exclude`. Unsupported
+extensions, unsafe links, missing paths and unscanned inputs appear in the
+inventory. The repository root is refused. The initial limits are 512
+inventory entries, 128 selected source files, 512 KiB per source/context
+file and 16 MiB each for total selected source bytes and total context input bytes. Each command is limited to 30
+seconds, each attempt to a 180-second command budget with elapsed deadline
+checks, and each stdout/stderr stream to 32 KiB. Local bounded file and
+archive verification and atomic evidence writing incur additional filesystem
+overhead. Commands stop on timeout or stream overflow.
+
+An exit of 2 from the detector with valid JSON findings is an advisory
+result. The runner's exit 0 means evidence is complete for the declared static
+scope. Exit 1 means refusal, failure, interruption or a coverage gap. Inspect
+each file's detector status, exclusions, findings and captured diagnostics.
+Missing linked stylesheets can leave color and custom-property rules incomplete;
+JavaScript DOM behavior and template rendering require actual browser and
+agent critique/audit evidence. The native scanner has limited rule coverage
+even for a successful empty list. The local Linux pilot makes no downstream
+platform or accessibility conformance claim. Findings remain advisory and
+existing delivery validation is governed by its existing configuration.
+
+Each attempt records source revision, hashes, tool/skill identities, scope,
+command arguments, duration, outputs and completeness. Choose a new output
+filename for every attempt. Prior files are preserved and results are
+published atomically. A forcibly killed process may leave no final artifact.
+Interruption with SIGINT/SIGTERM during scanning records incomplete evidence.
+Re-resolve inputs and rerun against the current checkout after a source change
+or failed attempt. The runner checks current inventory, context hashes, pins
+and revision before marking an attempt complete.
+
+For a pin update, follow the UI adapter's dependency review and approval
+procedure. Verify archive and executable digests, metadata and actual verbs.
+Update the reviewed runner constants and adapter together, reproduce the
+context checks in both repository layouts and rerun focused tests and browser
+evidence. The runner does not acquire dependencies. The recorded package-review
+acquisition limitation remains informational.
 
 ## Architecture review
 
