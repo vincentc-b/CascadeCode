@@ -1,5 +1,56 @@
 # Branch-local skill runtime recovery
 
+## Manager readback of published review and current delivery blockers
+
+Feature 004's ordinary completion is recorded at `1acaf5514d8ce632a040e781382bc8cc35a55d9a`.
+Independent Git inspection shows its only change from synchronized `a3f27ae6d`
+is the Feature record's move to completed and status update. This local lifecycle
+commit is distinct from the managed publication source; do not manually push it
+or reinterpret that distinction as changed product acceptance.
+
+Independent GitHub API and canonical registry reads confirm generation-0
+[PR #366](https://github.com/vincentc-b/CascadeCode/pull/366) is open, not draft,
+unmerged, and targets **`epic/epic_067`**. Published source
+`7131f611403f8ef3b1e139aa18f82932308102dc` and synchronized `a3f27ae6d`
+share exact tree `b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`; its last 13
+commits each carry one distinct Task identity, covering all 13 Tasks. The
+deleted `feat/feat_067_003` remote remains absent. Existing 57 evidence hashes,
+293 scoped passes and original 27 cases retain their recorded revision and
+Feature-owner verification attribution; no new test execution is claimed.
+
+The new actionable review blocker is **merge conflict**, not unpublished
+review or stale-parent recovery. At registry observation
+`2026-12-23T03:33:36.634908+00:00`, review evidence revision 1 reports
+`review_health=conflict_or_moving_target`, reason `merge_conflict`, against
+target `afb244a19a4a019bcc6f3f353d58898571ba2a1c`. Independent forge read
+agrees: `mergeable=false`, `mergeable_state=dirty` at that source/target pair.
+The project requires `Recovery contract`; the exact-head check-runs API returns
+no checks and the registry has no result. Neither CI success nor merge readiness
+is established. Feature 004/Supervisor owns the ordinary guarded review repair,
+source reconciliation and required check observation. Preserve receipts,
+accepted evidence and both C4 nodes; run focused affected-path and publication
+safeguard checks after any conflict resolution. Report the managed repair
+receipt and exact updated source/target, or the actual refusal. Do not open a
+duplicate review or push local lifecycle history manually.
+
+PR #357 remains genuinely merged at `85dbb1ace` into this Epic, while its
+canonical generation-0 record still has `closed=false`,
+`accepted_merge_sha=null`, `reconciliation_status=pending`. Supervisor/Feature
+003 retains accepted-generation finalization or exact postcheck/refusal reporting.
+The Feature's historical replay report `reconciliation_receipt_missing` is
+retained as a reported gap, not a fabricated receipt. Publication has already
+occurred; activation order and loaded-runtime identity/health remain unproven
+by these reads and require operator/runtime-owner evidence. Native checkpoint
+Code navigation proof remains outstanding with its existing owner.
+
+This follow-up changes only the coordination record. Root and Feature DESIGN
+and model reconciliation remain covered by the reviews below; no source,
+interface, state model or C4 level changes here warrant another diagram edit
+or repeated tests. Epic offline promotion ownership under `dec_013`/`dec_014`
+is unchanged. Issues #360–#362 and Epic acceptance await authoritative intended
+target integration. No runtime activation, review mutation, branch repair,
+issue closure or spec change was performed in this turn.
+
 ## Managed Feature review published to the Epic
 
 GitHub and the generation-0 review registry identify [PR #366](https://github.com/vincentc-b/CascadeCode/pull/366) as open for review against `epic/epic_067`. The forge head `7131f611403f8ef3b1e139aa18f82932308102dc` has the exact synchronized candidate tree `b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`. Its last 13 commits carry 13 distinct Task identities. The deleted Feature 003 remote branch remains absent.
