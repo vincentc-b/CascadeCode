@@ -10,7 +10,7 @@ Human Epic approval is recorded. Feature 001 is active for planning against pare
 
 ## Baseline prerequisite
 
-Read-only inspection found Epic HEAD `d2902136d` clean, with `origin/main` at `8e377b899daaf53b36caa76560d0f5f1da85654e` not an ancestor. The existing `epic_065:integration_branch_update` action is the sole update lane; this turn neither retries it while owning the checkout nor creates a duplicate branch action. Supervisor must resume that action after checkout release. Feature planning can assess its current baseline, but must reconcile the resulting source/design pins before final planning publication and implementation dispatch. The Architect owns fresh architecture impact/publication after the guarded update, with Manager review/sign-off if invalidated. Preserve genuine human approval and prior evidence.
+Read-only inspection found `origin/main` at `8e377b899daaf53b36caa76560d0f5f1da85654e` not yet an ancestor of the Epic branch; subsequent planning-only commits do not change that prerequisite. The existing `epic_065:integration_branch_update` action is the sole update lane; this turn neither retries it while owning the checkout nor creates a duplicate branch action. Supervisor must resume that action after checkout release. Feature planning can assess its current baseline, but must reconcile the resulting source/design pins before final planning publication and implementation dispatch. The Architect owns fresh architecture impact/publication after the guarded update, with Manager review/sign-off if invalidated. Preserve genuine human approval and prior evidence.
 
 ### Incoming accepted-retarget baseline
 
