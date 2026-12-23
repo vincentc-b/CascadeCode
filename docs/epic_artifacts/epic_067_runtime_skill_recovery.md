@@ -1,5 +1,118 @@
 # Branch-local skill runtime recovery
 
+## Feature review publication exception — accountable runtime repair
+
+Epic decision `dec_015` records the human's 01:32 UTC runtime repair instruction.
+This supersedes stale-parent-only diagnosis as the actionable publication
+blocker; it does not invalidate Feature acceptance or historical evidence.
+Epic Manager owns coordination and retains this blocker until a runtime
+implementation/review owner and deployment actor acknowledge it.
+
+### Confirmed failure and bounded ownership
+
+The operator reports supervisor PID 93868 ordinary completion exceptions at
+01:29:15 and 01:31:52 UTC on 2026-12-23:
+`reconcile_completion -> try_complete_feature -> ensure_feature_review ->
+prepare_feature_publication -> validate_feature_publication ->
+normalized_task_commit_id`. A read-only call to the validator on the exact
+remote/base below independently reproduces:
+`GitError: feature publication commit 68d985e79aa7 needs exactly one Cascade-Task trailer`.
+This is the real completion failure, not a refusal from a recovery adapter.
+
+| Evidence | Confirmed value |
+|---|---|
+| Local tracking ref | `origin/feat/feat_067_004` = `14318458212eb265f3a2997b27320a142115a2cc`; actual forge equality is operator-reported |
+| Signed Feature tip | `89533962c`; remote checkpoint is its ancestor; current Feature ref matches it |
+| Registered base | `8eadbeef38b260022a563020de995a6a879fc718` (operator registry observation; used for independent validation) |
+| Failing historical commit | `68d985e79aa7279cd4a89d6b59a27afb05f2253d`; only this Epic recovery artifact changes, with no Task trailer |
+| Repeated ordinary Task provenance | `b83cda90b` and `b50f4b0c5` each carry `Cascade-Task: task_067_004_002` |
+
+Owned and incumbent trunk source inspection confirms
+[prepare_feature_publication](../../cascade/feature/publication.py) re-raises
+the validation exception whenever `_range_task_trailers` finds any trailer,
+before checking ancestry or the saved recovery ref. The latter retry path
+therefore cannot recover this mixed checkpoint range either. No existing
+guarded recovery was established that proves this range is an unpublished
+checkpoint while preserving partial-publication rejection. Do not delete the
+guard, manipulate refs, amend historical commits or fabricate a recovery ref.
+
+All 13 child receipts, signed acceptance, the 293-check independent report and
+original 27-case green result remain accepted. Feature 004 must not implement
+this runtime repair in its completed Task scope. Issues #360–#362 remain open
+until authoritative target delivery. The distinct offline promotion defect
+retains Epic ownership under `dec_013`/`dec_014`.
+
+### Runtime owner implementation and review contract
+
+1. Produce the smallest reviewed runtime PR against incumbent source. Positively
+   distinguish ordinary ancestor checkpoint history using authoritative Task
+   receipt/provenance and publication/review-generation evidence. Ancestry,
+   absence of a local registry entry, repeated trailers or a commit title alone
+   must not authorize rewriting partial or previously published history.
+   Missing, contradictory or unavailable required evidence fails closed.
+2. Preserve exact Task deliverable resolution, unique normalized Task commits,
+   final tree, signed/evidence bytes, immutable original history and registered
+   base. Preserve remote-tip lease, divergence refusal and retry identity.
+   Do not edit historical receipts to fit publication or bypass validation.
+3. Add focused regression for mixed ordinary checkpoint/lifecycle history with
+   repeated Task trailers and exact receipts; assert final tree, Task set and
+   exact remote lease. Preserve the existing malformed-partial negative and add
+   genuinely partial/published-generation rejection, ambiguous provenance,
+   divergence, remote movement/lease rejection and interrupted normalization
+   retry coverage. Exercise the ordinary completion-to-managed-review route.
+   Run `tests/feature/test_publication.py` and applicable
+   `tests/test_review_publication_safeguards.py` checks on the reviewed candidate;
+   fix attributable failures through review without weakening assertions.
+4. Independent reviewer reconciles the actual diff, refusal contracts and
+   architecture before delivery. Preserve accepted snapshots and revision-pinned
+   publication. Record exact candidate, tests, limits and recovery evidence.
+
+### Architecture impact inventory for the runtime owner
+
+This is a repair proposal handoff, not an approved implementation design.
+Reviewed relevant source/test branches and Feature/Cascade/Boss design and
+model/view anchors. This planning-only record changes no architecture. The
+runtime owner and its architect must commit the actual design/model proposal
+and obtain required role sign-offs/publication before implementation admission.
+
+| Level / owner | Proposed impact and required verification |
+|---|---|
+| Landscape/context and containers | Existing actors, forge, runtime, Git and persistence boundaries suffice if the patch only classifies publication history. Confirm no additional authority/store/process is introduced. |
+| Components: `cascade-supervisor-components`, `cascade-team-components` | Feature publication, review and Boss completion collaborate as today; trace actual classification inputs and authority boundaries against the final diff. |
+| Native Code: `cascade-feature-code`, `cascade-teams-code`, `cascade-boss-code` | Reconcile `prepare_feature_publication`, `validate_feature_publication`, `_range_task_trailers`, `_task_deliverable_commit`, `ensure_feature_review` and `try_complete_feature`. Add native source-linked nodes for new significant helpers to their actual owning component, with matching contract and declaration kinds; current mint/retirement nodes do not alone explain publication classification. |
+| Owning designs | Reconcile `cascade/feature/DESIGN.md`, `cascade/DESIGN.md#review-publication-safeguards`, and affected Boss completion interfaces. Explain exact classification evidence, failure gates, Git/recovery-ref persistence, leased push and restart behavior without delivery history. |
+| Behavioral/navigation proof | Trace ordinary mixed checkpoint normalization and partial-history refusal, then crash/retry before leased push and moved-remote refusal. Validate model/source contract, supported rendering, context-to-Code navigation, pinned source opening, Level up and deep-link restoration; report actual limitations. |
+
+### Routing receipt and deployment prerequisite
+
+`message_team` request
+`epic067-publication-mixed-checkpoint-runtime-owner-20261223` to `boss`
+returned **`not found: boss`**. This is an undelivered request, not an accepted
+assignment or reviewed PR. Operator/Supervisor must route this contract to the
+authorized runtime implementation/review owner and bind a deployment actor.
+No accessible Boss route or runtime implementation work item was supplied to
+this Epic tool scope. No new Feature, human approval or dispatch is asserted.
+
+Deployment requires the reviewed/accepted exact candidate, normal CI, clean
+source or attested package, configuration/environment binding, bounded recipe
+and separately supplied deployment authority under the
+[README upgrade contract](../../README.md). Use supported
+`cascade upgrade prepare` and authority-backed `cascade upgrade activate`;
+loaded runtime identity and health/admission must establish the running fix.
+The instruction to coordinate repair is not a deployment receipt or authority
+file. No installation, activation or worker restart occurred in this turn.
+
+After verified deployment, ordinary Supervisor completion must publish the
+original Feature managed review using all 13 exact receipts and the conserved
+tree. Record the review identity or actual new exception; verify intended-target
+integration before original issue closure. Do not run more stale-parent-only
+loops or invent an executable incident to substitute for ordinary completion.
+
+Planning checks: exact read-only validator reproduction, Git ancestry/ref and
+historical paths/trailers, incumbent source comparison, source/test/design/view
+inspection and `git diff --check`. No candidate implementation tests, C4 render
+or deployment proof are claimed. Product, tests, DESIGN and model are unchanged.
+
 ## Follow-up — browser evidence running, independent proof pending
 
 Owner report
