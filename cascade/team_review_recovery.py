@@ -17,6 +17,7 @@ from cascade.review_rebase import (
     check_and_publish_review_rebase,
     prepare_review_rebase_turn,
 )
+from cascade.board.errors import BoardError
 from cascade.task.action_recovery import (
     ActionFailure,
     create_or_load_action,
@@ -167,7 +168,7 @@ def resolve_owned_review_conflict(
 
     A restart never resets, aborts or repeats an in-progress merge.
     """
-    from cascade.review_rebase import preview_owned_merge, _normalized_authorized_paths, _remote_head, ReviewRebaseTurn, WorktreeSnapshot
+    from cascade.review_rebase import inspect_owned_merge, _normalized_authorized_paths, _remote_head, ReviewRebaseTurn, WorktreeSnapshot
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     trunk = locate_trunk(root)
@@ -180,11 +181,16 @@ def resolve_owned_review_conflict(
             worktree, source, target, heads = _current_owner_authority(
                 action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
             )
-        except (PermissionError, ValueError, RuntimeError):
+        except (PermissionError, ValueError, RuntimeError, BoardError):
             return wait("owner_authority_changed")
         authorized = _normalized_authorized_paths(authorized_paths)
         if authorized is None:
             return wait("authorized_paths_invalid")
+        from cascade.feature.repair import current_feature_repair_record
+        if team_kind == "feature_team":
+            repair = current_feature_repair_record(team_id, root=trunk)
+            if repair is not None and repair.get("action_id") != action_id:
+                return wait("repair_writer_active")
         existing = load_action(action_id, root=trunk)
         if existing is not None:
             if existing.get("action_kind") != "review_rebase" or existing.get("recovery", {}).get("owning_team") != {"kind": team_kind, "work_id": team_id}:
@@ -206,10 +212,12 @@ def resolve_owned_review_conflict(
             action_id, "", worktree, "origin", source, target, *heads,
             WorktreeSnapshot(head, source, (), heads), heads,
         )
-        preview = preview_owned_merge(turn)
-        if preview is None:
+        material = inspect_owned_merge(turn)
+        if material is None:
             return wait("merge_preview_unavailable")
-        conflicts = preview
+        conflicts = tuple(material["conflict_paths"])
+        if len(material["merge_bases"]) != 1:
+            return wait("ambiguous_merge_base")
         if not set(conflicts).issubset(authorized):
             return wait("conflict_path_not_authorized")
         preflight = prepare_review_rebase_turn(action_id, root=trunk)
@@ -217,7 +225,7 @@ def resolve_owned_review_conflict(
             return wait(preflight.blocker.code)
         try:
             _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
-        except (PermissionError, ValueError, RuntimeError):
+        except (PermissionError, ValueError, RuntimeError, BoardError):
             return wait("owner_authority_changed")
         if _git(worktree, "status", "--porcelain", "--untracked-files=all") != "" or _git(worktree, "rev-parse", "HEAD") != heads[0]:
             return wait("source_checkout_changed")

@@ -1013,6 +1013,10 @@ def registered_review_checkouts(feature_id: str, target_ref: str, *, root: Path)
     from cascade.workspace.integration_worktree import resolve_mutation_owner
     from cascade.stacked_dispatch import read_feature_dispatch_selection
 
+    try:
+        registry = load_registry(root, strict=True)
+    except (BoardError, OSError) as exc:
+        raise GitError("review_checkout_registry_unavailable") from exc
     board = merged_board(root)
     feature = board.by_id.get(feature_id)
     if feature is None or feature.tier != "feature" or not feature.parent:
@@ -1029,10 +1033,9 @@ def registered_review_checkouts(feature_id: str, target_ref: str, *, root: Path)
             raise GitError("review_target_not_registered_predecessor")
     else:
         raise GitError("review_target_not_accountable")
-    registry = load_registry(root, strict=True)
     paths = []
     for kind, identifier in (("feature", feature_id), (tier, target_id)):
-        entry = get_integration_worktree(root, kind, identifier)
+        entry = next((row for row in registry if row.kind == kind and row.work_id == identifier), None)
         branch = integration_branch(kind, identifier)
         has_ref = subprocess.run(
             ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
@@ -3114,6 +3117,7 @@ def _delivery_projection(
         repair
         and str(repair.get("phase") or "")
         in {"prepared", "authority_recorded", "parent_enabled", "delivery_pending"}
+        and (repair.get("classification") or {}).get("lane") != "mechanical"
     )
     return {
         "feature_id": feature_id,

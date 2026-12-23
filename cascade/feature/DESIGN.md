@@ -102,8 +102,8 @@ and [parent-turn yield](../../tests/feature/test_delivery_yield_guidance.py).
 ## Generation-bound late repair
 
 `REQ-FEATURE-REPAIR-002`: [feature_repair](repair.py) records each request in the
-existing action ledger before it emits `FeatureRepairAuthorized`. The event and
-receipt bind one generation to the exact owner, active path, source/target refs,
+existing action ledger before it grants repair authority. For owner-turn lanes,
+it emits `FeatureRepairAuthorized`. The event and receipt bind one generation to the exact owner, active path, source/target refs,
 and document digest. [Watchdog authorization](../watchdog/loop.py) admits the
 active introduction only while all of those bindings and, after checkpointing,
 the introducing commit and blob still agree.
@@ -127,11 +127,11 @@ a competing generation. Completed/open review records without an explicit
 current generation use generation zero as their observed identity and follow
 the same admission path.
 [The shared request adapter](../team_supervision.py) supplies either the exact
-direct Epic parent or an `AuthenticatedHuman`, then schedules the already-durable
-event through Workspace. It does not infer work from acknowledgement: the
+direct Epic parent or an `AuthenticatedHuman`. For owner-turn lanes it schedules
+the already-durable event through Workspace. It does not infer work from acknowledgement: the
 action projection independently reports admission, queue acknowledgement,
 execution and authoritative verification. Replay after an adapter crash reuses
-this action ID, generation and event. When the Feature graph already owns the
+this action ID and generation, and any recorded owner event. When the Feature graph already owns the
 turn, [inspect_open_review_repair](repair.py) reads the canonical action under
 the lifecycle read lock and compares the complete request digest before the
 adapter joins that owner. An identical request reuses the action; changed
@@ -146,15 +146,21 @@ sequenceDiagram
     participant Board as Feature document
     participant Watchdog
     Feature->>Ledger: persist prepared generation
-    Feature->>Queue: append FeatureRepairAuthorized once (exact bindings)
-    Feature->>Board: commit exact active document
-    Feature->>Ledger: checkpoint commit and blob
+    alt mechanical lane
+        Feature->>Ledger: persist exact merge proof and exclusive reservation
+    else bounded semantic or substantial Task lane
+        Feature->>Queue: append FeatureRepairAuthorized once (exact bindings)
+        Feature->>Board: commit exact active document
+        Feature->>Ledger: checkpoint commit and blob
+    end
     alt live owner replay
         Feature->>Ledger: inspect canonical request digest
         Ledger-->>Feature: join identical action or refuse changed content
     end
     Watchdog->>Ledger: rejoin live generation
-    Watchdog->>Board: verify path, digest, commit and blob
+    opt owner-turn introduction
+        Watchdog->>Board: verify path, digest, commit and blob
+    end
     Note over Ledger,Queue: Restart joins the stable event ID before appending
 ```
 
@@ -175,6 +181,41 @@ generation for a stale unadmitted request while retaining its original pins
 and request digest. Authority-bearing, claim-bound and budget-bound work
 joins the current writer. Publication and independent postcheck require the
 current exact review identity and heads.
+
+[classify_open_review_repair](repair.py) records the selected lane and reason,
+exact local source and actual-target pair, merge bases, tree proof and conflict
+paths on the existing action. The original observed remote heads, authority,
+request digest, approval and scope references remain immutable. A scoped parent
+or authenticated human may provide `repair_scope.authorized_paths`,
+`independent_task_acceptance` and `material_approval_required` in the request
+evidence. A missing conflict-path scope requires an accountable owner decision;
+explicitly out-of-scope paths or a material approval change wait for approval.
+Mandatory red checks, actionable feedback and other work requiring independent
+Task acceptance use the existing Task-shaped lane. A clean reconciliation or
+identical trees with a single proven merge base admits a mechanical reservation.
+It uses the existing live action generation and continuation prerequisite
+without introducing an active Feature document or emitting a model-turn event.
+A bounded semantic reservation uses the stable owner wakeup and active document
+checkpoint; the existing child-reservation gate refuses repair Tasks in both
+reconciliation lanes. The retained lane material includes the required-check
+policy, mandatory request, independent Task acceptance obligation and intended
+Epic target. Continuation must consume the same generation and exact material.
+
+```mermaid
+flowchart TD
+    A[Existing action under lifecycle fence] --> G{Current approval, registry and pins}
+    G -->|Unavailable or stale| W[Typed prerequisite]
+    G -->|Current| P[Inspect merge in disposable clone]
+    P -->|Unavailable| W
+    P --> C{Scope and acceptance obligations}
+    C -->|Clean or equivalent| M[Mechanical reservation]
+    C -->|Semantic choice| O[One owner wakeup]
+    C -->|Independent Task acceptance| T[Existing Task reservation]
+    C -->|Material approval| W
+    M --> J[Rejoin exact generation on repeat]
+    O --> J
+    T --> J
+```
 
 For a mandatory-check repair, [`_open_review_admission_gates`](repair.py)
 compares the request material against the persisted current mandatory

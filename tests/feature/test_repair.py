@@ -581,8 +581,9 @@ def test_retargeted_conflict_replaces_waiting_observation_and_pins_local_heads(
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == remote_head
     health.reconcile_open_review_health(root, owner_id="feat_001")
     events, _ = read_events("feat_001", 0, root=root)
-    assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
-    assert _authorized(root, read_doc("feat_001", root=root).meta)
+    assert not [event for event in events if event.type == "FeatureRepairAuthorized"]
+    assert action["classification"]["reason"] == "equivalent_trees"
+    assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
 def test_open_target_refresh_refuses_concurrent_generation_and_unrelated_target(tmp_path: Path) -> None:
@@ -1096,3 +1097,118 @@ def test_registered_open_chain_refreshes_coordination_descendants_and_recovers_c
     assert again["action_id"] == action["action_id"]
     events, _ = read_events(feature, 0, root=root)
     assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
+
+
+@pytest.mark.parametrize(("mode", "lane", "reason"), [
+    ("clean", "mechanical", "clean_merge"),
+    ("equivalent", "mechanical", "equivalent_trees"),
+    ("ambiguous", "bounded_semantic", "conflict_scope_or_proof_requires_owner"),
+    ("bounded", "bounded_semantic", "authorized_conflict_paths"),
+    ("substantial", "substantial_task", "independent_acceptance_required"),
+    ("approval", "material_approval", "approved_scope_change_required"),
+    ("dirty", None, "repair_checkout_dirty_or_unreadable"),
+    ("unrelated", None, "stale_source_head"),
+    ("stale_parent", None, "parent_authority_changed"),
+])
+def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatch, mode, lane, reason):
+    import subprocess
+    from cascade.team_supervision import request_feature_review_repair
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+
+    def git(checkout, *args):
+        return subprocess.check_output(["git", *args], cwd=checkout, text=True).strip()
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    (root / "shared.txt").write_text("base\n")
+    git(root, "add", "shared.txt")
+    git(root, "commit", "-m", "base")
+    base = git(root, "rev-parse", "HEAD")
+    entries = []
+    for tier, owner, branch in (("epic", "epic_001", "epic/epic_001"),
+                                ("feature", "feat_001", "feat/feat_001")):
+        checkout = integration_worktree_path(tier, owner, trunk=root)
+        checkout.parent.mkdir(parents=True, exist_ok=True)
+        git(root, "worktree", "add", "-b", branch, str(checkout), base)
+        path = checkout / (f"{tier}.txt" if mode == "clean" else "shared.txt")
+        path.write_text("same\n" if mode == "equivalent" else tier + "\n")
+        git(checkout, "add", path.name)
+        git(checkout, "commit", "-m", tier)
+        entries.append(IntegrationWorktree(tier, owner, branch, checkout, base))
+    save_registry(root, entries)
+    target, source = entries
+    source_head, target_head = (git(entry.path, "rev-parse", "HEAD") for entry in (source, target))
+    record = {"url": "https://example.test/pulls/8", "forge": "github", "number": "8",
+              "source_branch": source.branch, "target_branch": target.branch,
+              "source_head": source_head, "target_head": target_head, "current_generation": 0}
+    review._update_record(root, "feat_001", record, create=True)
+    scope = {}
+    if mode in {"bounded", "substantial", "approval"}:
+        scope["authorized_paths"] = ["other.txt" if mode == "approval" else "shared.txt"]
+    if mode == "substantial":
+        scope["independent_task_acceptance"] = True
+    request = dict(reason="merge_conflict", evidence={"repair_scope": scope},
+                   requesting_parent_id="epic_001", approval_reference="approved-plan",
+                   scope_reference="approved-review-repair", review_url=record["url"], review_forge="github",
+                   source_ref=source.branch, target_ref=target.branch,
+                   observed_source_head=source_head, observed_target_head=target_head,
+                   observed_review_generation=0)
+    if mode == "dirty":
+        (source.path / "pending.txt").write_text("uncommitted owner work")
+    elif mode == "unrelated":
+        tree = git(source.path, "rev-parse", "HEAD^{tree}")
+        unrelated = git(source.path, "commit-tree", tree, "-m", "unrelated history")
+        git(source.path, "reset", "--hard", unrelated)
+    elif mode == "stale_parent":
+        request["requesting_parent_id"] = "epic_999"
+    wakeups = []
+    monkeypatch.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda _: False)
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_graph_queue_event", lambda owner, **kw: wakeups.append(owner) or True)
+    approved = read_doc("feat_001", root=source.path).meta.approved_at
+    inspected = repair.inspect_open_review_repair("feat_001", "repair-8", root=root, **request)
+    if lane is None:
+        assert inspected["blocker"] == reason
+        assert not repair.feature_repair_actions("feat_001", root=root)
+        refused = admit_open_review_repair("feat_001", "repair-8", root=root, **request)
+        assert refused["blocker"] == reason
+        assert not refused["admitted"] and not refused["classification"]
+        assert not read_events("feat_001", 0, root=root)[0]
+        assert not wakeups
+        assert read_doc("feat_001", root=source.path).meta.approved_at == approved
+        assert review.review_record_for_feature("feat_001", root=root)["source_head"] == source_head
+        if mode == "dirty":
+            assert (source.path / "pending.txt").read_text() == "uncommitted owner work"
+        return
+    if lane == "material_approval":
+        assert inspected["blocker"] == reason
+    else:
+        assert inspected["classification"]["lane"] == lane
+    assert not repair.feature_repair_actions("feat_001", root=root)
+    first = request_feature_review_repair("feat_001", "repair-8", root=root, **request)
+    assert first["classification"]["lane"] == lane, first
+    assert first["classification"]["reason"] == reason
+    action, = repair.feature_repair_actions("feat_001", root=root)
+    assert action["classification"]["material"]["merge_bases"] == [base]
+    assert action["source_head"] == source_head and action["target_head"] == target_head
+    assert action["approval_reference"] == "approved-plan"
+    replay = admit_open_review_repair("feat_001", "repair-8", root=root, **request)
+    assert replay["action_id"] == first["action_id"]
+    assert replay["classification"] == first["classification"]
+    assert read_doc("feat_001", root=source.path).meta.approved_at == approved
+    if lane == "material_approval":
+        assert first["waiting"] and not first["admitted"]
+    else:
+        assert first["admitted"]
+        competing = admit_open_review_repair("feat_001", "competing", root=root, **request)
+        assert competing["blocker"] == "repair_writer_active"
+    events, _ = read_events("feat_001", 0, root=root)
+    assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == int(lane in {"bounded_semantic", "substantial_task"})
+    assert len(wakeups) == int(lane in {"bounded_semantic", "substantial_task"})
+    assert not action.get("reserved_task_id")
+    if lane in {"mechanical", "material_approval"}:
+        assert git(source.path, "rev-parse", "HEAD") == source_head
+    if lane in {"mechanical", "bounded_semantic"}:
+        with pytest.raises(FeatureRepairError, match="cannot reserve"):
+            repair.reserve_repair_child(action["action_id"], task_id="task_001", spec_digest="spec", request_digest="request", root=root)

@@ -3194,7 +3194,7 @@ code_feature_repair = element "feature_repair" "Function" "Persist, recheck and 
     }
 }
 
-code_feature_open_review_repair = element "admit_open_review_repair" "Function" "Admit a content-addressed parent or authenticated-human request against the existing open Feature review." {
+code_feature_open_review_repair = element "admit_open_review_repair" "Function" "Admit the classified repair lane against the existing review and persist the original request and acceptance obligations." {
     properties {
         "cascade.semanticId" "element.code.feature.open-review-repair"
         "cascade.parent" "element.component.feature-team"
@@ -7342,7 +7342,7 @@ code_feature_owned_resolution = element "Feature: publish_review_resolution" "Fu
     }
 }
 
-code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Start the exact owned merge under lifecycle authority; preserve semantic conflicts and checkpoint their authorized paths." {
+code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Start the exact owned merge under lifecycle authority; refuse competing Feature repair, ambiguous base or unauthorized conflict paths." {
     properties {
         "cascade.semanticId" "element.code.teams.owned-resolution"
         "cascade.parent" "element.component.teams"
@@ -7501,7 +7501,7 @@ code_watchdog_fresh_failure = element "current_failure_matches" "Function" "Chec
     }
 }
 
-code_feature_mandatory_gates = element "_open_review_admission_gates" "Function" "Fences scoped Feature repair against approval, current failure evidence and exact original review." {
+code_feature_mandatory_gates = element "_open_review_admission_gates" "Function" "Fences scoped Feature repair against approval, current failure evidence, competing writers and exact original review before classification." {
     properties {
         "cascade.semanticId" "element.code.feature.mandatory-gates"
         "cascade.parent" "element.component.feature-team"
@@ -10194,7 +10194,7 @@ code_watchdog_record_to_external_merge = code_watchdog_review_evidence_record ->
     }
 }
 
-code_teams_review_checkouts = element "registered_review_checkouts" "Function" "Resolve canonical source and actual registered predecessor or Epic target independently of parent authority." {
+code_teams_review_checkouts = element "registered_review_checkouts" "Function" "Resolve canonical source and actual registered predecessor or Epic target independently of parent authority; unreadable registry yields an evidence refusal." {
     properties {
         "cascade.semanticId" "element.code.teams.registered-review-checkouts"
         "cascade.parent" "element.component.teams"
@@ -10257,5 +10257,53 @@ code_watchdog_open_source_to_pins = code_watchdog_open_source_observation -> cod
 code_feature_gate_to_review_pins = code_feature_mandatory_gates -> code_teams_clean_review_pins "Rechecks exact local pins before authority" {
     properties {
         "cascade.semanticId" "relationship.code-feature-gate-to-review-pins"
+    }
+}
+
+code_feature_repair_classification = element "classify_open_review_repair" "Function" "Classify exact merge material, authenticated scope and acceptance obligations into the guarded repair lane." {
+    properties {
+        "cascade.semanticId" "element.code.feature.repair-classification"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "classify_open_review_repair"
+    }
+}
+
+code_teams_merge_material = element "inspect_owned_merge" "Function" "Capture exact merge bases, trees and unresolved paths in an isolated Git clone." {
+    properties {
+        "cascade.semanticId" "element.code.teams.merge-material"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review_rebase.py"
+        "cascade.sourceSymbol" "inspect_owned_merge"
+    }
+}
+
+code_feature_gate_to_classification = code_feature_mandatory_gates -> code_feature_repair_classification "Classifies only after exact evidence and authority gates" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-gate-to-classification"
+    }
+}
+
+code_feature_classification_to_merge_material = code_feature_repair_classification -> code_teams_merge_material "Inspects the actual pinned merge pair" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-classification-to-merge-material"
+    }
+}
+
+code_teams_preview_to_merge_material = code_teams_merge_preview -> code_teams_merge_material "Reads exact conflict and tree proof" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-preview-to-merge-material"
+    }
+}
+
+code_teams_owned_resolution_to_merge_material = code_teams_owned_resolution -> code_teams_merge_material "Checks exact merge bases and authorized conflict paths" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-merge-material"
+    }
+}
+
+code_watchdog_actionable_to_feature_classification = code_watchdog_actionable_review -> code_feature_repair_classification "Projects the admitted lane and proof through the guarded Feature request" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-actionable-to-feature-classification"
     }
 }

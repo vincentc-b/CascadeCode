@@ -1323,8 +1323,8 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     assert read_incident_budget(action_id, root=root) == budget
 
 
-@pytest.mark.parametrize("mandatory", [False, True])
-def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch, mandatory):
+@pytest.mark.parametrize(("mandatory", "registry_regression"), [(False, False), (True, False), (True, True)])
+def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch, mandatory, registry_regression):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
     from cascade.feature.repair import feature_repair_actions
@@ -1338,7 +1338,7 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     epic, feature = "epic_035", "feat_035_001"
     source, target = f"feat/{feature}", f"epic/{epic}"
     add_doc(root, id=epic, title="Epic", tier="epic", status="active")
-    add_doc(root, id=feature, title="Feature", tier="feature", status="active", parent=epic)
+    add_doc(root, id=feature, title="Feature", tier="feature", status="completed" if registry_regression else "active", parent=epic)
     doc = read_doc(feature, root=root)
     doc.meta.approved_at = datetime.now(timezone.utc)
     write_doc(doc, root=root)
@@ -1415,6 +1415,31 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert not wakeups
     conflict = not mandatory
     pipeline_status = "failed"
+    if registry_regression:
+        from cascade.review import review_record_for_feature
+        original = review_record_for_feature(feature, root=root)
+        approved_at = read_doc(feature, root=entries[1].path).meta.approved_at
+        # The real strict registry reader must yield a typed wait and leave
+        # malformed evidence intact, even with a current mandatory red.
+        registry = root / ".cascade/worktrees.json"
+        before = registry.read_bytes()
+        malformed = b"{invalid canonical registry"
+        registry.write_bytes(malformed)
+        try:
+            unavailable = reconcile_open_review_health(root)[0]
+            assert unavailable["outcome"] == "waiting"
+            assert unavailable["reason"] == "review_checkout_registry_unavailable"
+            assert registry.read_bytes() == malformed
+            assert not feature_repair_actions(feature, root=root)
+            assert not wakeups
+            current = review_record_for_feature(feature, root=root)
+            for field in ("url", "source_head", "target_head", "current_generation"):
+                assert current.get(field) == original.get(field)
+            assert read_doc(feature, root=entries[1].path).meta.approved_at == approved_at
+            assert not read_events(feature, 0, root=root)[0]
+        finally:
+            registry.write_bytes(before)
+        return
     if mandatory:
         import cascade.feature.repair as repair_module
         with monkeypatch.context() as live:

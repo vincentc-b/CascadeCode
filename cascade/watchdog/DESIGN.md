@@ -480,9 +480,12 @@ For Feature reviews the router constructs the material identity and calls
 Epic parent (or separately authenticated human) and joins a live owner rather
 than starting a competing writer. [admit_open_review_repair](../feature/repair.py)
 checks the original URL, forge, generation, route, remote heads, local owner
-pins, approval, dependencies and governing comments before introducing the
-active repair and appending its stable `FeatureRepairAuthorized` event. The
-registered predecessor Feature is an eligible actual target with its
+pins, approval, dependencies and governing comments before classifying the
+repair. The router projects the persisted lane and reason with the original
+action identity. A mechanical reservation emits no owner wakeup; the bounded
+semantic and substantial Task lanes reuse the stable owner event. Material
+approval or unavailable canonical checkout evidence waits with its prerequisite.
+The registered predecessor Feature is an eligible actual target with its
 persisted dispatch selection; direct Epic authority and dependency gates
 remain independent. For an advanced published source,
 [_open_source_observation](../review.py) proves the clean registered pair,
@@ -505,6 +508,9 @@ flowchart TD
     C -->|Current| H{Current health}
     H -->|Green| S[Persist passive observation]
     H -->|Actionable| A[Reuse guarded Feature admission]
+    A -->|Mechanical| M[Durable reservation without wakeup]
+    A -->|Bounded semantic or substantial Task| O[Existing owner wakeup]
+    A -->|Material approval or unavailable proof| W
     A -->|Existing writer or restart| J[Join durable generation]
 ```
 

@@ -1096,8 +1096,15 @@ unchanged body and approval is eligible coordination evidence. A divergent
 or unique material change waits for the owner. These functions serve both
 Watchdog observation and Feature admission under
 [REQ-REVIEW-DELIVERY-001](#delivery-and-review-boundaries); the actual
-predecessor target does not establish intended Epic integration. The
-`cascade-teams-code` view links the checkout resolver and content proof
+predecessor target does not establish intended Epic integration. A malformed or
+unreadable canonical checkout registry yields an actionable
+`review_checkout_registry_unavailable` refusal; its bytes are retained. The
+[private merge material inspection](review_rebase.py) captures all merge bases,
+source and target trees, clean merge tree and unresolved paths in a disposable
+clone. An ambiguous base requires an owner decision. The Feature admission
+[selects a lane](feature/DESIGN.md#feature-repair-admission) using those facts
+and current scope; the owned merge tool refuses a competing Feature repair
+reservation. The `cascade-teams-code` view links the checkout resolver and content proof
 to the exact-pin capture. The registry writer compares the observation
 revision and review generation, retaining original pins and accepted history.
 

@@ -155,7 +155,14 @@ class ReviewRebaseRecovery:
 
 
 def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = None) -> tuple[str, ...] | None:
-    """Inspect conflict paths in a disposable clone, not the owner's index."""
+    material = inspect_owned_merge(turn, resolved_head=resolved_head)
+    return tuple(material["conflict_paths"]) if material is not None else None
+
+
+def inspect_owned_merge(
+    turn: ReviewRebaseTurn, *, resolved_head: str | None = None, fetch_remote: bool = True,
+) -> dict[str, object] | None:
+    """Capture exact merge bases, tree proof and conflicts in a disposable clone."""
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="cascade-owned-merge-") as directory:
@@ -167,20 +174,26 @@ def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = N
         if result.returncode:
             return None
         # The target can be advertised but absent from the owner's local refs.
-        remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
-        if remote_url is None:
-            return None
-        fetched = subprocess.run(
-            ["git", "fetch", "--no-tags", remote_url,
-             f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
-            cwd=clone, capture_output=True,
-        )
-        if fetched.returncode:
-            return None
+        if fetch_remote:
+            remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
+            if remote_url is None:
+                return None
+            fetched = subprocess.run(
+                ["git", "fetch", "--no-tags", remote_url,
+                 f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
+                cwd=clone, capture_output=True,
+            )
+            if fetched.returncode:
+                return None
         if subprocess.run(
             ["git", "checkout", "--detach", turn.observed_source_sha],
             cwd=clone, capture_output=True,
         ).returncode:
+            return None
+        bases = _git(clone, "merge-base", "--all", turn.observed_source_sha, turn.observed_target_sha)
+        source_tree = _git(clone, "rev-parse", f"{turn.observed_source_sha}^{{tree}}")
+        target_tree = _git(clone, "rev-parse", f"{turn.observed_target_sha}^{{tree}}")
+        if not bases or not source_tree or not target_tree:
             return None
         result = subprocess.run(
             ["git", "-c", "user.name=Cascade", "-c", "user.email=cascade@localhost",
@@ -203,7 +216,15 @@ def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = N
             )
             if delta.returncode or not set(delta.stdout.decode("utf-8").split("\0")) - {""} <= set(conflicts):
                 return None
-        return conflicts
+        merged_tree = _git(clone, "write-tree") if not conflicts else None
+        if not conflicts and not merged_tree:
+            return None
+        return {
+            "source_head": turn.observed_source_sha, "target_head": turn.observed_target_sha,
+            "merge_bases": bases.splitlines(), "source_tree": source_tree,
+            "target_tree": target_tree, "merged_tree": merged_tree,
+            "conflict_paths": list(conflicts),
+        }
 
 
 def execute_review_rebase(

@@ -1286,7 +1286,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("teams", "teams", "teams.registered-review-checkouts", "registered_review_checkouts"),
                 ("teams", "teams", "teams.clean-review-pins", "clean_review_pins"),
                 ("teams", "teams", "teams.coordination-descendant", "coordination_descendant"),
+                ("teams", "teams", "teams.merge-material", "inspect_owned_merge"),
+                ("teams", "teams", "teams.owned-resolution", "resolve_owned_review_conflict"),
                 ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
+                ("feature-team", "feature", "feature.repair-classification", "classify_open_review_repair"),
                 ("epic-team", "epic", "epic.supervise", "supervise_child"),
             )
             war_room_nodes = ()

@@ -1032,6 +1032,7 @@ def _route_actionable_review_health(
             )
             return {"owner_id": owner.id, "action_id": action["action_id"],
                     "repair_generation": action["generation"], "outcome": "waiting",
+                    "classification": action.get("classification"),
                     "wait_type": "repair_generation_reused" if writer_identity == original_health.get("core_identity") else "repair_writer_active",
                     "replayed": True, "next_prerequisite": "join_current_repair_generation"}
     from cascade.review import clean_review_pins
@@ -1090,9 +1091,10 @@ def _route_actionable_review_health(
             "material_identity": material_identity,
             "outcome": "waiting",
             "wait_type": "repair_generation_reused",
-            "reason": health.get("reason") or health.get("state"),
+            "reason": (replay_action or {}).get("blocker") or health.get("reason") or health.get("state"),
+            "classification": (replay_action or {}).get("classification"),
             "replayed": True,
-            **({"next_prerequisite": prerequisite} if mandatory is not None else {}),
+            "next_prerequisite": prerequisite,
         }
 
     repair_generation = 1 + max(
@@ -1205,6 +1207,7 @@ def _route_actionable_review_health(
         "replayed": bool(routed.get("replayed")),
         "admitted": bool(routed.get("admitted")),
         "wakeup_acknowledged": bool(routed.get("wakeup_acknowledged")),
+        "classification": routed.get("classification"),
         "next_prerequisite": routed.get("next_prerequisite"),
     }
 

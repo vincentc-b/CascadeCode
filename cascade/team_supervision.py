@@ -308,7 +308,8 @@ def request_feature_review_repair(
     )
     owner_live = graph_turn_owner_is_live(feature_id)
     wakeup_acknowledged = False
-    if admitted.get("admitted") and not owner_live:
+    if (admitted.get("admitted") and not owner_live
+        and (admitted.get("classification") or {}).get("lane") != "mechanical"):
         # Admission and FeatureRepairAuthorized are durable before this call.
         # A crash here is replayed from the same action and queue event.
         wakeup_acknowledged = kickoff_graph_queue_event(feature_id, root=trunk)
