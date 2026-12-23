@@ -8,10 +8,13 @@ its own planning approval and ordinary Task admission remain required before
 implementation. This handoff restates the approved contract, without an amendment,
 new execution authority or change to existing sign-offs.
 
-Reviewed the canonical Epic and Feature 002 through Cascade MCP. Feature revision
-`2216696bdb191f910c29cc14e6e5f588406fb44f` already contains the required scope.
-Its data, API and flow placeholders must become concrete during Feature planning;
-the Feature team owns its Task allocation and independent acceptance plan.
+Reviewed the canonical Epic and Feature 002 through Cascade MCP. Current Feature
+revision `a4af0dd328c1c666c7ea31ed45dfab991cdade88` contains the required scope,
+three planned Tasks and the Feature Lead's sequencing decision. Its data, API and
+flow placeholders must become concrete during Feature planning; the Feature team
+owns the Task specifications and independent acceptance plan. Epic-scoped reads
+of the three Task documents were denied, so this handoff does not claim their
+acceptance clauses are complete.
 
 Preserve the ordered boundaries: Feature 001 owns classification and actual-target
 admission; Feature 002 owns durable continuation and history preservation;
@@ -104,3 +107,50 @@ Runtime permission/live-ref acceptance remains Feature 003/004 work. Existing
 dependency readiness grants no installation or deployment authority. No changes
 to delegated worktrees, accepted evidence, product code or live refs are authorized
 by this artifact.
+
+## Epic Architect concurrence
+
+The three-Task sequence matches the approved architecture boundary, subject to
+the Feature team confirming these clauses in its owned Task specifications before
+dispatch:
+
+1. `task_065_002_001` owns receipt-driven continuation from current delivery
+   evidence through the existing repair generation. It must trace normal,
+   refusal and restart behavior across `_feature_repair_delivery_link`,
+   `queued_delivery_evidence`, `delivery_evidence_is_current`,
+   `mark_feature_repair_delivery_pending`, `current_feature_obligation` and the
+   existing Feature-review poller. Reconcile Task, Feature and Boss designs and
+   the `cascade-task-code`, `cascade-feature-code` and `cascade-boss-code` views
+   only where the implemented relationships or significant symbols change.
+2. `task_065_002_002` owns history shaping and exact candidate construction at
+   `prepare_feature_publication`, `_build_publication_tail`,
+   `validate_feature_publication`, `materialize_exact_merge_candidate` and
+   `prove_accepted_terminal_history`. It must retain the mixed-checkpoint
+   positive and negative controls, exact lease/retry identity and final-tree,
+   Task-set and accepted-history proof. Reconcile `cascade/feature/DESIGN.md`
+   for shaping and shared `cascade/DESIGN.md` for publication safety, plus
+   `cascade-feature-code` and `cascade-teams-code`. Add native nodes only for
+   significant changed or new declarations; helper inventory is not a goal.
+3. `task_065_002_003` independently verifies the integrated candidate. It must
+   bind real-Git regression results and architecture evidence to the exact
+   candidate revision, check every changed source symbol and declaration kind,
+   trace persistence and interruption recovery, and exercise context to
+   container to component to Code navigation, Level up, deep links, pinned
+   source and warm reuse. It must not substitute documentation or a successful
+   render for the required behavioral evidence.
+
+Landscape/system context and container views remain unchanged because the work
+adds no actor, external system, runtime boundary, credential path or durable
+store. Component views remain unchanged only if the final diff preserves the
+current Feature/Task/Boss/shared-validation collaborations. Native Code and
+owning designs are implementation-sensitive and must be reconciled to the final
+symbols before Feature delivery. Publication of Feature architecture evidence
+must cite the exact Feature plan, design/model/contract revisions and accepted
+lineage; it cannot reuse this Epic planning handoff as implementation proof.
+
+Feature 002 must not absorb Feature 004's stacked-closeout or split-root
+Watchdog findings unless baseline/candidate diagnosis establishes a causal
+continuation defect and the owning workflow returns that evidence. Likewise,
+Feature 001's pending one-link correction and the single guarded trunk update
+remain separate prerequisites; no duplicate fixer or synchronization action is
+authorized here.
