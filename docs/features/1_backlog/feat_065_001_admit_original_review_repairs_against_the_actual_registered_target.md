@@ -12,7 +12,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'
 provider: codex
 flex_mode: false
 models:
@@ -80,6 +80,16 @@ The existing route/generation Task and real-Git regression Task also own:
 2. Real-Git admission/retarget/restart contract Task: tests/test_late_repair_convergence.py and tests/test_review_health.py, linked to those designs. Explicit assertions on original pins and new observations, unchanged approval and one repair reservation.
 Parent shared authority belongs to cascade/DESIGN.md; link its REQ-REVIEW-OWNER-001 rather than duplicating it.
 
+## Accepted-scope reconciliation and ownership
+
+Planning baseline: main `0b7d43119`, integrated by `bd543c5f2`. Preserve this Feature identity and dependency order. First assess the merged production paths and existing regressions; retain working fixes and implement only demonstrated gaps.
+
+- The existing route/generation reconciliation Task also owns direct-parent recovery after Feature completion (PR #366): ordinary `recover_feature` and deterministic review-health admission must obtain canonical local and remote source/actual-target pins through normal owner tools, preserve accepted signatures/Task receipts and yield durable owner wakeup or an exact actionable refusal. An owned coordination descendant may refresh or safely supersede an unexecuted request; it cannot fabricate approval or reopen unchanged accepted work.
+- Add a repair-classification implementation Task. Classify actual source/target/base, conflict paths, scope and acceptance obligations into mechanical reconciliation, bounded semantic owner action, substantial Task work, or material approval change. Mechanical eligibility requires a clean merge or explicit content-equivalence proof preserving both sides under existing authority; ambiguous choices go to the owner. Eligible mechanical handling uses the existing guarded action with zero model turns, new Tasks or renewed planning approval. A bounded semantic conflict uses one durable owner session and exclusive checkout; a separate repair Task or verifier Task is not required solely for branch reconciliation. Preserve supported Task-shaped routes for material work and required independent acceptance.
+- This Feature owns classification and admission, not a second publisher. Feature 002 owns durable stage continuation and Feature 003 owns owner execution, exact publication and verifier-tool admission. Pass original action/review/generation, authority, approved scope, pins and required acceptance obligations without another scheduler or ledger.
+- Extend the real-Git contract Task with clean/equivalent, ambiguous, bounded-semantic and substantial-change cases, wrong target, dirty checkout, competing writer, stale parent request and restart. Assert the selected lane and precise reason, immutable observations/approval, one writer and no duplicate repair reservation. Integrate the three-review published-descendant regression with this classifier.
+- Reconcile `cascade/feature/repair.py::inspect_open_review_repair`, `admit_open_review_repair`, `_open_review_admission_gates`, `cascade/review_health.py::_route_actionable_review_health` and `cascade/team_review_recovery.py::resolve_owned_review_conflict`. The classification Task owns affected `cascade-feature-code`, `cascade-watchdog-code`, `cascade-teams-code` and component edges, with shared/Feature/Watchdog designs; newly implemented symbols need exact anchors and declaration kinds. Trace normal classification and stale/ambiguous refusal with restart.
+
 ## Shared delivery contract
 
 Implement only the assigned slice of the owning Epic brief. Reuse the existing action ledger, registry, single-writer claims, finite incident/validator budgets, scoped provider/service operations and approved checks. A refreshed observation is evidence, never approval to push or reopen accepted work. Preserve original review URL, accepted history, completed Tasks, unrelated paths and operator checkout.
@@ -109,7 +119,7 @@ _(empty — Feature Team mints tasks after dispatch)_
 
 ## Risks & upward questions
 
-None.
+Implementation remains unapproved. Feature planning must assess current-main fixes, name exact implementation/independent verification Tasks and reconcile architecture before dispatch. External live-ref/credential authority and any unavailable UI evidence remain explicit acceptance prerequisites.
 
 ## Decision log
 
