@@ -1,5 +1,67 @@
 # Branch-local skill runtime recovery
 
+## Refreshed conflict repair admitted and owner awakened
+
+The operator's attached instruction is implemented through the existing guarded
+disposition and `recover_feature` boundaries. Generation 1,
+`feature_repair:feat_067_004:ebed7d914a80e29b7d11cd77`, is now
+`superseded_unexecuted`. The disposition rechecked its exact content and absence
+of authority, introduction, Task reservation and execution; evidence digest
+`389e70b026dd82fcd65f8a0779cfdc53e2972dbc35a8541d3785785167a2d5bb`
+preserves the original failed request rather than rewriting it.
+
+Fresh forge and `ls-remote` observations confirmed the original open, unmerged,
+conflicting [PR #366](https://github.com/vincentc-b/CascadeCode/pull/366):
+
+| Pin | Exact revision |
+|---|---|
+| Remote source `feat/feat_067_004` | `7131f611403f8ef3b1e139aa18f82932308102dc` |
+| Remote target `epic/epic_067` | `afb244a19a4a019bcc6f3f353d58898571ba2a1c` |
+| Clean local Feature source | `1acaf5514d8ce632a040e781382bc8cc35a55d9a` |
+| Clean local Epic target | `7678ddfab29735cdb72b9ac566914770d04dcc61` |
+
+Both remote revisions are ancestors of their respective clean local pins.
+Request `epic067-pr366-merge-conflict-local-pins-f67a3bafc3cc20d35a7d`
+uses exact reason `merge_conflict` and supplies both local pins in
+`evidence.review_health.observation`. No coordination edit or commit occurred
+between this observation and actual admission.
+
+Durable readback confirms action
+**`feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521`**, generation **2**,
+phase **`parent_enabled`**, blocker **null**, next action **`mint_reserved_task`**.
+Its authority event is
+`feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521:g2`; introduction commit
+`88e39b2b4bc6f65d0b2673f54fce4d21d9395455` reopens the Feature through the
+supported lifecycle. The authorization event ends at queue byte **120552**.
+The Feature checkpoint at `2026-12-23T03:43:58.330922+00:00`, and the subsequent
+checkpoint at `03:45:27.845463+00:00`, record cursor **120552**, with
+`branch:to:feature_lead`. This proves admission and owner input delivery, beyond
+mere request acknowledgment. At that readback no Task was yet reserved.
+The `recover_feature` call had not returned its final scheduling receipt because
+its owner continuation remained in progress; its durable admission and consumed
+event are independently established. Do not resubmit it or wait in the parent
+turn for child implementation.
+
+Feature 004 owns the bounded conflict repair and separate independent candidate
+verification under this admitted generation. Preserve the existing 13 Task
+receipts, signed acceptance and immutable evidence, Task006/007 keyboard and
+loading/retry/status behavior, target-side changes, both native Code includes,
+and complete Epic planning/recovery records. Reconcile affected designs, model,
+templates and tests against the resolved diff; run focused affected-path checks,
+publication safeguards and independent UI verification on the actual candidate.
+Observe its exact-head `Recovery contract` result and retain the original PR,
+intended Epic target and human review gate. Admission is not repair delivery,
+CI success or integration. Issues #360–#362 remain open pending verified delivery;
+the separately owned offline promotion defect is unchanged.
+
+This closeout updates only the owned recovery record. No requirements,
+implementation, interfaces or architecture levels change, so the existing
+DESIGN/C4 impact inventory and candidate reconciliation obligations remain with
+their owners; no diagram edit or product-test rerun is warranted for this
+receipt. Verification covers guarded disposition, live forge/ref observations,
+clean-checkout ancestry, durable action/authority and read-only checkpoint
+delivery evidence, plus `git diff --check`.
+
 ## Guarded conflict repair admission receipt
 
 The latest Feature handoff is acknowledged. Independent forge readback still
