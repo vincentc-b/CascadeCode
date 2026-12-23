@@ -87,6 +87,81 @@ successor planning/dispatch; an active parent turn must not hold up child delive
 
 ## Authority and bounded workflow
 
+### Integrated final writers and offline promotion disposition
+
+Acknowledged Feature request
+`feat067004-task012-integrated-offline-promotion-disposition`.
+Task 012 merged at `9198bcbc185f441f26750df6b58ee8fca979e14b`.
+During this review Task 011 also integrated through `5e88a5cda`; inspected
+Feature head `268c944df` records its completion. Canonical child inspection
+confirms the Feature remains active with no incidents. The combined diff from
+`2460f9e84` contains only the seven-line local CSS rule, test changes, evidence
+and Task lifecycle records. `git diff --check` passes. The writer reports are
+not substitutes for Task 013's pending independent acceptance.
+
+Epic `dec_013`, with the evidence correction in `dec_014`, retains the offline
+promotion defect under **Epic Manager ownership** as a separate pre-existing
+production finding. It is not repaired or declared harmless:
+
+- Preconditions: automation-enabled product checkout; no existing review;
+  `ensure_epic_review` returns `None` because configured forge readiness is
+  false. `_finish_epic_completion_result` moves the Epic to completed, then
+  `promote_epic_to_trunk` calls `preflight_epic_trunk_promotion`, which requires
+  active metadata and refuses `not_active`.
+- Impact: the Epic source becomes terminal while product trunk is unpromoted.
+  Successful closure, retirement, restart recovery or safe repeat promotion
+  must not be inferred. The Task 011 report preserves the failed disposable
+  run: pytest-94, Epic commit `3281669`, main `3c19c43`.
+- Baseline evidence: at `99fb7d8c` and `268c944df`, the Git blobs are identical
+  for `cascade/boss/epic_complete.py` (`394e3d4805b3a5d14c871a61dd8cfdcbe5acfb54`),
+  `cascade/boss/merge.py` (`7d0e514a5584baa8898694d40eb99bc7a2a05c82`) and
+  `cascade/workspace/branch_synchronization.py`
+  (`cd688cd5278f08e0864c8ea897e814df4cb81628`). Integration-worktree and Watchdog
+  configuration files also have no diff. `cascade/review.py` does differ:
+  an `Iterable` import and `epic_review_snapshots` batch reader were added;
+  the traced forge selection/publication/refresh functions are unchanged.
+- Scope: this path does not execute the configured-forge acceptance flow
+  required by the authorized fixture repair. Task 011 now exercises actual
+  disposable Git merges/target synchronization through production closeout,
+  with synthetic forge/CI observations explicitly identified. Its report
+  records both exact formerly failing nodes passing, both Feature deliveries
+  at generation 2, intended-target ancestry, verified Epic closure and
+  exactly-once completion through restart. These remain writer claims until
+  Task 013 independently verifies them.
+
+Task 013 owns independent confirmation of the baseline/alternate-path
+classification and relevant selectors/callers, alongside its existing full
+required matrix. Retain the failure evidence and actual refusal; do not add
+a skipped/xfail acceptance case or replace required assertions. If the finding
+affects the delivered path, independent required checks fail, or baseline
+classification cannot be established, return the exact gap for disposition
+before acceptance. Otherwise retain this accountable baseline limitation in
+Feature closeout/MR without making offline correctness a delivery claim.
+
+Epic Manager owns follow-up planning for the production ordering/recovery defect
+before any reliance on no-forge automated Epic closure. That separate proposal
+must cover active-to-terminal ordering, exact target proof, failure persistence,
+restart/idempotence and independent verification, through ordinary scope review.
+No production repair, manual state reset, gate relaxation, new Feature approval
+or outside-owner wait is authorized by this disposition. An actual operational
+encounter must report its exact blocker and retain state rather than improvise
+a recovery. No new external issue is needed to retain ownership here.
+
+Reviewed Boss/Workspace design requirements and source-linked closeout flow,
+and the existing `cascade-boss-code` promotion/completion anchors. This is a
+work-record disposition, not a change to current architecture or a claim that
+the alternate path satisfies its design contract. Landscape, container and
+component boundaries, native Code declarations and persistence interfaces do
+not change; no Epic-owned DESIGN/model edit is warranted. Feature Architect
+still reconciles actual CSS/test changes and current pinned publication before
+final acceptance. No new functional/browser/render execution occurred here.
+
+Return control for ordinary Task 013 admission/delivery after both writer
+integrations. Preserve 001–010, original 27-case green evidence, immutable
+historical inputs and responsive/K1 proof. Final exact-candidate verification,
+architecture reconciliation, acceptance, original issue closure and managed
+Feature MR review remain pending; this record grants none of those outcomes.
+
 ### Final follow-up admission acknowledged
 
 Acknowledged Feature request `feat067004-final-followup-admissions-2460f9e84`.
