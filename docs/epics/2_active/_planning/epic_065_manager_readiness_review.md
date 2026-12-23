@@ -103,3 +103,49 @@ reviewed. Manager then rereads/signs the same revision and checks
 `can_approve_plan` before returning control for human approval. No implementation
 was dispatched, no dependencies installed, no live refs or other-team worktrees
 changed. Prior publications/sign-offs remain historical; none were overwritten.
+
+## Manager review of current expanded-scope publication
+
+Reviewed canonical plan `18a6e09e585644f90bcc5ba6b29b57a0dc891bf0` through
+Cascade `read_doc`, including `dec_009` and `dec_010`, and the Architect's
+publication `architecture-review-b32cb9c140067d3ce31e0bc6ffab967a67f240d49115592a62ad01b88127f917`.
+The current Architect sign-off binds evidence
+`evidence_90bcc6b2d71a41e590670b02ec9ce9c2` to that exact plan. Canonical
+readiness confirms that publication is current and reports only the missing
+Manager sign-off, with zero dependency blockers. Historical evidence lookup is
+unavailable for active work; no historical replay or internal publication bypass
+was used.
+
+Reviewed the proposal's final reconciliation and full-stack inventory against the
+root, shared package, Agent, Epic, Feature, Task, Watchdog, Boss, Workspace and
+War Room design boundaries and named source interfaces. The separate no-change
+reasons remain sound: no actors, runtime/data boundaries or component owners are
+added, and current designs must not claim the proposed classification, verifier
+assignment and complete-child closeout are implemented. Named Feature Tasks own
+actual component/native Code/source-contract changes, exact source links, normal
+and failure/restart traces and navigation acceptance. The inventory now includes
+`cascade-war-room-components`, for 15 cited views. Publication/history, independent
+acceptance, accepted-merge CI, intended-target integration and retirement remain
+separate gates. The review includes scoped owner execution and receipt reuse,
+not a relaxation of human approval or material acceptance.
+
+The owned design pin is `9253fe1db343b0e8114b8ab0033aea34eea302fe`; comparison
+from that revision to review HEAD shows no changes to shared DESIGN.md,
+architecture artifacts or the four backlog Feature briefs. The Architect records
+current-model Chromium navigation passing in 216.02 seconds, including native
+Code, Level up, deep links, pinned source and warm reuse, with the teardown
+503/BrokenPipe limitation retained. Manager did not rerun that expensive journey.
+Manager reran `tests/architecture/test_reconstructed_design.py`: **5 passed in
+1.37s**. No design edits are needed for this review; no implementation is claimed.
+
+The branch-action recovery event reports `busy` without conflict paths. No branch
+update was repeated during review, preserving the requested single-writer
+synchronization boundary. It is separate from the current canonical approval
+readiness projection. Unsupported-source package-review closure and downstream
+live publication/permission and recovery-journey proofs remain explicit
+limitations; they are not reported as passing acceptance evidence.
+
+Next operation: reread the canonical plan and sign only as Epic Manager through
+`sign_off_plan`, then verify canonical `can_approve_plan` and return control for
+human approval. Existing scope, prior evidence and four sequential Feature
+identities remain unchanged. No implementation dispatch is authorized here.
