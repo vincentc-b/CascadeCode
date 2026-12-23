@@ -71,3 +71,47 @@ The approved Epic scope, four Feature identities and sequential dependencies
 remain unchanged. This records an existing acceptance obligation; no plan
 amendment, branch synchronization, implementation dispatch or live-ref change
 is made.
+
+## Task 003 downstream audit finding and parent link correction
+
+Feature 001 reported independent candidate `72746ec6995e30728494db3315b9a18b8cc86557`
+passing its targeted admission, direct-parent receipt, retarget/exact-source,
+classification and Chromium checks. It reproduced the two closeout failures
+above. These are reported results, not a new Epic test run.
+
+The new finding is
+`tests/test_late_repair_convergence.py::test_watchdog_owner_repair_delivers_and_independently_verifies_once[split-roots]`:
+after `parent_lifecycle_mismatch` and incident-budget binding, the assertion at
+line 1042 found `dispatch_audit_recovery(..., timeout_seconds=10)` false. The
+broader run was interrupted; baseline attribution and root cause are unknown.
+Feature 004 owns diagnosis and independent convergence acceptance through its
+existing Watchdog/postcheck and integrated-audit boundary. Compare the exact test
+on the pre-Feature baseline and delivered candidate under equivalent bounded
+runtime conditions, retaining dispatch diagnostics and budget/claim/lifecycle
+receipts. Distinguish timeout/environment, fixture and production causes; do not
+raise the timeout or weaken lifecycle/authority gates merely to obtain green.
+If diagnosis identifies an admission regression caused by Feature 001, return
+the exact causal evidence and correction to that owner before its acceptance.
+No Feature 001 correction is established by this report alone. An unresolved
+supported convergence failure blocks downstream acceptance, not an invented
+claim of successful convergence.
+
+The candidate's `cascade/DESIGN.md:1105` links to the nonexistent
+`feature/DESIGN.md#feature-repair-admission`. The actual owning heading is
+`cascade/feature/DESIGN.md#Generation-bound-late-repair` (Markdown anchor
+`#generation-bound-late-repair`). The incorrect link is absent from the current
+Epic checkout, so a parent-side edit here would not fix the candidate. The Epic
+Manager grants Feature 001 explicit correction scope for that single parent
+DESIGN.md link through its ordinary fixer/independent-review workflow, before
+final architecture publication/sign-off. This grants no other parent design or
+product edits. Verify the link against the delivered candidate and retain the
+fix revision in its closeout evidence.
+
+Reviewed the reported test assertion, `cascade/watchdog/audit_recovery.py::dispatch_audit_recovery`,
+the current Feature design heading and the candidate link. This handoff changes
+no behavior, persistence or architecture boundary. Landscape/context, container,
+component and native Code views remain unchanged for evidence routing; eventual
+implementation must reconcile Watchdog lifecycle/dispatch views and owning
+designs against actual changes. Existing scope, sequential dependencies,
+approvals and prior architecture evidence are preserved. No tests were rerun,
+implementation dispatched, or branch synchronization attempted in this turn.
