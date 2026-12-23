@@ -115,3 +115,43 @@ implementation must reconcile Watchdog lifecycle/dispatch views and owning
 designs against actual changes. Existing scope, sequential dependencies,
 approvals and prior architecture evidence are preserved. No tests were rerun,
 implementation dispatched, or branch synchronization attempted in this turn.
+
+### Architect routing and acceptance boundary
+
+The failing journey enters the existing Watchdog recovery boundary after
+`project_audit_observation` has classified the incident and the original incident
+budget has been bound. Trace diagnosis through
+`dispatch_audit_recovery` → `_bounded_admission` → `_incident_contract` /
+`_bind_original_incident` → claim acceptance → `_execute_reservation`, then
+through the existing owner adapter and independent incident postcheck. The native
+`cascade-watchdog-code` view already owns `dispatch_audit_recovery`,
+`_incident_contract`, `_bind_original_incident` and `_execute_reservation`, under
+`cascade-supervisor-components`. If causal evidence reaches the Feature owner
+adapter, reconcile that edge with `cascade-feature-code`; do not move the
+Watchdog admission or budget contract into Feature scope.
+
+Feature 004's diagnosis and independent acceptance must:
+
+1. run the exact split-root case on the named pre-Feature baseline and delivered
+   candidate with equivalent runtime bounds, retaining admission-process exit,
+   timeout, reservation, claim, incident-generation and budget evidence;
+2. distinguish an environmental timeout or fixture defect from a production
+   refusal before changing code or tests, without extending the bound as the
+   asserted fix;
+3. on the successful path, prove one preserved original incident/budget, one
+   accepted claim, one owner execution, queued-delivery completion and a fresh
+   independent postcheck, with restart/replay introducing no duplicate claim,
+   owner turn or budget reset; and
+4. retain fail-closed controls for changed generation, stale owner evidence,
+   interrupted admission and unavailable postcheck evidence.
+
+Only causal evidence that Feature 001 changed this flow warrants an admission
+correction there. Independently, Feature 001 must replace the candidate's single
+broken parent-design link with
+`feature/DESIGN.md#generation-bound-late-repair` and verify that the target
+heading and checkout-relative link resolve. Before either Feature closes, review
+the changed owning designs against actual source and reconcile the model, source
+contract and native Code nodes only if the implementation changes their symbols
+or relationships. Context and container views remain unchanged because this
+finding introduces no actor, system, runtime, store, credential path or deployed
+boundary.
