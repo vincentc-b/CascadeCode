@@ -162,3 +162,36 @@ Feature 001's delivered one-link correction must arrive through its original
 accepted review; the single guarded trunk update remains a separate prerequisite.
 No duplicate fixer, architecture publication or synchronization action is
 authorized here.
+
+## Feature-owned contract confirmation
+
+Feature 002 reported confirmation through its scoped `read_doc` access in message
+`feat_065_002:feat065002-task-contract-confirmation-e8b84be63`. Task 001 revision
+`9f1ce9d44` covers receipt-driven continuation, queue absence, concurrent sweeps,
+same-generation behavior, evidence reuse/invalidation and preservation of the
+original claim and budget. Task 002 revision `d881cac55` covers history shaping,
+exact candidate and terminal-history proof, mixed-checkpoint controls, provenance
+and movement refusals, and restart. Task 003 revision `046418a8e` independently
+verifies the exact integrated candidate with finding dispositions and full C4
+navigation. The reported dependency order is 001 → 002 → 003, with 003 also
+depending on 001. All three reportedly retain the final-diff design, native Code,
+source-contract, normal/refusal/restart and bounded browser acceptance clauses
+above. These Task details remain Feature-reported; the Epic Manager has not
+bypassed scoped Task access to inspect them independently.
+
+The Manager read canonical Feature plan
+`e8b84be63eb2bdc802481c8c71be899fb60ac64b` through Cascade MCP. Feature 002
+reports architecture operation
+`architecture-publication-17c4482dbf826814b14f4b23bc10f57f48a28aab70ba2385e3462e32a750623c`
+ready for that plan, proposal `8ae205735`, and Task 001 already dispatched by the
+normal Feature workflow. This acknowledgement creates no additional admission,
+publication retry or Task. The next event is Task 001 delivery and its owned
+review; final implementation and independent acceptance remain outstanding.
+
+Reviewed this handoff against the canonical parent and Feature plans. No scope,
+sequencing, approval or architecture ownership change is required. No DESIGN.md
+or model edit is made: this acknowledgement records contract confirmation rather
+than an implementation change. Feature 003 retains execution/publication and
+verifier-admission scope, Feature 004 retains the routed closeout/Watchdog
+findings, and guarded parent integration synchronization remains separate. No
+test was rerun or new behavior claimed by this acknowledgement.
