@@ -1672,8 +1672,15 @@ view anchors `loadBoardView` and `reportBoardLoadFailure` in
 present outstanding prerequisites, exact binding and independent approval and retry
 actions. Board reads use `refreshBoard` → `loadBoardView` → `reportBoardLoaded`;
 the wrapper calls `reportBoardLoadFailure` on rejection and retains the last good
-board. The Plan bootstrap reads `meta.software_dependency_status` on an active
-Epic document, then calls `initDependencyReviewChrome` to mount the same renderer.
+board. Epic and Feature cards expose native lens toggle buttons with
+`aria-pressed` derived from local Board focus. Keyboard activation and card
+clicks call the same selection logic, with independent nested controls.
+`buildRow` and `renderBoard` in [war_room.js](static/war_room.js) preserve the
+focused lens by work identity across row replacement, falling back to the
+Board heading if the card is removed. The lens requests a focused read and
+keeps the attached room identity. The Plan bootstrap reads
+`meta.software_dependency_status` on an active Epic document, then calls
+`initDependencyReviewChrome` to mount the same renderer.
 The projection callback invokes `applyReadinessToPlanBar` in
 [epic_plan_readiness_ui.js](static/epic_plan_readiness_ui.js). Board and document
 reads share [work_meta_to_dict](serialize.py), through

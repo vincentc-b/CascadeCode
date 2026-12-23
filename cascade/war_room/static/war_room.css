@@ -429,6 +429,12 @@ body {
   text-decoration: none;
 }
 
+.board-row-actions .board-lens-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .board-row-awaiting-review {
   border-color: #f59e0b;
 }

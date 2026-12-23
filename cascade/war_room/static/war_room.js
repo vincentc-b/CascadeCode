@@ -1106,6 +1106,8 @@
     const requestWork = requestFocus && active.closest(".board-row")?.dataset.id;
     const focusedRow = active?.closest(".board-row");
     const focusedWork = focusedRow?.dataset.id;
+    const focusedLens = active?.classList.contains("board-lens-toggle");
+    const focusedLensVisible = focusedLens && active.matches(":focus-visible");
     const focusedLabel = focusedWork && active.textContent;
     const focusedHref = focusedWork && active.getAttribute("href");
     reconcileFeatureAttention(view);
@@ -1192,7 +1194,9 @@
     if (backlogEpicPriorityUi) backlogEpicPriorityUi.restoreFocus();
     if (focusedWork && !active.isConnected && document.activeElement === document.body) {
       const replacementRow = el.board.querySelector('.board-row[data-id="' + CSS.escape(focusedWork) + '"]');
-      if (replacementRow) {
+      if (focusedLens) {
+        replacementRow?.querySelector(".board-lens-toggle")?.focus({ preventScroll: !focusedLensVisible });
+      } else if (replacementRow) {
         const matches = Array.from(replacementRow.querySelectorAll("button, a, select, input, summary")).filter(function (candidate) {
           return candidate.tagName === active.tagName && candidate.textContent === focusedLabel &&
             candidate.getAttribute("href") === focusedHref && !candidate.disabled &&
@@ -2156,6 +2160,39 @@
     const actions = document.createElement("div");
     actions.className = "board-row-actions";
 
+    if (tier === "epics" || tier === "features") {
+      const epic = tier === "epics";
+      const lens = document.createElement("button");
+      lens.type = "button";
+      lens.className = "board-lens-toggle";
+      lens.textContent = epic ? "Show features" : "Show tasks";
+      lens.setAttribute("aria-label", lens.textContent + " for " + item.id);
+      lens.setAttribute("aria-pressed", String(
+        (epic ? boardFocus?.selected_epic_id : boardFocus?.selected_feature_id) === item.id
+      ));
+      function selectLens() {
+        if (!boardFocus || !BoardFocusApi || !lastBoardView) return;
+        boardFocus = epic
+          ? BoardFocusApi.toggleEpicSelection(boardFocus, item.id, lastBoardView)
+          : BoardFocusApi.toggleFeatureSelection(boardFocus, item.id, lastBoardView);
+        // A projection deferred during a pointer gesture belongs to the old lens.
+        deferredBoardView = null;
+        lens.focus({ preventScroll: true });
+        renderBoard(lastBoardView);
+        refreshBoard({ refreshRelated: false, forceFresh: false });
+        if (epic) refreshFlightReport();
+      }
+      lens.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        selectLens();
+      });
+      row.addEventListener("click", function (ev) {
+        if (ev.target.closest(".board-row-actions, button, a, input, select, textarea, summary, label, [role='button'], [role='link']")) return;
+        selectLens();
+      });
+      actions.appendChild(lens);
+    }
+
     if (tier === "features" && column === "1_backlog" && backlogPriorityUi) {
       backlogPriorityUi.appendMoveControls(actions, item);
       backlogPriorityUi.decorateRow(row, item);
@@ -2351,34 +2388,6 @@
       window.location.assign(planUrl);
       return Promise.resolve();
     }));
-
-    if (tier === "epics") {
-      row.addEventListener("click", function (ev) {
-        if (ev.target.closest(".board-row-actions")) return;
-        if (!boardFocus || !BoardFocusApi || !lastBoardView) return;
-        boardFocus = BoardFocusApi.toggleEpicSelection(
-          boardFocus,
-          item.id,
-          lastBoardView
-        );
-        renderBoard(lastBoardView);
-        refreshBoard({ refreshRelated: false, forceFresh: false });
-        refreshFlightReport();
-      });
-    }
-    if (tier === "features") {
-      row.addEventListener("click", function (ev) {
-        if (ev.target.closest(".board-row-actions")) return;
-        if (!boardFocus || !BoardFocusApi || !lastBoardView) return;
-        boardFocus = BoardFocusApi.toggleFeatureSelection(
-          boardFocus,
-          item.id,
-          lastBoardView
-        );
-        renderBoard(lastBoardView);
-        refreshBoard({ refreshRelated: false, forceFresh: false });
-      });
-    }
 
     const syncHelpers = branchSyncHelpers();
     if (syncHelpers) {
