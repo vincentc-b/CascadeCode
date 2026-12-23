@@ -2,7 +2,7 @@
 id: epic_067
 title: Integrate Impeccable UI design skills into Cascade agent teams
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_067_001
