@@ -1,5 +1,75 @@
 # Branch-local skill runtime recovery
 
+## Completed Task delivery and remaining independent-verifier dependency
+
+Feature 004 handoffs `feat067004-task014-merged-exact-prospective-verifier-disposition`
+and `feat067004-task014-merged-eb480bac2-repair-verifier-handoff` establish the
+requested owner reconciliation after the monitor observation: supported Task
+inspection reports attempt 1 completed/already delivered, with the current
+validated pair `ccc94f41cfaa1af11b2de8bf047b191897a009c7` /
+`b2a9e3d7e236b5a35d1f6ca8e0dd0b8babafe18e`. The owner reports a superseding
+**254/254** supervised result in 236.82 seconds on that pair. Retain the earlier
+247/247 result and initial failures as historical evidence; do not sum them or
+claim that the Epic reran the tests. This receipt supersedes the unknown Task
+delivery status in the prior readback below. No re-enqueue or Task restart is
+requested for this completed delivery.
+
+Independent Epic Git inspection confirms merge `eb480bac2` has the exact
+validated tree `66755f79f101ab9c04c378ae6d481b257e127328` and the two parents
+above. Feature head `01ba9f3a2df9966bc94dbf441de97300938e3604`, tree
+`b4edc6fee47c671986410c9b565d53a9e32d3b50`, differs only in the Task completion
+record. All 57 historical and 23 repair evidence hashes were independently
+recomputed from candidate Git blobs; both exact `dec_016` artifact blobs match.
+Feature 004 also reports clean prospective merge tree
+`0d420059532c0fe8aa33c87d2070247128a54d38` against pinned target `afb244a19`,
+differing from the earlier Task rehearsal only in the completion record.
+That prospective merge is owner-reported, not an Epic-reproduced merge or the
+actual published head. Fresh Epic `supervise_child(inspect)` reports Feature 004
+active with no incidents.
+
+The Feature's exact repair inspection still reports generation 2
+`delivery_pending`, next action `merge_original_task_delivery`, despite Task
+completion. Supervisor/Feature 004 own reconciliation of that same action and
+completed child; this stale projection is not authority to duplicate its
+immutable reservation. Separate independent UI verification remains required
+against the actual prospective merged candidate, with
+`skills/ui-design/SKILL.md` persisted in metadata and mirrored Skills. No such
+admission receipt is available to this Epic turn.
+
+The existing [Epic 065 verifier-admission brief, PR #368](https://github.com/vincentc-b/CascadeCode/pull/368)
+is OPEN at `9271cc65f7cc89e8a2d8a0792f8e45dd122916ee`, targeting `main`.
+Its `Recovery contract` passed. Its body explicitly covers this distinct
+single-reservation/independent-verifier gap and names end-to-end assignment,
+candidate evidence, restart, skill loading and repair routing acceptance.
+This is a planning brief, not an implemented runtime remedy or admitted
+verifier. Supervisor/operator must route the existing brief to its Epic 065
+owner and return the supported assignment receipt, or the reviewed runtime
+delivery and activation prerequisite needed to make that assignment possible.
+Do not create a competing repair reservation or substitute implementation
+self-review for independent verification.
+
+Fresh forge readback still shows original PR #366 OPEN/non-draft/unmerged,
+source `7131f611403f8ef3b1e139aa18f82932308102dc`, target `epic/epic_067`
+at `afb244a19a4a019bcc6f3f353d58898571ba2a1c`, conflicting, with no check
+result. Preserve its identity, remote lease, original 13 receipts, signed
+acceptance and human review gate. Independent verifier admission, exact repaired
+head `Recovery contract`, human review and verified intended-target integration
+remain pending. Issues #360–#362 stay open. No publication, runtime activation,
+Task mutation or additional recovery call occurred in this turn.
+
+Design closeout: reviewed Feature delivery ownership/generation-bound repair,
+Task delivery ownership and Epic recovery boundaries against
+`cascade/feature/DESIGN.md`, `cascade/task/DESIGN.md`,
+`cascade/epic/DESIGN.md`, `cascade/feature/repair.py` and
+`cascade/epic/recovery.py`. This work-record-only update changes no landscape
+actors, context responsibility, container runtime/data boundaries, component
+interfaces, native Code anchors or behavioral/restart flows; each level retains
+its existing model and owning design. Implementation reconciliation and native
+navigation evidence remain with Task 014 and its independent verifier.
+Verification was supported direct-child inspection, exact Git parents/trees,
+80 evidence hashes, authorized artifact blobs, forge/check readbacks and
+`git diff --check`; no new UI test or independent experience pass is claimed.
+
 ## Current delivery readback after the operator queue observation
 
 The human's 04:16 UTC observation supersedes the historical queued-delivery
