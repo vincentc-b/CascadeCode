@@ -712,6 +712,39 @@ def test_open_historical_review_is_refreshed_for_repair_generation(
     replay = review.ensure_feature_review("feat_001", root=root)
     assert replay is not None and replay.url == mr.url
 
+    # Delivery may arrive after the original review was bound to the repair
+    # generation. The same generation must still publish the validated child.
+    from cascade.feature.repair import current_feature_repair_record
+
+    repair = current_feature_repair_record("feat_001", root=root)
+    repair.update(
+        reserved_task_id="task_001",
+        final_validation={"deliverable_sha": review.head_sha(root)},
+    )
+    monkeypatch.setattr(
+        "cascade.feature.repair.current_feature_repair_record",
+        lambda *_a, **_k: repair,
+    )
+    proof = {"incident_id": "test-publication", "operation_id": "test-validation"}
+    monkeypatch.setattr(
+        review, "_scoped_repair_candidate_proof", lambda *_a, **_k: proof
+    )
+    pushes = []
+    monkeypatch.setattr(
+        review, "push_branch", lambda *args, **kwargs: pushes.append((args, kwargs))
+    )
+    published = review.ensure_feature_review("feat_001", root=root)
+    assert published.url == mr.url
+    assert len(pushes) == 1
+    assert pushes[0][1]["force_with_lease"] == "source-head"
+    current = review.review_record_for_feature("feat_001", root=root)
+    assert current["current_generation"] == 1
+    assert current["previous_generation"] == 0
+    assert current["source_head"] == review.head_sha(root)
+    assert current["exact_candidate_proof"] == proof
+    review.ensure_feature_review("feat_001", root=root)
+    assert len(pushes) == 1
+
 
 def test_changed_review_source_head_is_refused_before_repair_publication(
     tmp_path: Path,

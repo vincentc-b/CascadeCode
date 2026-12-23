@@ -592,6 +592,17 @@ def test_review_poll_routes_scoped_repair_without_generic_push(tmp_path: Path, m
     ledger.write_text(json.dumps(payload))
     review.poll_feature_reviews(root)
     assert calls == ["feat_001"]
+    # Binding the original review before delivery must not suppress polling.
+    original = review.review_record_for_feature("feat_001", root=root)
+    generation = original["current_generation"] + 1
+    payload["actions"][admitted["action_id"]]["generation"] = generation
+    ledger.write_text(json.dumps(payload))
+    review._store_review_generation(
+        root, "feat_001", review._generation_projection(original),
+        generation=generation, action_id=admitted["action_id"],
+    )
+    review.poll_feature_reviews(root)
+    assert calls == ["feat_001", "feat_001"]
 
 
 def test_merged_callback_cannot_close_under_old_generation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

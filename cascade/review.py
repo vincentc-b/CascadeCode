@@ -4131,6 +4131,25 @@ def _restore_unrelated_specs_for_epic_review(
         )
 
 
+def _scoped_repair_publication_pending(
+    record: Mapping[str, object], repair: Mapping[str, object]
+) -> bool:
+    """Distinguish binding the repair generation from publishing its candidate."""
+    return bool(
+        repair.get("repair_route") == "open_review"
+        and repair.get("final_validation")
+        and repair.get("reserved_task_id")
+        and (
+            record.get("current_generation") != repair.get("generation")
+            or (
+                record.get("action_id") == repair.get("action_id")
+                and record.get("source_head") == repair.get("source_head")
+                and not record.get("exact_candidate_proof")
+            )
+        )
+    )
+
+
 def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None:
     """Push a completed feature line and open one MR to its epic line."""
 
@@ -4147,7 +4166,10 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     existing_generation = (
         int(existing.get("current_generation") or 0) if existing else None
     )
-    if existing and existing_generation == generation:
+    publication_pending = bool(
+        existing and repair and _scoped_repair_publication_pending(existing, repair)
+    )
+    if existing and existing_generation == generation and not publication_pending:
         if "schema_version" not in existing:
             existing = _store_review_generation(
                 trunk,
@@ -4265,6 +4287,9 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
             "target_head": repair["target_head"],
             "closed": False,
         }
+        # An earlier generation's proof cannot authorize the new candidate.
+        projection.pop("exact_candidate_proof", None)
+        projection.pop("candidate_proof_required", None)
         refreshed = _store_review_generation(
             trunk,
             feature_id,
@@ -4345,7 +4370,11 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         "accepted_merge_sha": None,
         "closed": False,
         "route": route,
-        "previous_generation": existing_generation if existing is not None else None,
+        "previous_generation": (
+            existing.get("previous_generation")
+            if existing and existing_generation == generation
+            else existing_generation
+        ),
         "previous_review_url": prior.get("url") if prior is not None else None,
     }
     if proof is not None:
@@ -5111,9 +5140,10 @@ def poll_feature_reviews(root: Path) -> None:
                 # exact validation, source lease, and the generation receipt.
                 from cascade.workspace.kickoff import graph_turn_owner_is_live
 
-                if (current.get("current_generation") != repair.get("generation")
-                    and repair.get("final_validation") and repair.get("reserved_task_id")
-                    and not graph_turn_owner_is_live(feature_id)):
+                if (
+                    _scoped_repair_publication_pending(current, repair)
+                    and not graph_turn_owner_is_live(feature_id)
+                ):
                     try:
                         ensure_feature_review(feature_id, root=trunk)
                     except GitError as exc:
