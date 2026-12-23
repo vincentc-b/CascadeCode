@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   font-family: system-ui, sans-serif;
   --bg: #0f1115;
   --panel: #1a1d24;
@@ -9,6 +9,9 @@
   --accent: #6ea8fe;
   --dependency-success: #86efac;
   --dependency-warning: #fbbf24;
+  --control-min-height: 2rem;
+  --focus-color: var(--accent);
+  --error-color: #ffb4a8;
 }
 
 * {
@@ -35,6 +38,7 @@ body {
   width: 100%;
   margin: 0 auto;
   padding: 1rem 1.25rem 2rem;
+  container-type: inline-size;
 }
 
 .supervisor-status-banner {
@@ -98,9 +102,11 @@ body {
 .brief-dialog::backdrop { background: rgb(0 0 0 / 70%); }
 .brief-dialog form,
 .brief-dialog label { display: flex; flex-direction: column; gap: 0.35rem; }
-.brief-dialog form { gap: 0.8rem; }
+.brief-dialog form { gap: 0.8rem; min-width: 0; overflow-wrap: anywhere; }
 .brief-dialog h2, .brief-dialog p { margin: 0; }
 .dialog-heading, .dialog-actions { display: flex; justify-content: space-between; gap: 1rem; }
+.dialog-heading { align-items: flex-start; }
+.dialog-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .dialog-heading p { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
 .brief-dialog input, .brief-dialog textarea, .brief-dialog select {
   background: var(--bg); color: var(--text); border: 1px solid var(--border);
@@ -108,16 +114,16 @@ body {
 }
 .brief-model-stack { display: flex; flex-direction: column; gap: 0.75rem; }
 .brief-dialog label.brief-flex-mode { flex-direction: row; align-items: center; }
-.brief-role-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.brief-role-row { display: flex; flex-direction: column; gap: 0.35rem; }
+.brief-role-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.brief-role-row { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .brief-role-suggestion { color: var(--muted); font-size: 0.8rem; }
 .brief-inventory-retry { align-self: flex-start; }
-.dialog-actions { justify-content: flex-end; }
+.dialog-actions { justify-content: flex-end; flex-wrap: wrap; }
 .brief-result a { color: var(--accent); font-weight: 600; }
 
 @media (max-width: 760px) {
   .war-room-header, .war-room-primary-actions { align-items: flex-start; flex-wrap: wrap; }
-  .brief-role-selectors { grid-template-columns: 1fr; }
+  .brief-role-selectors { grid-template-columns: minmax(0, 1fr); }
 }
 
 .attachment-chrome {
@@ -206,6 +212,18 @@ body {
   }
 }
 
+/* Reflow when enlarged root text makes the three columns impractical. */
+@container (max-width: 70rem) {
+  .war-room-layout {
+    grid-template-areas: "board" "context" "utilities";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel-resizer {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   #war-room-app {
     padding-inline: 0.75rem;
@@ -260,6 +278,14 @@ body {
   color: var(--muted);
   margin-bottom: 0.25rem;
   text-transform: capitalize;
+}
+
+.board-column[data-column="1_backlog"]::before {
+  content: "Backlog";
+}
+
+.board-column[data-column="2_active"]::before {
+  content: "Active";
 }
 
 .board-column-completed::before {
@@ -801,7 +827,7 @@ body {
 
 .provider-recovery-feedback {
   margin-top: 0.35rem;
-  color: var(--warning-text, #8a5400);
+  color: var(--dependency-warning);
   font-size: 0.9rem;
 }
 
@@ -1525,4 +1551,71 @@ button:disabled {
 
 .branch-sync-recovery-detail {
   color: var(--muted);
+}
+
+/* Shared operational controls and feedback. */
+button,
+select {
+  min-height: var(--control-min-height);
+  max-width: 100%;
+}
+
+button {
+  padding: 0.3rem 0.6rem;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+
+:where(button, select, input, textarea, summary, a[href], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+#btn-close-provider-recovery {
+  flex: none;
+  min-width: var(--control-min-height);
+}
+
+#btn-close-provider-recovery:focus {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+#board-load-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#board-load-status.load-deadline {
+  color: var(--error-color);
+}
+
+#activation-role-selectors > label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+#activation-role-selectors select,
+.brief-dialog select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.open-review-card,
+#activation-status,
+#audit-run-status,
+.open-review-repair-result {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-setting-toggle,
+  .room-setting-toggle input[type="checkbox"],
+  .room-setting-toggle input[type="checkbox"]::after {
+    transition: none;
+  }
 }

@@ -3,6 +3,120 @@
 Owner: Epic Manager. Work record for epic_067; this is not a published
 architecture proposal or current architecture documentation.
 
+## F3 source/test disposition for active delivery
+
+The human monitor authorized Epic-owned read-only disposition after external
+routing failed. [Source and test evidence](epic_067_f3_disposition.md) supports
+retaining independent approval/retry eligibility and exact server authority:
+49 focused tests passed. A synthetic deferred-response reproduction exposed a
+specific renderer defect: an older Retry response replaces a newer approval
+projection. The existing Feature 4 operator-panel owner (002) is reachable and
+owns this file; its lead has been notified. Address response lifetime and
+canonical reconciliation through the existing delivery/review path, with
+independent proof by 005 and design/model reconciliation by 004. No competing
+implementation or runtime repair generation is requested. This disposition
+replaces the need to await an unreachable Boss for the observed button
+eligibility alone; final repair/acceptance remains pending. Earlier review
+repair and stale scope-approval ownership is unchanged.
+
+## Feature 4 active planning handoff
+
+Canonical `read_doc` at revision `589101fe6b5e7cd488ec4dc81057813c5ddff2ea`
+confirms `feat_067_004` active with original dependencies and two minted children,
+`task_067_004_001` and `task_067_004_002`. A fresh parent inspection reports no
+incidents. Task bodies returned `content_access_denied`; this Epic has not
+verified their contracts, skill assignments or execution. Feature owners must
+inspect them directly and coordinate the remaining allocations without duplicate
+writers. This handoff clarifies the accepted contract; it changes no Epic scope,
+approval, dependency, provider selection or Task contract.
+
+The covering predecessor is Feature 3 recovery merge
+`8eadbeef38b260022a563020de995a6a879fc718`. The recovery and actual Feature 4
+dispatch `dispatch-00000000000000000950` are recorded in
+[the review handoff](epic_067_review357_handoff.md#completed-stacked-base-recovery-and-actual-feature-4-startup).
+The inspected Feature 4 ref was `34e704247c3bd0263822b71534618bbe7fa44b66`;
+this is an observation, not a publication pin or evidence of Task startup.
+
+### Required planning boundaries
+
+- Retain all accepted inventory groups: shared controls/styles, boards and War
+  Room shell, chat, planning/comparison, operator review/recovery and settings,
+  dialogs/forms/notifications, and architecture/source navigation. Each row
+  needs real files, representative data/state/viewport, owner, finding and
+  disposition. Justify unchanged surfaces. A sampled predecessor fixture is
+  useful baseline evidence, not proof of complete inventory coverage.
+- Give shared styles one writer. Partition implementation by actual files and
+  assign an independent integrated proof Task after implementation. Each UI
+  Task, including proof, retains explicit `skills/ui-design/SKILL.md`. Owners
+  must verify the existing minted contracts before adding Tasks.
+- Consume the delivered explicit visual-context adapter and bounded Workspace
+  runner rather than a second integration. Use the approved exact local tool
+  bindings; the ready dependency projection grants no new installation scope.
+  Keep product/visual context separate from architecture documentation.
+- Deliver substantive UI improvements with current before/after browser evidence,
+  critique/audit, scoped dispositions and focused existing functional tests.
+  Preserve operational action/API semantics, authority and visual identity.
+  Broad redesign or a material authority change uses the amendment protocol.
+- Keep findings advisory. Do not promote detector findings into delivery gates
+  or turn the two scoped side-border exceptions into blanket suppressions.
+
+### Findings to consume and reproduce
+
+The Feature 3 `browser/REPORT.md` and `independent/REPORT.md` under
+`docs/feature_artifacts/feat_067_003/` are inspectable at the covering predecessor.
+They retain synthetic-transport, single-context critique, native/DOM coverage
+and accessibility limitations. Their seven qualitative findings are starting
+points, not seven universally established defects:
+
+| Finding | Implementation anchor / required disposition |
+|---|---|
+| F1 compact targets | `dependency_review.css`: inspect spacing at desktop and narrow widths while preserving operational density. |
+| F2 distant feedback | `dependency_review_ui.js::renderInto`: put relevant pending/refusal feedback near the decision without hiding exact evidence. |
+| F3 concurrent intent | `dependency_review_ui.js::runAction`: coordinate with the authority owner before changing approval/retry semantics; server concurrency safety was not established by the fixture. |
+| F4 missing-declaration guidance | Shared dependency renderer: clarify the first supported action without inventing authority or setup instructions. |
+| F5 focus loss | Shared action rendering and `war_room.js::changeProviderRecovery` / `updateProviderRecoveryDialogState`: verify focus visibility and continuity through refresh, pending, refusal, success and close. |
+| F6 missing-plan recovery | `plan_viewer.js::bootstrapPlanViewer` / `showError`: verify actionable loading/error/retry behavior with preserved navigation. |
+| F7 board state orientation | `war_room.js::reportBoardLoadFailure`: distinguish pending, empty and failed states with current recovery feedback. |
+
+### Architecture and publication ownership
+
+Feature Lead and Architect own the exact Feature plan, design proposal and
+Task acceptance criteria before publication. The read plan still contains TBD
+data/API sections, a placeholder flow and stale empty-Task text; reconcile those
+against actual scoped work before sign-off. This Epic is not approving that
+unfinished plan or publishing architecture on the Feature's behalf.
+
+| Level / views | Required Feature review and proof |
+|---|---|
+| `cascade-landscape`, `cascade-context` | Existing operators and local tooling remain the expected actors; explain unchanged boundaries against the actual proposal. |
+| `cascade-containers` | UI improvements should retain service/repository/provider and persistence boundaries. Trace actual request/state ownership; scripts are not deployment containers. |
+| `cascade-war-room-components` | Map shared rendering, dashboard, plan/comparison and architecture collaborators to the real files and state transitions. |
+| `cascade-war-room-http-code`, `cascade-dashboard-code`, `cascade-architecture-browser-code`, `cascade-comparison-render-code`, `cascade-diagram-review-code` | Name affected actual declarations and owning Tasks, synchronize native Code/model/source contract and owning design. Explain unchanged views individually from the diff. |
+| `cascade-workspace-code` and Task/skill boundaries | Reuse delivered `run_ui_audit`, `select_sources`, `run_bounded_command`, `main` and checkpointed playbooks; no duplicate runner or skill bypass. |
+| Behavior | Trace normal action, pending/refusal/retry, keyboard focus, navigation restoration and failure/reentry with real state ownership. Distinguish browser refresh from process restart proof. |
+
+Primary owning design is `cascade/war_room/DESIGN.md`; visual specification is
+`cascade/war_room/UI-DESIGN.md` in the predecessor. Root, Task and Workspace
+designs govern context separation, checkpointed playbooks and advisory evidence.
+Assign final design/model reconciliation to named implementation/proof Tasks.
+Publish exact committed plan/design/model references through the Feature
+Architect. Independent proof must traverse context → container → component →
+Code, Level up, restored deep links and representative pinned source; exercise
+stale symbols/changed ownership, warm reuse and render bounds with measured
+results. A successful render alone does not satisfy this contract.
+
+Reviewed the Epic/Feature contract, existing planning inventory, local War Room
+design and source anchors, predecessor visual specification and Workspace
+advisory design/runner declarations, and predecessor browser findings. This is
+a planning-constraints handoff with no implementation or architecture edits.
+Consequently actors, containers, components, native declarations/contracts and
+behavior diagrams remain unchanged by this diff. Detailed Feature proposal,
+full-stack reconciliation and publication remain with the Feature Architect.
+No tests or render were rerun for this markdown-only handoff; verification is
+canonical owner/document reads, source/view declaration inspection and diff
+checks. Separate original PR repairs and approval receipts remain preserved;
+this handoff neither retries them nor claims review/delivery acceptance.
+
 ## Scope and sequencing
 
 Cascade minted four backlog Features after successful dependency admission:
@@ -659,3 +773,146 @@ Validation: canonical spec/direct-child/supervision reads, committed proposal
 inspection, current design/view inspection and `git diff --check`. No tests or
 browser renders were rerun for this documentation-only handoff. Feature owners
 and supervisor own the next publication, execution and integration steps.
+## Feature 4 reconciled five-Task planning handoff
+
+In reply to `feat_067_004:feat_067_004:plan-minted:f66de619`, canonical
+`read_doc` returned Feature plan `a3e64565ac245e46447f1b3a16462f08dac396dd`.
+Direct-child listing confirms Features 1–3 completed and Feature 4 active with
+five children; `supervise_child(inspect)` reports no incidents. Individual
+Task 002 read returned `content_access_denied`; Task metadata, acceptance and
+write boundaries remain for the Feature owners to verify directly.
+
+The current plan allocates disjoint host/navigation, operator-widget and
+architecture-browser files to Tasks 001–003. Task 004 alone owns shared CSS,
+the visual specification and final design/model reconciliation after all three.
+Task 005 independently verifies the integrated candidate after 004. The Feature
+plan reports explicit UI skill metadata and mirrored Skills on all five Tasks.
+This supersedes the earlier two-Task planning observation, without creating
+another work item or changing the Epic contract.
+
+### Constraints and delivery sequence
+
+- Retain every row in the surface matrix, including settings, dialogs, chat,
+  plan/comparison and review/recovery states. An unchanged row needs an inspected
+  reason and evidence. Vendor exclusion does not exclude rendered consumers.
+- Consume the delivered adapter, runner and pinned dependencies. Record actual
+  source revisions, before/after rendered states and supported provider evidence.
+  Preserve synthetic transport, native JS/template, accessibility and degraded
+  critique limitations; report concrete gaps rather than imply comprehensive
+  coverage. A report alone does not satisfy substantive UI improvement.
+- Keep F1/F2/F4–F7 within the scoped experience work. Reassess D1/D2 with rendered
+  evidence and scoped rationale. Findings remain advisory; no new mandatory gate
+  follows from a detector warning.
+- Preserve independent approval eligibility, action payloads, request IDs and
+  existing server authority while F3 receives runtime-owner disposition. The
+  UI team may improve presentation within that contract. A blanket cross-action
+  lock or changed authorization/retry semantics requires owner review.
+- Feature Architect publishes the exact current plan and committed architecture
+  proposal through the revision-pinned workflow before normal Task dispatch.
+  Task 004 reconciles actual symbols and Task 005 independently proves the final
+  integrated result. Architecture publication and Task startup were not verified
+  in this Epic turn.
+
+### F3 authority-owner escalation
+
+Read-only inspection of `cascade/war_room/static/dependency_review_ui.js`
+shows `runAction` disables the invoked button. Approve eligibility derives
+separately from the displayed dependency binding/status, while Retry sends
+`request_id` and current `approval_references`. This supports the reported
+presentation observation; it does not establish an unsafe server race.
+`cascade/war_room/dependency_routes.py::handle_installation_approval` and
+`handle_ping_team`, together with the Epic dependency service, are the owning
+authority boundary. Root `REQ-ROOT-DEPENDENCY-001` and the War Room dependency
+delivery contract retain exact installation consent and retry identity.
+
+Requested disposition from Boss/runtime owner under message request
+`epic_067:f4-f3-concurrent-authority-disposition:f66de619`. Cascade returned
+`not found: boss`; this is a failed routing attempt, not an acknowledged handoff.
+The operator/supervisor must relay this section to the dependency runtime owner:
+confirm source/test-backed overlap eligibility, exact binding and approval
+references, request deduplication, stale-response handling, and reconciliation
+after either action completes. State whether the displayed independent controls
+are intentional or identify a scoped service correction and its normal review,
+test and activation prerequisites. Do not duplicate existing review-repair work.
+No exact human authorization is ready; an advisory observation grants no new
+installation or runtime mutation authority.
+
+### Design review and verification
+
+Reviewed proposal `f66de61947fe2076fd31767f4e8bf5bbffd3a21b` War Room
+`DESIGN.md`, native model/views and the Feature's contract-validation account,
+alongside root visual/dependency authority and War Room dependency retry design.
+The proposal owns `REQ-WARROOM-PRESENTATION-001` and
+`DEC-WARROOM-PRESENTATION-001`, links real browser/HTTP collaborators and tests,
+and diagrams explicit action, pending, result/refusal and reload behavior.
+Focus/view state is local; receipts, authority and recovery remain service-owned.
+The added design prose contains no delivery-history attribution.
+
+Landscape/context and `cascade-containers` retain existing actors, services,
+Git/render persistence and deployment boundaries because presentation work adds
+none. `cascade-war-room-components` retains Dashboard, architecture browser,
+diagram review and HTTP ownership. Native `cascade-dashboard-code` and
+`cascade-architecture-browser-code` add eight real Function anchors and seven
+relationships. `cascade-diagram-review-code` and `cascade-war-room-http-code`
+remain affected consumers requiring final-diff review, not assumed unchanged.
+Task 004 owns exact metadata/call relationships and all owning designs; verify
+that every added node, including plan bootstrap, is reachable and meaningfully
+connected. Task 005 owns source-contract validation, supported rendering and
+actual context/container/component/Code navigation, Level up, deep-link/pinned
+source, stale symbols, normal/refusal/reload flows, warm reuse and render bounds.
+
+The Feature reports source-contract success (572 elements, 779 relationships)
+and pinned local validator exit 0; these were not rerun here. Integrated render,
+browser navigation and final-source reconciliation remain delegated acceptance.
+This handoff changes no architecture or source behavior, so no additional Epic
+DESIGN/model edit or render is warranted. Checks in this turn: canonical reads,
+proposal/source inspection and `git diff --check`. No product edit, dependency
+setup, lifecycle reset, new review repair, approval write or new sign-off.
+
+## Feature 4 exact-plan publication continuation
+
+Canonical `read_doc` confirms current Feature plan
+`841778775264a57def439e4c6382461d2d2eda19`; Epic supervisor inspection reports
+Feature active with no incidents. The Feature owner's message reports 001–003
+completed and Task 004 refused `architecture_proposal_stale`; 004/005 remain
+dependency-sequenced. This Epic inspection does not independently expose the
+Task dispatch refusal or a new ready publication receipt.
+
+Read-only Git inspection confirms Feature integration head
+`16a4cf20103c2c63609567d1f140e57309b34d1d`. Root DESIGN, War Room DESIGN and
+architecture model/contract bytes are unchanged from proposal `203a0387`.
+Source inspection confirms `bootstrapPlanViewer` now mounts the software
+dependency projection from `meta.software_dependency_status` with the readiness
+mount retained. The dependency renderer uses host generation/currentness checks,
+waits for overlapping actions to settle, and reads canonical projection before
+applying their result. These are implementation observations, not independent
+acceptance of all ordering, refusal and retry-identity scenarios.
+
+The reachable next owner is the existing Feature Architect through Feature 4's
+team. Validate the exact current plan and baseline, then publish through the
+normal revision-pinned architecture gate and report the operation/unit and
+actual ready/refused status. Identical model bytes alone do not renew a stale
+receipt. Retain proposal/source links and the normal Task 004 dispatch path;
+do not revert the reconciled plan or alter accepted Task identities to fit the
+old receipt. Task 005 follows Task 004's guarded delivery.
+
+Design impact review: landscape/context retain the operator/system boundary;
+containers retain API, runtime and persistence boundaries; components retain
+Dashboard, diagram review, architecture browser and HTTP ownership. Task 004
+must reconcile `cascade-dashboard-code` with Plan canonical GET and the focused,
+lazy Board loading source; review `cascade-architecture-browser-code`,
+`cascade-diagram-review-code` and `cascade-war-room-http-code` against final
+symbols and callers. War Room DESIGN must explain overlap settlement, current
+host/generation fencing, same-revision evidence, refusal/refresh failure, saved
+approval feedback and reload, with server receipts/retry state remaining
+canonical. Task 005 independently verifies those flows, source contracts,
+native Code navigation, pinned source/deep links, Level up and warm reuse on
+the exact integrated candidate. Feature-owner contract validation reports
+572 elements, 781 relationships and 25 views; it was not rerun by this Epic.
+
+No new Epic architecture proposal is required for this coordination-only change.
+Final Feature design/source reconciliation remains explicitly owned and pending;
+this is not architecture sign-off. No scope amendment, human authorization or
+runtime activation is indicated by the reported stale-publication guard. Existing
+review repairs and scope-receipt reconciliation retain their owners. No product
+edits, dependency setup, recovery generation or Task restart were performed.

@@ -1,5 +1,164 @@
 # Branch-local skill runtime recovery
 
+## Follow-up — browser evidence running, independent proof pending
+
+Owner report
+`feat_067_003:feat_067_003:runner-merged-focused-check-40496478`
+confirms Tasks 001/002 completed, Task 003 running on its original first
+attempt without incident or recovery action, and Task 004 backlog behind
+001/002/003. The owner reports six focused runner tests passing in 20.99
+seconds with `python -m pytest -q tests/workspace/test_ui_audit.py`, plus
+a clean `git diff --check 21f2aff4..HEAD` on the Feature checkout. These
+are owner-reported checks, not independent acceptance by this Epic turn.
+
+Fresh canonical Epic read, child listing and supervised Feature inspection
+confirm Feature 3 active without incidents and Feature 4 still backlog.
+Read-only Git checks independently confirm Feature head
+`404964783dcebd7d040be4b769cb3895dfe61594` contains runner merge `23655f84`
+and baseline merge `c0a42665`. No further startup recovery is indicated.
+
+The Feature owner retains browser/critique/audit evidence in Task 003 and
+independent actual-runner reproduction, missing/failed/bounded/interrupted
+and fresh-rerun scenarios in Task 004. Task 004 also owns reconciliation of
+the Workspace DESIGN, native `cascade-workspace-code` declarations and source
+contract, plus navigation, Level up, deep links, pinned source and warm reuse.
+Do not substitute the focused tests or proposal render for that proof. Feature 4
+remains sequenced after usable completed verification; no scope or dependency
+change is needed. Separate original PR repair evidence remains preserved;
+this inspection does not establish re-admission or passing CI for those PRs.
+
+This turn changes only this owned evidence record. Reviewed the existing
+recovery handoff and root/Task design anchors for visual-context ownership
+and scoped-playbook persistence. No requirements, runtime/data boundaries,
+components, source symbols or behavior change here: DESIGN/C4 edits and
+rendering would add no architecture information. Implemented runner/design
+reconciliation remains pending with its named Task owner. Validation is
+canonical parent inspection, Git ancestry/diff scope and `git diff --check`;
+no repeated implementation tests, installation, lifecycle mutation, new repair
+action, restart or approval request is needed. Return control for normal
+supervised child execution and integration.
+
+## Current outcome — baseline and runner integrated
+
+Owner message
+`feat_067_003:feat_067_003:baseline-integrated-c0a42665-runner-queued-617e03f2`
+reports Task 002 completed on its original first attempt, merged through
+`c0a42665cd72463db20ce55a6f5c81fd3d98f199`, and Task 001 validated delivery
+`617e03f28e1043aa366a5e0d3fd5e15938e748f6` queued against `0ee4480f`.
+
+Subsequent read-only Git inspection finds Feature branch head `40496478`.
+`git merge-base --is-ancestor` succeeds for baseline delivery `5303afbf`,
+baseline merge `c0a42665`, runner delivery `617e03f2` and runner implementation
+`3a82ffad`. Runner integration is merge `23655f84`. This establishes both
+histories are integrated; it does not establish independent acceptance or
+completion of the remaining Tasks. Baseline merge changes only
+`source-baseline/REPORT.md`, `native.json` and `replay.py`.
+
+Fresh canonical Epic read, child listing and `supervise_child(inspect)` confirm
+Feature 3 active without incidents, Features 1/2 completed and Feature 4
+backlog. Feature 3 owns Task 003 browser/critique/audit evidence and Task 004
+independent reproduction, failure/fresh-rerun proof, DESIGN/native Code/source
+contract reconciliation and navigation verification. Normal supervision should
+continue on the original Task identities and declared dependencies. No restart,
+duplicate publication, recovery action or scope amendment is indicated.
+
+Separate PR #352/#354 repair receipts and fixture handoff remain preserved;
+this inspection does not establish that their admission or CI failures cleared.
+The earlier Architect checkpoint report remains evidence of persisted skill
+content; process-restart recovery and the original dispatch ID remain unverified
+here. No new human approval prerequisite was observed.
+
+This change records lifecycle evidence only. It changes no architecture
+requirements, interfaces, source declarations, execution flow or persistence,
+so no DESIGN/C4 edit or render is required. Implemented design/model review
+remains the named independent proof Task's responsibility. Validation comprises
+canonical parent inspection, Git ancestry and merge-path inspection, and
+`git diff --check`. No implementation tests or browser checks were rerun, and
+no board contract or lifecycle state was edited.
+
+## Earlier outcome — first deliveries await supervisor integration
+
+Feature 3's owner report
+`feat_067_003:feat003-first-attempt-deliveries-awaiting-merge-21f2aff4`
+records original Tasks 001/002 on attempt 1, `phase=awaiting_merge`,
+`action=none`, and `delivery_wait=parent_turn_boundary`:
+
+| Task | Owner-reported delivery | Integration status |
+|---|---|---|
+| 001 — runner | Branch tip `6531c9e2`, implementation `3a82ffad`; consumed contract `9cfe69f6`; no incident | Merge queued; not independently confirmed integrated |
+| 002 — source baseline | Validated queued deliverable `5303afbfe6db1f2a653dd98ef0e0e26be1d0fa4d`, base `21f2aff4ae9f3cb019fc73c5b4d63c2262220655`; checkpoint present and clean Task checkout | `already_delivered` / `validated_delivery_already_queued`; not independently confirmed integrated |
+
+The owner reports baseline evidence `e7b5a029`: 25 owned files and two vendor
+files identified, seven individually sampled, two preexisting side-tab warnings,
+native phase 2.95 seconds, and explicit unsupported/failed semantics and JS/DOM
+coverage limits. These are reported findings, not independent acceptance proof.
+The Feature owner has enqueued the scope/evidence handoff to Tasks 001/003/004.
+
+Fresh Epic canonical spec, direct-child listing and supervised inspection confirm
+Feature 3 active with no incidents, Features 1/2 completed and Feature 4 backlog.
+This Epic inspection does not expose grandchildren's queued merge receipts.
+The supervisor owns integration between parent turns; Feature 3 owns subsequent
+browser/critique/audit work and independent verification in dependency order.
+Feature 4 still requires completed usable verification. No recovery or restart
+is indicated for these reported successful first attempts.
+
+The earlier Epic Architect report separately records nine parent-linked Task 001
+checkpoints, eight containing the assigned UI playbook text matching `a360d2ce`.
+That inspection was not repeated here. Process-restart recovery remains untested;
+the original dispatch ID remains unavailable in the supported owner inspection.
+The separate PR #352/#354 repair actions and fixture handoff retain their earlier
+evidence; this delivery report does not establish their resolution.
+
+Only this owned work record changes. Its lifecycle evidence changes no system
+context, container, component, native Code symbol, design requirement or execution
+interface, so DESIGN/model edits and rendering are unnecessary. Implemented
+runner/design/source-contract/navigation reconciliation remains Task 004's
+acceptance work. Validation is canonical Epic/child inspection and
+`git diff --check`; no implementation tests or browser checks were rerun.
+No board contract, approval, dependency, repair action or Task identity changes.
+
+## Earlier outcome — original Tasks running
+
+Feature 3's owner report
+`feat_067_003:feat_067_003:first-task-activation:21f2aff4` confirms canonical
+activation of original `task_067_003_001` and `task_067_003_002`: both active,
+`phase=running`, `attempt_count=1`, owner `1159595`, `incident=null`,
+`action=none`. Both retain explicit `skills/ui-design/SKILL.md`, parent revision
+`a360d2ce` and the existing ready architecture unit
+`architecture-review-06982e339bf5a6f273bfd9955ea127715f268ca540b8cd9feeacbf4789a8694a`.
+The owner reports a clean Feature activation head `21f2aff4`. Tasks 003/004
+remain backlog behind their declared dependencies. This supersedes the earlier
+backlog/startup status below; those sections preserve the recovery evidence.
+
+Fresh Epic `list_children` and `supervise_child(inspect)` confirm Feature 3 is
+active with no incidents, Features 1/2 completed and Feature 4 backlog. Direct
+`read_doc` of Tasks 001/002 returned `content_access_denied`; this Epic does not
+independently claim inspection of their bodies or internal runtime state.
+
+The owned integration checkout now contains merge `09d9ee00` (PR #356,
+branch-local skill bootstrap) through integration head `33128b34`. Source
+inspection confirms `_dispatch_task` validates at `feat_wt.path`,
+`refresh_task_playbooks` loads at `run.worktree`, restore uses that refresh,
+and corrective invocation checks refresh before execution. The merge includes
+architecture/design reconciliation and regression test files. This source
+inspection is neither a rerun of those tests nor an activation receipt.
+
+The original Task 001 startup requirement now has Feature-owner evidence of
+actual activation and running first attempt. Original dispatch ID, admitted
+checkout revision, loaded playbook payload, runtime deployment identity and
+checkpoint continuity remain unverified by this Epic. The Feature owner retains
+execution and independent proof responsibility; obtain remaining evidence in
+normal delivery without restarting successful Tasks or duplicating recovery.
+No activation approval is requested on the basis of this report.
+
+This follow-up changes only the owned recovery record. DESIGN/model edits are
+unnecessary for recording observed lifecycle progress; runtime architecture
+acceptance remains with the reviewed correction and Feature proof owners.
+No board contract, dependency, repair generation, approval, original PR or Task
+identity was changed. The distinct PR #352/#354 admission failures and fixture
+handoff remain recorded below; startup does not establish their resolution.
+Focused verification: source anchors and merge inspected; `git diff --check`.
+
 ## Request and verified prerequisite
 
 The human requested a narrow authorized backport or supported deployment of

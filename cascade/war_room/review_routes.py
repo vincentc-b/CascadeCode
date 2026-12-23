@@ -50,18 +50,20 @@ def register_review_routes(handler_cls: type[WarRoomRequestHandler]) -> None:
 
 
 def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:
-    reviews = list_open_reviews(
-        root=handler.server.root, limit=_MAX_OPEN_REVIEW_ROWS + 1
-    )
+    from cascade.board.store import board_scan_snapshot
+    from cascade.war_room.team_checks import team_delivery_views
+
+    with board_scan_snapshot():
+        reviews = list_open_reviews(
+            root=handler.server.root, limit=_MAX_OPEN_REVIEW_ROWS + 1
+        )
+        team = team_delivery_views(handler.server.root)
     truncated = len(reviews) > _MAX_OPEN_REVIEW_ROWS
     payload = {
         "reviews": [
             open_review_to_dict(row) for row in reviews[:_MAX_OPEN_REVIEW_ROWS]
         ]
     }
-    from cascade.war_room.team_checks import team_delivery_views
-
-    team = team_delivery_views(handler.server.root)
     if team["team_checks"]:
         payload.update(team)
     if truncated:

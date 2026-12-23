@@ -1,0 +1,359 @@
+{
+  "source_sha256": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb",
+  "assets": {
+    "cascade/war_room/static/activation_dialog_ui.js": "aa080ac17271d8885a2fe48371aa540f133a9205ee6eae46f291434e809ea67d",
+    "cascade/war_room/static/architecture_tab.css": "c0a57069244476286557ecb3b9211f618268669dcb215e282855421bde265339",
+    "cascade/war_room/static/architecture_tab.js": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb",
+    "cascade/war_room/static/audit_status_ui.js": "141320b50e5c2e2edbfe6f8fb639f6e11b5e75f696a47ab46e49230927f29a21",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "a8064dcf44fddf9b1b35bcde0a99b183175e299a209baf50e9e0b0711fbc7725",
+    "cascade/war_room/static/brief_defaults_ui.js": "fbb3e3bd46534f11e04fd78e82392e2e6c3e792b093d5b03f4df8ac00d34ef3c",
+    "cascade/war_room/static/dependency_review.css": "f806a9a95072af7c3998f0c4e35240320083f390867001bc233ccd97bb79d531",
+    "cascade/war_room/static/dependency_review_ui.js": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+    "cascade/war_room/static/operator_decision_ui.js": "d538e36b94061ba7974c7d1b6fb4bc0b5465e4c7396b774eed8f184805c6f98f",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "0cbcbc6ebfceda9798a70873dc26dc9137d1ea25ff15f47736710533bb67fa36",
+    "cascade/war_room/static/plan_viewer.js": "48e514efc1c5b2c974072737dd3d1d45c5a8b95ff5f95aa87424bfda544d65ff",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "fa0aab44b7af0c20b3a6dc958c6df93f1de77c8c6c6fd96646cc31bf474e484b",
+    "cascade/war_room/static/war_room.js": "960095fa0ff5605428baf1b70dbd60f9e416d85f6dccd4c72aeaf20dd2f7fd6d",
+    "cascade/war_room/templates/plan_viewer.html": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+    "cascade/war_room/templates/war_room.html": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+    "cascade/war_room/views.py": "29ea05b0ebfbe761d1403214bd478851b04f9c2c4695ccf14cd74914cc56d740",
+    "cascade/war_room/server.py": "b249650d60c8c596b8c83f4bb3c0c27ffc2235feafad267408fac33fd85a5b0a",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "observations": [
+    {
+      "width": 1440,
+      "state": "selected",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 161,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 736.4375
+      },
+      "focus": "createController",
+      "ready_ms": 1644
+    },
+    {
+      "width": 1440,
+      "state": "source-pending",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 124,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 266.984375
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 1644
+    },
+    {
+      "width": 1440,
+      "state": "source-ready",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 216,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 266.984375
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 1644,
+      "close_focus_restored": true
+    },
+    {
+      "width": 1440,
+      "state": "switch-pending",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 246.328125
+      },
+      "focus": "architecture-status",
+      "ready_ms": 1644,
+      "old_snapshot_visible": false
+    },
+    {
+      "width": 1440,
+      "state": "switch-refused",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 246.328125
+      },
+      "focus": "architecture-status",
+      "ready_ms": 1644,
+      "navigation": "Code \u2192 Components \u2192 Containers \u2192 Context \u2192 Containers \u2192 Components \u2192 Code",
+      "warm_svg_requests": 1
+    },
+    {
+      "width": 1440,
+      "state": "source-refused",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 143,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 266.984375
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 1644
+    },
+    {
+      "width": 1440,
+      "state": "linked-catalog-loading",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 246.328125
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 1644,
+      "linked_selection_retained": true
+    },
+    {
+      "width": 1440,
+      "state": "linked-loading",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 246.328125
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 1644,
+      "linked_selection_retained": true
+    },
+    {
+      "width": 1440,
+      "state": "linked-refused",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 305.71875
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 1644,
+      "linked_selection_retained": true,
+      "linked_retry_restored_selection": true
+    },
+    {
+      "width": 1440,
+      "state": "invalid-link",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 43,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 247.125
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 1644
+    },
+    {
+      "width": 390,
+      "state": "selected",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 330,
+        "height": 199,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 641.65625
+      },
+      "focus": "createController",
+      "ready_ms": 896
+    },
+    {
+      "width": 390,
+      "state": "source-pending",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 330,
+        "height": 211,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 0.203125
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 896
+    },
+    {
+      "width": 390,
+      "state": "source-ready",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 330,
+        "height": 303,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 0.203125
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 896,
+      "close_focus_restored": true
+    },
+    {
+      "width": 390,
+      "state": "switch-pending",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 484.640625
+      },
+      "focus": "architecture-status",
+      "ready_ms": 896,
+      "old_snapshot_visible": false
+    },
+    {
+      "width": 390,
+      "state": "switch-refused",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 484.640625
+      },
+      "focus": "architecture-status",
+      "ready_ms": 896,
+      "navigation": "Code \u2192 Components \u2192 Containers \u2192 Context \u2192 Containers \u2192 Components \u2192 Code",
+      "warm_svg_requests": 1
+    },
+    {
+      "width": 390,
+      "state": "source-refused",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 330,
+        "height": 249,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 0.203125
+      },
+      "focus": "architecture-document-preview-heading",
+      "ready_ms": 896
+    },
+    {
+      "width": 390,
+      "state": "linked-catalog-loading",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 484.640625
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 896,
+      "linked_selection_retained": true
+    },
+    {
+      "width": 390,
+      "state": "linked-loading",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 484.640625
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 896,
+      "linked_selection_retained": true
+    },
+    {
+      "width": 390,
+      "state": "linked-refused",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 582.03125
+      },
+      "focus": "war-room-architecture-tab",
+      "ready_ms": 896,
+      "linked_selection_retained": true,
+      "linked_retry_restored_selection": true
+    },
+    {
+      "width": 390,
+      "state": "invalid-link",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 330,
+        "height": 81,
+        "documentWidth": 390,
+        "viewport": 390,
+        "top": 485.4375
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 896
+    }
+  ],
+  "replay_sha256": "7171569185cf73e1f534a9bd2fe2422a8db2bab413dbdd40b9d8342d1be11b0e",
+  "screenshots": {
+    "1440-invalid-link.png": "dfad34fffacf196fbb07d6d41a8bdbacc7ded82300db1b1ce4cbbeba594834b9",
+    "1440-linked-catalog-loading.png": "098a3da02bdc21be45eea7f4e0d48b357824a7405cd96bc83bafeea821283dc3",
+    "1440-linked-loading.png": "e62495e5960ec0a4df9c385b1a1555bc22fbb3eba4f75483a06b28e3764b358c",
+    "1440-linked-refused.png": "c79bd2a0da090eb5958d4cb6aead51ebb3bc27bb34b718c94dcd1be3a4cf9673",
+    "1440-selected.png": "6e95ed088bc6e1caf162f288a8cd9b6dedd703c12e9c34657cecf5167b1fa13d",
+    "1440-source-pending.png": "86734edf4d9af833f3cc53d1382b126aa4c96341bb6ac195f3f02c53d205a3d5",
+    "1440-source-ready.png": "4b00b0f270e474f23990721347dc71b039a69ca5d99b7fa0970a22c0fda85a3e",
+    "1440-source-refused.png": "6e35711ca0b80aa3c786d06cdad64f7d767fecddc910e4852ac99f7da1c4ef5d",
+    "1440-switch-pending.png": "52246c818eb51fdaecba83a764571f854e5e18c1bf35bd508858ada0db31813a",
+    "1440-switch-refused.png": "9f0e0cadf2c84f50ce368c0b31f7a8d45fc3d3574eace236bbdf2a3c36baf7b4",
+    "390-invalid-link.png": "ac866dccf669fe84c73d5ae92b632b6b9fa1ffa7329d0a74227285cc7234bf43",
+    "390-linked-catalog-loading.png": "08bcd93959cb8886109406b9ac615aaf8b298287b556db36563144c0dc8996fe",
+    "390-linked-loading.png": "a54d6b388ea5a7b96b1d7b2f6c11dfb8032b494c3839e198d65593a5f29c215c",
+    "390-linked-refused.png": "144fd3eb59fe7f2c7bc6509fdc1133cd1668f2a7c5f3bb3abe6bce4df54d2e9b",
+    "390-selected.png": "f9e7820bf6590787214c3b4861c72c0391a32f55775da7a01772e8689d22a332",
+    "390-source-pending.png": "afdf95176f49925e6a9c6fda3d81231d0b35cdf6a70f2c16dd55d79c7e54e1e2",
+    "390-source-ready.png": "55831bdd1484b3c58183b8d4a5687c1510c54a60a28b0d956b50706ae31460bd",
+    "390-source-refused.png": "24cdc4e672aebe03788dfd19733c66606a6e5df472ae06bbf026c9fffa382bbc",
+    "390-switch-pending.png": "2953a2d09339b0028605d59bcc58520307b7130a3f5987598ee536a7218d544d",
+    "390-switch-refused.png": "ef2c0bb3d007d925f81d21c9118b2b40201f35db2950846de88e123917ca10b1"
+  }
+}

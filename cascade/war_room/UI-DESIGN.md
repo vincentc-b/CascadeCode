@@ -20,14 +20,19 @@ colors:
   plan-dark-panel: "#2a2a2e"
   light-success: "#166534"
   light-warning: "#92400e"
+  dark-error: "#ffb4a8"
+  plan-light-error: "#b00020"
+  plan-light-review-warning: "#8a4b00"
+  plan-light-focus: "#1f6feb"
 typography:
   panel-body:
     fontFamily: "system-ui, sans-serif"
-    fontSize: "0.78rem"
+    fontSize: "0.875rem"
+    lineHeight: 1.5
   panel-heading:
-    fontSize: "0.9rem"
+    fontSize: "1rem"
   panel-badge:
-    fontSize: "0.7rem"
+    fontSize: "0.75rem"
     fontWeight: 700
   evidence:
     fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace"
@@ -37,9 +42,10 @@ rounded:
   output: "4px"
   badge: "999px"
 spacing:
-  panel-padding: "0.6rem"
-  entry-padding: "0.5rem"
-  control-gap: "0.45rem"
+  panel-padding: "0.75rem"
+  entry-padding: "0.65rem"
+  control-gap: "0.5rem"
+  control-min-height: "2rem"
 components:
   dependency-panel:
     backgroundColor: "{colors.board-panel}"
@@ -61,15 +67,17 @@ are governed by [War Room DESIGN.md](DESIGN.md) and
 [REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).
 
 The tokens capture observed host styles and the shared dependency review panel.
-Other War Room components require their own rendered inspection before extending
-these component rules.
+The shared control height and focus tokens apply to board and plan controls,
+including architecture navigation.
 
 ## Colors
 
 The board uses a fixed dark palette. The plan viewer follows system light/dark
 preference. Use text and semantic status labels alongside success and warning
 colors. Blocked and ready panel borders use #b45309 and #15803d respectively.
-Use host variables and the shared component fallbacks. Sources:
+Use host variables and the shared component fallbacks. Error and warning
+copy on the plan uses theme-specific colors. Focus rings use the host accent
+with a 2px outline and 2px offset. Sources:
 `static/war_room.css`, `static/plan_viewer.css`, `static/dependency_review.css`.
 
 ## Typography
@@ -84,6 +92,7 @@ density. Wrap long evidence strings and keep copied identifiers exact.
 The board uses context, work and utilities columns with responsive adjustments.
 The shared dependency panel wraps controls and headings. Fields use a two-column
 label/value grid with a minimum 8.5rem label column and stack below 42rem.
+Architecture selectors and navigation controls wrap within the available width.
 Keep decision evidence, status and actions close enough to understand together.
 Use disclosures for secondary detail, with essential approval facts accessible
 at the decision. Verify the whole panel on desktop and narrow screens, including
@@ -100,7 +109,12 @@ emphasis for status and the active decision.
 Compact rounded rectangles define the panel, entries and output; pill badges
 carry short state labels. Native disclosure and checkbox affordances communicate
 interaction. Ensure focus remains visible on both host schemes and allow usable
-pointer targets with adequate spacing.
+pointer targets with adequate spacing. Shared buttons and selects use a
+2rem minimum height; dependency selections and disclosures use the same
+minimum. Keep the provider dialog close control square and aligned with the
+heading. Thread and inline compose groups use full borders with explicit
+state or line labels. Respect reduced-motion preference for toggle and
+comment affordance transitions.
 
 ## Components
 
@@ -123,6 +137,5 @@ pointer targets with adequate spacing.
 Use existing host tokens and shared rendering. Keep exact evidence available,
 preserve native keyboard and focus behavior, and inspect responsive populated,
 unavailable, blocked and pending states. Avoid unnecessary ornament, color-only
-status, obscured feedback or implicit authorization. Treat compact target
-spacing, feedback placement and focus across host schemes as areas for rendered
-accessibility review.
+status, obscured feedback or implicit authorization. Review target spacing, feedback placement, focus, long identifiers and
+text enlargement across host schemes using rendered states.

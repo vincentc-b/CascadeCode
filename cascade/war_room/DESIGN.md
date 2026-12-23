@@ -754,7 +754,9 @@ legacy provenance, and `detail_truncated` without opening a recovery ledger.
 
 Plan document GETs reuse a request-local physical board scan and merged board
 snapshot across document resolution, metadata, readiness and comparison
-projections. The top-level Epic readiness field reuses the metadata projection
+projections. A backlog Feature plan requests its parent Epic's focused board
+projection when it needs the shared Feature readiness result. The top-level
+Epic readiness field reuses the metadata projection
 rather than executing another authoritative planning readiness read. The
 10-second read deadline is unchanged; comment and plan reads do not acquire
 approval authority, and mutation boundaries still perform fresh validation.
@@ -827,24 +829,87 @@ without navigating away. The HTTP deadline regression in
 `tests/war_room/test_dispatch_routes.py` proves a slow activation response
 arrives past the generic request deadline.
 
-`REQ-WARROOM-REFRESH-001`: first board rendering must not wait for independent
-flight, boss, chat, audit or provider panels. The board and pending-brief
-cancellation lookup run concurrently, but both must finish before board actions
-are enabled; cancellation safety is not traded for responsiveness. Optional panel
-requests do not delay startup polling. Existing forced post-action freshness and
-single-flight board reads remain intact. After each successful board load, the
-browser compares the sorted Feature ID and URL pairs awaiting review with the
-previous load. A change triggers a background refresh of Open Reviews. Plan
-approval and Epic closure use the fresh board read after their lifecycle action.
-Forge changes become visible after the worker observes them and the browser
-loads the updated board.
+`REQ-WARROOM-REFRESH-001`: The first board render is independent of flight,
+dispatch summary, chat, audit, provider and pending-brief cancellation reads.
+Cancellation controls are disabled while their separate lookup is pending or
+unavailable and are refreshed when the lookup completes. Load the dispatch
+summary, Open merge requests and Providers when their collapsed panels are
+expanded. Authoritative review and provider actions remain explicit. The
+browser starts supervisor health and audit reads alongside the initial board,
+then chooses an active Epic when one is present, including an Epic whose
+authoritative document lives in a registered worktree. Room focus follows the
+attached team until the operator changes it.
 
-`DEC-WARROOM-REFRESH-001`: serialize Epic readiness from the same request-scoped
+`REQ-WARROOM-REFRESH-002`: `GET /api/board?view=focused` enriches the Epic
+cards, the Features of the selected Epic or all active Epics, and only the Tasks
+of a selected Feature. The configured completed-Epic display limit still applies.
+The optional `room_feature` query retains the attached
+Feature's room projection when its board lens changes. `epic` and `feature`
+select the board scope. The compatible unscoped `GET /api/board` continues to
+return the full Feature and Task projections and bounded Epic history. Scope
+affects presentation, while dependency and lifecycle evaluation retain the
+complete merged board as input. The focused
+response includes global recovery incident notifications and feature attention
+even when the corresponding cards are outside the selected lens.
+
+`DEC-WARROOM-REFRESH-001`: Serialize Epic readiness from the same request-scoped
 board snapshot used for the rest of the response. `project_epic_plan_readiness`
 is explicitly a read projection; it does not refresh all registered worktrees per
 Epic. `compute_epic_plan_readiness` and approval/sign-off/dispatch boundaries still
 fetch authoritative dependency evidence independently of a supplied or cached board.
 A UI snapshot is never permission to execute a lifecycle action.
+
+`DEC-WARROOM-REFRESH-002`: Apply the focus before costly per-row projections.
+[`board_view_from_index`](serialize.py) batches Epic review snapshots and
+completed-Epic staging, retains full pending-review revision evidence when a
+backlog Feature requires readiness, and otherwise projects only the selected
+Features' delivery evidence. [`loadBoardView`](static/war_room.js) shares an
+in-flight read for the same scope and queues a fresh read after a scope change
+or lifecycle action. A response for a superseded scope is discarded. Ordinary
+visible-tab board polling waits ten seconds after a successful read and backs
+off to at most sixty seconds on failure. Selection, relevant new toasts and
+confirmed actions can request an immediate read. Open Reviews refreshes when
+its panel is open and the projected review membership changes. Initial toast
+history is the most recent 100 toasts; later reads use the acknowledged byte
+cursor, and the browser retains the most recent 200 displayed toasts. The
+unscoped toast API continues to expose the full event history.
+
+`DEC-WARROOM-REFRESH-003`: One server-side board projection may run at a time.
+[`WarRoomRequestHandler._handle_board`](server.py) admits a competing read only
+if the current projection releases its lock within the short acquisition
+window (at most 500 ms). An occupied slot returns HTTP 503 with `Retry-After`;
+disconnecting a timed-out client does not release the running projection.
+The handler releases the lock when projection and response writing finish,
+including errors. [`_json_response_with_headers`](server.py) negotiates gzip
+for JSON responses of at least 4096 bytes and sends the encoded length and
+`Vary: Accept-Encoding`. The SSH-forwarded browser therefore receives a small
+focused payload while the existing uncompressed JSON representation remains
+available to other clients.
+
+```mermaid
+sequenceDiagram
+    participant UI as Browser board
+    participant HTTP as War Room HTTP
+    participant Board as Canonical merged board
+    participant View as Dashboard projection
+    UI->>HTTP: GET /api/board?view=focused
+    HTTP->>HTTP: Acquire one board read slot
+    alt Slot available
+        HTTP->>Board: Request-local snapshot
+        HTTP->>View: Scope + complete board, batched evidence
+        View-->>HTTP: Visible rows and global notifications
+        HTTP-->>UI: Negotiated compressed JSON
+        UI->>UI: Render matching lens and select active room
+        UI->>HTTP: Request details on selection or panel expansion
+    else Projection still running
+        HTTP-->>UI: 503, Retry-After
+        UI->>UI: Back off until a fresh read succeeds
+    end
+```
+
+The [HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+(`cascade-war-room-http-code`, `cascade-dashboard-code`) link request
+admission, JSON encoding, initial panel setup, board scope and projection.
 
 Where planning architecture evidence is required, Epic readiness names a
 missing, pending, stale or incomplete proposal as a sign-off blocker. A
@@ -862,8 +927,15 @@ not an additional stale-state cache or a relaxation of document validation.
 Regression evidence: `tests/epic/test_plan_readiness.py` verifies no per-Epic fresh
 scan in board serialization while authorization still refreshes; board parser
 compatibility and unsafe-tag rejection are covered in `tests/board/test_parse.py`.
-The refresh race harness covers cancellation lookup, optional-panel independence,
-and forced post-action reads.
+The [refresh race harness](../../tests/war_room/war_room_refresh_races.mjs)
+covers independent cancellation lookup, optional-panel loading, superseded
+scopes and forced post-action reads. [Board projection scenarios](../../tests/war_room/test_completed_epic_board.py)
+verify that hidden Features and Tasks bypass per-row projection while selected
+rows retain their data. [HTTP read scenarios](../../tests/war_room/test_http_read.py)
+exercise gzip, bounded toast history and overlapping timed-out board requests.
+[Browser scenarios](../../tests/war_room/test_ui_render.py) verify on-demand
+Task and utility reads and [attention navigation](../../tests/war_room/test_feature_attention_api.py)
+verifies focus and durable acknowledgement across refreshes.
 
 Board serialization also batches completed-Epic staging checks into one integration
 registry snapshot, and shares one durable recovery-action snapshot between incident
@@ -1347,9 +1419,11 @@ and parent selection in the combined canvas. [Viewport regression scenarios](../
 cover rapid rerenders and new pinned revisions.
 
 The board is a larger bounded read than ordinary sidecar GETs: allow 45 seconds
-server-side and 50 seconds in the browser, retaining single-flight polling. A
-cold scan under startup recovery can exceed the generic ten-second read limit.
-Other request deadlines and lifecycle admission remain unchanged.
+server-side and 50 seconds in the browser, retaining single-flight polling as
+specified in `DEC-WARROOM-REFRESH-003`. A cold scan under startup recovery can
+exceed the generic ten-second read limit. On-demand dispatch-summary and
+open-review reads allow 85 seconds server-side and 90 seconds in the browser.
+Lifecycle admission continues to use its own fresh checks.
 
 A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.
 
@@ -1569,3 +1643,100 @@ visual identity, tokens and interaction guidance. The root
 [renderInto](static/dependency_review_ui.js) supplies its rendered states.
 The [Workspace visual context contract](../workspace/DESIGN.md#visual-context-ownership)
 governs how review tools consume these inputs.
+
+### Operational presentation
+
+`REQ-WARROOM-PRESENTATION-001`: Board, chat, plan, comparison, settings,
+review and recovery controls expose loading, empty, pending, refused and
+successful states where applicable. Status is expressed in text as well as
+color. Controls and evidence remain usable at narrow and desktop widths,
+with visible keyboard focus and continuity across presentation refreshes.
+Exact revision, dependency, authority and action evidence remains accessible.
+
+`DEC-WARROOM-PRESENTATION-001`: The four host and shared component styles
+([board](static/war_room.css), [plan](static/plan_viewer.css),
+[dependency review](static/dependency_review.css),
+[architecture](static/architecture_tab.css)) implement the visual system.
+The hosts retain their existing palettes. Browser presentation derives
+eligibility and results from canonical projections and explicitly invoked
+actions; authority, durable receipts, deduplication and recovery remain
+with their owning services. Presentation can group evidence and feedback
+without changing action payloads or retry identities.
+
+The [Dashboard Code](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view anchors `loadBoardView` and `reportBoardLoadFailure` in
+[war_room.js](static/war_room.js), `bootstrapPlanViewer` in
+[plan_viewer.js](static/plan_viewer.js), and `changeProviderRecovery` /
+`updateProviderRecoveryDialogState` in the board host. Shared dependency
+`renderInto` and `runAction` in [dependency_review_ui.js](static/dependency_review_ui.js)
+present outstanding prerequisites, exact binding and independent approval and retry
+actions. Board reads use `refreshBoard` → `loadBoardView` → `reportBoardLoaded`;
+the wrapper calls `reportBoardLoadFailure` on rejection and retains the last good
+board. The Plan bootstrap reads `meta.software_dependency_status` on an active
+Epic document, then calls `initDependencyReviewChrome` to mount the same renderer.
+The projection callback invokes `applyReadinessToPlanBar` in
+[epic_plan_readiness_ui.js](static/epic_plan_readiness_ui.js). Board and document
+reads share [work_meta_to_dict](serialize.py), through
+`WarRoomRequestHandler._handle_doc_with_snapshot` and `work_doc_to_dict` for
+documents. Action responses carry `dependency_status`.
+
+`runAction` moves focus to adjacent feedback when the initiating control held
+focus, disables that control, and records each pending action. `settleAction`
+waits for all overlapping actions before `reconcile` calls `readProjection`
+(GET /api/doc/{epicId}) for current software status. A single response can
+apply its returned projection. Manifest revision alone cannot order evidence
+within a revision. A failed reconciliation offers a read-only refresh while
+mutation controls remain disabled. Host generation, attachment and feedback
+membership guard delayed callbacks against replacing a newer or detached panel.
+Approval saved and blocked verification remain separately visible. Retry
+transport ambiguity retains the submitted identity under
+DEC-WARROOM-DEPENDENCY-001; `retireRequestId` compares the exact submitted key
+and ID before retiring acknowledged retry storage. Server authority and receipts
+remain with the dependency action handlers `handle_ping_team` and
+`handle_installation_approval`.
+
+The Architecture browser Code view anchors `createController`, `loadSnapshot`,
+`renderTargetDetail` and `openDocumentResource` in
+[architecture_tab.js](static/architecture_tab.js). Context changes clear the
+prior snapshot and obsolete resource requests. Linked catalog and snapshot
+loading retain the requested pin and selection until resolution, including
+refusal and explicit retry. Snapshot projection reads use
+[snapshot_projection](architecture_routes.py); only current generation and
+resolved context can present results. Pinned document/source preview opens
+adjacent to the selected detail and returns focus to its initiating control.
+Diagram comparison Code anchors `initPairedC4Review`, `createPairedNavigation`
+and `createSemanticC4Viewer` in the plan host. The HTTP Code view retains the
+authorized action handlers. These are browser and HTTP collaborators within
+the War Room components view.
+
+```mermaid
+flowchart TD
+    Read[Canonical Board or document GET] --> Present[Present shared projection]
+    Present --> Action[Explicit approved or retry action]
+    Action --> Pending[Pending adjacent feedback]
+    Pending --> Settled[Record action result or refusal]
+    Settled --> Current{Current attached generation?}
+    Current -->|No| Discard[Discard obsolete presentation]
+    Current -->|Yes| Overlap{Overlapping actions?}
+    Overlap -->|No| Apply[Apply returned projection if available]
+    Overlap -->|Yes| Wait[Wait for all actions to settle]
+    Wait --> Refresh[Canonical document GET]
+    Refresh -->|Success and current| Apply
+    Refresh -->|Read failure| Recovery[Show feedback and read-only refresh]
+    Recovery --> Refresh
+    Apply --> Present
+    Reload[Reload or reconnect] --> Read
+```
+
+A refused or interrupted Board or Plan read leaves the operator able to recover
+through the existing read/refresh paths. Provider inventory and pinned
+architecture generations reject obsolete responses. Reload resolves current
+projections; an explicit architecture deep link restores the pinned
+selection under REQ-WARROOM-C4-001. Browser focus and view state are local
+presentation state. Durable authority remains with the corresponding services.
+
+Verification uses the actual [responsive layout tests](../../tests/war_room/test_responsive_layout.py),
+[dependency UI tests](../../tests/war_room/test_dependency_review_ui.py),
+[provider dialog tests](../../tests/war_room/test_provider_recovery_dialog_ui.py),
+[plan tests](../../tests/war_room/test_plan_viewer.py) and
+[architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py).

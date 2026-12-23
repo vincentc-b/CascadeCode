@@ -2,7 +2,7 @@
   const app = document.getElementById("war-room-app");
   if (!app) return;
 
-  const defaultEpicId = app.dataset.defaultEpicGraphId || "epic_001";
+  let defaultEpicId = app.dataset.defaultEpicGraphId || "epic_001";
   let focusGraphId = defaultEpicId;
   let attachedGraphId = null;
   let toastOffset = 0;
@@ -39,6 +39,8 @@
   const el = {
     board: document.getElementById("war-room-board"),
     bossSummary: document.getElementById("boss-view-summary"),
+    bossPane: document.getElementById("boss-view-pane"),
+    openReviewsPane: document.getElementById("open-reviews-pane"),
     chatGraphId: document.getElementById("chat-graph-id"),
     chatMessages: document.getElementById("chat-messages"),
     transcriptLoadOlder: document.getElementById("transcript-load-older"),
@@ -529,6 +531,7 @@
     if (pendingBriefCancelRefreshInFlight) return pendingBriefCancelRefreshInFlight;
     if (!force && Date.now() < pendingBriefCancelRefreshAt) return Promise.resolve();
     const version = pendingBriefCancelVersion;
+    pendingBriefCancelLookupOk = false;
     pendingBriefCancelRefreshInFlight = apiGet("/api/brief/cancellations")
       .then(function (body) {
         if (version === pendingBriefCancelVersion) {
@@ -996,12 +999,19 @@
         boardFocus = BoardFocusApi.toggleEpicSelection(boardFocus, item.id, lastBoardView);
       }
       renderBoard(lastBoardView);
-      const first = el.board.querySelector('.board-row[data-tier="feature"] .feature-new-marker');
-      const firstRow = first && first.closest(".board-row");
-      const plan = firstRow && Array.from(firstRow.querySelectorAll("button")).find(function (candidate) {
-        return candidate.textContent === "View plan";
-      });
-      if (plan && typeof plan.focus === "function") plan.focus();
+      function focusFirstNewFeature() {
+        const first = el.board.querySelector('.board-row[data-tier="feature"] .feature-new-marker');
+        const firstRow = first && first.closest(".board-row");
+        const plan = firstRow && Array.from(firstRow.querySelectorAll("button")).find(function (candidate) {
+          return candidate.textContent === "View plan";
+        });
+        if (!plan || typeof plan.focus !== "function") return false;
+        plan.focus();
+        return true;
+      }
+      if (!focusFirstNewFeature()) {
+        refreshBoard({ refreshRelated: false, forceFresh: false }).then(focusFirstNewFeature);
+      }
     });
     actions.appendChild(button);
   }
@@ -2352,6 +2362,7 @@
           lastBoardView
         );
         renderBoard(lastBoardView);
+        refreshBoard({ refreshRelated: false, forceFresh: false });
         refreshFlightReport();
       });
     }
@@ -2365,6 +2376,7 @@
           lastBoardView
         );
         renderBoard(lastBoardView);
+        refreshBoard({ refreshRelated: false, forceFresh: false });
       });
     }
 
@@ -2764,19 +2776,17 @@
   function reconcileRecoveryIncidentToasts(view) {
     if (!view || !el.toastList) return;
     const active = {};
-    ["epics", "features", "tasks"].forEach(function (tier) {
-      const lanes = view[tier] || {};
-      Object.keys(lanes).forEach(function (lane) {
-        (lanes[lane] || []).forEach(function (item) {
-          const incident = item && item.recovery_incident;
-          if (!incident || typeof incident.state !== "string") return;
-          const key = recoveryIncidentKey(item, incident);
-          active[key] = true;
-          if (recoveryIncidentTransitions[key] === incident.state) return;
-          recoveryIncidentTransitions[key] = incident.state;
-          appendRecoveryIncidentToast(item, incident);
-        });
-      });
+    const items = view.recovery_incidents || ["epics", "features", "tasks"].flatMap(function (tier) {
+      return Object.values(view[tier] || {}).flat();
+    });
+    items.forEach(function (item) {
+      const incident = item && item.recovery_incident;
+      if (!incident || typeof incident.state !== "string") return;
+      const key = recoveryIncidentKey(item, incident);
+      active[key] = true;
+      if (recoveryIncidentTransitions[key] === incident.state) return;
+      recoveryIncidentTransitions[key] = incident.state;
+      appendRecoveryIncidentToast(item, incident);
     });
     Object.keys(recoveryIncidentTransitions).forEach(function (key) {
       if (!active[key]) delete recoveryIncidentTransitions[key];
@@ -3121,8 +3131,9 @@
   }
 
   async function refreshBossView() {
+    if (el.bossPane && !el.bossPane.open) return;
     try {
-      const summary = await apiGet("/api/boss_view");
+      const summary = await apiGet("/api/boss_view", 90000);
       renderBossView(summary);
     } catch (_e) {
       /* optional panel */
@@ -3628,12 +3639,11 @@
     attachedGraphId = graphId;
     focusGraphId = graphId;
     if (kind === "feature" && boardFocus && BoardFocusApi) {
-      const view = await loadBoardView();
-      const featureItem = BoardFocusApi.findFeatureItem(view, graphId);
+      const featureItem = BoardFocusApi.findFeatureItem(lastBoardView, graphId);
       if (featureItem) {
         boardFocus = BoardFocusApi.applyFeatureSelection(boardFocus, featureItem);
       }
-      renderBoard(view);
+      await loadBoardView();
     }
     updateFocusUi(kind);
     await loadChat();
@@ -3650,7 +3660,7 @@
     setStatus("Detached — Epic War Room.");
   }
 
-  function updateFocusUi(kind) {
+  function updateFocusUi(kind, deferReads) {
     el.chatGraphId.textContent = focusGraphId;
     const attached = attachedGraphId === focusGraphId;
     el.chatBody.disabled = !attached;
@@ -3674,6 +3684,7 @@
     el.btnDetach.hidden = !attachedGraphId;
     renderCurrentDependencySummary(lastBoardView);
     renderFeatureRoomReview(lastBoardView);
+    if (deferReads) return;
     loadCurrentRecoveryProgress(focusGraphId).catch(function () {
       /* The persistent current-progress panel reports typed failures. */
     });
@@ -3713,6 +3724,7 @@
 
   let openReviewMembership = null;
   let boardRefreshInFlight = null;
+  let boardRefreshScope = null;
   let relatedRefreshInFlight = null;
 
   function reportBoardLoaded(view) {
@@ -3735,26 +3747,47 @@
     retry.disabled = false;
   }
 
+  function boardScopeQuery() {
+    let query = "&view=focused";
+    if (boardFocus && boardFocus.selected_epic_id) query += "&epic=" + encodeURIComponent(boardFocus.selected_epic_id);
+    if (boardFocus && boardFocus.selected_feature_id) query += "&feature=" + encodeURIComponent(boardFocus.selected_feature_id);
+    if (attachedGraphId && attachedGraphId.startsWith("feat_")) query += "&room_feature=" + encodeURIComponent(attachedGraphId);
+    return query;
+  }
+
+  function adoptInitialRoom(view) {
+    if (lastBoardView) return;
+    const active = (view.epics && view.epics["2_active"]) || [];
+    if (active.length && !active.some(function (item) { return item.id === defaultEpicId; })) {
+      defaultEpicId = active[0].id;
+      if (!attachedGraphId) focusGraphId = defaultEpicId;
+      amendmentEpicId = defaultEpicId;
+    }
+    updateFocusUi("epic");
+  }
+
   /** Share idle reads, but fetch again after an action if an older read is pending. */
   function loadBoardView(forceFresh) {
+    const scope = boardScopeQuery();
     if (boardRefreshInFlight) {
-      if (forceFresh) {
+      if (forceFresh || boardRefreshScope !== scope) {
         return boardRefreshInFlight.catch(function () {}).then(function () {
-          return loadBoardView(true);
+          return loadBoardView(forceFresh);
         });
       }
       return boardRefreshInFlight;
     }
     // Cancellation state controls destructive-action availability; load it
     // alongside the board rather than adding a second serial network round trip.
+    boardRefreshScope = scope;
+    let boardRendered = false;
     boardRefreshInFlight = Promise.all([
-      apiGet("/api/board?_=" + Date.now(), BOARD_LOAD_DEADLINE_MS),
-      refreshPendingBriefCancels(!!forceFresh),
-    ])
-      .then(function (results) {
-        const view = results[0];
+      apiGet("/api/board?_=" + Date.now() + scope, BOARD_LOAD_DEADLINE_MS).then(function (view) {
+        if (scope !== boardScopeQuery()) return view;
+        adoptInitialRoom(view);
         renderLoadedBoard(view);
         reportBoardLoaded(view);
+        boardRendered = true;
         const membership = Object.values(view.features || {}).flat()
           .filter(function (row) { return row.review && row.review.state === "awaiting_review"; })
           .map(function (row) { return [row.id, row.review.url]; })
@@ -3765,12 +3798,16 @@
             .map(function (row) { return [row.id, row.implementation_review.review_url]; }))
           .sort();
         const signature = JSON.stringify(membership);
-        if (openReviewMembership !== null && signature !== openReviewMembership) {
+        if (el.openReviewsPane && el.openReviewsPane.open && openReviewMembership !== null && signature !== openReviewMembership) {
           refreshOpenReviews({ userInitiated: false });
         }
         openReviewMembership = signature;
         return view;
-      })
+      }),
+      refreshPendingBriefCancels(!!forceFresh).then(function () {
+        if (boardRendered && lastBoardView && scope === boardScopeQuery()) renderLoadedBoard(lastBoardView);
+      }),
+    ]).then(function (results) { return results[0]; })
       .finally(function () {
         boardRefreshInFlight = null;
       });
@@ -3792,7 +3829,7 @@
     try {
       await loadBoardView(forceFresh);
       if (refreshRelated) {
-        await refreshRelatedPanels();
+        refreshRelatedPanels().catch(function () {});
       }
       return true;
     } catch (err) {
@@ -3806,8 +3843,8 @@
     return refreshBoard({ refreshRelated: false, forceFresh: false });
   }
 
-  const BOARD_POLL_BASE_MS = 3000;
-  const BOARD_POLL_MAX_MS = 30000;
+  const BOARD_POLL_BASE_MS = 10000;
+  const BOARD_POLL_MAX_MS = 60000;
   let boardPollDelayMs = BOARD_POLL_BASE_MS;
   let boardPollTimer = null;
 
@@ -4168,7 +4205,7 @@
     if (toastPollInFlight) return;
     toastPollInFlight = true;
     try {
-      const data = await apiGet("/api/toasts?after=" + toastOffset);
+      const data = await apiGet("/api/toasts?after=" + toastOffset + (toastHistoryLoaded ? "" : "&recent=1"));
       if (typeof data.offset === "number" && data.offset > toastOffset) {
         toastOffset = data.offset;
       }
@@ -4224,6 +4261,7 @@
       if (newToasts.length > 0 && !replayingHistory) {
         await refreshBoard();
       }
+      while (el.toastList.children.length > 200) el.toastList.lastElementChild.remove();
     } catch (_e) {
       /* ignore transient toast poll errors */
     } finally {
@@ -4346,7 +4384,7 @@
             openReviewsList: el.openReviewsList,
             btnRefreshOpenReviews: el.btnRefreshOpenReviews,
           },
-          apiGet: apiGet,
+          apiGet: function (path) { return apiGet(path, 90000); },
           apiPost: function (path, payload) {
             return apiPost(path, payload, LIFECYCLE_ACTION_DEADLINE_MS);
           },
@@ -4360,6 +4398,9 @@
   }
 
   function refreshOpenReviews(options) {
+    if (el.openReviewsPane && !el.openReviewsPane.open && options && options.userInitiated === false) {
+      return Promise.resolve();
+    }
     if (openReviewsPane) {
       return openReviewsPane.refreshOpenReviews(options);
     }
@@ -4504,7 +4545,7 @@
   }
 
   async function refreshProviders() {
-    if (!el.providersList) return;
+    if (!el.providersList || (el.providersPane && !el.providersPane.open)) return;
     try {
       const data = await apiGet("/api/providers");
       renderProviders(data);
@@ -4585,7 +4626,20 @@
 
   async function bootstrapWarRoom() {
     wireCompletedCollapseControls();
-    updateFocusUi("epic");
+    updateFocusUi("epic", true);
+    // The health indicator is useful even if the board is still loading.
+    pollSupervisorHealth();
+    pollAuditStatus();
+
+    if (el.bossPane) el.bossPane.addEventListener("toggle", function () {
+      if (el.bossPane.open) refreshBossView();
+    });
+    if (el.providersPane) el.providersPane.addEventListener("toggle", function () {
+      if (el.providersPane.open) refreshProviders();
+    });
+    if (el.openReviewsPane) el.openReviewsPane.addEventListener("toggle", function () {
+      if (el.openReviewsPane.open) refreshOpenReviews();
+    });
 
     // Load the board first. It supplies the lens used by flight and avoids a
     // burst of duplicate board/flight/boss requests during startup.
@@ -4594,16 +4648,13 @@
     // has established the focus lens, so these can now refresh independently.
     Promise.allSettled([
       refreshRelatedPanels(),
-      loadChat({ userInitiated: true }).catch(function (err) {
+      (lastBoardView ? loadChat({ userInitiated: true }) : Promise.resolve()).catch(function (err) {
         reportChatLoadFailure(err, { userInitiated: true });
       }),
       refreshAmendments(),
-      refreshProviders(),
-      refreshOpenReviews({ userInitiated: false }),
       pollToasts(),
-      pollSupervisorHealth(),
-      pollAuditStatus(),
     ]);
+
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     if (!document.hidden) scheduleBoardPoll(boardPollDelayMs);
@@ -4617,7 +4668,7 @@
       if (!document.hidden) pollToasts();
     }, 2000);
     setInterval(function () {
-      if (!document.hidden) pollChatSidecar();
+      if (!document.hidden && lastBoardView) pollChatSidecar();
     }, 3000);
   }
 
