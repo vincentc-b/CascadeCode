@@ -396,6 +396,8 @@
     options = options || {};
     const roles = options.roles || BRIEF_STACK_ROLES;
     if (!container) return;
+    const focused = document.activeElement;
+    const restore = focused && container.contains?.(focused) ? focused.dataset : null;
     container.replaceChildren();
     const provider = providerById(inventory, selection.provider);
     roles.forEach(function (role) {
@@ -408,6 +410,7 @@
       modelSelect.dataset.role = role;
       modelSelect.dataset.kind = "model";
       modelSelect.required = true;
+      modelSelect.setAttribute?.("aria-label", (ROLE_LABELS[role] || role) + " model");
       modelSelect.disabled = !provider;
       (provider ? provider.models : []).forEach(function (model) {
         const option = document.createElement("option");
@@ -444,6 +447,7 @@
         const reasoningSelect = document.createElement("select");
         reasoningSelect.dataset.role = role;
         reasoningSelect.dataset.kind = "reasoning";
+        reasoningSelect.setAttribute?.("aria-label", (ROLE_LABELS[role] || role) + " reasoning");
         choices.forEach(function (choice) {
           const option = document.createElement("option");
           option.value = choice.value;
@@ -468,6 +472,11 @@
       }
 
       container.appendChild(wrap);
+      if (restore && restore.role === role) {
+        const replacement = restore.kind === "reasoning"
+          ? wrap.querySelector('select[data-kind="reasoning"]') || modelSelect : modelSelect;
+        if (!replacement.disabled) replacement.focus();
+      }
     });
   }
 
