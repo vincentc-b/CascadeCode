@@ -318,3 +318,48 @@ need no edit for this evidence-only handoff: it introduces no implementation,
 interface, state or architecture change. Implementing owners must reconcile
 actual changed symbols and normal/refusal/restart behavior before delivery.
 No new architecture publication, sign-off, test run or branch update is claimed.
+
+### Architect disposition for the pre-history-change failures
+
+The two failures cross an existing lifecycle boundary rather than establishing
+a new architecture boundary. The split-root early return is owned initially by
+the Boss/Watchdog seam at `cascade/boss/rollup.py::try_complete_feature` and
+`cascade/watchdog/incident_postcheck.py::reconcile_open_review_repair`. The
+colocated reason mismatch is likewise postcheck evidence until a trace proves
+that an earlier continuation or publisher stage failed to persist its current
+obligation. The earlier `dispatch_audit_recovery` timeout remains a separate
+Watchdog scheduling symptom; do not infer a common cause from the shared test
+module or scenario name.
+
+Feature 002 Task 003 must identify the first divergent durable record on the
+exact integrated candidate. Its evidence must compare the persisted action,
+generation, current runtime identity, candidate/publication receipt and
+postcheck input before and after restart. If those records are missing or stale
+before `try_complete_feature` invokes the postcheck, Feature 002 owns the
+continuation correction. If they are current and the postcheck or closeout
+consumes them incorrectly, Feature 004 owns the correction and independent
+acceptance. Feature 003 receives work only when the trace proves that ordinary
+owner execution, scoped publication or independent-verifier admission produced
+the incorrect or absent record. This routing preserves one writer and prevents
+a speculative corrective Task in three Features.
+
+The affected native Code-view inventory is `cascade-boss-code` and
+`cascade-watchdog-code` for the currently observed symptoms. Add
+`cascade-feature-code`, `cascade-task-code`, `cascade-teams-code` or the
+publisher view only when the causal trace reaches those owners. Any delivered
+fix must reconcile the corresponding owning DESIGN.md, model and source
+contract with real changed symbols and declaration kinds, and must prove the
+normal, refusal and restart sequence. Exact-candidate verification must retain
+both expected pending stages as distinct facts: a verified repair generation
+does not establish a current loaded runtime, and neither fact alone establishes
+closeout. The negative suite must preserve generation, claim/budget, work and
+human review authority when evidence is unavailable.
+
+Landscape/context, containers and components remain unchanged for this routing:
+the same supervisor, Boss, Watchdog, runtime identity, action/receipt stores and
+forge boundary participate. The existing `cascade-supervisor-components` and
+`cascade-team-components` views already show those collaborations. No current
+DESIGN.md or C4 edit is justified until diagnosis changes implemented behavior;
+the implementing Feature must reconcile the exact final diff and Feature 004
+must independently verify context-to-Code navigation, Level up, deep links,
+pinned source opening and warm reuse for every view actually changed.
