@@ -76,6 +76,11 @@ evidence rather than permission to infer, redirect, repair or delete records.
 Terminal-history and cancellation-provenance comparison remains a separate
 admission proof.
 
+The physical scanner and pinned closeout reader share
+[`is_board_evidence`](parse.py). Prose Markdown in the reserved Epic `_planning`
+directory and marked amendment diffs are evidence. Frontmatter-bearing planning
+files, unmarked amendment diffs, and nonregular entries still undergo validation.
+
 ```mermaid
 flowchart TD
     Candidate[Exact candidate root] --> Walk[Walk physical tier directories without following symlinks]

@@ -33,7 +33,7 @@ from cascade.board.gitutil import (
 )
 from cascade.board.id_reservations import reset_id_reservations as reset_id_reservations
 from cascade.board.lock import process_lock
-from cascade.board.parse import parse_doc, parse_text, render_doc
+from cascade.board.parse import is_board_evidence, parse_doc, parse_text, render_doc
 from cascade.board.paths import column_dir, status_for_column
 from cascade.board.types import BoardIndex, Column, WorkDoc, WorkId, WorkMeta, WorkTier
 from cascade.board.validate import validate_doc, validate_physical_identity
@@ -196,17 +196,12 @@ def scan_physical_board(root: Path) -> BoardIndex:
 
     records: list[WorkMeta] = []
     occurrences: dict[str, list[Path]] = {}
-    amendment_dir = docs_root / "epics" / "2_active" / "_amendments"
     for path in sorted(paths):
-        # The amendment store publishes a unified diff here alongside its metadata.
-        # The walker still checks symlinks and non-regular files in this directory.
         try:
-            if path.parent == amendment_dir and path.match("feat_*.diff.md"):
-                with path.open("rb") as diff:
-                    marker = b"<!-- Amendment: "
-                    if diff.read(len(marker)) == marker:
-                        continue
-            meta = parse_doc(path).meta
+            contents = path.read_text(encoding="utf-8")
+            if is_board_evidence(path.relative_to(physical_root), contents):
+                continue
+            meta = parse_text(contents, path).meta
         except (SchemaError, OSError, UnicodeDecodeError) as exc:
             issues.append(f"malformed {path}: {exc}")
             continue

@@ -72,7 +72,12 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
     (amendments / "feat_001_001_feature_breakdown.diff.md").write_text(
         "<!-- Amendment: Feature breakdown -->\n--- before\n+++ after\n"
     )
+    planning = root / "docs/epics/2_active/_planning"
+    planning.mkdir()
+    (planning / "epic_001_architecture_proposal.md").write_text("# Proposal\n")
     assert set(scan_physical_board(root).by_id) == {"epic_001", "feat_001_001"}
+    misplaced = planning / epic.meta.path.name
+    misplaced.write_bytes(epic.meta.path.read_bytes())
 
     invalid_amendment = amendments / "feat_001_unmarked.diff.md"
     invalid_amendment.write_text("invalid card")
@@ -111,6 +116,7 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
         ambiguous_filename,
         wrong_parent,
         linked,
+        misplaced,
     ):
         assert str(path) in message
     assert "duplicate id feat_001_001" in message
