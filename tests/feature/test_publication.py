@@ -99,7 +99,24 @@ def _completed_feature(
     deliverable = run.worktree / "product.py"
     deliverable.write_text("VALUE = 1\n", encoding="utf-8")
     swe_commit("implement value", task_id="task_001", task_run=run, root=root)
-    assert merge_task_branch("task_001", root=root).ok
+    if remote_state == "mixed_checkpoint":
+        from cascade.task.execution import mark_awaiting_merge
+        from cascade.task_rollup import queue_task_merge, retry_pending_task_merges
+
+        _git(run.worktree, "merge", "--no-edit", feature_entry.branch)
+        deliverable.write_text("VALUE = 2\n", encoding="utf-8")
+        _git(run.worktree, "add", "product.py")
+        _git(run.worktree, "commit", "-m", "refine value", "-m", "Cascade-Task: task_001")
+        mark_awaiting_merge("task_001", root=root)
+        queue_task_merge("task_001", root=root, delivery_evidence={
+            "task_id": "task_001",
+            "deliverable_sha": _git(run.worktree, "rev-parse", "HEAD"),
+            "feature_base_sha": _git(feature_entry.path, "rev-parse", "HEAD"),
+        })
+        assert retry_pending_task_merges(root) == ["task_001"]
+        _git(feature_entry.path, "update-ref", "refs/remotes/origin/feat/feat_001", "HEAD")
+    else:
+        assert merge_task_branch("task_001", root=root).ok
 
     write_closeout("feat_001", "Implemented and validated product.py.", root=feature_entry.path)
     # Publication is valid while active; terminal completion waits for review.
@@ -363,6 +380,52 @@ def test_prepare_feature_publication_rejects_malformed_partial_remote(
 
     with pytest.raises(GitError, match="needs exactly one Cascade-Task trailer"):
         prepare_feature_publication("feat_001", root=root)
+
+
+def test_prepare_feature_publication_replaces_receipted_mixed_checkpoint(tmp_path, monkeypatch):
+    # Keep the active Feature available for the explicit publication boundary.
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+    remote_tip = _git(entry.path, "rev-parse", "refs/remotes/origin/feat/feat_001")
+    final_tree = _git(entry.path, "rev-parse", "HEAD^{tree}")
+    history = prepare_feature_publication("feat_001", root=root)
+
+    assert history.task_ids == ("task_001",)
+    assert history.remote_lease_sha == remote_tip
+    assert _git(entry.path, "rev-parse", "HEAD^{tree}") == final_tree
+    assert prepare_feature_publication("feat_001", root=root) == history
+
+    moved = _git(entry.path, "commit-tree", f"{remote_tip}^{{tree}}", "-p", remote_tip,
+                 "-m", "remote moved during publication")
+    _git(entry.path, "update-ref", "refs/remotes/origin/feat/feat_001", moved)
+    with pytest.raises(GitError, match="has diverged"):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(entry.path, "rev-parse", "HEAD") == history.tip_sha
+
+
+def test_prepare_feature_publication_rejects_unreceipted_tag_on_mixed_checkpoint(tmp_path, monkeypatch):
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+    (entry.path / "unverified.py").write_text("extra = True\n")
+    _git(entry.path, "add", "unverified.py")
+    _git(entry.path, "commit", "-m", "unverified publication", "-m", "Cascade-Task: task_001")
+    checkpoint = _git(entry.path, "rev-parse", "HEAD")
+    _git(entry.path, "update-ref", "refs/remotes/origin/feat/feat_001", checkpoint)
+
+    with pytest.raises(GitError):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(entry.path, "rev-parse", "HEAD") == checkpoint
+
+
+def test_prepare_feature_publication_rejects_mixed_checkpoint_with_existing_review(tmp_path, monkeypatch):
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+    original = _git(entry.path, "rev-parse", "HEAD")
+    monkeypatch.setattr("cascade.review.review_record_for_feature", lambda *a, **kw: {"url": "review"})
+
+    with pytest.raises(GitError):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(entry.path, "rev-parse", "HEAD") == original
 
 
 def test_prepare_feature_publication_rejects_diverged_remote(tmp_path: Path) -> None:
