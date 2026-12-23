@@ -1,5 +1,11 @@
 # Branch-local skill runtime recovery
 
+## Managed Feature review published to the Epic
+
+GitHub and the generation-0 review registry identify [PR #366](https://github.com/vincentc-b/CascadeCode/pull/366) as open for review against `epic/epic_067`. The forge head `7131f611403f8ef3b1e139aa18f82932308102dc` has the exact synchronized candidate tree `b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`. Its last 13 commits carry 13 distinct Task identities. The deleted Feature 003 remote branch remains absent.
+
+At publication readback PR #357 still has generation 0, `closed=false`, `accepted_merge_sha=null` and pending reconciliation. Supervisor/Feature 003 retains that handoff. This readback establishes the actual publication target and tree. Live activation order and loaded-runtime health require separate operator evidence. Issues #360–#362 await verified target integration.
+
 ## Manager verification of the remaining finalization prerequisite
 
 The Feature continuation is acknowledged without reopening implementation.
