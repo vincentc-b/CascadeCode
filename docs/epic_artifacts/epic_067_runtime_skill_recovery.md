@@ -1,5 +1,24 @@
 # Branch-local skill runtime recovery
 
+## Architect readback of the unpublished review target
+
+The canonical dispatch file now records `features.feat_067_004.base_branch`
+as `epic/epic_067` and `predecessor_id` as null. For this stored selection,
+`cascade/stacked_dispatch.py::review_target_branch` returns the Epic branch.
+The review registry still has no Feature 004 entry. Feature 004 source
+`a3f27ae6d` contains signed `89533962c` and reviewed trunk `893cf99aa` as
+its two parents. The Epic sync at `2dda106ed` includes that same trunk and
+both Code view nodes.
+
+PR #357's source `b1217487d` is the second parent of `85dbb1ace`, which is
+in the Epic branch. The canonical review registry still records generation 0
+as pending with `closed=false` and a null accepted merge SHA. The dispatch
+readback establishes the intended target selection only. The Supervisor owns
+finalization against that exact merge under the existing Feature 003 handoff.
+Feature 004's owners retain source and evidence reconciliation for its synced
+head. Verify the canonical receipt and recheck the selection before authorized
+runtime activation and managed publication.
+
 ## Acknowledged Epic branch update and publication target barrier
 
 The operator explicitly authorized synchronization with reviewed trunk merge
