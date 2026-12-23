@@ -1,5 +1,84 @@
 # Branch-local skill runtime recovery
 
+## Accepted human merge, owner synchronization and post-merge verification disposition
+
+This readback supersedes the open/conflicting PR and pending-check statements
+in the historical sections below. GitHub independently confirms the repository
+owner merged [PR #366](https://github.com/vincentc-b/CascadeCode/pull/366) at
+04:49:26 UTC. Accepted merge
+`adbf14b3327ee1f0d7a6f39fde639a5f7da97168` has exact target/source parents
+`afb244a19a4a019bcc6f3f353d58898571ba2a1c` and
+`af5cb10a83f523a38939438aa027ed342780966a`, and proof tree
+`0d420059532c0fe8aa33c87d2070247128a54d38`.
+Both the [source Recovery contract run](https://github.com/vincentc-b/CascadeCode/actions/runs/51250305474)
+and [accepted-merge run](https://github.com/vincentc-b/CascadeCode/actions/runs/51250423944)
+are completed with success at those exact revisions. These are forge readbacks,
+not a new Epic test run or independent UI-verification receipt.
+
+Owner synchronization: clean local Epic head `8c1b92a659e9e9bdd9ae61a50c9553eee005a607`
+contains the accepted merge and retains the local planning records. Git proves
+the only differences from the accepted merge are the owned recovery artifact
+and Epic plan. After a successful dry run, a normal non-forced fast-forward
+push advanced `epic/epic_067` from `adbf14b33` to `8c1b92a65`; independent
+`ls-remote` and local HEAD readbacks matched exactly. This record is also to be
+committed and synchronized through the same non-forced owner path. No product
+changes, accepted-history rewrite, Feature publication or new review occurred.
+
+The monitor reports registry generation 2 has accepted the exact proof, with
+closeout blocked by `intended_target_not_integrated` while local head differed
+from the observed remote target. Local source inspection of
+`incident_postcheck._intended_target_contains` confirms that its default path
+requires exact local/observed-target equality before testing merge ancestry.
+Synchronization removes that observed head mismatch; only a fresh supported
+Supervisor postcheck can establish that the lifecycle blocker has cleared.
+Do not infer canonical completion from ancestry or this push alone.
+
+Post-merge acceptance disposition: retain `dec_016`'s separate independent UI
+verification requirement on the actual accepted merge. The human owner merge
+is preserved as an actual forge event, not a waiver or a newly supplied human
+approval. PR #371 is independently confirmed merged at `a11b6caa`; its loaded
+runtime status is operator-reported. Its source adds a distinct verifier
+reservation to the admitted open-review route. That source review establishes
+neither post-merge admission nor authority to create a new open-review Task
+after the merge. Feature 004/Supervisor must establish the supported post-merge
+verification lane against `adbf14b33` and its proof tree, assign an independent
+verifier with `skills/ui-design/SKILL.md` in metadata and mirrored Skills, and
+record its actual admission, findings and acceptance disposition. If the
+available route refuses this merged review, return its exact refusal and route
+the post-merge assignment/authority gap to Supervisor/operator. No new Feature,
+open-review Task, duplicate repair, self-review substitution or acceptance
+waiver is authorized by this handoff. Issues #360–#362 remain open pending
+accountable verification and closeout.
+
+Supported `supervise_child(inspect)` returned Feature 004 active and a
+successful generation-2 publication-validation action at exact source
+`af5cb10a8`, proof tree `0d4200595`. The supported `recover_feature` request
+and Feature handoff request
+`epic067-pr366-actual-merge-postmerge-verification-0453` did not return an
+acknowledgment; their client waits were stopped. Their outcomes are unknown,
+not confirmed refusal, recovery, delivery or wakeup. Do not duplicate an
+unknown in-flight operation; the stable handoff request identifies this
+attempt for supported readback. This record supplies the owner disposition
+without claiming that a message was enqueued.
+
+Preserve Task 014's completed delivery, all fourteen Task receipts, all 57
+original and 23 repair evidence hashes, historical 293/27 acceptance and the
+reported superseding 254/254 Task result. No Task requeue, runtime activation,
+issue closure, lifecycle/ref-file edit or republishing of merged PR #366 was
+performed. Dependency/bootstrap readiness remains separate from UI acceptance.
+
+Design closeout: reviewed the Feature delegated-delivery ownership and Task
+durable-delivery collaborators in `cascade/feature/DESIGN.md` and
+`cascade/task/DESIGN.md`, the Epic direct-child recovery interface, native
+verifier reservation changes in reviewed PR #371, and the exact-target
+postcheck. This owned work-record/synchronization change adds no actor,
+container, persistence boundary, component interface or Code source anchor;
+existing context, container, component and Code views and normal/failure/resume
+flows remain applicable. No architecture render or independent browser review
+is claimed. Checks: forge merge and exact CI readbacks, Git parents/tree,
+ancestry and owned-path diff, normal fast-forward dry run/push/readback,
+supported direct-child inspection and `git diff --check`.
+
 ## Latest owner handoff and revision-specific review checks
 
 Feature handoff `feat067004-g2-machine-delivery-pending-after-canonical-014`
