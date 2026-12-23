@@ -1,0 +1,197 @@
+{
+  "source_sha256": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+  "assets": {
+    "cascade/war_room/static/activation_dialog_ui.js": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+    "cascade/war_room/static/architecture_tab.css": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+    "cascade/war_room/static/architecture_tab.js": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+    "cascade/war_room/static/audit_status_ui.js": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+    "cascade/war_room/static/brief_defaults_ui.js": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+    "cascade/war_room/static/operator_decision_ui.js": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/plan_viewer.js": "cb113056f113872cda26728261d2fa3547c43a8b388fa14d4c3d97496ca6b7ad",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/war_room.js": "503e1e52b418bd48dc5211e9af59671ad796acd3af29f0b3842f49ddaf88e495",
+    "cascade/war_room/templates/plan_viewer.html": "922d9f4be1318d1d6edf842e4f7c949552a04f2b05595df1ec835bc0b21c277a",
+    "cascade/war_room/templates/war_room.html": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+    "cascade/war_room/views.py": "0de956b8b4f7ba509be2a980d63d968827f2b1fc3e833e1cc2ba3b0817d1c79a",
+    "cascade/war_room/server.py": "2fd89b0b53e1306da245ef729694db7bcf462e9bb148e63d8cb1db6a2626c261",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "observations": [
+    {
+      "width": 1440,
+      "state": "selected",
+      "measurement": {
+        "width": 1364,
+        "scrollWidth": 1364,
+        "height": 152,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 745.4375
+      },
+      "focus": "createController",
+      "ready_ms": 1025
+    },
+    {
+      "width": 1440,
+      "state": "source-pending",
+      "measurement": {
+        "width": 1336,
+        "scrollWidth": 1336,
+        "height": 108,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 613.265625
+      },
+      "focus": "Open pinned source",
+      "ready_ms": 1025
+    },
+    {
+      "width": 1440,
+      "state": "source-ready",
+      "measurement": {
+        "width": 1336,
+        "scrollWidth": 1336,
+        "height": 180,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 613.265625
+      },
+      "focus": "Open pinned source",
+      "ready_ms": 1025,
+      "close_focus_restored": false
+    },
+    {
+      "width": 1440,
+      "state": "switch-pending",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 238.328125
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 1025,
+      "old_snapshot_visible": true
+    },
+    {
+      "width": 1440,
+      "state": "switch-refused",
+      "measurement": {
+        "width": 1366,
+        "scrollWidth": 1366,
+        "height": 19,
+        "documentWidth": 1440,
+        "viewport": 1440,
+        "top": 238.328125
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 1025
+    },
+    {
+      "width": 390,
+      "state": "selected",
+      "measurement": {
+        "width": 330,
+        "scrollWidth": 366,
+        "height": 190,
+        "documentWidth": 457,
+        "viewport": 390,
+        "top": 641.65625
+      },
+      "focus": "createController",
+      "ready_ms": 756
+    },
+    {
+      "width": 390,
+      "state": "source-pending",
+      "measurement": {
+        "width": 302,
+        "scrollWidth": 411,
+        "height": 135,
+        "documentWidth": 457,
+        "viewport": 390,
+        "top": 567.484375
+      },
+      "focus": "Open pinned source",
+      "ready_ms": 756
+    },
+    {
+      "width": 390,
+      "state": "source-ready",
+      "measurement": {
+        "width": 302,
+        "scrollWidth": 411,
+        "height": 222,
+        "documentWidth": 457,
+        "viewport": 390,
+        "top": 567.484375
+      },
+      "focus": "Open pinned source",
+      "ready_ms": 756,
+      "close_focus_restored": false
+    },
+    {
+      "width": 390,
+      "state": "switch-pending",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 457,
+        "viewport": 390,
+        "top": 418.640625
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 756,
+      "old_snapshot_visible": true
+    },
+    {
+      "width": 390,
+      "state": "switch-refused",
+      "measurement": {
+        "width": 332,
+        "scrollWidth": 332,
+        "height": 19,
+        "documentWidth": 457,
+        "viewport": 390,
+        "top": 418.640625
+      },
+      "focus": "\n    \n      Readiness: transport not ready, host unobserved, deployment unverifi",
+      "ready_ms": 756
+    }
+  ],
+  "replay_sha256": "7171569185cf73e1f534a9bd2fe2422a8db2bab413dbdd40b9d8342d1be11b0e",
+  "screenshots": {
+    "1440-selected.png": "5734a25280f2e4293b0c96daa3dd3e7cdaa4ecde450148088ba44253a3a1cf30",
+    "1440-source-pending.png": "abdbee7c590ddeb1a09c5f4382254aeaef2bb7af69e0513493cf51c09f1c7ac1",
+    "1440-source-ready.png": "0610318d55e90e48ff29f644ca0bbb2d8c8b6754f531f14d02829655e88a01a0",
+    "1440-switch-pending.png": "9c65717d1eb163d8f9956c2095e61e308bc3000396be37dc78f4df95aa5efff6",
+    "1440-switch-refused.png": "53ae7a4f4d70b340d5e6ade68976007b469d80ca26c0d357c796a1e60071bd9b",
+    "390-selected.png": "c09b4cbd2ebdbf59e8fa354c7587e5cdb99ca87ba9e439b7418837a891002abf",
+    "390-source-pending.png": "b6175b0dcb7a43ef361c6a4c6af042942a5179949b059a8a0c6dc21451328064",
+    "390-source-ready.png": "4989c126dc972f707638c2c8ff5cdcb7dd7b60a2be0520599a96f06a1d30d23c",
+    "390-switch-pending.png": "cc7ed1e5d3421098d3c97bfa63a649d2f39cfdc0e48830e68946a3bb2b498fcf",
+    "390-switch-refused.png": "3db509facf1d86b34205728f8e8139dc209691f234f8177b55bd4acc6caa07e6"
+  }
+}

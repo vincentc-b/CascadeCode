@@ -1,0 +1,251 @@
+..............FF........F............................................... [ 39%]
+........................................................................ [ 78%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+__ test_plan_bootstrap_mounts_canonical_software_dependency_review[1440-dark] __
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-33/test_plan_bootstrap_mounts_can0')
+width = 1440, theme = 'dark'
+
+    @pytest.mark.parametrize(("width", "theme"), [(1440, "dark"), (390, "light")])
+    def test_plan_bootstrap_mounts_canonical_software_dependency_review(
+        tmp_path, width, theme
+    ):
+        """The ordinary Plan entry point consumes the same software facts as Board."""
+        from copy import deepcopy
+    
+        from tests.war_room.test_dependency_actions_api import _prepare, _server
+    
+        playwright = pytest.importorskip("playwright.sync_api")
+        root = make_repo(tmp_path, git=False)
+        add_doc(root, id="epic_001", title="Active epic", tier="epic", status="active")
+        add_doc(root, id="epic_002", title="Backlog epic", tier="epic")
+        entry, _scope = _prepare(root)
+    
+        with _server(root) as base, playwright.sync_playwright() as runtime:
+            try:
+                browser = runtime.chromium.launch(headless=True)
+            except playwright.Error as exc:
+                pytest.skip(f"Chromium unavailable: {exc}")
+            try:
+                page = browser.new_page(
+                    viewport={"width": width, "height": 900}, color_scheme=theme
+                )
+                with page.expect_response(base + "/api/doc/epic_001") as response:
+                    page.goto(base + "/plan/epic_001")
+                payload = response.value.json()
+                projection = payload["meta"]["software_dependency_status"]
+                assert projection["dependencies"][0]["dependency_id"] == entry.dependency_id
+                assert payload["plan_readiness"]["can_approve_plan"] is False
+                playwright.expect(page.locator("#plan-body")).to_be_visible()
+                approve = page.get_by_role("button", name="Approve plan", exact=True)
+>               playwright.expect(approve).to_be_disabled()
+E               AssertionError: Locator expected to be disabled
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_disabled" get_by_role("button", name="Approve plan", exact=True) with timeout 5000ms
+E                 - waiting for get_by_role("button", name="Approve plan", exact=True)
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - navigation:
+E                   - link "Back to War Room":
+E                     - /url: /war-room
+E                 - term: Id
+E                 - definition: epic_001
+E                 - term: Title
+E                 - definition: Active epic
+E                 - term: Tier
+E                 - definition: epic
+E                 - term: Status
+E                 - definition: active
+E                 - term: Path
+E                 - definition: /tmp/pytest-of-ubuntu/pytest-33/test_plan_bootstrap_mounts_can0/repo/docs/epics/2_active/epic_001_active_epic.md
+E                 - term: SHA
+E                 - definition: uncommitted
+E               - main:
+E                 - status: Loading plan…
+E                 - article:
+E                   - heading "Title" [level=1]
+E                   - heading "Intent" [level=2]
+E                   - paragraph: Why this exists.
+E                   - heading "Macro-architecture" [level=2]
+E                   - paragraph: Module boundaries.
+E                   - heading "Cross-module constraints" [level=2]
+E                   - paragraph: Local only.
+E                   - heading "Core dependencies" [level=2]
+E                   - paragraph: Python 3.12.
+E                   - heading "Feature breakdown" [level=2]
+E                   - paragraph: Children are listed in frontmatter.
+E                   - heading "Open questions" [level=2]
+E                   - paragraph: None.
+E                   - heading "Decision log" [level=2]
+E                   - paragraph: None yet.
+E                   - heading "Amendment log" [level=2]
+E                   - paragraph: None.
+
+tests/war_room/test_plan_viewer.py:290: AssertionError
+----------------------------- Captured stderr call -----------------------------
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /plan/epic_001 HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /plan/epic_001 0.093s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/plan_viewer.css?v=20261122-design-tree HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/plan_viewer.css?v=20261122-design-tree 0.176s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/vendor/marked.min.js 0.016s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.016s
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.112s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/dependency_review_ui.js?v=20261110-declaration HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/dependency_review_ui.js?v=20261110-declaration 0.011s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/operator_decision_ui.js 0.016s
+22/Dec/2026 20:35:54 [127.0.0.1] "GET /static/plan_viewer.js?v=20261122-design-tree HTTP/1.1" 200 -
+22/Dec/2026 20:35:54 [127.0.0.1] done GET /static/plan_viewer.js?v=20261122-design-tree 0.048s
+22/Dec/2026 20:35:55 [127.0.0.1] "GET /api/doc/epic_001 HTTP/1.1" 200 -
+22/Dec/2026 20:35:55 [127.0.0.1] done GET /api/doc/epic_001 0.453s
+22/Dec/2026 20:35:55 [127.0.0.1] "GET /static/vendor/mermaid.min.js HTTP/1.1" 200 -
+22/Dec/2026 20:35:55 [127.0.0.1] done GET /static/vendor/mermaid.min.js 0.065s
+__ test_plan_bootstrap_mounts_canonical_software_dependency_review[390-light] __
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-33/test_plan_bootstrap_mounts_can1')
+width = 390, theme = 'light'
+
+    @pytest.mark.parametrize(("width", "theme"), [(1440, "dark"), (390, "light")])
+    def test_plan_bootstrap_mounts_canonical_software_dependency_review(
+        tmp_path, width, theme
+    ):
+        """The ordinary Plan entry point consumes the same software facts as Board."""
+        from copy import deepcopy
+    
+        from tests.war_room.test_dependency_actions_api import _prepare, _server
+    
+        playwright = pytest.importorskip("playwright.sync_api")
+        root = make_repo(tmp_path, git=False)
+        add_doc(root, id="epic_001", title="Active epic", tier="epic", status="active")
+        add_doc(root, id="epic_002", title="Backlog epic", tier="epic")
+        entry, _scope = _prepare(root)
+    
+        with _server(root) as base, playwright.sync_playwright() as runtime:
+            try:
+                browser = runtime.chromium.launch(headless=True)
+            except playwright.Error as exc:
+                pytest.skip(f"Chromium unavailable: {exc}")
+            try:
+                page = browser.new_page(
+                    viewport={"width": width, "height": 900}, color_scheme=theme
+                )
+                with page.expect_response(base + "/api/doc/epic_001") as response:
+                    page.goto(base + "/plan/epic_001")
+                payload = response.value.json()
+                projection = payload["meta"]["software_dependency_status"]
+                assert projection["dependencies"][0]["dependency_id"] == entry.dependency_id
+                assert payload["plan_readiness"]["can_approve_plan"] is False
+                playwright.expect(page.locator("#plan-body")).to_be_visible()
+                approve = page.get_by_role("button", name="Approve plan", exact=True)
+>               playwright.expect(approve).to_be_disabled()
+E               AssertionError: Locator expected to be disabled
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_disabled" get_by_role("button", name="Approve plan", exact=True) with timeout 5000ms
+E                 - waiting for get_by_role("button", name="Approve plan", exact=True)
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - navigation:
+E                   - link "Back to War Room":
+E                     - /url: /war-room
+E                 - term: Id
+E                 - definition: epic_001
+E                 - term: Title
+E                 - definition: Active epic
+E                 - term: Tier
+E                 - definition: epic
+E                 - term: Status
+E                 - definition: active
+E                 - term: Path
+E                 - definition: /tmp/pytest-of-ubuntu/pytest-33/test_plan_bootstrap_mounts_can1/repo/docs/epics/2_active/epic_001_active_epic.md
+E                 - term: SHA
+E                 - definition: uncommitted
+E               - main:
+E                 - status: Loading plan…
+E                 - article:
+E                   - heading "Title" [level=1]
+E                   - heading "Intent" [level=2]
+E                   - paragraph: Why this exists.
+E                   - heading "Macro-architecture" [level=2]
+E                   - paragraph: Module boundaries.
+E                   - heading "Cross-module constraints" [level=2]
+E                   - paragraph: Local only.
+E                   - heading "Core dependencies" [level=2]
+E                   - paragraph: Python 3.12.
+E                   - heading "Feature breakdown" [level=2]
+E                   - paragraph: Children are listed in frontmatter.
+E                   - heading "Open questions" [level=2]
+E                   - paragraph: None.
+E                   - heading "Decision log" [level=2]
+E                   - paragraph: None yet.
+E                   - heading "Amendment log" [level=2]
+E                   - paragraph: None.
+
+tests/war_room/test_plan_viewer.py:290: AssertionError
+----------------------------- Captured stderr call -----------------------------
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /plan/epic_001 HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /plan/epic_001 0.060s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.100s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/vendor/marked.min.js 0.016s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/plan_viewer.css?v=20261122-design-tree HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/plan_viewer.css?v=20261122-design-tree 0.131s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.012s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/dependency_review_ui.js?v=20261110-declaration HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/dependency_review_ui.js?v=20261110-declaration 0.009s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/operator_decision_ui.js 0.010s
+22/Dec/2026 20:36:10 [127.0.0.1] "GET /static/plan_viewer.js?v=20261122-design-tree HTTP/1.1" 200 -
+22/Dec/2026 20:36:10 [127.0.0.1] done GET /static/plan_viewer.js?v=20261122-design-tree 0.013s
+22/Dec/2026 20:36:11 [127.0.0.1] "GET /api/doc/epic_001 HTTP/1.1" 200 -
+22/Dec/2026 20:36:11 [127.0.0.1] done GET /api/doc/epic_001 0.382s
+22/Dec/2026 20:36:11 [127.0.0.1] "GET /static/vendor/mermaid.min.js HTTP/1.1" 200 -
+22/Dec/2026 20:36:11 [127.0.0.1] done GET /static/vendor/mermaid.min.js 0.048s
+____ test_narrow_shell_stacks_board_context_and_utilities_without_overflow _____
+
+browser = <Browser type=<BrowserType name=chromium executable_path=/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome> version=156.0.8078.4>
+
+    def test_narrow_shell_stacks_board_context_and_utilities_without_overflow(
+        browser,
+    ):
+        page = browser.new_page(viewport={"width": 720, "height": 1000})
+        _load_shell(page)
+        page.locator(".board-row-title", has_text="Short feature title").wait_for()
+    
+        board = _box(page, "#war-room-board")
+        context = _box(page, "#room-panels")
+        utilities = _box(page, ".side-panels")
+    
+        assert board["y"] < context["y"] < utilities["y"]
+        assert board["x"] == pytest.approx(context["x"], abs=0.5)
+        assert board["width"] == pytest.approx(context["width"], abs=0.5)
+        assert board["width"] == pytest.approx(utilities["width"], abs=0.5)
+        assert page.evaluate("document.documentElement.scrollWidth") <= 720
+    
+        # Core controls from all three regions remain present and reachable.
+        assert page.locator("#btn-create-brief").is_visible()
+        assert page.locator("#chat-body").is_visible()
+>       assert page.locator("#btn-refresh-open-reviews").is_visible()
+E       AssertionError: assert False
+E        +  where False = is_visible()
+E        +    where is_visible = <Locator frame=<Frame name= url='about:blank'> selector='#btn-refresh-open-reviews'>.is_visible
+E        +      where <Locator frame=<Frame name= url='about:blank'> selector='#btn-refresh-open-reviews'> = locator('#btn-refresh-open-reviews')
+E        +        where locator = <Page url='about:blank'>.locator
+
+tests/war_room/test_responsive_layout.py:182: AssertionError
+=========================== short test summary info ============================
+FAILED tests/war_room/test_plan_viewer.py::test_plan_bootstrap_mounts_canonical_software_dependency_review[1440-dark]
+FAILED tests/war_room/test_plan_viewer.py::test_plan_bootstrap_mounts_canonical_software_dependency_review[390-light]
+FAILED tests/war_room/test_responsive_layout.py::test_narrow_shell_stacks_board_context_and_utilities_without_overflow
+3 failed, 180 passed in 180.23s (0:03:00)
