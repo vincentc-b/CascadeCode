@@ -132,7 +132,7 @@ when implemented; existing anchors must be verified rather than copied blindly.
 |---|---|---|---|
 | Landscape / context: `cascade-landscape`, `cascade-context` | [root](../../../../DESIGN.md), [package](../../../../cascade/DESIGN.md) | Proposed unchanged: same operator, local Cascade, provider and Git forge. Both owner types already communicate with these systems; target selection changes no system boundary. Architect must confirm labels still describe scoped publication and human merge. | Compare baseline and proposal relationships; trace one Feature CI repair and one Epic conflict through forge and owner. |
 | Containers: `cascade-containers` | [package](../../../../cascade/DESIGN.md), [workspace](../../../../cascade/workspace/DESIGN.md) | Proposed unchanged: existing runtime, Git repository, checkpoint/action state and trusted service operations. No new daemon/store or credential exposure. | Trace persistence and restart against actual modules; verify no module is depicted as a separate deployment. |
-| Components: `cascade-supervisor-components`, `cascade-team-components` | [watchdog](../../../../cascade/watchdog/DESIGN.md), [Feature](../../../../cascade/feature/DESIGN.md), [Epic](../../../../cascade/epic/DESIGN.md), [Boss](../../../../cascade/boss/DESIGN.md) | Admission Task in feat_065_001 and continuation Task in feat_065_002 reconcile observer → owner → Task delivery → publisher → independent postcheck relationships. Retain current component ownership; update descriptions/edges where they obscure actual-target resolution or continuation. | Source trace ordinary, retained-owner and stacked/retargeted routes; confirm ownership and failure fences on both sides. |
+| Components: `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | [watchdog](../../../../cascade/watchdog/DESIGN.md), [Feature](../../../../cascade/feature/DESIGN.md), [Epic](../../../../cascade/epic/DESIGN.md), [Boss](../../../../cascade/boss/DESIGN.md), [War Room](../../../../cascade/war_room/DESIGN.md) | Admission Task in feat_065_001 and continuation Task in feat_065_002 reconcile observer → owner → Task delivery → publisher → independent postcheck relationships. Retain current component ownership; update descriptions/edges where they obscure actual-target resolution, continuation or the evidence projected to operators. | Source trace ordinary, retained-owner and stacked/retargeted routes; confirm ownership and failure fences on both sides and that presentation does not create authority. |
 | Code: `cascade-feature-code`, `cascade-watchdog-code`, `cascade-teams-code` | Feature, Watchdog and package designs | feat_065_001 route/generation Task owns admission/refresh target anchors and shared registry evidence persistence in `cascade/review.py::record_feature_review_evidence` and `_observe_external_merge`; its real-Git contract Task owns stacked, local/published descendant and restart proof. | Native custom views, real declaration kinds, current source paths/symbols, current-generation rejection and the reported three-review open-source drift scenario. |
 | Code: `cascade-task-code`, `cascade-feature-code`, `cascade-boss-code`, `cascade-teams-code` | Task, Feature, Boss and package designs | feat_065_002 continuation Task owns delivered/empty-queue and obligation links; history Task owns preparation, validation, target ancestry and terminal-history links. | PR #342 exact journey with completed Task records/unrelated tree assertions; interruption before and after normalization and receipt persistence. |
 | Code: `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-teams-code` | Agent, Epic, Feature and package designs | feat_065_003 effective-runtime Task owns role/tool/sandbox wiring; leased-publisher Task owns merge/validation/push/reconciliation links and concurrent-Epic normal/control/failure flows. | Actual ordinary launch/tool path, exact source lease, moved target and competing writer; sanitized disposable GitHub permission proof via production credential path. |
@@ -383,7 +383,7 @@ post-merge CI, intended-target integration and retirement remain separate facts.
 |---|---|---|
 | Landscape/context: `cascade-landscape`, `cascade-context` | Same people, forge, provider and local product. No new external system or authority; streamlined repair changes internal orchestration only. Proposed unchanged, subject to Architect confirmation of labels. Root `DESIGN.md` retains REQ-ROOT-009/010; no duplicate requirement. | Architect traces mechanical, owner and material lanes; Feature 004 audit confirms human approval/merge remains. |
 | Containers: `cascade-containers` | Existing supervisor/runtime, Git, checkpoint and action records suffice. No new process, database, credentials or deployment boundary; exclusive Git checkout is not OS/provider isolation. Proposed unchanged. Shared and Workspace designs own those boundaries. | Architect checks persistence/restart and Feature 003 runtime tests prove effective authority. |
-| Components: `cascade-supervisor-components`, `cascade-team-components` | Admission now selects mechanical, owner-session or Task route; postcheck/closeout must consume complete child evidence and resume an authorized intent. Current component owners remain, but relationships/descriptions must be reconciled when implemented. | Feature 001 classification, Feature 002 continuation, Feature 003 runtime/assignment/publisher and Feature 004 closeout Tasks each reconcile their edges with actual code. |
+| Components: `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components` | Admission now selects mechanical, owner-session or Task route; postcheck/closeout must consume complete child evidence and resume an authorized intent; War Room continues to project evidence without creating authority. Current component owners remain, but relationships/descriptions must be reconciled when implemented. | Feature 001 classification, Feature 002 continuation, Feature 003 runtime/assignment/publisher and Feature 004 closeout/operator-evidence Tasks each reconcile their edges with actual code. |
 | Code: `cascade-feature-code`, `cascade-watchdog-code`, `cascade-teams-code` | `feature/repair.py::inspect_open_review_repair`, `admit_open_review_repair`, `_open_review_admission_gates`; `review_health.py::_route_actionable_review_health`; `team_review_recovery.py::resolve_owned_review_conflict`. Actual-target/parent separation, canonical pins, lane classification, three-review descendant proof and owner admission. Shared/Feature/Watchdog designs. | Feature 001 route/generation, classification and real-Git contract Tasks: clean/equivalent zero-turn control, bounded semantic and material controls, dirty/ambiguous/stale/restart refusal. |
 | Code: `cascade-feature-code`, `cascade-task-code`, `cascade-boss-code`, `cascade-teams-code` | Existing continuation/history anchors above remain. Same-generation receipt-driven advancement must support owner-action and Task-shaped repair. Preserve mixed-checkpoint history and exact-input matcher constraints; implementation must identify actual poller symbol. Shared/Feature/Task/Boss designs. | Feature 002 delivered-action continuation and history Tasks: delivered/empty queue, early generation binding, candidate-proof replay, mixed checkpoint positives/negatives, no extra push or budget reset. |
 | Code: `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-task-code`, `cascade-teams-code` | Ordinary retained-owner tool/sandbox wiring, `feature/repair.py::reserve_repair_child`, tier publisher wrappers and shared publisher. Add supported verifier assignment without replacing immutable implementation reservation; preserve required skill/role gates and exact-candidate linkage. Agent/tier/Task/shared designs. | Feature 003 effective-runtime/assignment and leased-publisher Tasks: one bounded owner session, material Task control, independent verifier admission and failure/restart, exact lease and authorized disposable push. |
@@ -437,3 +437,55 @@ publication, rereads and signs that same revision and verifies readiness. Human
 Epic approval still precedes any implementation dispatch. Epic 061/066/070
 coordination uses authorized owning channels; no cross-Epic execution dependency
 or live-ref permission is inferred.
+
+## Expanded-scope Architect reconciliation
+
+Architect review pins canonical plan
+`d5613c96572e9e115fd40c1e5dfd4dcf59257858`, including `dec_009`, against
+the synchronized source and architecture inherited through main `0b7d43119`.
+The four Feature identities and sequential dependencies remain unchanged. The
+review covers the root, shared package, Feature, Epic, Task, Agent, Watchdog,
+Boss, War Room and Workspace designs; the landscape/context, container,
+supervisor/team/War Room component and 15 cited views; and the current source
+anchors named in the updated impact inventory.
+
+The architecture impact remains **no diagram change**. Landscape and context
+retain the operator, Cascade, provider and forge. Containers retain the local
+runtime, repositories, action/checkpoint state and trusted service boundary.
+The plan changes in-process lane selection, receipt progression, verifier
+assignment and accepted-child closeout without adding a process, store,
+credential path or component owner. Component relationships and native Code
+nodes must change only when implementing Tasks introduce or alter real source
+relationships. Those Tasks own synchronized DESIGN.md, model, contract, source
+link and navigation reconciliation before delivery.
+
+The separate DESIGN.md no-change reason is that current designs accurately
+describe implemented observation, owner repair, exact validation and lease
+publication, independent acceptance, accepted-review evidence, guarded closeout
+and restart behavior. Mechanical/owner-action classification, supported verifier
+assignment and complete-child deterministic continuation are proposed behavior.
+Writing them into current-behavior designs before implementation would be
+speculative and would duplicate the work-record contract.
+
+Current verification:
+
+- `tests/architecture/test_reconstructed_design.py`: **5 passed in 1.99s**.
+- Proposal check: all **33** local links and **15** cited view keys resolve; all
+  newly named source entry points exist with the declared function kind.
+- Exact current-model browser case
+  `test_mandatory_review_code_navigation_uses_actual_model_and_sources[mandatory-review]`:
+  **1 passed in 216.02s**. It exercised context → container → component →
+  native Code, Level up, deep-link restoration, pinned-source opening and warm
+  artifact reuse under the repository render bound.
+- After pytest success, a concurrent HTTP request logged a 503 and
+  `BrokenPipeError` during teardown. It did not fail navigation, but remains a
+  measured runtime limitation rather than a universal latency/reliability claim.
+- `git diff --check` passes. Historical snapshots, live credential/ruleset proof,
+  disposable publication and the four end-to-end recovery journeys remain
+  downstream acceptance evidence and are not claimed by planning.
+
+Publication must bind this committed proposal, the exact current plan revision,
+and the committed current `cascade/DESIGN.md` bytes. Earlier architecture review
+units and browser measurements remain preserved historical evidence. Manager
+review and sign-off must follow the fresh publication on the same plan revision;
+human Epic approval still controls implementation dispatch.
