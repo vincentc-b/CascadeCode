@@ -258,11 +258,13 @@
   function reportBoardLoadFailure(err) {
     const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
     const msg = timedOut ? "Board timed out after 50s" : (err && err.message) || "Load failed";
-    if (el.board && !el.board.querySelector(".load-deadline")) {
-      const note = document.createElement("p");
-      note.className = "load-deadline";
-      note.textContent = msg;
-      el.board.insertBefore(note, el.board.firstChild);
+    const status = document.getElementById("board-load-status");
+    const retry = document.getElementById("btn-retry-board");
+    if (status) {
+      status.classList.add("load-deadline");
+      status.textContent = (lastBoardView ? "Board refresh failed. Showing the last loaded board. " : "Board unavailable. ") + msg;
+      retry.hidden = false;
+      retry.disabled = false;
     }
   }
 
@@ -1092,8 +1094,10 @@
     const active = document.activeElement;
     const requestFocus = active?.dataset?.operatorRequest;
     const requestWork = requestFocus && active.closest(".board-row")?.dataset.id;
-    const loadError = el.board.querySelector(".load-deadline");
-    if (loadError) loadError.remove();
+    const focusedRow = active?.closest(".board-row");
+    const focusedWork = focusedRow?.dataset.id;
+    const focusedLabel = focusedWork && active.textContent;
+    const focusedHref = focusedWork && active.getAttribute("href");
     reconcileFeatureAttention(view);
     lastBoardView = view;
     reconcileLifecycleActions();
@@ -1176,6 +1180,21 @@
     }
     if (backlogPriorityUi) backlogPriorityUi.restoreFocus();
     if (backlogEpicPriorityUi) backlogEpicPriorityUi.restoreFocus();
+    if (focusedWork && !active.isConnected && document.activeElement === document.body) {
+      const replacementRow = el.board.querySelector('.board-row[data-id="' + CSS.escape(focusedWork) + '"]');
+      if (replacementRow) {
+        const matches = Array.from(replacementRow.querySelectorAll("button, a, select, input, summary")).filter(function (candidate) {
+          return candidate.tagName === active.tagName && candidate.textContent === focusedLabel &&
+            candidate.getAttribute("href") === focusedHref && !candidate.disabled &&
+            candidate.getClientRects().length;
+        });
+        if (matches.length === 1) matches[0].focus({ preventScroll: true });
+      }
+      // A fresh projection may remove the focused action or work row.
+      if (document.activeElement === document.body) {
+        document.getElementById("board-heading")?.focus();
+      }
+    }
     performance.measure("cascade.board.render", {
       start: renderStartedAt,
       end: performance.now(),
@@ -1687,6 +1706,8 @@
     if (!providerRecoveryTarget || !el.providerRecoveryRemedies) return;
     const recovery = providerRecoveryTarget.provider_recovery;
     const readiness = providerRecoveryTarget.provider_readiness;
+    const active = document.activeElement;
+    const focusedRemedy = active?.closest?.("#provider-recovery-remedies") ? active.textContent : null;
     el.providerRecoveryRemedies.replaceChildren();
     if (readinessAction(readiness, "refresh")) {
       el.providerRecoveryRemedies.appendChild(remedyButton("Refresh provider inventory", retryProviderRecoveryInventory));
@@ -1711,6 +1732,12 @@
         closeProviderRecoveryDialog();
         return openBriefEdit(providerRecoveryTarget);
       }));
+    }
+    if (focusedRemedy && el.providerRecoveryDialog.open) {
+      const replacement = Array.from(el.providerRecoveryRemedies.querySelectorAll("button")).find(
+        button => button.textContent === focusedRemedy
+      );
+      (replacement || el.btnCloseProviderRecovery).focus({ preventScroll: true });
     }
   }
 
@@ -1801,6 +1828,9 @@
 
   function renderProviderRecoverySelectors() {
     if (!ProviderRecoveryDialogUi || !BriefDefaultsUi || !providerRecoveryTarget || !providerRecoverySelection) return;
+    const active = document.activeElement;
+    const focusedRole = active?.closest?.("#provider-recovery-role-selectors") ? active.dataset.role : null;
+    const focusedKind = focusedRole && active.dataset.kind;
     populateProviderRecoveryProviders();
     renderProviderRecoveryFlexMode();
     BriefDefaultsUi.renderRoleSelectors(
@@ -1830,6 +1860,12 @@
         roles: ProviderRecoveryDialogUi.rolesForTier(providerRecoveryTarget.tier),
       }
     );
+    if (focusedRole) {
+      const replacement = Array.from(el.providerRecoveryRoleSelectors.querySelectorAll("select")).find(
+        select => select.dataset.role === focusedRole && select.dataset.kind === focusedKind && !select.disabled
+      );
+      (replacement || el.btnCloseProviderRecovery).focus({ preventScroll: true });
+    }
     el.providerRecoveryProvider.onchange = function () {
       providerRecoveryError = "";
       providerRecoverySelection = ProviderRecoveryDialogUi.applyProviderChange(
@@ -1892,6 +1928,7 @@
     if (!providerRecoveryTarget || providerRecoverySubmitInFlight) return;
     const loadToken = ++providerRecoveryLoadToken;
     el.providerRecoveryStatus.textContent = "Refreshing model inventory…";
+    el.providerRecoveryStatus.focus({ preventScroll: true });
     providerRecoveryError = "";
     el.providerRecoveryStatus.classList.remove("error");
     el.btnProviderRecoveryInventoryRetry.hidden = true;
@@ -1908,6 +1945,14 @@
       providerRecoveryInventory = { loading: false, providers: [], refresh: { failed: true } };
       renderProviderRecoverySelectors();
       updateProviderRecoveryDialogState();
+    } finally {
+      if (loadToken === providerRecoveryLoadToken && el.providerRecoveryDialog.open &&
+          document.activeElement === el.providerRecoveryStatus) {
+        const refresh = Array.from(el.providerRecoveryRemedies.querySelectorAll("button")).find(
+          button => button.textContent === "Refresh provider inventory"
+        );
+        (refresh || el.btnCloseProviderRecovery).focus({ preventScroll: true });
+      }
     }
   }
 
@@ -1921,6 +1966,7 @@
     const item = providerRecoveryTarget;
     const payload = ProviderRecoveryDialogUi.buildPayload(providerRecoverySelection, item.tier);
     providerRecoverySubmitInFlight = true;
+    el.providerRecoveryStatus.focus({ preventScroll: true });
     updateProviderRecoveryDialogState();
     el.providerRecoveryStatus.classList.remove("error");
     el.providerRecoveryStatus.textContent = "Applying provider selection…";
@@ -1941,6 +1987,10 @@
       providerRecoverySubmitInFlight = false;
       renderProviderRecoverySelectors();
       updateProviderRecoveryDialogState();
+      if (el.providerRecoveryDialog.open && document.activeElement === el.providerRecoveryStatus) {
+        const next = el.btnSubmitProviderRecovery.disabled ? el.btnCloseProviderRecovery : el.btnSubmitProviderRecovery;
+        next.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -1956,17 +2006,22 @@
     if (!target) return;
     if (target.element && target.element.isConnected !== false && typeof target.element.focus === "function") {
       target.element.focus();
-      return;
+      if (document.activeElement === target.element) return;
     }
-    if (!target.workId || !el.board) return;
-    const row = Array.from(el.board.querySelectorAll(".board-row")).find(function (candidate) {
-      return candidate.dataset.id === target.workId;
-    });
-    if (!row) return;
-    const replacement = Array.from(row.querySelectorAll("button")).find(function (button) {
-      return button.textContent === target.label;
-    });
-    if (replacement && typeof replacement.focus === "function") replacement.focus();
+    if (target.workId && el.board) {
+      const row = Array.from(el.board.querySelectorAll(".board-row")).find(function (candidate) {
+        return candidate.dataset.id === target.workId;
+      });
+      const replacement = row && Array.from(row.querySelectorAll("button")).find(function (button) {
+        return button.textContent === target.label && !button.disabled;
+      });
+      if (replacement) {
+        replacement.focus();
+        if (document.activeElement === replacement) return;
+      }
+    }
+    // Successful recovery can remove its initiating action from the board.
+    document.getElementById("board-heading")?.focus();
   }
 
   function buildRow(item, tier, column) {
@@ -3176,6 +3231,10 @@
     if (!Array.isArray(messages)) return;
     const snap = chatSnapshot(messages);
     if (snap === lastChatSnapshot && focusGraphId === lastChatSnapshotGraphId) return;
+    const active = document.activeElement;
+    const focusedMessage = lastChatSnapshotGraphId === focusGraphId &&
+      el.chatMessages.contains(active) && active.closest("[data-message-id]")?.dataset.messageId;
+    const focusedDetail = focusedMessage && active.classList.contains("transcript-detail");
     const previousHeight = el.chatMessages.scrollHeight;
     const previousTop = el.chatMessages.scrollTop;
     const wasAtBottom = previousTop + el.chatMessages.clientHeight >= previousHeight - 8;
@@ -3224,9 +3283,17 @@
       }
       el.chatMessages.appendChild(div);
     });
+    if (focusedMessage) {
+      const replacement = Array.from(el.chatMessages.querySelectorAll("[data-message-id]")).find(
+        node => node.dataset.messageId === focusedMessage
+      );
+      if (replacement) {
+        (focusedDetail && replacement.querySelector(".transcript-detail") || replacement).focus({ preventScroll: true });
+      }
+    }
     if (options && options.prepended) {
       el.chatMessages.scrollTop = previousTop + (el.chatMessages.scrollHeight - previousHeight);
-    } else if (!options || options.latest || wasAtBottom) {
+    } else if ((options && options.latest) || (wasAtBottom && !focusedMessage)) {
       el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
     } else {
       el.chatMessages.scrollTop = previousTop;
@@ -3248,7 +3315,8 @@
     const coverage = transcriptState.completeness === "complete"
       ? "History is complete for the published projection."
       : "History import is incomplete; only published messages are shown.";
-    setTranscriptStatus(coverage + " Incarnation " + transcriptState.incarnation + ".", false);
+    const empty = transcriptState.messages.length ? "" : "No published messages yet. ";
+    setTranscriptStatus(empty + coverage + " Incarnation " + transcriptState.incarnation + ".", false);
   }
 
   function transcriptPagePath(graphId, direction, cursor) {
@@ -3647,6 +3715,26 @@
   let boardRefreshInFlight = null;
   let relatedRefreshInFlight = null;
 
+  function reportBoardLoaded(view) {
+    const status = document.getElementById?.("board-load-status");
+    const retry = document.getElementById?.("btn-retry-board");
+    if (!status) return;
+    const recovered = status.classList.contains("load-deadline");
+    const empty = ["epics", "features", "tasks"].every(function (tier) {
+      return ["1_backlog", "2_active", "3_completed"].every(function (column) {
+        return !(view[tier]?.[column] || []).length;
+      });
+    });
+    status.classList.remove("load-deadline");
+    const message = empty ? "No work on the board yet." : recovered ? "Board refreshed." : "";
+    if (status.textContent !== message) status.textContent = message;
+    if (document.activeElement === retry || document.activeElement === status) {
+      document.getElementById("board-heading")?.focus({ preventScroll: true });
+    }
+    retry.hidden = true;
+    retry.disabled = false;
+  }
+
   /** Share idle reads, but fetch again after an action if an older read is pending. */
   function loadBoardView(forceFresh) {
     if (boardRefreshInFlight) {
@@ -3666,6 +3754,7 @@
       .then(function (results) {
         const view = results[0];
         renderLoadedBoard(view);
+        reportBoardLoaded(view);
         const membership = Object.values(view.features || {}).flat()
           .filter(function (row) { return row.review && row.review.state === "awaiting_review"; })
           .map(function (row) { return [row.id, row.review.url]; })
@@ -4482,6 +4571,17 @@
   window.addEventListener("pointerup", releaseBoardPointer);
   window.addEventListener("pointercancel", releaseBoardPointer);
   window.addEventListener("blur", releaseBoardPointer);
+
+  const retryBoardButton = document.getElementById("btn-retry-board");
+  if (retryBoardButton) retryBoardButton.addEventListener("click", async function () {
+    const status = document.getElementById("board-load-status");
+    status.textContent = "Retrying board…";
+    status.tabIndex = -1;
+    status.focus({ preventScroll: true });
+    retryBoardButton.disabled = true;
+    const loaded = await refreshBoard({ refreshRelated: false, forceFresh: false });
+    if (!loaded && document.activeElement === status) retryBoardButton.focus({ preventScroll: true });
+  });
 
   async function bootstrapWarRoom() {
     wireCompletedCollapseControls();

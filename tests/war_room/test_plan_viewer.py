@@ -253,3 +253,81 @@ def test_active_epic_plan_and_comment_use_one_read_snapshot(tmp_path, monkeypatc
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+@pytest.mark.parametrize(("width", "theme"), [(1440, "dark"), (390, "light")])
+def test_plan_bootstrap_mounts_canonical_software_dependency_review(
+    tmp_path, width, theme
+):
+    """The ordinary Plan entry point consumes the same software facts as Board."""
+    from copy import deepcopy
+
+    from tests.war_room.test_dependency_actions_api import _prepare, _server
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Active epic", tier="epic", status="active")
+    add_doc(root, id="epic_002", title="Backlog epic", tier="epic")
+    entry, _scope = _prepare(root)
+
+    with _server(root) as base, playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": 900}, color_scheme=theme
+            )
+            with page.expect_response(base + "/api/doc/epic_001") as response:
+                page.goto(base + "/plan/epic_001")
+            payload = response.value.json()
+            projection = payload["meta"]["software_dependency_status"]
+            assert projection["dependencies"][0]["dependency_id"] == entry.dependency_id
+            assert payload["plan_readiness"]["can_approve_plan"] is False
+            playwright.expect(page.locator("#plan-body")).to_be_visible()
+            approve = page.get_by_role("button", name="Approve plan", exact=True)
+            playwright.expect(approve).to_be_disabled()
+            page.screenshot(path=tmp_path / "plan-dependencies-initial.png")
+            panel = page.get_by_role(
+                "region", name="Software dependency review for epic_001"
+            )
+            playwright.expect(panel).to_be_visible()
+            playwright.expect(
+                panel.get_by_text(entry.version, exact=True).first
+            ).to_be_visible()
+
+            # Replay an action response at the existing endpoint. The GET above
+            # and all page assets are real; no dependency operation is executed.
+            refreshed = deepcopy(projection)
+            updated_reason = "Verify the current dependency evidence before approval."
+            refreshed["planning_readiness"] = {
+                **payload["plan_readiness"],
+                "approve_disabled_explanation": updated_reason,
+            }
+            calls = []
+
+            def retry_response(route):
+                calls.append(route.request.post_data_json)
+                route.fulfill(json={"dependency_status": refreshed})
+
+            page.route(base + "/api/ping_dependency_team", retry_response)
+            retry = panel.get_by_role("button", name="Retry verification")
+            retry.focus()
+            retry.press("Enter")
+            playwright.expect(
+                page.locator(".epic-plan-approve-disabled-reason")
+            ).to_have_text(updated_reason)
+            playwright.expect(approve).to_be_disabled()
+            assert len(calls) == 1
+            assert calls[0]["epic_id"] == "epic_001"
+            assert calls[0]["request_id"]
+            assert calls[0]["approval_references"] == {}
+            page.screenshot(path=tmp_path / "plan-dependencies-refreshed.png")
+            with page.expect_response(base + "/api/doc/epic_002") as absent:
+                page.goto(base + "/plan/epic_002")
+            assert "software_dependency_status" not in absent.value.json()["meta"]
+            playwright.expect(page.locator("#plan-body")).to_be_visible()
+            playwright.expect(page.locator("#dependency-review-host")).to_be_hidden()
+        finally:
+            browser.close()

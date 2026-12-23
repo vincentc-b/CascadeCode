@@ -96,7 +96,7 @@
         >Architecture</button>
       </nav>
 
-      <dialog id="brief-dialog" class="brief-dialog">
+      <dialog id="brief-dialog" class="brief-dialog" aria-labelledby="brief-dialog-title" aria-describedby="brief-dialog-help">
         <form id="brief-form" method="dialog">
           <div class="dialog-heading">
             <div>
@@ -162,7 +162,7 @@
             </label>
             <div id="provider-recovery-role-selectors" class="brief-role-selectors" aria-live="polite"></div>
           </div>
-          <p id="provider-recovery-status" class="status-line" aria-live="polite"></p>
+          <p id="provider-recovery-status" class="status-line" role="status" tabindex="-1"></p>
           <button type="button" id="btn-provider-recovery-inventory-retry" class="btn-secondary brief-inventory-retry" hidden>Retry model inventory</button>
           <div id="provider-recovery-remedies" class="provider-recovery-remedies" aria-label="Available provider remedies"></div>
           <div class="dialog-actions">
@@ -179,7 +179,11 @@
       >
         <div class="war-room-layout">
         <section id="war-room-board" class="board-panel" aria-label="Board">
-          <h2>Board</h2>
+          <h2 id="board-heading" tabindex="-1">Board</h2>
+          <div id="board-load-feedback">
+            <p id="board-load-status" class="status-line" role="status">Loading board…</p>
+            <button type="button" id="btn-retry-board" class="btn-secondary" hidden>Retry board</button>
+          </div>
           <p id="epic-close-status" class="status-line" role="status" aria-live="polite"></p>
           <p class="feature-attention-disclosure">
             Dismissing a New badge clears it for everyone in this workspace. Approval is a separate action.
@@ -374,6 +378,7 @@
             <form id="chat-compose" class="chat-compose">
               <textarea
                 id="chat-body"
+                aria-label="Message to the current graph"
                 name="body"
                 rows="3"
                 placeholder="Attach to this graph to compose…"
@@ -420,7 +425,7 @@
 
           <section id="toast-stream" class="toast-panel" aria-label="Toasts">
             <h2>Toasts</h2>
-            <ul id="toast-list"></ul>
+            <ul id="toast-list" aria-live="polite" aria-relevant="additions"></ul>
           </section>
 
           <details id="open-reviews-pane" class="open-reviews-panel" open>
