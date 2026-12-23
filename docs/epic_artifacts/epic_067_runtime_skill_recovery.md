@@ -113,6 +113,41 @@ historical paths/trailers, incumbent source comparison, source/test/design/view
 inspection and `git diff --check`. No candidate implementation tests, C4 render
 or deployment proof are claimed. Product, tests, DESIGN and model are unchanged.
 
+### Subsequent queue observations and confirmed routing limit
+
+Feature reports `feat067004-fresh-publication-gates-89533962c` and
+`feat067004-architect-queue-102645` describe passing closeout prerequisites and
+queue/audit observations. They do not supersede the operator's live ordinary
+completion exception or the independently reproduced validator failure above.
+The latest Epic `supervise_child(inspect)` reports Feature 004 active without
+an exposed incident; this does not establish successful publication.
+
+Read-only inspection of `cascade/team_supervision.py::message_team` confirms
+that recipients must be existing WorkDocs with a direct parent/child relation.
+This Epic has no parent and cannot use that adapter to assign a Boss/runtime
+owner. The earlier `not found: boss` receipt remains an undelivered route.
+Implementation and independent review are still unassigned; Epic Manager
+retains coordination. Supervisor/operator must bind those owners and the
+deployment actor to the bounded contract above. This is an assignment and
+deployment prerequisite, not a request to repeat the already-authorized repair
+decision. No new dispatch or runtime activation is asserted.
+
+The corrective Feature handoff
+`epic_067:epic067-confirmed-publication-exception-controls-20261223` returned
+`status=enqueued`. It directs the Feature to preserve accepted receipts and
+sign-offs, avoid stale-parent-only retries, and await reviewed runtime delivery
+and supported activation before ordinary completion retries. It does not
+request another Feature repair or rewrite any historical evidence.
+
+This follow-up changes only the owned recovery record. No design requirement,
+source declaration, interface, persistence, execution or recovery behavior
+changes, so the existing runtime-owner architecture inventory remains a
+proposal with its verification still required. No DESIGN/C4 changes or repeated
+implementation checks are warranted by the routing evidence. Validation is
+canonical Epic/child inspection, source inspection of publication and messaging
+boundaries, and `git diff --check`. Managed review identity and intended-target
+integration remain unverified; issues #360–#362 remain open.
+
 ## Follow-up — browser evidence running, independent proof pending
 
 Owner report
