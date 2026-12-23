@@ -13,7 +13,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'
 provider: codex
 flex_mode: false
 models:
@@ -69,6 +69,19 @@ All required journeys finish at a newly observed exact original PR head with cle
 1. Independent postcheck and operator evidence Task: cascade/watchdog/incident_postcheck.py::reconcile_epic_check_publication and record_mandatory_check_restoration; cascade/feature/repair.py::mark_feature_repair_verified; cascade/boss/epic_complete.py and cascade/review.py::feature_delivery_view. Extend existing War Room projection/HTTP/UI at its current owner. Own cascade-watchdog-code, cascade-boss-code and cascade-dashboard-code with cascade/watchdog/DESIGN.md, cascade/boss/DESIGN.md and cascade/war_room/DESIGN.md.
 2. Integrated acceptance/audit Task: reuse tests/test_late_repair_convergence.py, tests/test_review_recovery_journey.py, tests/watchdog/test_parent_lifecycle_postcheck.py, tests/agent/test_provider_recovery_contract.py and tests/test_review_health.py; add only missing high-signal journey coverage. Reconcile all changed designs and native Code with source and the diagram-impact inventory. Verify actual UI navigation, source-opening and warm reuse, report measurements/bounds, and leave accepted architecture snapshots untouched.
 
+## Accepted-scope reconciliation and ownership
+
+Planning baseline: main `0b7d43119`, integrated by `bd543c5f2`. Preserve this Feature identity and dependency order. Retain working accepted-review postchecks/disposition guards from main; implement the demonstrated reconciliation/closeout gaps, not replacement infrastructure.
+
+- Add an accepted-child reconciliation and closeout Task. On authoritative accepted-review observation, activation/restart and an authorized human Epic closeout request, enumerate the complete owned child inventory, including registry-closed reviews. Reproduce the four-Feature PR #352/#354/#357/#366 incident with stale open/closed registry pins and never-admitted versus delivered repair generations.
+- In one bounded deterministic pass use bounded parallel read-only forge observations; verify actual review identity/route/accepted heads, exact merge and required CI, intended-target ancestry, canonical delivery and material independent acceptance evidence. Reconcile legitimate retargets/advancements while retaining earlier observations. Resume delivered repairs' independent postchecks. Supersede obsolete never-admitted requests only through the existing generation-bound absence-of-authority/execution/children/writer guard; never retire a live action or infer delivery from document status.
+- Persist review/lifecycle transitions and completion events through normal guards. Evaluate all children together; report each genuine blocker with Feature, evidence, owner and next permitted action. Resume the same durable authorized closeout intent at the first eligible sweep and publish at most one Epic-to-trunk review through ordinary preflight, validation and exact source lease. No new Tasks, repeat human clicks, routine parent turns or redundant verification turns for already-proven delivery. Preserve human Epic PR approval, required CI, accepted-merge verification and guarded worktree retirement.
+- Exercise approved retargets, wrong target/unmerged closure, incomplete acceptance, red/unknown/stale CI, absent provenance, changed/conflicting heads, active versus unexecuted repairs, interrupted reconciliation, concurrent sweeps and repeated requests. Assert idempotent child transitions/publication, one closeout intent, zero model calls when sufficient evidence exists and no operator shell repair.
+- Extend the independent postcheck Task to verify Feature 003's active-repair independent acceptance assignment on the delivered revision, successful and failed verifier/correction, unchanged-evidence reuse and relevant-input invalidation. Required pre-review acceptance and accepted-merge CI remain separate obligations. Retain completed child status while reporting the actual remaining publication or verification operation.
+- Extend integrated audit acceptance with controlled clean/equivalent, bounded semantic PR #366-like and substantial-work journeys. Assert zero agent turns/Tasks for eligible mechanical reconciliation, one accountable bounded repair session plus scoped independent review when required, and ordinary Task execution for material work. Assert each original PR updates once per validated candidate. Measure version-pinned detection/admission, resolution, validation, review, orchestration, publication, CI and external/human waits; report median/tail, agent/Task counts and validator invocations. Target clean publication within two available sweeps plus measured necessary Git/validation time, each bounded-repair stage on its next eligible sweep, and close-request readiness at the first eligible sweep after evidence exists. Report actual limitations, not universal latency guarantees; coordinate Epic 061/066/070 interfaces through authorized channels.
+- Closeout Task owns `cascade/review_health.py::_reconcile_accepted_review_health`, `cascade/watchdog/incident_postcheck.py::reconcile_open_review_repair`, `cascade/feature/repair.py::supersede_unexecuted_feature_repair`, `cascade/boss/epic_complete.py::confirm_epic_complete_result`, `_incomplete_epic_review_children` and `_child_feature_satisfies_closeout`, plus shared registry/normal lifecycle boundaries. Own `cascade-watchdog-code`, `cascade-boss-code`, `cascade-feature-code`, `cascade-teams-code` and supervisor/team component relationships; reconcile shared/Watchdog/Boss/Feature designs with real implemented symbols and normal/failure/restart flow.
+- War Room remains the existing Operate surface for operators: show accountable owner, actual remaining operation, last evidence, elapsed waiting and concrete external prerequisite across completed, publishing, verifying, denied and User input needed states. Preserve confirmed tokens/components and responsive conventions. Require keyboard-accessible response links, readable status without color alone, representative desktop/narrow viewports and current rendered evidence. Assign separate UI implementation and independent verification Tasks with the scoped UI adapter in actual skills metadata; reuse existing PRODUCT.md/UI-DESIGN.md and token ownership. No visual redesign is requested. Missing verified UI inputs/skills or rendered proof is explicit, not a waiver.
+
 ## Shared delivery contract
 
 Implement only the assigned slice of the owning Epic brief. Reuse the existing action ledger, registry, single-writer claims, finite incident/validator budgets, scoped provider/service operations and approved checks. A refreshed observation is evidence, never approval to push or reopen accepted work. Preserve original review URL, accepted history, completed Tasks, unrelated paths and operator checkout.
@@ -98,7 +111,7 @@ _(empty — Feature Team mints tasks after dispatch)_
 
 ## Risks & upward questions
 
-None.
+Implementation remains unapproved. Feature planning must assess current-main fixes, name exact implementation/independent verification Tasks and reconcile architecture before dispatch. External live-ref/credential authority and any unavailable UI evidence remain explicit acceptance prerequisites.
 
 ## Decision log
 
