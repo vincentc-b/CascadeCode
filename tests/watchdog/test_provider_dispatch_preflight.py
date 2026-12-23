@@ -13,6 +13,10 @@ from cascade.agent.discovery.inventory import (
 )
 from cascade.agent.discovery.types import DiscoveredModel, ProviderCompatibilityEvidence
 from cascade.agent.execution_preflight import provider_blocker
+from cascade.approvals import canonical_feature_approval_state
+from cascade.feature.checkpoint import checkpoint_path as feature_checkpoint_path
+from cascade.task.checkpoint import checkpoint_path as task_checkpoint_path
+from cascade.task.worktree import get_task_run
 from cascade.epic.checkpoint import checkpoint_path
 from cascade.provider_recovery_command import continue_without_flex_eligibility_command
 from cascade.board.store import read_doc, write_doc
@@ -21,13 +25,13 @@ from cascade.workspace.integration_worktree import get_integration_worktree
 from tests.support import add_doc, approve_board_feature, commit_board, make_repo
 
 
-def _inventory() -> ProviderInventoryResult:
+def _inventory(model_id: str = "offered") -> ProviderInventoryResult:
     return ProviderInventoryResult(
         providers=(
             ProviderInventoryItem(
                 provider_id="codex",
                 display_name="Codex",
-                models=(DiscoveredModel(id="offered", display_name="Offered"),),
+                models=(DiscoveredModel(id=model_id, display_name=model_id.capitalize()),),
             ),
         ),
         failures=(),
@@ -279,10 +283,48 @@ def test_feature_and_task_dispatch_reject_before_transition(
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", _inventory)
     monkeypatch.setattr("cascade.approvals.get_provider_inventory", _inventory)
 
+    monkeypatch.setattr(
+        "cascade.agent.selection_preflight.probe_provider_compatibility",
+        lambda _provider: ProviderCompatibilityEvidence(True, True, True),
+    )
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
+    assert canonical_feature_approval_state("feat_001", root=root) == "approved"
+
+    def lifecycle_events():
+        return {
+            work_id: read_events(work_id, 0, root=root)
+            for work_id in ("epic_001", "feat_001", "task_001")
+        }
+
+    before = lifecycle_events()
+
+    def assert_feature_untouched():
+        assert read_doc("feat_001", root=root).meta.status == "backlog"
+        assert lifecycle_events() == before
+        assert get_integration_worktree(root, "feature", "feat_001") is None
+        assert not feature_checkpoint_path("feat_001", root=root).exists()
+
+    # Changing the approved selection invalidates scope before preflight.
     for role in ("feature_lead", "feature_architect", "swe"):
         _pin_model(root, "feat_001", role, "missing")
+    assert canonical_feature_approval_state("feat_001", root=root) == "stale"
+    for actor in ("human", "boss"):
+        stale = dispatch_feature("feat_001", actor, root=root)
+        assert not stale.ok
+        assert stale.reason == "not_approved"
+        assert stale.preflight is None
+        assert_feature_untouched()
+
+    # Restore approval, then withdraw the approved model from discovery.
+    for role in ("feature_lead", "feature_architect", "swe"):
+        _pin_model(root, "feat_001", role, "offered")
+    approve_board_feature(root, "feat_001")
+    assert canonical_feature_approval_state("feat_001", root=root) == "approved"
+    monkeypatch.setattr(
+        "cascade.watchdog.dispatch.get_provider_inventory",
+        lambda: _inventory("replacement"),
+    )
     feature = dispatch_feature("feat_001", "human", root=root)
 
     assert feature.reason == "provider_preflight_blocked"
@@ -293,7 +335,16 @@ def test_feature_and_task_dispatch_reject_before_transition(
         "feature_architect",
         "swe",
     )
-    assert read_doc("feat_001", root=root).meta.status == "backlog"
+    assert not feature.ok
+    assert feature.preflight.work_id == "feat_001"
+    assert feature.preflight.reason_code == "model_not_offered"
+    assert all(
+        check.result.provider == "codex"
+        and check.result.model_id == "offered"
+        and check.result.reason_code == "model_not_offered"
+        for check in feature.preflight.checks
+    )
+    assert_feature_untouched()
     automatic = dispatch_feature("feat_001", "boss", root=root)
     assert automatic.reason == feature.reason
     assert automatic.preflight is not None
@@ -302,19 +353,38 @@ def test_feature_and_task_dispatch_reject_before_transition(
         automatic.preflight.selection_fingerprint
         == feature.preflight.selection_fingerprint
     )
-    assert read_doc("feat_001", root=root).meta.status == "backlog"
+    assert not automatic.ok
+    assert automatic.preflight.reason_code == feature.preflight.reason_code
+    assert tuple(check.role for check in automatic.preflight.checks) == (
+        "feature_lead", "feature_architect", "swe",
+    )
+    assert all(
+        check.result.provider == "codex"
+        and check.result.model_id == "offered"
+        and check.result.reason_code == "model_not_offered"
+        for check in automatic.preflight.checks
+    )
+    assert_feature_untouched()
 
-    for role in ("feature_lead", "feature_architect", "swe"):
-        _pin_model(root, "feat_001", role, "offered")
+    monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", _inventory)
+    assert canonical_feature_approval_state("feat_001", root=root) == "approved"
     assert dispatch_feature("feat_001", "human", root=root).ok
     _pin_model(root, "task_001", "swe", "missing")
 
+    before = lifecycle_events()
     task = dispatch_task("task_001", "human", root=root)
 
     assert task.reason == "provider_preflight_blocked"
     assert task.preflight is not None
     assert task.preflight.action == "task_dispatch"
     assert task.preflight.checks[0].role == "swe"
+    assert not task.ok
+    assert task.preflight.work_id == "task_001"
+    assert task.preflight.reason_code == "model_not_offered"
+    assert task.preflight.checks[0].result.model_id == "missing"
+    assert lifecycle_events() == before
+    assert get_task_run("task_001") is None
+    assert not task_checkpoint_path("task_001", root=root).exists()
     assert read_doc("task_001", root=root).meta.status == "backlog"
     automatic_task = dispatch_task("task_001", "boss", root=root)
     assert automatic_task.reason == task.reason
@@ -324,5 +394,13 @@ def test_feature_and_task_dispatch_reject_before_transition(
         automatic_task.preflight.selection_fingerprint
         == task.preflight.selection_fingerprint
     )
+    assert not automatic_task.ok
+    assert automatic_task.preflight.reason_code == task.preflight.reason_code
+    assert automatic_task.preflight.checks[0].role == "swe"
+    assert automatic_task.preflight.checks[0].result.model_id == "missing"
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+    assert lifecycle_events() == before
+    assert get_task_run("task_001") is None
+    assert not task_checkpoint_path("task_001", root=root).exists()
     events, _ = read_events("task_001", 0, root=root)
     assert events == []
