@@ -1,0 +1,26 @@
+{
+  "revision": "84baab369c430fc8185553ec50624ba70b92827a",
+  "node": "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario",
+  "registry": {
+    "url": "https://github.example/o/r/pull/sb",
+    "number": "1",
+    "forge": "github",
+    "source_branch": "feat/feat_090",
+    "target_branch": "epic/epic_090",
+    "draft": false,
+    "closed": true
+  },
+  "delivery": {
+    "feature_id": "feat_090",
+    "accountable_owner": "feature_team:feat_090",
+    "phase": "merge_verification_pending",
+    "review_url": "https://github.example/o/r/pull/sb",
+    "generation": 0,
+    "published_generation": 0,
+    "evidence_status": "legacy_unverified",
+    "blocker": "accepted_current_generation_missing",
+    "next_prerequisite": "restore_review_evidence_or_record_terminal_disposition",
+    "actionable": false
+  },
+  "permits_integration": false
+}

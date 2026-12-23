@@ -84,6 +84,12 @@
       if (sync.guidance) summary.title = sync.guidance;
     }
     wrap.appendChild(summary);
+    if (!sync.ok && sync.guidance) {
+      const guidance = document.createElement("div");
+      guidance.className = "branch-sync-recovery-detail";
+      guidance.textContent = sync.guidance;
+      wrap.appendChild(guidance);
+    }
     return wrap;
   }
 

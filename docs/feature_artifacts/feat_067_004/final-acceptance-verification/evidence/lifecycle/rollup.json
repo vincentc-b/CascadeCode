@@ -1,0 +1,814 @@
+{
+  "attempts": [
+    {
+      "feature": "feat_090",
+      "operation": "blocked",
+      "delivery": {
+        "feature_id": "feat_090",
+        "accountable_owner": "feature_team:feat_090",
+        "phase": "merge_verification_pending",
+        "review_url": "https://github.example/o/r/pull/sb",
+        "generation": 0,
+        "published_generation": 0,
+        "evidence_status": "legacy_unverified",
+        "blocker": "accepted_current_generation_missing",
+        "next_prerequisite": "restore_review_evidence_or_record_terminal_disposition",
+        "actionable": false
+      }
+    },
+    {
+      "feature": "feat_090",
+      "operation": "accept",
+      "generation": 1,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_090/1",
+        "source_branch": "feat/feat_090",
+        "target_branch": "epic/epic_090",
+        "source_revision": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+        "target_revision": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0"
+        }
+      },
+      "result": false
+    },
+    {
+      "feature": "feat_090",
+      "operation": "accept",
+      "generation": 2,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_090/2",
+        "source_branch": "feat/feat_090",
+        "target_branch": "epic/epic_090",
+        "source_revision": "fcfb6f35725cfffc0022afec4137f0913348f966",
+        "target_revision": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0"
+        }
+      },
+      "result": false
+    },
+    {
+      "feature": "feat_090",
+      "operation": "accept",
+      "generation": 2,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_090/2",
+        "source_branch": "feat/feat_090",
+        "target_branch": "epic/epic_090",
+        "source_revision": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+        "target_revision": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0"
+        }
+      },
+      "result": true
+    },
+    {
+      "feature": "feat_090",
+      "operation": "blocked",
+      "delivery": {
+        "feature_id": "feat_090",
+        "accountable_owner": "feature_team:feat_090",
+        "phase": "merge_verification_pending",
+        "review_url": "https://github.example/o/r/pull/feat_090/2",
+        "generation": 2,
+        "published_generation": 2,
+        "evidence_status": "accepted_current_generation",
+        "blocker": "intended_target_not_verified",
+        "next_prerequisite": "verify_intended_target_integration",
+        "actionable": false
+      }
+    },
+    {
+      "feature": "feat_091",
+      "operation": "blocked",
+      "delivery": {
+        "feature_id": "feat_091",
+        "accountable_owner": "feature_team:feat_091",
+        "phase": "merge_verification_pending",
+        "review_url": "https://github.example/o/r/pull/sb",
+        "generation": 0,
+        "published_generation": 0,
+        "evidence_status": "legacy_unverified",
+        "blocker": "accepted_current_generation_missing",
+        "next_prerequisite": "restore_review_evidence_or_record_terminal_disposition",
+        "actionable": false
+      }
+    },
+    {
+      "feature": "feat_091",
+      "operation": "accept",
+      "generation": 1,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_091/1",
+        "source_branch": "feat/feat_091",
+        "target_branch": "epic/epic_090",
+        "source_revision": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+        "target_revision": "a400284f081a01efa8ae18703091bfd22985e807",
+        "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807"
+        }
+      },
+      "result": false
+    },
+    {
+      "feature": "feat_091",
+      "operation": "accept",
+      "generation": 2,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_091/2",
+        "source_branch": "feat/feat_091",
+        "target_branch": "epic/epic_090",
+        "source_revision": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+        "target_revision": "a400284f081a01efa8ae18703091bfd22985e807",
+        "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807"
+        }
+      },
+      "result": false
+    },
+    {
+      "feature": "feat_091",
+      "operation": "accept",
+      "generation": 2,
+      "snapshot": {
+        "state": "merged",
+        "url": "https://github.example/o/r/pull/feat_091/2",
+        "source_branch": "feat/feat_091",
+        "target_branch": "epic/epic_090",
+        "source_revision": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+        "target_revision": "a400284f081a01efa8ae18703091bfd22985e807",
+        "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+        "post_merge_ci": {
+          "state": "green",
+          "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807"
+        }
+      },
+      "result": true
+    },
+    {
+      "feature": "feat_091",
+      "operation": "blocked",
+      "delivery": {
+        "feature_id": "feat_091",
+        "accountable_owner": "feature_team:feat_091",
+        "phase": "merge_verification_pending",
+        "review_url": "https://github.example/o/r/pull/feat_091/2",
+        "generation": 2,
+        "published_generation": 2,
+        "evidence_status": "accepted_current_generation",
+        "blocker": "intended_target_not_verified",
+        "next_prerequisite": "verify_intended_target_integration",
+        "actionable": false
+      }
+    }
+  ],
+  "features": {
+    "feat_090": {
+      "record": {
+        "accepted_candidate_proof": null,
+        "accepted_merge_identity": {
+          "available": true,
+          "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "observed_target_head": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "review_generation": 2,
+          "review_url": "https://github.example/o/r/pull/feat_090/2",
+          "source_branch": "feat/feat_090",
+          "source_revision": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+          "target_branch": "epic/epic_090"
+        },
+        "accepted_merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "accepted_source_head": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+        "accepted_target_head": "fcfb6f35725cfffc0022afec4137f0913348f966",
+        "action_id": null,
+        "closed": true,
+        "current_generation": 2,
+        "draft": false,
+        "forge": "github",
+        "generation": 2,
+        "generations": {
+          "0": {
+            "action_id": null,
+            "closed": true,
+            "draft": false,
+            "forge": "github",
+            "generation": 0,
+            "number": "1",
+            "publication_action_id": null,
+            "reconciliation_status": "legacy_unverified",
+            "source_branch": "feat/feat_090",
+            "target_branch": "epic/epic_090",
+            "url": "https://github.example/o/r/pull/sb"
+          },
+          "1": {
+            "action_id": null,
+            "closed": false,
+            "draft": false,
+            "forge": "github",
+            "generation": 1,
+            "number": "1",
+            "publication_action_id": null,
+            "reconciliation_status": "pending",
+            "source_branch": "feat/feat_090",
+            "source_head": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+            "target_branch": "epic/epic_090",
+            "target_head": "fcfb6f35725cfffc0022afec4137f0913348f966",
+            "url": "https://github.example/o/r/pull/feat_090/1"
+          },
+          "2": {
+            "accepted_candidate_proof": null,
+            "accepted_merge_identity": {
+              "available": true,
+              "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+              "observed_target_head": "41e8a111a586eb9542a12d350249286c8b524df0",
+              "review_generation": 2,
+              "review_url": "https://github.example/o/r/pull/feat_090/2",
+              "source_branch": "feat/feat_090",
+              "source_revision": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+              "target_branch": "epic/epic_090"
+            },
+            "accepted_merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+            "accepted_source_head": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+            "accepted_target_head": "fcfb6f35725cfffc0022afec4137f0913348f966",
+            "action_id": null,
+            "closed": true,
+            "draft": false,
+            "forge": "github",
+            "generation": 2,
+            "number": "2",
+            "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+            "post_merge_ci": {
+              "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+              "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+              "state": "green"
+            },
+            "prospective_result": {
+              "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+              "source_sha": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+              "state": "unknown"
+            },
+            "publication_action_id": null,
+            "reconciliation_status": "accepted",
+            "required_check_policy": {
+              "available": false,
+              "error": null,
+              "required": [],
+              "required_omitted": 0,
+              "source_head": null,
+              "target_head": null
+            },
+            "required_check_results": {
+              "available": false,
+              "checks": {},
+              "checks_omitted": 0,
+              "error": null,
+              "generation": null,
+              "source_head": null,
+              "statuses": {},
+              "target_head": null
+            },
+            "review_evidence_revision": 1,
+            "review_feedback": {
+              "actionable": false,
+              "actionable_count": 0,
+              "approval_source_head": null,
+              "approval_state": null,
+              "available": false,
+              "error": null
+            },
+            "review_health": {
+              "checks": [],
+              "checks_omitted": 0,
+              "reason": null,
+              "state": "unknown"
+            },
+            "review_observed_at": "2026-12-23T00:36:48.830374+00:00",
+            "source_branch": "feat/feat_090",
+            "source_head": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+            "target_branch": "epic/epic_090",
+            "target_head": "fcfb6f35725cfffc0022afec4137f0913348f966",
+            "url": "https://github.example/o/r/pull/feat_090/2"
+          }
+        },
+        "number": "2",
+        "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+        "post_merge_ci": {
+          "merge_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "state": "green"
+        },
+        "prospective_result": {
+          "observed_target_sha": "41e8a111a586eb9542a12d350249286c8b524df0",
+          "source_sha": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+          "state": "unknown"
+        },
+        "publication_action_id": null,
+        "reconciliation_status": "accepted",
+        "required_check_policy": {
+          "available": false,
+          "error": null,
+          "required": [],
+          "required_omitted": 0,
+          "source_head": null,
+          "target_head": null
+        },
+        "required_check_results": {
+          "available": false,
+          "checks": {},
+          "checks_omitted": 0,
+          "error": null,
+          "generation": null,
+          "source_head": null,
+          "statuses": {},
+          "target_head": null
+        },
+        "review_evidence_revision": 1,
+        "review_feedback": {
+          "actionable": false,
+          "actionable_count": 0,
+          "approval_source_head": null,
+          "approval_state": null,
+          "available": false,
+          "error": null
+        },
+        "review_health": {
+          "checks": [],
+          "checks_omitted": 0,
+          "reason": null,
+          "state": "unknown"
+        },
+        "review_observed_at": "2026-12-23T00:36:48.830374+00:00",
+        "schema_version": 2,
+        "source_branch": "feat/feat_090",
+        "source_head": "faac909cc7acdcf969f66a75e5d9cc9713bb1e4f",
+        "target_branch": "epic/epic_090",
+        "target_head": "fcfb6f35725cfffc0022afec4137f0913348f966",
+        "url": "https://github.example/o/r/pull/feat_090/2"
+      },
+      "ancestry": {
+        "epic/epic_090": {
+          "head": "b8c9813f769aa66d2e430618887ec69723bb8b5f",
+          "merge_ancestor": true,
+          "source_ancestor": true
+        },
+        "main": {
+          "head": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+          "merge_ancestor": true,
+          "source_ancestor": true
+        }
+      }
+    },
+    "feat_091": {
+      "record": {
+        "accepted_candidate_proof": null,
+        "accepted_merge_identity": {
+          "available": true,
+          "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "observed_target_head": "a400284f081a01efa8ae18703091bfd22985e807",
+          "review_generation": 2,
+          "review_url": "https://github.example/o/r/pull/feat_091/2",
+          "source_branch": "feat/feat_091",
+          "source_revision": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+          "target_branch": "epic/epic_090"
+        },
+        "accepted_merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+        "accepted_source_head": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+        "accepted_target_head": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+        "action_id": null,
+        "closed": true,
+        "current_generation": 2,
+        "draft": false,
+        "forge": "github",
+        "generation": 2,
+        "generations": {
+          "0": {
+            "action_id": null,
+            "closed": true,
+            "draft": false,
+            "forge": "github",
+            "generation": 0,
+            "number": "1",
+            "publication_action_id": null,
+            "reconciliation_status": "legacy_unverified",
+            "source_branch": "feat/feat_091",
+            "target_branch": "epic/epic_090",
+            "url": "https://github.example/o/r/pull/sb"
+          },
+          "1": {
+            "action_id": null,
+            "closed": false,
+            "draft": false,
+            "forge": "github",
+            "generation": 1,
+            "number": "1",
+            "publication_action_id": null,
+            "reconciliation_status": "pending",
+            "source_branch": "feat/feat_091",
+            "source_head": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+            "target_branch": "epic/epic_090",
+            "target_head": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+            "url": "https://github.example/o/r/pull/feat_091/1"
+          },
+          "2": {
+            "accepted_candidate_proof": null,
+            "accepted_merge_identity": {
+              "available": true,
+              "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+              "observed_target_head": "a400284f081a01efa8ae18703091bfd22985e807",
+              "review_generation": 2,
+              "review_url": "https://github.example/o/r/pull/feat_091/2",
+              "source_branch": "feat/feat_091",
+              "source_revision": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+              "target_branch": "epic/epic_090"
+            },
+            "accepted_merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+            "accepted_source_head": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+            "accepted_target_head": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+            "action_id": null,
+            "closed": true,
+            "draft": false,
+            "forge": "github",
+            "generation": 2,
+            "number": "2",
+            "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+            "post_merge_ci": {
+              "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+              "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+              "state": "green"
+            },
+            "prospective_result": {
+              "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+              "source_sha": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+              "state": "unknown"
+            },
+            "publication_action_id": null,
+            "reconciliation_status": "accepted",
+            "required_check_policy": {
+              "available": false,
+              "error": null,
+              "required": [],
+              "required_omitted": 0,
+              "source_head": null,
+              "target_head": null
+            },
+            "required_check_results": {
+              "available": false,
+              "checks": {},
+              "checks_omitted": 0,
+              "error": null,
+              "generation": null,
+              "source_head": null,
+              "statuses": {},
+              "target_head": null
+            },
+            "review_evidence_revision": 1,
+            "review_feedback": {
+              "actionable": false,
+              "actionable_count": 0,
+              "approval_source_head": null,
+              "approval_state": null,
+              "available": false,
+              "error": null
+            },
+            "review_health": {
+              "checks": [],
+              "checks_omitted": 0,
+              "reason": null,
+              "state": "unknown"
+            },
+            "review_observed_at": "2026-12-23T00:37:11.188421+00:00",
+            "source_branch": "feat/feat_091",
+            "source_head": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+            "target_branch": "epic/epic_090",
+            "target_head": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+            "url": "https://github.example/o/r/pull/feat_091/2"
+          }
+        },
+        "number": "2",
+        "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+        "post_merge_ci": {
+          "merge_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "state": "green"
+        },
+        "prospective_result": {
+          "observed_target_sha": "a400284f081a01efa8ae18703091bfd22985e807",
+          "source_sha": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+          "state": "unknown"
+        },
+        "publication_action_id": null,
+        "reconciliation_status": "accepted",
+        "required_check_policy": {
+          "available": false,
+          "error": null,
+          "required": [],
+          "required_omitted": 0,
+          "source_head": null,
+          "target_head": null
+        },
+        "required_check_results": {
+          "available": false,
+          "checks": {},
+          "checks_omitted": 0,
+          "error": null,
+          "generation": null,
+          "source_head": null,
+          "statuses": {},
+          "target_head": null
+        },
+        "review_evidence_revision": 1,
+        "review_feedback": {
+          "actionable": false,
+          "actionable_count": 0,
+          "approval_source_head": null,
+          "approval_state": null,
+          "available": false,
+          "error": null
+        },
+        "review_health": {
+          "checks": [],
+          "checks_omitted": 0,
+          "reason": null,
+          "state": "unknown"
+        },
+        "review_observed_at": "2026-12-23T00:37:11.188421+00:00",
+        "schema_version": 2,
+        "source_branch": "feat/feat_091",
+        "source_head": "2070f5dac7aa5cc0f41dff51e7a761da22cb5ad1",
+        "target_branch": "epic/epic_090",
+        "target_head": "ae01f1fc3f92cb1297a79d7a4869baa92ae62a03",
+        "url": "https://github.example/o/r/pull/feat_091/2"
+      },
+      "ancestry": {
+        "epic/epic_090": {
+          "head": "b8c9813f769aa66d2e430618887ec69723bb8b5f",
+          "merge_ancestor": true,
+          "source_ancestor": true
+        },
+        "main": {
+          "head": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+          "merge_ancestor": true,
+          "source_ancestor": true
+        }
+      }
+    }
+  },
+  "epic": {
+    "stage": "completed",
+    "review_url": "https://github.example/o/r/pull/90",
+    "source_branch": "epic/epic_090",
+    "target_branch": "main",
+    "forge_state": "merged",
+    "blocker": null,
+    "generation": 1,
+    "observation_identity": "4fdcb280d5843a506efad766570dafe6d448f7eb792363b4c9da4f324907b549",
+    "accepted_merge_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+    "observed_target_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+    "post_merge_ci": {
+      "merge_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+      "observed_target_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+      "required_check_policy": {
+        "available": true,
+        "required": [
+          "tests"
+        ],
+        "source_head": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "target_head": "86ede512fcb95b7b0d465da75c0d1409f39aaade"
+      },
+      "required_check_results": {
+        "available": true,
+        "checks": {
+          "tests": {
+            "generation": 1,
+            "source_head": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+            "status": "success"
+          }
+        },
+        "source_head": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "statuses": {
+          "tests": "success"
+        },
+        "target_head": "86ede512fcb95b7b0d465da75c0d1409f39aaade"
+      },
+      "state": "green"
+    },
+    "board_fingerprint": "e50128fa148f3e59741cff3c4946129c78d9ab203565a16e18f925ecd7f118ad",
+    "sync_receipt": {
+      "board_fingerprint": "6fe7c7048d372f087a2bd9a656fc725b3bc578fa1835f1f0efd36048eea81280",
+      "inspection": {
+        "accepted_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "ahead": 0,
+        "behind": 0,
+        "current_branch": "main",
+        "expected_remote_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "generation": "b8fd5a96c0859397cbfcada386e0643fb4553058919fc803f93dc88c7cecdb89",
+        "local_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "ok": true,
+        "omitted_paths": 0,
+        "operations": [],
+        "owner": "operator",
+        "ownership": "none",
+        "paths": [],
+        "prerequisite": "",
+        "reason": null,
+        "remote": "origin",
+        "remote_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+        "target": "main"
+      },
+      "local_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+      "ok": true,
+      "owner": "operator",
+      "prerequisite": "",
+      "reason": null,
+      "recovery_ref": null,
+      "remote_sha": "86ede512fcb95b7b0d465da75c0d1409f39aaade",
+      "sync_result": "current",
+      "target": "main"
+    },
+    "verified_closure": true,
+    "tracking_revision": null
+  },
+  "events": {
+    "epic_090": [
+      {
+        "type": "EpicActivated",
+        "ts": "2026-12-23 00:36:32.002704+00:00",
+        "payload": {
+          "epic_id": "epic_090",
+          "by": "human",
+          "run_id": "37723d8082bb4b21be83a474a8a16f34"
+        },
+        "dest": "epic_090"
+      },
+      {
+        "type": "FeaturePlanningStarted",
+        "ts": "2026-12-23 00:36:33.765136+00:00",
+        "payload": {
+          "feature_id": "feat_090",
+          "epic_id": "epic_090",
+          "instruction": "Provide holistic constraints or sequencing input to the Feature Team through the shared plan artifacts and amendment protocol."
+        },
+        "dest": "epic_090"
+      },
+      {
+        "type": "FeatureCompleted",
+        "ts": "2026-12-23 00:36:52.557358+00:00",
+        "payload": {
+          "feature_id": "feat_090"
+        },
+        "dest": "epic_090"
+      },
+      {
+        "type": "FeaturePlanningStarted",
+        "ts": "2026-12-23 00:36:59.144878+00:00",
+        "payload": {
+          "feature_id": "feat_091",
+          "epic_id": "epic_090",
+          "instruction": "Provide holistic constraints or sequencing input to the Feature Team through the shared plan artifacts and amendment protocol."
+        },
+        "dest": "epic_090"
+      },
+      {
+        "type": "FeatureCompleted",
+        "ts": "2026-12-23 00:37:12.702251+00:00",
+        "payload": {
+          "feature_id": "feat_091"
+        },
+        "dest": "epic_090"
+      }
+    ],
+    "feat_090": [
+      {
+        "type": "FeatureReadyToPlan",
+        "ts": "2026-12-23 00:36:33.689397+00:00",
+        "payload": {
+          "id": "feat_090",
+          "feature_id": "feat_090",
+          "by": "boss"
+        },
+        "dest": "feat_090"
+      },
+      {
+        "type": "TaskMerged",
+        "ts": "2026-12-23 00:36:41.430935+00:00",
+        "payload": {
+          "task_id": "task_090",
+          "branch": "task/task_090",
+          "merge_sha": "0890d83eb57ed4cccadfb8e949904d7338e1c38d",
+          "target_branch": "feat/feat_090"
+        },
+        "dest": "feat_090"
+      }
+    ],
+    "feat_091": [
+      {
+        "type": "FeatureReadyToPlan",
+        "ts": "2026-12-23 00:36:58.504262+00:00",
+        "payload": {
+          "id": "feat_091",
+          "feature_id": "feat_091",
+          "by": "boss"
+        },
+        "dest": "feat_091"
+      },
+      {
+        "type": "TaskMerged",
+        "ts": "2026-12-23 00:37:06.728391+00:00",
+        "payload": {
+          "task_id": "task_091",
+          "branch": "task/task_091",
+          "merge_sha": "8eeedc1892cbedc3253d372da5af268bf3833b24",
+          "target_branch": "feat/feat_091"
+        },
+        "dest": "feat_091"
+      }
+    ],
+    "task_090": [
+      {
+        "type": "TaskDispatched",
+        "ts": "2026-12-23 00:36:34.825144+00:00",
+        "payload": {
+          "id": "task_090",
+          "task_id": "task_090",
+          "feature_id": "feat_090",
+          "by": "boss",
+          "skills": [],
+          "parent_rev": "905798f5306a393b6fe4e6a3a954680c32fa594f",
+          "instruction": "Read the Task and pinned Feature plans, implement the scoped change, run the relevant tests, and leave a deliverable commit on the Task branch. A finished turn with only board lifecycle changes fails closed."
+        },
+        "dest": "task_090"
+      }
+    ],
+    "task_091": [
+      {
+        "type": "TaskDispatched",
+        "ts": "2026-12-23 00:37:02.370905+00:00",
+        "payload": {
+          "id": "task_091",
+          "task_id": "task_091",
+          "feature_id": "feat_091",
+          "by": "boss",
+          "skills": [],
+          "parent_rev": "74d4c94e219f7d150ab4258e405fde623da59f53",
+          "instruction": "Read the Task and pinned Feature plans, implement the scoped change, run the relevant tests, and leave a deliverable commit on the Task branch. A finished turn with only board lifecycle changes fails closed."
+        },
+        "dest": "task_091"
+      }
+    ],
+    "war_room": [
+      {
+        "type": "Toast",
+        "ts": "2026-12-23 00:36:41.431280+00:00",
+        "payload": {
+          "kind": "task_merged",
+          "id": "task_090",
+          "message": "Task task_090 merged into feat/feat_090.",
+          "body": "Task task_090 merged into feat/feat_090."
+        },
+        "dest": "war_room"
+      },
+      {
+        "type": "Toast",
+        "ts": "2026-12-23 00:37:06.728808+00:00",
+        "payload": {
+          "kind": "task_merged",
+          "id": "task_091",
+          "message": "Task task_091 merged into feat/feat_091.",
+          "body": "Task task_091 merged into feat/feat_091."
+        },
+        "dest": "war_room"
+      },
+      {
+        "type": "EpicCompleted",
+        "ts": "2026-12-23 00:37:40.577990+00:00",
+        "payload": {
+          "epic_id": "epic_090"
+        },
+        "dest": "war_room"
+      }
+    ]
+  },
+  "main": "86ede512fcb95b7b0d465da75c0d1409f39aaade"
+}

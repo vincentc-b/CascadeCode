@@ -37,3 +37,21 @@ the Code level: model/contract, actual source symbols, libraries, wiring,
 persistent state and isolation behavior. Update affected owning designs and
 behavior diagrams. Include validation, navigation and pinned-source evidence in
 closeout, or route an out-of-scope gap to the owning team.
+
+## Scoped UI implementation
+
+For an assigned UI Task, verify that
+[the UI adapter](../../ui-design/SKILL.md) is present in the effective Task
+playbooks. Use its pinned upstream guidance and explicit Workspace context
+procedure; inspect current product, visual and source inputs and select the
+refinement appropriate to the declared surface. Follow the accepted flow,
+states, mode, shared conventions and experience acceptance. Read craft-floor
+before editing; use real rendered states and interaction checks to drive
+scoped fixes. Keep existing product behavior and factual copy unless changes
+are authorized. Coordinate shared changes with their owning Task.
+
+Apply the self-review guidance and retain versioned context, render, interaction
+and findings evidence in the work record for the independent verification
+Task. Record unavailable or mismatched skill/context/tooling and route material
+gaps through the existing Task process. Non-UI Tasks follow the usual test and
+delivery plan.

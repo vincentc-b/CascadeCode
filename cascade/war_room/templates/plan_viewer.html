@@ -61,8 +61,11 @@
 
     <main class="plan-main">
       <section id="operator-decision" class="operator-decision" aria-label="Team observation and operator decisions" hidden></section>
-      <div id="plan-loading" class="plan-loading" aria-busy="true">Loading plan…</div>
-      <div id="plan-error" class="plan-error" hidden></div>
+      <div id="plan-loading" class="plan-loading" role="status" aria-busy="true">Loading plan…</div>
+      <div id="plan-error" class="plan-error" hidden>
+        <p id="plan-error-message" role="alert"></p>
+        <button type="button" id="plan-retry">Retry plan</button>
+      </div>
       <div class="plan-content-layout">
         <section
           id="paired-c4-review"

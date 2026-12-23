@@ -1,0 +1,726 @@
+{
+  "version": 1,
+  "epic_id": "epic_067",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_d0e3d46c4861b41817a462cdfe04df48ec60b353b8d54ec6b41b454086b37172",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:50.939550+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_d0e3d46c4861b41817a462cdfe04df48ec60b353b8d54ec6b41b454086b37172",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:50.939550+00:00",
+      "completed_at": "2026-12-21T21:39:51.958292+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e486eac5dd75b8876929bbb6def825fcdd80da946cc926414c8f11b0dbb02883",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:54.296770+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_e486eac5dd75b8876929bbb6def825fcdd80da946cc926414c8f11b0dbb02883",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:54.296770+00:00",
+      "completed_at": "2026-12-21T21:39:55.209123+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable'\n",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e1881f5f5a51855984c336fb029dbde5046c83440a6f2cf402a177ac5ddedd1b",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:9e087062a8a29c1a642a7cb5a5a77e54441deeb310a07769e2dfe1d002c33e33",
+      "recipe_revision": "sha256:559a757bb66793ce536e8e2ce288c15021213633a49acec60e1d375f1c89b0bc",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,pytest; assert m.version('\\''pytest'\\'')=='\\''9.0.3'\\'''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:56.762161+00:00",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+      "lock_references": [
+        "https://pypi.org/pypi/pytest/9.0.3/json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_e1881f5f5a51855984c336fb029dbde5046c83440a6f2cf402a177ac5ddedd1b",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:9e087062a8a29c1a642a7cb5a5a77e54441deeb310a07769e2dfe1d002c33e33",
+      "recipe_revision": "sha256:559a757bb66793ce536e8e2ce288c15021213633a49acec60e1d375f1c89b0bc",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,pytest; assert m.version('\\''pytest'\\'')=='\\''9.0.3'\\'''",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:56.762161+00:00",
+      "completed_at": "2026-12-21T21:39:57.881736+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+      "lock_references": [
+        "https://pypi.org/pypi/pytest/9.0.3/json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_b5b6cd841fe6d344a965a5a2a43e2c2087f2fc104f8a701eab4ad069e4c6cf7d",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:73c4ad56269b69d93bfbd3119731b3777bd441e92d340d87583c989eee287094",
+      "recipe_revision": "sha256:344df433d6123ae5ebbbb11af7368ee7e867295de242ad68949ea838418b279f",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m; from playwright.sync_api import sync_playwright; assert m.version('\\''playwright'\\'')=='\\''1.64.0'\\'''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:58.519805+00:00",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:5a59af1b230b234008524a5d42b613b233d4256f73bc1dd25bf3f11db0c81b75",
+      "lock_references": [
+        "https://pypi.org/pypi/playwright/1.64.0/json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_b5b6cd841fe6d344a965a5a2a43e2c2087f2fc104f8a701eab4ad069e4c6cf7d",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:73c4ad56269b69d93bfbd3119731b3777bd441e92d340d87583c989eee287094",
+      "recipe_revision": "sha256:344df433d6123ae5ebbbb11af7368ee7e867295de242ad68949ea838418b279f",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m; from playwright.sync_api import sync_playwright; assert m.version('\\''playwright'\\'')=='\\''1.64.0'\\'''",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:39:58.519805+00:00",
+      "completed_at": "2026-12-21T21:39:59.467297+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:5a59af1b230b234008524a5d42b613b233d4256f73bc1dd25bf3f11db0c81b75",
+      "lock_references": [
+        "https://pypi.org/pypi/playwright/1.64.0/json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_f6d07fe48d13a1a0aaa1fd883f6e2e07ae8772898e45e3856535680796e59b7d",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:e809213afd688cf7db14fdfc2f21091c843b41a302e7a5be0322e53ba4c8f866",
+      "recipe_revision": "sha256:3bd6a956a9a0a54db6fd7fe75205130b4e739e13d2fba5793d52ce36a3f29e8a",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025\"; from playwright.sync_api import sync_playwright; w=sync_playwright().start(); b=w.chromium.launch(headless=True); assert b.version=='\\''156.0.8078.4'\\''; b.close(); w.stop()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:00.283267+00:00",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "/opt/conda/lib/python3.12/site-packages/playwright/driver/package/browsers.json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_f6d07fe48d13a1a0aaa1fd883f6e2e07ae8772898e45e3856535680796e59b7d",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:e809213afd688cf7db14fdfc2f21091c843b41a302e7a5be0322e53ba4c8f866",
+      "recipe_revision": "sha256:3bd6a956a9a0a54db6fd7fe75205130b4e739e13d2fba5793d52ce36a3f29e8a",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025\"; from playwright.sync_api import sync_playwright; w=sync_playwright().start(); b=w.chromium.launch(headless=True); assert b.version=='\\''156.0.8078.4'\\''; b.close(); w.stop()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:00.283267+00:00",
+      "completed_at": "2026-12-21T21:40:03.034665+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "/opt/conda/lib/python3.12/site-packages/playwright/driver/package/browsers.json"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_da58e0f11632b1ae5990b7d9019ce01ceec79d56f15cb245d2663f02e20bd504",
+      "dependency_id": "dep_node",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:107b3c7571d02c7a090e8d3a6f43038f4fd9d44a0b025c02d83957ed0bd3e939",
+      "recipe_revision": "sha256:f263f9121513da0ce3384b436361b7fe635213370f01b440af5b9f4a378349fb",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/usr/bin/node\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/node'\\'','\\''--version'\\''],text=True).strip()=='\\''v20.20.2'\\'''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:03.925172+00:00",
+      "selected_version": "20.20.2",
+      "integrity_reference": "sha256:6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_da58e0f11632b1ae5990b7d9019ce01ceec79d56f15cb245d2663f02e20bd504",
+      "dependency_id": "dep_node",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:107b3c7571d02c7a090e8d3a6f43038f4fd9d44a0b025c02d83957ed0bd3e939",
+      "recipe_revision": "sha256:f263f9121513da0ce3384b436361b7fe635213370f01b440af5b9f4a378349fb",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/usr/bin/node\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/node'\\'','\\''--version'\\''],text=True).strip()=='\\''v20.20.2'\\'''",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:40:03.925172+00:00",
+      "completed_at": "2026-12-21T21:40:05.587028+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "20.20.2",
+      "integrity_reference": "sha256:6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_06f3391c4257fb19ca26fbe5d2452c145649d194fabd0600b4257f7234cc5677",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:51:53.322381+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_06f3391c4257fb19ca26fbe5d2452c145649d194fabd0600b4257f7234cc5677",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:51:53.322381+00:00",
+      "completed_at": "2026-12-21T21:51:56.421221+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_51aa56f511ce000baeeab854f1b7f67900c94fa0ca79b46346b7bf8d88155e12",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:01.769531+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_51aa56f511ce000baeeab854f1b7f67900c94fa0ca79b46346b7bf8d88155e12",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:01.769531+00:00",
+      "completed_at": "2026-12-21T21:52:05.722701+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable'\n",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_9eb112e04d245aa81f5d8dabfc449cb2c6a951c46de67938fca9259127d45b85",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:09.409518+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-e4999001-dd9a-4e85-9654-97f25694bbbb",
+      "bootstrap_revision": 4,
+      "policy_revision": "dependency-policy-v1"
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_9eb112e04d245aa81f5d8dabfc449cb2c6a951c46de67938fca9259127d45b85",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:09.409518+00:00",
+      "completed_at": "2026-12-21T21:52:14.909448+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-e4999001-dd9a-4e85-9654-97f25694bbbb",
+      "bootstrap_revision": 4,
+      "policy_revision": "dependency-policy-v1",
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_0a09e30a9f4be625b0a640c823b6aa54172f96031f894c9eb23b3d85c11603b1",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:16.240595+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_0a09e30a9f4be625b0a640c823b6aa54172f96031f894c9eb23b3d85c11603b1",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+      "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:52:16.240595+00:00",
+      "completed_at": "2026-12-21T21:52:17.389905+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_d437ab4d329100b037aa982e08e6bfae9908b12e48273e334d898a7674eb1d06",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:53:59.650344+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_d437ab4d329100b037aa982e08e6bfae9908b12e48273e334d898a7674eb1d06",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+      "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162",
+      "admitted_at": "2026-12-21T21:53:59.650344+00:00",
+      "completed_at": "2026-12-21T21:54:01.818708+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    }
+  ],
+  "snapshots": [
+    {
+      "snapshot_id": "evidence_8d8958a2c6f146eb82e6ab22f3a8112e",
+      "manifest_revision": 1,
+      "created_at": "2026-12-21T22:11:37.712019+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_d437ab4d329100b037aa982e08e6bfae9908b12e48273e334d898a7674eb1d06",
+          "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+          "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_0a09e30a9f4be625b0a640c823b6aa54172f96031f894c9eb23b3d85c11603b1",
+          "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+          "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_e1881f5f5a51855984c336fb029dbde5046c83440a6f2cf402a177ac5ddedd1b",
+          "entry_revision": "sha256:9e087062a8a29c1a642a7cb5a5a77e54441deeb310a07769e2dfe1d002c33e33",
+          "recipe_revision": "sha256:559a757bb66793ce536e8e2ce288c15021213633a49acec60e1d375f1c89b0bc",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_b5b6cd841fe6d344a965a5a2a43e2c2087f2fc104f8a701eab4ad069e4c6cf7d",
+          "entry_revision": "sha256:73c4ad56269b69d93bfbd3119731b3777bd441e92d340d87583c989eee287094",
+          "recipe_revision": "sha256:344df433d6123ae5ebbbb11af7368ee7e867295de242ad68949ea838418b279f",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_f6d07fe48d13a1a0aaa1fd883f6e2e07ae8772898e45e3856535680796e59b7d",
+          "entry_revision": "sha256:e809213afd688cf7db14fdfc2f21091c843b41a302e7a5be0322e53ba4c8f866",
+          "recipe_revision": "sha256:3bd6a956a9a0a54db6fd7fe75205130b4e739e13d2fba5793d52ce36a3f29e8a",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_da58e0f11632b1ae5990b7d9019ce01ceec79d56f15cb245d2663f02e20bd504",
+          "entry_revision": "sha256:107b3c7571d02c7a090e8d3a6f43038f4fd9d44a0b025c02d83957ed0bd3e939",
+          "recipe_revision": "sha256:f263f9121513da0ce3384b436361b7fe635213370f01b440af5b9f4a378349fb",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        }
+      ]
+    },
+    {
+      "snapshot_id": "evidence_8ce48ff977e64585b1ff1765b5b32acc",
+      "manifest_revision": 1,
+      "created_at": "2026-12-21T22:14:06.145852+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_d437ab4d329100b037aa982e08e6bfae9908b12e48273e334d898a7674eb1d06",
+          "entry_revision": "sha256:c9ba898ab6fd6e311bfa055a911abc13a97106d3634ee1bfb40bf84fa848f8b8",
+          "recipe_revision": "sha256:d20a5fc5eb58aba8039ef202c069e30ceddc6f6252f6f9d31d25ba828f1c883e",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_0a09e30a9f4be625b0a640c823b6aa54172f96031f894c9eb23b3d85c11603b1",
+          "entry_revision": "sha256:3956d934286666ab0a20dd39c3dd397482baafecba18a762ab4c17b964ce674e",
+          "recipe_revision": "sha256:f6c162e61341d049e712747f4ffc532c635fd6e35ad1d1a4dee57916e1e5e0e8",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_e1881f5f5a51855984c336fb029dbde5046c83440a6f2cf402a177ac5ddedd1b",
+          "entry_revision": "sha256:9e087062a8a29c1a642a7cb5a5a77e54441deeb310a07769e2dfe1d002c33e33",
+          "recipe_revision": "sha256:559a757bb66793ce536e8e2ce288c15021213633a49acec60e1d375f1c89b0bc",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_b5b6cd841fe6d344a965a5a2a43e2c2087f2fc104f8a701eab4ad069e4c6cf7d",
+          "entry_revision": "sha256:73c4ad56269b69d93bfbd3119731b3777bd441e92d340d87583c989eee287094",
+          "recipe_revision": "sha256:344df433d6123ae5ebbbb11af7368ee7e867295de242ad68949ea838418b279f",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_f6d07fe48d13a1a0aaa1fd883f6e2e07ae8772898e45e3856535680796e59b7d",
+          "entry_revision": "sha256:e809213afd688cf7db14fdfc2f21091c843b41a302e7a5be0322e53ba4c8f866",
+          "recipe_revision": "sha256:3bd6a956a9a0a54db6fd7fe75205130b4e739e13d2fba5793d52ce36a3f29e8a",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_da58e0f11632b1ae5990b7d9019ce01ceec79d56f15cb245d2663f02e20bd504",
+          "entry_revision": "sha256:107b3c7571d02c7a090e8d3a6f43038f4fd9d44a0b025c02d83957ed0bd3e939",
+          "recipe_revision": "sha256:f263f9121513da0ce3384b436361b7fe635213370f01b440af5b9f4a378349fb",
+          "actual_environment_fingerprint": "sha256:41578e5d34655e4036e623fe162dfb86683d9bd24a16370f28ac9b8e61558162"
+        }
+      ]
+    }
+  ]
+}

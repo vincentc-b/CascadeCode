@@ -1,0 +1,957 @@
+{
+  "revision": "1231e0807978a7a71314ae58612746081040f45b",
+  "sources": {
+    "cascade/war_room/static/activation_dialog_ui.js": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+    "cascade/war_room/static/architecture_tab.css": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+    "cascade/war_room/static/architecture_tab.js": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+    "cascade/war_room/static/audit_status_ui.js": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+    "cascade/war_room/static/brief_defaults_ui.js": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+    "cascade/war_room/static/operator_decision_ui.js": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/plan_viewer.js": "e6fabf03039defce298c054aa5e287e6e2a6678c9cb09f30b18a70b32d9b6981",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/war_room.js": "5cd09687f9434b6ad72ded5166919bff3a159e9c92992461788176eef093df9e",
+    "cascade/war_room/templates/plan_viewer.html": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+    "cascade/war_room/templates/war_room.html": "0f2caeae4b294ac9514588de8969fb74a97e16f967123d5f4b2a4655d2a5d65e",
+    "cascade/war_room/views.py": "0de956b8b4f7ba509be2a980d63d968827f2b1fc3e833e1cc2ba3b0817d1c79a",
+    "cascade/war_room/server.py": "2fd89b0b53e1306da245ef729694db7bcf462e9bb148e63d8cb1db6a2626c261",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "baseline": false,
+  "cases": {
+    "plan-populated-390-dark": {
+      "observations": [
+        {
+          "name": "plan-populated-390-dark-inline",
+          "locator": ".plan-inline-comment-compose",
+          "observation": {
+            "element": {
+              "x": 48,
+              "y": 540.140625,
+              "width": 322,
+              "height": 369.0625,
+              "scrollWidth": 318,
+              "clientWidth": 318
+            },
+            "style": {
+              "color": "rgb(232, 232, 232)",
+              "background": "rgb(18, 18, 18)",
+              "font": "17px",
+              "outline": "rgb(232, 232, 232) none 3px",
+              "borderLeft": "3px solid rgb(158, 158, 255)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "TEXTAREA",
+              "text": "",
+              "id": "",
+              "color": "rgb(232, 232, 232)",
+              "background": "rgb(18, 18, 18)",
+              "font": "14px",
+              "outline": "rgb(238, 238, 238) auto 1px",
+              "borderLeft": "1px solid rgb(68, 68, 68)"
+            },
+            "controls": [
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Comment on lines 1\u20132",
+                "disabled": false,
+                "x": 63,
+                "y": 629.578125,
+                "width": 294,
+                "height": 104.34375,
+                "scrollWidth": 292,
+                "clientWidth": 292,
+                "color": "rgb(232, 232, 232)",
+                "background": "rgb(18, 18, 18)",
+                "font": "14px",
+                "outline": "rgb(238, 238, 238) auto 1px",
+                "borderLeft": "1px solid rgb(68, 68, 68)"
+              },
+              {
+                "tag": "INPUT",
+                "text": "",
+                "label": null,
+                "disabled": false,
+                "x": 67,
+                "y": 750.3125,
+                "width": 13,
+                "height": 13,
+                "scrollWidth": 13,
+                "clientWidth": 13,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "0px none rgb(255, 255, 255)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Post comment",
+                "label": null,
+                "disabled": false,
+                "x": 63,
+                "y": 781.890625,
+                "width": 294,
+                "height": 21,
+                "scrollWidth": 290,
+                "clientWidth": 290,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "13.3333px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Cancel",
+                "label": null,
+                "disabled": false,
+                "x": 63,
+                "y": 810.890625,
+                "width": 294,
+                "height": 40.375,
+                "scrollWidth": 292,
+                "clientWidth": 292,
+                "color": "rgb(232, 232, 232)",
+                "background": "rgb(18, 18, 18)",
+                "font": "17px",
+                "outline": "rgb(232, 232, 232) none 3px",
+                "borderLeft": "1px solid rgb(68, 68, 68)"
+              }
+            ],
+            "text": "Section verify-diagram-renderer \u00b7 lines 1\u20132\n\nComment\n Blocking\nPost comment\nCancel"
+          }
+        },
+        {
+          "name": "plan-populated-390-dark-current",
+          "locator": ".paired-c4-thread-current",
+          "observation": {
+            "element": {
+              "x": 37,
+              "y": 839.359375,
+              "width": 316,
+              "height": 407.703125,
+              "scrollWidth": 311,
+              "clientWidth": 311
+            },
+            "style": {
+              "color": "rgb(232, 232, 232)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 232, 232) none 3px",
+              "borderLeft": "4px solid rgb(31, 111, 235)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "C4 diagrams",
+              "id": "",
+              "color": "rgb(255, 255, 255)",
+              "background": "rgb(107, 107, 107)",
+              "font": "13.3333px",
+              "outline": "rgb(255, 255, 255) solid 2px",
+              "borderLeft": "2px outset rgb(255, 255, 255)"
+            },
+            "controls": [
+              {
+                "tag": "A",
+                "text": "Original source",
+                "label": null,
+                "disabled": null,
+                "x": 51.390625,
+                "y": 1039.328125,
+                "width": 99,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(158, 158, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(158, 158, 255) none 3px",
+                "borderLeft": "0px none rgb(158, 158, 255)"
+              },
+              {
+                "tag": "A",
+                "text": "Original diff",
+                "label": null,
+                "disabled": null,
+                "x": 162.90625,
+                "y": 1039.328125,
+                "width": 76.46875,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(158, 158, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(158, 158, 255) none 3px",
+                "borderLeft": "0px none rgb(158, 158, 255)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Open target",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1062.125,
+                "width": 112.46875,
+                "height": 31.59375,
+                "scrollWidth": 108,
+                "clientWidth": 108,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              },
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Reply to semantic thread",
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1102.515625,
+                "width": 290.21875,
+                "height": 57.1875,
+                "scrollWidth": 288,
+                "clientWidth": 288,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(59, 59, 59)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "1px solid rgb(133, 133, 133)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Reply",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1165.296875,
+                "width": 290.21875,
+                "height": 31.59375,
+                "scrollWidth": 286,
+                "clientWidth": 286,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Resolve",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1204.078125,
+                "width": 78.125,
+                "height": 31.59375,
+                "scrollWidth": 74,
+                "clientWidth": 74,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              }
+            ],
+            "text": "requirement REQ-FIXTURE-001\n\nopen \u00b7 blocking \u00b7 current\n\nConfirm the verification rule.\n\ncurrent \u00b7 fixture @ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nOriginal source \u00b7 Original diff\n\nOpen target\nReply\nResolve"
+          }
+        },
+        {
+          "name": "plan-populated-390-dark-outdated",
+          "locator": ".paired-c4-thread-outdated",
+          "observation": {
+            "element": {
+              "x": 37,
+              "y": 910.453125,
+              "width": 316,
+              "height": 480.09375,
+              "scrollWidth": 311,
+              "clientWidth": 311
+            },
+            "style": {
+              "color": "rgb(138, 75, 0)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(138, 75, 0) none 3px",
+              "borderLeft": "4px solid rgb(138, 75, 0)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "C4 diagrams",
+              "id": "",
+              "color": "rgb(255, 255, 255)",
+              "background": "rgb(107, 107, 107)",
+              "font": "13.3333px",
+              "outline": "rgb(255, 255, 255) solid 2px",
+              "borderLeft": "2px outset rgb(255, 255, 255)"
+            },
+            "controls": [
+              {
+                "tag": "A",
+                "text": "Original source",
+                "label": null,
+                "disabled": null,
+                "x": 51.390625,
+                "y": 1219.203125,
+                "width": 112.5,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(158, 158, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(158, 158, 255) none 3px",
+                "borderLeft": "0px none rgb(158, 158, 255)"
+              },
+              {
+                "tag": "A",
+                "text": "Original diff",
+                "label": null,
+                "disabled": null,
+                "x": 178,
+                "y": 1219.203125,
+                "width": 87.71875,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(158, 158, 255)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(158, 158, 255) none 3px",
+                "borderLeft": "0px none rgb(158, 158, 255)"
+              },
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Reply to semantic thread",
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1246,
+                "width": 290.21875,
+                "height": 57.1875,
+                "scrollWidth": 288,
+                "clientWidth": 288,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(59, 59, 59)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "1px solid rgb(133, 133, 133)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Reply",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1308.78125,
+                "width": 290.21875,
+                "height": 31.59375,
+                "scrollWidth": 286,
+                "clientWidth": 286,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Resolve",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1347.5625,
+                "width": 86.453125,
+                "height": 31.59375,
+                "scrollWidth": 82,
+                "clientWidth": 82,
+                "color": "rgb(255, 255, 255)",
+                "background": "rgb(107, 107, 107)",
+                "font": "16px",
+                "outline": "rgb(255, 255, 255) none 3px",
+                "borderLeft": "2px outset rgb(255, 255, 255)"
+              }
+            ],
+            "text": "requirement REQ-FIXTURE-001\n\nopen \u00b7 blocking \u00b7 outdated\n\nOutdated: revision_mismatch\n\nThis outdated thread remains blocking until it is resolved.\n\nConfirm the verification rule.\n\ncurrent \u00b7 fixture @ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nOriginal source \u00b7 Original diff\n\nReply\nResolve"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/plan/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.css",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/doc/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/mermaid.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/mermaid.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/comments/epic_901",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/architecture/plan-preview",
+          "query": "",
+          "payload": {
+            "work_id": "epic_901"
+          },
+          "status": 200
+        }
+      ]
+    },
+    "plan-populated-390-light": {
+      "observations": [
+        {
+          "name": "plan-populated-390-light-inline",
+          "locator": ".plan-inline-comment-compose",
+          "observation": {
+            "element": {
+              "x": 48,
+              "y": 540.140625,
+              "width": 322,
+              "height": 369.0625,
+              "scrollWidth": 318,
+              "clientWidth": 318
+            },
+            "style": {
+              "color": "rgb(26, 26, 26)",
+              "background": "rgb(255, 255, 255)",
+              "font": "17px",
+              "outline": "rgb(26, 26, 26) none 3px",
+              "borderLeft": "3px solid rgb(0, 0, 238)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "TEXTAREA",
+              "text": "",
+              "id": "",
+              "color": "rgb(26, 26, 26)",
+              "background": "rgb(255, 255, 255)",
+              "font": "14px",
+              "outline": "rgb(16, 16, 16) auto 1px",
+              "borderLeft": "1px solid rgb(204, 204, 204)"
+            },
+            "controls": [
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Comment on lines 1\u20132",
+                "disabled": false,
+                "x": 63,
+                "y": 629.578125,
+                "width": 294,
+                "height": 104.34375,
+                "scrollWidth": 292,
+                "clientWidth": 292,
+                "color": "rgb(26, 26, 26)",
+                "background": "rgb(255, 255, 255)",
+                "font": "14px",
+                "outline": "rgb(16, 16, 16) auto 1px",
+                "borderLeft": "1px solid rgb(204, 204, 204)"
+              },
+              {
+                "tag": "INPUT",
+                "text": "",
+                "label": null,
+                "disabled": false,
+                "x": 67,
+                "y": 750.3125,
+                "width": 13,
+                "height": 13,
+                "scrollWidth": 13,
+                "clientWidth": 13,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "0px none rgb(0, 0, 0)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Post comment",
+                "label": null,
+                "disabled": false,
+                "x": 63,
+                "y": 781.890625,
+                "width": 294,
+                "height": 21,
+                "scrollWidth": 290,
+                "clientWidth": 290,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "13.3333px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Cancel",
+                "label": null,
+                "disabled": false,
+                "x": 63,
+                "y": 810.890625,
+                "width": 294,
+                "height": 40.375,
+                "scrollWidth": 292,
+                "clientWidth": 292,
+                "color": "rgb(26, 26, 26)",
+                "background": "rgb(255, 255, 255)",
+                "font": "17px",
+                "outline": "rgb(26, 26, 26) none 3px",
+                "borderLeft": "1px solid rgb(204, 204, 204)"
+              }
+            ],
+            "text": "Section verify-diagram-renderer \u00b7 lines 1\u20132\n\nComment\n Blocking\nPost comment\nCancel"
+          }
+        },
+        {
+          "name": "plan-populated-390-light-current",
+          "locator": ".paired-c4-thread-current",
+          "observation": {
+            "element": {
+              "x": 37,
+              "y": 839.359375,
+              "width": 316,
+              "height": 407.703125,
+              "scrollWidth": 311,
+              "clientWidth": 311
+            },
+            "style": {
+              "color": "rgb(26, 26, 26)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(26, 26, 26) none 3px",
+              "borderLeft": "4px solid rgb(31, 111, 235)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "C4 diagrams",
+              "id": "",
+              "color": "rgb(0, 0, 0)",
+              "background": "rgb(239, 239, 239)",
+              "font": "13.3333px",
+              "outline": "rgb(0, 0, 0) solid 2px",
+              "borderLeft": "2px outset rgb(0, 0, 0)"
+            },
+            "controls": [
+              {
+                "tag": "A",
+                "text": "Original source",
+                "label": null,
+                "disabled": null,
+                "x": 51.390625,
+                "y": 1039.328125,
+                "width": 99,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(0, 0, 238)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(0, 0, 238) none 3px",
+                "borderLeft": "0px none rgb(0, 0, 238)"
+              },
+              {
+                "tag": "A",
+                "text": "Original diff",
+                "label": null,
+                "disabled": null,
+                "x": 162.90625,
+                "y": 1039.328125,
+                "width": 76.46875,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(0, 0, 238)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(0, 0, 238) none 3px",
+                "borderLeft": "0px none rgb(0, 0, 238)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Open target",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1062.125,
+                "width": 112.46875,
+                "height": 31.59375,
+                "scrollWidth": 108,
+                "clientWidth": 108,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              },
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Reply to semantic thread",
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1102.515625,
+                "width": 290.21875,
+                "height": 57.1875,
+                "scrollWidth": 288,
+                "clientWidth": 288,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(255, 255, 255)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "1px solid rgb(118, 118, 118)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Reply",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1165.296875,
+                "width": 290.21875,
+                "height": 31.59375,
+                "scrollWidth": 286,
+                "clientWidth": 286,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Resolve",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1204.078125,
+                "width": 78.125,
+                "height": 31.59375,
+                "scrollWidth": 74,
+                "clientWidth": 74,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              }
+            ],
+            "text": "requirement REQ-FIXTURE-001\n\nopen \u00b7 blocking \u00b7 current\n\nConfirm the verification rule.\n\ncurrent \u00b7 fixture @ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nOriginal source \u00b7 Original diff\n\nOpen target\nReply\nResolve"
+          }
+        },
+        {
+          "name": "plan-populated-390-light-outdated",
+          "locator": ".paired-c4-thread-outdated",
+          "observation": {
+            "element": {
+              "x": 37,
+              "y": 910.453125,
+              "width": 316,
+              "height": 480.09375,
+              "scrollWidth": 311,
+              "clientWidth": 311
+            },
+            "style": {
+              "color": "rgb(138, 75, 0)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(138, 75, 0) none 3px",
+              "borderLeft": "4px solid rgb(138, 75, 0)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "C4 diagrams",
+              "id": "",
+              "color": "rgb(0, 0, 0)",
+              "background": "rgb(239, 239, 239)",
+              "font": "13.3333px",
+              "outline": "rgb(0, 0, 0) solid 2px",
+              "borderLeft": "2px outset rgb(0, 0, 0)"
+            },
+            "controls": [
+              {
+                "tag": "A",
+                "text": "Original source",
+                "label": null,
+                "disabled": null,
+                "x": 51.390625,
+                "y": 1219.203125,
+                "width": 112.5,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(0, 0, 238)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(0, 0, 238) none 3px",
+                "borderLeft": "0px none rgb(0, 0, 238)"
+              },
+              {
+                "tag": "A",
+                "text": "Original diff",
+                "label": null,
+                "disabled": null,
+                "x": 178,
+                "y": 1219.203125,
+                "width": 87.71875,
+                "height": 15,
+                "scrollWidth": 0,
+                "clientWidth": 0,
+                "color": "rgb(0, 0, 238)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.12px",
+                "outline": "rgb(0, 0, 238) none 3px",
+                "borderLeft": "0px none rgb(0, 0, 238)"
+              },
+              {
+                "tag": "TEXTAREA",
+                "text": "",
+                "label": "Reply to semantic thread",
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1246,
+                "width": 290.21875,
+                "height": 57.1875,
+                "scrollWidth": 288,
+                "clientWidth": 288,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(255, 255, 255)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "1px solid rgb(118, 118, 118)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Reply",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1308.78125,
+                "width": 290.21875,
+                "height": 31.59375,
+                "scrollWidth": 286,
+                "clientWidth": 286,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Resolve",
+                "label": null,
+                "disabled": false,
+                "x": 51.390625,
+                "y": 1347.5625,
+                "width": 86.453125,
+                "height": 31.59375,
+                "scrollWidth": 82,
+                "clientWidth": 82,
+                "color": "rgb(0, 0, 0)",
+                "background": "rgb(239, 239, 239)",
+                "font": "16px",
+                "outline": "rgb(0, 0, 0) none 3px",
+                "borderLeft": "2px outset rgb(0, 0, 0)"
+              }
+            ],
+            "text": "requirement REQ-FIXTURE-001\n\nopen \u00b7 blocking \u00b7 outdated\n\nOutdated: revision_mismatch\n\nThis outdated thread remains blocking until it is resolved.\n\nConfirm the verification rule.\n\ncurrent \u00b7 fixture @ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nOriginal source \u00b7 Original diff\n\nReply\nResolve"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/plan/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.css",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/doc/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/mermaid.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/mermaid.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/comments/epic_901",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/architecture/plan-preview",
+          "query": "",
+          "payload": {
+            "work_id": "epic_901"
+          },
+          "status": 200
+        }
+      ]
+    }
+  },
+  "chromium": "156.0.8078.4",
+  "screenshots": {
+    "plan-populated-390-dark-outdated.png": "ebe35a39c2fc8abf3370bcb8898f06ba0a3bbd98d181ba675626cbc3e4688930",
+    "plan-populated-390-light-inline.png": "5c7169a4e5e4f9bd2bf9f0dd6d4501c199824b76ba6138edbfe523533689f986",
+    "plan-populated-390-dark-current.png": "d1fa8c0f3e73895695ae1cd2e219017183ec60bd70c9dc3cd094b618a484bb86",
+    "plan-populated-390-light-outdated.png": "1f0edbf7b43af627e2dbca84e6eb821138d62d2f6d454f5a49be738453a4eeca",
+    "plan-populated-390-light-current.png": "1612e787a2d8a54ba883f64b5bfad055cfab850e078064602dcc7f76b895fc18",
+    "plan-populated-390-dark-inline.png": "9db5a5f7e6d8bc16237e36cbfcf2f7baf48d918493fc2d82bf1d1ec9d9b251f2"
+  },
+  "elapsed_seconds": 20.526215617000048
+}

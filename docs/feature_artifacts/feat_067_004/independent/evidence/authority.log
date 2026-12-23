@@ -1,0 +1,221 @@
+......................................................EEE.E............. [ 83%]
+..............                                                           [100%]
+==================================== ERRORS ====================================
+__________ ERROR at setup of test_branch_sync_lifecycle_browser_flow ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_lifecycle_bro0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x775ef3a8ae70>
+
+    @pytest.fixture
+    def branch_sync_ui_server(tmp_path, monkeypatch):
+        from cascade.task.worktree import clear_task_runs
+        from cascade.war_room.server import serve
+        from tests.support import make_repo
+    
+        clear_task_runs()
+        root = make_repo(tmp_path, parallelism=4)
+        _initial_commit(root)
+>       _active_stack(root)
+
+tests/war_room/test_branch_sync_browser_flow.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_lifecycle_bro0/repo')
+
+    def _active_stack(root: Path) -> None:
+        add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+        add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+        add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
+>       assert activate_epic("epic_001", "human", root=root).ok
+E       AssertionError: assert False
+E        +  where False = DispatchResult(ok=False, reason='provider_preflight_blocked', event=None, preflight=ProviderCapabilityBatchPreflight(o...376d8b0253e')), selection_fingerprint='8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643'), detail=None).ok
+E        +    where DispatchResult(ok=False, reason='provider_preflight_blocked', event=None, preflight=ProviderCapabilityBatchPreflight(o...376d8b0253e')), selection_fingerprint='8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643'), detail=None) = activate_epic('epic_001', 'human', root=PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_lifecycle_bro0/repo'))
+
+tests/war_room/test_branch_sync_api.py:85: AssertionError
+________ ERROR at setup of test_branch_sync_browser_flow_busy_disabled _________
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_browser_flow_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x775ef3aab200>
+
+    @pytest.fixture
+    def branch_sync_ui_server(tmp_path, monkeypatch):
+        from cascade.task.worktree import clear_task_runs
+        from cascade.war_room.server import serve
+        from tests.support import make_repo
+    
+        clear_task_runs()
+        root = make_repo(tmp_path, parallelism=4)
+        _initial_commit(root)
+>       _active_stack(root)
+
+tests/war_room/test_branch_sync_browser_flow.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_browser_flow_0/repo')
+
+    def _active_stack(root: Path) -> None:
+        add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+        add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+        add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
+>       assert activate_epic("epic_001", "human", root=root).ok
+E       AssertionError: assert False
+E        +  where False = DispatchResult(ok=False, reason='provider_preflight_blocked', event=None, preflight=ProviderCapabilityBatchPreflight(o...376d8b0253e')), selection_fingerprint='8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643'), detail=None).ok
+E        +    where DispatchResult(ok=False, reason='provider_preflight_blocked', event=None, preflight=ProviderCapabilityBatchPreflight(o...376d8b0253e')), selection_fingerprint='8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643'), detail=None) = activate_epic('epic_001', 'human', root=PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_branch_sync_browser_flow_0/repo'))
+
+tests/war_room/test_branch_sync_api.py:85: AssertionError
+__________ ERROR at setup of test_open_reviews_lifecycle_browser_flow __________
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_open_reviews_lifecycle_br0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x775ef3a49f70>
+
+    @pytest.fixture
+    def lifecycle_scenario(tmp_path, monkeypatch: pytest.MonkeyPatch) -> LifecycleScenario:
+        quiet_lifecycle_dispatch(monkeypatch)
+>       scenario = seed_lifecycle_scenario(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lifecycle/conftest.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_open_reviews_lifecycle_br0')
+
+    def seed_lifecycle_scenario(
+        tmp_path: Path,
+        *,
+        ids: LifecycleScenarioIds = DEFAULT_SCENARIO_IDS,
+        git: bool = True,
+    ) -> LifecycleScenario:
+        """Create a disposable repo with approval + dependency gating primed."""
+    
+        reset_automation_memory()
+        clear_hooks()
+        clear_task_runs()
+        reset_epic_close_prompt_surfaces()
+    
+        root = make_repo(tmp_path, git=git, parallelism=4)
+        enable_scenario_automation(root)
+        add_doc(
+            root,
+            id=ids.epic,
+            title="Lifecycle sandbox epic",
+            tier="epic",
+            status="ready_to_plan",
+        )
+        add_doc(
+            root,
+            id=ids.feature_gate,
+            title="Gate feature",
+            tier="feature",
+            parent=ids.epic,
+            children=[ids.task_gate],
+        )
+        add_doc(
+            root,
+            id=ids.feature_follow,
+            title="Follow feature",
+            tier="feature",
+            parent=ids.epic,
+            depends_on=[ids.feature_gate],
+            children=[ids.task_follow],
+        )
+        add_doc(
+            root,
+            id=ids.task_gate,
+            title="Gate task",
+            tier="task",
+            parent=ids.feature_gate,
+        )
+        add_doc(
+            root,
+            id=ids.task_follow,
+            title="Follow task",
+            tier="task",
+            parent=ids.feature_follow,
+        )
+        commit_board(root, message="lifecycle scenario seed")
+>       assert activate_epic(ids.epic, "human", root=root).ok
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/lifecycle/scenario.py:121: AssertionError
+_ ERROR at setup of test_epic_close_review_controls_survive_refresh_navigation_and_restart _
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_epic_close_review_control0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x775ef3a4b8c0>
+
+    @pytest.fixture
+    def lifecycle_scenario(tmp_path, monkeypatch: pytest.MonkeyPatch) -> LifecycleScenario:
+        quiet_lifecycle_dispatch(monkeypatch)
+>       scenario = seed_lifecycle_scenario(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/lifecycle/conftest.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-35/test_epic_close_review_control0')
+
+    def seed_lifecycle_scenario(
+        tmp_path: Path,
+        *,
+        ids: LifecycleScenarioIds = DEFAULT_SCENARIO_IDS,
+        git: bool = True,
+    ) -> LifecycleScenario:
+        """Create a disposable repo with approval + dependency gating primed."""
+    
+        reset_automation_memory()
+        clear_hooks()
+        clear_task_runs()
+        reset_epic_close_prompt_surfaces()
+    
+        root = make_repo(tmp_path, git=git, parallelism=4)
+        enable_scenario_automation(root)
+        add_doc(
+            root,
+            id=ids.epic,
+            title="Lifecycle sandbox epic",
+            tier="epic",
+            status="ready_to_plan",
+        )
+        add_doc(
+            root,
+            id=ids.feature_gate,
+            title="Gate feature",
+            tier="feature",
+            parent=ids.epic,
+            children=[ids.task_gate],
+        )
+        add_doc(
+            root,
+            id=ids.feature_follow,
+            title="Follow feature",
+            tier="feature",
+            parent=ids.epic,
+            depends_on=[ids.feature_gate],
+            children=[ids.task_follow],
+        )
+        add_doc(
+            root,
+            id=ids.task_gate,
+            title="Gate task",
+            tier="task",
+            parent=ids.feature_gate,
+        )
+        add_doc(
+            root,
+            id=ids.task_follow,
+            title="Follow task",
+            tier="task",
+            parent=ids.feature_follow,
+        )
+        commit_board(root, message="lifecycle scenario seed")
+>       assert activate_epic(ids.epic, "human", root=root).ok
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/lifecycle/scenario.py:121: AssertionError
+=========================== short test summary info ============================
+ERROR tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow
+ERROR tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_browser_flow_busy_disabled
+ERROR tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow
+ERROR tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart
+82 passed, 4 errors in 88.49s (0:01:28)

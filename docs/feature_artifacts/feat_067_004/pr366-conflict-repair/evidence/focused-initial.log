@@ -1,0 +1,1753 @@
+........................................................................ [ 29%]
+..........................FF....FFFFFFF..F.............................. [ 58%]
+........................................................................ [ 87%]
+...............................                                          [100%]
+=================================== FAILURES ===================================
+____ test_prepare_feature_publication_folds_history_to_one_commit_per_task _____
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati0')
+
+    def test_prepare_feature_publication_folds_history_to_one_commit_per_task(
+        tmp_path: Path,
+    ) -> None:
+>       root, feature_entry = _completed_feature(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:129:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+________ test_retired_task_survives_publication_without_delivery_credit ________
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_retired_task_survives_pub0')
+
+    def test_retired_task_survives_publication_without_delivery_credit(tmp_path):
+        from cascade.board.store import read_doc_in_worktree
+        from cascade.board.supersession import admit_child_supersession
+        from cascade.boss.rollup import _all_child_tasks_completed, try_complete_feature
+        from cascade.epic.dependency_approvals import AuthenticatedHuman
+        from cascade.workspace.integration_worktree import merged_board_readonly
+        from tests.test_cancellation_feedback import choose
+
+>       root, owner = _completed_feature(tmp_path)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:150:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+_________ test_review_force_pushes_normalized_history_with_exact_lease _________
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_review_force_pushes_norma0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7239dbc5dc70>
+
+    def test_review_force_pushes_normalized_history_with_exact_lease(
+        tmp_path: Path, monkeypatch
+    ) -> None:
+>       root, feature_entry = _completed_feature(tmp_path, remote_state="prepublication")
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:319:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+___ test_prepare_feature_publication_replaces_ancestor_prepublication_remote ___
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati1')
+
+    def test_prepare_feature_publication_replaces_ancestor_prepublication_remote(
+        tmp_path: Path,
+    ) -> None:
+>       root, feature_entry = _completed_feature(tmp_path, remote_state="prepublication")
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:362:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+______ test_prepare_feature_publication_rejects_malformed_partial_remote _______
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati2')
+
+    def test_prepare_feature_publication_rejects_malformed_partial_remote(
+        tmp_path: Path,
+    ) -> None:
+>       root, _ = _completed_feature(tmp_path, remote_state="partial")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:379:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+_____ test_prepare_feature_publication_replaces_receipted_mixed_checkpoint _____
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7239da8dbb90>
+
+    def test_prepare_feature_publication_replaces_receipted_mixed_checkpoint(tmp_path, monkeypatch):
+        # Keep the active Feature available for the explicit publication boundary.
+        monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+>       root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:388:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+_ test_prepare_feature_publication_rejects_unreceipted_tag_on_mixed_checkpoint _
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7239da72edb0>
+
+    def test_prepare_feature_publication_rejects_unreceipted_tag_on_mixed_checkpoint(tmp_path, monkeypatch):
+        monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+>       root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:408:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+_ test_prepare_feature_publication_rejects_mixed_checkpoint_with_existing_review _
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7239da72ddf0>
+
+    def test_prepare_feature_publication_rejects_mixed_checkpoint_with_existing_review(tmp_path, monkeypatch):
+        monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+>       root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:422:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+___________ test_prepare_feature_publication_rejects_diverged_remote ___________
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_prepare_feature_publicati6')
+
+    def test_prepare_feature_publication_rejects_diverged_remote(tmp_path: Path) -> None:
+>       root, feature_entry = _completed_feature(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:432:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+_______ test_review_recovers_remote_creation_before_local_registry_write _______
+
+work_id = 'task_001'
+
+    def boot_task(work_id: str) -> None:
+        if _boot_root is None:
+            raise RuntimeError("install_task_boot_hook(root) must run before boot_task")
+        from cascade.workspace.integration_worktree import doc_filesystem_root
+
+        try:
+            doc_root = doc_filesystem_root(work_id, trunk=_boot_root)
+            task = read_doc(work_id, root=doc_root)
+        except Exception:
+            return
+        if task.meta.tier != "task":
+            return
+        feature_id = task.meta.parent
+        if not feature_id:
+            return
+
+        pinned = task.meta.parent_rev
+        try:
+            feature_root = doc_filesystem_root(feature_id, trunk=_boot_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+        try:
+            if pinned is not None:
+                read_doc(feature_id, rev=pinned, root=feature_root)
+            else:
+                read_doc(feature_id, root=feature_root)
+        except Exception:
+            fail_closed_boot(work_id, reason="parent_feature_unavailable")
+            return
+
+        dispatch = _dispatch_event(work_id, _boot_root)
+        if dispatch is not None and "parent_rev" in dispatch.payload:
+            # Dispatch pins the Feature before publishing the Task. A sibling mint
+            # can advance the Feature before this hook runs. Use the exact revision
+            # admitted by this dispatch and keep it fixed for the Task turn.
+            if (
+                dispatch.payload.get("task_id") != work_id
+                or dispatch.payload.get("feature_id") != feature_id
+                or dispatch.payload["parent_rev"] != pinned
+            ):
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+        elif pinned is not None:
+            try:
+                current_parent = read_doc(feature_id, root=feature_root)
+            except Exception:
+                fail_closed_boot(work_id, reason="parent_feature_unavailable")
+                return
+            if current_parent.sha != pinned:
+                fail_closed_boot(work_id, reason="stale_parent_rev")
+                return
+
+        try:
+>           swe = resolve_accepted_backend("swe", task.meta, root=_boot_root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cascade/task/boot.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cascade/watchdog/model_resolve.py:207: in resolve_accepted_backend
+    return resolve_backend(role, doc, root=root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/model_resolve.py:176: in resolve_backend
+    model = resolve_model(role, doc, root=root, provider=provider)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+role = 'swe'
+doc = WorkMeta(id='task_001', title='Work item', tier='task', status='active', parent='feat_001', children=[], depends_on=[]...ion_request_id=None, cancellation_step=None, cancellation_error=None, cancellation_feedback=[], monitoring_blockers=[])
+
+    def resolve_model(
+        role: RoleId,
+        doc: WorkMeta | None,
+        *,
+        root: Path,
+        provider: ProviderId,
+    ) -> ResolvedModel:
+        """Resolve model id for a role; document overrides beat project defaults."""
+
+        if role != "boss":
+            if doc is not None and doc.models is not None and role in doc.models:
+                model_id = _non_blank(doc.models[role])
+                if model_id is not None:
+                    return ResolvedModel(
+                        role=role, model_id=model_id, source="document-role"
+                    )
+
+            if doc is not None:
+                model_id = _non_blank(doc.model)
+                if model_id is not None:
+                    return ResolvedModel(role=role, model_id=model_id, source="document")
+
+        providers_cfg = read_providers_config(root)
+        table = providers_cfg.tables[provider]
+
+        if role in table.roles:
+            return ResolvedModel(
+                role=role,
+                model_id=table.roles[role],
+                source="project-role",
+            )
+
+        tier = _tier_for_role(role)
+        tier_model = _tier_model(table, tier)
+        if tier_model is not None:
+            return ResolvedModel(role=role, model_id=tier_model, source="project-tier")
+
+        if role == "boss":
+            epic_model = table.epic
+            if epic_model is not None:
+                return ResolvedModel(
+                    role=role,
+                    model_id=epic_model,
+                    source="boss-falls-back-to-epic",
+                )
+
+>       raise ModelConfigError(f"no model configured for role {role!r}")
+E       cascade.watchdog.model_resolve.ModelConfigError: no model configured for role 'swe'
+
+cascade/watchdog/model_resolve.py:137: ModelConfigError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pr366-pytest/test_review_recovers_remote_cr0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7239da9a1d30>
+
+    def test_review_recovers_remote_creation_before_local_registry_write(tmp_path, monkeypatch):
+        import cascade.review as review
+
+>       root, entry = _completed_feature(tmp_path)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/feature/test_publication.py:520:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/feature/test_publication.py:96: in _completed_feature
+    assert dispatch_task("task_001", "human", root=root).ok
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:169: in dispatch_task
+    return _boot_after(result, "task", work_id, by, repo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+cascade/watchdog/dispatch.py:210: in _boot_after
+    invoke_boot(tier, work_id)
+cascade/watchdog/hooks.py:27: in invoke_boot
+    fn(work_id)
+cascade/task/boot.py:101: in boot_task
+    fail_closed_boot(work_id, reason=str(exc))
+cascade/task/boot.py:29: in fail_closed_boot
+    fail_task(task_id, reason, root=_boot_root)
+cascade/task/failure.py:183: in fail_task
+    owner_root = git_root_for_path(previous_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = PosixPath('/tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md')
+
+    def git_root_for_path(path: Path) -> Path:
+        """Resolve the worktree checkout root containing ``path``."""
+
+        current = path.resolve()
+        while True:
+            if (current / ".git").exists():
+                return current
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+>       raise GitError(f"no git worktree root for {path}")
+E       cascade.board.errors.GitError: no git worktree root for /tmp/pr366-pytest/test_team_obligation_and_opera0/repo/docs/tasks/2_active/task_001_work_item.md
+
+cascade/workspace/integration_worktree.py:2095: GitError
+=========================== short test summary info ============================
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_folds_history_to_one_commit_per_task
+FAILED tests/feature/test_publication.py::test_retired_task_survives_publication_without_delivery_credit
+FAILED tests/feature/test_publication.py::test_review_force_pushes_normalized_history_with_exact_lease
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_replaces_ancestor_prepublication_remote
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_rejects_malformed_partial_remote
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_replaces_receipted_mixed_checkpoint
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_rejects_unreceipted_tag_on_mixed_checkpoint
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_rejects_mixed_checkpoint_with_existing_review
+FAILED tests/feature/test_publication.py::test_prepare_feature_publication_rejects_diverged_remote
+FAILED tests/feature/test_publication.py::test_review_recovers_remote_creation_before_local_registry_write
+10 failed, 237 passed in 269.20s (0:04:29)

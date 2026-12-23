@@ -1,0 +1,66 @@
+{
+  "model_sha256": {
+    "workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "workspace.contract.json": "968f681ddc06404bebf2884d89ff0887aa90a7c1f4ec4ea888e568e2485c1629",
+    "model.dsl": "ef9d35ff01e992440d847b5de26ad9f6454063093a4eb46c6d122533e2a40a3b",
+    "views.dsl": "edcff00e0c0087ad94febaf20eb28d50665dfa28cbdd3b05cbdfdeaa4b3bd2cf"
+  },
+  "nodes": [
+    {
+      "symbol": "reconcile",
+      "semantic": "dashboard.dependency-reconcile",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    },
+    {
+      "symbol": "readProjection",
+      "semantic": "dashboard.dependency-read",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    },
+    {
+      "symbol": "initDependencyReviewChrome",
+      "semantic": "dashboard.plan-dependency-mount",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    },
+    {
+      "symbol": "loadSnapshot",
+      "semantic": "architecture-browser.snapshot-load",
+      "view": "cascade-architecture-browser-code\u0000codeViews"
+    },
+    {
+      "symbol": "openDocumentResource",
+      "semantic": "architecture-browser.document-open",
+      "view": "cascade-architecture-browser-code\u0000codeViews"
+    },
+    {
+      "symbol": "initPairedC4Review",
+      "semantic": "code-review-pair",
+      "view": "cascade-diagram-review-code\u0000codeViews"
+    },
+    {
+      "symbol": "handle_ping_team",
+      "semantic": "http.dependency-ping",
+      "view": "cascade-war-room-http-code\u0000codeViews"
+    }
+  ],
+  "screenshots": {
+    "reconcile.png": "b6aae153d7aa4bfab46474c2b06fabdeecafbd98045b87d2b245cfe2050cef81",
+    "readProjection.png": "1da4fadcc7f2f04920536d26ed11fb6ae7b911625641a486c4c0423cf938eff5",
+    "initDependencyReviewChrome.png": "a90f9be86c91dc1a58f285b22fab6a9c1583157963d652637b18793d505596dd",
+    "loadSnapshot.png": "03dc56228c54c741ebdb1ea723c9630a92e7dac32455a1e41a5e3a6d84ed7ee7",
+    "openDocumentResource.png": "4984ac52ab205a9865fa3c97107d49e391be69a76645c96979e6ec007ff5561c",
+    "initPairedC4Review.png": "c07f881b9d7b4109b9ecc112ded9c6574981ffa474a26e6de8e8e711f41b59a7",
+    "handle_ping_team.png": "62b8b1e520e9c6b94009ff3705d4532970176c3211c305d478e2427e02e7d92c"
+  },
+  "fixture_revision": "bc02dcf9e6c429b9362245c97d8a7247e2394de7",
+  "cold_seconds": 125.76822457099934,
+  "warm_seconds": 86.00690149999991,
+  "attempts": 1,
+  "settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c"
+}

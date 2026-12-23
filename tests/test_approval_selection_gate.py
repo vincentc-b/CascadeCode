@@ -205,7 +205,8 @@ def test_epic_approval_preflights_existing_tasks_before_first_write(tmp_path: Pa
 def test_accepted_approval_survives_drift_and_reports_reconciliation_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    # Enabling automation switches document reads to Git-backed owner projection.
+    root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     _select_feature(root, "feat_001", swe="future-model")
@@ -246,7 +247,7 @@ def test_accepted_approval_survives_drift_and_reports_reconciliation_preflight(
 def test_approval_reports_dispatch_refusal_returned_by_reconciliation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     _select_feature(root, "feat_001", swe="future-model")

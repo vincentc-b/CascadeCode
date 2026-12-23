@@ -1,6 +1,10 @@
 :root {
   color-scheme: light dark;
   --plan-text: #1a1a1a;
+  --plan-error: #b00020;
+  --plan-warning: #8a4b00;
+  --focus-color: #1f6feb;
+  --control-min-height: 2rem;
   --plan-muted: #555;
   --plan-border: #ccc;
   --plan-code-bg: #f4f4f5;
@@ -31,6 +35,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --plan-text: #e8e8e8;
+    --plan-error: #ffb4a8;
+    --plan-warning: #fbbf24;
+    --focus-color: #6ea8fe;
     --plan-muted: #aaa;
     --plan-border: #444;
     --plan-code-bg: #2a2a2e;
@@ -168,7 +175,7 @@ body {
   flex: 1 0 100%;
   margin: 0;
   font-size: 0.875rem;
-  color: #b00020;
+  color: var(--plan-error);
 }
 
 .feature-plan-approval {
@@ -191,7 +198,7 @@ body {
 
 .feature-plan-approval-refused .feature-plan-approval-status,
 .feature-plan-approval-unconfirmed .feature-plan-approval-status {
-  color: #b00020;
+  color: var(--plan-error);
 }
 
 .feature-plan-approval-button {
@@ -252,12 +259,12 @@ body {
 .paired-c4-error,
 .paired-c4-unsupported,
 .paired-c4-status.error {
-  color: #b00020;
+  color: var(--plan-error);
 }
 
 .paired-c4-status-absent,
 .paired-c4-absent {
-  color: #8a4b00;
+  color: var(--plan-warning);
   font-weight: 600;
 }
 
@@ -348,13 +355,13 @@ body {
 }
 
 .paired-c4-context-missing,
-.paired-c4-context-stale { border-left-color: #8a4b00; }
+.paired-c4-context-stale { border-left-color: var(--plan-warning); }
 
 .paired-c4-context-unmapped,
 .paired-c4-context-error,
 .paired-c4-context-missing .paired-c4-context-state,
 .paired-c4-context-stale .paired-c4-context-state {
-  color: #8a4b00;
+  color: var(--plan-warning);
   font-weight: 600;
 }
 
@@ -569,13 +576,12 @@ body {
 .paired-c4-thread {
   margin-top: 0.65rem;
   padding: 0.65rem;
-  border: 1px solid var(--plan-border);
-  border-left: 4px solid #1f6feb;
+  border: 1px solid var(--focus-color);
   border-radius: 4px;
 }
 
 .paired-c4-thread-outdated {
-  border-left-color: #8a4b00;
+  border-color: var(--plan-warning);
 }
 
 .paired-c4-thread-state,
@@ -605,7 +611,7 @@ body {
 .paired-c4-thread-draft-review,
 .paired-c4-thread-outdated-blocking {
   margin: 0.4rem 0;
-  color: #8a4b00;
+  color: var(--plan-warning);
   font-weight: 600;
 }
 
@@ -644,7 +650,7 @@ body {
 
 .paired-c4-thread-outdated,
 .paired-c4-thread-error {
-  color: #8a4b00;
+  color: var(--plan-warning);
   font-weight: 600;
 }
 
@@ -695,9 +701,9 @@ body {
 }
 
 .plan-error {
-  color: #b00020;
+  color: var(--plan-error);
   padding: 1rem;
-  border: 1px solid #b00020;
+  border: 1px solid var(--plan-error);
   border-radius: 4px;
 }
 
@@ -791,8 +797,7 @@ body {
 .plan-inline-comment-compose {
   margin: 0.5rem 0 1rem;
   padding: 0.75rem;
-  border: 1px solid var(--plan-border);
-  border-left: 3px solid LinkText;
+  border: 1px solid var(--focus-color);
   border-radius: 5px;
   background: Canvas;
 }
@@ -811,7 +816,7 @@ body {
 }
 
 .plan-inline-comment-status.error {
-  color: #b00020;
+  color: var(--plan-error);
 }
 
 .plan-comment-reply-form {
@@ -1058,7 +1063,7 @@ body {
 }
 
 .plan-comment-status.error {
-  color: #b00020;
+  color: var(--plan-error);
 }
 
 .review-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -1185,4 +1190,37 @@ button.review-design-module { cursor: pointer; }
 .operator-decision textarea {
   display: block;
   width: min(32rem, 70vw);
+}
+
+/* Keep controls legible and reachable in either plan palette. */
+button:not(.plan-gutter-add):not(.plan-gutter-thread),
+select {
+  min-height: var(--control-min-height);
+  max-width: 100%;
+}
+
+#plan-retry {
+  font: inherit;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--plan-border);
+  border-radius: 4px;
+  background: var(--plan-code-bg);
+  color: var(--plan-text);
+  cursor: pointer;
+}
+
+:where(button, select, input, textarea, summary, a[href], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.semantic-c4-target[data-cascade-model-kind="relationship"]:focus-visible {
+  outline: 3px solid var(--focus-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-gutter-add,
+  .plan-gutter-thread {
+    transition: none;
+  }
 }

@@ -559,8 +559,12 @@
     async function submit() {
       if (submitting) return;
       submitting = true;
-      button.disabled = true;
       show("Requesting health audit…", false);
+      if (status && button.ownerDocument?.activeElement === button) {
+        status.tabIndex = -1;
+        status.focus();
+      }
+      button.disabled = true;
       try {
         const response = await options.request();
         const admission = response && response.body && response.body.status;

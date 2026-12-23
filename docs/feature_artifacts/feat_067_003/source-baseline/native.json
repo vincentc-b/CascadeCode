@@ -1,0 +1,581 @@
+{
+  "revision": "6c5849c63af707757997a23a07ba7b8175d4d557",
+  "checkout": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_003_002",
+  "layout": "colocated target/tracking",
+  "manifest_revision": 1,
+  "dependency_ids": [
+    "dep_impeccable_skill",
+    "dep_impeccable_engine"
+  ],
+  "pins": {
+    "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+    "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+  },
+  "archive_member_sha256": {
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION": "2ca68d9843db5641ad1cf7ef92e132f7b78282cb40a8b623d78eb57b1a91f040",
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/.agents/skills/impeccable/SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/.agents/skills/impeccable/reference/operate.md": "66db3c97508195074f8dbaee1bf964dc69424c99d3d0ac2b65bc8ceac966e37f",
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/.agents/skills/impeccable/reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/.agents/skills/impeccable/reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    "impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/.agents/skills/impeccable/reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9"
+  },
+  "archive_engine_version": "0.1.51",
+  "archive_skill_version": "4.13.16",
+  "input_sha256": {
+    "cascade/war_room/static/activation_dialog_ui.js": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+    "cascade/war_room/static/architecture_tab.css": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+    "cascade/war_room/static/architecture_tab.js": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+    "cascade/war_room/static/audit_status_ui.js": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+    "cascade/war_room/static/brief_defaults_ui.js": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+    "cascade/war_room/static/operator_decision_ui.js": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/plan_viewer.js": "cb113056f113872cda26728261d2fa3547c43a8b388fa14d4c3d97496ca6b7ad",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/war_room.js": "503e1e52b418bd48dc5211e9af59671ad796acd3af29f0b3842f49ddaf88e495",
+    "cascade/war_room/templates/plan_viewer.html": "922d9f4be1318d1d6edf842e4f7c949552a04f2b05595df1ec835bc0b21c277a",
+    "cascade/war_room/templates/war_room.html": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+    "skills/ui-design/SKILL.md": "9b9ae00bb7f6b1e4a064093fe74ead78ab589f3e31b0890fbce2ad75f1ead7e5",
+    "skills/design/SKILL.md": "dda709ad9b9fd584b8894c1f4355bdc29a5fd53b1ca480cd4f270dbe486ea5b2",
+    "skills/roles/frugal_engineering/SKILL.md": "c8c4c01cb2be021c55a4d99e74e06fce79154ba9ebfae3b6eb47ad29ed2cd479",
+    "skills/roles/software_developer/SKILL.md": "8489b86e46405c4ccd02b66ddbc6dee6aa4628e66a387c55ff4a5856b9ecfb58",
+    "skills/roles/code_reviewer/SKILL.md": "5cb37b69c2768dd7e001f39de7fc77e1feae5433175f50a7b4ea9cc2df384609",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "cascade/war_room/views.py": "0de956b8b4f7ba509be2a980d63d968827f2b1fc3e833e1cc2ba3b0817d1c79a",
+    "cascade/workspace/visual_context.py": "0a74e0ae423252160a04024ad7a660879bb4910b62283871a7bc820ef927d85f",
+    "cascade/war_room/server.py": "2fd89b0b53e1306da245ef729694db7bcf462e9bb148e63d8cb1db6a2626c261",
+    "docs/epics/2_active/_dependency_evidence/epic_067.json": "bee486ecc10763755effb7c8bed76f1e1dd6aa0ac29cbba6c25017a14b733965"
+  },
+  "architecture_sha256_before_and_after": {
+    "DESIGN.md": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2",
+    "architecture/design-mappings.json": "a4b4dc5fb0ad929fa220c8895a44c350086519bea292d1efcd54bfc02ae667ad",
+    "architecture/reconciliation-receipts.json": "7051a073336b0132f1a993f09b76a90be5dde2d861626f0c194c63e38e214e20",
+    "architecture/review-units.json": "74a38329bb3ffe78b317f3aa873f132e9eeab6337b79ac1e9177dbb63d984094",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "0ac0888615baff8afb964291cb091f31079ef2533c2652cbf07eff28d9b59cc2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/json/workspace.json": "6cb46f4c41d2b9945a2fbb6bf36a50d0b83d805354986e17ceb056cf43ab1b88",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/manifest.json": "0a653e097891eaf3546de58e4bf9a7fb49d1e960915d395141c161bc06f8081d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-agent-code.svg": "5c662f12f9b477dd935dc34a5f6581019d4c539570f3b6c0f3e06196b5d0cb12",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-approval-code.svg": "ab66bb886c73c31fd2d54d0e538eba87cf25e52ee16f95aab6e3873a0fef6408",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-architecture-browser-code.svg": "96250e640cc5c47a73bda5a2cebd169d4ce3f3b3ff38bfe15e9feb3cdf2889d2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-board-code.svg": "a95e2fcbfee86e6867eeecd6d437ca4884ade61e4cdc5a45fe350dcd90e0ae03",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-boss-code.svg": "9ab073e536192f712d783b03c1b5219d63804204b2239a20bbe38545edc00e46",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-cli-components.svg": "7b52c88df426dc21f49811b9478738b14b841fb184f6eb78fef16fceee27c0af",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-collaboration-code.svg": "69b266446c533e82ab188fa821ea5c145d6b4f18c83791f3b3db704d5a3dd02d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-comparison-render-code.svg": "3e030800b5bef249aa4841a7bbf0b094f736a667f73ed3b944f44ea806df4c8e",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-containers.svg": "10464a1f9f9c2b861362bd878b30f803fb7d668791b1d9756b6e186caceb2832",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-context.svg": "0549512949b0168eace9199de8c01d2bb7729ee9441eb93626111c32d8205742",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-dashboard-code.svg": "bda8defe4d4ef4b0301a789938a1d94c52e839260058195c11dc8c03566e1965",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagnostics-code.svg": "520aba3dbc40ae8ea228e2abe01d787fbb4c472e6f7b3bb0f8e3b78a6483fd82",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-diagram-review-code.svg": "e640e1eb221d23324fb645de0fb7135f204efbc01e5f913c29e926fd0100ec49",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-epic-code.svg": "435c0b1a5e948294f0a972dff2996eb037b1d336b7b51e8420060036208036d6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-feature-code.svg": "08aafa35bbb542f6861c75671eb544295a240571b5310ce25dc2959c67127ec4",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-landscape.svg": "226937192212756659653bc57177670c3e0052269fb1d49f84b32c7b4817485d",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-supervisor-components.svg": "d8487d40f202189e227db20d3df96a0bc9282908c51ccc586497f63f130aab78",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-task-code.svg": "81c402a16acb978b71fbde02d5790e588e2c717d11a51644bd9bb8448bbfe06f",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-team-components.svg": "6a9073bedfccc944a8ad058c595b62b4122e6f84b4f34b35be43b7a1b1d97bda",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-teams-code.svg": "882615275a4cb3f2147e81c68074c885812350bb5b69668b554e90f1f3d0bdd7",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components-key.svg": "ec34d60cbf4587b74bd8167d251a7bb4453e686c1f314249eeb82a88533a6ca2",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-components.svg": "f6b6c8c7288b8f91e08c648373880a182b986af4119f6e520d38b405bb4fbf4b",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-war-room-http-code.svg": "b14b3774cc0b1d4e9c2fada5640fb02bfba19575bb8b270b460ef162df3b46c3",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-watchdog-code.svg": "3a0b4de0ab544919aa399194fd931a0c4123c47e06de022fadd7c095b6d48ae9",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-code.svg": "d38b512f02fd47ad80a80a96b06d5743198c2ebc6272fb99e97c365622663f76",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code-key.svg": "da793b354d338325a65f0dd1dbdc9d1c2b246f2db6c90a07f40fd0f7368f3ce6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation/svg/cascade-workspace-commands-code.svg": "0de1b9e8fefe8033a70b0ff26672015b68f1e05e927fe0a10c84ce2cac667a2c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "51d1d38db595f3adc18bdbe838f1124881a55f51fd44c519755d4237bb72479c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "4309d5604a4a732a19896b3e91bd0a36ad52daa51d211a988ab5a87aa86f9c2b",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "306455a8b2d1e67957f9cd1dd1c80a4ed79abb5e219873b78578bb2b0c13a3cf",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "cascade/DESIGN.md": "9a204aa36c5bd7ea5c508dfbd99533de116783fc75ca5093cd519232a4ab95b2",
+    "cascade/agent/DESIGN.md": "8f8a37d4ad329df6034d5a5ffe4e8681ae45472c16bf5422122ac4ad7dbcfdac",
+    "cascade/amendments/DESIGN.md": "b41af665a6c04e334e2e5761aae956fbafeef2fb31d1f0f4bab15e3e25e9a876",
+    "cascade/board/DESIGN.md": "073feb6d0f50ea6babfbb5a2035bb13107b10bd936f8cd05e3bab7c18dbf118f",
+    "cascade/boss/DESIGN.md": "1c2715d227f3b48746ff72f4a294fb6825f78b43f41eee4a161d5ae29b0977f1",
+    "cascade/comments/DESIGN.md": "78388757e7e28ddcbcaa605931943549ae43fd3bb7bc1880abcb1a3fe4b94b2e",
+    "cascade/epic/DESIGN.md": "3357161219673fb7c81042849ee79dc2545005b0aaae4b6097bbc450938d0d8e",
+    "cascade/feature/DESIGN.md": "0994da9026c479e9dcd30305311fdc05c7d53a661248468a42c2dda52e9c5294",
+    "cascade/probe/DESIGN.md": "2c2f7a5a4017d683d9b4f8355c20e5208a48334b8c5e4f0c3ee0508c42000941",
+    "cascade/recovery_progress/DESIGN.md": "0aee9d80538a1e426d9b3838648e765a62099c75a3998f69ca928ec2a7182df8",
+    "cascade/task/DESIGN.md": "07b242578037f09287465ef6095ace487a85f5c176c880cb3f4a6421d791cde7",
+    "cascade/war_room/DESIGN.md": "9a4a57e1bff879f6f7c6f6817df0c6ae945251c181ab7ec3bb0a68e800513d73",
+    "cascade/watchdog/DESIGN.md": "99cfd8e762237d6713ec28dab6c5674623c1251e253135ce207b8b0dfe70d8b4",
+    "cascade/workspace/DESIGN.md": "7e08009ec38b263e6842c1fcba5ec7a6085229184633645de1dcf927fe9fe175",
+    "skills/design/templates/DESIGN.md": "b8b77459ce1138ac8922b2ef87e5ae6fb78be52901b29a3ddb33afa020832014"
+  },
+  "checkout_status_unchanged": true,
+  "input_bytes_unchanged": true,
+  "stage_removed": true,
+  "scope_inventory": [
+    {
+      "path": "cascade/war_room/static/activation_dialog_ui.js",
+      "sha256": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+      "bytes": 8467,
+      "git_blob": "ef491f65f0aa3081aa2c1d290b53eb31c324320f",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/architecture_tab.css",
+      "sha256": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+      "bytes": 7895,
+      "git_blob": "758d50049b0d6d726a428f59709c3cc01d28a78e",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/static/architecture_tab.js",
+      "sha256": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+      "bytes": 44163,
+      "git_blob": "b7515abfb10ddd40595cfcebbc6110c854690492",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/audit_status_ui.js",
+      "sha256": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+      "bytes": 26889,
+      "git_blob": "26dd11fc1ecd16816516d6f994194e457d87b050",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/backlog_priority_ui.js",
+      "sha256": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+      "bytes": 11482,
+      "git_blob": "edab034ecd7a43421615c3002b3df4584d60fd71",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/board_focus.js",
+      "sha256": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+      "bytes": 7314,
+      "git_blob": "3a666067ceef169716c1d589c7912a66d6652a9d",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/branch_sync_ui.js",
+      "sha256": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+      "bytes": 7415,
+      "git_blob": "3c5b984e1c117808281199f6df696bf9d0a9e9d0",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/brief_defaults_ui.js",
+      "sha256": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+      "bytes": 19553,
+      "git_blob": "6e79ab7d40368cbe0eacb2e8812b3fa7a3467eea",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_review.css",
+      "sha256": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+      "bytes": 3526,
+      "git_blob": "36465a29e445063bf0fce6855837519e9e939213",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "sha256": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+      "bytes": 25463,
+      "git_blob": "5cb35a7e161260864fc228a9c75f2772079b788e",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_status_ui.js",
+      "sha256": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+      "bytes": 3033,
+      "git_blob": "0c0ba64a19f483f7fc673bde412d2a9204551f30",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/epic_close_review_ui.js",
+      "sha256": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+      "bytes": 3420,
+      "git_blob": "b2f7e2abef2f46c51819d07e85d17b9c13c590b0",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/epic_plan_readiness_ui.js",
+      "sha256": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+      "bytes": 7268,
+      "git_blob": "562083a90af75a643a6189f74cae868de3890b84",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/feature_readiness_ui.js",
+      "sha256": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+      "bytes": 6328,
+      "git_blob": "4489f502647d0890b5fe6cab799ed257c2469124",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/index.html",
+      "sha256": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+      "bytes": 886,
+      "git_blob": "abdc0ed5d383901cb8523dce0e51407d1a1bff98",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/open_reviews_pane.js",
+      "sha256": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+      "bytes": 23773,
+      "git_blob": "ebcc06f6dc0714e6a09831e85ac71163f9ea3189",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/operator_decision_ui.js",
+      "sha256": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+      "bytes": 13152,
+      "git_blob": "4ab31442c98b954ceddbd0c97603602644e918dd",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/panel_resizing.js",
+      "sha256": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+      "bytes": 7305,
+      "git_blob": "91a6d4a0a20a06ce7f72fb9f439ce4115a0d3993",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/plan_viewer.css",
+      "sha256": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+      "bytes": 27304,
+      "git_blob": "6627e4fd9536f68d1042d927ea288007465d0964",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/static/plan_viewer.js",
+      "sha256": "cb113056f113872cda26728261d2fa3547c43a8b388fa14d4c3d97496ca6b7ad",
+      "bytes": 188253,
+      "git_blob": "c1ad883366e5e5c634a787fc642e25d4ee0d1d6b",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+      "sha256": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+      "bytes": 8977,
+      "git_blob": "a1b440a7fa2190df864bc2372370f4f23d904f2b",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/static/vendor/marked.min.js",
+      "sha256": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+      "bytes": 35479,
+      "git_blob": "a91afe795f791efdc9d2d925656944f51f0b3b79",
+      "disposition": "excluded: vendored"
+    },
+    {
+      "path": "cascade/war_room/static/vendor/mermaid.min.js",
+      "sha256": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+      "bytes": 3336760,
+      "git_blob": "964d43db40098a9a9117fe2a0c71f455cc66309d",
+      "disposition": "excluded: vendored"
+    },
+    {
+      "path": "cascade/war_room/static/war_room.css",
+      "sha256": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+      "bytes": 27663,
+      "git_blob": "7294195c48edb8d93b885035b9802664ef849f9f",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/static/war_room.js",
+      "sha256": "503e1e52b418bd48dc5211e9af59671ad796acd3af29f0b3842f49ddaf88e495",
+      "bytes": 184838,
+      "git_blob": "451a967644c9850a98105f16916897465e6380a2",
+      "disposition": "owned: not sampled"
+    },
+    {
+      "path": "cascade/war_room/templates/plan_viewer.html",
+      "sha256": "922d9f4be1318d1d6edf842e4f7c949552a04f2b05595df1ec835bc0b21c277a",
+      "bytes": 5044,
+      "git_blob": "0b314ee58a7af8b8d09c8d30059549b41cf39970",
+      "disposition": "sampled"
+    },
+    {
+      "path": "cascade/war_room/templates/war_room.html",
+      "sha256": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+      "bytes": 30316,
+      "git_blob": "d4e71391b54380454f90c3154640080615f92528",
+      "disposition": "sampled"
+    }
+  ],
+  "resolved_context": {
+    "targetPath": "cascade/war_room/templates/war_room.html",
+    "targetExists": true,
+    "projectRoot": "/tmp/cascade-visual-186d_jmv",
+    "productPath": "PRODUCT.md",
+    "designPath": "DESIGN.md",
+    "surfaceBriefReason": "not-found",
+    "hasVisualImplementation": false,
+    "platform": "web"
+  },
+  "private_env": {
+    "PATH": "/home/ubuntu/.codex/packages/standalone/releases/0.179.0-x86_64-unknown-linux-musl/codex-path:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/home/ubuntu/.local/bin:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/opt/amazon/openmpi/bin:/opt/amazon/efa/bin:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/home/ubuntu/.codex/tmp/arg0-linux/codex-arg0an6rOw:/home/ubuntu/.codex/packages/standalone/releases/0.179.0-x86_64-unknown-linux-musl/codex-path:/home/ubuntu/.codex/packages/app-server-daemon/releases/0.179.0-x86_64-unknown-linux-musl/codex-path:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/home/ubuntu/.local/bin:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/opt/amazon/openmpi/bin:/opt/amazon/efa/bin:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/home/ubuntu/.codex/tmp/arg0-linux/codex-arg0oXhAyG:/home/ubuntu/.codex/packages/app-server-daemon/releases/0.179.0-x86_64-unknown-linux-musl/codex-path:/home/ubuntu/.codex/tmp/arg0-linux/codex-arg0siGwlQ:/home/ubuntu/.codex/packages/standalone/releases/0.172.0-x86_64-unknown-linux-musl/codex-path:/home/ubuntu/.local/bin:/home/ubuntu/.local/bin:/home/ubuntu/.cargo/bin:/opt/amazon/openmpi/bin:/opt/amazon/efa/bin:/opt/conda/bin:/usr/local/cuda/bin:/usr/local/cuda/include:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "IMPECCABLE_OFFLINE": "1",
+    "IMPECCABLE_NO_TELEMETRY": "1",
+    "IMPECCABLE_NO_UPDATE_CHECK": "1",
+    "HOME": "/tmp/cascade-visual-186d_jmv/HOME",
+    "XDG_CONFIG_HOME": "/tmp/cascade-visual-186d_jmv/XDG_CONFIG_HOME",
+    "XDG_CACHE_HOME": "/tmp/cascade-visual-186d_jmv/XDG_CACHE_HOME"
+  },
+  "process_timeout_seconds": 30,
+  "native_run_budget_seconds": 180,
+  "stream_limit_bytes": 32768,
+  "native_elapsed_seconds": 2.949542,
+  "commands": [
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "--version"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.034104,
+      "stdout_bytes": 14,
+      "stderr_bytes": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "context",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "--command",
+        "critique"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.093518,
+      "stdout_bytes": 3454,
+      "stderr_bytes": 0,
+      "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nMap: static/dependency_review_ui.js\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-186d_jmv/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-186d_jmv\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "design-lookup",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "overview",
+        "--panel"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.055496,
+      "stdout_bytes": 1874,
+      "stderr_bytes": 0,
+      "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/war_room.css"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.193889,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/plan_viewer.css"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 2,
+      "elapsed_seconds": 0.285806,
+      "stdout_bytes": 828,
+      "stderr_bytes": 0,
+      "stdout": "[\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"/tmp/cascade-visual-186d_jmv/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 573,\n    \"snippet\": \"border-left: 4px solid #1f6feb\"\n  },\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"/tmp/cascade-visual-186d_jmv/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 795,\n    \"snippet\": \"border-left: 3px solid LinkText\"\n  }\n]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/dependency_review.css"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.18638,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/architecture_tab.css"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.13866,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/dependency_review_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.142225,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/templates/war_room.html"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.598248,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/templates/plan_viewer.html"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.232822,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/views.py"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 0,
+      "elapsed_seconds": 0.142581,
+      "stdout_bytes": 3,
+      "stderr_bytes": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "cascade/war_room/static/absent-baseline.html"
+      ],
+      "cwd": "/tmp/cascade-visual-186d_jmv",
+      "exit": 1,
+      "elapsed_seconds": 0.035928,
+      "stdout_bytes": 0,
+      "stderr_bytes": 68,
+      "stdout": "",
+      "stderr": "Warning: cannot access cascade/war_room/static/absent-baseline.html\n",
+      "timeout_seconds": 30,
+      "output_limit_reached": false
+    }
+  ]
+}

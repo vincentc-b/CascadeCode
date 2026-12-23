@@ -1,0 +1,18 @@
+{
+  "branch_review_unit_id": "architecture-review-88705b18e8beefaeffbec3e1598e026c5d637960af783e93d7dadd2cbf556fb9",
+  "branch_revision": "fe4a089d79d51acbe72d597a2ac19b5a259b91e8",
+  "broken_model_revision": "b8acb83cfc36cd02681adf145be4918c362a28e2",
+  "detached_revision": "edb562a37257be879b786ab14f0644a285cdd0b7",
+  "initial_branch_snapshot_id": "architecture-snapshot-818220597f4c692c14bda9c14323f1ac3b7bc7d4de7240180dfddf0a998d2935",
+  "main_revision": "edb562a37257be879b786ab14f0644a285cdd0b7",
+  "missing_model_revision": "0ba316fa33981b97821935c20243bddc85f4bbea",
+  "refreshed_branch_revision": "a76d3470140058599d02e1a28fe973e39b0a5972",
+  "renderer_settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "structurizr_image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c"
+}

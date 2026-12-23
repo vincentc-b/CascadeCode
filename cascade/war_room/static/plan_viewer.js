@@ -4536,14 +4536,33 @@
     var bodyEl = document.getElementById("plan-body");
 
     function showError(message) {
+      var title = document.getElementById("plan-meta-title");
+      var id = document.getElementById("plan-meta-id");
+      if (title && title.textContent === "Loading…") {
+        if (id) id.textContent = workId;
+        title.textContent = "Plan unavailable";
+        document.title = workId + " — Plan unavailable";
+      }
       if (loadingEl) {
         loadingEl.hidden = true;
         loadingEl.removeAttribute("aria-busy");
       }
       if (errorEl) {
-        errorEl.textContent = message;
+        var messageEl = document.getElementById("plan-error-message");
+        if (messageEl) {
+          messageEl.textContent = message + ". Retry the plan or return to the War Room.";
+        } else {
+          errorEl.textContent = message;
+        }
         errorEl.hidden = false;
       }
+    }
+
+    var retryEl = document.getElementById("plan-retry");
+    if (retryEl) {
+      // Reload the whole read projection so partially mounted review controls,
+      // polling and pinned comparison state cannot survive a failed bootstrap.
+      retryEl.addEventListener("click", function () { window.location.reload(); });
     }
 
     var draftSnapshots = null;
@@ -4668,10 +4687,10 @@
               reviewContext: doc.paired_review && doc.paired_review.approval_context,
             });
           }
-          if (meta.tier === "epic" && meta.dependency_status) {
+          if (meta.tier === "epic" && meta.software_dependency_status) {
             initDependencyReviewChrome(
               workId,
-              meta.dependency_status,
+              meta.software_dependency_status,
               readinessMount
             );
           }

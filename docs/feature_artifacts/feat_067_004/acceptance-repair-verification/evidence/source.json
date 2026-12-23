@@ -1,0 +1,99 @@
+{
+  "revision": "63e957e092938e0b4c390309324ab58de55bf78c",
+  "counts": {
+    "elements": 591,
+    "relationships": 810,
+    "views": 25
+  },
+  "anchors": [
+    {
+      "semantic": "element.code.dashboard.board-load-failure",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "reportBoardLoadFailure",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    },
+    {
+      "semantic": "element.code.dashboard.board-load-success",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "reportBoardLoaded",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    },
+    {
+      "semantic": "element.code.dashboard.board-poll",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "scheduleBoardPoll",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    },
+    {
+      "semantic": "element.code.dashboard.board-refresh",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "loadBoardView",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    },
+    {
+      "semantic": "element.code.dashboard.board-refresh-host",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "refreshBoard",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    },
+    {
+      "semantic": "element.code.dashboard.scope-query",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "boardScopeQuery",
+      "owner": "element.component.dashboard",
+      "sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33"
+    }
+  ],
+  "negative": [
+    {
+      "symbol": "loadBoardView",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "loadBoardView",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "loadBoardView",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    },
+    {
+      "symbol": "refreshBoard",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "refreshBoard",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "refreshBoard",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    },
+    {
+      "symbol": "reportBoardLoadFailure",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "reportBoardLoadFailure",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "reportBoardLoadFailure",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    }
+  ]
+}

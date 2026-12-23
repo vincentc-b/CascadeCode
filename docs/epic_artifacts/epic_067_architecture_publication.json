@@ -1,0 +1,141 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "1c07aa73e55e74b7013d718e6483cb06b10d8176",
+  "proposal": {
+    "owner_work_id": "epic_067",
+    "authorized_owner": "epic_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": ".",
+    "design_owner_directory": ".",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_067",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/epics/2_active/epic_067_integrate_impeccable_ui_design_skills_into_cascade_agent_tea.md",
+      "revision": "1c07aa73e55e74b7013d718e6483cb06b10d8176",
+      "content_digest": "0d699cebf0d53e962304b147dd209f795407ebdcd43ab2e3279e409f2e9317b1"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": ".",
+        "design_owner_directory": ".",
+        "owning_work": "epic_067",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "DESIGN.md",
+        "revision": "0e0435fa1db2f3086f5755d2021ebe10e94cba07"
+      },
+      "content_digest": "53e37e024696d8186aaed895f0551d056dc795b8d7352a239b31513e6a2b12c2"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": ".",
+          "design_owner_directory": ".",
+          "owning_work": "epic_067",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "0e0435fa1db2f3086f5755d2021ebe10e94cba07"
+        },
+        "content_digest": "9ec292b941ad5f708ead3f7a2dbb6ddb6af637482eeaf2bbf3c416a30fd42afb"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": ".",
+            "design_owner_directory": ".",
+            "owning_work": "epic_067",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "0e0435fa1db2f3086f5755d2021ebe10e94cba07"
+          },
+          "content_digest": "5209677ab17e5d5ca1cb685833fceb25ce9a033b2700dc2501bfc659564636b7"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": ".",
+            "design_owner_directory": ".",
+            "owning_work": "epic_067",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "0e0435fa1db2f3086f5755d2021ebe10e94cba07"
+          },
+          "content_digest": "7a4dda4136ce2c32fb8c8c73f902c61b294a96c47927bff85356c03d009b4819"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": ".",
+            "design_owner_directory": ".",
+            "owning_work": "epic_067",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "0e0435fa1db2f3086f5755d2021ebe10e94cba07"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "4a2e8cb11839e78e6ea39a6391f103315880857b710b4276198ed139049c8d24",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180.0,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "bb6bcf418dfd763e572f660e043f20500342779bf0d9c7c2060a748ea0c28d53",
+      "render_identity": "2ea25b7c9f83e44e59d12c362bfd08cafc6e5cee07145cfa77c3bb722e531bee"
+    },
+    "requirement_citations": [
+      "REQ-ROOT-VISUAL-CONTEXT-001",
+      "REQ-ROOT-010",
+      "REQ-WATCHDOG-SKILLS-001"
+    ],
+    "decision_citations": [
+      "DEC-ROOT-VISUAL-CONTEXT-001",
+      "DEC-WATCHDOG-SKILLS-001"
+    ],
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-war-room-components",
+      "cascade-teams-code",
+      "cascade-task-code"
+    ],
+    "affected_work_ids": [
+      "epic_067",
+      "feat_067_001",
+      "feat_067_002",
+      "feat_067_003",
+      "feat_067_004"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "The Task Code view links boot_task_wired to apply_skill_playbooks and its graph, the existing persistence path for scoped guidance. The root design reserves architecture ownership across documentation layouts. The Task design traces normal, failed and resumed boot. The pinned local tooling is used by existing roles under existing repository, provider and approval boundaries. The pilot, provider proof, advisory runner and late UI changes have named Feature owners in the planning inventory."
+  }
+}

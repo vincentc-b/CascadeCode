@@ -1,0 +1,5 @@
+{
+  "operation": "launch Chromium with intentionally unavailable executable",
+  "result": "BrowserType.launch: Failed to launch chromium because executable doesn't exist at /tmp/cascade-067-proof/intentionally-unavailable-chromium",
+  "rendered_evidence": false
+}
