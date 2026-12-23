@@ -1,0 +1,702 @@
+{
+  "revision": "1231e0807978a7a71314ae58612746081040f45b",
+  "sources": {
+    "cascade/war_room/static/activation_dialog_ui.js": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+    "cascade/war_room/static/architecture_tab.css": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+    "cascade/war_room/static/architecture_tab.js": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+    "cascade/war_room/static/audit_status_ui.js": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+    "cascade/war_room/static/brief_defaults_ui.js": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+    "cascade/war_room/static/operator_decision_ui.js": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/plan_viewer.js": "cb113056f113872cda26728261d2fa3547c43a8b388fa14d4c3d97496ca6b7ad",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/static/war_room.js": "503e1e52b418bd48dc5211e9af59671ad796acd3af29f0b3842f49ddaf88e495",
+    "cascade/war_room/templates/plan_viewer.html": "922d9f4be1318d1d6edf842e4f7c949552a04f2b05595df1ec835bc0b21c277a",
+    "cascade/war_room/templates/war_room.html": "1742a575cf0c98ca0f7d6165ba3ffa93c109cc3552aff5ba145f5507da3d956d",
+    "cascade/war_room/views.py": "0de956b8b4f7ba509be2a980d63d968827f2b1fc3e833e1cc2ba3b0817d1c79a",
+    "cascade/war_room/server.py": "2fd89b0b53e1306da245ef729694db7bcf462e9bb148e63d8cb1db6a2626c261",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "cases": {
+    "board-empty-390-dark": {
+      "observations": [
+        {
+          "name": "board-empty-390-dark-loading",
+          "locator": "#war-room-board",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 173.59375,
+              "width": 366,
+              "height": 707.734375,
+              "scrollWidth": 364,
+              "clientWidth": 364
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(26, 29, 36)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "War Room\nBrief \u2192 plan \u2192 build \u2192 review\nCreate brief\nRefresh briefs\nReset panel sizes\nEpic War Room\nBoard\nArchitecture\nBoard\n\nDismissing a New badge clears it fo",
+              "id": "",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(15, 17, 21)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "controls": [
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed epics column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 429.734375,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle merged features column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 644.328125,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Expand",
+                "label": "Toggle completed tasks column",
+                "disabled": false,
+                "x": 308.265625,
+                "y": 828.328125,
+                "width": 52.734375,
+                "height": 18.78125,
+                "scrollWidth": 51,
+                "clientWidth": 51,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgb(45, 51, 59)",
+                "font": "11.2px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Board\n\nDismissing a New badge clears it for everyone in this workspace. Approval is a separate action.\n\nEpics\n\nDrag backlog epics to reorder them. Move up and Move down work without dragging.\n\nCompleted\nExpand\nFeatures\n\nSelect an epic, then drag its backlog features to reorder them. Move up and Move down work without dragging.\n\nMerged And Closed\nExpand\nTasks\n\nSelect a feature to show its tasks.\n\nCompleted\nExpand"
+          }
+        },
+        {
+          "name": "board-empty-390-dark-error",
+          "locator": "#war-room-board .load-deadline",
+          "observation": {
+            "element": {
+              "x": 29,
+              "y": 297.84375,
+              "width": 332,
+              "height": 19,
+              "scrollWidth": 332,
+              "clientWidth": 332
+            },
+            "style": {
+              "color": "rgb(255, 180, 168)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(255, 180, 168) none 3px",
+              "borderLeft": "0px none rgb(255, 180, 168)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "Readiness: transport not ready, host unobserved, deployment unverified, work not admitted\nWar Room\nBrief \u2192 plan \u2192 build \u2192 review\nCreate brief\nRefresh briefs\nRes",
+              "id": "",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgb(15, 17, 21)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "controls": [],
+            "text": "Fixture board offline"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/war-room",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.css",
+          "query": "v=20261114-hierarchy",
+          "asset": "cascade/war_room/static/architecture_tab.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/board_focus.js",
+          "query": "",
+          "asset": "cascade/war_room/static/board_focus.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/backlog_priority_ui.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/backlog_priority_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/open_reviews_pane.js",
+          "query": "",
+          "asset": "cascade/war_room/static/open_reviews_pane.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/branch_sync_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/branch_sync_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_close_review_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_close_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/feature_readiness_ui.js",
+          "query": "v=20261113",
+          "asset": "cascade/war_room/static/feature_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_status_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/dependency_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/brief_defaults_ui.js",
+          "query": "v=20261025",
+          "asset": "cascade/war_room/static/brief_defaults_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/provider_recovery_dialog_ui.js",
+          "query": "v=20261208-neutral-readiness",
+          "asset": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/activation_dialog_ui.js",
+          "query": "v=20261208-confirmation",
+          "asset": "cascade/war_room/static/activation_dialog_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/audit_status_ui.js",
+          "query": "v=20261114-history-refresh",
+          "asset": "cascade/war_room/static/audit_status_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/panel_resizing.js",
+          "query": "v=20261105",
+          "asset": "cascade/war_room/static/panel_resizing.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-context-entry",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/architecture_tab.js",
+          "query": "v=20261114-hierarchy-document-context",
+          "asset": "cascade/war_room/static/architecture_tab.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.js",
+          "query": "v=20261208-activation-confirmation",
+          "asset": "cascade/war_room/static/war_room.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/war_room.css",
+          "query": "v=20261129-merged-features",
+          "asset": "cascade/war_room/static/war_room.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_901&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_901",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/board",
+          "query": "_=1797963191874",
+          "status": 503
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/boss_view",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_901",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_901",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/providers",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        }
+      ],
+      "errors": []
+    },
+    "plan-missing-390-dark": {
+      "observations": [
+        {
+          "name": "plan-missing-390-dark-loading",
+          "locator": "#plan-loading",
+          "observation": {
+            "element": {
+              "x": 20,
+              "y": 134.5625,
+              "width": 350,
+              "height": 25.59375,
+              "scrollWidth": 350,
+              "clientWidth": 350
+            },
+            "style": {
+              "color": "rgb(170, 170, 170)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(170, 170, 170) none 3px",
+              "borderLeft": "0px none rgb(170, 170, 170)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "Back to War Room\nID\n\u2026\nTITLE\nLoading\u2026\nTIER\n\u2026\nSTATUS\n\u2026\nPATH\n\u2026\nSHA\n\u2026\nLoading plan\u2026",
+              "id": "",
+              "color": "rgb(232, 232, 232)",
+              "background": "rgb(18, 18, 18)",
+              "font": "16px",
+              "outline": "rgb(232, 232, 232) none 3px",
+              "borderLeft": "0px none rgb(232, 232, 232)"
+            },
+            "controls": [],
+            "text": "Loading plan\u2026"
+          }
+        },
+        {
+          "name": "plan-missing-390-dark-error",
+          "locator": "#plan-error",
+          "observation": {
+            "element": {
+              "x": 20,
+              "y": 134.5625,
+              "width": 350,
+              "height": 59.59375,
+              "scrollWidth": 348,
+              "clientWidth": 348
+            },
+            "style": {
+              "color": "rgb(176, 0, 32)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(176, 0, 32) none 3px",
+              "borderLeft": "1px solid rgb(176, 0, 32)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "Back to War Room\nID\n\u2026\nTITLE\nLoading\u2026\nTIER\n\u2026\nSTATUS\n\u2026\nPATH\n\u2026\nSHA\n\u2026\nFailed to load plan (404)",
+              "id": "",
+              "color": "rgb(232, 232, 232)",
+              "background": "rgb(18, 18, 18)",
+              "font": "16px",
+              "outline": "rgb(232, 232, 232) none 3px",
+              "borderLeft": "0px none rgb(232, 232, 232)"
+            },
+            "controls": [],
+            "text": "Failed to load plan (404)"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/plan/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.css",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/doc/epic_901",
+          "query": "",
+          "status": 404
+        }
+      ],
+      "errors": []
+    },
+    "plan-missing-390-light": {
+      "observations": [
+        {
+          "name": "plan-missing-390-light-loading",
+          "locator": "#plan-loading",
+          "observation": {
+            "element": {
+              "x": 20,
+              "y": 134.5625,
+              "width": 350,
+              "height": 25.59375,
+              "scrollWidth": 350,
+              "clientWidth": 350
+            },
+            "style": {
+              "color": "rgb(85, 85, 85)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(85, 85, 85) none 3px",
+              "borderLeft": "0px none rgb(85, 85, 85)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "Back to War Room\nID\n\u2026\nTITLE\nLoading\u2026\nTIER\n\u2026\nSTATUS\n\u2026\nPATH\n\u2026\nSHA\n\u2026\nLoading plan\u2026",
+              "id": "",
+              "color": "rgb(26, 26, 26)",
+              "background": "rgb(255, 255, 255)",
+              "font": "16px",
+              "outline": "rgb(26, 26, 26) none 3px",
+              "borderLeft": "0px none rgb(26, 26, 26)"
+            },
+            "controls": [],
+            "text": "Loading plan\u2026"
+          }
+        },
+        {
+          "name": "plan-missing-390-light-error",
+          "locator": "#plan-error",
+          "observation": {
+            "element": {
+              "x": 20,
+              "y": 134.5625,
+              "width": 350,
+              "height": 59.59375,
+              "scrollWidth": 348,
+              "clientWidth": 348
+            },
+            "style": {
+              "color": "rgb(176, 0, 32)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(176, 0, 32) none 3px",
+              "borderLeft": "1px solid rgb(176, 0, 32)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BODY",
+              "text": "Back to War Room\nID\n\u2026\nTITLE\nLoading\u2026\nTIER\n\u2026\nSTATUS\n\u2026\nPATH\n\u2026\nSHA\n\u2026\nFailed to load plan (404)",
+              "id": "",
+              "color": "rgb(26, 26, 26)",
+              "background": "rgb(255, 255, 255)",
+              "font": "16px",
+              "outline": "rgb(26, 26, 26) none 3px",
+              "borderLeft": "0px none rgb(26, 26, 26)"
+            },
+            "controls": [],
+            "text": "Failed to load plan (404)"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/plan/epic_901",
+          "query": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.css",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review.css",
+          "query": "v=20261109",
+          "asset": "cascade/war_room/static/dependency_review.css",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/vendor/marked.min.js",
+          "query": "",
+          "asset": "cascade/war_room/static/vendor/marked.min.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/epic_plan_readiness_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/dependency_review_ui.js",
+          "query": "v=20261110-declaration",
+          "asset": "cascade/war_room/static/dependency_review_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/operator_decision_ui.js",
+          "query": "",
+          "asset": "cascade/war_room/static/operator_decision_ui.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/static/plan_viewer.js",
+          "query": "v=20261122-design-tree",
+          "asset": "cascade/war_room/static/plan_viewer.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/doc/epic_901",
+          "query": "",
+          "status": 404
+        }
+      ],
+      "errors": []
+    }
+  },
+  "screenshots": {
+    "board-empty-390-dark-error.png": "690e81f84918d7f983369e34b531bd6458490ce3ba3146315c7a1c0ddc2bb92e",
+    "plan-missing-390-dark-error.png": "eef838a46abb91e5f8bc8105912da871e45c82e5419903bc059da4de8da6db4e",
+    "plan-missing-390-light-loading.png": "8fa41d7d67396a401d0492cd63824b0c266ef16edfa1f9bc275479bfe118a4b4",
+    "plan-missing-390-light-error.png": "a643663062593e14869a203003bf9a0d861a15f3c593451af030590ec77c7ada",
+    "plan-missing-390-dark-loading.png": "e18e75fb630a64d80d2ca3cc65a9f493772537521adcbe0fb0fa7b4ee8788397",
+    "board-empty-390-dark-loading.png": "0a508a57eaae79da4bca68545b4c4b78caa26723015f529ed9c1c7b28030de32"
+  }
+}

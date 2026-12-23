@@ -19,6 +19,7 @@
     cleanup_plan: "Cleanup plan",
   };
   var pingRequestIds = {};
+  var renderGenerations = new WeakMap();
 
   function appendText(document, parent, tag, className, text) {
     var node = document.createElement(tag);
@@ -115,6 +116,28 @@
       /* See above. */
     }
     return value;
+  }
+
+  function retireRequestId(key, submittedId) {
+    if (pingRequestIds[key] !== submittedId) return;
+    delete pingRequestIds[key];
+    try {
+      if (globalThis.sessionStorage && globalThis.sessionStorage.getItem(key) === submittedId) {
+        globalThis.sessionStorage.removeItem(key);
+      }
+    } catch (_err) {}
+  }
+
+  function readProjection(epicId) {
+    return fetch("/api/doc/" + encodeURIComponent(epicId), { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("Dependency status refresh failed (" + response.status + ")");
+        return response.json();
+      }).then(function (doc) {
+        var next = doc.meta && doc.meta.software_dependency_status;
+        if (!next || next.epic_id !== epicId) throw new Error("Current dependency status is unavailable");
+        return next;
+      });
   }
 
   function defaultPost(path, payload) {
@@ -370,6 +393,8 @@
 
   function renderInto(document, host, projection, options) {
     options = options || {};
+    var generation = {};
+    renderGenerations.set(host, generation);
     var declarationPending = (projection.errors || []).some(function (error) {
       return error.code === "missing_manifest";
     });
@@ -402,14 +427,17 @@
 
     var feedback = appendText(document, host, "p", "dependency-review-feedback", "");
     feedback.setAttribute("role", "status");
+    feedback.tabIndex = -1;
     feedback.hidden = true;
 
     var body = document.createElement("div");
     body.className = "dependency-review-body";
     host.appendChild(body);
 
-    appendPackages(document, body, review);
-    if (!action) return { host: host, feedback: feedback, projection: projection };
+    if (!action) {
+      appendPackages(document, body, review);
+      return { host: host, feedback: feedback, projection: projection };
+    }
 
     (projection.errors || []).forEach(function (error) {
       appendText(document, body, "p", "dependency-review-warning", error.code === "missing_manifest" ? "Waiting for the Epic Team to declare software prerequisites. Plan approval remains unavailable until declaration and verification are complete." : error.code + ": " + error.detail);
@@ -417,17 +445,31 @@
 
     if (declarationPending) {
       appendText(document, body, "p", "dependency-review-guidance",
-        "The Epic Manager or Architect must declare dependencies first. Ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.");
+        "The Epic Manager or Architect must declare dependencies first. Next, ask the team to use read_dependency_manifest and write_dependency_manifest. If none are needed, declare none_required with a complete target environment. Installation approval remains a separate human action.");
+      appendPackages(document, body, review);
       return { host: host, feedback: feedback, projection: projection };
     }
 
-    if (!projection.manifest) return { host: host, feedback: feedback, projection: projection };
+    if (!projection.manifest) {
+      appendPackages(document, body, review);
+      return { host: host, feedback: feedback, projection: projection };
+    }
 
     var post = options.post || defaultPost;
+    var actions = [];
+    var pendingCount = 0;
+
+    function isCurrent() {
+      return renderGenerations.get(host) === generation &&
+        host.isConnected !== false && host.contains(feedback);
+    }
+
     function applyProjection(next) {
-      projection = next || projection;
-      if (typeof options.onProjection === "function") options.onProjection(projection);
-      return renderInto(document, host, projection, options);
+      var rendered = renderInto(document, host, next, options);
+      var nextGeneration = renderGenerations.get(host);
+      if (typeof options.onProjection === "function") options.onProjection(next);
+      return renderGenerations.get(host) === nextGeneration && host.isConnected !== false
+        ? rendered : null;
     }
     function responseFeedback(rendered) {
       if (rendered.feedback) return rendered.feedback;
@@ -441,44 +483,94 @@
         node = appendText(document, host, "p", "dependency-review-feedback", "");
       }
       node.setAttribute("role", "status");
+      node.tabIndex = -1;
       return node;
     }
+    function showResults(node, extra, refreshFailed) {
+      node.hidden = false;
+      node.classList.toggle("dependency-review-feedback-error", actions.some(function (action) {
+        return action.failed;
+      }) || !!refreshFailed);
+      node.textContent = actions.map(function (action) {
+        return actions.length > 1 ? action.label + ": " + action.message : action.message;
+      }).concat(extra ? [extra] : []).join(" ");
+    }
+
+    function finishProjection(next) {
+      var retainFocus = document.activeElement === feedback;
+      var rendered = applyProjection(next);
+      if (!rendered) return;
+      var result = responseFeedback(rendered);
+      showResults(result);
+      if (retainFocus) result.focus();
+    }
+
+    function reconcile() {
+      // Neither manifest revision nor delivery order orders evidence within
+      // a revision. Read canonical status after every overlapping POST settles.
+      body.querySelectorAll("button").forEach(function (button) {
+        button.disabled = true;
+      });
+      showResults(feedback, "Refreshing current dependency status…");
+      return readProjection(projection.epic_id).then(function (next) {
+        if (isCurrent()) finishProjection(next);
+      }, function () {
+        if (!isCurrent()) return;
+        showResults(feedback, "Current dependency status could not be refreshed.", true);
+        var refresh = appendText(document, controls, "button", "dependency-review-action", "Refresh dependency status");
+        refresh.type = "button";
+        refresh.addEventListener("click", function () {
+          if (!isCurrent() || refresh.disabled) return;
+          if (document.activeElement === refresh) feedback.focus();
+          refresh.remove();
+          reconcile();
+        });
+      });
+    }
+
+    function settleAction(action, next) {
+      pendingCount -= 1;
+      if (!isCurrent()) return;
+      showResults(feedback);
+      if (pendingCount) return;
+      if (actions.length > 1) return reconcile();
+      if (next) finishProjection(next);
+      else action.button.disabled = false;
+    }
+
     function runAction(button, pending, path, payload) {
+      if (button.disabled || !isCurrent()) return;
+      if (!pendingCount) actions = [];
+      var action = { button: button, label: button.textContent, message: pending, failed: false };
+      actions.push(action);
+      pendingCount += 1;
+      var submittedPingKey = path === "/api/ping_dependency_team" ? pingKey(projection.epic_id, projection) : null;
+      // Place the live result immediately before the control that initiated it.
+      var actionGroup = button.parentNode;
+      if (actionGroup === controls) body.insertBefore(feedback, controls);
+      else actionGroup.insertBefore(feedback, button);
+      showResults(feedback);
+      if (document.activeElement === button) feedback.focus();
       button.disabled = true;
-      feedback.hidden = false;
-      feedback.classList.remove("dependency-review-feedback-error");
-      feedback.textContent = pending;
       return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
         var bodyResult = result && result.body ? result.body : result;
-        // A completed response ends this delivery. A later explicit retry
-        // must recheck, even if the manifest revision has not changed.
-        if (path === "/api/ping_dependency_team") {
-          var key = pingKey(projection.epic_id, projection);
-          delete pingRequestIds[key];
-          try { if (globalThis.sessionStorage) globalThis.sessionStorage.removeItem(key); } catch (_err) {}
-        }
-        var next = bodyResult && bodyResult.dependency_status;
-        var rendered = next ? applyProjection(next) : { feedback: feedback };
-        rendered.feedback = responseFeedback(rendered);
-        rendered.feedback.hidden = false;
+        if (submittedPingKey) retireRequestId(submittedPingKey, payload.request_id);
         var continuation = bodyResult && (bodyResult.continuation || bodyResult.ping);
-        rendered.feedback.textContent = continuation
+        action.message = continuation
           ? (continuation.ready ? "Dependencies verified. Planning can continue."
-            : continuation.next_action || "Verification is still blocked. Review the failure details below; installation approval is separate from verification.")
+            : continuation.next_action || "Verification is still blocked. Review the failure details; installation approval is separate from verification.")
           : "Dependency state refreshed.";
-        return bodyResult;
-      }).catch(function (error) {
+        if (bodyResult && (bodyResult.approvals || []).length &&
+            !action.message.includes("Installation approval saved")) {
+          action.message = "Installation approval saved. " + action.message;
+        }
+        return settleAction(action, bodyResult && bodyResult.dependency_status);
+      }, function (error) {
         var errorBody = error && error.body;
-        var next = errorBody && errorBody.dependency_status;
-        var rendered = next ? applyProjection(next) : { feedback: feedback };
         var refusal = errorBody && errorBody.refusal;
-        rendered.feedback = responseFeedback(rendered);
-        rendered.feedback.hidden = false;
-        rendered.feedback.classList.add("dependency-review-feedback-error");
-        rendered.feedback.textContent =
-          (refusal && refusal.detail) || (error && error.message) || "Action refused";
-        if (!next) button.disabled = false;
-        return null;
+        action.failed = true;
+        action.message = (refusal && refusal.detail) || (error && error.message) || "Action refused";
+        return settleAction(action, errorBody && errorBody.dependency_status);
       });
     }
 
@@ -508,6 +600,7 @@
           return { dependency_id: dependencyId, binding: selected[dependencyId] };
         });
         if (!entries.length) {
+          body.insertBefore(feedback, controls);
           feedback.hidden = false;
           feedback.classList.add("dependency-review-feedback-error");
           feedback.textContent = "Select at least one dependency binding to approve.";
@@ -521,7 +614,6 @@
       });
     }
 
-    appendText(document, controls, "p", "dependency-review-guidance", "Existing installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.");
     var ping = appendText(document, controls, "button", "dependency-review-action", "Retry verification");
     ping.type = "button";
     ping.addEventListener("click", function () {
@@ -531,6 +623,9 @@
         approval_references: approvalReferences(projection),
       });
     });
+    appendPackages(document, body, review);
+    appendText(document, body, "p", "dependency-review-guidance", "Existing installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.");
+    body.appendChild(feedback);
     body.appendChild(controls);
 
     if (projection.planning_readiness) {

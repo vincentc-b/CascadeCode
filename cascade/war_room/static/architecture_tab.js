@@ -85,6 +85,7 @@
       activeTab: "board",
       catalog: null,
       catalogLoaded: false,
+      catalogLoading: false,
       context: null,
       documentationRefId: null,
       payload: null,
@@ -97,6 +98,8 @@
       pendingTimer: null,
       contextRequest: 0,
       resourceRequest: 0,
+      previewTrigger: null,
+      pendingSelection: null,
     };
 
     function byId(id) { return doc.getElementById(id); }
@@ -136,9 +139,26 @@
       documentPreviewClose: byId("architecture-document-preview-close"),
     };
 
-    function setStatus(message, error) {
+    el.documentPreviewHeading.tabIndex = -1;
+    var previewStatus = doc.createElement("p");
+    previewStatus.className = "architecture-documentation-status";
+    previewStatus.setAttribute("role", "status");
+    el.documentPreviewBody.before(previewStatus);
+
+    el.status.tabIndex = -1;
+    var retry = doc.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Retry";
+    retry.hidden = true;
+    el.status.after(retry);
+
+    function setStatus(message, error, retryAction) {
+      var retryFocused = doc.activeElement === retry;
+      retry.hidden = !retryAction;
+      retry.onclick = retryAction || null;
       el.status.textContent = message || "";
       el.status.classList.toggle("error", !!error);
+      if (retryFocused && retry.hidden) el.status.focus();
     }
 
     function showInvalid(message) {
@@ -163,14 +183,22 @@
       return value;
     }
 
+    function closePreview(restoreFocus) {
+      state.resourceRequest += 1;
+      el.documentPreview.hidden = true;
+      el.documentPreviewBody.replaceChildren();
+      el.documentPreviewBody.removeAttribute("aria-busy");
+      var trigger = state.previewTrigger;
+      state.previewTrigger = null;
+      if (restoreFocus && trigger && trigger.isConnected) trigger.focus();
+    }
+
     function clearDocumentationContext(message) {
       state.contextRequest += 1;
-      state.resourceRequest += 1;
+      closePreview(false);
       el.documentationContent.replaceChildren();
       el.documentationStatus.textContent = message || "";
       el.documentationStatus.classList.remove("error");
-      el.documentPreview.hidden = true;
-      el.documentPreviewBody.replaceChildren();
     }
 
     function sourceLabel(source) {
@@ -193,7 +221,7 @@
         button.type = "button";
         button.textContent = choice[1];
         button.addEventListener("click", function () {
-          openDocumentResource(url, title + " · " + choice[1], provenance);
+          openDocumentResource(url, title + " · " + choice[1], provenance, false, button);
         });
         actions.appendChild(button);
       });
@@ -339,8 +367,7 @@
         kind: state.selection.kind,
         semantic_id: state.selection.semantic_id,
       };
-      state.resourceRequest += 1;
-      el.documentPreview.hidden = true;
+      closePreview(false);
       el.documentationContent.replaceChildren();
       el.documentationStatus.textContent = "Loading verified requirements and decisions…";
       el.documentationStatus.classList.remove("error");
@@ -358,16 +385,27 @@
       }
     }
 
-    async function openDocumentResource(url, title, provenance, plainText) {
+    async function openDocumentResource(url, title, provenance, plainText, trigger) {
       var requestId = ++state.resourceRequest;
+      state.previewTrigger = trigger;
+      if (plainText) {
+        el.targetDetail.after(el.documentPreview);
+      } else {
+        el.documentationContext.appendChild(el.documentPreview);
+      }
       el.documentPreview.hidden = false;
       el.documentPreviewHeading.textContent = title;
+      el.documentPreviewClose.textContent = plainText ? "Close source" : "Close document";
       el.documentPreviewProvenance.textContent = provenance;
-      el.documentPreviewBody.textContent = "Loading pinned document…";
-      if (el.documentPreview.scrollIntoView) el.documentPreview.scrollIntoView({ block: "start", behavior: "smooth" });
+      el.documentPreviewBody.replaceChildren();
+      el.documentPreviewBody.setAttribute("aria-busy", "true");
+      el.documentPreviewBody.scrollTop = 0;
+      el.documentPreviewHeading.focus();
+      el.documentPreview.scrollIntoView({ block: "start" });
+      previewStatus.textContent = plainText ? "Loading pinned source…" : "Loading pinned document…";
       try {
         var response = await request(url);
-        if (!response.ok) throw new Error("Document request failed (HTTP " + response.status + ")");
+        if (!response.ok) throw new Error("Pinned resource request failed (HTTP " + response.status + "). Close and reopen to retry.");
         var body = await response.text();
         if (requestId !== state.resourceRequest) return;
         var html = !plainText && viewerApi && typeof viewerApi.markdownToHtml === "function" ?
@@ -388,7 +426,17 @@
         }
       } catch (error) {
         if (requestId !== state.resourceRequest) return;
-        el.documentPreviewBody.textContent = error.message || "Could not open pinned document.";
+        el.documentPreviewBody.textContent = error.message || "Could not open pinned resource.";
+        previewStatus.textContent = "Pinned resource unavailable.";
+        return;
+      } finally {
+        if (requestId === state.resourceRequest) {
+          el.documentPreviewBody.removeAttribute("aria-busy");
+          el.documentPreviewBody.scrollTop = 0;
+        }
+      }
+      if (requestId === state.resourceRequest) {
+        previewStatus.textContent = plainText ? "Pinned source loaded." : "Pinned document loaded.";
       }
     }
 
@@ -397,14 +445,16 @@
     }
 
     function writeLink(mode) {
-      var value = {
+      // Until the catalog resolves, the URL is the only available requested pin.
+      var value = !state.catalogLoaded ? currentLink() : {
         tab: state.activeTab,
         context: state.context && state.context.context.context_id,
-        snapshot: state.payload && state.payload.snapshot_id,
-        view: state.view && state.view.key,
-        level: state.view && state.view.level,
-        target: state.selection && state.selection.semantic_id,
+        snapshot: state.payload ? state.payload.snapshot_id : state.pendingSelection && state.pendingSelection.snapshot,
+        view: state.view ? state.view.key : state.pendingSelection && state.pendingSelection.view,
+        level: state.view ? state.view.level : state.pendingSelection && state.pendingSelection.level,
+        target: state.selection ? state.selection.semantic_id : state.pendingSelection && state.pendingSelection.target,
       };
+      value.tab = state.activeTab;
       var href = applyLinkState(win.location.href, value);
       win.history[mode || "replaceState"](null, "", href);
     }
@@ -463,7 +513,7 @@
       if (architecture) {
         ensureLoaded();
         if (state.payload && state.payload.state === "pending" && state.pendingTimer == null) {
-          loadSnapshot(state.payload.snapshot_id, null, state.generation, false);
+          loadSnapshot(state.payload.snapshot_id, state.pendingSelection, state.generation, false);
         }
         scheduleHeadCheck();
       } else {
@@ -488,7 +538,7 @@
         option(el.context, context.context_id,
           context.label + " · " + identity + (context.dirty ? " · dirty" : ""));
       });
-      el.context.disabled = false;
+      el.context.disabled = !catalog.contexts.length;
     }
 
     function selectedContext(contextId) {
@@ -511,6 +561,25 @@
       setStatus("A documentation ref is required; tracking HEAD will not be guessed.");
     }
 
+    function resetSnapshot() {
+      stopHeadChecks();
+      stopPendingPoll();
+      clearDocumentationContext("");
+      if (state.viewer) state.viewer.destroy();
+      state.viewer = null;
+      state.payload = null;
+      state.view = null;
+      state.selection = null;
+      state.history = [];
+      state.pendingSelection = null;
+      el.viewer.replaceChildren();
+      el.targetDetail.replaceChildren();
+      el.targetDetail.hidden = true;
+      el.drillChoices.hidden = true;
+      el.snapshot.hidden = true;
+      el.ready.hidden = true;
+    }
+
     function selectContext(contextId, fromLink) {
       var context = selectedContext(contextId);
       if (!context) {
@@ -519,13 +588,12 @@
       }
       state.context = context;
       state.documentationRefId = null;
+      clearInvalid();
       el.context.value = contextId;
       el.documentationChoice.hidden = true;
       if (context.documentation_ref_required) {
-        state.payload = null;
-        state.view = null;
-        state.selection = null;
-        el.snapshot.hidden = true;
+        state.generation += 1;
+        resetSnapshot();
         renderDocumentationChoice(context);
         if (!fromLink) writeLink("pushState");
         return;
@@ -542,16 +610,25 @@
     }
 
     async function ensureLoaded() {
-      if (state.catalogLoaded) return;
+      if (state.catalogLoaded || state.catalogLoading) return;
+      state.catalogLoading = true;
       var generation = ++state.generation;
       setStatus("Loading known architecture contexts…");
       try {
         var catalog = await loadCatalog();
         if (generation !== state.generation) return;
         var link = currentLink();
+        if (!catalog.contexts.length) {
+          setStatus("No architecture contexts are available.", false, function () {
+            state.catalogLoaded = false;
+            ensureLoaded();
+          });
+          return;
+        }
         var contextId = link.context || catalog.default_context_id;
         var context = selectedContext(contextId);
         if (!context) {
+          el.context.value = "";
           showInvalid("context " + contextId + " is no longer available");
           setStatus("Choose one of the known project contexts to recover.", true);
           return;
@@ -565,18 +642,23 @@
         }
       } catch (error) {
         if (generation !== state.generation) return;
-        setStatus(error.message || "Could not load architecture contexts", true);
+        setStatus(error.message || "Could not load architecture contexts", true, ensureLoaded);
+      } finally {
+        state.catalogLoading = false;
       }
     }
 
     async function createSnapshot(documentationRefId, historyMode) {
       if (!state.context) return;
       var generation = ++state.generation;
-      stopHeadChecks();
-      stopPendingPoll();
+      var focusWasInSnapshot = el.snapshot.contains(doc.activeElement) ||
+        el.documentationChoice.contains(doc.activeElement);
+      resetSnapshot();
       clearInvalid();
       el.documentationChoice.hidden = true;
       setStatus("Pinning the selected revisions…");
+      if (focusWasInSnapshot) el.status.focus();
+      writeLink(historyMode || "replaceState");
       var body = { context_id: state.context.context.context_id };
       var chosen = documentationRefId || state.documentationRefId;
       if (chosen) body.documentation_ref_id = chosen;
@@ -591,10 +673,17 @@
         state.history = [];
         await acceptPayload(payload, generation, null);
         if (generation !== state.generation) return;
-        writeLink(historyMode || "replaceState");
+        writeLink("replaceState");
       } catch (error) {
         if (generation !== state.generation) return;
-        setStatus(error.message || "Could not create an architecture snapshot", true);
+        if (state.context.documentation_ref_required) {
+          renderDocumentationChoice(state.context);
+          el.documentationRef.value = chosen || "";
+          el.useDocumentationRef.disabled = !el.documentationRef.value;
+        }
+        setStatus(error.message || "Could not create an architecture snapshot", true, function () {
+          createSnapshot(chosen, "replaceState");
+        });
       }
     }
 
@@ -612,6 +701,13 @@
     }
 
     async function loadSnapshot(snapshotId, selection, generation, linked) {
+      if (linked) {
+        resetSnapshot();
+        state.pendingSelection = selection;
+        clearInvalid();
+        el.documentationChoice.hidden = true;
+        setStatus("Loading pinned architecture snapshot…");
+      }
       try {
         var payload = await json(snapshotUrl(snapshotId, selection));
         if (generation !== state.generation) return;
@@ -624,7 +720,9 @@
       } catch (error) {
         if (generation !== state.generation) return;
         if (linked) showInvalid(error.message || "the snapshot is unavailable");
-        setStatus(error.message || "Could not load the architecture snapshot", true);
+        setStatus(error.message || "Could not load the architecture snapshot", true, function () {
+          loadSnapshot(snapshotId, selection, generation, linked);
+        });
       }
     }
 
@@ -656,10 +754,12 @@
     async function acceptPayload(payload, generation, requestedSelection) {
       if (payload.state === "ready" && payload.pagination &&
           payload.pagination.next_cursor != null) {
+        setStatus("Loading remaining pinned architecture views…");
         payload = await remainingViews(payload, generation);
         if (!payload || generation !== state.generation) return;
       }
       state.payload = payload;
+      state.pendingSelection = payload.state === "pending" ? requestedSelection : null;
       renderSnapshot(payload, requestedSelection);
       dispatch("cascade:architecture-context", {
         context: payload.context,
@@ -810,13 +910,17 @@
 
     function renderViewOptions() {
       el.view.replaceChildren();
+      var levels = { systemLandscapeViews: "Landscape", systemContextViews: "Context",
+        containerViews: "Containers", componentViews: "Components", codeViews: "Code",
+        dynamicViews: "Dynamic", deploymentViews: "Deployment", customViews: "Custom" };
       (state.payload.views || []).forEach(function (row) {
         var item = option(el.view, row.key + "\u0000" + row.level,
-          row.key + " (" + (row.level === "codeViews" ? "Code" : row.level) + ")");
+          row.key + " (" + (levels[row.level] || row.level) + ")");
         item.selected = state.view && row.key === state.view.key && row.level === state.view.level;
       });
       var codeButton = byId("architecture-code");
       if (codeButton) codeButton.onclick = function () {
+        if (!state.view) return;
         state.selection = null;
         renderTargetDetail(null);
         if (state.viewer && state.viewer.selectTarget) state.viewer.selectTarget(null, null);
@@ -824,7 +928,8 @@
         loadDocumentationContext();
         el.documentationContext.scrollIntoView({ block: "start", behavior: "smooth" });
       };
-      el.back.disabled = !viewerApi.parentViews(state.payload.views, state.view, state.payload.targets).length;
+      el.back.disabled = !state.view || !viewerApi ||
+        !viewerApi.parentViews(state.payload.views, state.view, state.payload.targets).length;
     }
 
     function pushNavigation() {
@@ -849,14 +954,16 @@
     }
 
     function renderTargetDetail(target) {
+      closePreview(false);
       el.targetDetail.replaceChildren();
       el.targetDetail.hidden = !target;
       if (!target) return;
       var heading = doc.createElement("h3");
-      heading.textContent = target.kind === "relationship" ? "Relationship" :
-        target.source_kind || (target.source_path ? "Code element" : "Element");
+      heading.textContent = target.label || target.semantic_id;
+      heading.tabIndex = -1;
       var label = doc.createElement("p");
-      label.textContent = target.label || target.semantic_id;
+      label.textContent = target.kind === "relationship" ? "Relationship" :
+        target.source_kind || (target.source_path ? "Code element" : "Element");
       var identity = doc.createElement("p");
       var code = doc.createElement("code");
       code.textContent = target.semantic_id;
@@ -866,16 +973,30 @@
       el.targetDetail.appendChild(identity);
       if (target.source_path) {
         var source = doc.createElement("p");
-        source.textContent = target.source_path + " · " + (target.source_symbol || "");
+        var sourceCode = doc.createElement("code");
+        sourceCode.textContent = target.source_path + (target.source_symbol ? " · " + target.source_symbol : "");
+        source.appendChild(sourceCode);
         el.targetDetail.appendChild(source);
         if (target.source_url) {
           var open = doc.createElement("button");
           open.type = "button";
           open.textContent = "Open pinned source";
           open.addEventListener("click", function () {
-            openDocumentResource(target.source_url, target.source_path, target.source_symbol, true);
+            var provenance = state.payload.provenance || {};
+            var repositories = provenance.repositories || {};
+            var revisions = provenance.revisions || {};
+            var context = state.payload.context || {};
+            var location = [repositories.code || context.repository_key,
+              revisions.code || context.revision, target.source_path, target.source_symbol]
+              .filter(Boolean).join(" · ");
+            openDocumentResource(target.source_url, "Pinned source: " +
+              (target.source_symbol || target.label || target.semantic_id), location, true, open);
           });
           el.targetDetail.appendChild(open);
+        } else {
+          var unavailable = doc.createElement("p");
+          unavailable.textContent = "Pinned source is unavailable for this target.";
+          el.targetDetail.appendChild(unavailable);
         }
       }
       if (target.kind === "relationship") {
@@ -950,7 +1071,8 @@
             var target = targetFor(detail.semantic_id);
             renderTargetDetail(target);
             if (target && target.source_path && el.targetDetail.scrollIntoView) {
-              el.targetDetail.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              el.targetDetail.querySelector("h3").focus({ preventScroll: true });
+              el.targetDetail.scrollIntoView({ block: "nearest" });
             }
             el.selectionStatus.textContent = detail.kind + ": " +
               (target && target.label || detail.semantic_id);
@@ -981,6 +1103,7 @@
           });
           if (choices.length) {
             showView(findView(choices[0].view_key, choices[0].level), null, true);
+            el.view.focus();
           }
         },
       });
@@ -994,7 +1117,13 @@
       var contextId = link.context || state.catalog.default_context_id;
       var context = selectedContext(contextId);
       if (!context) {
+        state.generation += 1;
+        resetSnapshot();
+        state.context = null;
+        el.context.value = "";
+        el.documentationChoice.hidden = true;
         showInvalid("context " + contextId + " is no longer available");
+        setStatus("Choose one of the known project contexts to recover.", true);
         return;
       }
       state.context = context;
@@ -1048,12 +1177,13 @@
           return (right.target_ids || []).length - (left.target_ids || []).length ||
             left.key.localeCompare(right.key);
         });
-        if (parents.length) showView(parents[0], null, true);
+        if (parents.length) {
+          showView(parents[0], null, true);
+          if (el.back.disabled) el.view.focus();
+        }
       });
       el.documentPreviewClose.addEventListener("click", function () {
-        state.resourceRequest += 1;
-        el.documentPreview.hidden = true;
-        el.documentPreviewBody.replaceChildren();
+        closePreview(true);
       });
       win.addEventListener("popstate", handlePopState);
       var initial = currentLink();

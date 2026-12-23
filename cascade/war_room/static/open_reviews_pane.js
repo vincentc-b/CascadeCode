@@ -228,6 +228,7 @@
     if (check.recheck_token && typeof options.onRecheck === "function") {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.reviewFocus = "recheck:" + review.id;
       button.textContent = options.recheckPending ? "Rechecking…" : "Recheck now";
       button.disabled = !!options.recheckPending;
       button.addEventListener("click", function () {
@@ -236,6 +237,8 @@
       li.appendChild(button);
       const result = document.createElement("p");
       result.setAttribute("role", "status");
+      result.dataset.reviewFocus = "recheck:" + review.id;
+      result.tabIndex = -1;
       result.textContent = options.recheckResult || "";
       li.appendChild(result);
     }
@@ -266,14 +269,17 @@
     actionStatus.className = "open-review-repair-result";
     actionStatus.setAttribute("role", "status");
     actionStatus.setAttribute("aria-live", "polite");
+    actionStatus.dataset.reviewFocus = "repair:" + review.id;
+    actionStatus.tabIndex = -1;
     actionStatus.textContent = actionResultLabel(options.actionResult);
     form.appendChild(actionStatus);
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       if (submit.disabled) return;
+      actionStatus.textContent = "Submitting authenticated repair request…";
+      if (document.activeElement === submit) actionStatus.focus();
       submit.disabled = true;
       submit.textContent = "Requesting…";
-      actionStatus.textContent = "Submitting authenticated repair request…";
       options.onRepair(review, {
         request_id: requestId.value.trim(),
         reason: reason.value.trim(),
@@ -342,6 +348,7 @@
       const key = check.check_id;
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.reviewFocus = "team-check:" + key;
       button.disabled = !!(options.recheckPending || {})[key];
       button.textContent = button.disabled ? "Rechecking…" : "Recheck now";
       button.addEventListener("click", () => {
@@ -350,6 +357,8 @@
       li.appendChild(button);
       const result = document.createElement("p");
       result.setAttribute("role", "status");
+      result.dataset.reviewFocus = "team-check:" + key;
+      result.tabIndex = -1;
       result.textContent = (options.recheckResults || {})[key] || "";
       li.appendChild(result);
     }
@@ -358,6 +367,8 @@
 
   function renderOpenReviews(data, listEl, options) {
     if (!listEl) return;
+    const focused = document.activeElement;
+    const focusKey = focused && listEl.contains?.(focused) && focused.dataset.reviewFocus;
     listEl.innerHTML = "";
     const reviews = (data && data.reviews) || [];
     if (!reviews.length) {
@@ -386,6 +397,18 @@
       const omitted = document.createElement("li");
       omitted.textContent = data.team_checks_omitted + " team obligations omitted";
       listEl.appendChild(omitted);
+    }
+    if (focusKey) {
+      const result = Array.from(listEl.querySelectorAll('[role="status"][data-review-focus]'))
+        .find(node => node.dataset.reviewFocus === focusKey);
+      const control = Array.from(listEl.querySelectorAll('button[data-review-focus]'))
+        .find(node => node.dataset.reviewFocus === focusKey && !node.disabled);
+      if (focused.tagName === "BUTTON" && control) control.focus();
+      else if (result) result.focus();
+      else {
+        listEl.tabIndex = -1;
+        listEl.focus();
+      }
     }
   }
 

@@ -1643,3 +1643,107 @@ visual identity, tokens and interaction guidance. The root
 [renderInto](static/dependency_review_ui.js) supplies its rendered states.
 The [Workspace visual context contract](../workspace/DESIGN.md#visual-context-ownership)
 governs how review tools consume these inputs.
+
+### Operational presentation
+
+`REQ-WARROOM-PRESENTATION-001`: Board, chat, plan, comparison, settings,
+review and recovery controls expose loading, empty, pending, refused and
+successful states where applicable. Status is expressed in text as well as
+color. Controls and evidence remain usable at narrow and desktop widths,
+with visible keyboard focus and continuity across presentation refreshes.
+Exact revision, dependency, authority and action evidence remains accessible.
+
+`DEC-WARROOM-PRESENTATION-001`: The four host and shared component styles
+([board](static/war_room.css), [plan](static/plan_viewer.css),
+[dependency review](static/dependency_review.css),
+[architecture](static/architecture_tab.css)) implement the visual system.
+The hosts retain their existing palettes. Browser presentation derives
+eligibility and results from canonical projections and explicitly invoked
+actions; authority, durable receipts, deduplication and recovery remain
+with their owning services. Presentation can group evidence and feedback
+without changing action payloads or retry identities.
+
+The [Dashboard Code](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view anchors `loadBoardView` and `reportBoardLoadFailure` in
+[war_room.js](static/war_room.js), `bootstrapPlanViewer` in
+[plan_viewer.js](static/plan_viewer.js), and `changeProviderRecovery` /
+`updateProviderRecoveryDialogState` in the board host. Shared dependency
+`renderInto` and `runAction` in [dependency_review_ui.js](static/dependency_review_ui.js)
+present outstanding prerequisites, exact binding and independent approval and retry
+actions. Board reads use `refreshBoard` → `loadBoardView` → `reportBoardLoaded`;
+the wrapper calls `reportBoardLoadFailure` on rejection and retains the last good
+board. Epic and Feature cards expose native lens toggle buttons with
+`aria-pressed` derived from local Board focus. Keyboard activation and card
+clicks call the same selection logic, with independent nested controls.
+`buildRow` and `renderBoard` in [war_room.js](static/war_room.js) preserve the
+focused lens by work identity across row replacement, falling back to the
+Board heading if the card is removed. The lens requests a focused read and
+keeps the attached room identity. The Plan bootstrap reads
+`meta.software_dependency_status` on an active Epic document, then calls
+`initDependencyReviewChrome` to mount the same renderer.
+The projection callback invokes `applyReadinessToPlanBar` in
+[epic_plan_readiness_ui.js](static/epic_plan_readiness_ui.js). Board and document
+reads share [work_meta_to_dict](serialize.py), through
+`WarRoomRequestHandler._handle_doc_with_snapshot` and `work_doc_to_dict` for
+documents. Action responses carry `dependency_status`.
+
+`runAction` moves focus to adjacent feedback when the initiating control held
+focus, disables that control, and records each pending action. `settleAction`
+waits for all overlapping actions before `reconcile` calls `readProjection`
+(GET /api/doc/{epicId}) for current software status. A single response can
+apply its returned projection. Manifest revision alone cannot order evidence
+within a revision. A failed reconciliation offers a read-only refresh while
+mutation controls remain disabled. Host generation, attachment and feedback
+membership guard delayed callbacks against replacing a newer or detached panel.
+Approval saved and blocked verification remain separately visible. Retry
+transport ambiguity retains the submitted identity under
+DEC-WARROOM-DEPENDENCY-001; `retireRequestId` compares the exact submitted key
+and ID before retiring acknowledged retry storage. Server authority and receipts
+remain with the dependency action handlers `handle_ping_team` and
+`handle_installation_approval`.
+
+The Architecture browser Code view anchors `createController`, `loadSnapshot`,
+`renderTargetDetail` and `openDocumentResource` in
+[architecture_tab.js](static/architecture_tab.js). Context changes clear the
+prior snapshot and obsolete resource requests. Linked catalog and snapshot
+loading retain the requested pin and selection until resolution, including
+refusal and explicit retry. Snapshot projection reads use
+[snapshot_projection](architecture_routes.py); only current generation and
+resolved context can present results. Pinned document/source preview opens
+adjacent to the selected detail and returns focus to its initiating control.
+Diagram comparison Code anchors `initPairedC4Review`, `createPairedNavigation`
+and `createSemanticC4Viewer` in the plan host. The HTTP Code view retains the
+authorized action handlers. These are browser and HTTP collaborators within
+the War Room components view.
+
+```mermaid
+flowchart TD
+    Read[Canonical Board or document GET] --> Present[Present shared projection]
+    Present --> Action[Explicit approved or retry action]
+    Action --> Pending[Pending adjacent feedback]
+    Pending --> Settled[Record action result or refusal]
+    Settled --> Current{Current attached generation?}
+    Current -->|No| Discard[Discard obsolete presentation]
+    Current -->|Yes| Overlap{Overlapping actions?}
+    Overlap -->|No| Apply[Apply returned projection if available]
+    Overlap -->|Yes| Wait[Wait for all actions to settle]
+    Wait --> Refresh[Canonical document GET]
+    Refresh -->|Success and current| Apply
+    Refresh -->|Read failure| Recovery[Show feedback and read-only refresh]
+    Recovery --> Refresh
+    Apply --> Present
+    Reload[Reload or reconnect] --> Read
+```
+
+A refused or interrupted Board or Plan read leaves the operator able to recover
+through the existing read/refresh paths. Provider inventory and pinned
+architecture generations reject obsolete responses. Reload resolves current
+projections; an explicit architecture deep link restores the pinned
+selection under REQ-WARROOM-C4-001. Browser focus and view state are local
+presentation state. Durable authority remains with the corresponding services.
+
+Verification uses the actual [responsive layout tests](../../tests/war_room/test_responsive_layout.py),
+[dependency UI tests](../../tests/war_room/test_dependency_review_ui.py),
+[provider dialog tests](../../tests/war_room/test_provider_recovery_dialog_ui.py),
+[plan tests](../../tests/war_room/test_plan_viewer.py) and
+[architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py).

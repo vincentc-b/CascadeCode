@@ -1,9 +1,14 @@
-import hashlib
 import json
-import subprocess
 from pathlib import Path
 
-from cascade.workspace.c4_source import validate_c4_workspace
+from cascade.board import parse_doc
+from cascade.board.work_ids import parse_work_id_parts, validate_work_id_identity
+from cascade.workspace.c4_source import C4WorkspaceContract, validate_c4_workspace
+from tests.architecture.reconstruction_provenance import (
+    captured_json,
+    pinned_blob,
+    report_artifacts,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,7 +18,7 @@ ARCHITECTURE = ROOT / "architecture" / TARGET_KEY
 
 def test_every_python_directory_has_exact_design_ownership() -> None:
     index = json.loads((ROOT / "architecture/design-mappings.json").read_text())
-    evidence = json.loads((ARCHITECTURE / "reconstruction-evidence.json").read_text())
+    evidence = captured_json("reconstruction-evidence.json")
     mappings = index["designs"]
     python_directories = {
         path.parent.relative_to(ROOT).as_posix()
@@ -44,7 +49,7 @@ def test_every_python_directory_has_exact_design_ownership() -> None:
 
 
 def test_leaf_designs_have_unique_owned_ids_and_pinned_evidence() -> None:
-    evidence = json.loads((ARCHITECTURE / "reconstruction-evidence.json").read_text())
+    evidence = captured_json("reconstruction-evidence.json")
     requirement_ids: set[str] = set()
     decision_ids: set[str] = set()
 
@@ -53,10 +58,7 @@ def test_leaf_designs_have_unique_owned_ids_and_pinned_evidence() -> None:
             continue
         # The historical reconstruction is pinned evidence, not a requirement
         # to retain delivery attribution in current design prose.
-        text = subprocess.check_output(
-            ["git", "show", f"{evidence['artifact_revision']}:{owner}/DESIGN.md"],
-            cwd=ROOT, text=True,
-        )
+        text = pinned_blob(evidence["artifact_revision"], ROOT / owner / "DESIGN.md").decode()
         assert "Purpose:" in text
         assert "Interfaces" in text
         assert "Known gaps:" in text
@@ -72,6 +74,22 @@ def test_leaf_designs_have_unique_owned_ids_and_pinned_evidence() -> None:
                 decision_ids.add(clean)
 
 
+def assert_current_owner(contract: C4WorkspaceContract) -> None:
+    assert set(contract.fragment_owners.values()) == {contract.owner}, "C4 fragment owner mismatch"
+    tier = parse_work_id_parts(contract.owner).tier
+    paths = list((ROOT / "docs" / f"{tier}s").glob(f"*/{contract.owner}_*.md"))
+    assert len(paths) == 1, f"C4 owner must resolve to one work record: {contract.owner}"
+    owner = parse_doc(paths[0]).meta
+    assert owner.id == contract.owner and owner.tier == tier
+    validate_work_id_identity(owner.id, tier=owner.tier, parent=owner.parent)
+    if owner.parent is not None:
+        parent_tier = parse_work_id_parts(owner.parent).tier
+        parents = list((ROOT / "docs" / f"{parent_tier}s").glob(f"*/{owner.parent}_*.md"))
+        assert len(parents) == 1, f"C4 owner's parent must resolve: {owner.parent}"
+        parent = parse_doc(parents[0]).meta
+        assert parent.id == owner.parent and owner.id in parent.children
+
+
 def test_current_c4_contract_retains_required_base_views() -> None:
     contract = validate_c4_workspace(ARCHITECTURE)
     assert {
@@ -80,14 +98,23 @@ def test_current_c4_contract_retains_required_base_views() -> None:
         "cascade-containers",
         "cascade-supervisor-components",
     } <= {view.key for view in contract.views}
-    assert contract.owner == "epic_064"
-    assert set(contract.fragment_owners.values()) == {contract.owner}
+    assert_current_owner(contract)
+    # The original owner assertion described the contract at the commit that
+    # introduced it. Preserve that historical assertion against its own bytes.
+    historical = json.loads(pinned_blob(
+        "097c6ec52b0989698d29fd01a1d9f96536993f18",
+        ARCHITECTURE / "workspace.contract.json",
+    ))
+    assert historical["workspace"]["owner"] == "epic_064"
+    assert {fragment["owner"] for fragment in historical["fragments"]} == {"epic_064"}
     assert len(contract.semantic_ids) == len(contract.elements) + len(contract.relationships)
 
 
 def test_staged_evidence_pins_the_historical_design_and_model_bytes() -> None:
-    evidence = json.loads((ARCHITECTURE / "reconstruction-evidence.json").read_text())
-    inventory = json.loads((ARCHITECTURE / "historical-evidence-inventory.json").read_text())
+    evidence = captured_json("reconstruction-evidence.json")
+    report = captured_json("final-validation-report.json")
+    artifacts = report_artifacts(report)
+    inventory = json.loads(artifacts["historical-evidence-inventory.json"])
     assert inventory["baseline_pair"]["g_artifact_sha256"] == evidence["inventory"]["sha256"]
     assert evidence["target_repository_key"] == TARGET_KEY
     revision = evidence["artifact_revision"]
@@ -96,16 +123,18 @@ def test_staged_evidence_pins_the_historical_design_and_model_bytes() -> None:
     assert proposal["accepted"] is False
     assert proposal["status"] == "staged_pending_review"
     unit_id, = proposal["review_unit_ids"]
-    registry = json.loads((ROOT / "architecture/review-units.json").read_text())
+    registry = json.loads(artifacts["architecture/review-units.json"])
     unit = registry["review_units"][unit_id]
+    assert unit["status"] == "staged"
+    assert unit["owner_work_id"] == proposal["owner_work_id"]
+    historical_contract = json.loads(pinned_blob(revision, ARCHITECTURE / "workspace.contract.json"))
+    assert historical_contract["workspace"]["owner"] == unit["owner_work_id"]
+    assert {row["owner"] for row in historical_contract["fragments"]} == {unit["owner_work_id"]}
     model = unit["proposed_model"]
     for artifact in (unit["design"], model["contract"], *model["sources"]):
         reference = artifact["reference"]
         assert reference["revision"] == revision
-        blob = subprocess.check_output(
-            ["git", "show", f"{revision}:{reference['repository_path']}"], cwd=ROOT
-        )
-        assert hashlib.sha256(blob).hexdigest() == artifact["content_digest"]
+        pinned_blob(revision, ROOT / reference["repository_path"], artifact["content_digest"])
 
 
 def test_mandatory_review_code_nodes_resolve_to_owning_views() -> None:

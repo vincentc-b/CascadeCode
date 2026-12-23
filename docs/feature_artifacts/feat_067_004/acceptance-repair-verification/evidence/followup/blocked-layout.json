@@ -1,0 +1,79 @@
+{
+  "revision": "84baab369c430fc8185553ec50624ba70b92827a",
+  "observations": [
+    {
+      "width": 1440,
+      "browser": "156.0.8078.4",
+      "context": {
+        "contextRight": 340,
+        "boardLeft": 356,
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "overflowLines": [
+          {
+            "text": "Next: finish_independent_delivery_verification",
+            "right": 359.203125,
+            "outsideContext": 19.203125,
+            "intoBoard": 3.203125
+          },
+          {
+            "text": "docs/features/2_active/feat_090_gate_feature.md",
+            "right": 391.21875,
+            "outsideContext": 51.21875,
+            "intoBoard": 35.21875
+          },
+          {
+            "text": "docs/tasks/2_active/task_090_gate_task.md",
+            "right": 353.5,
+            "outsideContext": 13.5,
+            "intoBoard": 0
+          }
+        ]
+      },
+      "action": {
+        "bounds": {
+          "x": 580.015625,
+          "y": 739.859375,
+          "width": 85.265625,
+          "height": 32
+        },
+        "hit": "Finish close",
+        "focused": true,
+        "enabled": true
+      },
+      "screenshot": "blocked-action-1440.png",
+      "contextScreenshot": "blocked-context-1440.png"
+    },
+    {
+      "width": 390,
+      "browser": "156.0.8078.4",
+      "context": {
+        "contextRight": 378,
+        "boardLeft": 12,
+        "viewport": 390,
+        "documentWidth": 390,
+        "overflowLines": [
+          {
+            "text": "docs/features/2_active/feat_090_gate_feature.md",
+            "right": 383.21875,
+            "outsideContext": 5.21875,
+            "intoBoard": 0
+          }
+        ]
+      },
+      "action": {
+        "bounds": {
+          "x": 236.015625,
+          "y": 434.265625,
+          "width": 85.265625,
+          "height": 32
+        },
+        "hit": "Finish close",
+        "focused": true,
+        "enabled": true
+      },
+      "screenshot": "blocked-action-390.png",
+      "contextScreenshot": "blocked-context-390.png"
+    }
+  ]
+}

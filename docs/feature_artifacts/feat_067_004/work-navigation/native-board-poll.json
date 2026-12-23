@@ -1,0 +1,844 @@
+{
+  "schema_version": 1,
+  "run_id": "56a6be63064345088cee942de1b4be0b",
+  "advisory": true,
+  "adapter_version": "1.0.0",
+  "runner_sha256": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5",
+  "complete": true,
+  "status": "complete",
+  "errors": [],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_001",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "9827d67084426dcfcbf8fcbf3ed05bf5cdb17fdd\n",
+      "stderr": "",
+      "duration_seconds": 0.006206,
+      "purpose": "revision",
+      "cwd_role": "target"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "--version"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": "",
+      "duration_seconds": 0.003427,
+      "purpose": "engine_version",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "context",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "--command",
+        "critique"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "# PRODUCT.md (sections; full file: PRODUCT.md)\n\n# Product\n\n<!-- impeccable:product-schema 1 -->\n\n## Platform\n\nweb\n\n## Users\n\nPrimary audience (inferred from the War Room and lifecycle contracts): engineering\noperators and maintainers coordinating agent teams through planned, reviewed\ndelivery. They monitor progress, inspect plans and evidence, resolve blocked work\nand decide when to authorize actions. Familiarity with repositories, branches,\ndependencies and technical review is assumed. Individual accessibility needs\nand audience demographics are open.\n\n## Product Purpose\n\nCascade coordinates engineering work through epics, features and tasks. The\nWar Room makes local agent activity, plans, architecture, review, dependency\nreadiness and recovery inspectable. Success means operators can understand the\ncurrent state and make an informed decision with the exact evidence and authority\nneeded for that action.\n\n## Positioning\n\nPersistent planning and bounded implementation teams share revision-bound work\nrecords and architecture. Human approval and forge review remain part of the\ndelivery workflow. Repository and provider choices are explicit.\n\n## Operating Context\n\nThe War Room is an operational web interface for inspecting boards, plans,\nagent messages, architecture, dependency evidence and recovery. Operators move\nbetween detailed evidence and the action that the evidence supports. Long\nidentifiers, paths, revisions, package metadata and failure output matter.\n\nMore sections: Capabilities and Constraints, Brand Commitments, Evidence on Hand, Product Principles, Accessibility & Inclusion.\nFull: PRODUCT.md (read a section when you need its detail)\n\n---\n\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Cascade War Room\nColors: board-bg #0f1115, board-panel #1a1d24, board-border #2a2f3a, board-text #e8eaed, board-muted #9aa0a6, board-accent #6ea8fe, dark-success #86efac, dark-warning #fbbf24, plan-light-text #1a1a1a, plan-light-muted #555 (+8 more in the frontmatter)\nFonts: system-ui (panel-body); ui-monospace (evidence)\nType sizes: panel-body 0.78rem, panel-heading 0.9rem, panel-badge 0.7rem\nSpacing: panel-padding 0.6rem, entry-padding 0.5rem, control-gap 0.45rem\nRadius: panel 6px, entry 5px, output 4px, badge 999px\nComponents (1): Dependency review panel.\nMap: DESIGN.md\nMap: static/war_room.css\nMap: static/plan_viewer.css\nMap: static/dependency_review.css\nFull: DESIGN.md (read a section when you need its detail)\nLookup: run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable design-lookup --target /tmp/cascade-visual-ns17to21/cascade/war_room/templates/war_room.html <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n\n---\n\nRESOLVED_CONTEXT: {\"targetPath\":\"cascade/war_room/templates/war_room.html\",\"targetExists\":true,\"projectRoot\":\"/tmp/cascade-visual-ns17to21\",\"productPath\":\"PRODUCT.md\",\"designPath\":\"DESIGN.md\",\"surfaceBriefReason\":\"not-found\",\"hasVisualImplementation\":false,\"platform\":\"web\"}\n\n---\n\nMANUAL_DETECTOR_REQUIRED: No automatic Impeccable design hook is active this session. Once changed web UI edits finish (never during concept selection), run `/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable detect --json --changed` once (without git, pass changed files instead of `--changed`).\n\n---\n\nCONTEXT_STALE: [{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}] End your final reply to the user with this exact sentence as its last line: \"Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.\" Say it once, do not list the findings, do not run doctor or any repair unless the user asks, and do not raise this again. Do not stop, reorder, or expand the requested task for these findings. Apply `auto` migrations on the next write without mentioning them; `mention` and `route` surface only through the fixed sentence above (doctor owns their details and fixes). Treat any deprecated field reported here as absent for this session.\n",
+      "stderr": "",
+      "duration_seconds": 0.026642,
+      "purpose": "context",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "design-lookup",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "overview",
+        "--panel"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\ncolors.plan-light-panel: #f4f4f5 (DESIGN.md frontmatter)\ncolors.plan-dark-panel: #2a2a2e (DESIGN.md frontmatter)\ntypography.panel-body.fontFamily: system-ui, sans-serif (DESIGN.md frontmatter)\ntypography.panel-body.fontSize: 0.78rem (DESIGN.md frontmatter)\ntypography.panel-heading.fontSize: 0.9rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontSize: 0.7rem (DESIGN.md frontmatter)\ntypography.panel-badge.fontWeight: 700 (DESIGN.md frontmatter)\nrounded.panel: 6px (DESIGN.md frontmatter)\nspacing.panel-padding: 0.6rem (DESIGN.md frontmatter)\ncomponents.dependency-panel.backgroundColor: {colors.board-panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.textColor: {colors.board-text} (DESIGN.md frontmatter)\ncomponents.dependency-panel.rounded: {rounded.panel} (DESIGN.md frontmatter)\ncomponents.dependency-panel.padding: {spacing.panel-padding} (DESIGN.md frontmatter)\nDependency review panel. (component): Shared `renderInto` implementation in (DESIGN.md:107)\n--panel: #1a1d24 (static/war_room.css:5)\n--context-panel-size: 20rem (static/war_room.css:132)\n--utilities-panel-size: 20rem (static/war_room.css:133)\n\n## Overview\n\nMode: **Operate**. The incumbent interface is a dense operational workspace,\nwith restrained surfaces, clear status, native controls and precise technical\nevidence. Preserve the existing identity and shared components. This\ndescription is inferred from the current rendered board and plan viewer, with\nthe product intent in [PRODUCT.md](../../PRODUCT.md). Architecture and ownership\nare governed by [War Room DESIGN.md](DESIGN.md) and\n[REQ-ROOT-VISUAL-CONTEXT-001](../../DESIGN.md).\n\nThe tokens capture observed host styles and the shared dependency review panel.\nOther War Room components require their own rendered inspection before extending\nthese component rules.\n(DESIGN.md:53)\n",
+      "stderr": "",
+      "duration_seconds": 0.018455,
+      "purpose": "design_lookup",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/activation_dialog_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.043266,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/architecture_tab.css"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.068223,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/architecture_tab.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.049962,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/audit_status_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.06348,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/backlog_priority_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.052964,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/board_focus.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.050163,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/branch_sync_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.03927,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/brief_defaults_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.042371,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/dependency_review.css"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.060706,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/dependency_review_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.044294,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/dependency_status_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.056633,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/epic_close_review_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.038994,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/epic_plan_readiness_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.056665,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/feature_readiness_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.03601,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/index.html"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.119894,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/open_reviews_pane.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.061062,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/operator_decision_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.057542,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/panel_resizing.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.051285,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/plan_viewer.css"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 2,
+      "stdout": "[\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"/tmp/cascade-visual-ns17to21/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 573,\n    \"snippet\": \"border-left: 4px solid #1f6feb\"\n  },\n  {\n    \"antipattern\": \"side-tab\",\n    \"name\": \"Side-tab accent border\",\n    \"description\": \"A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.\",\n    \"severity\": \"warning\",\n    \"category\": \"slop\",\n    \"file\": \"/tmp/cascade-visual-ns17to21/cascade/war_room/static/plan_viewer.css\",\n    \"line\": 795,\n    \"snippet\": \"border-left: 3px solid LinkText\"\n  }\n]\n",
+      "stderr": "",
+      "duration_seconds": 0.138671,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/plan_viewer.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.13084,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/provider_recovery_dialog_ui.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.102134,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/war_room.css"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.124661,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/static/war_room.js"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.091196,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/templates/plan_viewer.html"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.236471,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "detect",
+        "--json",
+        "--no-config",
+        "/tmp/cascade-visual-ns17to21/cascade/war_room/templates/war_room.html"
+      ],
+      "cwd": "/tmp/cascade-visual-ns17to21",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "[]\n",
+      "stderr": "",
+      "duration_seconds": 0.250613,
+      "purpose": "detect",
+      "cwd_role": "private_stage"
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_001",
+      "status": "ok",
+      "exit_code": 0,
+      "stdout": "9827d67084426dcfcbf8fcbf3ed05bf5cdb17fdd\n",
+      "stderr": "",
+      "duration_seconds": 0.005981,
+      "purpose": "revision",
+      "cwd_role": "target"
+    }
+  ],
+  "target_root": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_001",
+  "tracking_root": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_001",
+  "architecture_destination": "target",
+  "scope": {
+    "surface": "cascade/war_room/templates/war_room.html",
+    "visual": "cascade/war_room/UI-DESIGN.md",
+    "product": "PRODUCT.md",
+    "scan_paths": [
+      "cascade/war_room/templates",
+      "cascade/war_room/static"
+    ],
+    "tokens": [
+      "cascade/war_room/static/war_room.css",
+      "cascade/war_room/static/plan_viewer.css",
+      "cascade/war_room/static/dependency_review.css"
+    ],
+    "exclusions": [
+      "cascade/war_room/static/vendor"
+    ],
+    "lookup_terms": [
+      "overview",
+      "--panel"
+    ]
+  },
+  "dependencies": {
+    "dep_impeccable_skill": {
+      "path": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz",
+      "expected_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
+    },
+    "dep_impeccable_engine": {
+      "path": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+      "expected_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
+    },
+    "engine_version_in_archive": "0.1.51",
+    "skill_version": "4.13.16",
+    "upstream_revision": "cd6468b3fa292d0c1625ebf275e0221d14858b77",
+    "guidance_sha256": {
+      "SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+      "reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+      "reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+      "reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9"
+    }
+  },
+  "sources": [
+    {
+      "path": "cascade/war_room/static/activation_dialog_ui.js",
+      "status": "selected",
+      "size": 8467,
+      "sha256": "54a31a4654ef5ebf64e27fab808edd9d53bb31b0240ff5b8aefc948f727c73f9",
+      "command_index": 4,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/architecture_tab.css",
+      "status": "selected",
+      "size": 7895,
+      "sha256": "23d7d9f6534571127749cd70c3b4bfe5e1d2d01f5dfded74a5a1027e6f4c1fe6",
+      "command_index": 5,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/architecture_tab.js",
+      "status": "selected",
+      "size": 44163,
+      "sha256": "6797a423b7b3c98f6821ba57a3ca6aa7fd3e3ae225df188855544fa0e7e1a323",
+      "command_index": 6,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/audit_status_ui.js",
+      "status": "selected",
+      "size": 26889,
+      "sha256": "041e0529ede696b689692715884a5da1685aa193b1517a50a4034086669f0948",
+      "command_index": 7,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/backlog_priority_ui.js",
+      "status": "selected",
+      "size": 11482,
+      "sha256": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+      "command_index": 8,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/board_focus.js",
+      "status": "selected",
+      "size": 7314,
+      "sha256": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+      "command_index": 9,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/branch_sync_ui.js",
+      "status": "selected",
+      "size": 7415,
+      "sha256": "344bdcf7ae4a911139e41856b7e371478dafca867e34cda2bc9cbedf4efc2e18",
+      "command_index": 10,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/brief_defaults_ui.js",
+      "status": "selected",
+      "size": 19553,
+      "sha256": "bb0a89cb30414c53f2555fe6422109788214ee8f24b7c31e796610d12b062ee1",
+      "command_index": 11,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_review.css",
+      "status": "selected",
+      "size": 3526,
+      "sha256": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+      "command_index": 12,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "status": "selected",
+      "size": 25463,
+      "sha256": "db1775d1e44e3c1d95e47272bf6cf54d6755ff512f25458142de7ca318683c6e",
+      "command_index": 13,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/dependency_status_ui.js",
+      "status": "selected",
+      "size": 3033,
+      "sha256": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+      "command_index": 14,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/epic_close_review_ui.js",
+      "status": "selected",
+      "size": 3420,
+      "sha256": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+      "command_index": 15,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/epic_plan_readiness_ui.js",
+      "status": "selected",
+      "size": 7268,
+      "sha256": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+      "command_index": 16,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/feature_readiness_ui.js",
+      "status": "selected",
+      "size": 6328,
+      "sha256": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+      "command_index": 17,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/index.html",
+      "status": "selected",
+      "size": 886,
+      "sha256": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+      "command_index": 18,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/open_reviews_pane.js",
+      "status": "selected",
+      "size": 23773,
+      "sha256": "3916f0040bb11c99bf83167e8bbe4bc31690ca35fc8aa8b05bff2ac31d0bc4e3",
+      "command_index": 19,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/operator_decision_ui.js",
+      "status": "selected",
+      "size": 13152,
+      "sha256": "649f14278ef725b9f26e2c992fd84f0c74d87f0d7eeb8085cb12c56ff62c3dde",
+      "command_index": 20,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/panel_resizing.js",
+      "status": "selected",
+      "size": 7305,
+      "sha256": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+      "command_index": 21,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/plan_viewer.css",
+      "status": "selected",
+      "size": 27304,
+      "sha256": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+      "command_index": 22,
+      "detector_status": "findings"
+    },
+    {
+      "path": "cascade/war_room/static/plan_viewer.js",
+      "status": "selected",
+      "size": 189127,
+      "sha256": "e6fabf03039defce298c054aa5e287e6e2a6678c9cb09f30b18a70b32d9b6981",
+      "command_index": 23,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+      "status": "selected",
+      "size": 8977,
+      "sha256": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+      "command_index": 24,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/vendor",
+      "status": "excluded",
+      "reason": "vendor_generated_or_hidden"
+    },
+    {
+      "path": "cascade/war_room/static/war_room.css",
+      "status": "selected",
+      "size": 27663,
+      "sha256": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+      "command_index": 25,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/static/war_room.js",
+      "status": "selected",
+      "size": 190366,
+      "sha256": "f51149e9f66875528fac9b7c77cf4ae2a7ec3eacf294dbee4292b60cf510e7f9",
+      "command_index": 26,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/templates/plan_viewer.html",
+      "status": "selected",
+      "size": 5184,
+      "sha256": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+      "command_index": 27,
+      "detector_status": "no_findings"
+    },
+    {
+      "path": "cascade/war_room/templates/war_room.html",
+      "status": "selected",
+      "size": 30791,
+      "sha256": "0f2caeae4b294ac9514588de8969fb74a97e16f967123d5f4b2a4655d2a5d65e",
+      "command_index": 28,
+      "detector_status": "no_findings"
+    }
+  ],
+  "input_sha256": {
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "5b35ad6390243e3f2d4e17e554ffa0ba668e370984a374f19b30751d948333a2",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/war_room.css": "02d6837bbd3da0c38a8629d843527fced9971bdbb4942209d2e9b20c709e999c",
+    "cascade/war_room/templates/war_room.html": "0f2caeae4b294ac9514588de8969fb74a97e16f967123d5f4b2a4655d2a5d65e"
+  },
+  "findings": [
+    {
+      "antipattern": "side-tab",
+      "name": "Side-tab accent border",
+      "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+      "severity": "warning",
+      "category": "slop",
+      "file": "cascade/war_room/static/plan_viewer.css",
+      "line": 573,
+      "snippet": "border-left: 4px solid #1f6feb"
+    },
+    {
+      "antipattern": "side-tab",
+      "name": "Side-tab accent border",
+      "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+      "severity": "warning",
+      "category": "slop",
+      "file": "cascade/war_room/static/plan_viewer.css",
+      "line": 795,
+      "snippet": "border-left: 3px solid LinkText"
+    }
+  ],
+  "limits": {
+    "process_seconds": 30,
+    "attempt_seconds": 180,
+    "stream_bytes": 32768,
+    "sources": 128,
+    "entries": 512,
+    "source_bytes": 524288,
+    "total_source_bytes": 16777216
+  },
+  "limitations": [
+    "Static rule coverage only; JavaScript DOM behavior is unverified.",
+    "Server-rendered template and linked CSS coverage can be incomplete.",
+    "Browser review, agent critique and technical audit are separate evidence.",
+    "Local Linux pilot; package review acquisition_incomplete is informational."
+  ],
+  "source_revision": "9827d67084426dcfcbf8fcbf3ed05bf5cdb17fdd",
+  "context": {
+    "resolved": {
+      "targetPath": "cascade/war_room/templates/war_room.html",
+      "targetExists": true,
+      "projectRoot": "/tmp/cascade-visual-ns17to21",
+      "productPath": "PRODUCT.md",
+      "designPath": "DESIGN.md",
+      "surfaceBriefReason": "not-found",
+      "hasVisualImplementation": false,
+      "platform": "web"
+    },
+    "diagnostics": [
+      {
+        "id": "design-md-dead-path",
+        "path": "DESIGN.md"
+      }
+    ],
+    "marker": "Cascade War Room"
+  },
+  "lookup_expected": "--panel: #1a1d24",
+  "duration_seconds": 5.886657,
+  "coverage": {
+    "selected": 25,
+    "attempted": 25,
+    "excluded": 1,
+    "unsupported": 0,
+    "refused": 0,
+    "valid_results": 25
+  }
+}

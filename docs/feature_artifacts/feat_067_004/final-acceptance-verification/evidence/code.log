@@ -1,0 +1,1426 @@
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /?tab=architecture HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /?tab=architecture 0.007s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/architecture_tab.css?v=20261114-hierarchy HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/architecture_tab.css?v=20261114-hierarchy 0.058s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/open_reviews_pane.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/open_reviews_pane.js 0.011s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/board_focus.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/board_focus.js 0.040s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/operator_decision_ui.js 0.032s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/branch_sync_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/branch_sync_ui.js 0.004s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/epic_close_review_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/epic_close_review_ui.js 0.017s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.004s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/backlog_priority_ui.js?v=20261105 HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/backlog_priority_ui.js?v=20261105 0.067s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/feature_readiness_ui.js?v=20261113 HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/feature_readiness_ui.js?v=20261113 0.011s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/dependency_review_ui.js?v=20261110-declaration HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/brief_defaults_ui.js?v=20261025 HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/brief_defaults_ui.js?v=20261025 0.004s
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.111s
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/dependency_review_ui.js?v=20261110-declaration 0.011s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/dependency_status_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/dependency_status_ui.js 0.024s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/activation_dialog_ui.js?v=20261208-confirmation HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/activation_dialog_ui.js?v=20261208-confirmation 0.010s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/provider_recovery_dialog_ui.js?v=20261208-neutral-readiness HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/provider_recovery_dialog_ui.js?v=20261208-neutral-readiness 0.013s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/panel_resizing.js?v=20261105 HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/panel_resizing.js?v=20261105 0.003s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/audit_status_ui.js?v=20261114-history-refresh HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/audit_status_ui.js?v=20261114-history-refresh 0.007s
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/vendor/marked.min.js 0.009s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/plan_viewer.js?v=20261122-context-entry HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/architecture_tab.js?v=20261114-hierarchy-document-context HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/architecture_tab.js?v=20261114-hierarchy-document-context 0.006s
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/plan_viewer.js?v=20261122-context-entry 0.012s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/war_room.js?v=20261208-activation-confirmation HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/war_room.js?v=20261208-activation-confirmation 0.011s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /static/war_room.css?v=20261129-merged-features HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /static/war_room.css?v=20261129-merged-features 0.013s
+23/Dec/2026 00:35:29 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:29 [127.0.0.1] done GET /api/health 0.020s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/brief/cancellations 0.068s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/health/audit 0.104s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/board?_=1797986129901&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/architecture/contexts HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/architecture/contexts 0.122s
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/board?_=1797986129901&view=focused 0.150s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.005s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/room-settings/epic_001 HTTP/1.1" 404 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/room-settings/epic_001 0.008s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/flight HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/flight 0.004s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.002s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/amendments?epic_id=epic_001 HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/amendments?epic_id=epic_001 0.001s
+23/Dec/2026 00:35:30 [127.0.0.1] "GET /api/toasts?after=0&recent=1 HTTP/1.1" 200 -
+23/Dec/2026 00:35:30 [127.0.0.1] done GET /api/toasts?after=0&recent=1 0.006s
+23/Dec/2026 00:35:31 [127.0.0.1] "POST /api/architecture/snapshots HTTP/1.1" 202 -
+23/Dec/2026 00:35:31 [127.0.0.1] done POST /api/architecture/snapshots 1.704s
+23/Dec/2026 00:35:32 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:32 [127.0.0.1] done GET /api/toasts?after=0 0.018s
+23/Dec/2026 00:35:32 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:32 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.091s
+23/Dec/2026 00:35:33 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:33 [127.0.0.1] done GET /api/health 0.002s
+23/Dec/2026 00:35:33 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:33 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.003s
+23/Dec/2026 00:35:33 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:33 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.010s
+23/Dec/2026 00:35:34 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:34 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.097s
+23/Dec/2026 00:35:34 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:34 [127.0.0.1] done GET /api/toasts?after=0 0.005s
+23/Dec/2026 00:35:35 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:35 [127.0.0.1] done GET /api/health/audit 0.002s
+23/Dec/2026 00:35:35 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:35 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.151s
+23/Dec/2026 00:35:36 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:36 [127.0.0.1] done GET /api/health 0.009s
+23/Dec/2026 00:35:36 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:36 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:35:36 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:36 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.006s
+23/Dec/2026 00:35:36 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:36 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.003s
+23/Dec/2026 00:35:36 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:36 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.176s
+23/Dec/2026 00:35:37 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:37 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.224s
+23/Dec/2026 00:35:38 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:38 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:35:38 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:38 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.227s
+23/Dec/2026 00:35:39 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:39 [127.0.0.1] done GET /api/health 0.002s
+23/Dec/2026 00:35:39 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:39 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.001s
+23/Dec/2026 00:35:39 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:39 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.008s
+23/Dec/2026 00:35:40 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:40 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.193s
+23/Dec/2026 00:35:40 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:40 [127.0.0.1] done GET /api/health/audit 0.025s
+23/Dec/2026 00:35:40 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:40 [127.0.0.1] done GET /api/toasts?after=0 0.029s
+23/Dec/2026 00:35:40 [127.0.0.1] "GET /api/board?_=1797986140153&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:35:40 [127.0.0.1] done GET /api/board?_=1797986140153&view=focused 0.146s
+23/Dec/2026 00:35:41 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:41 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.173s
+23/Dec/2026 00:35:42 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:42 [127.0.0.1] done GET /api/health 0.007s
+23/Dec/2026 00:35:42 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:42 [127.0.0.1] done GET /api/toasts?after=0 0.027s
+23/Dec/2026 00:35:42 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:42 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.017s
+23/Dec/2026 00:35:42 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:42 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.016s
+23/Dec/2026 00:35:42 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:42 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.176s
+23/Dec/2026 00:35:43 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:43 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.165s
+23/Dec/2026 00:35:44 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:44 [127.0.0.1] done GET /api/toasts?after=0 0.002s
+23/Dec/2026 00:35:44 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:44 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.174s
+23/Dec/2026 00:35:45 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:45 [127.0.0.1] done GET /api/health 0.006s
+23/Dec/2026 00:35:45 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:45 [127.0.0.1] done GET /api/health/audit 0.007s
+23/Dec/2026 00:35:45 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:45 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.006s
+23/Dec/2026 00:35:45 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:45 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.019s
+23/Dec/2026 00:35:46 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:46 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.172s
+23/Dec/2026 00:35:46 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:46 [127.0.0.1] done GET /api/toasts?after=0 0.014s
+23/Dec/2026 00:35:47 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:47 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.218s
+23/Dec/2026 00:35:48 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:48 [127.0.0.1] done GET /api/health 0.007s
+23/Dec/2026 00:35:48 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:48 [127.0.0.1] done GET /api/toasts?after=0 0.008s
+23/Dec/2026 00:35:48 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:48 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.006s
+23/Dec/2026 00:35:48 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:48 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.014s
+23/Dec/2026 00:35:48 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:48 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.218s
+23/Dec/2026 00:35:49 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:49 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.208s
+23/Dec/2026 00:35:50 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:50 [127.0.0.1] done GET /api/health/audit 0.012s
+23/Dec/2026 00:35:50 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:50 [127.0.0.1] done GET /api/toasts?after=0 0.011s
+23/Dec/2026 00:35:50 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:35:50 [127.0.0.1] done GET /api/brief/cancellations 0.059s
+23/Dec/2026 00:35:50 [127.0.0.1] "GET /api/board?_=1797986150340&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:35:50 [127.0.0.1] done GET /api/board?_=1797986150340&view=focused 0.149s
+23/Dec/2026 00:35:51 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:51 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.200s
+23/Dec/2026 00:35:51 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:51 [127.0.0.1] done GET /api/health 0.019s
+23/Dec/2026 00:35:51 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:51 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.014s
+23/Dec/2026 00:35:51 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:51 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.021s
+23/Dec/2026 00:35:52 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:52 [127.0.0.1] done GET /api/toasts?after=0 0.017s
+23/Dec/2026 00:35:52 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:52 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.184s
+23/Dec/2026 00:35:53 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:53 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.146s
+23/Dec/2026 00:35:54 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:54 [127.0.0.1] done GET /api/health 0.016s
+23/Dec/2026 00:35:54 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:54 [127.0.0.1] done GET /api/toasts?after=0 0.009s
+23/Dec/2026 00:35:54 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:54 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.012s
+23/Dec/2026 00:35:54 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:54 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.010s
+23/Dec/2026 00:35:54 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:54 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.161s
+23/Dec/2026 00:35:55 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:35:55 [127.0.0.1] done GET /api/health/audit 0.016s
+23/Dec/2026 00:35:55 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:55 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.117s
+23/Dec/2026 00:35:56 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:56 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:35:56 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:56 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.132s
+23/Dec/2026 00:35:57 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:35:57 [127.0.0.1] done GET /api/health 0.011s
+23/Dec/2026 00:35:57 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:35:57 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:35:57 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:35:57 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.003s
+23/Dec/2026 00:35:58 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:58 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.135s
+23/Dec/2026 00:35:58 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:35:58 [127.0.0.1] done GET /api/toasts?after=0 0.001s
+23/Dec/2026 00:35:59 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:35:59 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.130s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/health/audit 0.008s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/health 0.014s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/toasts?after=0 0.013s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.021s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.024s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.221s
+23/Dec/2026 00:36:00 [127.0.0.1] "GET /api/board?_=1797986160519&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:00 [127.0.0.1] done GET /api/board?_=1797986160519&view=focused 0.093s
+23/Dec/2026 00:36:01 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:01 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.187s
+23/Dec/2026 00:36:02 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:02 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:36:02 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:02 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.162s
+23/Dec/2026 00:36:03 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:03 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:03 [127.0.0.1] done GET /api/health 0.011s
+23/Dec/2026 00:36:03 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.005s
+23/Dec/2026 00:36:03 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:03 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.009s
+23/Dec/2026 00:36:04 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:04 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.116s
+23/Dec/2026 00:36:04 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:04 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:36:05 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:05 [127.0.0.1] done GET /api/health/audit 0.004s
+23/Dec/2026 00:36:05 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:05 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.105s
+23/Dec/2026 00:36:06 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:06 [127.0.0.1] done GET /api/health 0.003s
+23/Dec/2026 00:36:06 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:06 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:36:06 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:06 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.010s
+23/Dec/2026 00:36:06 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:06 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.010s
+23/Dec/2026 00:36:06 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:06 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.086s
+23/Dec/2026 00:36:07 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:07 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.080s
+23/Dec/2026 00:36:08 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:08 [127.0.0.1] done GET /api/toasts?after=0 0.002s
+23/Dec/2026 00:36:08 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:08 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.143s
+23/Dec/2026 00:36:09 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:09 [127.0.0.1] done GET /api/health 0.010s
+23/Dec/2026 00:36:09 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:09 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.002s
+23/Dec/2026 00:36:09 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:09 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:36:09 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:09 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.094s
+23/Dec/2026 00:36:10 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:10 [127.0.0.1] done GET /api/toasts?after=0 0.005s
+23/Dec/2026 00:36:10 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:10 [127.0.0.1] done GET /api/health/audit 0.013s
+23/Dec/2026 00:36:10 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:36:10 [127.0.0.1] done GET /api/brief/cancellations 0.027s
+23/Dec/2026 00:36:10 [127.0.0.1] "GET /api/board?_=1797986170630&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:10 [127.0.0.1] done GET /api/board?_=1797986170630&view=focused 0.073s
+23/Dec/2026 00:36:10 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:10 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.124s
+23/Dec/2026 00:36:11 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:11 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.104s
+23/Dec/2026 00:36:12 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:12 [127.0.0.1] done GET /api/toasts?after=0 0.002s
+23/Dec/2026 00:36:12 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:12 [127.0.0.1] done GET /api/health 0.014s
+23/Dec/2026 00:36:12 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:12 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.006s
+23/Dec/2026 00:36:12 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:12 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.008s
+23/Dec/2026 00:36:12 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:12 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.070s
+23/Dec/2026 00:36:14 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:14 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.102s
+23/Dec/2026 00:36:14 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:14 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:36:15 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:15 [127.0.0.1] done GET /api/health 0.012s
+23/Dec/2026 00:36:15 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:15 [127.0.0.1] done GET /api/health/audit 0.008s
+23/Dec/2026 00:36:15 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:15 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:36:15 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:15 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.026s
+23/Dec/2026 00:36:15 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:15 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.173s
+23/Dec/2026 00:36:16 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:16 [127.0.0.1] done GET /api/toasts?after=0 0.008s
+23/Dec/2026 00:36:16 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.157s
+23/Dec/2026 00:36:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.124s
+23/Dec/2026 00:36:18 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:18 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:36:18 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:18 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.003s
+23/Dec/2026 00:36:18 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:18 [127.0.0.1] done GET /api/health 0.014s
+23/Dec/2026 00:36:18 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:18 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.004s
+23/Dec/2026 00:36:18 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:18 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.118s
+23/Dec/2026 00:36:19 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:19 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.135s
+23/Dec/2026 00:36:20 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:20 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:36:20 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:20 [127.0.0.1] done GET /api/health/audit 0.007s
+23/Dec/2026 00:36:20 [127.0.0.1] "GET /api/board?_=1797986180713&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:20 [127.0.0.1] done GET /api/board?_=1797986180713&view=focused 0.076s
+23/Dec/2026 00:36:21 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:21 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.154s
+23/Dec/2026 00:36:21 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:21 [127.0.0.1] done GET /api/health 0.003s
+23/Dec/2026 00:36:21 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:21 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.002s
+23/Dec/2026 00:36:21 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:21 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.021s
+23/Dec/2026 00:36:22 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:22 [127.0.0.1] done GET /api/toasts?after=0 0.009s
+23/Dec/2026 00:36:22 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:22 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.183s
+23/Dec/2026 00:36:23 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:23 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.106s
+23/Dec/2026 00:36:24 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:24 [127.0.0.1] done GET /api/health 0.004s
+23/Dec/2026 00:36:24 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:24 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.011s
+23/Dec/2026 00:36:24 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:24 [127.0.0.1] done GET /api/toasts?after=0 0.015s
+23/Dec/2026 00:36:24 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:24 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.015s
+23/Dec/2026 00:36:24 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:24 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.127s
+23/Dec/2026 00:36:25 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:25 [127.0.0.1] done GET /api/health/audit 0.004s
+23/Dec/2026 00:36:25 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:25 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.123s
+23/Dec/2026 00:36:26 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:26 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:36:26 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:26 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.101s
+23/Dec/2026 00:36:27 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:27 [127.0.0.1] done GET /api/health 0.006s
+23/Dec/2026 00:36:27 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:27 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.006s
+23/Dec/2026 00:36:27 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:27 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.008s
+23/Dec/2026 00:36:27 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:27 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.069s
+23/Dec/2026 00:36:28 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:28 [127.0.0.1] done GET /api/toasts?after=0 0.007s
+23/Dec/2026 00:36:29 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:29 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.142s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/health 0.019s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/health/audit 0.021s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/toasts?after=0 0.024s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.155s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.010s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.019s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/brief/cancellations 0.041s
+23/Dec/2026 00:36:30 [127.0.0.1] "GET /api/board?_=1797986190803&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:30 [127.0.0.1] done GET /api/board?_=1797986190803&view=focused 0.089s
+23/Dec/2026 00:36:31 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:31 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.122s
+23/Dec/2026 00:36:32 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:32 [127.0.0.1] done GET /api/toasts?after=0 0.005s
+23/Dec/2026 00:36:32 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:32 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.106s
+23/Dec/2026 00:36:33 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:33 [127.0.0.1] done GET /api/health 0.007s
+23/Dec/2026 00:36:33 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:33 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.003s
+23/Dec/2026 00:36:33 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:33 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:36:33 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:33 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.090s
+23/Dec/2026 00:36:34 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:34 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:36:34 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:34 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.085s
+23/Dec/2026 00:36:35 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:35 [127.0.0.1] done GET /api/health/audit 0.003s
+23/Dec/2026 00:36:35 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:35 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.125s
+23/Dec/2026 00:36:36 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:36 [127.0.0.1] done GET /api/health 0.008s
+23/Dec/2026 00:36:36 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:36 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.008s
+23/Dec/2026 00:36:36 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:36 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.009s
+23/Dec/2026 00:36:36 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:36 [127.0.0.1] done GET /api/toasts?after=0 0.012s
+23/Dec/2026 00:36:37 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:37 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.153s
+23/Dec/2026 00:36:38 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:38 [127.0.0.1] done GET /api/toasts?after=0 0.012s
+23/Dec/2026 00:36:38 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:38 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.185s
+23/Dec/2026 00:36:39 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:39 [127.0.0.1] done GET /api/health 0.006s
+23/Dec/2026 00:36:39 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:39 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.002s
+23/Dec/2026 00:36:39 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:39 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:36:39 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:39 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.236s
+23/Dec/2026 00:36:40 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:40 [127.0.0.1] done GET /api/health/audit 0.011s
+23/Dec/2026 00:36:40 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:40 [127.0.0.1] done GET /api/toasts?after=0 0.020s
+23/Dec/2026 00:36:40 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:40 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.283s
+23/Dec/2026 00:36:41 [127.0.0.1] "GET /api/board?_=1797986200930&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:41 [127.0.0.1] done GET /api/board?_=1797986200930&view=focused 0.081s
+23/Dec/2026 00:36:42 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:42 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.302s
+23/Dec/2026 00:36:42 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:42 [127.0.0.1] done GET /api/health 0.008s
+23/Dec/2026 00:36:42 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:42 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:36:42 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:42 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.006s
+23/Dec/2026 00:36:42 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:42 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.009s
+23/Dec/2026 00:36:43 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:43 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.208s
+23/Dec/2026 00:36:44 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:44 [127.0.0.1] done GET /api/toasts?after=0 0.013s
+23/Dec/2026 00:36:44 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:44 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.317s
+23/Dec/2026 00:36:45 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:45 [127.0.0.1] done GET /api/health 0.005s
+23/Dec/2026 00:36:45 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:45 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:45 [127.0.0.1] done GET /api/health/audit 0.037s
+23/Dec/2026 00:36:45 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:45 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.038s
+23/Dec/2026 00:36:45 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.023s
+23/Dec/2026 00:36:46 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:46 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.272s
+23/Dec/2026 00:36:46 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:46 [127.0.0.1] done GET /api/toasts?after=0 0.002s
+23/Dec/2026 00:36:47 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:47 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.207s
+23/Dec/2026 00:36:48 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:48 [127.0.0.1] done GET /api/toasts?after=0 0.012s
+23/Dec/2026 00:36:48 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:48 [127.0.0.1] done GET /api/health 0.023s
+23/Dec/2026 00:36:48 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:48 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:48 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.037s
+23/Dec/2026 00:36:48 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.026s
+23/Dec/2026 00:36:48 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:48 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.246s
+23/Dec/2026 00:36:49 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:49 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.203s
+23/Dec/2026 00:36:50 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:50 [127.0.0.1] done GET /api/health/audit 0.010s
+23/Dec/2026 00:36:50 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:50 [127.0.0.1] done GET /api/toasts?after=0 0.005s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.203s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/brief/cancellations 0.037s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/health 0.008s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.045s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.057s
+23/Dec/2026 00:36:51 [127.0.0.1] "GET /api/board?_=1797986211085&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:36:51 [127.0.0.1] done GET /api/board?_=1797986211085&view=focused 0.166s
+23/Dec/2026 00:36:52 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:52 [127.0.0.1] done GET /api/toasts?after=0 0.008s
+23/Dec/2026 00:36:52 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:52 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.235s
+23/Dec/2026 00:36:53 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:53 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.263s
+23/Dec/2026 00:36:54 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:54 [127.0.0.1] done GET /api/health 0.009s
+23/Dec/2026 00:36:54 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:54 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:36:54 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:54 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.008s
+23/Dec/2026 00:36:54 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:54 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.006s
+23/Dec/2026 00:36:54 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:54 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.279s
+23/Dec/2026 00:36:55 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:36:55 [127.0.0.1] done GET /api/health/audit 0.015s
+23/Dec/2026 00:36:56 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:56 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.224s
+23/Dec/2026 00:36:56 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:56 [127.0.0.1] done GET /api/toasts?after=0 0.026s
+23/Dec/2026 00:36:57 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:36:57 [127.0.0.1] done GET /api/health 0.027s
+23/Dec/2026 00:36:57 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:36:57 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.019s
+23/Dec/2026 00:36:57 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:36:57 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.030s
+23/Dec/2026 00:36:57 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:57 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.252s
+23/Dec/2026 00:36:58 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:36:58 [127.0.0.1] done GET /api/toasts?after=0 0.014s
+23/Dec/2026 00:36:58 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:36:58 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.365s
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.261s
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/health 0.045s
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/health/audit 0.050s
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/toasts?after=0 0.035s
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:00 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.046s
+23/Dec/2026 00:37:00 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.059s
+23/Dec/2026 00:37:01 [127.0.0.1] "GET /api/board?_=1797986221345&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:01 [127.0.0.1] done GET /api/board?_=1797986221345&view=focused 0.165s
+23/Dec/2026 00:37:01 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:01 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.383s
+23/Dec/2026 00:37:02 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:02 [127.0.0.1] done GET /api/toasts?after=0 0.008s
+23/Dec/2026 00:37:02 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:02 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.273s
+23/Dec/2026 00:37:03 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:03 [127.0.0.1] done GET /api/health 0.005s
+23/Dec/2026 00:37:03 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:03 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:03 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.017s
+23/Dec/2026 00:37:03 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.023s
+23/Dec/2026 00:37:04 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:04 [127.0.0.1] done GET /api/toasts?after=0 0.009s
+23/Dec/2026 00:37:04 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:04 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.246s
+23/Dec/2026 00:37:05 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:05 [127.0.0.1] done GET /api/health/audit 0.015s
+23/Dec/2026 00:37:05 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:05 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.279s
+23/Dec/2026 00:37:06 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:06 [127.0.0.1] done GET /api/health 0.022s
+23/Dec/2026 00:37:06 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:06 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.015s
+23/Dec/2026 00:37:06 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:06 [127.0.0.1] done GET /api/toasts?after=0 0.055s
+23/Dec/2026 00:37:06 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:06 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.053s
+23/Dec/2026 00:37:07 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:07 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.314s
+23/Dec/2026 00:37:08 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:08 [127.0.0.1] done GET /api/toasts?after=0 0.015s
+23/Dec/2026 00:37:08 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:08 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.307s
+23/Dec/2026 00:37:09 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:09 [127.0.0.1] done GET /api/health 0.003s
+23/Dec/2026 00:37:09 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:09 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.032s
+23/Dec/2026 00:37:09 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:09 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.026s
+23/Dec/2026 00:37:09 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:09 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.221s
+23/Dec/2026 00:37:10 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:10 [127.0.0.1] done GET /api/health/audit 0.005s
+23/Dec/2026 00:37:10 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:10 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:37:10 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:10 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.141s
+23/Dec/2026 00:37:11 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:37:11 [127.0.0.1] done GET /api/brief/cancellations 0.023s
+23/Dec/2026 00:37:11 [127.0.0.1] "GET /api/board?_=1797986231604&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:11 [127.0.0.1] done GET /api/board?_=1797986231604&view=focused 0.098s
+23/Dec/2026 00:37:12 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:12 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.210s
+23/Dec/2026 00:37:12 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:12 [127.0.0.1] done GET /api/toasts?after=0 0.019s
+23/Dec/2026 00:37:12 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:12 [127.0.0.1] done GET /api/health 0.029s
+23/Dec/2026 00:37:12 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:12 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.007s
+23/Dec/2026 00:37:12 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:12 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.006s
+23/Dec/2026 00:37:13 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:13 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.205s
+23/Dec/2026 00:37:14 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:14 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:37:14 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:14 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.159s
+23/Dec/2026 00:37:15 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:15 [127.0.0.1] done GET /api/health 0.024s
+23/Dec/2026 00:37:15 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:15 [127.0.0.1] done GET /api/health/audit 0.036s
+23/Dec/2026 00:37:15 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:15 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:15 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.035s
+23/Dec/2026 00:37:15 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.031s
+23/Dec/2026 00:37:15 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:16 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.380s
+23/Dec/2026 00:37:16 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:16 [127.0.0.1] done GET /api/toasts?after=0 0.002s
+23/Dec/2026 00:37:17 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:17 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.235s
+23/Dec/2026 00:37:18 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:18 [127.0.0.1] done GET /api/toasts?after=0 0.023s
+23/Dec/2026 00:37:18 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:18 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:18 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.038s
+23/Dec/2026 00:37:18 [127.0.0.1] done GET /api/health 0.060s
+23/Dec/2026 00:37:18 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:18 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.022s
+23/Dec/2026 00:37:18 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 202 -
+23/Dec/2026 00:37:18 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 0.222s
+23/Dec/2026 00:37:20 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:20 [127.0.0.1] done GET /api/health/audit 0.005s
+23/Dec/2026 00:37:20 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:20 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:37:21 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:21 [127.0.0.1] done GET /api/health 0.004s
+23/Dec/2026 00:37:21 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:21 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.004s
+23/Dec/2026 00:37:21 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:21 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.024s
+23/Dec/2026 00:37:21 [127.0.0.1] "GET /api/board?_=1797986241781&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:21 [127.0.0.1] done GET /api/board?_=1797986241781&view=focused 0.103s
+23/Dec/2026 00:37:22 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:22 [127.0.0.1] done GET /api/toasts?after=0 0.005s
+23/Dec/2026 00:37:23 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 HTTP/1.1" 200 -
+23/Dec/2026 00:37:23 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3 3.570s
+23/Dec/2026 00:37:24 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:24 [127.0.0.1] done GET /api/toasts?after=0 0.004s
+23/Dec/2026 00:37:24 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:24 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.013s
+23/Dec/2026 00:37:24 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:24 [127.0.0.1] done GET /api/health 0.017s
+23/Dec/2026 00:37:24 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:24 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.046s
+23/Dec/2026 00:37:25 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:25 [127.0.0.1] done GET /api/health/audit 0.015s
+23/Dec/2026 00:37:26 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:26 [127.0.0.1] done GET /api/toasts?after=0 0.032s
+23/Dec/2026 00:37:26 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=6 HTTP/1.1" 200 -
+23/Dec/2026 00:37:26 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=6 3.560s
+23/Dec/2026 00:37:27 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:27 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.015s
+23/Dec/2026 00:37:27 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:27 [127.0.0.1] done GET /api/health 0.043s
+23/Dec/2026 00:37:27 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:27 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.014s
+23/Dec/2026 00:37:28 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:28 [127.0.0.1] done GET /api/toasts?after=0 0.009s
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/toasts?after=0 0.012s
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/health/audit 0.035s
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/health 0.053s
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.058s
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.066s
+23/Dec/2026 00:37:30 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=15 HTTP/1.1" 200 -
+23/Dec/2026 00:37:30 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=15 3.863s
+23/Dec/2026 00:37:31 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:37:31 [127.0.0.1] done GET /api/brief/cancellations 0.034s
+23/Dec/2026 00:37:32 [127.0.0.1] "GET /api/board?_=1797986251924&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:32 [127.0.0.1] done GET /api/board?_=1797986251924&view=focused 0.078s
+23/Dec/2026 00:37:32 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:32 [127.0.0.1] done GET /api/toasts?after=0 0.020s
+23/Dec/2026 00:37:33 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:33 [127.0.0.1] done GET /api/health 0.002s
+23/Dec/2026 00:37:33 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:33 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.006s
+23/Dec/2026 00:37:33 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:33 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.011s
+23/Dec/2026 00:37:34 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:34 [127.0.0.1] done GET /api/toasts?after=0 0.037s
+23/Dec/2026 00:37:34 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=20 HTTP/1.1" 200 -
+23/Dec/2026 00:37:34 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=20 3.677s
+23/Dec/2026 00:37:35 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:35 [127.0.0.1] done GET /api/health/audit 0.012s
+23/Dec/2026 00:37:36 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:36 [127.0.0.1] done GET /api/health 0.007s
+23/Dec/2026 00:37:36 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:36 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:36 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.003s
+23/Dec/2026 00:37:36 [127.0.0.1] done GET /api/toasts?after=0 0.015s
+23/Dec/2026 00:37:36 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:36 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.001s
+23/Dec/2026 00:37:37 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=22 HTTP/1.1" 200 -
+23/Dec/2026 00:37:37 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=22 3.504s
+23/Dec/2026 00:37:38 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:38 [127.0.0.1] done GET /api/toasts?after=0 0.014s
+23/Dec/2026 00:37:39 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:39 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:39 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.146s
+23/Dec/2026 00:37:39 [127.0.0.1] done GET /api/health 0.164s
+23/Dec/2026 00:37:39 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:39 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.033s
+23/Dec/2026 00:37:40 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:40 [127.0.0.1] done GET /api/health/audit 0.034s
+23/Dec/2026 00:37:40 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:40 [127.0.0.1] done GET /api/toasts?after=0 0.016s
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/health 0.021s
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.011s
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/toasts?after=0 0.052s
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/board?_=1797986262042&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/board?_=1797986262042&view=focused 0.190s
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.021s
+23/Dec/2026 00:37:42 [127.0.0.1] "GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/59d496912a8dfa740c755cb470b65bbf16cfa2fcc3e5d4c83aa9f00bc885dc0f HTTP/1.1" 200 -
+23/Dec/2026 00:37:42 [127.0.0.1] done GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/59d496912a8dfa740c755cb470b65bbf16cfa2fcc3e5d4c83aa9f00bc885dc0f 4.600s
+23/Dec/2026 00:37:44 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:44 [127.0.0.1] done GET /api/toasts?after=0 0.085s
+23/Dec/2026 00:37:45 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:45 [127.0.0.1] done GET /api/health 0.013s
+23/Dec/2026 00:37:45 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:45 [127.0.0.1] done GET /api/health/audit 0.091s
+23/Dec/2026 00:37:45 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:45 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.071s
+23/Dec/2026 00:37:45 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:45 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.103s
+23/Dec/2026 00:37:46 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:46 [127.0.0.1] done GET /api/toasts?after=0 0.006s
+23/Dec/2026 00:37:47 [127.0.0.1] deadline exceeded after 10.0s; closing connection
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view HTTP/1.1" 200 -
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view 10.149s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51296)
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/health 0.002s
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/toasts?after=0 0.135s
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.058s
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.091s
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:37:48 [127.0.0.1] "GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/603edb4438599ee8b11e39ce02bbf51bd31edcc9eb2873e3e5920fc081f0a682 HTTP/1.1" 200 -
+23/Dec/2026 00:37:48 [127.0.0.1] done GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/603edb4438599ee8b11e39ce02bbf51bd31edcc9eb2873e3e5920fc081f0a682 5.425s
+23/Dec/2026 00:37:50 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:50 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:50 [127.0.0.1] done GET /api/toasts?after=0 0.181s
+23/Dec/2026 00:37:50 [127.0.0.1] done GET /api/health/audit 0.318s
+23/Dec/2026 00:37:51 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:51 [127.0.0.1] done GET /api/health 0.057s
+23/Dec/2026 00:37:51 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:51 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.053s
+23/Dec/2026 00:37:51 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:51 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.094s
+23/Dec/2026 00:37:52 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:52 [127.0.0.1] done GET /api/toasts?after=0 0.035s
+23/Dec/2026 00:37:52 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:37:52 [127.0.0.1] done GET /api/brief/cancellations 0.105s
+23/Dec/2026 00:37:52 [127.0.0.1] "GET /api/board?_=1797986272267&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:37:52 [127.0.0.1] done GET /api/board?_=1797986272267&view=focused 0.259s
+23/Dec/2026 00:37:53 [127.0.0.1] deadline exceeded after 10.0s; closing connection
+23/Dec/2026 00:37:53 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/status HTTP/1.1" 200 -
+23/Dec/2026 00:37:53 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/status 0.502s
+23/Dec/2026 00:37:54 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:54 [127.0.0.1] done GET /api/toasts?after=0 0.018s
+23/Dec/2026 00:37:54 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:54 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.012s
+23/Dec/2026 00:37:54 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:54 [127.0.0.1] done GET /api/health 0.028s
+23/Dec/2026 00:37:54 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:54 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.044s
+23/Dec/2026 00:37:55 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:37:55 [127.0.0.1] done GET /api/health/audit 0.085s
+23/Dec/2026 00:37:55 [127.0.0.1] "GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/6d999195049412718205ddc7799ba757374a391208678643efdca9b25c0bdb96 HTTP/1.1" 200 -
+23/Dec/2026 00:37:55 [127.0.0.1] done GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/6d999195049412718205ddc7799ba757374a391208678643efdca9b25c0bdb96 6.618s
+23/Dec/2026 00:37:55 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-containers&level=containerViews&kind=view HTTP/1.1" 200 -
+23/Dec/2026 00:37:55 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-containers&level=containerViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:37:55 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-containers&level=containerViews&kind=view 12.509s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52360)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:37:56 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:56 [127.0.0.1] done GET /api/toasts?after=0 0.059s
+23/Dec/2026 00:37:57 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:37:57 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:37:57 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.194s
+23/Dec/2026 00:37:57 [127.0.0.1] done GET /api/health 0.181s
+23/Dec/2026 00:37:57 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:37:57 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.055s
+23/Dec/2026 00:37:58 [127.0.0.1] deadline exceeded after 10.0s; closing connection
+23/Dec/2026 00:37:58 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:37:58 [127.0.0.1] done GET /api/toasts?after=0 0.009s
+23/Dec/2026 00:37:59 [127.0.0.1] deadline exceeded after 10.0s; closing connection
+23/Dec/2026 00:37:59 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view HTTP/1.1" 200 -
+23/Dec/2026 00:37:59 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:37:59 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-context&level=systemContextViews&kind=view 11.717s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52424)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:38:00 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:00 [127.0.0.1] done GET /api/health 0.017s
+23/Dec/2026 00:38:00 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:00 [127.0.0.1] done GET /api/health/audit 0.071s
+23/Dec/2026 00:38:00 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:00 [127.0.0.1] done GET /api/toasts?after=0 0.071s
+23/Dec/2026 00:38:00 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:00 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.007s
+23/Dec/2026 00:38:00 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:00 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.060s
+23/Dec/2026 00:38:01 [127.0.0.1] "GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/a1d5e2705ae2f418b09121457b52ec4bdc16843621d55bbcc216a8758fcf4109 HTTP/1.1" 200 -
+23/Dec/2026 00:38:01 [127.0.0.1] done GET /api/architecture/artifacts/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/a1d5e2705ae2f418b09121457b52ec4bdc16843621d55bbcc216a8758fcf4109 5.066s
+23/Dec/2026 00:38:01 [127.0.0.1] "GET /?tab=architecture&context=context-6ba3ebb25e89ebb4c272712c6cb4acad&snapshot=architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3&view=cascade-dashboard-code&level=codeViews&target=element.code.dashboard.board-refresh-host HTTP/1.1" 200 -
+23/Dec/2026 00:38:01 [127.0.0.1] done GET /?tab=architecture&context=context-6ba3ebb25e89ebb4c272712c6cb4acad&snapshot=architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3&view=cascade-dashboard-code&level=codeViews&target=element.code.dashboard.board-refresh-host 0.028s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/board_focus.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.090s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/architecture_tab.css?v=20261114-hierarchy HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/architecture_tab.css?v=20261114-hierarchy 0.074s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/board_focus.js 0.056s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/backlog_priority_ui.js?v=20261105 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/backlog_priority_ui.js?v=20261105 0.041s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/operator_decision_ui.js 0.037s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/open_reviews_pane.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/epic_close_review_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/branch_sync_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/epic_close_review_ui.js 0.042s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/open_reviews_pane.js 0.071s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/branch_sync_ui.js 0.050s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.045s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/dependency_review_ui.js?v=20261110-declaration HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/dependency_review_ui.js?v=20261110-declaration 0.040s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/feature_readiness_ui.js?v=20261113 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/feature_readiness_ui.js?v=20261113 0.043s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/dependency_status_ui.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/dependency_status_ui.js 0.024s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/brief_defaults_ui.js?v=20261025 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/brief_defaults_ui.js?v=20261025 0.007s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/provider_recovery_dialog_ui.js?v=20261208-neutral-readiness HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/provider_recovery_dialog_ui.js?v=20261208-neutral-readiness 0.010s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/audit_status_ui.js?v=20261114-history-refresh HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/architecture_tab.js?v=20261114-hierarchy-document-context HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/architecture_tab.js?v=20261114-hierarchy-document-context 0.003s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/audit_status_ui.js?v=20261114-history-refresh 0.027s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/plan_viewer.js?v=20261122-context-entry HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/plan_viewer.js?v=20261122-context-entry 0.006s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/activation_dialog_ui.js?v=20261208-confirmation HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/panel_resizing.js?v=20261105 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/vendor/marked.min.js 0.025s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/panel_resizing.js?v=20261105 0.037s
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/activation_dialog_ui.js?v=20261208-confirmation 0.048s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/war_room.js?v=20261208-activation-confirmation HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/war_room.js?v=20261208-activation-confirmation 0.042s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /static/war_room.css?v=20261129-merged-features HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /static/war_room.css?v=20261129-merged-features 0.016s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/health 0.006s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/health/audit 0.013s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/brief/cancellations 0.117s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/board?_=1797986282338&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/board?_=1797986282338&view=focused 0.278s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/room-settings/epic_001 HTTP/1.1" 404 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/room-settings/epic_001 0.017s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.046s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/architecture/contexts HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/architecture/contexts 0.341s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/flight HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/flight 0.033s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.031s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/amendments?epic_id=epic_001 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/amendments?epic_id=epic_001 0.004s
+23/Dec/2026 00:38:02 [127.0.0.1] "GET /api/toasts?after=0&recent=1 HTTP/1.1" 200 -
+23/Dec/2026 00:38:02 [127.0.0.1] done GET /api/toasts?after=0&recent=1 0.004s
+23/Dec/2026 00:38:04 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=view HTTP/1.1" 200 -
+23/Dec/2026 00:38:04 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:38:04 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=view 8.506s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49520)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2285, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:38:04 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:04 [127.0.0.1] done GET /api/toasts?after=0 0.050s
+23/Dec/2026 00:38:05 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:05 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.032s
+23/Dec/2026 00:38:05 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:05 [127.0.0.1] done GET /api/health 0.052s
+23/Dec/2026 00:38:05 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:05 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.038s
+23/Dec/2026 00:38:05 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?view=cascade-dashboard-code&level=codeViews&target=element.code.dashboard.board-refresh-host HTTP/1.1" 200 -
+23/Dec/2026 00:38:05 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?view=cascade-dashboard-code&level=codeViews&target=element.code.dashboard.board-refresh-host 3.033s
+23/Dec/2026 00:38:06 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:06 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:38:06 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-war-room-components&level=componentViews&kind=view HTTP/1.1" 200 -
+23/Dec/2026 00:38:06 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-war-room-components&level=componentViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:38:06 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-war-room-components&level=componentViews&kind=view 17.717s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49344)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:38:07 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh-host HTTP/1.1" 200 -
+23/Dec/2026 00:38:07 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh-host HTTP/1.1" 503 -
+23/Dec/2026 00:38:07 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh-host 5.470s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42928)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1974, in _handle_architecture_get
+    self._json_response(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2285, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2284, in _json_response_with_headers
+    self.end_headers()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2200, in end_headers
+    super().end_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 538, in end_headers
+    self.flush_headers()
+  File "/opt/conda/lib/python3.12/http/server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:38:07 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=6 HTTP/1.1" 200 -
+23/Dec/2026 00:38:07 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=6 1.608s
+23/Dec/2026 00:38:07 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:07 [127.0.0.1] done GET /api/health/audit 0.015s
+23/Dec/2026 00:38:08 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=15 HTTP/1.1" 200 -
+23/Dec/2026 00:38:08 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=15 0.989s
+23/Dec/2026 00:38:08 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:08 [127.0.0.1] done GET /api/health 0.003s
+23/Dec/2026 00:38:08 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:08 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:38:08 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:08 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.005s
+23/Dec/2026 00:38:08 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:08 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.005s
+23/Dec/2026 00:38:09 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=20 HTTP/1.1" 200 -
+23/Dec/2026 00:38:09 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=20 0.769s
+23/Dec/2026 00:38:10 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=22 HTTP/1.1" 200 -
+23/Dec/2026 00:38:10 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3?cursor=22 0.998s
+23/Dec/2026 00:38:10 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:10 [127.0.0.1] done GET /api/toasts?after=0 0.001s
+23/Dec/2026 00:38:11 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:11 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.019s
+23/Dec/2026 00:38:11 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:11 [127.0.0.1] done GET /api/health 0.035s
+23/Dec/2026 00:38:11 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:11 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.012s
+23/Dec/2026 00:38:12 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/b9d03071fea4f8faeb175e64443320ef15619312b20dbc3160f25e61912a9125 HTTP/1.1" 200 -
+23/Dec/2026 00:38:12 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/b9d03071fea4f8faeb175e64443320ef15619312b20dbc3160f25e61912a9125 1.716s
+23/Dec/2026 00:38:13 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:13 [127.0.0.1] done GET /api/health/audit 0.016s
+23/Dec/2026 00:38:13 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:13 [127.0.0.1] done GET /api/toasts?after=0 0.016s
+23/Dec/2026 00:38:13 [127.0.0.1] "GET /api/board?_=1797986293019&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:38:13 [127.0.0.1] done GET /api/board?_=1797986293019&view=focused 0.076s
+23/Dec/2026 00:38:14 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh-host HTTP/1.1" 200 -
+23/Dec/2026 00:38:14 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh-host 4.226s
+23/Dec/2026 00:38:14 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:14 [127.0.0.1] done GET /api/health 0.001s
+23/Dec/2026 00:38:14 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:14 [127.0.0.1] done GET /api/toasts?after=0 0.026s
+23/Dec/2026 00:38:14 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:14 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.043s
+23/Dec/2026 00:38:14 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:14 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.042s
+23/Dec/2026 00:38:16 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:16 [127.0.0.1] done GET /api/toasts?after=0 0.025s
+23/Dec/2026 00:38:17 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:17 [127.0.0.1] done GET /api/health 0.037s
+23/Dec/2026 00:38:17 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:17 [127.0.0.1] done GET /api/health/audit 0.058s
+23/Dec/2026 00:38:17 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:17 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:17 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.060s
+23/Dec/2026 00:38:17 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.097s
+23/Dec/2026 00:38:18 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/82b57399fcbc0416cddc10d2f319343a52946cec266d55f4ef9ee257af3e0c39 HTTP/1.1" 200 -
+23/Dec/2026 00:38:18 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/82b57399fcbc0416cddc10d2f319343a52946cec266d55f4ef9ee257af3e0c39 4.667s
+23/Dec/2026 00:38:18 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:18 [127.0.0.1] done GET /api/toasts?after=0 0.003s
+23/Dec/2026 00:38:20 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:20 [127.0.0.1] done GET /api/health 0.123s
+23/Dec/2026 00:38:20 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:20 [127.0.0.1] done GET /api/toasts?after=0 0.073s
+23/Dec/2026 00:38:20 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:20 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.045s
+23/Dec/2026 00:38:21 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:21 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.073s
+23/Dec/2026 00:38:22 [127.0.0.1] "GET /api/health/audit HTTP/1.1" 200 -
+23/Dec/2026 00:38:22 [127.0.0.1] done GET /api/health/audit 0.065s
+23/Dec/2026 00:38:22 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:22 [127.0.0.1] done GET /api/toasts?after=0 0.065s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh HTTP/1.1" 200 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-refresh 9.267s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/brief/cancellations HTTP/1.1" 503 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/brief/cancellations 0.019s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/board?_=1797986303124&view=focused HTTP/1.1" 200 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/board?_=1797986303124&view=focused 0.109s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/recovery/progress?work_id=epic_001&limit=100 HTTP/1.1" 200 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/recovery/progress?work_id=epic_001&limit=100 0.013s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/health HTTP/1.1" 200 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/health 0.045s
+23/Dec/2026 00:38:23 [127.0.0.1] "GET /api/transcript/v1/epic_001?limit=50 HTTP/1.1" 503 -
+23/Dec/2026 00:38:23 [127.0.0.1] done GET /api/transcript/v1/epic_001?limit=50 0.023s
+23/Dec/2026 00:38:24 [127.0.0.1] "GET /api/toasts?after=0 HTTP/1.1" 200 -
+23/Dec/2026 00:38:24 [127.0.0.1] done GET /api/toasts?after=0 0.054s
+23/Dec/2026 00:38:24 [127.0.0.1] "GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/fc273a9c8501745caaa1b2e279d2b1c9687a9b2cdd3453ac2957c59cfda5417d HTTP/1.1" 200 -
+23/Dec/2026 00:38:24 [127.0.0.1] done GET /api/architecture/resources/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/fc273a9c8501745caaa1b2e279d2b1c9687a9b2cdd3453ac2957c59cfda5417d 4.509s
+23/Dec/2026 00:38:25 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/status HTTP/1.1" 200 -
+23/Dec/2026 00:38:25 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/status 0.343s
+23/Dec/2026 00:38:28 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-load-failure HTTP/1.1" 503 -
+23/Dec/2026 00:38:28 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-dashboard-code&level=codeViews&kind=element&target=element.code.dashboard.board-load-failure 9.011s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 59168)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1976, in _handle_architecture_get
+    snapshot_documentation_projection(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/architecture_routes.py", line 784, in snapshot_documentation_projection
+    projected = _snapshot_projection(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/architecture_routes.py", line 252, in _snapshot_projection
+    workspace = _read_semantic_workspace(artifact)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/workspace/c4_review.py", line 741, in _read_semantic_workspace
+    raw = path.read_bytes()
+          ^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/shared-c4-_545_3m4/repo/.cascade/c4-render-cache/0ab4f55ccf11433a176f8253b8b3ec8900c32da32574d7bdd1612c308449dedc/output/json/workspace.json'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2285, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+23/Dec/2026 00:38:29 [127.0.0.1] "GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-war-room-components&level=componentViews&kind=view HTTP/1.1" 503 -
+23/Dec/2026 00:38:29 [127.0.0.1] done GET /api/architecture/snapshots/architecture-snapshot-dead8658125750faef7cee1e2718f656bc52eeaa3189b9401daf6ed5ece23de3/context?view=cascade-war-room-components&level=componentViews&kind=view 3.451s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 59326)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 1976, in _handle_architecture_get
+    snapshot_documentation_projection(
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/architecture_routes.py", line 769, in snapshot_documentation_projection
+    projected = _snapshot_projection(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/architecture_routes.py", line 252, in _snapshot_projection
+    workspace = _read_semantic_workspace(artifact)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/workspace/c4_review.py", line 741, in _read_semantic_workspace
+    raw = path.read_bytes()
+          ^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/shared-c4-_545_3m4/repo/.cascade/c4-render-cache/0ab4f55ccf11433a176f8253b8b3ec8900c32da32574d7bdd1612c308449dedc/output/json/workspace.json'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 499, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 632, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 574, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 645, in do_GET
+    self._handle_architecture_get(path)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2127, in _handle_architecture_get
+    self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2288, in _json_error
+    self._json_response(status, {"error": message})
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2256, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_067_004_013/cascade/war_room/server.py", line 2285, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------

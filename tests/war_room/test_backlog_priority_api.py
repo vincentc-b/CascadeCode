@@ -7,6 +7,7 @@ import socket
 import threading
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from http import HTTPStatus
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import pytest
 from cascade.board.store import move_doc
 from cascade.boss.view import compute_boss_view
 from cascade.war_room.server import serve
-from tests.support import add_doc, approve_board_feature, make_repo
+from tests.support import add_doc, approve_board_feature, configure_dispatch_provider, make_repo
 
 
 def _free_port() -> int:
@@ -48,8 +49,18 @@ def _post_error(url: str, payload: dict) -> tuple[int, dict]:
 
 
 @pytest.fixture
-def priority_api(tmp_path: Path):
+def priority_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     root = make_repo(tmp_path, git=False)
+    configure_dispatch_provider(monkeypatch, root)
+    evaluated_at = datetime.now(timezone.utc)
+
+    class FixedEvaluationTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return evaluated_at.astimezone(tz)
+
+    # The full readiness equality includes the per-read explanation timestamp.
+    monkeypatch.setattr("cascade.war_room.serialize.datetime", FixedEvaluationTime)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(root, id="epic_002", title="Other", tier="epic", status="active")
     add_doc(root, id="feat_001", title="First", tier="feature", parent="epic_001")

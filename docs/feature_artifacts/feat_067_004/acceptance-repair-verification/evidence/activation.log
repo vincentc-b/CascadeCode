@@ -1,0 +1,56 @@
+...........F                                                             [100%]
+=================================== FAILURES ===================================
+___________ test_feature_and_task_dispatch_reject_before_transition ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-75/test_feature_and_task_dispatch0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a140e1671a0>
+
+    def test_feature_and_task_dispatch_reject_before_transition(
+        tmp_path: Path, monkeypatch
+    ) -> None:
+        root = make_repo(tmp_path, git=False)
+        add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+        add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+        add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
+        for role in (
+            "epic_manager",
+            "epic_architect",
+            "feature_lead",
+            "feature_architect",
+            "swe",
+        ):
+            _pin_model(root, "epic_001", role, "offered")
+        for role in ("feature_lead", "feature_architect", "swe"):
+            _pin_model(root, "feat_001", role, "offered")
+        _pin_model(root, "task_001", "swe", "offered")
+        monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", _inventory)
+        monkeypatch.setattr("cascade.approvals.get_provider_inventory", _inventory)
+    
+        assert activate_epic("epic_001", "human", root=root).ok
+        approve_board_feature(root, "feat_001")
+        for role in ("feature_lead", "feature_architect", "swe"):
+            _pin_model(root, "feat_001", role, "missing")
+        feature = dispatch_feature("feat_001", "human", root=root)
+    
+>       assert feature.reason == "provider_preflight_blocked"
+E       AssertionError: assert 'not_approved' == 'provider_preflight_blocked'
+E         
+E         - provider_preflight_blocked
+E         + not_approved
+
+tests/watchdog/test_provider_dispatch_preflight.py:288: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/watchdog/test_activation_selection_transaction.py::test_selection_is_persisted_before_activation_event
+PASSED tests/watchdog/test_activation_selection_transaction.py::test_capability_refusal_leaves_no_selection_or_activation_side_effect
+PASSED tests/watchdog/test_activation_selection_transaction.py::test_stale_revision_refuses_and_exact_retry_is_idempotent
+PASSED tests/watchdog/test_activation_selection_transaction.py::test_malformed_selection_fingerprint_refuses_before_write
+PASSED tests/watchdog/test_activation_selection_transaction.py::test_automated_activation_keeps_operator_head_index_and_brief
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_epic_activation_rejects_unsupported_roles_before_state_change
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_epic_activation_checks_future_feature_and_swe_roles_before_side_effects
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_failed_epic_preflight_creates_no_worktree_checkpoint_or_event
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_flex_failure_records_concrete_action_for_fresh_human_eligibility
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_activation_rejects_stale_owning_document_before_side_effects
+PASSED tests/watchdog/test_provider_dispatch_preflight.py::test_transient_preflight_preserves_state_and_can_be_retried
+FAILED tests/watchdog/test_provider_dispatch_preflight.py::test_feature_and_task_dispatch_reject_before_transition
+1 failed, 11 passed in 7.66s

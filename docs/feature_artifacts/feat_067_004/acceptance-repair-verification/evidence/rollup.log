@@ -1,0 +1,63 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_lifecycle_approval_to_rollup_system_scenario _______________
+
+lifecycle_scenario = LifecycleScenario(root=PosixPath('/tmp/pytest-of-ubuntu/pytest-72/test_lifecycle_approval_to_rol0/repo'), ids=Lifecycl...Ids(epic='epic_090', feature_gate='feat_090', feature_follow='feat_091', task_gate='task_090', task_follow='task_091'))
+lifecycle_war_room = LifecycleWarRoom(base_url='http://127.0.0.1:46825', scenario=LifecycleScenario(root=PosixPath('/tmp/pytest-of-ubuntu/p...ate='task_090', task_follow='task_091')), _server=<cascade.war_room.server.WarRoomHTTPServer object at 0x79381578d190>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x793815835b80>
+
+    def test_lifecycle_approval_to_rollup_system_scenario(
+        lifecycle_scenario,
+        lifecycle_war_room,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        scenario = lifecycle_scenario
+        ids = scenario.ids
+        root = scenario.root
+        install_scenario_review_recording(monkeypatch, scenario)
+        reset_epic_close_prompt_surfaces()
+    
+        # Seeded approvals: gate feature is active; dependency-gated follow stays undispatched.
+        assert gate_feature_active(scenario)
+        assert follow_feature_blocked_in_backlog(scenario)
+        assert ready_to_plan_event_count(ids.feature_follow, root=root) == 0
+        assert task_dispatched_count(ids.task_gate, root=root) == 1
+        assert task_dispatched_count(ids.task_follow, root=root) == 0
+        assert get_task_run(ids.task_gate) is not None
+    
+        with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board") as resp:
+            board_payload = json.loads(resp.read().decode())
+        active_feature_ids = {
+            row["id"] for row in board_payload["features"].get("2_active", [])
+        }
+        backlog_feature_ids = {
+            row["id"] for row in board_payload["features"].get("1_backlog", [])
+        }
+        assert ids.feature_gate in active_feature_ids
+        assert ids.feature_follow in backlog_feature_ids
+    
+        # Task merge opens review; terminal feature rollup stays blocked on the open MR.
+        _merge_scenario_task(scenario, ids.task_gate, rel="gate.txt")
+        reconcile_completion_with_prompts(root=root)
+        gate = read_doc(ids.feature_gate, root=root)
+        assert gate.meta.status == "completed"
+        assert gate.meta.path.parent.name == "3_completed"
+        assert feature_review_pending(ids.feature_gate, root=root)
+        assert feature_completed_count(ids.epic, ids.feature_gate, root=root) == 0
+        assert follow_feature_blocked_in_backlog(scenario)
+        assert ready_to_plan_event_count(ids.feature_follow, root=root) == 0
+    
+        gate_rollup = _close_feature_review_and_rollup(scenario, ids.feature_gate)
+>       assert gate_rollup["features"] == [ids.feature_gate]
+E       AssertionError: assert [] == ['feat_090']
+E         
+E         Right contains one more item: 'feat_090'
+E         Use -v to get more diff
+
+tests/lifecycle/test_approval_to_rollup_scenario.py:83: AssertionError
+----------------------------- Captured stderr call -----------------------------
+22/Dec/2026 23:28:57 [127.0.0.1] "GET /api/board HTTP/1.1" 200 -
+22/Dec/2026 23:28:57 [127.0.0.1] done GET /api/board 1.916s
+=========================== short test summary info ============================
+FAILED tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario
+1 failed in 17.18s

@@ -1911,7 +1911,7 @@ http_health_to_projection = code_http_health -> code_http_health_projection "Req
 
 // Architecture browser — implementation.
 
-code_browse_controller = element "createController" "Function" "Manages branch selection, drill-down, and previews." {
+code_browse_controller = element "createController" "Function" "Manages context selection, linked navigation, generation reset and focus continuity." {
     properties {
         "cascade.semanticId" "element.code.browse.controller"
         "cascade.parent" "element.component.architecture-browser"
@@ -2112,7 +2112,7 @@ code_dashboard_epic_delivery_ui = element "append" "Function" "Renders exact acc
     }
 }
 
-code_dashboard_review_ui = element "createOpenReviewsPane" "Function" "Renders accountable review state, submits explicit scoped repair and deterministic recheck POSTs, preserves typed action results, and uses GET for refreshes." {
+code_dashboard_review_ui = element "createOpenReviewsPane" "Function" "Renders accountable review state, submits scoped repair and recheck, and retains matching result focus across canonical refresh." {
     properties {
         "cascade.semanticId" "element.code.dashboard.review-ui"
         "cascade.parent" "element.component.dashboard"
@@ -6855,7 +6855,7 @@ code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class"
     }
 }
 
-code_dashboard_dependency_retry = element "renderInto" "Function" "Render compact package delta and separate canonical actions; retain unacknowledged retry identity until response." {
+code_dashboard_dependency_retry = element "renderInto" "Function" "Renders outstanding prerequisites before informational packages and distinct eligible actions." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-retry"
         "cascade.parent" "element.component.dashboard"
@@ -9836,5 +9836,315 @@ workspace_ui_audit_run_resolve = code_workspace_ui_audit_run -> code_workspace_v
 workspace_ui_audit_run_stage = code_workspace_ui_audit_run -> code_workspace_visual_stage_fn "Stages private context and scoped source copies" {
     properties {
         "cascade.semanticId" "relationship.workspace-ui-audit-run-stage"
+    }
+}
+
+// Operator-facing loading, action feedback and pinned source presentation.
+
+code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" "Presents a bounded board read failure to the operator." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-load-failure"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "reportBoardLoadFailure"
+    }
+}
+
+code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Reads canonical work document, mounts active Epic software dependency review and tier-specific readiness, and exposes retry on failure." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-bootstrap"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "bootstrapPlanViewer"
+    }
+}
+
+code_dashboard_provider_dialog = element "changeProviderRecovery" "Function" "Opens provider diagnostics, captures return focus and loads the current inventory." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.provider-dialog"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "changeProviderRecovery"
+    }
+}
+
+code_dashboard_provider_state = element "updateProviderRecoveryDialogState" "Function" "Projects current inventory, selection, pending state and action eligibility in the dialog." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.provider-dialog-state"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "updateProviderRecoveryDialogState"
+    }
+}
+
+code_dashboard_dependency_feedback = element "runAction" "Function" "Focuses adjacent pending feedback, tracks independent actions and reconciles settled results." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-feedback"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "runAction"
+    }
+}
+
+code_browse_snapshot_load = element "loadSnapshot" "Function" "Loads paged pinned snapshot, retains requested link and selection through refusal and retry, and fences obsolete generations." {
+    properties {
+        "cascade.semanticId" "element.code.architecture-browser.snapshot-load"
+        "cascade.parent" "element.component.architecture-browser"
+        "cascade.sourcePath" "cascade/war_room/static/architecture_tab.js"
+        "cascade.sourceSymbol" "loadSnapshot"
+    }
+}
+
+code_browse_target_detail = element "renderTargetDetail" "Function" "Shows verified selected declaration, source availability and authorized controls." {
+    properties {
+        "cascade.semanticId" "element.code.architecture-browser.target-detail"
+        "cascade.parent" "element.component.architecture-browser"
+        "cascade.sourcePath" "cascade/war_room/static/architecture_tab.js"
+        "cascade.sourceSymbol" "renderTargetDetail"
+    }
+}
+
+code_browse_document_open = element "openDocumentResource" "Function" "Opens adjacent pinned source or document preview, fences obsolete resources and restores trigger focus." {
+    properties {
+        "cascade.semanticId" "element.code.architecture-browser.document-open"
+        "cascade.parent" "element.component.architecture-browser"
+        "cascade.sourcePath" "cascade/war_room/static/architecture_tab.js"
+        "cascade.sourceSymbol" "openDocumentResource"
+    }
+}
+
+
+rel_dashboard_provider_dialog_to_dashboard_provider_state = code_dashboard_provider_dialog -> code_dashboard_provider_state "Projects loading and returned inventory state" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-provider-dialog-to-dashboard-provider-state"
+    }
+}
+
+rel_dashboard_dependency_retry_to_dashboard_dependency_feedback = code_dashboard_dependency_retry -> code_dashboard_dependency_feedback "Handles the explicit action and result" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-retry-to-dashboard-dependency-feedback"
+    }
+}
+
+rel_browse_controller_to_browse_snapshot_load = code_browse_controller -> code_browse_snapshot_load "Coordinates snapshot selection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-browse-controller-to-browse-snapshot-load"
+    }
+}
+
+rel_browse_controller_to_browse_target_detail = code_browse_controller -> code_browse_target_detail "Presents the verified selected target" {
+    properties {
+        "cascade.semanticId" "relationship.rel-browse-controller-to-browse-target-detail"
+    }
+}
+
+rel_browse_target_detail_to_browse_document_open = code_browse_target_detail -> code_browse_document_open "Opens the selected authorized resource" {
+    properties {
+        "cascade.semanticId" "relationship.rel-browse-target-detail-to-browse-document-open"
+    }
+}
+
+rel_browse_document_open_to_browse_resource = code_browse_document_open -> code_browse_resource "Requests pinned source or design bytes" {
+    properties {
+        "cascade.semanticId" "relationship.rel-browse-document-open-to-browse-resource"
+    }
+}
+
+dashboard_plan_bootstrap_to_epic_approval = code_dashboard_plan_bootstrap -> code_dashboard_plan_approval "Mounts epic approval controls when readiness is available" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-epic-approval"
+    }
+}
+
+dashboard_plan_bootstrap_to_feature_approval = code_dashboard_plan_bootstrap -> code_dashboard_feature_plan_approval "Mounts feature approval controls when readiness is available" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-feature-approval"
+    }
+}
+
+code_dashboard_board_load_success = element "reportBoardLoaded" "Function" "Presents successful or empty board read state." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-load-success"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "reportBoardLoaded"
+    }
+}
+
+code_dashboard_board_refresh_host = element "refreshBoard" "Function" "Wraps shared board reads and reports failure while retaining last good state." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.board-refresh-host"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "refreshBoard"
+    }
+}
+
+code_dashboard_plan_dependency_mount = element "initDependencyReviewChrome" "Function" "Mounts shared software dependency review and applies projected readiness." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-dependency-mount"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "initDependencyReviewChrome"
+    }
+}
+
+code_dashboard_dependency_settle = element "settleAction" "Function" "Waits for independent overlapping actions; fences detached or superseded renders." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-settle"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "settleAction"
+    }
+}
+
+code_dashboard_dependency_reconcile = element "reconcile" "Function" "Rereads canonical status after overlap; exposes read-only refresh after failure." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-reconcile"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "reconcile"
+    }
+}
+
+code_dashboard_dependency_read = element "readProjection" "Function" "Reads exact Epic software_dependency_status from document GET." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-read"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "readProjection"
+    }
+}
+
+code_dashboard_dependency_retire = element "retireRequestId" "Function" "Retires only the acknowledged submitted key and retry identity." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.dependency-retire"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/dependency_review_ui.js"
+        "cascade.sourceSymbol" "retireRequestId"
+    }
+}
+
+code_dashboard_plan_readiness_update = element "applyReadinessToPlanBar" "Function" "Applies current projected readiness to the Plan controls." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-readiness-update"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/epic_plan_readiness_ui.js"
+        "cascade.sourceSymbol" "applyReadinessToPlanBar"
+    }
+}
+
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Builds the canonical document read against the board snapshot." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.document-read"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_doc_with_snapshot"
+    }
+}
+
+code_dashboard_document_serialize = element "work_doc_to_dict" "Function" "Serializes document and shared work metadata." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.document-serialize"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "work_doc_to_dict"
+    }
+}
+
+rel_dashboard_board_refresh_host_to_dashboard_board_load_failure = code_dashboard_board_refresh_host -> code_dashboard_board_load_failure "Presents a failed board load" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-board-refresh-host-to-dashboard-board-load-failure"
+    }
+}
+
+
+rel_dashboard_board_refresh_host_to_dashboard_board_refresh = code_dashboard_board_refresh_host -> code_dashboard_board_refresh "Calls shared bounded board read" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-board-refresh-host-to-dashboard-board-refresh"
+    }
+}
+
+rel_dashboard_board_refresh_to_dashboard_board_load_success = code_dashboard_board_refresh -> code_dashboard_board_load_success "Reports successful projection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-board-refresh-to-dashboard-board-load-success"
+    }
+}
+
+rel_dashboard_plan_bootstrap_to_dashboard_plan_dependency_mount = code_dashboard_plan_bootstrap -> code_dashboard_plan_dependency_mount "Mounts active Epic software dependency status" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-plan-dependency-mount"
+    }
+}
+
+rel_dashboard_plan_dependency_mount_to_dashboard_dependency_retry = code_dashboard_plan_dependency_mount -> code_dashboard_dependency_retry "Calls shared renderer" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-plan-dependency-mount-to-dashboard-dependency-retry"
+    }
+}
+
+rel_dashboard_plan_dependency_mount_to_dashboard_plan_readiness_update = code_dashboard_plan_dependency_mount -> code_dashboard_plan_readiness_update "Applies current planning readiness in projection callback" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-plan-dependency-mount-to-dashboard-plan-readiness-update"
+    }
+}
+
+rel_dashboard_dependency_feedback_to_dashboard_dependency_settle = code_dashboard_dependency_feedback -> code_dashboard_dependency_settle "Settles independent POST results or refusals" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-feedback-to-dashboard-dependency-settle"
+    }
+}
+
+rel_dashboard_dependency_feedback_to_dashboard_dependency_retire = code_dashboard_dependency_feedback -> code_dashboard_dependency_retire "Retires acknowledged retry identity" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-feedback-to-dashboard-dependency-retire"
+    }
+}
+
+rel_dashboard_dependency_settle_to_dashboard_dependency_reconcile = code_dashboard_dependency_settle -> code_dashboard_dependency_reconcile "Reconciles after all overlapping actions settle" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-settle-to-dashboard-dependency-reconcile"
+    }
+}
+
+rel_dashboard_dependency_reconcile_to_dashboard_dependency_read = code_dashboard_dependency_reconcile -> code_dashboard_dependency_read "Reads current canonical projection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-reconcile-to-dashboard-dependency-read"
+    }
+}
+
+rel_dashboard_dependency_read_to_dashboard_router = code_dashboard_dependency_read -> code_dashboard_router "GET document for exact Epic" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-dependency-read-to-dashboard-router"
+    }
+}
+
+rel_dashboard_plan_bootstrap_to_dashboard_router = code_dashboard_plan_bootstrap -> code_dashboard_router "Reads canonical work document" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-router"
+    }
+}
+
+rel_dashboard_router_to_dashboard_document_read = code_dashboard_router -> code_dashboard_document_read "Dispatches document GET" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-router-to-dashboard-document-read"
+    }
+}
+
+rel_dashboard_document_read_to_dashboard_document_serialize = code_dashboard_document_read -> code_dashboard_document_serialize "Serializes canonical document" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-document-read-to-dashboard-document-serialize"
+    }
+}
+
+rel_dashboard_document_serialize_to_dashboard_review_serialization = code_dashboard_document_serialize -> code_dashboard_review_serialization "Shares metadata with Board" {
+    properties {
+        "cascade.semanticId" "relationship.rel-dashboard-document-serialize-to-dashboard-review-serialization"
+    }
+}
+
+rel_browse_snapshot_load_to_browse_projection = code_browse_snapshot_load -> code_browse_projection "GET pinned snapshot projection and remaining view metadata" {
+    properties {
+        "cascade.semanticId" "relationship.rel-browse-snapshot-load-to-browse-projection"
     }
 }

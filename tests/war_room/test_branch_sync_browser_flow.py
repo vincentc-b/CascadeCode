@@ -64,7 +64,7 @@ def branch_sync_ui_server(tmp_path, monkeypatch):
     clear_task_runs()
     root = make_repo(tmp_path, parallelism=4)
     _initial_commit(root)
-    _active_stack(root)
+    _active_stack(root, monkeypatch)
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
     _commit_on_branch(epic_wt, "epic/epic_001", "epic.txt", "epic work\n", "on epic")
     port = _free_port()

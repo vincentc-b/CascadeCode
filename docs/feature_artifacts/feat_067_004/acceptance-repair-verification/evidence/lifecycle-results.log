@@ -1,0 +1,6 @@
+=========================== short test summary info ============================
+PASSED tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow
+PASSED tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_browser_flow_busy_disabled
+PASSED tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow
+PASSED tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart
+4 passed in 273.41s (0:04:33)

@@ -1,0 +1,256 @@
+{
+  "base": "8eadbeef38b260022a563020de995a6a879fc718",
+  "source": "7131f611403f8ef3b1e139aa18f82932308102dc",
+  "target": "afb244a19a4a019bcc6f3f353d58898571ba2a1c",
+  "pre_report_candidate": "75fabcd4a3745f8b06bc7d8f232c281966c0a2a6",
+  "pre_report_candidate_tree": "0592d559de6ced35b44d92eb638397db2dc91d17",
+  "prospective_tree": "db793143d0ce6a92e79f33c1666ad26a94bf6178",
+  "target_only_merge_paths": [
+    "docs/epic_artifacts/epic_067_internal_acceptance_repairs.md",
+    "docs/epic_artifacts/epic_067_lazy_board_test_handoff.md",
+    "docs/epic_artifacts/epic_067_lifecycle_fixture_handoff.md",
+    "docs/epic_artifacts/epic_067_priority_api_fixture_handoff.md",
+    "docs/epic_artifacts/epic_067_reconstruction_test_handoff.md",
+    "docs/epics/2_active/epic_067_integrate_impeccable_ui_design_skills_into_cascade_agent_tea.md"
+  ],
+  "blobs": {
+    "cascade/war_room/static/war_room.js": {
+      "base": "451a967644c9850a98105f16916897465e6380a2",
+      "source": "203a31e71b4c85247958b83e1fc5580aa116cdd4",
+      "target": "1ff946dc8b7430199c534084b180fe0e210c2987",
+      "candidate": "cdbfd96baa8eca646796c8e8aeb0ffc81d10e6d0",
+      "merged": "cdbfd96baa8eca646796c8e8aeb0ffc81d10e6d0"
+    },
+    "cascade/war_room/static/war_room.css": {
+      "base": "7294195c48edb8d93b885035b9802664ef849f9f",
+      "source": "52d706565cad99d976f71f7c28119604015e725d",
+      "target": "7294195c48edb8d93b885035b9802664ef849f9f",
+      "candidate": "52d706565cad99d976f71f7c28119604015e725d",
+      "merged": "52d706565cad99d976f71f7c28119604015e725d"
+    },
+    "cascade/war_room/DESIGN.md": {
+      "base": "f81ee4ee64b546178d3e270c2460e759721e3bb7",
+      "source": "83b125d339da9baa7184bb9c92be53d596f71ec1",
+      "target": "c60817d01bf6372e09e3aafd39a7ee51bfda9969",
+      "candidate": "83b125d339da9baa7184bb9c92be53d596f71ec1",
+      "merged": "83b125d339da9baa7184bb9c92be53d596f71ec1"
+    },
+    "cascade/war_room/UI-DESIGN.md": {
+      "base": "69e1184e42463e7df58cc3f24c69bd783e87c056",
+      "source": "50a6a76fb4e2a157460b3ca015d890a86cd500ab",
+      "target": "69e1184e42463e7df58cc3f24c69bd783e87c056",
+      "candidate": "50a6a76fb4e2a157460b3ca015d890a86cd500ab",
+      "merged": "50a6a76fb4e2a157460b3ca015d890a86cd500ab"
+    },
+    "cascade/war_room/templates/war_room.html": {
+      "base": "d4e71391b54380454f90c3154640080615f92528",
+      "source": "e15bd26ad1b9df34f170b81910bd38474fb1c750",
+      "target": "c91eb0e2a290384635aaf608f78dec6ba6734824",
+      "candidate": "e15bd26ad1b9df34f170b81910bd38474fb1c750",
+      "merged": "e15bd26ad1b9df34f170b81910bd38474fb1c750"
+    },
+    "docs/epic_artifacts/epic_067_planning_inventory.md": {
+      "base": "2c00ff84ecec2b708cd6bab308cde7ee5a564224",
+      "source": "a402f843d65b3460bf824d78a90627f88981ca8f",
+      "target": "417401c35c3a0e99849bb48928ceb20ef385d2ad",
+      "candidate": "417401c35c3a0e99849bb48928ceb20ef385d2ad",
+      "merged": "417401c35c3a0e99849bb48928ceb20ef385d2ad"
+    },
+    "docs/epic_artifacts/epic_067_runtime_skill_recovery.md": {
+      "base": "26d3edcea1fd3ae1707e4b814677308e95ea52f5",
+      "source": "113d0f54d39074f6a1595c658b94adf07f1b69e7",
+      "target": "0ca2d236b5e4607f97efbb7daa2035e003e277fc",
+      "candidate": "0ca2d236b5e4607f97efbb7daa2035e003e277fc",
+      "merged": "0ca2d236b5e4607f97efbb7daa2035e003e277fc"
+    },
+    "tests/war_room/test_responsive_layout.py": {
+      "base": "571696583c0e15e3134d6a88ac910f02ebea93e9",
+      "source": "2b532cc23f40aa26c68d2936699ef13d7731d529",
+      "target": "416df1a7779cfb46294ef2ba1212c6218b308859",
+      "candidate": "2b532cc23f40aa26c68d2936699ef13d7731d529",
+      "merged": "2b532cc23f40aa26c68d2936699ef13d7731d529"
+    },
+    "tests/feature/test_publication.py": {
+      "base": "659b2574cecbb88020a67f280edf7fcecb167bb1",
+      "source": "30ab843fcd301ef20357cefc342132b8e38d2d9f",
+      "target": "30ab843fcd301ef20357cefc342132b8e38d2d9f",
+      "candidate": "30ab843fcd301ef20357cefc342132b8e38d2d9f",
+      "merged": "30ab843fcd301ef20357cefc342132b8e38d2d9f"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": {
+      "base": "2be2729e33178ad0fbda1ed695301c42ca3c22f0",
+      "source": "2be2729e33178ad0fbda1ed695301c42ca3c22f0",
+      "target": "2be2729e33178ad0fbda1ed695301c42ca3c22f0",
+      "candidate": "2be2729e33178ad0fbda1ed695301c42ca3c22f0",
+      "merged": "2be2729e33178ad0fbda1ed695301c42ca3c22f0"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": {
+      "base": "2a86af083fd44ed2dc1749ef5d9a46b430b3cf72",
+      "source": "2a86af083fd44ed2dc1749ef5d9a46b430b3cf72",
+      "target": "2a86af083fd44ed2dc1749ef5d9a46b430b3cf72",
+      "candidate": "2a86af083fd44ed2dc1749ef5d9a46b430b3cf72",
+      "merged": "2a86af083fd44ed2dc1749ef5d9a46b430b3cf72"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": {
+      "base": "369376b02914369d9c53d253891e9872f81fd0d4",
+      "source": "07e28d2f6f051a0d67cc7f7e4e267eb844ba5aaf",
+      "target": "d4a81c709fff2baa29ac44a6cd3b529e14a8ffce",
+      "candidate": "07e28d2f6f051a0d67cc7f7e4e267eb844ba5aaf",
+      "merged": "07e28d2f6f051a0d67cc7f7e4e267eb844ba5aaf"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": {
+      "base": "f1eec577afc8853378b1c41425a7e0e239419bf6",
+      "source": "f1eec577afc8853378b1c41425a7e0e239419bf6",
+      "target": "f1eec577afc8853378b1c41425a7e0e239419bf6",
+      "candidate": "f1eec577afc8853378b1c41425a7e0e239419bf6",
+      "merged": "f1eec577afc8853378b1c41425a7e0e239419bf6"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": {
+      "base": "c9b333f1360e891bfe683dbf0c0d620cf714e7c0",
+      "source": "c9b333f1360e891bfe683dbf0c0d620cf714e7c0",
+      "target": "c9b333f1360e891bfe683dbf0c0d620cf714e7c0",
+      "candidate": "c9b333f1360e891bfe683dbf0c0d620cf714e7c0",
+      "merged": "c9b333f1360e891bfe683dbf0c0d620cf714e7c0"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": {
+      "base": "27879a44cae91d90c9e8270862983163c68c7ead",
+      "source": "8ccc69131304ed633ff2ea073065825e83df60e0",
+      "target": "611ecc94dd47576a846c77278b82bca90f2dadb6",
+      "candidate": "8ccc69131304ed633ff2ea073065825e83df60e0",
+      "merged": "8ccc69131304ed633ff2ea073065825e83df60e0"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": {
+      "base": "23d728ee8dbbee9ef4b098073b0cea6b06d63987",
+      "source": "5ac1ce8a7beec73dedc1517db74c79b415e0c25a",
+      "target": "5ac1ce8a7beec73dedc1517db74c79b415e0c25a",
+      "candidate": "5ac1ce8a7beec73dedc1517db74c79b415e0c25a",
+      "merged": "5ac1ce8a7beec73dedc1517db74c79b415e0c25a"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": {
+      "base": "ef3aa96d7269272609c7a2f6dcc00495439b85b1",
+      "source": "57e536dec97d2a5445b70724c489d91f0fd0d450",
+      "target": "bc940398bf1f304199bf6104642d8e8de8b1e4d5",
+      "candidate": "57e536dec97d2a5445b70724c489d91f0fd0d450",
+      "merged": "57e536dec97d2a5445b70724c489d91f0fd0d450"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": {
+      "base": "48c556321ed7adb7b64fb37e9a11fe817b7ca30a",
+      "source": "48c556321ed7adb7b64fb37e9a11fe817b7ca30a",
+      "target": "48c556321ed7adb7b64fb37e9a11fe817b7ca30a",
+      "candidate": "48c556321ed7adb7b64fb37e9a11fe817b7ca30a",
+      "merged": "48c556321ed7adb7b64fb37e9a11fe817b7ca30a"
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": {
+      "base": "7cd943e95143b53835cfe1b9791dbe2ead4fc805",
+      "source": "7cd943e95143b53835cfe1b9791dbe2ead4fc805",
+      "target": "7cd943e95143b53835cfe1b9791dbe2ead4fc805",
+      "candidate": "7cd943e95143b53835cfe1b9791dbe2ead4fc805",
+      "merged": "7cd943e95143b53835cfe1b9791dbe2ead4fc805"
+    }
+  },
+  "receipts": [
+    {
+      "task": "task_067_004_001",
+      "published_commit": "87393f2b0c9ad37f670ba5c3e176cdfeeb93f102",
+      "deliverable": "1bd5626b3fd23c67cb4d4fbdaf3ed004b3c603bc",
+      "merge": "0416b6584efa1b5769a8f0f0154ec306f1e8f494",
+      "ledger_sha256": "f929fba4b21db59c4b851336b5d2d566eba86ef506ce69e3b67cad1baa396901"
+    },
+    {
+      "task": "task_067_004_003",
+      "published_commit": "d87bf559e825cefd6474655a5a7b9ed75ddbfbac",
+      "deliverable": "33a4a074eeafaeccc66a36422ffde54f7d68db56",
+      "merge": "c1b905464af8cf175e6b5ccda40e1d0b6c897c2d",
+      "ledger_sha256": "e4d830a15cb898a1b7343cb41c117bc31a1a43f86f60fe7f69ab5a8f4dd94be2"
+    },
+    {
+      "task": "task_067_004_002",
+      "published_commit": "f7f3dd82ecaeec68cc90d7524a50195822e4df36",
+      "deliverable": "a979fe5a9ea81965f59f1c82c8f1da527c505dcf",
+      "merge": "917f7f5eb3e4ecef8e8fb8b7bc1ef84f92fa51b7",
+      "ledger_sha256": "2018e7ad731014803ccc2bfb87e74897495698c6d252571b7710d59592509e1d"
+    },
+    {
+      "task": "task_067_004_004",
+      "published_commit": "47952a6f700354387abfdf8b771aa9613127706f",
+      "deliverable": "ecc63fe74d0eecca7620f9c7800b90d8a5d25fc9",
+      "merge": "e58188edf2dbf5f869e6321249f6210247de592c",
+      "ledger_sha256": "5ac355820c37a8ae1e17c8ac0f6265d5e6be8cdd2f3c9fa2102134ad1b37b874"
+    },
+    {
+      "task": "task_067_004_005",
+      "published_commit": "eca7b0572c824bc6b8617893589604c794779dd9",
+      "deliverable": "f10923aba5d002c67718ca2220b21bb885814f2c",
+      "merge": "dbbfd92f4403b567b655dd083be548760219774b",
+      "ledger_sha256": "42864c735c61bd883ec8579faa58dbb3135f846a89fea8138655eb61579b87e9"
+    },
+    {
+      "task": "task_067_004_006",
+      "published_commit": "429ae2742c72e830c05552dfb963ad8234b21927",
+      "deliverable": "c65ea051cefdab83becdab38470673eaa28cbddf",
+      "merge": "f7cef9cba2c94bcdebf4d3b561479ff4e6fa86d4",
+      "ledger_sha256": "78e06c6bdacdfc194744d0036bc3dbe78d441363301193acc9348e9130e24a9c"
+    },
+    {
+      "task": "task_067_004_007",
+      "published_commit": "54c054794bdd1b179371fccba8273d905cefd65b",
+      "deliverable": "85bbd22557f7e5f53ba75d24d033d8ae1d97c819",
+      "merge": "4fe639238d0febc299e5d7d0a57e1ee875b5fc88",
+      "ledger_sha256": "543711d1c687350c9003192e8131bb73f614251d29022cfd18c9c22868a7b45f"
+    },
+    {
+      "task": "task_067_004_008",
+      "published_commit": "d9b1c622bcd9f320bf182a3291a2081930df5fb2",
+      "deliverable": "f862f6870758a6c3c3f4b57d3e4d1fcc7c3f38bc",
+      "merge": "69510647180cc1c360c99e1e5a5c8b74498c1a69",
+      "ledger_sha256": "59ee6c26dce0b4413d52d60f83420e8e47a443975b902bd3734c0846e52f94fc"
+    },
+    {
+      "task": "task_067_004_009",
+      "published_commit": "b6f915c5785edb0ecd74e8daf72d537ac3cce1c4",
+      "deliverable": "fbacc809b3b195950896272c59af01c6d39c499c",
+      "merge": "181b4d0ef797ba52ed616f0cafb5e927b5755884",
+      "ledger_sha256": "f517f85373d46c9a7778e0aafee396b4e830ea994fd6ecc6287fda7c1f293031"
+    },
+    {
+      "task": "task_067_004_010",
+      "published_commit": "958881eb9a40a3a5a955b961d4b919ff2cc38b00",
+      "deliverable": "a16baf8e6da5eea8a7e2de0a6260416dde5ab0cb",
+      "merge": "c9ea9cef79d63ba5d4a5ef34d90a8de37495ac28",
+      "ledger_sha256": "96b0ecadfab7a35257885a0df6c9f6edf0e9afa70f5de9bc72778e2510818243"
+    },
+    {
+      "task": "task_067_004_011",
+      "published_commit": "5eaf903d96e9c1c1e5a1516c857f66f221d84ee0",
+      "deliverable": "fae6c3370341ffb586483219a8ae64824be02635",
+      "merge": "5e88a5cdafae7acda4e0c935a300477c02cc5744",
+      "ledger_sha256": "98c110f644537309de03af8b13e38e01d053dc025e27c5a69d670f3c93055e34"
+    },
+    {
+      "task": "task_067_004_012",
+      "published_commit": "e72ec01b4e79f8b1f74fe34d9bfe2427f22e845b",
+      "deliverable": "427d5d8f6fe31de6aa2220fd01b239978e386e0d",
+      "merge": "9198bcbc185f441f26750df6b58ee8fca979e14b",
+      "ledger_sha256": "cebc92a0387c32aae6f3af5169e53a90b544b9d40a0c537d95481e27c49ea3be"
+    },
+    {
+      "task": "task_067_004_013",
+      "published_commit": "7131f611403f8ef3b1e139aa18f82932308102dc",
+      "deliverable": "1e5312c03b9a4020bcc8a446851fb20c523d5e01",
+      "merge": "3f934c10c517abfdbae27302a8d051af0eb3721f",
+      "ledger_sha256": "6b897464694119704c3834747cb6e6d558982820396b0dce933891e5a29cc1cf"
+    }
+  ],
+  "managed_review": {
+    "url": "https://github.com/vincentc-b/CascadeCode/pull/366",
+    "current_generation": 2,
+    "source_branch": "feat/feat_067_004",
+    "target_branch": "epic/epic_067",
+    "source_head": "7131f611403f8ef3b1e139aa18f82932308102dc",
+    "target_head": "afb244a19a4a019bcc6f3f353d58898571ba2a1c",
+    "closed": false,
+    "publication_action_id": "feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521"
+  },
+  "retained_evidence_count": 57,
+  "retained_evidence_manifest_blob": "ca514acd259dfaa6ab20adbca1612e6b7dced168"
+}

@@ -1,0 +1,48 @@
+{
+  "revision": "e8bcdfafbe5caf65aea29a2ada98067b7e03f6b7",
+  "provider": "codex",
+  "model": "gpt-6.2-sol",
+  "reasoning": "medium",
+  "pins": {
+    "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable-source.tar.gz": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+    "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
+  },
+  "archive_members": {
+    "ENGINE_VERSION": "2ca68d9843db5641ad1cf7ef92e132f7b78282cb40a8b623d78eb57b1a91f040",
+    ".agents/skills/impeccable/SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+    ".agents/skills/impeccable/reference/shape.md": "e037e5165c316255fde107dadfbdd34aaf9064941c751a066bf57014d48e2317",
+    ".agents/skills/impeccable/reference/operate.md": "66db3c97508195074f8dbaee1bf964dc69424c99d3d0ac2b65bc8ceac966e37f",
+    ".agents/skills/impeccable/reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+    ".agents/skills/impeccable/reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    ".agents/skills/impeccable/reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9",
+    ".agents/skills/impeccable/reference/craft-floor.md": "af89bf8e7209a4b35dec426ccab416cab543bd84740b729c42c10e309a6999bc",
+    ".agents/skills/impeccable/reference/polish.md": "e5f14064b59379f7c1fe1939485806342108b055f79c1fd1eda49516f8f4389c",
+    ".agents/skills/impeccable/reference/layout.md": "9d5546711d51122cb47ec855a7e7f223bfb9ceed22f04fbd7add431c7dd26b02",
+    ".agents/skills/impeccable/reference/harden.md": "4167eb7fc456cdfe09ff0ac2dbcb5e59cee57e590137aab6cc8ec08aafb6d775",
+    ".agents/skills/impeccable/reference/adapt.md": "fa68e46b9d163923717da6b3826782ded4a4d32434553994b5dd10bdf08d7399"
+  },
+  "source_hashes": {
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "skills/design/SKILL.md": "dda709ad9b9fd584b8894c1f4355bdc29a5fd53b1ca480cd4f270dbe486ea5b2",
+    "skills/roles/frugal_engineering/SKILL.md": "c8c4c01cb2be021c55a4d99e74e06fce79154ba9ebfae3b6eb47ad29ed2cd479",
+    "skills/roles/software_developer/SKILL.md": "8489b86e46405c4ccd02b66ddbc6dee6aa4628e66a387c55ff4a5856b9ecfb58",
+    "skills/roles/code_reviewer/SKILL.md": "5cb37b69c2768dd7e001f39de7fc77e1feae5433175f50a7b4ea9cc2df384609",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "cascade/workspace/visual_context.py": "0a74e0ae423252160a04024ad7a660879bb4910b62283871a7bc820ef927d85f",
+    "cascade/workspace/ui_audit.py": "636e420c9b69809dc441d388c034ab129bcaf7f6e7e9f9af10b21f3ab5bdd6e5",
+    "DESIGN.md": "f373b630293f4b2c90de6841c838d8d436adc73016064052d548d2dc98a6fa01",
+    "cascade/war_room/DESIGN.md": "115d4f927ac5c358b0f19d9da0fe98778d87668f32787f9230c363bb9302a1b1",
+    "cascade/workspace/DESIGN.md": "42309751e924e6ca85945fee5c27d382b15b34802ffac7bd3f6f71b6713fc85a",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconstruction-evidence.json": "d3c65cc705bda706132e7d46048eedc6fcd2032e3e902e5ce858ddede7a77e7c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": "edcff00e0c0087ad94febaf20eb28d50665dfa28cbdd3b05cbdfdeaa4b3bd2cf",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/historical-evidence-inventory.json": "dea781d17a2e6cec23e18b06ca16596502adf46d4ab81c5ae58c861f33fe397c",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/final-validation-report.json": "b7b302df9d29f9bec83331c61b74c3c0d5b0d41468a1762278edca46a9ace1bd",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": "968f681ddc06404bebf2884d89ff0887aa90a7c1f4ec4ea888e568e2485c1629",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md": "297a72b6c5319af5904a45765507d936c59f1e0a38904c664d76afb86cf0ba76",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": "ef9d35ff01e992440d847b5de26ad9f6454063093a4eb46c6d122533e2a40a3b",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/reconciliation-report.json": "80b5fe7bd96a16ba2e65d2d8a551a9aba96bcde6e50ca6d47173c12c91c45fc6",
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/replay-ledger.json": "f8d7d73a8069cce38621e1326ffa9bd1e642fa3d6d79b1c2848644db463c0b08"
+  }
+}
