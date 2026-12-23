@@ -279,3 +279,42 @@ the diagnosis and negative/restart controls above; neither the link correction
 nor architecture publication establishes downstream convergence. Return causal
 Feature 001 admission evidence to that owner if diagnosis establishes it. Scope,
 sequential dependencies and human approval authority remain unchanged.
+
+## Feature 002 pre-history-change Watchdog evidence
+
+Feature 002 reports Task 002 reproduced both owner-repair journey failures on
+integration input `5dde5649a`, which includes Task 001 delivery and precedes
+history change `6c5927694`. Reported command:
+`PYTHONPATH=<baseline checkout> python -m pytest -q tests/test_late_repair_convergence.py -k watchdog_owner_repair_delivers --tb=short`.
+Result: two failed, twelve deselected, 102.08 seconds; recorded in Feature
+decision `dec_003`. This is Feature-reported evidence, not an Epic rerun.
+
+The split-roots case returned from `try_complete_feature` before the injected
+post-push receipt interruption. The colocated case's independent postcheck
+returned `pending:repair_generation_verified` rather than the expected
+`pending:loaded_runtime_current`. Both warn that current obligation admission
+is not persisted. These results isolate the symptoms from the reported history
+change; they establish neither pre-Task-001 origin nor causal ownership. They
+also do not establish that the earlier split-root dispatch failure has the same
+cause.
+
+Feature 002 Task 003 must independently rerun against its exact integrated
+candidate and retain stage diagnostics, durable obligations, generation,
+claim/budget, publisher and postcheck receipts. Feature 002 retains any causal
+durable-continuation defect. Feature 003 owns triage and correction of proven
+execution, publisher or verifier-admission defects within its existing contract.
+Feature 004 retains closeout/Watchdog postcheck diagnosis and independent
+end-to-end acceptance, including the earlier findings above. Compare baseline
+and candidate under equivalent bounds; return causal evidence to the proper
+owner before assigning a correction. No duplicate corrective Task, relaxed
+timeout, fabricated obligation or acceptance waiver follows from these reports.
+Supported-path failures remain unresolved until independently dispositioned.
+
+This routes existing acceptance work without changing the canonical plan,
+Feature dependencies, approvals or implementation ownership. Existing Feature,
+Watchdog and shared publication/postcheck design and native Code owners remain
+applicable. Landscape/context, containers, components, Code and behavioral views
+need no edit for this evidence-only handoff: it introduces no implementation,
+interface, state or architecture change. Implementing owners must reconcile
+actual changed symbols and normal/refusal/restart behavior before delivery.
+No new architecture publication, sign-off, test run or branch update is claimed.
