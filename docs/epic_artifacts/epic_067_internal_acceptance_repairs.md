@@ -2,6 +2,46 @@
 
 ## Managed publication refusal and fresh-parent handoff
 
+### Completion-reconciliation diagnostic handoff
+
+Acknowledged Feature request `feat067004-supervise-delivery-recovery-60f2822c`.
+Fresh Epic `supervise_child(action="inspect")` again reports Feature 004
+**active**, with no incidents. The Feature reports its guarded completion
+request refused `incident_no_longer_matches`, receipt
+`feat_067_004:feature_recovery:f5384337af3e0ac58cd73d92`, on audit generation
+`sha256:60f2822c0c4cd74a2681886a9cf75c2f1fe56e8b0a193ca8042fb4d1e6bae736`.
+Its candidate remains `resume_owner_with_fresh_parent`; no MR identity or
+verified parent refresh is established. This is not evidence of a failed
+ordinary completion pass: the guarded adapter refused before that operation.
+
+Read-only source review identifies the next diagnostic boundary precisely:
+`cascade/completion_reconcile.py::reconcile_completion` calls
+`cascade/boss/rollup.py::try_complete_feature` for active Features and catches
+`GitError`/`OSError`, logging `Feature completion failed for %s; will retry`.
+The rollup calls `ensure_feature_review` after its actual gates pass.
+`cascade/feature/boot.py::boot_feature` pins the parent through `pin_parent`
+after accepted backend resolution; an ordinary queued owner continuation alone
+does not prove that boot ran or the pin changed.
+
+Return control for the Supervisor's ordinary post-turn reconciliation. Required
+next evidence is the managed MR identity, or the actual completion/publication
+gate result or logged exception and its precise prerequisite. If the parent
+remains stale, refresh it through the authorized lifecycle and verify the
+resulting pin before retrying an action requiring a matching audit incident.
+Do not repeatedly invoke the mismatched recovery adapter, manually change
+Feature metadata/refs, invoke product lifecycle functions from this Epic
+checkout, or create a duplicate repair or unmanaged review.
+
+All thirteen completed Tasks, final role sign-offs and the independent 293-pass
+report (including the original 27 cases) retain their recorded acceptance.
+Original issues #360–#362 remain open pending authoritative reviewed delivery;
+the offline promotion defect remains Epic-owned under `dec_013`/`dec_014`.
+This handoff changes only an Epic work artifact: existing final DESIGN/C4
+review remains applicable at every level because no runtime, interface,
+persistence, source symbol or diagram changes. Checks here are canonical child
+inspection, read-only source review and `git diff --check`; no tests or renders
+were rerun and no new plan approval or lifecycle completion is claimed.
+
 ### Follow-up recovery receipt
 
 Acknowledged the Feature's final reconciliation/publication handoff at
