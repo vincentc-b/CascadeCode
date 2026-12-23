@@ -1456,8 +1456,12 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         assert prepared[0]["incident_budget_id"]
     first = reconcile_open_review_health(root)[0]
     assert first["outcome"] == "routed", repr(first)
+    admitted, = feature_repair_actions(feature, root=root)
+    approved_before_replay = read_doc(feature, root=entries[1].path).meta.approved_at
     if mandatory:
+        from cascade.task.incident_budget import read_incident_budget
         assert first["action_id"] == prepared[0]["action_id"]
+        budget_before_replay = read_incident_budget(admitted["incident_budget_id"], root=root)
     # The owner has been scheduled but no provider has been invoked. Reload
     # the observer, then rejoin the persisted generation from two callers.
     import importlib
@@ -1480,8 +1484,12 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert wakeups == [feature]
     actions = feature_repair_actions(feature, root=root)
     assert len(actions) == 1
+    for field in ("request_id", "request_digest", "generation", "approval_reference",
+                  "scope_reference", "source_head", "target_head", "incident_budget_id"):
+        assert actions[0].get(field) == admitted.get(field)
+    assert read_doc(feature, root=entries[1].path).meta.approved_at == approved_before_replay
     if mandatory:
-        from cascade.task.incident_budget import read_incident_budget
+        assert read_incident_budget(actions[0]["incident_budget_id"], root=root) == budget_before_replay
         assert actions[0]["request_evidence"]["check_request"]["mandatory_runs"]["pipeline"]["generation"] == 10
         assert read_incident_budget(actions[0]["incident_budget_id"], root=root)["status"] == "active"
         from cascade.agent.graph_turn import _mandatory_repair_turn

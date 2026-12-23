@@ -998,27 +998,38 @@ def test_registered_open_chain_refreshes_coordination_descendants_and_recovers_c
         persist_feature_dispatch_selection(FeatureDispatchSelection(feature, target_ref, predecessor), root=root)
         target_ref, target_old, target_head, predecessor = source_ref, source_old, source_head, feature
     save_registry(root, entries)
+    remote = tmp_path / "stacked-forge.git"
+    git(tmp_path, "init", "--bare", str(remote))
+    git(root, "remote", "add", "origin", str(remote))
+    git(root, "push", "origin", *(entry.branch for entry in entries))
+
+    for row in snapshots.values():
+        for branch, head in (("source_branch", "source_revision"), ("target_branch", "target_revision")):
+            assert row[head] == git(root, "ls-remote", "origin", f"refs/heads/{row[branch]}").split()[0]
+
     monkeypatch.setattr(review_health, "detect_forge", lambda *_: "github")
     monkeypatch.setattr(review_health, "merge_request_snapshot", lambda _root, mr: snapshots[mr.url])
 
-    # An earlier unadmitted repair has the original remote pins and an
-    # outdated local pair. Passive green refresh can dispose of that exact
+    # Two earlier unadmitted repairs preserve the original remote pins and
+    # outdated local pairs. Passive green refresh may dispose of each exact
     # generation using the existing absence proof.
-    first = original[feature_ids[0]]
-    waiting = admit_open_review_repair(
-        feature_ids[0], "review-health:prior-observation", root=root,
-        reason="merge_conflict", requesting_parent_id="epic_001",
-        evidence={"review_health": {"observation": {
-            "local_source_head": first["source_head"], "local_target_head": first["target_head"]
-        }}},
-        approval_reference="review-health:prior", scope_reference="review-health:prior",
-        review_url=first["url"], review_forge=first["forge"],
-        source_ref=first["source_branch"], target_ref=first["target_branch"],
-        observed_source_head=first["source_head"], observed_target_head=first["target_head"],
-        observed_review_generation=0,
-    )
-    assert waiting["waiting"] and not waiting["admitted"], waiting
-    waiting_action, = repair.feature_repair_actions(feature_ids[0], root=root)
+    waiting_actions = {}
+    for feature in feature_ids[:2]:
+        prior = original[feature]
+        waiting = admit_open_review_repair(
+            feature, "review-health:prior-observation", root=root,
+            reason="merge_conflict", requesting_parent_id="epic_001",
+            evidence={"review_health": {"observation": {
+                "local_source_head": prior["source_head"], "local_target_head": prior["target_head"]
+            }}},
+            approval_reference="review-health:prior", scope_reference="review-health:prior",
+            review_url=prior["url"], review_forge=prior["forge"],
+            source_ref=prior["source_branch"], target_ref=prior["target_branch"],
+            observed_source_head=prior["source_head"], observed_target_head=prior["target_head"],
+            observed_review_generation=0,
+        )
+        assert waiting["waiting"] and not waiting["admitted"], waiting
+        waiting_actions[feature], = repair.feature_repair_actions(feature, root=root)
 
     # Dirty material blocks the observation before the registry pin changes.
     dirty = entries[-1].path / "untracked.txt"
@@ -1044,14 +1055,69 @@ def test_registered_open_chain_refreshes_coordination_descendants_and_recovers_c
         assert record["source_head"] == snapshots[record["url"]]["source_revision"]
         assert record["original_open_source_head"] == original[feature]["source_head"]
         actions = repair.feature_repair_actions(feature, root=root)
-        if feature == feature_ids[0]:
+        if feature in waiting_actions:
             disposed, = actions
             assert disposed["phase"] == "superseded_unexecuted"
-            assert disposed["request_digest"] == waiting_action["request_digest"]
-            assert disposed["source_head"] == waiting_action["source_head"]
+            for field in ("action_id", "generation", "request_digest", "request_id", "source_head",
+                          "target_head", "approval_reference", "approved_at"):
+                assert disposed[field] == waiting_actions[feature][field]
             assert not disposed.get("reserved_task_id")
+            assert not disposed.get("incident_budget_id")
         else:
             assert actions == []
+
+    # Mirror a native base retarget after a predecessor has really landed on
+    # the registered Epic. The predecessor's accepted registry row is input
+    # evidence; the retarget and fresh open observation use production tools.
+    from cascade.stacked_dispatch import (
+        read_feature_dispatch_selection, reconcile_stacked_native_retargeting,
+    )
+    first_feature, second_feature, _ = feature_ids
+    first_record = review.review_record_for_feature(first_feature, root=root)
+    git(epic_checkout, "merge", "--no-ff", entries[1].branch, "-m", "land predecessor")
+    epic_head = repair.head_sha(epic_checkout)
+    git(root, "push", "origin", entries[0].branch)
+    review._update_record(root, first_feature, {
+        "closed": True, "state": "merged", "accepted_merge_sha": epic_head,
+        "accepted_source_head": first_record["source_head"],
+        "accepted_target_head": first_record["target_head"],
+    })
+    second_record = review.review_record_for_feature(second_feature, root=root)
+    retargeted = _periodic_snapshot({
+        **second_record, "target_branch": entries[0].branch, "target_head": epic_head,
+    }, approval="approved")
+    retargeted["review_identity"].update(forge="github", number=second_record["number"])
+    snapshots[second_record["url"]] = retargeted
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _root, mr: snapshots[mr.url])
+    assert reconcile_stacked_native_retargeting(root)["reconciled"] == [second_feature]
+    selection = read_feature_dispatch_selection(second_feature, root=root)
+    assert selection.predecessor_id is None and selection.base_branch == entries[0].branch
+    retarget_result = review_health.reconcile_open_review_health(root, owner_id=second_feature)[0]
+    assert retarget_result["outcome"] == "waiting", retarget_result
+    assert retarget_result["reason"] == "current_candidate_pair_unproven"
+    # The previous source-bound run cannot verify the retargeted pair. A new
+    # published coordination commit and fresh run establish the exact pair.
+    git(entries[2].path, "commit", "--allow-empty", "-m", "refresh retargeted source")
+    git(root, "push", "origin", entries[2].branch)
+    current_second = review.review_record_for_feature(second_feature, root=root)
+    fresh = _periodic_snapshot({
+        **current_second, "source_head": repair.head_sha(entries[2].path),
+        "target_head": epic_head,
+    }, approval="approved")
+    fresh["review_identity"].update(forge="github", number=second_record["number"])
+    check = fresh["required_check_results"]["checks"]["Recovery contract"]
+    check["generation"] = check["identity"]["run_id"] = 42
+    snapshots[second_record["url"]] = fresh
+    retarget_result = review_health.reconcile_open_review_health(root, owner_id=second_feature)[0]
+    assert retarget_result["outcome"] == "healthy", retarget_result
+    current_second = review.review_record_for_feature(second_feature, root=root)
+    assert current_second["target_head"] == epic_head
+    assert current_second["url"] == second_record["url"]
+    assert current_second["original_open_target_head"] == original[second_feature]["target_head"]
+    assert not current_second.get("closed")
+    retained, = repair.feature_repair_actions(second_feature, root=root)
+    assert retained["phase"] == "superseded_unexecuted"
+    assert retained["request_digest"] == waiting_actions[second_feature]["request_digest"]
 
     # Ordinary direct-parent recovery can admit a mandatory failure against
     # the registered predecessor while preserving the completed work receipt.
@@ -1109,6 +1175,10 @@ def test_registered_open_chain_refreshes_coordination_descendants_and_recovers_c
     ("dirty", None, "repair_checkout_dirty_or_unreadable"),
     ("unrelated", None, "stale_source_head"),
     ("stale_parent", None, "parent_authority_changed"),
+    ("wrong_review", None, "stale_review_evidence"),
+    ("wrong_target", None, "stale_review_evidence"),
+    ("missing_target", None, "review_checkout_missing"),
+    ("approval_lost", None, "feature_approval_changed"),
 ])
 def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatch, mode, lane, reason):
     import subprocess
@@ -1163,6 +1233,16 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         git(source.path, "reset", "--hard", unrelated)
     elif mode == "stale_parent":
         request["requesting_parent_id"] = "epic_999"
+    elif mode == "wrong_review":
+        request["review_url"] = "https://example.test/pulls/9"
+    elif mode == "wrong_target":
+        request["target_ref"] = "feat/feat_999"
+    elif mode == "missing_target":
+        save_registry(root, [source])
+    elif mode == "approval_lost":
+        doc = read_doc("feat_001", root=source.path)
+        doc.meta.approved_at = None
+        write_doc(doc, root=source.path)
     wakeups = []
     monkeypatch.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda _: False)
     monkeypatch.setattr("cascade.workspace.kickoff.kickoff_graph_queue_event", lambda owner, **kw: wakeups.append(owner) or True)
@@ -1190,7 +1270,29 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
     assert first["classification"]["lane"] == lane, first
     assert first["classification"]["reason"] == reason
     action, = repair.feature_repair_actions("feat_001", root=root)
-    assert action["classification"]["material"]["merge_bases"] == [base]
+    material = action["classification"]["material"]
+    assert material["merge_bases"] == [base]
+    assert material["source_tree"] == git(root, "rev-parse", f"{source_head}^{{tree}}")
+    assert material["target_tree"] == git(root, "rev-parse", f"{target_head}^{{tree}}")
+    if lane == "mechanical":
+        # Independently calculate the merge tree in the fixture repository
+        # and inspect both branches' contributions.
+        import os
+
+        env = {**os.environ, "GIT_INDEX_FILE": str(tmp_path / "independent-merge-index")}
+        subprocess.run(["git", "read-tree", "-i", "-m", base, source_head, target_head],
+                       cwd=root, env=env, check=True, capture_output=True)
+        merged_tree = subprocess.check_output(["git", "write-tree"], cwd=root, env=env, text=True).strip()
+        assert material["merged_tree"] == merged_tree
+        assert not material["conflict_paths"]
+        if mode == "clean":
+            assert git(root, "show", f"{merged_tree}:epic.txt") == "epic"
+            assert git(root, "show", f"{merged_tree}:feature.txt") == "feature"
+        else:
+            assert git(root, "show", f"{merged_tree}:shared.txt") == "same"
+    else:
+        assert material["conflict_paths"] == ["shared.txt"]
+        assert material["merged_tree"] is None
     assert action["source_head"] == source_head and action["target_head"] == target_head
     assert action["approval_reference"] == "approved-plan"
     replay = admit_open_review_repair("feat_001", "repair-8", root=root, **request)

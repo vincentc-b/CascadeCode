@@ -32,7 +32,6 @@ def test_stale_review_poll_preserves_parallel_close_retarget_and_new_review(
     state_path.write_text(json.dumps({"feat_001": _record("feat_001")}), encoding="utf-8")
     monkeypatch.setattr(review, "locate_trunk", lambda value: Path(value))
     monkeypatch.setattr(review, "get_integration_worktree", lambda *_args: None)
-    monkeypatch.setattr(review, "_finalize_merged_review_record", lambda *_args, **_kwargs: True)
 
     polling = threading.Event()
     release = threading.Event()
@@ -43,7 +42,7 @@ def test_stale_review_poll_preserves_parallel_close_retarget_and_new_review(
             polling.set()
             assert release.wait(5)
             return {"state": "open", "comments": [{"id": "comment-1", "body": "Please check this."}]}
-        return {"state": "merged", "comments": []}
+        raise AssertionError("only the stale poll should query the forge")
 
     monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
 
@@ -58,10 +57,11 @@ def test_stale_review_poll_preserves_parallel_close_retarget_and_new_review(
     try:
         assert polling.wait(5)
         review.persist_review_target_branch("feat_001", "epic/epic_002", root=root)
-        review.reconcile_feature_review_completions(root)
-        current = json.loads(state_path.read_text(encoding="utf-8"))
-        current["feat_002"] = _record("feat_002")
-        state_path.write_text(json.dumps(current), encoding="utf-8")
+        # Establish the competing durable writes through the real registry
+        # lock. This race exercises persistence, independent of the full
+        # accepted-merge proof and closeout workflow.
+        assert review._update_record(root, "feat_001", {"closed": True})
+        assert review._update_record(root, "feat_002", _record("feat_002"), create=True)
     finally:
         release.set()
         thread.join(timeout=5)

@@ -40,7 +40,7 @@ from cascade.feature.repair import (
 )
 from cascade.agent.types import RoleResult
 from cascade.task.action_recovery import recovery_actions
-from cascade.task.execution import mark_running
+from cascade.task.execution import execution_view, mark_running
 from cascade.task.git_tools import swe_commit, swe_run_tests
 from cascade.task.incident_budget import (
     POLICY_VERSION,
@@ -1811,3 +1811,180 @@ def test_prepared_repair_refusals_are_typed_and_preserve_durable_state(
         for event in read_events("feat_001", 0, root=root)[0]
         if event.type == "FeatureRepairAuthorized"
     ]
+
+
+def test_completed_stacked_recovery_reserves_mandatory_repair_once(tmp_path, monkeypatch):
+    """A completed real Task survives exact open-review refresh and parent recovery."""
+    import importlib
+
+    from cascade import review_health, tracking
+    from cascade.epic.recovery import recover_feature
+    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.repair import feature_repair_actions
+    from cascade.stacked_dispatch import FeatureDispatchSelection, persist_feature_dispatch_selection
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, load_registry, save_registry,
+    )
+    from tests.test_tracking_find import _github_evidence_runner
+
+    root, source, completed_task = _completed_feature(tmp_path, role_skills=True)
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    assert epic is not None
+    exclude = root / ".git/info/exclude"
+    with exclude.open("a") as stream:
+        stream.write("\n.cascade/\ndocs/_queue/\ndocs/_comments/\ndocs/_war_room/\n")
+    move_doc("feat_001", "completed", root=source.path)
+    prepare_feature_publication("feat_001", root=root)
+    approval = read_doc("feat_001", root=source.path).meta.approved_at
+    original_receipt = read_doc(completed_task, root=source.path).meta.path.read_bytes()
+    original_merges = [
+        event.payload for event in read_events("feat_001", 0, root=root)[0]
+        if event.type == "TaskMerged"
+    ]
+    execution_receipt = execution_view(completed_task, root=root)
+    assert approval and original_merges
+    assert execution_receipt["health"] == "succeeded"
+
+    predecessor = "feat_002"
+    target_ref = f"feat/{predecessor}"
+    add_doc(epic.path, id=predecessor, title="Predecessor", tier="feature",
+            parent="epic_001", status="completed")
+    base = _git(epic.path, "rev-parse", "HEAD")
+    target = integration_worktree_path("feature", predecessor, trunk=root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _git(root, "worktree", "add", "-b", target_ref, str(target), base)
+    save_registry(root, [*load_registry(root), IntegrationWorktree(
+        "feature", predecessor, target_ref, target, base,
+    )])
+    persist_feature_dispatch_selection(
+        FeatureDispatchSelection("feat_001", target_ref, predecessor), root=root,
+    )
+
+    remote = tmp_path / "original-review.git"
+    _git(tmp_path, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    original_source = _git(source.path, "rev-parse", "HEAD")
+    original_target = _git(target, "rev-parse", "HEAD")
+    record = {
+        "url": "https://github.com/example/project/pull/366", "number": "366",
+        "forge": "github", "source_branch": source.branch, "target_branch": target_ref,
+        "source_head": original_source, "target_head": original_target,
+        "state": "open", "closed": False,
+    }
+    review._store_review_generation(root, "feat_001", record, generation=0, action_id=None)
+    (root / "cascade.toml").write_text(
+        '[automation]\nenabled = true\nmandatory_review_checks = ["Recovery contract"]\n'
+        '[validation]\nreview_command = ["python3", "-m", "pytest", "test_product.py", "-q"]\n'
+    )
+    _git(source.path, "commit", "--allow-empty", "-m", "published owner checkpoint")
+    _git(target, "commit", "--allow-empty", "-m", "published predecessor checkpoint")
+    _git(root, "push", "origin", source.branch, target_ref)
+    source_head = _git(source.path, "rev-parse", "HEAD")
+    target_head = _git(target, "rev-parse", "HEAD")
+    assert source_head != original_source and target_head != original_target
+    assert not _git(source.path, "status", "--porcelain")
+    assert not _git(target, "status", "--porcelain")
+
+    observed = {"head": original_source, "conclusion": "success", "run": 41,
+                "approval": "APPROVED"}
+    def snapshot(repo, mr):
+        # The scripted forge reads actual published refs; only check transport
+        # is synthetic. An old successful run cannot certify either new pin.
+        published_source = _git(repo, "ls-remote", "origin", f"refs/heads/{mr.source_branch}").split()[0]
+        published_target = _git(repo, "ls-remote", "origin", f"refs/heads/{mr.target_branch}").split()[0]
+        return tracking.merge_request_snapshot(repo, mr, runner=_github_evidence_runner(
+            mr, policy={"contexts": []}, source_sha=published_source,
+            target_sha=published_target, review_decision=observed["approval"], checks=[{
+                "id": observed["run"], "name": "Recovery contract",
+                "head_sha": observed["head"],
+                "status": "in_progress" if observed["conclusion"] == "pending" else "completed",
+                "conclusion": None if observed["conclusion"] == "pending" else observed["conclusion"],
+            }],
+        ))
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    # Interrupt delivery after the durable queue append. Admission, registry,
+    # ownership, receipt checks and subsequent child reservation remain real.
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_graph_queue_event", lambda *_a, **_kw: False)
+
+    stale = review_health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert stale["outcome"] == "waiting", stale
+    assert not feature_repair_actions("feat_001", root=root)
+    observed.update(head=source_head, run=42, conclusion="pending", approval="REVIEW_REQUIRED")
+    pending = review_health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert pending["outcome"] == "waiting", pending
+    assert not feature_repair_actions("feat_001", root=root)
+    observed.update(conclusion="success")
+    approval_wait = review_health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert approval_wait["wait_type"] == "approval_only_wait", approval_wait
+    assert not feature_repair_actions("feat_001", root=root)
+    observed.update(approval="APPROVED")
+    healthy = review_health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+    assert healthy["outcome"] == "healthy", healthy
+    refreshed = review.review_record_for_feature("feat_001", root=root)
+    assert refreshed["source_head"] == source_head and refreshed["target_head"] == target_head
+    assert refreshed["original_open_source_head"] == original_source
+    assert not feature_repair_actions("feat_001", root=root)
+    assert read_doc("feat_001", root=source.path).meta.children == [completed_task]
+
+    mr = MergeRequest(record["url"], record["number"], "github", source.branch, target_ref, False)
+    concurrent_snapshot = snapshot(root, mr)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        updates = list(pool.map(lambda _: review.record_feature_review_evidence(
+            "feat_001", concurrent_snapshot, root=root, expected_review=refreshed,
+        ), range(2)))
+    assert sorted(updates) == [False, True]
+    current = review.review_record_for_feature("feat_001", root=root)
+    assert current["review_evidence_revision"] == refreshed["review_evidence_revision"] + 1
+    assert current["original_open_source_head"] == original_source
+    assert current["original_open_target_head"] == original_target
+
+    # Local target may advance again without changing the published pair.
+    _git(target, "commit", "--allow-empty", "-m", "unpublished predecessor coordination")
+    observed.update(conclusion="failure", run=43)
+    routed = recover_feature("feat_001", epic_id="epic_001", root=root)
+    assert routed["outcome"] == "routed", routed
+    action, = feature_repair_actions("feat_001", root=root)
+    assert action["target_ref"] == target_ref
+    assert action["target_head"] == target_head
+    assert action["local_target_head"] == _git(target, "rev-parse", "HEAD")
+    assert action["classification"]["lane"] == "substantial_task"
+    assert action["classification"]["reason"] == "independent_acceptance_required"
+    assert action["classification"]["acceptance_obligations"]["intended_target_ref"] == epic.branch
+    assert action["request_evidence"]["check_request"]["mandatory_runs"]["Recovery contract"]["generation"] == 43
+    budget = read_incident_budget(action["incident_budget_id"], root=root)
+
+    importlib.reload(review_health)
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replayed = list(pool.map(
+            lambda _: review_health.reconcile_open_review_health(root, owner_id="feat_001")[0],
+            range(2),
+        ))
+    assert all(result["action_id"] == action["action_id"] for result in replayed)
+    assert read_incident_budget(action["incident_budget_id"], root=root) == budget
+
+    def reserve(_):
+        return mint_task(
+            "Repair Recovery contract", body_stub="Restore the exact failed product check.",
+            feature_id="feat_001", repair_request_id=action["request_id"], root=root,
+        )
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(reserve, range(2))
+    assert first == second and first != completed_task
+    retained, = feature_repair_actions("feat_001", root=root)
+    for field in ("action_id", "request_id", "request_digest", "generation", "approval_reference",
+                  "approved_at", "source_head", "target_head", "incident_budget_id"):
+        assert retained[field] == action[field]
+    assert retained["reserved_task_id"] == first
+    feature = read_doc("feat_001", root=source.path)
+    assert feature.meta.approved_at == approval
+    assert set(feature.meta.children) == {completed_task, first}
+    assert read_doc(completed_task, root=source.path).meta.path.read_bytes() == original_receipt
+    assert execution_view(completed_task, root=root) == execution_receipt
+    events = read_events("feat_001", 0, root=root)[0]
+    assert [event.payload for event in events if event.type == "TaskMerged"] == original_merges
+    assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{source.branch}").split()[0] == source_head
+    assert _git(root, "ls-remote", "origin", f"refs/heads/{target_ref}").split()[0] == target_head
