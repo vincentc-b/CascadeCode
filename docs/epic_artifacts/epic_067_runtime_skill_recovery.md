@@ -1,5 +1,59 @@
 # Branch-local skill runtime recovery
 
+## Manager reconciliation of the Feature continuation
+
+Feature 004's handoff `feat067004-pr364-integrated-predecessor-closed-a3f27ae6`
+confirms its canonical dependency projection now finds all three predecessors
+completed. Independent Epic inspection agrees: all three records exist in
+`docs/features/3_completed/`. This satisfies the lifecycle dependency, but does
+not establish PR #357's separate review-reconciliation receipt.
+
+Fresh read-only registry inspection still finds generation 0 for PR #357 with
+`closed=false`, `accepted_merge_sha=null`, `reconciliation_status=pending`,
+evidence revision 9 and last observation `2026-12-23T02:56:10.979220+00:00`.
+Its accepted merge identity remains `85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`,
+source `b1217487de6909e994f893ef45d4f1be3a2dfcd5`, target `epic/epic_067`.
+Git independently confirms that source is the merge's second parent and the
+merge is an ancestor of this Epic. The supported historical-evidence read also
+returns the actual linked PR #357. No closed record was invented or rewritten.
+Supervisor/Feature 003 must finish the accepted-generation reconciliation or
+report the exact postcheck/closeout refusal; canonical dependency completion
+alone must not be reported as that receipt.
+
+Feature 004's stored dispatch selection independently reads
+`base_branch=epic/epic_067`, `predecessor_id=null`; `reviews.json` has no Feature
+004 identity. `review_target_branch` returns that stored Epic target without a
+predecessor refresh. Recheck immediately before authorized activation and
+managed publication. Do not recreate `feat/feat_067_003`.
+
+Read-only Feature checkout inspection is clean at
+`a3f27ae6d22c5f6edadbdb88717dce26559c66a8`, tree
+`b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`, with exact parents signed
+`89533962c5bd2136ca8706512eac30ef3ca14964` and reviewed trunk merge
+`893cf99aa29a9be6878c9a6488bccba3f7095520`. The seven-path diff matches the
+incoming publication repair, tests, owning Feature design, three C4 files and
+Epic 070 record. Feature owners report all 57 evidence hashes unchanged and
+combined C4 validation 592/811/25; those results are attributed to their
+inspection, not a new Epic test run. Preserve all 13 receipts, both sign-offs,
+293 accepted checks and the original 27-case result at their verified revision.
+The incoming merge does not retrospectively make those tests runs on the new
+tree. Final source/acceptance reconciliation remains with both Feature roles.
+
+This handoff changes no requirements or architecture. Existing root and Feature
+design/model reviews above cover the incoming runtime change; no additional
+DESIGN/model edits are needed for this receipt-only clarification. Native
+navigation/pinned-source/Level-up/restoration proof for the new checkpoint node
+remains with the runtime owner/independent Architect. Authorized deployment
+actor must supply supported activation and loaded-runtime identity, health and
+admission proof. No activation or publication is performed here. Issue links
+#360–#362 remain open until verified intended-target integration; the offline
+promotion defect retains separate Epic ownership under `dec_013`/`dec_014`.
+
+Verification in this turn: exact merge parents/tree, seven-path scoped diff,
+canonical review and dispatch readback, historical-evidence tool read, clean
+Feature checkout and Epic `git diff --check`. No implementation or test bytes
+changed, so the already-recorded 180-test synchronization check was not repeated.
+
 ## Architect readback of the unpublished review target
 
 The canonical dispatch file now records `features.feat_067_004.base_branch`
