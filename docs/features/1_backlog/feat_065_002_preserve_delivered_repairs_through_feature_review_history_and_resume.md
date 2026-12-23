@@ -13,7 +13,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'
 provider: codex
 flex_mode: false
 models:
@@ -69,6 +69,16 @@ A completed validated repair survives Feature history preparation and lifecycle 
 2. Repair-preserving publication Task: cascade/feature/publication.py::prepare_feature_publication, _build_publication_tail and validate_feature_publication; cascade/review_validation.py::materialize_exact_merge_candidate and prove_accepted_terminal_history. Own cascade-feature-code and cascade-teams-code relationships; exact snapshot/tree/history tests in tests/feature/test_publication.py, tests/test_review_publication_safeguards.py and tests/test_late_repair_convergence.py.
 The Feature design owns shaping, the shared cascade/DESIGN.md owns publication safety; keep requirements single-owned.
 
+## Accepted-scope reconciliation and ownership
+
+Planning baseline: main `0b7d43119`, integrated by `bd543c5f2`. Preserve this Feature identity and dependency order. Assess merged fixes first; PR #370's same-generation continuation behavior is a regression to retain, not an assumption of missing implementation.
+
+- The delivered-action continuation Task also owns advancement directly from durable stage receipts. Support both Task-shaped delivery and Feature 001's bounded owner action. After each completed stage, admit the next eligible stage on the next safe supervisor sweep without status-only model turns, renewed planning, unrelated backlog waits or a redundant Task merge lifecycle. Completion at a child's own boundary remains completed while publication/independent acceptance is pending.
+- Reproduce early generation binding during PR #366 repair: generation 2 may already match while the child is still running. After exact child delivery, resume the existing publisher on that generation until exact candidate proof exists; generation equality alone is not publication. Cover restart before push and replay after candidate-proof persistence without another push. Preserve generation linkage and independent acceptance/human review requirements.
+- Reuse validation and accepted evidence only when every relevant pinned input and material fingerprint is proven unchanged or equivalent under the existing matcher. Changed source/target, material acceptance bytes, policy, scope or runtime invalidates affected evidence. Red results, finite budget, backoff and refusal remain durable across restart. Keep a single claim and original recovery budget; do not reset them to reduce elapsed time.
+- The history-preparation Task retains accountable ownership of the mixed ordinary remote checkpoint incident in the committed mixed-checkpoint handoff: remote `14318458212eb265f3a2997b27320a142115a2cc`, registered base `8eadbeef38b260022a563020de995a6a879fc718`, signed descendant `89533962c`, historical Epic-only commit `68d985e79aa7` and repeated ordinary Task trailers. Reproduce via `prepare_feature_publication`, `_build_publication_tail`, `validate_feature_publication` with positive and negative real-Git controls. Accepted-history/partial-publication guards must retain unrelated content and refuse unproved provenance; no rewriting accepted Feature evidence or bypassing guards. The merged-main assessment determines any remaining code change.
+- Extend continuation/history Task acceptance with same-generation publication, action-shaped repair, evidence reuse/invalidation and one durable next-stage transition under concurrent sweeps. Own `cascade-feature-code`, `cascade-task-code`, `cascade-boss-code`, `cascade-teams-code`; inspect the actual Feature review poller before naming new anchors. Reconcile Feature/Task/Boss/shared designs and exact native Code links against delivered code.
+
 ## Shared delivery contract
 
 Implement only the assigned slice of the owning Epic brief. Reuse the existing action ledger, registry, single-writer claims, finite incident/validator budgets, scoped provider/service operations and approved checks. A refreshed observation is evidence, never approval to push or reopen accepted work. Preserve original review URL, accepted history, completed Tasks, unrelated paths and operator checkout.
@@ -98,7 +108,7 @@ _(empty — Feature Team mints tasks after dispatch)_
 
 ## Risks & upward questions
 
-None.
+Implementation remains unapproved. Feature planning must assess current-main fixes, name exact implementation/independent verification Tasks and reconcile architecture before dispatch. External live-ref/credential authority and any unavailable UI evidence remain explicit acceptance prerequisites.
 
 ## Decision log
 
