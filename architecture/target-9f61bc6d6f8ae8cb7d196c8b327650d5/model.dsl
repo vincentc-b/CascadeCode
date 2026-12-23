@@ -9416,12 +9416,27 @@ code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_track
     }
 }
 
-code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Normalizes delivered Tasks while preserving reconciled cancellation history in the final review tree." {
+code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Proves ordinary checkpoints from completed Task merge receipts before leased normalization, preserving delivered Tasks and reconciled cancellation history in the final review tree." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/publication.py"
         "cascade.sourceSymbol" "prepare_feature_publication"
+    }
+}
+
+code_feature_checkpoint_proof = element "_is_ordinary_checkpoint" "Function" "Checks each tagged commit against its validated Task deliverable and successful Feature merge receipt before allowing checkpoint normalization." {
+    properties {
+        "cascade.semanticId" "element.code.feature.checkpoint-proof"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_is_ordinary_checkpoint"
+    }
+}
+
+code_feature_publication_to_checkpoint_proof = code_feature_publication_retirements -> code_feature_checkpoint_proof "Proves mixed checkpoint history before reserving the exact remote lease" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-checkpoint-proof"
     }
 }
 

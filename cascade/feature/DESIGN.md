@@ -497,3 +497,16 @@ contains the independently accepted Task delivery.
 [Publication tests](../../tests/feature/test_publication.py) verify the retained
 record and the delivered Task trailers. `cascade-feature-code` links Feature
 publication to the proof and the Git provenance pin.
+
+An unpublished Feature branch can have a remote checkpoint containing ordinary
+Task commits, their merge commits, and lifecycle changes. If the checkpoint
+fails normalized-publication validation, `prepare_feature_publication` classifies
+each tagged commit against its completed Task merge action. The exact validated
+deliverable must contain that commit, and a successful merge into the owning
+Feature must contain the validated source and base and be reachable from the
+checkpoint. An existing managed review, an unreceipted trailer or divergent
+remote history prevents this classification. The checkpoint must be an ancestor
+of the current Feature before the original remote SHA is retained as the
+publication recovery ref and exact push lease. A retry after local normalization
+reuses that recorded lease only if the complete normalized Task list validates.
+The final review tree and accepted Task deliveries remain identical.
