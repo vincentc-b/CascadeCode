@@ -523,3 +523,29 @@ def test_operator_trunk_sync_preserves_ignored_file_at_new_tracked_path(tmp_path
     assert (root / ".git/index").read_bytes() == index
     assert path.read_text() == "ignored operator work\n"
     assert _git(root, "stash", "list") == ""
+
+
+def test_physical_closeout_board_ignores_named_work_artifacts(tmp_path: Path) -> None:
+    from cascade.workspace.closeout import CloseoutHistoryError, read_closeout_board
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    for directory, name in (("epic_artifacts", "epic_001_inventory.md"),
+                            ("feature_artifacts", "feat_001_review.md"),
+                            ("epics/2_active/_planning", "epic_001_architecture_proposal.md")):
+        artifact = root / "docs" / directory / name
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text("# Ordinary evidence without work-item frontmatter\n")
+    amendment = root / "docs/epics/2_active/_amendments/feat_001_scope.diff.md"
+    amendment.parent.mkdir(parents=True, exist_ok=True)
+    amendment.write_text("<!-- Amendment: Scope -->\n--- before\n+++ after\n")
+    commit_board(root)
+    revision = _git(root, "rev-parse", "HEAD")
+    board = read_closeout_board(root, revision, {"epic_001", "feat_001"})
+    assert board.by_id["feat_001"].status == "completed"
+    duplicate = root / "docs/features/3_completed/feat_001_duplicate.md"
+    shutil.copyfile(board.by_id["feat_001"].path, duplicate)
+    commit_board(root)
+    with pytest.raises(CloseoutHistoryError, match="ambiguous"):
+        read_closeout_board(root, _git(root, "rev-parse", "HEAD"), {"epic_001", "feat_001"})

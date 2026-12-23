@@ -59,6 +59,16 @@ def parse_doc(path: Path) -> WorkDoc:
     return parse_text(text, file_path)
 
 
+def is_board_evidence(path: Path, text: str) -> bool:
+    """Recognize evidence Markdown in the reserved epic planning directories."""
+    if path.parent == Path("docs/epics/2_active/_amendments"):
+        return path.match("feat_*.diff.md") and text.startswith("<!-- Amendment: ")
+    if path.parent == Path("docs/epics/2_active/_planning"):
+        lines = text.lstrip("\ufeff").splitlines()
+        return not lines or lines[0].strip() != "---"
+    return False
+
+
 @lru_cache(maxsize=2048)
 def _load_shared_frontmatter(frontmatter: str):
     # Validation creates independent WorkMeta values for each physical path.
