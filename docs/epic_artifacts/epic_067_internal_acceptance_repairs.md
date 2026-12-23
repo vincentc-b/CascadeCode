@@ -1,5 +1,50 @@
 # Internally owned acceptance repairs
 
+## Managed publication refusal and fresh-parent handoff
+
+Acknowledged Feature request
+`feat067004-final-architecture-publication-89533962c`. Final Architect
+reconciliation remains committed at `89533962c`; the existing scoped acceptance,
+all thirteen completed Tasks and independent evidence remain valid. Read-only
+review of that commit confirms the final source/architecture reconciliation and
+explicit configured-forge/offline limitations. No implementation, design or C4
+change is proposed by this publication handoff.
+
+The Feature reports managed publication first refused `generation_changed`,
+then `incident_no_longer_matches` against generation
+`sha256:171a09fa7b48248d72f75054679f7dbc5a46e6833c623dd57b95e6362369e948`
+and receipt `feat_067_004:feature_recovery:0bd04487a949e85b8c064f29`.
+Its reported projection is `expected_wait` /
+`observing:stale_parent_revision`, with candidate
+`resume_owner_with_fresh_parent`. No managed MR identity was returned.
+These are reported refusals, not an acceptance failure or permission to bypass
+the current-generation fence.
+
+Epic `supervise_child(action="inspect")` independently returned Feature 004
+active with no incidents. One `recover_feature` invocation was made; it did not
+return before its tool wait was terminated. A subsequent `message_team` request
+`epic067-publication-stale-parent-89533962c` also returned no receipt before
+its wait was terminated. Both durable outcomes are **unknown**: do not claim
+either succeeded, failed or enqueued, and inspect existing queue/state before
+retrying either action.
+
+Return control for normal Supervisor processing and the original Feature owner's
+fresh-parent publication turn. Reread current material generation and admission
+before publishing through the existing managed path; preserve the signed
+candidate and accepted proof. Report the actual MR identity or exact current
+refusal and prerequisite. Do not reuse stale recovery authority, create an
+unmanaged PR, substitute an Epic review, grant approval, or create another repair
+Task for this observation. Issues #360–#362 remain open until authoritative
+reviewed delivery supports closure. The separate offline promotion defect
+remains Epic-owned under `dec_013`/`dec_014`.
+
+This turn reviewed the committed final architecture sign-off and existing
+full-level inventory; publication coordination changes no source symbols,
+interfaces, persistence, recovery behavior or diagrams. No functional/browser
+rerun was necessary or claimed. Validation is read-only Git/source inspection,
+canonical child inspection and `git diff --check`. Publication and authoritative
+integration remain outstanding; no additional human decision is identified.
+
 ## Final independent delivery and managed-review handoff
 
 Acknowledged Feature request `feat067004-final-lead-acceptance-df05ebfeb`.
