@@ -2,6 +2,23 @@
 
 ## Completed Task delivery and remaining independent-verifier dependency
 
+Follow-up owner handoff
+`feat067004-task014-canonical-completed-prospective-merge-readback` confirms
+both supported Task inspection and recovery status report `completed`,
+`task_completed`, attempt 1, `delivery_wait=null`, and incident
+`already_delivered` (`task_067_004_014:delivery:1:d1d26a496d65d4d0e9ab4cc8`).
+The Feature independently reproduced the Task-shaped prospective merge tree
+`795526fd840e990e031b1d83c3bf742b1c22f8da` against pinned `afb244a19`;
+this remains owner verification, not Epic independent UI acceptance.
+Fresh Epic read-only `inspect_feature_repair` confirms action
+`feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521`, generation 2,
+still reports `delivery_pending` / `merge_original_task_delivery`, no blocker,
+`verification_pending=true`, `verified=false`. Git parents/trees and forge
+readback below remain unchanged. Reconcile the completed receipt through
+the existing Supervisor action; do not requeue the completed Task. The prior
+unacknowledged recovery call is not repeated. No independent verifier
+admission or repaired-head CI receipt was established in this follow-up.
+
 Feature 004 handoffs `feat067004-task014-merged-exact-prospective-verifier-disposition`
 and `feat067004-task014-merged-eb480bac2-repair-verifier-handoff` establish the
 requested owner reconciliation after the monitor observation: supported Task
