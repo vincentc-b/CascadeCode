@@ -5,8 +5,66 @@
 Epic decision `dec_015` records the human's 01:32 UTC runtime repair instruction.
 This supersedes stale-parent-only diagnosis as the actionable publication
 blocker; it does not invalidate Feature acceptance or historical evidence.
-Epic Manager owns coordination and retains this blocker until a runtime
-implementation/review owner and deployment actor acknowledge it.
+Epic Manager retains coordination. The operator's 03:00 UTC relay identifies
+Epic 065 Manager and Architect, under existing `feat_065_002`, as the
+acknowledged runtime implementation/review owner. Delivery and authorized
+activation remain prerequisites; the relay is not a runtime PR or deployment
+receipt.
+
+### Acknowledged runtime owner and approval dependency
+
+The human operator's 03:00 UTC monitor relay on 2026-12-23 reports Epic 065
+Manager and Architect accepted the mixed-checkpoint reproduction at 02:37 UTC,
+recorded in commits `b6aaefd54` and `842dd1c88` and their owned artifact
+`docs/epics/2_active/_planning/epic_065_mixed_checkpoint_handoff.md`.
+This is the requested operator relay after direct Epic-to-Epic messages were
+refused. These are operator-attested acknowledgments, not independently read
+Epic 065 records in this scoped checkout. They establish the implementation
+and review ownership requested by `dec_015`, superseding the earlier unassigned
+routing state below. No plan amendment or additional Feature 004 implementation
+is requested.
+
+The ordinary delivery lane has these exact prerequisites, in order:
+
+1. Human approval of canonical Epic 065 plan
+   `0fefa7d1f2569ca143cfbc0248f9f7e87603cd70`.
+2. Delivery of `feat_065_001`.
+3. `feat_065_002` planning approval and normal Task admission for the existing
+   runtime-owner scope.
+4. A reviewed green runtime candidate satisfying the provenance, final-tree,
+   remote-lease, partial-publication refusal and retry contract below, including
+   independent architecture reconciliation.
+5. Authorized supported activation and proof that the live Supervisor loaded
+   the exact reviewed revision and is healthy with admission established.
+6. Ordinary Supervisor completion of the original Feature 004 managed review,
+   followed by authoritative intended-target integration before issue closure.
+
+No runtime PR identity, completed candidate, activation receipt or loaded-fix
+proof exists in this relay. The deployment actor/authority must be established
+through that lane before activation; Epic 065 ownership does not itself confer
+deployment authority. Bootstrap revision 6 `ready`, current dependency evidence
+and the satisfied Epic 067 dependency projection are separate from the pending
+Epic 065 approval/runtime prerequisite. They do not authorize publication retry
+on the unchanged incumbent.
+
+Preserve signed Feature 004 head
+`89533962c5bd2136ca8706512eac30ef3ca14964`, all 13 exact child receipts, both
+final sign-offs, 57 evidence hashes, 293 passing checks and the original 27-case
+green result. The operator reports PRs #352/#354/#357 merged green into
+`epic/epic_067` and still no Feature 004 PR. That forge state is relay evidence,
+not a new forge check in this turn. Issues #360–#362 remain open pending verified
+delivery; the separate offline promotion defect stays under `dec_013`/`dec_014`.
+Await the genuine approval and runtime prerequisites without another unchanged
+publication retry, duplicate assignment request or Feature implementation.
+
+This update changes only the owned recovery handoff. Reviewed the existing
+runtime-owner architecture impact inventory: no source, interface, state,
+execution/restart behavior, design requirement or diagram changes follow from
+an ownership relay, so DESIGN/C4 remain unchanged. Implementation-level design,
+native Code and failure/retry verification remain assigned to the runtime
+owner's ordinary planning/review lane. Validation: canonical Epic read, review
+of the operator relay and existing recovery contract, scoped diff review and
+`git diff --check`; no implementation, render or activation check is claimed.
 
 ### Confirmed failure and bounded ownership
 
@@ -150,6 +208,9 @@ integration remain unverified; issues #360–#362 remain open.
 
 ### Operator escalation: assignment prerequisite
 
+This subsection retains the 02:02 UTC routing state. The acknowledged-owner
+section above supersedes its unassigned implementation/review status.
+
 Feature request `feat067004-operator0202-runtime-owner-binding` reports the
 operator's Boss chat returned `403 not attached` and attachment returned `404`.
 Those are operator-reported routing failures, not owner acknowledgments.
@@ -158,7 +219,7 @@ again confirms that `message_team` accepts only direct parent/child WorkDocs;
 the Epic tools expose no Boss attachment or runtime-owner assignment operation.
 No supported existing recovery has been demonstrated for the mixed history.
 
-| Responsibility | Current accountable state | Required concrete handoff |
+| Responsibility | Accountable state at 02:02 UTC | Required concrete handoff |
 |---|---|---|
 | Coordination | Epic Manager, `dec_015` | Retain this contract and preserve Feature acceptance until runtime delivery. |
 | Runtime implementation | Unassigned | Supervisor/operator binds an accessible runtime work item and acknowledged implementer; record its normal PR identity and exact candidate. |
