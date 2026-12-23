@@ -1,5 +1,51 @@
 # Branch-local skill runtime recovery
 
+## Latest owner handoff and revision-specific review checks
+
+Feature handoff `feat067004-g2-machine-delivery-pending-after-canonical-014`
+reports the existing generation 2 action still at `delivery_pending`, with
+`merge_original_task_delivery` next, while supported Task inspection reports
+completed/already delivered on attempt 1. Epic Git readback again confirms
+merge `eb480bac2` has validated tree `66755f79f101ab9c04c378ae6d481b257e127328`
+and parents `b2a9e3d7e` / `ccc94f41c`; clean Feature head `01ba9f3a2` changes
+only the completion record. Reconcile the original action against that receipt;
+do not requeue or restart the completed Task. The reported 254/254 result
+continues to supersede 247/247 on the same pair; no Epic rerun is claimed.
+
+Epic supported direct-child inspection reports Feature 004 active with no
+incidents. A read-only `inspect_feature_repair` call waited for the lifecycle
+read lock and was interrupted without a receipt. Consequently the latest
+generation projection above is Feature-reported, not a fresh Epic inspection.
+No lifecycle recovery call or lock bypass was attempted in this follow-up.
+
+Fresh forge readback confirms PR #366 remains open/non-draft/conflicting at
+`7131f611403f8ef3b1e139aa18f82932308102dc`, targeting `epic/epic_067` at
+`afb244a19a4a019bcc6f3f353d58898571ba2a1c`, with zero check runs.
+PR #368's current head is `285dfb94fe131fa8698454f80f58594bf6ea67f8`;
+its [Recovery contract job](https://github.com/vincentc-b/CascadeCode/actions/runs/51248696344/job/158302475443)
+is **IN_PROGRESS**. The green result on its earlier head below is historical,
+not evidence for this revision or independent verifier admission.
+
+Feature acknowledgment `epic_067:epic067-g2-completed-delivery-verifier-0440-readback`
+is confirmed enqueued. Supervisor owns post-delivery action reconciliation;
+Supervisor/operator owns the separately admitted independent UI-verifier lane
+with persisted adapter metadata and mirrored Skills against the delivered
+prospective candidate, or an acknowledged reviewed runtime remedy through the
+existing Epic 065 brief. No such admission is established. Preserve PR #366,
+all accepted receipts and 80 hashes, exact-head Recovery contract, human review
+and verified intended-target integration requirements. Issues #360–#362 remain
+open; no publication or runtime activation occurred here.
+
+Design closeout: reviewed `cascade/epic/DESIGN.md` immediate-child recovery,
+`cascade/feature/DESIGN.md` reservation ownership, `cascade/task/DESIGN.md`
+validation/delivery receipts and `cascade/feature/repair.py` read-lock boundary.
+This owned work-record update changes no actors or context responsibilities,
+container communication/persistence, component interfaces, native Code source
+anchors, or normal/failure/restart flows; each C4 level and owning design remains
+applicable without edits. No implementation or independent UI acceptance is
+claimed. Checks: supported child inspection, Git parents/tree and lifecycle-only
+diff, clean Feature checkout, forge revision/check readbacks, `git diff --check`.
+
 ## Completed Task delivery and remaining independent-verifier dependency
 
 Follow-up owner handoff
