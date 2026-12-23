@@ -1089,6 +1089,13 @@ button:disabled {
   overflow-y: auto;
 }
 
+/* Keep exact review identifiers and in-flight paths inside Context. */
+#epic-room-review-state,
+#flight-report-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .flight-report-panel {
   margin: 0.75rem 0 1rem;
   padding: 0.65rem 0.75rem;

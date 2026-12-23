@@ -291,3 +291,60 @@ def test_backlog_feature_drag_handle_submits_reorder_in_browser(browser):
             },
         }
     ]
+
+
+@pytest.mark.parametrize("width", [1440, 720, 390])
+def test_context_evidence_wraps_without_crossing_panel(browser, width):
+    """Review and flight evidence remain readable and selectable in Context."""
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    try:
+        _load_shell(page)
+        identifier = "finish_" + "independent_delivery_verification_" * 6
+        path = "docs/features/2_active/" + identifier + ".md"
+        # Reproduce the local DOM emitted by the review and flight renderers.
+        page.evaluate(
+            """({identifier, path}) => {
+                const review = document.querySelector('#epic-room-review-state');
+                const next = document.createElement('div');
+                next.className = 'epic-close-next-prerequisite';
+                next.textContent = 'Next: ' + identifier;
+                review.append(next);
+                const flight = document.querySelector('#flight-report-body');
+                flight.innerHTML = '<div class="flight-feature-title"></div>' +
+                    '<ul class="flight-path-list"><li></li></ul>' +
+                    '<div class="flight-overlap-row"></div>';
+                flight.querySelector('.flight-feature-title').textContent = identifier;
+                flight.querySelector('li').textContent = path;
+                flight.querySelector('.flight-overlap-row').textContent = path + ', ' + identifier;
+            }""",
+            {"identifier": identifier, "path": path},
+        )
+        evidence = {
+            "#epic-room-review-state .epic-close-next-prerequisite": "Next: " + identifier,
+            "#flight-report-body .flight-feature-title": identifier,
+            "#flight-report-body li": path,
+            "#flight-report-body .flight-overlap-row": path + ", " + identifier,
+        }
+        for selector, expected in evidence.items():
+            result = page.locator(selector).evaluate(
+                """element => {
+                    const bounds = element.getBoundingClientRect();
+                    const context = document.querySelector('#room-panels').getBoundingClientRect();
+                    const range = document.createRange();
+                    range.selectNodeContents(element);
+                    const lines = [...range.getClientRects()];
+                    return {
+                        text: range.toString(),
+                        lines: lines.length,
+                        contained: lines.every(line =>
+                            line.left >= Math.max(bounds.left, context.left) - 1 &&
+                            line.right <= Math.min(bounds.right, context.right) + 1),
+                    };
+                }"""
+            )
+            assert result["text"] == expected
+            assert result["lines"] > 1
+            assert result["contained"], selector
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+    finally:
+        page.close()
