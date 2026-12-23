@@ -1,5 +1,63 @@
 # Branch-local skill runtime recovery
 
+## Task 014 fresh validated delivery reported after revalidation
+
+Feature handoff `feat067004-task014-ccc94f41-final-validated-queued`
+supersedes the revalidation-pending observation below. Its fresh supported
+Task inspection reports attempt 1 `awaiting_merge`,
+`validated_delivery_already_queued`, delivery `current=true/queued=true`,
+at `ccc94f41cfaa1af11b2de8bf047b191897a009c7` against Feature base
+`b2a9e3d7e236b5a35d1f6ca8e0dd0b8babafe18e`. Feature 004 reports final
+supervised **247/247 passing**, 203.89 seconds, without skips or xfails;
+publication ran first to avoid the previously reproduced stale UI boot hook.
+This is the Feature owner's final validation report, not an independently
+reproduced Epic test run. The committed repair report retains the initial
+237-pass/10-failure run and isolated publication rerun; it does not contain
+the final 247-pass log. Feature 004 must retain the exact final Supervisor
+receipt/log reference during delivery reconciliation.
+
+Fresh Epic `supervise_child(inspect)` returns Feature 004 active with no
+incidents. Independent read-only Git checks confirm candidate tree
+`66755f79f101ab9c04c378ae6d481b257e127328`, the exact `dec_016` inventory
+blob `417401c35c3a0e99849bb48928ceb20ef385d2ad` and recovery blob
+`0ca2d236b5e4607f97efbb7daa2035e003e277fc`, all **57 historical** and
+**23 repair** evidence hashes, and a clean candidate diff whitespace check.
+These checks establish artifact identity and retention, not Task integration
+or independent UI acceptance.
+
+Feature 004 reports a clean disposable prospective merge against pinned
+target `afb244a19`, tree `795526fd840e990e031b1d83c3bf742b1c22f8da`,
+with no product/model/test/evidence difference from the validated candidate
+and six target Epic record differences only. That prospective tree remains
+Task/Feature-attested pending ordinary integration readback. Supervisor owns
+delivery of the existing queued child and fresh merge/review-state checks;
+Feature 004 owns candidate and final test-receipt reconciliation. No rerun,
+new repair generation or duplicate implementation is requested.
+
+The separate independent verifier lane remains unestablished. Supervisor/
+operator must provide supported admission against the actual delivered
+prospective merge revision, with `skills/ui-design/SKILL.md` in metadata and
+mirrored Skills, or return the acknowledged runtime-owner disposition for
+the recorded single-child assignment limitation. SWE self-review and the
+Watchdog postcheck do not establish that independent assignment. Preserve
+original PR #366, target `epic/epic_067`, all 13 original Task receipts,
+historical 293/27 acceptance and all evidence. Independent verification,
+exact published-head `Recovery contract`, human review and authoritative
+intended-target integration remain acceptance gates; issues #360–#362 stay
+open. No publication, runtime activation or lifecycle mutation is performed
+by this planning turn.
+
+Design closeout: reviewed `cascade/feature/DESIGN.md` delegated delivery and
+repair ownership and `cascade/task/DESIGN.md` delivery collaborators, along
+with `cascade/task/supervisor_recovery.py` queued-receipt invalidation. This
+owned work-record update changes no landscape/context actors, container or
+data boundaries, component responsibilities, native Code symbols or flows,
+persistence or restart semantics. No owning design or C4/model edit is
+warranted; Task 014 retains implementation reconciliation and the independent
+verifier must assess its actual delivered revision. Checks: supported child
+inspection, exact Git identities, 80 evidence hashes, candidate and owned
+artifact `git diff --check`. No new product test or rendered review claimed.
+
 ## Task 014 queued receipt superseded by revalidation
 
 Feature handoff `feat067004-task014-revalidation-pending-architect` supersedes
