@@ -1,0 +1,86 @@
+{
+  "adapter": "1.0.0",
+  "upstream": "cd6468b3fa292d0c1625ebf275e0221d14858b77",
+  "skill_version": "4.13.16",
+  "engine_version": "0.1.51+engine",
+  "archive_sha256": "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+  "engine_sha256": "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+  "staged_bytes_match": true,
+  "source_sha256": {
+    "skills/roles/frugal_engineering/SKILL.md": "c8c4c01cb2be021c55a4d99e74e06fce79154ba9ebfae3b6eb47ad29ed2cd479",
+    "skills/roles/software_developer/SKILL.md": "8489b86e46405c4ccd02b66ddbc6dee6aa4628e66a387c55ff4a5856b9ecfb58",
+    "skills/roles/code_reviewer/SKILL.md": "5cb37b69c2768dd7e001f39de7fc77e1feae5433175f50a7b4ea9cc2df384609",
+    "skills/design/SKILL.md": "dda709ad9b9fd584b8894c1f4355bdc29a5fd53b1ca480cd4f270dbe486ea5b2",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "cascade/war_room/templates/war_room.html": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+    "cascade/war_room/static/war_room.css": "a2c1e94878d09a76d1c29407b2ffe91063c416bca0cb0b4e57be8e778cd941e9",
+    "cascade/war_room/static/plan_viewer.css": "0cbcbc6ebfceda9798a70873dc26dc9137d1ea25ff15f47736710533bb67fa36",
+    "cascade/war_room/static/dependency_review.css": "f806a9a95072af7c3998f0c4e35240320083f390867001bc233ccd97bb79d531",
+    "cascade/war_room/static/war_room.js": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+    "cascade/war_room/static/branch_sync_ui.js": "a8064dcf44fddf9b1b35bcde0a99b183175e299a209baf50e9e0b0711fbc7725",
+    "cascade/war_room/static/open_reviews_pane.js": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840"
+  },
+  "reference_sha256": {
+    "SKILL.md": "13a9adb502237d409e1341df034d020df6206bd44f6879d80b4ded48d751d20b",
+    "reference/operate.md": "66db3c97508195074f8dbaee1bf964dc69424c99d3d0ac2b65bc8ceac966e37f",
+    "reference/critique.md": "c2701c41d54fe44de34d0abf083a34695e587a14ac74111f4bd3ef48ab883aa1",
+    "reference/critique-rubric.md": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+    "reference/audit.md": "1e62235cf69a81b2e759b0e9c225d593045b49d43a08d1c20e0099a47f0ddaf9"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "--version"
+      ],
+      "cwd": "/tmp/cascade-visual-yq1sr_eh",
+      "exit": 0,
+      "stdout": "0.1.51+engine\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "context",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "--command",
+        "critique"
+      ],
+      "cwd": "/tmp/cascade-visual-yq1sr_eh",
+      "exit": 0,
+      "stdout": "Cascade War Room; board-panel #1a1d24; selected PRODUCT.md and DESIGN.md; expected scratch architecture-link diagnostic.",
+      "stderr": "",
+      "resolved_context": {
+        "targetPath": "cascade/war_room/templates/war_room.html",
+        "targetExists": true,
+        "projectRoot": "/tmp/cascade-visual-yq1sr_eh",
+        "productPath": "PRODUCT.md",
+        "designPath": "DESIGN.md",
+        "surfaceBriefReason": "not-found",
+        "hasVisualImplementation": false,
+        "platform": "web"
+      },
+      "diagnostics": [
+        "[{\"id\":\"design-md-dead-path\",\"path\":\"DESIGN.md\"}]"
+      ]
+    },
+    {
+      "argv": [
+        "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067/impeccable",
+        "design-lookup",
+        "--target",
+        "cascade/war_room/templates/war_room.html",
+        "overview",
+        "--panel"
+      ],
+      "cwd": "/tmp/cascade-visual-yq1sr_eh",
+      "exit": 0,
+      "stdout": "colors.board-panel: #1a1d24 (DESIGN.md frontmatter)\n--panel: #1a1d24 (static/war_room.css:5)",
+      "stderr": ""
+    }
+  ]
+}

@@ -17,7 +17,7 @@ from tests.lifecycle.scenario import (
 @pytest.fixture
 def lifecycle_scenario(tmp_path, monkeypatch: pytest.MonkeyPatch) -> LifecycleScenario:
     quiet_lifecycle_dispatch(monkeypatch)
-    scenario = seed_lifecycle_scenario(tmp_path)
+    scenario = seed_lifecycle_scenario(tmp_path, monkeypatch)
     yield scenario
     teardown_lifecycle_scenario(scenario.root)
 

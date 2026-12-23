@@ -27,7 +27,8 @@ from cascade.war_room.server import serve
 from cascade.war_room.room_settings import write_stacked_pr_enabled
 from cascade.watchdog import activate_epic, read_events
 from cascade.watchdog.hooks import clear_hooks
-from tests.support import add_doc, commit_board, make_repo
+from cascade.workspace.integration_worktree import integration_worktree_path
+from tests.support import add_doc, commit_board, configure_dispatch_provider, make_repo
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,10 +52,8 @@ class LifecycleScenario:
 
 
 def enable_scenario_automation(root: Path, *, poll_seconds: int = 1) -> None:
-    root.joinpath("cascade.toml").write_text(
-        f"[automation]\nenabled = true\npoll_seconds = {poll_seconds}\n",
-        encoding="utf-8",
-    )
+    with root.joinpath("cascade.toml").open("a", encoding="utf-8") as config:
+        config.write(f"\n[automation]\nenabled = true\npoll_seconds = {poll_seconds}\n")
 
 
 def quiet_lifecycle_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -66,6 +65,7 @@ def quiet_lifecycle_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def seed_lifecycle_scenario(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     *,
     ids: LifecycleScenarioIds = DEFAULT_SCENARIO_IDS,
     git: bool = True,
@@ -79,6 +79,7 @@ def seed_lifecycle_scenario(
 
     root = make_repo(tmp_path, git=git, parallelism=4)
     enable_scenario_automation(root)
+    configure_dispatch_provider(monkeypatch, root)
     add_doc(
         root,
         id=ids.epic,
@@ -86,16 +87,38 @@ def seed_lifecycle_scenario(
         tier="epic",
         status="ready_to_plan",
     )
+    commit_board(root, message="lifecycle scenario seed")
+    assert activate_epic(ids.epic, "human", root=root).ok
+    write_stacked_pr_enabled(ids.epic, False, root=root)
+    # Activation scrubs inherited child specs. Seed the plan in the live Epic
+    # checkout, where approval and subsequent dispatch expect its owner.
+    plan_root = (
+        integration_worktree_path("epic", ids.epic, trunk=root) if git else root
+    )
     add_doc(
-        root,
+        plan_root,
         id=ids.feature_gate,
         title="Gate feature",
         tier="feature",
         parent=ids.epic,
         children=[ids.task_gate],
     )
+    approve_feature(ids.feature_gate, root=root)
+    gate_root = (
+        integration_worktree_path("feature", ids.feature_gate, trunk=root) if git else root
+    )
     add_doc(
-        root,
+        gate_root,
+        id=ids.task_gate,
+        title="Gate task",
+        tier="task",
+        parent=ids.feature_gate,
+    )
+    reconcile_approval_dispatch(root)
+    # The gate checkout must not inherit a second, stale copy of the follow
+    # plan. Add the follow-up to its Epic owner after gate dispatch.
+    add_doc(
+        plan_root,
         id=ids.feature_follow,
         title="Follow feature",
         tier="feature",
@@ -104,23 +127,12 @@ def seed_lifecycle_scenario(
         children=[ids.task_follow],
     )
     add_doc(
-        root,
-        id=ids.task_gate,
-        title="Gate task",
-        tier="task",
-        parent=ids.feature_gate,
-    )
-    add_doc(
-        root,
+        plan_root,
         id=ids.task_follow,
         title="Follow task",
         tier="task",
         parent=ids.feature_follow,
     )
-    commit_board(root, message="lifecycle scenario seed")
-    assert activate_epic(ids.epic, "human", root=root).ok
-    write_stacked_pr_enabled(ids.epic, False, root=root)
-    approve_feature(ids.feature_gate, root=root)
     approve_feature(ids.feature_follow, root=root)
     return LifecycleScenario(root=root, ids=ids)
 
@@ -217,11 +229,19 @@ def install_scenario_review_recording(
 
 
 def complete_scenario_gate_feature(scenario: LifecycleScenario) -> list[str]:
-    """Mark the gate feature completed and release blocked follow-up dispatch."""
+    """Seed a terminal gate review and release blocked follow-up dispatch."""
 
     from cascade.board.store import move_doc
 
     move_doc(scenario.ids.feature_gate, "completed", root=scenario.root)
+    # This setup-level test simulates a terminal review disposition. A completed
+    # source document alone no longer satisfies the serial delivery gate.
+    assert scenario.ids.feature_follow not in reconcile_approval_dispatch(
+        scenario.root
+    )["features"]
+    write_scenario_open_review(
+        scenario, scenario.ids.feature_gate, closed=True, terminal_disposition="closed"
+    )
     released = reconcile_approval_dispatch(scenario.root)
     return list(released.get("features") or [])
 
@@ -232,6 +252,7 @@ def write_scenario_open_review(
     *,
     closed: bool = False,
     url: str = "https://github.example/o/r/pull/sb",
+    terminal_disposition: str | None = None,
 ) -> None:
     """Seed durable review registry state for merge-gated steps (task_010)."""
 
@@ -240,7 +261,7 @@ def write_scenario_open_review(
     payload: dict[str, object] = {}
     if state_path.is_file():
         payload = json.loads(state_path.read_text(encoding="utf-8"))
-    payload[feature_id] = {
+    record: dict[str, object] = {
         "url": url,
         "number": "1",
         "forge": "github",
@@ -249,6 +270,9 @@ def write_scenario_open_review(
         "draft": False,
         "closed": closed,
     }
+    if terminal_disposition is not None:
+        record["terminal_disposition"] = terminal_disposition
+    payload[feature_id] = record
     state_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
