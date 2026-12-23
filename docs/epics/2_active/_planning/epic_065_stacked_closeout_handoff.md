@@ -54,6 +54,19 @@ designs with its eventual implementation, normal and failure/restart evidence.
 Existing design and planning evidence remain preserved; no new architecture
 publication or plan sign-off is asserted here.
 
+Architect reconciliation traces the reported scenarios through
+`cascade/review.py::_reconcile_stacked_acceptance`,
+`cascade/review.py::reconcile_feature_review_completions`,
+`cascade/completion_reconcile.py::reconcile_completion` and the existing Boss
+completion/dependency gates. Feature 004 planning must name the symbols it
+actually changes, keep `cascade-boss-code` as the owner of accepted-review
+completion, and add or revise a focused native Code node only when the final
+implementation makes a currently hidden helper a significant lifecycle entry
+point. Its closeout Task must verify the accepted-child-to-Epic flow and the
+accepted-parent-squash flow through normal completion, repeat/restart, and
+fail-closed wrong-target or missing-proof paths. This is source-level routing
+inside the already approved component boundary, not an implemented-design claim.
+
 The approved Epic scope, four Feature identities and sequential dependencies
 remain unchanged. This records an existing acceptance obligation; no plan
 amendment, branch synchronization, implementation dispatch or live-ref change
