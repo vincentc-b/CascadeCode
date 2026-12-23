@@ -1,5 +1,57 @@
 # Internally owned acceptance repairs
 
+## Final independent delivery and managed-review handoff
+
+Acknowledged Feature request `feat067004-final-lead-acceptance-df05ebfeb`.
+Task 013 delivery `1e5312c03b9a4020bcc8a446851fb20c523d5e01` is integrated
+through `3f934c10c517abfdbae27302a8d051af0eb3721f`; its completed record is
+at `0a2359a8d`. Feature Lead acceptance is recorded in Feature `dec_013`
+at `df05ebfeb`. Feature Architect final reconciliation at `89533962c`
+signs off the merged Feature for ordinary managed integration review.
+All thirteen Tasks are recorded completed. Canonical Epic child inspection
+still reports Feature 4 **active**, with no incidents; neither lifecycle
+completion nor target integration is asserted by this acknowledgment.
+
+Reviewed the committed final independent report and both final role reviews:
+`docs/feature_artifacts/feat_067_004/final-acceptance-verification/REPORT.md`
+and `final-acceptance-plan-review.md` in the Feature checkout. The report
+records all 27 original cases passing, both exact fixture follow-ups passing,
+and the Context P2/P3 collision independently reproduced with baseline CSS
+and resolved at 1440, 720 and 390 pixels. Original K1, PR359 responsive,
+immutable historical provenance and native Code evidence remain preserved.
+The Feature records a supervised 293-test pass and completed delivery;
+earlier interrupted/stale validation attempts remain visible in its report.
+
+Epic read-only verification recomputed all **57 evidence hashes**, confirmed
+the independent merge ancestry, and found no source/test/design/model/skill
+or README/PRODUCT difference between independently tested `95236e124` and
+Architect-reconciled `89533962c`. No functional or browser tests were rerun
+by this planning turn. Final role reviews record fresh C4 source validation
+at 591 elements, 810 relationships and 25 views. Their full-level inventory
+and final source/behavior evidence remain applicable: evidence and work-record
+delivery introduce no actors, boundaries, declarations or persistence changes.
+Existing root and subsystem designs and UI-DESIGN cover the delivered fixture
+contracts and local wrapping rule; this acknowledgment requires no design or
+model edit. Final independent native navigation covers Code, Level up,
+deep-link restoration and three actual pinned source opens.
+
+The Epic retains the **open offline automated promotion defect** under Epic
+`dec_013`/`dec_014`, with the impact and follow-up below. Independent source
+tracing confirms the pre-existing alternate-path ordering; configured-forge
+success does not verify offline promotion or recovery. Historical source-label
+deficiency and 2,021 unresolved historical entries, single-context critique,
+synthetic service/provider/forge observations and selected-browser limitations
+remain explicit. No required red acceptance check is waived.
+
+Feature 4 now owns ordinary managed MR publication against its reconciled
+candidate, preserving both role sign-offs and these limitations. Keep issues
+#360–#362 as evidence links until authoritative reviewed delivery supports
+closure; cite the integrated repair and independent report when closing.
+Report the exact gate/refusal if publication cannot proceed. No additional
+human approval or implementation Task is requested by this acknowledgment.
+Return control for Feature-owned publication and normal Supervisor review;
+the Epic must not publish its own integration review as a substitute.
+
 ## Final acceptance ownership and bounded follow-ups
 
 The human requests completion of the existing Feature workflow, including its
