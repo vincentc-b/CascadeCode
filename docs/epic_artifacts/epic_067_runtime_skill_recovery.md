@@ -1,5 +1,83 @@
 # Branch-local skill runtime recovery
 
+## Operator closeout: unexecuted disposition and original-review reconciliation
+
+The operator requested Epic closeout and guarded disposition of the two
+never-admitted waiting repair requests. Fresh canonical action snapshots and
+Feature event streams showed no matching authorization events, introductions,
+reserved children, claims, budgets, execution results or validation receipts.
+Both original generation-1 requests retained their immutable content; their
+attempt outcomes were null. The supported disposition transaction independently
+rechecks these absence proofs under its lifecycle fence.
+
+- Feature 001 action `feature_repair:feat_067_001:a743d463ee254b8a4b79b892`
+  returned `ok=true`, `phase=superseded_unexecuted` at 05:06:50 UTC.
+  Evidence digest: `b9b9a3266be459ec438850403aeae049ccc2bda40c374554146d8d7e6b3add9d`.
+  Admission, execution and verification remain false. Its next prerequisite
+  is `reconcile_original_review_acceptance`.
+- Feature 002 action `feature_repair:feat_067_002:4f8c4fc8ac25f3c62b561b09`
+  returned the typed refusal `original_review_changed`, next prerequisite
+  `restore_original_review_identity`. The persisted action remains
+  `waiting/stale_target_head`; the refusal did not dispose it. Its immutable
+  `target_ref=feat/feat_067_001` differs from the original PR's current registry
+  `target_branch=epic/epic_067` after actual retargeting and merge. No stale
+  target restoration, action rewrite or manual registry change is authorized.
+  Supervisor/runtime ownership must provide a supported disposition that
+  accounts for this accepted retargeting, or retain the precise refusal.
+
+Fresh forge API and Git checks independently confirm:
+
+| Original review | Actual source | Accepted merge |
+|---|---|---|
+| [PR #352](https://github.com/vincentc-b/CascadeCode/pull/352) | `0e79b2faedc49af6e8e5186ea31e56d9a4ae7903` | `8c943ef54c43784d2a9c9b852599fb488cfd88f3` |
+| [PR #354](https://github.com/vincentc-b/CascadeCode/pull/354) | `2313c05a321d49cb688df9a8ffcaa89dbac4f9a5` | `9d486e66b9e141b5951763b855e39907bfd47c21` |
+| [PR #357](https://github.com/vincentc-b/CascadeCode/pull/357) | `b1217487de6909e994f893ef45d4f1be3a2dfcd5` | `85dbb1ace5a3a89af4d8a64b3c37fab7737759e3` |
+
+All three target `epic/epic_067`; each merge's exact second parent is its
+actual source, and each merge is an ancestor of synchronized local/remote
+Epic head `590838b4b1bf5958cb5d78c1cc299d45c7e3d7e0`. The exact sources and
+merges all have completed/successful `Recovery contract` results. Canonical
+registries still report generation 0, `closed=false`,
+`accepted_merge_sha=null`, and `reconciliation_status=pending`, despite their
+forge-acceptance evidence. These checks preserve actual accepted history;
+they do not substitute for canonical original-review finalization.
+
+The following immediate-child handoffs are confirmed enqueued:
+`epic_067:epic067-closeout-pr352-original-reconciliation-20261223`,
+`epic_067:epic067-closeout-pr354-unexecuted-disposition-refusal-20261223`, and
+`epic_067:epic067-closeout-pr357-original-reconciliation-20261223`.
+Supported `recover_feature` calls for all three returned completed child
+status and `pending_feature_result`, with `durable_result=false`. These are
+coordination results, not review acceptance or confirmed Supervisor execution.
+The Feature 002 handoff includes the exact retargeting refusal and requests
+the accountable Supervisor/runtime route rather than another repair request.
+
+Supported `reconcile_completion_rollup` returned `ok=false`,
+`reason=child_repair_verification_pending`, `blocker_ids=[feat_067_002]`,
+generation `sha256:4541ba9c1d6405a9a8d04e3beef28ea8019f1ea57467e1b8b8847563e997f7bc`,
+with no review URL or durable completion. This supersedes the earlier
+two-child repair blocker. Feature 004 generation 2 is independently read back
+as `verified`; its original review is closed/accepted at `adbf14b33`.
+Independent post-merge UI acceptance under `dec_016` remains a separate
+unresolved requirement. No new repair Task, generation, open-review verifier,
+duplicate publication, issue closure or acceptance waiver occurred. Original
+review receipts, Task evidence and accepted merges remain preserved.
+
+Design closeout: reviewed the disposition transaction and direct-parent
+adapter against `cascade/feature/DESIGN.md` (never-authorized disposition),
+`cascade/epic/DESIGN.md` (direct-child recovery), the current root and War Room
+design contracts, and normal/refusal paths through `team_supervision.py`,
+`feature/repair.py`, `review.py` and `boss/epic_complete.py`. This change only
+records guarded lifecycle receipts and routing in an owned work artifact.
+Landscape/context actors and responsibility boundaries, container persistence
+and communication, component interfaces, native Code symbols/navigation and
+normal/failure/resume flows are unchanged. Therefore no DESIGN/model/source
+contract edit, architecture render or browser run is required for this diff.
+The retarget-aware runtime gap and independent UI-verifier gap remain explicit
+and owner-routed. Verification: exact guarded MCP receipts, canonical ledger
+and event readbacks, forge/source/merge CI, Git parents/ancestry, acknowledged
+handoffs, supported closeout refusal and `git diff --check`.
+
 ## Canonical Feature completion and acknowledged accepted-review follow-up
 
 The `FeatureCompleted` event is corroborated by fresh supported
