@@ -155,3 +155,22 @@ contract and native Code nodes only if the implementation changes their symbols
 or relationships. Context and container views remain unchanged because this
 finding introduces no actor, system, runtime, store, credential path or deployed
 boundary.
+
+### Feature acknowledgement of the link correction
+
+Feature 001 reports reservation of `task_065_001_004`, sequenced after independent
+Task 003, at contract revision `83f557f143d330e788c63d117a88c3908f6b5a00`
+and decision `dec_003`. Its reported planning record is commit `868c196c6`,
+`docs/feature_artifacts/feat_065_001/architecture-planning.md`. This is the
+previously authorized single-link correction and its anchor-resolution,
+focused source-contract and independent-review evidence; it adds no scope.
+The Task document is outside the Epic Manager's content access (`read_doc`
+returned `content_access_denied`), so these reservation details are attributed
+to the Feature's message, not independently verified Task metadata.
+
+The Feature must return the delivered correction revision and actual anchor and
+review evidence before final architecture publication/sign-off. Reservation is
+not delivery or acceptance. Both stacked-closeout failures and the split-root
+Watchdog failure remain outstanding with Feature 004; baseline attribution of
+the latter remains unknown and the broader run was interrupted. No new tests,
+implementation, approval or synchronization action follows from this acknowledgement.
