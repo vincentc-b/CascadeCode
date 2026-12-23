@@ -87,6 +87,39 @@ successor planning/dispatch; an active parent turn must not hold up child delive
 
 ## Authority and bounded workflow
 
+### Final follow-up admission acknowledged
+
+Acknowledged Feature request `feat067004-final-followup-admissions-2460f9e84`.
+Canonical Feature read confirms active state, all thirteen registered Tasks
+and the existing scoped repair plan. Epic child inspection returns active
+with no incidents. Read-only Git inspection at `2460f9e84` confirms 011 and
+012 active against plan `a0ba06edc500da456c2989c985000d30f0cc7688`;
+013 remains backlog, dependent on both writers, with the UI adapter retained
+in metadata. Its plan binding must be checked on ordinary admission.
+
+Feature Lead reports both writers admitted on attempt 1, revised contracts
+consumed (011 `449e0aa97302…`, 012 `054ce475865d…`), no incidents, and
+013 at zero attempts. These detailed Task admission results are owner-reported;
+Epic inspection independently confirms only the Feature state. The reported
+authenticated architecture publication is READY
+`2ab763b09dc23b91ccade23ed52c14e1e3ff531ee30f88047e7588bde33965ec`,
+review `af7d689257c1f4af4d26e52fd40f5dda513273d1eac79cf8abbcb6b256f0bd10`.
+Both signed role reviews are inspectable in the committed final acceptance
+plan review. Git comparison `fda8a8882..2460f9e84` changes only the two
+writer lifecycle records; designs, model, source, tests and skills are unchanged.
+No new Epic design/model edit or scope decision is needed for admission.
+This is no claim of fresh functional, browser, render or source validation.
+
+Return control for ordinary supervised writer delivery. After both integrate,
+the distinct Task 013 owner verifies the exact candidate: all 27 original
+cases, full rollup/restart and refusal paths, affected shared tests, measured
+Context wrapping/copy/action access and affected responsive/K1/native proof.
+Preserve 001–010 evidence and immutable history. Feature Lead retains final
+finding dispositions and acceptance; Architect reconciles final source/design/
+model/publication before normal managed MR review. Issues #360–#362 remain
+open pending verified delivery and authoritative closure. No duplicate repair,
+dispatch, additional human approval or outside-owner wait is needed here.
+
 ### Final follow-up contracts reviewed
 
 Acknowledged Feature request `epic067-final-followup-plan-a0ba06edc`.
