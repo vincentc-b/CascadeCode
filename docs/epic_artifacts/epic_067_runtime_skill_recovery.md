@@ -2,6 +2,20 @@
 
 ## Separate verifier admission gap confirmed
 
+Subsequent Feature Lead handoff
+`feat067004-task014-admission-dec016-handoff-receipt` reports Task 014
+`running/in_progress`, attempt 1, contract `260e37f3` consumed, and no incident.
+It reports the UI skill present in metadata and mirrored Skills, and the exact
+`dec_016` artifact disposition enqueued to the running Task under
+`feat_067_004:feat067004-task014-dec016-pinned-target-disposition`.
+This supersedes the earlier attempt-count-zero observation below. These are
+Feature-owned Task observations; fresh supported Epic
+`supervise_child(inspect)` independently confirms only that Feature 004 is
+active with no incidents. No delivered candidate or independent verifier
+admission is established by this handoff. The existing Supervisor/operator
+assignment request remains outstanding; no duplicate reservation, recovery
+generation or implementation work is requested.
+
 Feature handoff `feat067004-g2-dec016-delivery-independent-lane-blocker`
 confirms the corrected `dec_016` artifact disposition was enqueued to Task 014.
 Its reported projection remains generation 2, `delivery_pending`, reserved
