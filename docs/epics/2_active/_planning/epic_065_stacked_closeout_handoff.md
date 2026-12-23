@@ -239,6 +239,39 @@ and owning heading agree; landscape/context, containers, components, native Code
 and behavioral views require no change for this acknowledgement because it
 changes only evidence routing, with no implementation or architecture change.
 
+### Epic Architect reconciliation of the published Feature tuple
+
+The Epic Architect independently inspected the canonical Feature record, Git
+lineage, guarded architecture history and current forge review. Feature 001 is
+canonically completed at plan `2b5f159b30b5a719f55557cbcceeb7472e99e6aa`.
+Its final architecture unit
+`architecture-review-a5572a7f44deb0eaa41d35564daf32f2f0e1bcddb98e711b7dced8c4686d018e`
+is present as staged evidence for that exact plan and design revision; it is not
+an accepted promotion. PR #377 remains open, clean and mergeable at forge head
+`60e4361b0e722e8c43c7369128ad0b18b2a793fe`, with a successful current Recovery
+contract check. The review registry records the later local lifecycle revision
+`2d2abd55be1ce52c206b27d11f4a44c69ecafb79`. A direct tree comparison proves
+that `cascade/`, `architecture/` and `tests/` are identical between those two
+revisions; their difference is work-record relocation after Feature completion.
+
+At the forge head, the corrected `cascade/DESIGN.md` fragment resolves to the
+actual `Generation-bound late repair` heading in `cascade/feature/DESIGN.md`.
+The parent Epic checkout and `origin/main` also have identical product, design,
+model and test bytes, although the existing guarded synchronization action has
+not yet established ancestry. These facts preserve the Feature evidence and make
+the remaining gates explicit: accept and integrate the original Feature review
+through its normal lifecycle, resume the single existing guarded main update,
+then reconcile the exact integrated Epic tuple. Neither tree equivalence nor a
+green open review substitutes for accepted merge identity, current architecture
+promotion or the downstream convergence work assigned to Feature 004.
+
+This reconciliation changes no requirement owner, component boundary, view or
+source declaration. The implemented Feature/Watchdog/shared/Epic relationships
+are already represented by the published native Code views; the final integrated
+review must still verify their exact source anchors and navigation after merge.
+No Epic-level architecture republication is warranted solely for this evidence
+record, and no manual ref update or duplicate synchronization is authorized.
+
 Feature 004 retains both named stacked-closeout regressions and the split-root
 Watchdog dispatch finding. The latter's baseline attribution remains unknown and
 the broader run interrupted. Its planning and independent acceptance must retain

@@ -95,10 +95,17 @@ The supervisor must resume the existing guarded action after checkout release;
 reconcile resulting source/design pins and current architecture evidence through
 the normal planning workflow. This handoff does not establish new action status.
 
-Feature 001's single parent-design link fixer and final architecture evidence
-remain pending in the latest received delivery handoff. Preserve those obligations;
-do not duplicate the fixer. The two stacked-closeout failures and split-root
-Watchdog dispatch failure remain with Feature 004 under the
+Feature 001's single parent-design link fixer is delivered and independently
+reviewed. Its final architecture unit is staged for exact Feature plan
+`2b5f159b30b5a719f55557cbcceeb7472e99e6aa`, and PR #377 is open, clean and
+green at forge head `60e4361b0e722e8c43c7369128ad0b18b2a793fe`. The later
+registered lifecycle revision `2d2abd55be1ce52c206b27d11f4a44c69ecafb79`
+has identical product, design, model and test bytes. Do not duplicate the fixer
+or treat staged architecture evidence and a green open review as accepted
+integration. Consume the admission contract while preserving exact review and
+generation identity; normal PR acceptance and parent integration remain separate
+gates. The two stacked-closeout failures and split-root Watchdog dispatch failure
+remain with Feature 004 under the
 [recorded disposition](epic_065_stacked_closeout_handoff.md). Their baseline
 attribution and acceptance are not established by Feature 002 planning. Return
 causal evidence through the owning workflow if diagnosis implicates continuation.
@@ -151,6 +158,7 @@ lineage; it cannot reuse this Epic planning handoff as implementation proof.
 Feature 002 must not absorb Feature 004's stacked-closeout or split-root
 Watchdog findings unless baseline/candidate diagnosis establishes a causal
 continuation defect and the owning workflow returns that evidence. Likewise,
-Feature 001's pending one-link correction and the single guarded trunk update
-remain separate prerequisites; no duplicate fixer or synchronization action is
+Feature 001's delivered one-link correction must arrive through its original
+accepted review; the single guarded trunk update remains a separate prerequisite.
+No duplicate fixer, architecture publication or synchronization action is
 authorized here.
