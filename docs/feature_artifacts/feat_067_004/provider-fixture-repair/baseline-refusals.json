@@ -1,0 +1,2913 @@
+{
+  "revision": "6a36b8f33f93946e6b28c6c1b7627300fb41076b",
+  "result": "15 errors in 4.03s",
+  "nodes": [
+    {
+      "code": "provider_preflight_blocked",
+      "error": "Agent configuration is missing",
+      "message": "Agent configuration is missing",
+      "node": "tests/war_room/test_backlog_priority_api.py::test_board_projects_and_renders_accepted_order_for_every_client",
+      "ok": false,
+      "preflight": {
+        "action": "feature_approval",
+        "checks": [
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 0.3807375431060791,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": false,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "selection_fingerprint": null,
+            "tier": "feature",
+            "work_id": "feat_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 0.3807375431060791,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": false,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "selection_fingerprint": null,
+            "tier": "feature",
+            "work_id": "feat_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 0.3807375431060791,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": false,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "selection_fingerprint": null,
+            "tier": "feature",
+            "work_id": "feat_001"
+          }
+        ],
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 0.3807375431060791,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": false,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "preflights": [
+        {
+          "preflight": {
+            "action": "feature_approval",
+            "checks": [
+              {
+                "capability_scope": null,
+                "classification": "deterministic",
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "flex_waiver_id": null,
+                "flex_waiver_receipt_id": null,
+                "flex_waiver_source_work_id": null,
+                "inventory_freshness": {
+                  "age_seconds": 0.3807375431060791,
+                  "expires_at": 1797981257.6508641,
+                  "fetched_at": 1797980957.6508641,
+                  "from_cache": false,
+                  "stale": false,
+                  "ttl_seconds": 300.0
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "outcome": "unsupported",
+                "provider": "cursor",
+                "reason": "missing_configuration",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "remedies": [
+                  "migrate_or_default",
+                  "choose_configuration"
+                ],
+                "retryable": false,
+                "reviewed_flex_mode": null,
+                "role": "feature_lead",
+                "selection_fingerprint": null,
+                "tier": "feature",
+                "work_id": "feat_001"
+              },
+              {
+                "capability_scope": null,
+                "classification": "deterministic",
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "flex_waiver_id": null,
+                "flex_waiver_receipt_id": null,
+                "flex_waiver_source_work_id": null,
+                "inventory_freshness": {
+                  "age_seconds": 0.3807375431060791,
+                  "expires_at": 1797981257.6508641,
+                  "fetched_at": 1797980957.6508641,
+                  "from_cache": false,
+                  "stale": false,
+                  "ttl_seconds": 300.0
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "outcome": "unsupported",
+                "provider": "cursor",
+                "reason": "missing_configuration",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "remedies": [
+                  "migrate_or_default",
+                  "choose_configuration"
+                ],
+                "retryable": false,
+                "reviewed_flex_mode": null,
+                "role": "feature_architect",
+                "selection_fingerprint": null,
+                "tier": "feature",
+                "work_id": "feat_001"
+              },
+              {
+                "capability_scope": null,
+                "classification": "deterministic",
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "flex_waiver_id": null,
+                "flex_waiver_receipt_id": null,
+                "flex_waiver_source_work_id": null,
+                "inventory_freshness": {
+                  "age_seconds": 0.3807375431060791,
+                  "expires_at": 1797981257.6508641,
+                  "fetched_at": 1797980957.6508641,
+                  "from_cache": false,
+                  "stale": false,
+                  "ttl_seconds": 300.0
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "outcome": "unsupported",
+                "provider": "cursor",
+                "reason": "missing_configuration",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "remedies": [
+                  "migrate_or_default",
+                  "choose_configuration"
+                ],
+                "retryable": false,
+                "reviewed_flex_mode": null,
+                "role": "swe",
+                "selection_fingerprint": null,
+                "tier": "feature",
+                "work_id": "feat_001"
+              }
+            ],
+            "classification": "deterministic",
+            "inventory_freshness": {
+              "age_seconds": 0.3807375431060791,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": false,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "outcome": "blocked",
+            "reason_code": "missing_configuration",
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+            "supported": false,
+            "work_id": "feat_001"
+          },
+          "selections": {
+            "complete": false,
+            "roles": [
+              {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "provider": "cursor",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "reviewed_flex_mode": null,
+                "role": "feature_lead",
+                "tier": "feature",
+                "work_id": "feat_001"
+              },
+              {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "provider": "cursor",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "reviewed_flex_mode": null,
+                "role": "feature_architect",
+                "tier": "feature",
+                "work_id": "feat_001"
+              },
+              {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "effective_flex_mode": null,
+                "field_sources": {
+                  "configuration": {
+                    "document_path": "docs/features/1_backlog/feat_001_first.md",
+                    "kind": "document",
+                    "parent_revision": null,
+                    "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                    "stamping_rule": null
+                  },
+                  "provider": {
+                    "document_path": "cascade.toml",
+                    "kind": "project-default",
+                    "parent_revision": null,
+                    "revision": "absent",
+                    "stamping_rule": null
+                  }
+                },
+                "message": "Agent configuration is missing",
+                "model_id": null,
+                "provider": "cursor",
+                "reason_code": "missing_configuration",
+                "reasoning_effective": null,
+                "reasoning_level": null,
+                "reviewed_flex_mode": null,
+                "role": "swe",
+                "tier": "feature",
+                "work_id": "feat_001"
+              }
+            ],
+            "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+            "tier": "feature",
+            "work_id": "feat_001"
+          }
+        }
+      ],
+      "selections": {
+        "complete": false,
+        "roles": [
+          {
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "tier": "feature",
+            "work_id": "feat_001"
+          },
+          {
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "tier": "feature",
+            "work_id": "feat_001"
+          },
+          {
+            "document_path": "docs/features/1_backlog/feat_001_first.md",
+            "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/features/1_backlog/feat_001_first.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "absent",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "tier": "feature",
+            "work_id": "feat_001"
+          }
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "tier": "feature",
+        "work_id": "feat_001"
+      }
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_board_reconciles_creation_and_departure",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 0.768587589263916,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_stale_client_gets_current_projection_without_mutation",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 0.8900322914123535,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_invalid_membership_is_422_and_atomic[feature_ids0-duplicate_id]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.0500714778900146,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_invalid_membership_is_422_and_atomic[feature_ids1-membership_mismatch]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.2876958847045898,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_invalid_membership_is_422_and_atomic[feature_ids2-unknown_id]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.4158754348754883,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_invalid_membership_is_422_and_atomic[feature_ids3-cross_epic_id]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.54646635055542,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_invalid_membership_is_422_and_atomic[feature_ids4-non_backlog_id]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.7179114818572998,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_malformed_reorder_payload_is_400[payload0]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 1.8423972129821777,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_malformed_reorder_payload_is_400[payload1]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 2.010240316390991,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_backlog_priority_api.py::test_malformed_reorder_payload_is_400[payload2]",
+      "code": "provider_preflight_blocked",
+      "message": "Agent configuration is missing",
+      "preflight": {
+        "action": "feature_approval",
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 2.133960247039795,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "f4197063020139a9239e7560e2c9927dd58aa24140673969caca18ebbaf1a805",
+        "supported": false,
+        "work_id": "feat_001"
+      },
+      "checks": [
+        {
+          "role": "feature_lead",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "feature_architect",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        },
+        {
+          "role": "swe",
+          "provider": "cursor",
+          "model_id": null,
+          "reason_code": "missing_configuration",
+          "document_path": "docs/features/1_backlog/feat_001_first.md",
+          "document_revision": "sha256:c472d6d8ecf2672f12b9b3ce93ea202a2ebff89e1efe7cc6e5221f25038b1cc3"
+        }
+      ]
+    },
+    {
+      "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_lifecycle_browser_flow",
+      "preflight": {
+        "action": "epic_activation",
+        "checks": [
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.447345495223999,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.447345495223999,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.447345495223999,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.447345495223999,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.447345495223999,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          }
+        ],
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 2.447345495223999,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643",
+        "supported": false,
+        "work_id": "epic_001"
+      },
+      "reason": "provider_preflight_blocked",
+      "selections": {
+        "complete": false,
+        "roles": [
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "tier": "epic",
+            "work_id": "epic_001"
+          }
+        ],
+        "selection_fingerprint": "8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643",
+        "tier": "epic",
+        "work_id": "epic_001"
+      }
+    },
+    {
+      "node": "tests/war_room/test_branch_sync_browser_flow.py::test_branch_sync_browser_flow_busy_disabled",
+      "preflight": {
+        "action": "epic_activation",
+        "checks": [
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.717482089996338,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.717482089996338,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.717482089996338,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.717482089996338,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 2.717482089996338,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_001"
+          }
+        ],
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 2.717482089996338,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643",
+        "supported": false,
+        "work_id": "epic_001"
+      },
+      "reason": "provider_preflight_blocked",
+      "selections": {
+        "complete": false,
+        "roles": [
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "tier": "epic",
+            "work_id": "epic_001"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+            "document_revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_001_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:2edec98b3e0434ca88dfb58acea043d6e566beb7f51d59555b56a376d8b0253e",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:d252aa8bf652b523739c3955f2e2c3b58f5de0a30fa61ca51bf6d52e4b6e01f8",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "tier": "epic",
+            "work_id": "epic_001"
+          }
+        ],
+        "selection_fingerprint": "8f1bfe22cbe50bedbaafcab666e525538de035cf1ecd8b1848b89a2ee463c643",
+        "tier": "epic",
+        "work_id": "epic_001"
+      }
+    },
+    {
+      "node": "tests/lifecycle/test_open_reviews_browser_flow.py::test_open_reviews_lifecycle_browser_flow",
+      "preflight": {
+        "action": "epic_activation",
+        "checks": [
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.111585855484009,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.111585855484009,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.111585855484009,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.111585855484009,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.111585855484009,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          }
+        ],
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 3.111585855484009,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "cc77897ee8e58d6f22025bc90a3d1dbbfa2e3ca3dd1661d604c6c6f1bc4fb3ea",
+        "supported": false,
+        "work_id": "epic_090"
+      },
+      "reason": "provider_preflight_blocked",
+      "selections": {
+        "complete": false,
+        "roles": [
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "tier": "epic",
+            "work_id": "epic_090"
+          }
+        ],
+        "selection_fingerprint": "cc77897ee8e58d6f22025bc90a3d1dbbfa2e3ca3dd1661d604c6c6f1bc4fb3ea",
+        "tier": "epic",
+        "work_id": "epic_090"
+      }
+    },
+    {
+      "node": "tests/lifecycle/test_epic_close_review_browser_flow.py::test_epic_close_review_controls_survive_refresh_navigation_and_restart",
+      "preflight": {
+        "action": "epic_activation",
+        "checks": [
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.52032732963562,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.52032732963562,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.52032732963562,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.52032732963562,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "capability_scope": null,
+            "classification": "deterministic",
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null,
+            "inventory_freshness": {
+              "age_seconds": 3.52032732963562,
+              "expires_at": 1797981257.6508641,
+              "fetched_at": 1797980957.6508641,
+              "from_cache": true,
+              "stale": false,
+              "ttl_seconds": 300.0
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "outcome": "unsupported",
+            "provider": "cursor",
+            "reason": "missing_configuration",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "remedies": [
+              "migrate_or_default",
+              "choose_configuration"
+            ],
+            "retryable": false,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "selection_fingerprint": null,
+            "tier": "epic",
+            "work_id": "epic_090"
+          }
+        ],
+        "classification": "deterministic",
+        "inventory_freshness": {
+          "age_seconds": 3.52032732963562,
+          "expires_at": 1797981257.6508641,
+          "fetched_at": 1797980957.6508641,
+          "from_cache": true,
+          "stale": false,
+          "ttl_seconds": 300.0
+        },
+        "message": "Agent configuration is missing",
+        "outcome": "blocked",
+        "reason_code": "missing_configuration",
+        "remedies": [
+          "migrate_or_default",
+          "choose_configuration"
+        ],
+        "selection_fingerprint": "cc77897ee8e58d6f22025bc90a3d1dbbfa2e3ca3dd1661d604c6c6f1bc4fb3ea",
+        "supported": false,
+        "work_id": "epic_090"
+      },
+      "reason": "provider_preflight_blocked",
+      "selections": {
+        "complete": false,
+        "roles": [
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_manager",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "epic_architect",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_lead",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "feature_architect",
+            "tier": "epic",
+            "work_id": "epic_090"
+          },
+          {
+            "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+            "document_revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+            "effective_flex_mode": null,
+            "field_sources": {
+              "configuration": {
+                "document_path": "docs/epics/1_backlog/epic_090_lifecycle_sandbox_epic.md",
+                "kind": "document",
+                "parent_revision": null,
+                "revision": "sha256:7bb8555aaf6f3ba465d7275df10db5d2d397dfa1e5d2b7e53a310aa943ff9fa6",
+                "stamping_rule": null
+              },
+              "provider": {
+                "document_path": "cascade.toml",
+                "kind": "project-default",
+                "parent_revision": null,
+                "revision": "sha256:4a0217db9505996b59204ab6b82dbe0734246622bd75086d0df96c1ecc609032",
+                "stamping_rule": null
+              }
+            },
+            "message": "Agent configuration is missing",
+            "model_id": null,
+            "provider": "cursor",
+            "reason_code": "missing_configuration",
+            "reasoning_effective": null,
+            "reasoning_level": null,
+            "reviewed_flex_mode": null,
+            "role": "swe",
+            "tier": "epic",
+            "work_id": "epic_090"
+          }
+        ],
+        "selection_fingerprint": "cc77897ee8e58d6f22025bc90a3d1dbbfa2e3ca3dd1661d604c6c6f1bc4fb3ea",
+        "tier": "epic",
+        "work_id": "epic_090"
+      }
+    }
+  ]
+}

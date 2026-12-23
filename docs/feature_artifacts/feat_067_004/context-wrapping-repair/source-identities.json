@@ -1,0 +1,105 @@
+{
+  "admitted_revision": "909aee3571d1f6324d88e51e84356f06c0d0502a",
+  "files": {
+    "PRODUCT.md": {
+      "admitted_sha256": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+      "delivered_sha256": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+      "same": true
+    },
+    "DESIGN.md": {
+      "admitted_sha256": "f373b630293f4b2c90de6841c838d8d436adc73016064052d548d2dc98a6fa01",
+      "delivered_sha256": "f373b630293f4b2c90de6841c838d8d436adc73016064052d548d2dc98a6fa01",
+      "same": true
+    },
+    "cascade/war_room/DESIGN.md": {
+      "admitted_sha256": "e9bae176eacaaa50590d9cfc6b63e5506ce4ac6023bb226c28d5a01968c140f3",
+      "delivered_sha256": "e9bae176eacaaa50590d9cfc6b63e5506ce4ac6023bb226c28d5a01968c140f3",
+      "same": true
+    },
+    "cascade/war_room/UI-DESIGN.md": {
+      "admitted_sha256": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+      "delivered_sha256": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+      "same": true
+    },
+    "cascade/war_room/templates/war_room.html": {
+      "admitted_sha256": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+      "delivered_sha256": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+      "same": true
+    },
+    "cascade/war_room/static/war_room.css": {
+      "admitted_sha256": "a2c1e94878d09a76d1c29407b2ffe91063c416bca0cb0b4e57be8e778cd941e9",
+      "delivered_sha256": "720f534546d9fd5529c01abd25003c06852cca7e0380cfd12e58cd398337799d",
+      "same": false
+    },
+    "cascade/war_room/static/war_room.js": {
+      "admitted_sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+      "delivered_sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+      "same": true
+    },
+    "cascade/war_room/static/epic_close_review_ui.js": {
+      "admitted_sha256": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+      "delivered_sha256": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+      "same": true
+    },
+    "cascade/war_room/static/panel_resizing.js": {
+      "admitted_sha256": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+      "delivered_sha256": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+      "same": true
+    },
+    "cascade/war_room/static/open_reviews_pane.js": {
+      "admitted_sha256": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+      "delivered_sha256": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+      "same": true
+    },
+    "cascade/war_room/static/board_focus.js": {
+      "admitted_sha256": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+      "delivered_sha256": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+      "same": true
+    },
+    "tests/lifecycle/test_epic_close_review_browser_flow.py": {
+      "admitted_sha256": "09818a0d3b5704098061d58d4d01e4ae91e8b6de65a222b235854a4e41f6a29e",
+      "delivered_sha256": "09818a0d3b5704098061d58d4d01e4ae91e8b6de65a222b235854a4e41f6a29e",
+      "same": true
+    },
+    "tests/lifecycle/epic_close_review_browser_flow.mjs": {
+      "admitted_sha256": "f43f2fd463dce6068f450e2874fb7903540c69dc8c6fe429802085b557f27d70",
+      "delivered_sha256": "f43f2fd463dce6068f450e2874fb7903540c69dc8c6fe429802085b557f27d70",
+      "same": true
+    },
+    "tests/war_room/test_responsive_layout.py": {
+      "admitted_sha256": "70d9ca91e8f81668db45da957ae6d1ef7456147c32af3f5d56561ac6ae5e1e2e",
+      "delivered_sha256": "0eddbfa56c6f9ab5048717ca046561a50e82fd2de6d2a1fa88d353ba942e9310",
+      "same": false
+    },
+    "tests/war_room/test_board_lens_keyboard.py": {
+      "admitted_sha256": "3fa592fca0b6ae69439514202b8fc11a4f37804838eb3a2559a0b32a0f758fe5",
+      "delivered_sha256": "3fa592fca0b6ae69439514202b8fc11a4f37804838eb3a2559a0b32a0f758fe5",
+      "same": true
+    },
+    "docs/epics/2_active/_dependency_manifests/epic_067.json": {
+      "admitted_sha256": "e30b34ca1c7641a07ec57014007fb901286906a1aede122c5af6bf560af310f2",
+      "delivered_sha256": "e30b34ca1c7641a07ec57014007fb901286906a1aede122c5af6bf560af310f2",
+      "same": true
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl": {
+      "admitted_sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+      "delivered_sha256": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+      "same": true
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl": {
+      "admitted_sha256": "edcff00e0c0087ad94febaf20eb28d50665dfa28cbdd3b05cbdfdeaa4b3bd2cf",
+      "delivered_sha256": "edcff00e0c0087ad94febaf20eb28d50665dfa28cbdd3b05cbdfdeaa4b3bd2cf",
+      "same": true
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl": {
+      "admitted_sha256": "ef9d35ff01e992440d847b5de26ad9f6454063093a4eb46c6d122533e2a40a3b",
+      "delivered_sha256": "ef9d35ff01e992440d847b5de26ad9f6454063093a4eb46c6d122533e2a40a3b",
+      "same": true
+    },
+    "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json": {
+      "admitted_sha256": "968f681ddc06404bebf2884d89ff0887aa90a7c1f4ec4ea888e568e2485c1629",
+      "delivered_sha256": "968f681ddc06404bebf2884d89ff0887aa90a7c1f4ec4ea888e568e2485c1629",
+      "same": true
+    }
+  }
+}

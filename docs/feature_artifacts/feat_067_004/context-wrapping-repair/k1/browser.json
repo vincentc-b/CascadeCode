@@ -1,0 +1,510 @@
+[
+  {
+    "viewport": 1440,
+    "geometry": {
+      "focused": true,
+      "focusVisible": true,
+      "doc": 1440,
+      "viewport": 1440
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/war-room",
+        "query": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_review.css",
+        "query": "v=20261109",
+        "asset": "cascade/war_room/static/dependency_review.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/architecture_tab.css",
+        "query": "v=20261114-hierarchy",
+        "asset": "cascade/war_room/static/architecture_tab.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/board_focus.js",
+        "query": "",
+        "asset": "cascade/war_room/static/board_focus.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/backlog_priority_ui.js",
+        "query": "v=20261105",
+        "asset": "cascade/war_room/static/backlog_priority_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/operator_decision_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/operator_decision_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/open_reviews_pane.js",
+        "query": "",
+        "asset": "cascade/war_room/static/open_reviews_pane.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/branch_sync_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/branch_sync_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/epic_close_review_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/epic_close_review_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/epic_plan_readiness_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/feature_readiness_ui.js",
+        "query": "v=20261113",
+        "asset": "cascade/war_room/static/feature_readiness_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_review_ui.js",
+        "query": "v=20261110-declaration",
+        "asset": "cascade/war_room/static/dependency_review_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_status_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/dependency_status_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/brief_defaults_ui.js",
+        "query": "v=20261025",
+        "asset": "cascade/war_room/static/brief_defaults_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/provider_recovery_dialog_ui.js",
+        "query": "v=20261208-neutral-readiness",
+        "asset": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/activation_dialog_ui.js",
+        "query": "v=20261208-confirmation",
+        "asset": "cascade/war_room/static/activation_dialog_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/audit_status_ui.js",
+        "query": "v=20261114-history-refresh",
+        "asset": "cascade/war_room/static/audit_status_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/panel_resizing.js",
+        "query": "v=20261105",
+        "asset": "cascade/war_room/static/panel_resizing.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/vendor/marked.min.js",
+        "query": "",
+        "asset": "cascade/war_room/static/vendor/marked.min.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/plan_viewer.js",
+        "query": "v=20261122-context-entry",
+        "asset": "cascade/war_room/static/plan_viewer.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/architecture_tab.js",
+        "query": "v=20261114-hierarchy-document-context",
+        "asset": "cascade/war_room/static/architecture_tab.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/war_room.js",
+        "query": "v=20261208-activation-confirmation",
+        "asset": "cascade/war_room/static/war_room.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/war_room.css",
+        "query": "v=20261129-merged-features",
+        "asset": "cascade/war_room/static/war_room.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/audit",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984841444&view=focused",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/brief/cancellations",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/recovery/progress",
+        "query": "work_id=epic_920&limit=100",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/room-settings/epic_920",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/flight",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/transcript/v1/epic_920",
+        "query": "limit=50",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/amendments",
+        "query": "epic_id=epic_920",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/toasts",
+        "query": "after=0&recent=1",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984841872&view=focused&epic=epic_920&feature=feat_921",
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984842302&view=focused&epic=epic_920",
+        "status": 200
+      }
+    ],
+    "screenshot_sha256": "1842b5955dafa72cb8b2aa8bd63c314ecb968be5294f1609bb06fe5fc0cde188",
+    "browser": "156.0.8078.4"
+  },
+  {
+    "viewport": 390,
+    "geometry": {
+      "focused": true,
+      "focusVisible": true,
+      "doc": 390,
+      "viewport": 390
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/war-room",
+        "query": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_review.css",
+        "query": "v=20261109",
+        "asset": "cascade/war_room/static/dependency_review.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/architecture_tab.css",
+        "query": "v=20261114-hierarchy",
+        "asset": "cascade/war_room/static/architecture_tab.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/board_focus.js",
+        "query": "",
+        "asset": "cascade/war_room/static/board_focus.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/backlog_priority_ui.js",
+        "query": "v=20261105",
+        "asset": "cascade/war_room/static/backlog_priority_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/operator_decision_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/operator_decision_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/open_reviews_pane.js",
+        "query": "",
+        "asset": "cascade/war_room/static/open_reviews_pane.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/branch_sync_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/branch_sync_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/epic_close_review_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/epic_close_review_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/epic_plan_readiness_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/epic_plan_readiness_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/feature_readiness_ui.js",
+        "query": "v=20261113",
+        "asset": "cascade/war_room/static/feature_readiness_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_review_ui.js",
+        "query": "v=20261110-declaration",
+        "asset": "cascade/war_room/static/dependency_review_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/dependency_status_ui.js",
+        "query": "",
+        "asset": "cascade/war_room/static/dependency_status_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/brief_defaults_ui.js",
+        "query": "v=20261025",
+        "asset": "cascade/war_room/static/brief_defaults_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/provider_recovery_dialog_ui.js",
+        "query": "v=20261208-neutral-readiness",
+        "asset": "cascade/war_room/static/provider_recovery_dialog_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/activation_dialog_ui.js",
+        "query": "v=20261208-confirmation",
+        "asset": "cascade/war_room/static/activation_dialog_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/audit_status_ui.js",
+        "query": "v=20261114-history-refresh",
+        "asset": "cascade/war_room/static/audit_status_ui.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/panel_resizing.js",
+        "query": "v=20261105",
+        "asset": "cascade/war_room/static/panel_resizing.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/vendor/marked.min.js",
+        "query": "",
+        "asset": "cascade/war_room/static/vendor/marked.min.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/plan_viewer.js",
+        "query": "v=20261122-context-entry",
+        "asset": "cascade/war_room/static/plan_viewer.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/architecture_tab.js",
+        "query": "v=20261114-hierarchy-document-context",
+        "asset": "cascade/war_room/static/architecture_tab.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/war_room.js",
+        "query": "v=20261208-activation-confirmation",
+        "asset": "cascade/war_room/static/war_room.js",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/static/war_room.css",
+        "query": "v=20261129-merged-features",
+        "asset": "cascade/war_room/static/war_room.css",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/audit",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984843052&view=focused",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/brief/cancellations",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/recovery/progress",
+        "query": "work_id=epic_920&limit=100",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/room-settings/epic_920",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/flight",
+        "query": "",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/transcript/v1/epic_920",
+        "query": "limit=50",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/amendments",
+        "query": "epic_id=epic_920",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/toasts",
+        "query": "after=0&recent=1",
+        "fallback": true,
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984843411&view=focused&epic=epic_920&feature=feat_921",
+        "status": 200
+      },
+      {
+        "path": "/api/board",
+        "method": "GET",
+        "query": "_=1797984843785&view=focused&epic=epic_920",
+        "status": 200
+      }
+    ],
+    "screenshot_sha256": "62401bdd14af51a5d9f90ceaa187d42d5c3c4a0dcefdc6f7c7366985249224be",
+    "browser": "156.0.8078.4"
+  }
+]

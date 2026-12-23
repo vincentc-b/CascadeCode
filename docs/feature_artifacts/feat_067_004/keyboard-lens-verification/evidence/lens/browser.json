@@ -1,0 +1,1660 @@
+{
+  "chromium": "156.0.8078.4",
+  "baseline": "e8bcdfafbe5caf65aea29a2ada98067b7e03f6b7",
+  "source_hashes": {
+    "cascade/war_room/static/activation_dialog_ui.js": "aa080ac17271d8885a2fe48371aa540f133a9205ee6eae46f291434e809ea67d",
+    "cascade/war_room/static/architecture_tab.css": "c0a57069244476286557ecb3b9211f618268669dcb215e282855421bde265339",
+    "cascade/war_room/static/architecture_tab.js": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb",
+    "cascade/war_room/static/audit_status_ui.js": "141320b50e5c2e2edbfe6f8fb639f6e11b5e75f696a47ab46e49230927f29a21",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "a8064dcf44fddf9b1b35bcde0a99b183175e299a209baf50e9e0b0711fbc7725",
+    "cascade/war_room/static/brief_defaults_ui.js": "fbb3e3bd46534f11e04fd78e82392e2e6c3e792b093d5b03f4df8ac00d34ef3c",
+    "cascade/war_room/static/dependency_review.css": "f806a9a95072af7c3998f0c4e35240320083f390867001bc233ccd97bb79d531",
+    "cascade/war_room/static/dependency_review_ui.js": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+    "cascade/war_room/static/operator_decision_ui.js": "d538e36b94061ba7974c7d1b6fb4bc0b5465e4c7396b774eed8f184805c6f98f",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "0cbcbc6ebfceda9798a70873dc26dc9137d1ea25ff15f47736710533bb67fa36",
+    "cascade/war_room/static/plan_viewer.js": "48e514efc1c5b2c974072737dd3d1d45c5a8b95ff5f95aa87424bfda544d65ff",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "a2c1e94878d09a76d1c29407b2ffe91063c416bca0cb0b4e57be8e778cd941e9",
+    "cascade/war_room/static/war_room.js": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+    "cascade/war_room/templates/plan_viewer.html": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+    "cascade/war_room/templates/war_room.html": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+    "cascade/war_room/views.py": "29ea05b0ebfbe761d1403214bd478851b04f9c2c4695ccf14cd74914cc56d740",
+    "cascade/war_room/server.py": "b249650d60c8c596b8c83f4bb3c0c27ffc2235feafad267408fac33fd85a5b0a",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "cases": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "baseline": true,
+      "observations": [
+        {
+          "baseline_feature": "- text: feat_921 \u2014 Inspect feat_921\n- button \"View plan\"",
+          "baseline_epic": "- text: epic_920 \u2014 Delivery 920\n- region \"Software dependency review for epic_901\":\n  - heading \"Software dependencies\" [level=3]\n  - text: dependency blocked\n  - heading \"Outstanding prerequisites\" [level=4]\n  - article:\n    - heading \"dep_renderer\" [level=4]\n    - text: \"Installation approval: missing\"\n    - checkbox \"Include in installation approval\" [checked]\n    - text: Include in installation approval\n    - paragraph: \"Verification: failed\"\n    - paragraph: Review the exact installation binding.\n    - group:\n      - text: Exact installation binding\n      - term: Dependency ID\n      - definition: dep_renderer\n      - term: Exact version\n      - definition: 1.2.3\n      - term: Authoritative source\n      - definition: https://packages.example.test/renderer/1.2.3.tar.gz\n      - term: Checksum / digest\n      - definition: sha256:abababababababababababababababababababababababababababababababab\n      - term: Target environment\n      - definition: environment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\n      - term: Install scope\n      - definition: project-local\n      - term: Destination\n      - definition: .tools/renderer\n      - term: Exact operation\n      - definition: extract reviewed archive into .tools/renderer\n      - term: Cleanup plan\n      - definition: remove .tools/renderer\n    - group: Verification evidence and guidance\n  - article:\n    - heading \"@example/renderer @ 1.2.3\" [level=4]\n    - term: Introduction\n    - definition: direct\n    - term: Licences\n    - definition: MIT\n    - term: Datasets\n    - definition: not applicable\n    - term: Security evidence\n    - definition: unknown \u2014 registry metadata only\n    - term: Source\n    - definition: https://packages.example.test/renderer/1.2.3.tar.gz\n    - term: Distribution hashes (not verification)\n    - definition: sha256:abababababababababababababababababababababababababababababababab\n  - paragraph: Informational metadata only; not legal or security clearance.\n  - paragraph: Existing installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n  - button \"Approve selected installations\"\n  - button \"Retry verification\"\n  - paragraph: \"Planning readiness: planning \u2014 dependency evidence not ready\"\n- button \"Approve plan\"\n- button \"Close epic\"\n- button \"Attach\"\n- button \"View plan\""
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975694265&view=focused",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_920&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_920",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_920",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_920",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0&recent=1",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975694887&view=focused&epic=epic_920&feature=feat_921",
+          "status": 200
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "baseline": false,
+      "observations": [
+        {
+          "name": "attached feature deselection",
+          "aria": "- button \"Show tasks for feat_922\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 383.59375,
+          "y": 773.46875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "initial epic deselection",
+          "aria": "- button \"Show features for epic_920\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 385.09375,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_910 keyboard selected",
+          "aria": "- button \"Show features for epic_910\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.21875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_910 after GET",
+          "aria": "- button \"Show features for epic_910\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.21875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_910 keyboard deselected",
+          "aria": "- button \"Show features for epic_910\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.21875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_920 keyboard selected",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.09375,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_920 after GET",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.09375,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_920 keyboard deselected",
+          "aria": "- button \"Show features for epic_920\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.09375,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_930 keyboard selected",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 549.6875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_930 after GET",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 549.6875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "epic_930 keyboard deselected",
+          "aria": "- button \"Show features for epic_930\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 549.6875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "active epic selected",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 434.09375,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_921 keyboard selected",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 718.875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_921 after GET",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 718.875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_921 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_921\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 383.59375,
+          "y": 718.875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_922 keyboard selected",
+          "aria": "- button \"Show tasks for feat_922\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 815.46875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_922 after GET",
+          "aria": "- button \"Show tasks for feat_922\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 815.46875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_922 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_922\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 383.59375,
+          "y": 815.46875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_923 keyboard selected",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 628.0625,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_923 after GET",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 628.0625,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "feat_923 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_923\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 383.59375,
+          "y": 628.0625,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "obsolete request",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 415.875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "clear recovered selection",
+          "aria": "- button \"Show tasks for feat_923\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 383.59375,
+          "y": 604.0625,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "removed feature",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 383.59375,
+          "y": 628.0625,
+          "documentWidth": 1440,
+          "viewport": 1440
+        },
+        {
+          "name": "removed epic",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 383.59375,
+          "y": 433.6875,
+          "documentWidth": 1440,
+          "viewport": 1440
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975695579&view=focused",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_920&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_920",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_920",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_920",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0&recent=1",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/attach",
+          "method": "POST",
+          "query": "",
+          "payload": {
+            "graph_id": "feat_922"
+          },
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975695972&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/feat_922",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975696120&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975696423&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975696606&view=focused&epic=epic_910&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975696802&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975696974&view=focused&epic=epic_910&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975697174&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975697473&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975698106&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975698348&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975698642&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975699012&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975699512&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975699813&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975700067&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975700296&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975700593&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975700849&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975701029&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975701179&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975701386&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975701634&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975701841&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975702049&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975702353&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975702702&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975702882&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975703039&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975703315&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975703641&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 503
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975703982&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975704142&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975704311&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975704480&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": [
+        390,
+        900
+      ],
+      "baseline": true,
+      "observations": [
+        {
+          "baseline_feature": "- text: feat_921 \u2014 Inspect feat_921\n- button \"View plan\"",
+          "baseline_epic": "- text: epic_920 \u2014 Delivery 920\n- region \"Software dependency review for epic_901\":\n  - heading \"Software dependencies\" [level=3]\n  - text: dependency blocked\n  - heading \"Outstanding prerequisites\" [level=4]\n  - article:\n    - heading \"dep_renderer\" [level=4]\n    - text: \"Installation approval: missing\"\n    - checkbox \"Include in installation approval\" [checked]\n    - text: Include in installation approval\n    - paragraph: \"Verification: failed\"\n    - paragraph: Review the exact installation binding.\n    - group:\n      - text: Exact installation binding\n      - term: Dependency ID\n      - definition: dep_renderer\n      - term: Exact version\n      - definition: 1.2.3\n      - term: Authoritative source\n      - definition: https://packages.example.test/renderer/1.2.3.tar.gz\n      - term: Checksum / digest\n      - definition: sha256:abababababababababababababababababababababababababababababababab\n      - term: Target environment\n      - definition: environment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\n      - term: Install scope\n      - definition: project-local\n      - term: Destination\n      - definition: .tools/renderer\n      - term: Exact operation\n      - definition: extract reviewed archive into .tools/renderer\n      - term: Cleanup plan\n      - definition: remove .tools/renderer\n    - group: Verification evidence and guidance\n  - article:\n    - heading \"@example/renderer @ 1.2.3\" [level=4]\n    - term: Introduction\n    - definition: direct\n    - term: Licences\n    - definition: MIT\n    - term: Datasets\n    - definition: not applicable\n    - term: Security evidence\n    - definition: unknown \u2014 registry metadata only\n    - term: Source\n    - definition: https://packages.example.test/renderer/1.2.3.tar.gz\n    - term: Distribution hashes (not verification)\n    - definition: sha256:abababababababababababababababababababababababababababababababab\n  - paragraph: Informational metadata only; not legal or security clearance.\n  - paragraph: Existing installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n  - button \"Approve selected installations\"\n  - button \"Retry verification\"\n  - paragraph: \"Planning readiness: planning \u2014 dependency evidence not ready\"\n- button \"Approve plan\"\n- button \"Close epic\"\n- button \"Attach\"\n- button \"View plan\""
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975705129&view=focused",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_920&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_920",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_920",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_920",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0&recent=1",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975705676&view=focused&epic=epic_920&feature=feat_921",
+          "status": 200
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": [
+        390,
+        900
+      ],
+      "baseline": false,
+      "observations": [
+        {
+          "name": "attached feature deselection",
+          "aria": "- button \"Show tasks for feat_922\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 39.59375,
+          "y": 804.21875,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "initial epic deselection",
+          "aria": "- button \"Show features for epic_920\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 363.25,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_910 keyboard selected",
+          "aria": "- button \"Show features for epic_910\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.53125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_910 after GET",
+          "aria": "- button \"Show features for epic_910\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.53125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_910 keyboard deselected",
+          "aria": "- button \"Show features for epic_910\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.53125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_920 keyboard selected",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 434.25,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_920 after GET",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 434.25,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_920 keyboard deselected",
+          "aria": "- button \"Show features for epic_920\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 434.25,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_930 keyboard selected",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 587.4375,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_930 after GET",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 587.4375,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "epic_930 keyboard deselected",
+          "aria": "- button \"Show features for epic_930\": Show features",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 102.15625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 587.4375,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "active epic selected",
+          "aria": "- button \"Show features for epic_920\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 434.25,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_921 keyboard selected",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.625,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_921 after GET",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.625,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_921 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_921\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.625,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_922 keyboard selected",
+          "aria": "- button \"Show tasks for feat_922\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 530.21875,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_922 after GET",
+          "aria": "- button \"Show tasks for feat_922\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 530.21875,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_922 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_922\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 39.59375,
+          "y": 530.21875,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_923 keyboard selected",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 645.8125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_923 after GET",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 645.8125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "feat_923 keyboard deselected",
+          "aria": "- button \"Show tasks for feat_923\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 39.59375,
+          "y": 645.8125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "obsolete request",
+          "aria": "- button \"Show tasks for feat_921\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.625,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "clear recovered selection",
+          "aria": "- button \"Show tasks for feat_923\": Show tasks",
+          "pressed": "false",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 84.09375,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.8125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "removed feature",
+          "aria": "- button \"Show tasks for feat_923\" [pressed]: Show tasks",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 93.171875,
+          "height": 32,
+          "x": 39.59375,
+          "y": 433.8125,
+          "documentWidth": 390,
+          "viewport": 390
+        },
+        {
+          "name": "removed epic",
+          "aria": "- button \"Show features for epic_930\" [pressed]: Show features",
+          "pressed": "true",
+          "focusVisible": true,
+          "outline": "rgb(191, 219, 254) solid 2px",
+          "width": 114.015625,
+          "height": 32,
+          "x": 39.59375,
+          "y": 434.4375,
+          "documentWidth": 390,
+          "viewport": 390
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975706411&view=focused",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/brief/cancellations",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=epic_920&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/epic_920",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/flight",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/epic_920",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/amendments",
+          "query": "epic_id=epic_920",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0&recent=1",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/attach",
+          "method": "POST",
+          "query": "",
+          "payload": {
+            "graph_id": "feat_922"
+          },
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975706981&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/room-settings/feat_922",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975707244&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975707700&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975708056&view=focused&epic=epic_910&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975708563&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975708775&view=focused&epic=epic_910&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975708943&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975709161&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975709535&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975709727&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975709901&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710096&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710318&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710455&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710599&view=focused&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710777&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975710988&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711158&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711325&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711447&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711600&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/audit",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711806&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975711921&view=focused&epic=epic_920&feature=feat_922&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712025&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712193&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712460&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712572&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "query": "",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/toasts",
+          "query": "after=0",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/recovery/progress",
+          "query": "work_id=feat_922&limit=100",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/transcript/v1/feat_922",
+          "query": "limit=50",
+          "fallback": true,
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712777&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975712921&view=focused&epic=epic_920&feature=feat_921&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975713213&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 503
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975713407&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975713525&view=focused&epic=epic_920&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975713675&view=focused&epic=epic_920&feature=feat_923&room_feature=feat_922",
+          "status": 200
+        },
+        {
+          "path": "/api/board",
+          "method": "GET",
+          "query": "_=1797975713831&view=focused&epic=epic_930&room_feature=feat_922",
+          "status": 200
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "screenshots": {
+    "epic-1440.png": "0bd2d76f17920081ee4d930186fd9102cae3b5349cc785df36e73577082dd9c1",
+    "failure-1440.png": "f96f180f6ac4ff0116caeae76cb63a433fa6edf1694d807bcf8ba8234d429c39",
+    "feature-1440.png": "1a66df9f36bbb5c11f707f23bd648abcc94d34a370dc72a02ad938605a046015",
+    "feature-390.png": "9d17b21ff89cdbe539ee3251d3f9c4f8ce44a979f9543d1d835959f053410156",
+    "failure-390.png": "10ffa784f83bd3184f8ebe5e2d61c9874ad151e617ce7c71a412efe2b3b0975b",
+    "baseline-390.png": "3227ad3cb098cf0a1e84abf0fbe6ea7ab3f175dc996df37b33826a63b86ad445",
+    "baseline-1440.png": "c1397280267245980176c999957bb7d95d6bf6a2dde4d5eb85d37c1a22564b7a",
+    "epic-390.png": "6f328465ad5842643f2ae0c00951764d389d3296d80788397c3e39f2883f40e1"
+  }
+}

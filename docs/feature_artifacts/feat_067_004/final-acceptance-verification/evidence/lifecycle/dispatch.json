@@ -1,0 +1,670 @@
+[
+  {
+    "operation": "dispatch_feature",
+    "work_id": "feat_001",
+    "by": "human",
+    "ok": false,
+    "reason": "not_approved",
+    "preflight": null
+  },
+  {
+    "operation": "dispatch_feature",
+    "work_id": "feat_001",
+    "by": "boss",
+    "ok": false,
+    "reason": "not_approved",
+    "preflight": null
+  },
+  {
+    "operation": "dispatch_feature",
+    "work_id": "feat_001",
+    "by": "human",
+    "ok": false,
+    "reason": "provider_preflight_blocked",
+    "preflight": {
+      "outcome": "blocked",
+      "checks": [
+        {
+          "role": "feature_lead",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.1714203,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        },
+        {
+          "role": "feature_architect",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.1714203,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        },
+        {
+          "role": "swe",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.1714203,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        }
+      ],
+      "work_id": "feat_001",
+      "action": "feature_dispatch",
+      "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+      "inventory_freshness": {
+        "from_cache": false,
+        "fetched_at": 1.0,
+        "expires_at": 2.0,
+        "ttl_seconds": 1.0,
+        "age_seconds": 1797986265.1714203,
+        "stale": true
+      },
+      "classification": "deterministic",
+      "reason_code": "model_not_offered",
+      "message": "The selected model is not offered",
+      "remedies": [
+        "choose_configuration"
+      ]
+    }
+  },
+  {
+    "operation": "dispatch_feature",
+    "work_id": "feat_001",
+    "by": "boss",
+    "ok": false,
+    "reason": "provider_preflight_blocked",
+    "preflight": {
+      "outcome": "blocked",
+      "checks": [
+        {
+          "role": "feature_lead",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.3721042,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        },
+        {
+          "role": "feature_architect",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.3721042,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        },
+        {
+          "role": "swe",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "offered",
+            "tier": "feature",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "feat_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+                "document_path": "docs/features/1_backlog/feat_001_feature.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/features/1_backlog/feat_001_feature.md",
+            "document_revision": "sha256:810dadeba7061e42e53e374378b988e1ff290334ed80dfbcd1bef7e99e9db2dd",
+            "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986265.3721042,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        }
+      ],
+      "work_id": "feat_001",
+      "action": "approval_dispatch",
+      "selection_fingerprint": "eb3c154a6287ed2293502e80ddbc160ad52b8fae8a88fef80ce6b5aed69671c8",
+      "inventory_freshness": {
+        "from_cache": false,
+        "fetched_at": 1.0,
+        "expires_at": 2.0,
+        "ttl_seconds": 1.0,
+        "age_seconds": 1797986265.3721042,
+        "stale": true
+      },
+      "classification": "deterministic",
+      "reason_code": "model_not_offered",
+      "message": "The selected model is not offered",
+      "remedies": [
+        "choose_configuration"
+      ]
+    }
+  },
+  {
+    "operation": "dispatch_feature",
+    "work_id": "feat_001",
+    "by": "human",
+    "ok": true,
+    "reason": null,
+    "preflight": null
+  },
+  {
+    "operation": "dispatch_task",
+    "work_id": "task_001",
+    "by": "human",
+    "ok": false,
+    "reason": "provider_preflight_blocked",
+    "preflight": {
+      "outcome": "blocked",
+      "checks": [
+        {
+          "role": "swe",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "missing",
+            "tier": "task",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "task_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/tasks/1_backlog/task_001_task.md",
+            "document_revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+            "selection_fingerprint": "cde740f390a493f0f4915dc6a40fed516a08165a2d69340e6e4c0e11d478b60c",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986267.6801164,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        }
+      ],
+      "work_id": "task_001",
+      "action": "task_dispatch",
+      "selection_fingerprint": "cde740f390a493f0f4915dc6a40fed516a08165a2d69340e6e4c0e11d478b60c",
+      "inventory_freshness": {
+        "from_cache": false,
+        "fetched_at": 1.0,
+        "expires_at": 2.0,
+        "ttl_seconds": 1.0,
+        "age_seconds": 1797986267.6801164,
+        "stale": true
+      },
+      "classification": "deterministic",
+      "reason_code": "model_not_offered",
+      "message": "The selected model is not offered",
+      "remedies": [
+        "choose_configuration"
+      ]
+    }
+  },
+  {
+    "operation": "dispatch_task",
+    "work_id": "task_001",
+    "by": "boss",
+    "ok": false,
+    "reason": "provider_preflight_blocked",
+    "preflight": {
+      "outcome": "blocked",
+      "checks": [
+        {
+          "role": "swe",
+          "result": {
+            "outcome": "unsupported",
+            "reason": "model_not_offered",
+            "provider": "codex",
+            "model_id": "missing",
+            "tier": "task",
+            "message": "The selected model is not offered",
+            "retryable": false,
+            "classification": "deterministic",
+            "remedies": [
+              "choose_configuration"
+            ],
+            "work_id": "task_001",
+            "reasoning_level": null,
+            "reasoning_effective": null,
+            "reviewed_flex_mode": false,
+            "effective_flex_mode": false,
+            "field_sources": {
+              "provider": {
+                "kind": "document",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "model_id": {
+                "kind": "document-role",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reasoning_level": {
+                "kind": "provider-default",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              },
+              "reviewed_flex_mode": {
+                "kind": "document",
+                "revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+                "document_path": "docs/tasks/1_backlog/task_001_task.md",
+                "parent_revision": null,
+                "stamping_rule": null
+              }
+            },
+            "document_path": "docs/tasks/1_backlog/task_001_task.md",
+            "document_revision": "sha256:2ce8659883ed65304953e3afa32c6906a464cd4b7855297f749295f0e2d23023",
+            "selection_fingerprint": "cde740f390a493f0f4915dc6a40fed516a08165a2d69340e6e4c0e11d478b60c",
+            "capability_scope": null,
+            "inventory_freshness": {
+              "from_cache": false,
+              "fetched_at": 1.0,
+              "expires_at": 2.0,
+              "ttl_seconds": 1.0,
+              "age_seconds": 1797986267.752976,
+              "stale": true
+            },
+            "flex_waiver_id": null,
+            "flex_waiver_receipt_id": null,
+            "flex_waiver_source_work_id": null
+          }
+        }
+      ],
+      "work_id": "task_001",
+      "action": "approval_dispatch",
+      "selection_fingerprint": "cde740f390a493f0f4915dc6a40fed516a08165a2d69340e6e4c0e11d478b60c",
+      "inventory_freshness": {
+        "from_cache": false,
+        "fetched_at": 1.0,
+        "expires_at": 2.0,
+        "ttl_seconds": 1.0,
+        "age_seconds": 1797986267.752976,
+        "stale": true
+      },
+      "classification": "deterministic",
+      "reason_code": "model_not_offered",
+      "message": "The selected model is not offered",
+      "remedies": [
+        "choose_configuration"
+      ]
+    }
+  }
+]

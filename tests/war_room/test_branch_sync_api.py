@@ -21,7 +21,7 @@ from cascade.workspace.integration_worktree import (
     integration_branch,
     integration_worktree_path,
 )
-from tests.support import add_doc, approve_board_feature, make_repo
+from tests.support import add_doc, approve_board_feature, configure_dispatch_provider, make_repo
 
 
 def _free_port() -> int:
@@ -78,7 +78,10 @@ def _commit_in_worktree(worktree: Path, rel: str, content: str, message: str) ->
     subprocess.run(["git", "commit", "-m", message], cwd=worktree, check=True, capture_output=True)
 
 
-def _active_stack(root: Path) -> None:
+def _active_stack(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure_dispatch_provider(monkeypatch, root)
+    monkeypatch.setattr("cascade.watchdog.dispatch.invoke_boot", lambda *_args: None)
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", lambda *_args: None)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -97,11 +100,11 @@ def _board_item(board: dict, tier: str, work_id: str) -> dict:
 
 
 @pytest.fixture
-def sync_server(tmp_path):
+def sync_server(tmp_path, monkeypatch):
     clear_task_runs()
     root = make_repo(tmp_path, parallelism=4)
     _initial_commit(root)
-    _active_stack(root)
+    _active_stack(root, monkeypatch)
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
     _commit_on_branch(epic_wt, "epic/epic_001", "epic.txt", "epic work\n", "on epic")
     port = _free_port()

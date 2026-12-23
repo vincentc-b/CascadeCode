@@ -1,0 +1,825 @@
+{
+  "revision": "95236e124e31432a811e1f96415f06c92b9c5366",
+  "sources": {
+    "cascade/war_room/static/activation_dialog_ui.js": "aa080ac17271d8885a2fe48371aa540f133a9205ee6eae46f291434e809ea67d",
+    "cascade/war_room/static/architecture_tab.css": "c0a57069244476286557ecb3b9211f618268669dcb215e282855421bde265339",
+    "cascade/war_room/static/architecture_tab.js": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb",
+    "cascade/war_room/static/audit_status_ui.js": "141320b50e5c2e2edbfe6f8fb639f6e11b5e75f696a47ab46e49230927f29a21",
+    "cascade/war_room/static/backlog_priority_ui.js": "a86be661e433315d3797c2af5e28f8216a013fe61ec0317d5f7a5810be4e4cf1",
+    "cascade/war_room/static/board_focus.js": "c0c56bfe91657779a888b1f6704a394717ab3d09c0f832cdb133674fd0419faf",
+    "cascade/war_room/static/branch_sync_ui.js": "a8064dcf44fddf9b1b35bcde0a99b183175e299a209baf50e9e0b0711fbc7725",
+    "cascade/war_room/static/brief_defaults_ui.js": "fbb3e3bd46534f11e04fd78e82392e2e6c3e792b093d5b03f4df8ac00d34ef3c",
+    "cascade/war_room/static/dependency_review.css": "f806a9a95072af7c3998f0c4e35240320083f390867001bc233ccd97bb79d531",
+    "cascade/war_room/static/dependency_review_ui.js": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3",
+    "cascade/war_room/static/dependency_status_ui.js": "c249862e0d91c247615290aab1ff7ac7069acdc49b450bb0bbdc410b38904023",
+    "cascade/war_room/static/epic_close_review_ui.js": "c351b135a0417ad2bd7fb787c11d9908e34b36bdfc576a408e4ba08941f91840",
+    "cascade/war_room/static/epic_plan_readiness_ui.js": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03",
+    "cascade/war_room/static/feature_readiness_ui.js": "37921f6f36028de494a0b64c9c1aceb5175af812cd34cb7b85a9b777ce4eb1e1",
+    "cascade/war_room/static/index.html": "bc3772137da693df6470e5fa54dfae2dd1b55e48b7a6e82b837168de9e91e34f",
+    "cascade/war_room/static/open_reviews_pane.js": "495057744bb807fe9c4944137abf209cf866a7b8200120674db24b13203efad2",
+    "cascade/war_room/static/operator_decision_ui.js": "d538e36b94061ba7974c7d1b6fb4bc0b5465e4c7396b774eed8f184805c6f98f",
+    "cascade/war_room/static/panel_resizing.js": "50257fd8d6a62f01b091294c1c7ca3b99d99a3ca5c4893b9961988683cf5f310",
+    "cascade/war_room/static/plan_viewer.css": "0cbcbc6ebfceda9798a70873dc26dc9137d1ea25ff15f47736710533bb67fa36",
+    "cascade/war_room/static/plan_viewer.js": "48e514efc1c5b2c974072737dd3d1d45c5a8b95ff5f95aa87424bfda544d65ff",
+    "cascade/war_room/static/provider_recovery_dialog_ui.js": "fc650255292e2749959f5fd82c28af95e48cd44a96e00ea2f9ace06f62696bb6",
+    "cascade/war_room/static/vendor/marked.min.js": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+    "cascade/war_room/static/vendor/mermaid.min.js": "5a8ec91820bd55afef049068489369910e5d6ce70c8103952f27e29d3e76e8bc",
+    "cascade/war_room/static/war_room.css": "720f534546d9fd5529c01abd25003c06852cca7e0380cfd12e58cd398337799d",
+    "cascade/war_room/static/war_room.js": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+    "cascade/war_room/templates/plan_viewer.html": "fc3b636e7c15ac08d9b8bcca97bc81b741720f09e7410404515033f2529a9800",
+    "cascade/war_room/templates/war_room.html": "b7dd3d6849ec0dd72c8f37b8b48ada0fc0a4abb53e164b53b20a65e5e5dfa21a",
+    "cascade/war_room/views.py": "29ea05b0ebfbe761d1403214bd478851b04f9c2c4695ccf14cd74914cc56d740",
+    "cascade/war_room/server.py": "b249650d60c8c596b8c83f4bb3c0c27ffc2235feafad267408fac33fd85a5b0a",
+    "PRODUCT.md": "a640fbfd359b4c2acb4126ab287977b8a41353cb2417a8d71284ac7737dc3c76",
+    "cascade/war_room/UI-DESIGN.md": "88fc9cd742986333e736c3f751411d8b3a8e188c7f07a679ce119eec01daab50",
+    "skills/ui-design/SKILL.md": "dbd184f3ff571db7bdf9990aea2776a1e5f5d4ced8f7d7e9594aaee38115b4d3",
+    "docs/feature_artifacts/feat_067_003/browser/replay.py": "17b32f39f9b9e33fe294bf0c560bc8cf60a7978ba5687e420f3dfd6abbd1ab17"
+  },
+  "fixture_sha256": "532da3d5d1ef7c485c01b19fc03cb179bdef73ef642083c10477787870182f13",
+  "test_sha256": "0eddbfa56c6f9ab5048717ca046561a50e82fd2de6d2a1fa88d353ba942e9310",
+  "cases": {
+    "1440-Enter": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": true,
+      "before": {
+        "board": {
+          "x": 356,
+          "y": 169.53125,
+          "width": 728
+        },
+        "context": {
+          "x": 20,
+          "y": 169.53125,
+          "width": 320
+        },
+        "utilities": {
+          "x": 1100,
+          "y": 169.53125,
+          "width": 320
+        },
+        "documentWidth": 1440
+      },
+      "after": {
+        "board": {
+          "x": 356,
+          "y": 169.53125,
+          "width": 728
+        },
+        "context": {
+          "x": 20,
+          "y": 169.53125,
+          "width": 320
+        },
+        "utilities": {
+          "x": 1100,
+          "y": 169.53125,
+          "width": 320
+        },
+        "documentWidth": 1440
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "1440-Enter-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 1100,
+              "y": 389.90625,
+              "width": 320,
+              "height": 143.734375,
+              "scrollWidth": 320,
+              "clientWidth": 320
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 1440,
+            "documentWidth": 1440,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(110, 168, 254) solid 2px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 1100,
+                "y": 389.90625,
+                "width": 320,
+                "height": 38,
+                "scrollWidth": 320,
+                "clientWidth": 320,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 1348.46875,
+                "y": 433.5,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(110, 168, 254) solid 2px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    },
+    "1440-click": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": false,
+      "before": {
+        "board": {
+          "x": 356,
+          "y": 169.53125,
+          "width": 728
+        },
+        "context": {
+          "x": 20,
+          "y": 169.53125,
+          "width": 320
+        },
+        "utilities": {
+          "x": 1100,
+          "y": 169.53125,
+          "width": 320
+        },
+        "documentWidth": 1440
+      },
+      "after": {
+        "board": {
+          "x": 356,
+          "y": 169.53125,
+          "width": 728
+        },
+        "context": {
+          "x": 20,
+          "y": 169.53125,
+          "width": 320
+        },
+        "utilities": {
+          "x": 1100,
+          "y": 169.53125,
+          "width": 320
+        },
+        "documentWidth": 1440
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "1440-click-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 1100,
+              "y": 389.90625,
+              "width": 320,
+              "height": 143.734375,
+              "scrollWidth": 320,
+              "clientWidth": 320
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 1440,
+            "documentWidth": 1440,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 1100,
+                "y": 389.90625,
+                "width": 320,
+                "height": 38,
+                "scrollWidth": 320,
+                "clientWidth": 320,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 1348.46875,
+                "y": 433.5,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    },
+    "720-Enter": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": true,
+      "before": {
+        "board": {
+          "x": 12,
+          "y": 209.53125,
+          "width": 696
+        },
+        "context": {
+          "x": 12,
+          "y": 2240.875,
+          "width": 696
+        },
+        "utilities": {
+          "x": 12,
+          "y": 2902.1875,
+          "width": 696
+        },
+        "documentWidth": 720
+      },
+      "after": {
+        "board": {
+          "x": 12,
+          "y": 209.53125,
+          "width": 696
+        },
+        "context": {
+          "x": 12,
+          "y": 2240.875,
+          "width": 696
+        },
+        "utilities": {
+          "x": 12,
+          "y": 2902.1875,
+          "width": 696
+        },
+        "documentWidth": 720
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "720-Enter-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 693.5625,
+              "width": 696,
+              "height": 124.734375,
+              "scrollWidth": 696,
+              "clientWidth": 696
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 720,
+            "documentWidth": 720,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(110, 168, 254) solid 2px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 12,
+                "y": 693.5625,
+                "width": 696,
+                "height": 19,
+                "scrollWidth": 696,
+                "clientWidth": 696,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 636.46875,
+                "y": 718.15625,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(110, 168, 254) solid 2px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    },
+    "720-click": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": false,
+      "before": {
+        "board": {
+          "x": 12,
+          "y": 209.53125,
+          "width": 696
+        },
+        "context": {
+          "x": 12,
+          "y": 2240.875,
+          "width": 696
+        },
+        "utilities": {
+          "x": 12,
+          "y": 2902.1875,
+          "width": 696
+        },
+        "documentWidth": 720
+      },
+      "after": {
+        "board": {
+          "x": 12,
+          "y": 209.53125,
+          "width": 696
+        },
+        "context": {
+          "x": 12,
+          "y": 2240.875,
+          "width": 696
+        },
+        "utilities": {
+          "x": 12,
+          "y": 2902.1875,
+          "width": 696
+        },
+        "documentWidth": 720
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "720-click-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 693.5625,
+              "width": 696,
+              "height": 124.734375,
+              "scrollWidth": 696,
+              "clientWidth": 696
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 720,
+            "documentWidth": 720,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 12,
+                "y": 693.5625,
+                "width": 696,
+                "height": 19,
+                "scrollWidth": 696,
+                "clientWidth": 696,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 636.46875,
+                "y": 718.15625,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    },
+    "390-Enter": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": true,
+      "before": {
+        "board": {
+          "x": 12,
+          "y": 325.84375,
+          "width": 366
+        },
+        "context": {
+          "x": 12,
+          "y": 3175.625,
+          "width": 366
+        },
+        "utilities": {
+          "x": 12,
+          "y": 3870.625,
+          "width": 366
+        },
+        "documentWidth": 390
+      },
+      "after": {
+        "board": {
+          "x": 12,
+          "y": 325.84375,
+          "width": 366
+        },
+        "context": {
+          "x": 12,
+          "y": 3175.625,
+          "width": 366
+        },
+        "utilities": {
+          "x": 12,
+          "y": 3870.625,
+          "width": 366
+        },
+        "documentWidth": 390
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "390-Enter-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 675,
+              "width": 366,
+              "height": 143.734375,
+              "scrollWidth": 366,
+              "clientWidth": 366
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(110, 168, 254) solid 2px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 12,
+                "y": 675,
+                "width": 366,
+                "height": 38,
+                "scrollWidth": 366,
+                "clientWidth": 366,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 306.46875,
+                "y": 718.59375,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(110, 168, 254) solid 2px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    },
+    "390-click": {
+      "initially_closed": true,
+      "initial_review_reads": 0,
+      "opened_review_reads": 1,
+      "refresh_visible_enabled_and_focused": true,
+      "keyboard_tab_to_refresh": false,
+      "before": {
+        "board": {
+          "x": 12,
+          "y": 325.84375,
+          "width": 366
+        },
+        "context": {
+          "x": 12,
+          "y": 3175.625,
+          "width": 366
+        },
+        "utilities": {
+          "x": 12,
+          "y": 3870.625,
+          "width": 366
+        },
+        "documentWidth": 390
+      },
+      "after": {
+        "board": {
+          "x": 12,
+          "y": 325.84375,
+          "width": 366
+        },
+        "context": {
+          "x": 12,
+          "y": 3175.625,
+          "width": 366
+        },
+        "utilities": {
+          "x": 12,
+          "y": 3870.625,
+          "width": 366
+        },
+        "documentWidth": 390
+      },
+      "review_reads_after_refresh": [
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/open-reviews",
+          "status": 200
+        }
+      ],
+      "page_errors": [],
+      "observations": [
+        {
+          "name": "390-click-expanded",
+          "locator": "#open-reviews-pane",
+          "observation": {
+            "element": {
+              "x": 12,
+              "y": 675,
+              "width": 366,
+              "height": 143.734375,
+              "scrollWidth": 366,
+              "clientWidth": 366
+            },
+            "style": {
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "16px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "0px none rgb(232, 234, 237)"
+            },
+            "viewport": 390,
+            "documentWidth": 390,
+            "focus": {
+              "tag": "BUTTON",
+              "text": "Refresh",
+              "id": "btn-refresh-open-reviews",
+              "color": "rgb(232, 234, 237)",
+              "background": "rgba(0, 0, 0, 0)",
+              "font": "13.3333px",
+              "outline": "rgb(232, 234, 237) none 3px",
+              "borderLeft": "1px solid rgb(42, 47, 58)"
+            },
+            "controls": [
+              {
+                "tag": "SUMMARY",
+                "text": "Open merge requests and team delivery checks",
+                "label": null,
+                "disabled": null,
+                "x": 12,
+                "y": 675,
+                "width": 366,
+                "height": 38,
+                "scrollWidth": 366,
+                "clientWidth": 366,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "16px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "0px none rgb(232, 234, 237)"
+              },
+              {
+                "tag": "BUTTON",
+                "text": "Refresh",
+                "label": null,
+                "disabled": false,
+                "x": 306.46875,
+                "y": 718.59375,
+                "width": 71.53125,
+                "height": 32,
+                "scrollWidth": 70,
+                "clientWidth": 70,
+                "color": "rgb(232, 234, 237)",
+                "background": "rgba(0, 0, 0, 0)",
+                "font": "13.3333px",
+                "outline": "rgb(232, 234, 237) none 3px",
+                "borderLeft": "1px solid rgb(42, 47, 58)"
+              }
+            ],
+            "text": "Open merge requests and team delivery checks\nRefresh\n\n0 open merge requests.\n\nNo open merge requests."
+          },
+          "accessibility": "- group:\n  - text: Open merge requests and team delivery checks\n  - button \"Refresh\"\n  - paragraph: 0 open merge requests.\n  - list \"Open merge requests\":\n    - listitem: No open merge requests."
+        }
+      ]
+    }
+  },
+  "chromium": "156.0.8078.4",
+  "screenshots": {
+    "390-click-expanded.png": "d3801c1caa208f76fb04767c33f359bae05a76b31f02e9a1b13c994acd4a6f42",
+    "1440-click-expanded.png": "c8ba3c5b4d7a34a73fa6bc81826157cb85b6637e2f09459f403f4efaae4470f4",
+    "1440-Enter-expanded.png": "80fd2728fbe8481e0c65ed70d6988aaca285afa8997865aae4eb78078e9b4b0b",
+    "720-click-expanded.png": "0b46bedbab4d32b90918270da57eb7d63dc04130b370a31a97a69fa50382c9a8",
+    "390-Enter-expanded.png": "8f2935f1c37ebfecf6676f5950054d20ea09f315a18355e2aecc80be61efb892",
+    "720-Enter-expanded.png": "23797dbb14b5f35b77d707f8ed6ccfe7accd479ac781fc91d58b45e72b7c08e2"
+  }
+}

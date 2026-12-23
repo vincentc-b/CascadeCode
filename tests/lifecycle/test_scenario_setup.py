@@ -57,11 +57,11 @@ def test_completing_gate_releases_follow_for_dispatch(lifecycle_scenario) -> Non
 
 def test_repeated_seed_after_teardown_is_safe(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     quiet_lifecycle_dispatch(monkeypatch)
-    first = seed_lifecycle_scenario(tmp_path / "a")
+    first = seed_lifecycle_scenario(tmp_path / "a", monkeypatch)
     assert follow_feature_blocked_in_backlog(first)
     teardown_lifecycle_scenario(first.root)
 
-    second = seed_lifecycle_scenario(tmp_path / "b")
+    second = seed_lifecycle_scenario(tmp_path / "b", monkeypatch)
     assert follow_feature_blocked_in_backlog(second)
     assert gate_feature_active(second)
 

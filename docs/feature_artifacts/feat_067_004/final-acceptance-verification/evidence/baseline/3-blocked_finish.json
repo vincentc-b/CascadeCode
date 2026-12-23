@@ -1,0 +1,282 @@
+{
+  "revision": "95236e124e31432a811e1f96415f06c92b9c5366",
+  "css_sha256": "a2c1e94878d09a76d1c29407b2ffe91063c416bca0cb0b4e57be8e778cd941e9",
+  "baseline_css_revision": "c9ea9cef79d63ba5d4a5ef34d90a8de37495ac28",
+  "cases": [
+    {
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "context": {
+        "x": 20,
+        "y": -0.46875,
+        "width": 320,
+        "height": 1624.890625,
+        "top": -0.46875,
+        "right": 340,
+        "bottom": 1624.421875,
+        "left": 20
+      },
+      "board": {
+        "x": 356,
+        "y": -0.46875,
+        "width": 728,
+        "height": 2077.09375,
+        "top": -0.46875,
+        "right": 1084,
+        "bottom": 2076.625,
+        "left": 356
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Close blockedAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationRestore forge access <script>globalThis.pwned=true</script>, then retry.Open implementation review",
+          "bounds": {
+            "x": 37,
+            "y": 43.53125,
+            "width": 286,
+            "height": 667.5,
+            "top": 43.53125,
+            "right": 323,
+            "bottom": 711.03125,
+            "left": 37
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 322,
+          "clientWidth": 286,
+          "lineCount": 38,
+          "outside": [
+            {
+              "text": "Next: finish_independent_delivery_verification",
+              "left": 37,
+              "right": 359.203125,
+              "top": 628.03125,
+              "bottom": 647.03125,
+              "outsideLocal": 36.203125,
+              "outsideContext": 19.203125,
+              "intoBoard": 3.203125,
+              "accountabilityOverlap": []
+            }
+          ]
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 50,
+            "y": 758.421875,
+            "width": 260,
+            "height": 47.390625,
+            "top": 758.421875,
+            "right": 310,
+            "bottom": 805.8125,
+            "left": 50
+          },
+          "links": [],
+          "scrollWidth": 341,
+          "clientWidth": 260,
+          "lineCount": 3,
+          "outside": [
+            {
+              "text": "docs/features/2_active/feat_090_gate_feature.md",
+              "left": 66,
+              "right": 391.21875,
+              "top": 775.8125,
+              "bottom": 790.8125,
+              "outsideLocal": 81.21875,
+              "outsideContext": 51.21875,
+              "intoBoard": 35.21875,
+              "accountabilityOverlap": [
+                {
+                  "text": "Accountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation",
+                  "left": 383.59375,
+                  "right": 1044.046875,
+                  "top": 771.171875,
+                  "bottom": 787.171875
+                },
+                {
+                  "text": "Accountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observation",
+                  "left": 383.59375,
+                  "right": 1032.234375,
+                  "top": 787.171875,
+                  "bottom": 803.171875
+                }
+              ]
+            },
+            {
+              "text": "docs/tasks/2_active/task_090_gate_task.md",
+              "left": 66,
+              "right": 353.5,
+              "top": 790.8125,
+              "bottom": 805.8125,
+              "outsideLocal": 43.5,
+              "outsideContext": 13.5,
+              "intoBoard": 0,
+              "accountabilityOverlap": []
+            }
+          ]
+        }
+      ],
+      "label": "3-blocked_finish-1440-actual",
+      "browser": "156.0.8078.4"
+    },
+    {
+      "viewport": 720,
+      "documentWidth": 720,
+      "context": {
+        "x": 12,
+        "y": 70.9375,
+        "width": 696,
+        "height": 1195.359375,
+        "top": 70.9375,
+        "right": 708,
+        "bottom": 1266.296875,
+        "left": 12
+      },
+      "board": {
+        "x": 12,
+        "y": -2006.15625,
+        "width": 696,
+        "height": 2077.09375,
+        "top": -2006.15625,
+        "right": 708,
+        "bottom": 70.9375,
+        "left": 12
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Close blockedAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationRestore forge access <script>globalThis.pwned=true</script>, then retry.Open implementation review",
+          "bounds": {
+            "x": 29,
+            "y": 114.9375,
+            "width": 662,
+            "height": 346.5,
+            "top": 114.9375,
+            "right": 691,
+            "bottom": 461.4375,
+            "left": 29
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 662,
+          "clientWidth": 662,
+          "lineCount": 19,
+          "outside": []
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 42,
+            "y": 508.828125,
+            "width": 636,
+            "height": 47.390625,
+            "top": 508.828125,
+            "right": 678,
+            "bottom": 556.21875,
+            "left": 42
+          },
+          "links": [],
+          "scrollWidth": 636,
+          "clientWidth": 636,
+          "lineCount": 3,
+          "outside": []
+        }
+      ],
+      "label": "3-blocked_finish-720-actual",
+      "browser": "156.0.8078.4"
+    },
+    {
+      "viewport": 390,
+      "documentWidth": 390,
+      "context": {
+        "x": 12,
+        "y": -183.71875,
+        "width": 366,
+        "height": 1526.046875,
+        "top": -183.71875,
+        "right": 378,
+        "bottom": 1342.328125,
+        "left": 12
+      },
+      "board": {
+        "x": 12,
+        "y": -3013.84375,
+        "width": 366,
+        "height": 2830.125,
+        "top": -3013.84375,
+        "right": 378,
+        "bottom": -183.71875,
+        "left": 12
+      },
+      "evidence": [
+        {
+          "id": "epic-room-review-state",
+          "text": "Close blockedAccepted: pending \u00b7 Merge CI: unavailable \u00b7 Operator-local Trunk: pending (local unavailable, remote unavailable) \u00b7 Board: pending \u00b7 Closure: pendingAccountable Epic: epic_090 \u00b7 Route: epic/epic_090 \u2192 main \u00b7 Source: unknown \u00b7 Target: unknown \u00b7 Observation: unknown \u00b7 Action: none \u00b7 Generation: 0 \u00b7 Admission: not admitted \u00b7 Execution: not observed \u00b7 Verification: not verified \u00b7 Next: refresh_review_observationCheck: open_review.delivery \u00b7 unavailable \u00b7 periodic_check_evidence_missingOwner: epic / epic_090 \u00b7 Scope: https://forge.example/reviews/epic-090Observed: unavailable \u00b7 Freshness: unknown \u00b7 Fresh until: unavailable \u00b7 Next observation estimate: unavailable \u00b7 Configured cadence: unavailable \u00b7 Schedule at observation: unknownPolicy: forge unknown \u00b7 project unknown \u00b7 config unknown \u00b7 mandatory: unknown \u00b7 project: none recorded \u00b7 forge: none recordedEvidence: unavailable \u00b7 Generation: unknownIndependent check restoration: not_observed \u00b7 Not delivery acceptanceCheck prerequisite: refresh_review_observationNext: finish_independent_delivery_verificationRestore forge access <script>globalThis.pwned=true</script>, then retry.Open implementation review",
+          "bounds": {
+            "x": 29,
+            "y": -139.71875,
+            "width": 332,
+            "height": 599.5,
+            "top": -139.71875,
+            "right": 361,
+            "bottom": 459.78125,
+            "left": 29
+          },
+          "links": [
+            {
+              "text": "Open implementation review",
+              "href": "https://forge.example/reviews/epic-090"
+            }
+          ],
+          "scrollWidth": 332,
+          "clientWidth": 332,
+          "lineCount": 34,
+          "outside": []
+        },
+        {
+          "id": "flight-report-body",
+          "text": "feat_090 (feat/feat_090)docs/features/2_active/feat_090_gate_feature.mddocs/tasks/2_active/task_090_gate_task.md",
+          "bounds": {
+            "x": 42,
+            "y": 507.171875,
+            "width": 306,
+            "height": 47.390625,
+            "top": 507.171875,
+            "right": 348,
+            "bottom": 554.5625,
+            "left": 42
+          },
+          "links": [],
+          "scrollWidth": 341,
+          "clientWidth": 306,
+          "lineCount": 3,
+          "outside": [
+            {
+              "text": "docs/features/2_active/feat_090_gate_feature.md",
+              "left": 58,
+              "right": 383.21875,
+              "top": 524.5625,
+              "bottom": 539.5625,
+              "outsideLocal": 35.21875,
+              "outsideContext": 5.21875,
+              "intoBoard": 0,
+              "accountabilityOverlap": []
+            }
+          ]
+        }
+      ],
+      "label": "3-blocked_finish-390-actual",
+      "browser": "156.0.8078.4"
+    }
+  ]
+}

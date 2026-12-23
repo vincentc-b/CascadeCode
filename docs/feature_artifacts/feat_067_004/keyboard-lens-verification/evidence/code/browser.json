@@ -1,0 +1,44 @@
+{
+  "candidate": "ed2e94f1ab9edf70e000c768f17f6ab5ead75158",
+  "source_sha256": "94f6001bff70bc90a44ece0d7a3f5ce10d16bc5eb191defa4fd9c746e2fb8a33",
+  "model_sha256": {
+    "workspace.dsl": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a",
+    "workspace.contract.json": "968f681ddc06404bebf2884d89ff0887aa90a7c1f4ec4ea888e568e2485c1629",
+    "model.dsl": "ef9d35ff01e992440d847b5de26ad9f6454063093a4eb46c6d122533e2a40a3b",
+    "views.dsl": "edcff00e0c0087ad94febaf20eb28d50665dfa28cbdd3b05cbdfdeaa4b3bd2cf"
+  },
+  "nodes": [
+    {
+      "symbol": "refreshBoard",
+      "semantic": "dashboard.board-refresh-host",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    },
+    {
+      "symbol": "loadBoardView",
+      "semantic": "dashboard.board-refresh",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    },
+    {
+      "symbol": "reportBoardLoadFailure",
+      "semantic": "dashboard.board-load-failure",
+      "view": "cascade-dashboard-code\u0000codeViews"
+    }
+  ],
+  "screenshots": {
+    "refreshBoard.png": "8ce9099d48d71449ba2e5118ae40c727c836391adc61d215ae0445a1186473e2",
+    "loadBoardView.png": "fcda68b2f61d7a2b5b57e84787288ce86ebf3df1b1823593148e3e82aa78d7ea",
+    "reportBoardLoadFailure.png": "6dc3be77c36a431295884ebdd0e29ed04f89bfabb1f98923c31eafbddceccbb6"
+  },
+  "fixture_revision": "330267924315ac519562d9d92d611eb990dae197",
+  "cold_seconds": 104.73469626099904,
+  "warm_seconds": 29.882666599000004,
+  "attempts": 1,
+  "settings": {
+    "cpus": "2",
+    "memory": "1536m",
+    "pids_limit": 256,
+    "timeout_seconds": 180.0,
+    "tmpfs_size": "512m"
+  },
+  "image": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c"
+}

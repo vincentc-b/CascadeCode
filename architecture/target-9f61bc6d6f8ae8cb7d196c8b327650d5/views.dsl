@@ -234,6 +234,7 @@ custom "cascade-architecture-browser-code" {
         "cascade.codeComponent" "element.component.architecture-browser"
     }
     include code_browse_controller code_browse_snapshot code_browse_projection code_browse_resource
+    include code_browse_snapshot_load code_browse_target_detail code_browse_document_open
     autoLayout lr
 }
 
@@ -258,6 +259,8 @@ custom "cascade-dashboard-code" {
     include code_dashboard_checkout_decision
     include code_dashboard_cancellation
     include code_dashboard_cancellation_ui
+    include code_dashboard_board_load_success code_dashboard_board_refresh_host code_dashboard_plan_dependency_mount code_dashboard_dependency_settle code_dashboard_dependency_reconcile code_dashboard_dependency_read code_dashboard_dependency_retire code_dashboard_plan_readiness_update code_dashboard_document_read code_dashboard_document_serialize
+    include code_dashboard_board_load_failure code_dashboard_plan_bootstrap code_dashboard_provider_dialog code_dashboard_provider_state code_dashboard_dependency_feedback
     autoLayout lr
 }
 

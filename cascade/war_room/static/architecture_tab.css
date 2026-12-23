@@ -160,7 +160,9 @@
 
 .architecture-viewer .semantic-c4-toolbar {
   display: flex;
-  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.45rem;
 }
 
@@ -394,3 +396,35 @@
 .architecture-viewer .semantic-c4-expandable { cursor: zoom-in; }
 .architecture-viewer .semantic-c4-expand-badge { font: bold 20px sans-serif; fill: #fff; stroke: #172b4d; stroke-width: 4px; paint-order: stroke; pointer-events: none; }
 .semantic-c4-navigation-hint { font-size: .85rem; align-self: center; }
+
+.architecture-panel select,
+.architecture-panel button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-min-height);
+}
+
+.architecture-panel {
+  overflow-wrap: anywhere;
+}
+
+.architecture-navigation,
+.architecture-context-controls,
+.architecture-selection-status,
+.architecture-documentation-title > * {
+  min-width: 0;
+}
+
+.architecture-viewer .semantic-c4-navigation-hint {
+  flex: 1 1 14rem;
+}
+
+.architecture-viewer .semantic-c4-target-list {
+  gap: 0.5rem;
+}
+
+.architecture-target-detail :focus-visible,
+.architecture-panel [tabindex]:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}

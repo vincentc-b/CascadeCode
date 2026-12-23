@@ -1,0 +1,183 @@
+{
+  "revision": "e8bcdfafbe5caf65aea29a2ada98067b7e03f6b7",
+  "counts": {
+    "elements": 591,
+    "relationships": 810,
+    "views": 25
+  },
+  "anchors": [
+    {
+      "semantic": "element.code.architecture-browser.document-open",
+      "path": "cascade/war_room/static/architecture_tab.js",
+      "symbol": "openDocumentResource",
+      "owner": "element.component.architecture-browser",
+      "sha256": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb"
+    },
+    {
+      "semantic": "element.code.architecture-browser.snapshot-load",
+      "path": "cascade/war_room/static/architecture_tab.js",
+      "symbol": "loadSnapshot",
+      "owner": "element.component.architecture-browser",
+      "sha256": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb"
+    },
+    {
+      "semantic": "element.code.architecture-browser.target-detail",
+      "path": "cascade/war_room/static/architecture_tab.js",
+      "symbol": "renderTargetDetail",
+      "owner": "element.component.architecture-browser",
+      "sha256": "08cf04985c68dd476627bfec7b5c3e549eeabd023e8821f5e233feedc4ad3efb"
+    },
+    {
+      "semantic": "element.code.code-review-pair",
+      "path": "cascade/war_room/static/plan_viewer.js",
+      "symbol": "initPairedC4Review",
+      "owner": "element.component.diagram-review",
+      "sha256": "48e514efc1c5b2c974072737dd3d1d45c5a8b95ff5f95aa87424bfda544d65ff"
+    },
+    {
+      "semantic": "element.code.dashboard.board-load-failure",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "reportBoardLoadFailure",
+      "owner": "element.component.dashboard",
+      "sha256": "960095fa0ff5605428baf1b70dbd60f9e416d85f6dccd4c72aeaf20dd2f7fd6d"
+    },
+    {
+      "semantic": "element.code.dashboard.board-load-success",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "reportBoardLoaded",
+      "owner": "element.component.dashboard",
+      "sha256": "960095fa0ff5605428baf1b70dbd60f9e416d85f6dccd4c72aeaf20dd2f7fd6d"
+    },
+    {
+      "semantic": "element.code.dashboard.board-refresh-host",
+      "path": "cascade/war_room/static/war_room.js",
+      "symbol": "refreshBoard",
+      "owner": "element.component.dashboard",
+      "sha256": "960095fa0ff5605428baf1b70dbd60f9e416d85f6dccd4c72aeaf20dd2f7fd6d"
+    },
+    {
+      "semantic": "element.code.dashboard.dependency-feedback",
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "symbol": "runAction",
+      "owner": "element.component.dashboard",
+      "sha256": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+    },
+    {
+      "semantic": "element.code.dashboard.dependency-read",
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "symbol": "readProjection",
+      "owner": "element.component.dashboard",
+      "sha256": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+    },
+    {
+      "semantic": "element.code.dashboard.dependency-reconcile",
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "symbol": "reconcile",
+      "owner": "element.component.dashboard",
+      "sha256": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+    },
+    {
+      "semantic": "element.code.dashboard.dependency-retire",
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "symbol": "retireRequestId",
+      "owner": "element.component.dashboard",
+      "sha256": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+    },
+    {
+      "semantic": "element.code.dashboard.dependency-settle",
+      "path": "cascade/war_room/static/dependency_review_ui.js",
+      "symbol": "settleAction",
+      "owner": "element.component.dashboard",
+      "sha256": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+    },
+    {
+      "semantic": "element.code.dashboard.document-read",
+      "path": "cascade/war_room/server.py",
+      "symbol": "WarRoomRequestHandler._handle_doc_with_snapshot",
+      "owner": "element.component.dashboard",
+      "sha256": "b249650d60c8c596b8c83f4bb3c0c27ffc2235feafad267408fac33fd85a5b0a"
+    },
+    {
+      "semantic": "element.code.dashboard.document-serialize",
+      "path": "cascade/war_room/serialize.py",
+      "symbol": "work_doc_to_dict",
+      "owner": "element.component.dashboard",
+      "sha256": "2666e32e2ac7315d21f8ef7960d6a9b4503bbd984d0796efe96e83b53af86008"
+    },
+    {
+      "semantic": "element.code.dashboard.plan-dependency-mount",
+      "path": "cascade/war_room/static/plan_viewer.js",
+      "symbol": "initDependencyReviewChrome",
+      "owner": "element.component.dashboard",
+      "sha256": "48e514efc1c5b2c974072737dd3d1d45c5a8b95ff5f95aa87424bfda544d65ff"
+    },
+    {
+      "semantic": "element.code.dashboard.plan-readiness-update",
+      "path": "cascade/war_room/static/epic_plan_readiness_ui.js",
+      "symbol": "applyReadinessToPlanBar",
+      "owner": "element.component.dashboard",
+      "sha256": "05496d79874cbb0872b905fc4c2003b79d4a4297dd11eedfc1b79664e1626c03"
+    },
+    {
+      "semantic": "element.code.http.dependency-approval",
+      "path": "cascade/war_room/dependency_routes.py",
+      "symbol": "handle_installation_approval",
+      "owner": "element.component.war-room-http",
+      "sha256": "4a3350a02e89025b6f0af94e77a7c76b80eeb75f389d42aac74041e7c08179fe"
+    },
+    {
+      "semantic": "element.code.http.dependency-ping",
+      "path": "cascade/war_room/dependency_routes.py",
+      "symbol": "handle_ping_team",
+      "owner": "element.component.war-room-http",
+      "sha256": "4a3350a02e89025b6f0af94e77a7c76b80eeb75f389d42aac74041e7c08179fe"
+    }
+  ],
+  "negative": [
+    {
+      "symbol": "reconcile",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "reconcile",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "reconcile",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    },
+    {
+      "symbol": "loadSnapshot",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "loadSnapshot",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "loadSnapshot",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    },
+    {
+      "symbol": "initDependencyReviewChrome",
+      "mutation": "rename",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "initDependencyReviewChrome",
+      "mutation": "delete",
+      "diagnostic": "pinned source declaration is unavailable"
+    },
+    {
+      "symbol": "initDependencyReviewChrome",
+      "mutation": "owner",
+      "diagnostic": "code view include must belong to its owning component"
+    }
+  ]
+}

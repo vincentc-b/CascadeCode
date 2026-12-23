@@ -1,0 +1,2040 @@
+{
+  "revision": "working",
+  "assets": {
+    "cascade/war_room/static/plan_viewer.css": "1fc7b9598cf09a9b2402643d4f0e3a40fb1a49e6d3b9ac8bd7ca07e1830ffd7b",
+    "cascade/war_room/static/dependency_review.css": "89bd182a7fa9e70f2c6ae6a0a1652fb3e6a4bc9e77e3f3d85333188b50816740",
+    "cascade/war_room/static/dependency_review_ui.js": "5f93a641b2ddc93cf5f631aef741555c58fc57e6979cb0dd18fe3752d51cf4b3"
+  },
+  "observations": [
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026",
+        "id": "",
+        "color": "rgb(232, 232, 232)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(232, 232, 232)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-dark-pending",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(232, 232, 232)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(232, 232, 232)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-dark-approval-first",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency stat",
+        "id": "",
+        "color": "rgb(251, 191, 36)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(251, 191, 36)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency status\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-dark-reconcile",
+      "applied": [],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 610.46875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(251, 191, 36)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(251, 191, 36)"
+      },
+      "controls": [
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 169.5625,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": false,
+          "x": 10.59375,
+          "y": 558.921875,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Current\n\nVerification: failed\n\nCurrent canonical evidence.\n\nExact installation binding\nVerification evidence and guidance\n\nCurrent approval fixture-receipt by operator@example.test at 2026-12-21T10:05:00Z\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-dark-final",
+      "applied": [
+        {
+          "revision": 5,
+          "approval": "current"
+        }
+      ],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "path": "/api/ping_dependency_team",
+          "payload": {
+            "epic_id": "epic_901",
+            "request_id": "dependency-ping-epic_901-1797966240869-650237418426124",
+            "approval_references": {}
+          }
+        },
+        {
+          "path": "/api/approve_dependency_installations",
+          "payload": {
+            "epic_id": "epic_901",
+            "manifest_revision": 4,
+            "entries": [
+              {
+                "dependency_id": "dep_renderer",
+                "binding": {
+                  "dependency_id": "dep_renderer",
+                  "version": "1.2.3",
+                  "source": "https://packages.example.test/renderer/1.2.3.tar.gz",
+                  "digest": "sha256:abababababababababababababababababababababababababababababababab",
+                  "target_environment": {
+                    "environment_id": "review-container",
+                    "kind": "container",
+                    "os": "linux",
+                    "architecture": "x86_64"
+                  },
+                  "install_scope": "project-local",
+                  "install_destination": ".tools/renderer",
+                  "operation": "extract reviewed archive into .tools/renderer",
+                  "cleanup_plan": "remove .tools/renderer"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026",
+        "id": "",
+        "color": "rgb(26, 26, 26)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(26, 26, 26)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-light-pending",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(26, 26, 26)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(26, 26, 26)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-light-approval-first",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 823.671875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency stat",
+        "id": "",
+        "color": "rgb(146, 64, 14)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(146, 64, 14)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": 120.328125,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 436.28125,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 772.125,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 772.125,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency status\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-light-reconcile",
+      "applied": [],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": 12,
+        "width": 1440,
+        "height": 610.46875,
+        "scrollWidth": 1438,
+        "clientWidth": 1438
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(146, 64, 14)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(146, 64, 14)"
+      },
+      "controls": [
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 169.5625,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 196.71875,
+          "width": 1400.8125,
+          "height": 19.96875,
+          "scrollWidth": 1401,
+          "clientWidth": 1401,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": false,
+          "x": 10.59375,
+          "y": 558.921875,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Current\n\nVerification: failed\n\nCurrent canonical evidence.\n\nExact installation binding\nVerification evidence and guidance\n\nCurrent approval fixture-receipt by operator@example.test at 2026-12-21T10:05:00Z\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "1440-light-final",
+      "applied": [
+        {
+          "revision": 5,
+          "approval": "current"
+        }
+      ],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "path": "/api/ping_dependency_team",
+          "payload": {
+            "epic_id": "epic_901",
+            "request_id": "dependency-ping-epic_901-1797966246191-2841824089569045",
+            "approval_references": {}
+          }
+        },
+        {
+          "path": "/api/approve_dependency_installations",
+          "payload": {
+            "epic_id": "epic_901",
+            "manifest_revision": 4,
+            "entries": [
+              {
+                "dependency_id": "dep_renderer",
+                "binding": {
+                  "dependency_id": "dep_renderer",
+                  "version": "1.2.3",
+                  "source": "https://packages.example.test/renderer/1.2.3.tar.gz",
+                  "digest": "sha256:abababababababababababababababababababababababababababababababab",
+                  "target_environment": {
+                    "environment_id": "review-container",
+                    "kind": "container",
+                    "os": "linux",
+                    "architecture": "x86_64"
+                  },
+                  "install_scope": "project-local",
+                  "install_destination": ".tools/renderer",
+                  "operation": "extract reviewed archive into .tools/renderer",
+                  "cleanup_plan": "remove .tools/renderer"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026",
+        "id": "",
+        "color": "rgb(232, 232, 232)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(232, 232, 232)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-dark-pending",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(232, 232, 232)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(232, 232, 232)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-dark-approval-first",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency stat",
+        "id": "",
+        "color": "rgb(251, 191, 36)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(251, 191, 36)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(255, 255, 255) none 3px",
+          "borderLeft": "0px none rgb(255, 255, 255)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency status\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-dark-reconcile",
+      "applied": [],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -22,
+        "width": 390,
+        "height": 922.03125,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(232, 232, 232)",
+        "background": "rgb(42, 42, 46)",
+        "font": "12.48px",
+        "outline": "rgb(232, 232, 232) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(251, 191, 36)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(238, 238, 238) auto 1px",
+        "borderLeft": "0px none rgb(251, 191, 36)"
+      },
+      "controls": [
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 135.5625,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 162.71875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "0px none rgb(232, 232, 232)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": false,
+          "x": 10.59375,
+          "y": 816.515625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(232, 232, 232)",
+          "background": "rgb(42, 42, 46)",
+          "font": "13.3333px",
+          "outline": "rgb(232, 232, 232) none 3px",
+          "borderLeft": "1px solid rgb(68, 68, 68)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Current\n\nVerification: failed\n\nCurrent canonical evidence.\n\nExact installation binding\nVerification evidence and guidance\n\nCurrent approval fixture-receipt by operator@example.test at 2026-12-21T10:05:00Z\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-dark-final",
+      "applied": [
+        {
+          "revision": 4,
+          "approval": "current"
+        }
+      ],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "path": "/api/ping_dependency_team",
+          "payload": {
+            "epic_id": "epic_901",
+            "request_id": "dependency-ping-epic_901-1797966250075-5054061954573111",
+            "approval_references": {}
+          }
+        },
+        {
+          "path": "/api/approve_dependency_installations",
+          "payload": {
+            "epic_id": "epic_901",
+            "manifest_revision": 4,
+            "entries": [
+              {
+                "dependency_id": "dep_renderer",
+                "binding": {
+                  "dependency_id": "dep_renderer",
+                  "version": "1.2.3",
+                  "source": "https://packages.example.test/renderer/1.2.3.tar.gz",
+                  "digest": "sha256:abababababababababababababababababababababababababababababababab",
+                  "target_environment": {
+                    "environment_id": "review-container",
+                    "kind": "container",
+                    "os": "linux",
+                    "architecture": "x86_64"
+                  },
+                  "install_scope": "project-local",
+                  "install_destination": ".tools/renderer",
+                  "operation": "extract reviewed archive into .tools/renderer",
+                  "cleanup_plan": "remove .tools/renderer"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026",
+        "id": "",
+        "color": "rgb(26, 26, 26)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(26, 26, 26)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Approving installation and verifying dependencies\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-light-pending",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(26, 26, 26)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(26, 26, 26)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Requesting a same-run dependency recheck\u2026 Approve selected installations: Installation approval saved. Verification remains blocked.\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-light-approval-first",
+      "applied": [],
+      "reads": []
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -385,
+        "width": 390,
+        "height": 1374.140625,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency stat",
+        "id": "",
+        "color": "rgb(146, 64, 14)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(146, 64, 14)"
+      },
+      "controls": [
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": null,
+          "disabled": false,
+          "x": 23.59375,
+          "y": -276.671875,
+          "width": 13,
+          "height": 13,
+          "scrollWidth": 13,
+          "clientWidth": 13,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "13.3333px",
+          "outline": "rgb(0, 0, 0) none 3px",
+          "borderLeft": "0px none rgb(0, 0, 0)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": -200.28125,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 278.1875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Approve selected installations",
+          "label": null,
+          "disabled": true,
+          "x": 10.59375,
+          "y": 905.625,
+          "width": 195.9375,
+          "height": 26.59375,
+          "scrollWidth": 194,
+          "clientWidth": 194,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": true,
+          "x": 213.71875,
+          "y": 905.625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Missing\nInclude in installation approval\n\nVerification: failed\n\nReview the exact installation binding.\n\nExact installation binding\nDependency ID\ndep_renderer\nExact version\n1.2.3\nAuthoritative source\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nChecksum / digest\nsha256:abababababababababababababababababababababababababababababababab\nTarget environment\nenvironment_id=review-container \u00b7 kind=container \u00b7 os=linux \u00b7 architecture=x86_64\nInstall scope\nproject-local\nDestination\n.tools/renderer\nExact operation\nextract reviewed archive into .tools/renderer\nCleanup plan\nremove .tools/renderer\nVerification evidence and guidance\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked. Refreshing current dependency status\u2026\n\nApprove selected installations\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-light-reconcile",
+      "applied": [],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ]
+    },
+    {
+      "element": {
+        "x": 0,
+        "y": -22,
+        "width": 390,
+        "height": 922.03125,
+        "scrollWidth": 388,
+        "clientWidth": 388
+      },
+      "style": {
+        "color": "rgb(26, 26, 26)",
+        "background": "rgb(244, 244, 245)",
+        "font": "12.48px",
+        "outline": "rgb(26, 26, 26) none 3px",
+        "borderLeft": "1px solid rgb(180, 83, 9)"
+      },
+      "viewport": 390,
+      "documentWidth": 390,
+      "focus": {
+        "tag": "P",
+        "text": "Retry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.",
+        "id": "",
+        "color": "rgb(146, 64, 14)",
+        "background": "rgba(0, 0, 0, 0)",
+        "font": "12.48px",
+        "outline": "rgb(16, 16, 16) auto 1px",
+        "borderLeft": "0px none rgb(146, 64, 14)"
+      },
+      "controls": [
+        {
+          "tag": "SUMMARY",
+          "text": "Exact installation binding",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 135.5625,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "Verification evidence and guidance",
+          "label": null,
+          "disabled": null,
+          "x": 19.59375,
+          "y": 162.71875,
+          "width": 350.8125,
+          "height": 19.96875,
+          "scrollWidth": 351,
+          "clientWidth": 351,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgba(0, 0, 0, 0)",
+          "font": "12.48px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "0px none rgb(26, 26, 26)"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry verification",
+          "label": null,
+          "disabled": false,
+          "x": 10.59375,
+          "y": 816.515625,
+          "width": 118.859375,
+          "height": 26.59375,
+          "scrollWidth": 117,
+          "clientWidth": 117,
+          "color": "rgb(26, 26, 26)",
+          "background": "rgb(244, 244, 245)",
+          "font": "13.3333px",
+          "outline": "rgb(26, 26, 26) none 3px",
+          "borderLeft": "1px solid rgb(204, 204, 204)"
+        }
+      ],
+      "text": "Software dependencies\nDependency Blocked\nOutstanding prerequisites\ndep_renderer\nInstallation Approval: Current\n\nVerification: failed\n\nCurrent canonical evidence.\n\nExact installation binding\nVerification evidence and guidance\n\nCurrent approval fixture-receipt by operator@example.test at 2026-12-21T10:05:00Z\n\n@example/renderer @ 1.2.3\nIntroduction\ndirect\nLicences\nMIT\nDatasets\nnot applicable\nSecurity evidence\nunknown \u2014 registry metadata only\nSource\nhttps://packages.example.test/renderer/1.2.3.tar.gz\nDistribution hashes (not verification)\nsha256:abababababababababababababababababababababababababababababababab\n\nInformational metadata only; not legal or security clearance.\n\nExisting installations are verified automatically. Human approval permits only the displayed installation; verification and planning continuation then run automatically.\n\nRetry verification: Retry refused. Approve selected installations: Installation approval saved. Verification remains blocked.\n\nRetry verification\n\nPlanning readiness: planning \u2014 dependency evidence not ready",
+      "key": "390-light-final",
+      "applied": [
+        {
+          "revision": 4,
+          "approval": "current"
+        }
+      ],
+      "reads": [
+        {
+          "url": "/api/doc/epic_901",
+          "options": {
+            "cache": "no-store"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "path": "/api/ping_dependency_team",
+          "payload": {
+            "epic_id": "epic_901",
+            "request_id": "dependency-ping-epic_901-1797966252052-6555495130525655",
+            "approval_references": {}
+          }
+        },
+        {
+          "path": "/api/approve_dependency_installations",
+          "payload": {
+            "epic_id": "epic_901",
+            "manifest_revision": 4,
+            "entries": [
+              {
+                "dependency_id": "dep_renderer",
+                "binding": {
+                  "dependency_id": "dep_renderer",
+                  "version": "1.2.3",
+                  "source": "https://packages.example.test/renderer/1.2.3.tar.gz",
+                  "digest": "sha256:abababababababababababababababababababababababababababababababab",
+                  "target_environment": {
+                    "environment_id": "review-container",
+                    "kind": "container",
+                    "os": "linux",
+                    "architecture": "x86_64"
+                  },
+                  "install_scope": "project-local",
+                  "install_destination": ".tools/renderer",
+                  "operation": "extract reviewed archive into .tools/renderer",
+                  "cleanup_plan": "remove .tools/renderer"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "screenshots": {
+    "1440-dark-pending.png": "66d5cefd0d0386482eb39ebdb8a055f43f24956f629b68677d63948f263e25ff",
+    "1440-dark-approval-first.png": "1669a6212830e62f641ca90ff46a975e75e5ce5e4b40841de52d63c2cbcc3f93",
+    "1440-dark-reconcile.png": "34a8f37a976de2e6ebb744d12e83b869f47c5f60fd438725cf9c36d255ae26ad",
+    "1440-dark-final.png": "36215093b829f5e997cb5a6a6bba87b1676ad09fa333b97af484b9230d7a231f",
+    "1440-light-pending.png": "ef403a30df21897aa744a443312755aef933fbcb7cd9168013a307e1f86aa24d",
+    "1440-light-approval-first.png": "d6b5d2cd862d363925142ca1955d2156cb84673322c44ef9b79475a2ee8a3aa1",
+    "1440-light-reconcile.png": "0b5062eeb7cdf86e05fac5b434b53461fdbecde040c5d9347ac9237ab4616ba7",
+    "1440-light-final.png": "048e450ba8423a95adaacbaf4bf8360b4713d78822b351feb86c07330a3e8617",
+    "390-dark-pending.png": "05dc3688deec3b5d2c01a9223290924102aac5c062a0092e88f5e84494d92999",
+    "390-dark-approval-first.png": "ca92535207a4a9924621c32fa11d259910c7451539b1d5ae7f377e61a5878442",
+    "390-dark-reconcile.png": "a946cf34cfbb0356d752c73892b21cfc1581448d6b7a02ca84e5a9e321843c83",
+    "390-dark-final.png": "cab8fe2683337e8c29a395f5ac3dd6a41fe43843360b3dd721114dcea355c7d4",
+    "390-light-pending.png": "fcaf12b06c6dee4813aeeed978a1eb4a7320b957e2240da85f7e54f19646b6db",
+    "390-light-approval-first.png": "e4eec438daf860246fe5b83806ff1934b9cd81ffcfe0ec652656b6c670f6a12e",
+    "390-light-reconcile.png": "d45681ec8be81c6fc4bcd9947148fd5dc4855a0321675deb6c635de1a049819c",
+    "390-light-final.png": "d42148d85fab3c42d444a0ea66b8b745e37cf56d35680c7d3a3bee648583ea0f"
+  }
+}
