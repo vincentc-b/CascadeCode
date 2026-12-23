@@ -1,5 +1,10 @@
 # Original-review recovery: planning architecture proposal
 
+Current review status: the synchronization reconciliation at the end of this
+record supersedes earlier readiness and baseline statements. Earlier publication
+tuples, measurements and decisions remain historical evidence. Current Architect
+publication and both current-role sign-offs are pending for the expanded plan.
+
 This is a proposal and review record for epic_065, not an accepted design or
 implementation receipt. The owning Epic specification retains success criteria,
 decisions and delivery state. Feature plans retain Task scope and acceptance.
@@ -326,3 +331,109 @@ describe both the pre-existing recovery boundaries and the subsequently merged
 War Room/Workspace behavior. The no-diagram-change rationale remains that the
 proposal adds no actor, container, store or component owner and its named Tasks
 must reconcile native Code views only when their implementation symbols change.
+
+## Synchronization reconciliation: expanded accepted scope
+
+Manager review baseline: main `0b7d43119`, included by integration `bd543c5f2`.
+Current canonical plan after MCP reconciliation and `dec_008`:
+`64f1646b761593f6e61b8d438713bfc7d36bafc0`.
+The four existing backlog Feature identities/dependencies are preserved. Previous
+review units and measurements above are historical; they are not current
+publication or approval. No duplicate branch synchronization was performed.
+
+The accepted brief amendments add mechanical versus semantic classification,
+a bounded owner repair action without mandatory Task/merge ceremony,
+receipt-driven progression and all-child accepted-review closeout. Current main
+already contains same-generation publisher continuation and never-authorized
+repair disposition. Feature teams must reproduce these and retain working fixes,
+then implement only remaining demonstrated gaps. The prior Task-only sequence
+above is supplemented by mechanical and owner-action lanes:
+
+```mermaid
+flowchart TD
+    O[Exact review observation and existing scope] --> C{Git/content and acceptance classification}
+    C -->|clean merge or proved equivalence| M[Existing guarded mechanical action: zero model turns]
+    C -->|bounded semantic conflict| S[One accountable owner session: exclusive checkout]
+    C -->|substantial implementation| T[Supported Task execution and delivery]
+    C -->|material authority change| H[Normal human approval]
+    M --> V[Exact candidate and relevant evidence matcher]
+    S --> V
+    T --> V
+    V --> I{Required independent acceptance current?}
+    I -->|missing or changed| R[Supported separate verifier assignment and scoped review]
+    R --> V
+    I -->|proven| P[Original source lease publication]
+    P --> F[Independent exact-head checks and human review/merge]
+    F --> A[Bounded complete-child accepted-review reconciliation]
+    A -->|all prerequisites proven| E[Same authorized Epic close intent: one Epic review]
+    A -->|missing evidence or live writer| B[Exact child, owner and next prerequisite]
+```
+
+Persistent state remains the existing action/claim/budget, review registry,
+validation/candidate/acceptance receipts and lifecycle/checkpoint boundaries.
+Feature 004's closeout Task must define the durable authorized close-intent
+binding in that existing state, not add another ledger. Restart must reuse it,
+observe any prior publication before retry, and recheck authorization and material
+inputs. Child delivery, review acceptance, independent product acceptance,
+post-merge CI, intended-target integration and retirement remain separate facts.
+
+### Updated full-stack impact and named ownership
+
+| Level/views | Current source/design assessment and proposed change | Named owner and acceptance |
+|---|---|---|
+| Landscape/context: `cascade-landscape`, `cascade-context` | Same people, forge, provider and local product. No new external system or authority; streamlined repair changes internal orchestration only. Proposed unchanged, subject to Architect confirmation of labels. Root `DESIGN.md` retains REQ-ROOT-009/010; no duplicate requirement. | Architect traces mechanical, owner and material lanes; Feature 004 audit confirms human approval/merge remains. |
+| Containers: `cascade-containers` | Existing supervisor/runtime, Git, checkpoint and action records suffice. No new process, database, credentials or deployment boundary; exclusive Git checkout is not OS/provider isolation. Proposed unchanged. Shared and Workspace designs own those boundaries. | Architect checks persistence/restart and Feature 003 runtime tests prove effective authority. |
+| Components: `cascade-supervisor-components`, `cascade-team-components` | Admission now selects mechanical, owner-session or Task route; postcheck/closeout must consume complete child evidence and resume an authorized intent. Current component owners remain, but relationships/descriptions must be reconciled when implemented. | Feature 001 classification, Feature 002 continuation, Feature 003 runtime/assignment/publisher and Feature 004 closeout Tasks each reconcile their edges with actual code. |
+| Code: `cascade-feature-code`, `cascade-watchdog-code`, `cascade-teams-code` | `feature/repair.py::inspect_open_review_repair`, `admit_open_review_repair`, `_open_review_admission_gates`; `review_health.py::_route_actionable_review_health`; `team_review_recovery.py::resolve_owned_review_conflict`. Actual-target/parent separation, canonical pins, lane classification, three-review descendant proof and owner admission. Shared/Feature/Watchdog designs. | Feature 001 route/generation, classification and real-Git contract Tasks: clean/equivalent zero-turn control, bounded semantic and material controls, dirty/ambiguous/stale/restart refusal. |
+| Code: `cascade-feature-code`, `cascade-task-code`, `cascade-boss-code`, `cascade-teams-code` | Existing continuation/history anchors above remain. Same-generation receipt-driven advancement must support owner-action and Task-shaped repair. Preserve mixed-checkpoint history and exact-input matcher constraints; implementation must identify actual poller symbol. Shared/Feature/Task/Boss designs. | Feature 002 delivered-action continuation and history Tasks: delivered/empty queue, early generation binding, candidate-proof replay, mixed checkpoint positives/negatives, no extra push or budget reset. |
+| Code: `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`, `cascade-task-code`, `cascade-teams-code` | Ordinary retained-owner tool/sandbox wiring, `feature/repair.py::reserve_repair_child`, tier publisher wrappers and shared publisher. Add supported verifier assignment without replacing immutable implementation reservation; preserve required skill/role gates and exact-candidate linkage. Agent/tier/Task/shared designs. | Feature 003 effective-runtime/assignment and leased-publisher Tasks: one bounded owner session, material Task control, independent verifier admission and failure/restart, exact lease and authorized disposable push. |
+| Code: `cascade-watchdog-code`, `cascade-boss-code`, `cascade-feature-code`, `cascade-teams-code` | `review_health.py::_reconcile_accepted_review_health`, `watchdog/incident_postcheck.py::reconcile_open_review_repair`, `feature/repair.py::supersede_unexecuted_feature_repair`, `boss/epic_complete.py::confirm_epic_complete_result`, `_incomplete_epic_review_children`, `_child_feature_satisfies_closeout`. Complete inventory, accepted identities/CI, absence proof and lifecycle boundaries. Shared/Watchdog/Boss/Feature designs. | Feature 004 accepted-child reconciliation/closeout Task: four-child real-Git incident, open and registry-closed reviews, retarget, missing provenance/CI/acceptance, live repair, repeated requests/concurrent sweeps and interruption; one durable intent and publication. |
+| Code/UI: `cascade-dashboard-code`, plus `cascade-war-room-http-code` if response shape changes | Existing War Room components/tokens remain. Show actual next operation, actor, freshness and elapsed wait; do not derive authority from display. War Room design owns presentation; shared evidence owners own semantics. | Feature 004 operator-evidence Task and separate independent UI verification Task with UI adapter in persisted metadata. Current rendered Operate states, keyboard response links, narrow/desktop viewports, no color-only status; UI inputs and unavailable evidence recorded explicitly. |
+| Supplementary behavior | Above lane/closeout flow supplements prior Task-shaped flow. Current design diagrams describe implemented behavior; planned changes stay here until reconciled against code. | Each implementing Task traces normal and failure/restart, durable inputs/outputs and next-stage gates; Feature 004 audit measures version-pinned turns/Tasks/validator counts and stage latency. |
+
+All native Code changes require matching model/contract declarations, actual
+source symbols/declaration kinds and component ownership, including renamed or
+deleted anchors. Feature plans require current context-to-container-to-component-
+to-Code navigation, Level up, deep-link restore, pinned-source opening, warm reuse
+and unchanged render bounds. The Architect must publish the exact current tuple;
+a passing contract suite alone is insufficient.
+
+### Current design review and bounded verification
+
+Reviewed root, shared `cascade/DESIGN.md`, Feature, Epic, Task, Agent, Watchdog,
+Boss, War Room and Workspace designs against current source and the changed
+planning diff. Shared design describes exact material/runtime receipt reuse,
+leased publication and separate forge acceptance. Feature design describes
+Task-shaped repair, early generation continuation and guarded unexecuted
+disposition. Source confirms accepted-review health already observes accepted
+identity/CI, while Boss `_epic_close_blocker` returns the first child repair gate;
+that alone is not a complete-child deterministic closeout pass. Existing local
+postcheck rechecks generation/claim/target under the lifecycle lock. These are
+current implementation facts, not evidence that the new acceptance journeys pass.
+
+Manager proposes no current DESIGN.md/model edit: no implementation changed in
+this turn; declaring the new owner-action/closeout behavior implemented would be
+speculative. This is a separate design no-change reason. The C4 static system and
+container boundaries remain unchanged for the reasons per level above; component
+and Code updates are explicitly budgeted to named implementation Tasks. The
+Architect must confirm or correct this proposal against current owned pins and
+route any ownership gap through the guarded architecture workflow. Current
+contract identifies `feat_067_002` as workspace/fragment owner, superseding the
+historical owner references above; it was not rewritten here.
+
+Actual bounded verification at synchronized baseline:
+`/opt/conda/bin/python3.12 -m pytest -q tests/architecture/test_reconstructed_design.py`
+reported **5 passed in 2.04s**. Current symbol/view/link checks and final
+`git diff --check` are recorded in the Manager review. No current browser run,
+new live GitHub push, performance improvement or end-to-end repair success is
+claimed. Prior render/navigation proof stays preserved but requires current
+Architect freshness assessment. Existing declared dependencies are ready with
+zero canonical dependency blockers; package-review unsupported-source evidence
+remains informational and incomplete. No new dependency/install authority exists.
+
+Next handoff: Architect assesses expanded source/design/C4 impact, publishes
+current evidence and signs the exact canonical plan. Manager then reviews that
+publication, rereads and signs that same revision and verifies readiness. Human
+Epic approval still precedes any implementation dispatch. Epic 061/066/070
+coordination uses authorized owning channels; no cross-Epic execution dependency
+or live-ref permission is inferred.

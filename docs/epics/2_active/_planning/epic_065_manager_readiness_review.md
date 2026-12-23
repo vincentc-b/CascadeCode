@@ -31,3 +31,75 @@ complete its own sign-off for the canonical plan. The Manager then reviews that
 publication, rereads the canonical plan, signs through `sign_off_plan`, and checks
 readiness. Manager sign-off is withheld until that prerequisite is satisfied;
 this review does not modify the canonical plan or approve execution.
+
+## Current synchronization review
+
+This section supersedes earlier readiness statements above; the earlier review
+is preserved as historical evidence. The synchronized baseline `bd543c5f2`
+includes exact main `0b7d43119`. No branch update was repeated.
+
+Canonical plan after successful MCP writes and `dec_008`:
+`64f1646b761593f6e61b8d438713bfc7d36bafc0`.
+All four existing Feature briefs were read and revised through `write_doc`:
+
+| Feature | Persisted revision | Reconciled responsibility |
+|---|---|---|
+| feat_065_001 | `67afe22f6e3150f34b58c32a4c012b277bfe9d88` | Direct-parent completed-owner admission; actual-target/descendant evidence; mechanical/semantic/material classification |
+| feat_065_002 | `8d975e5156ec6ffc4948548dd1cda1ab4b0c9f9e` | Action/Task-shaped receipt continuation; early-generation publisher resume; mixed-checkpoint/history proof |
+| feat_065_003 | `0a477867cdc335b0ee6060f5816e988cd429702d` | Bounded owner session; durable independent verifier tool admission; exact leased publication |
+| feat_065_004 | `ead202d84ba12b47ea2d37fa4fcb1a0bfef90cf0` | Complete accepted-child reconciliation and one authorized closeout intent; independent acceptance, War Room and measured latency/audit |
+
+Feature identities, backlog status and sequential dependencies remain. Prior
+incident paragraphs, decisions and evidence remain. Accepted scope is allocated,
+not broadened. Implementation and activation remain gated by genuine human and
+Feature/Task approvals. Assess merged fixes before implementing gaps; retain
+accepted Feature receipts and existing fail-closed guards.
+
+Reviewed the root/shared, Agent, Epic, Feature, Task, Watchdog, Boss, Workspace
+and War Room designs, current model/views/contract and source paths named in the
+proposal's updated impact inventory. That inventory now budgets component and
+native Code ownership to named Tasks for classification, action continuation,
+independent assignment and all-child closeout, with normal/failure/restart and
+navigation acceptance. System/context/container boundaries remain unchanged
+because actors, runtime, forge, provider and persistent stores are unchanged.
+No current-design/model edit is proposed by this Manager turn: new orchestration
+is unimplemented and belongs in work records until implementing teams reconcile
+actual symbols. Architect must confirm or correct this assessment against owned
+pins and actual artifact identities. Historical owner/publication references are
+not current authority; the inspected contract owner is `feat_067_002`.
+
+Source trace: accepted-review health checks actual merge identity and CI; the
+independent repair postcheck rechecks generation, target and owner/claim under
+lock; Boss currently returns its first child-repair gate rather than proving the
+new complete-child reconciliation contract. Feature design/source already retain
+same-generation publication and guarded never-authorized repair disposition.
+These working paths need integration/regression proof, not speculative rewrites.
+
+UI adapter was consulted for the existing War Room Operate surface. Conditional
+UI Task skills metadata, independent candidate verification, established product/
+visual/token ownership, realistic states/viewports and rendered evidence are
+explicit in Feature 004. UI upstream inputs/engine/browser checks are not claimed
+executed in this planning-only change and must be verified in admitted scoped UI
+work; missing inputs remain an explicit prerequisite, not install authority.
+
+Actual validation:
+
+- Architecture contract/ownership suite: **5 passed in 2.04s**.
+- Proposal: **33 local links, 14 view keys and 12 added source declarations**
+  resolved; no missing entries. Existing source anchors retain their prior
+  evidence and require current Architect assessment.
+- `git diff --check`: passed for the planning-artifact diff.
+- `read_dependency_manifest` current projection: `can_approve_plan=false`;
+  `architecture_proposal_stale`, `missing_epic_architect_sign_off`,
+  `missing_epic_manager_sign_off`; zero dependency blockers. Declared software
+  remains ready; unsupported-source package-review evidence remains incomplete.
+- No fresh browser navigation, live push, new performance result or successful
+  new end-to-end repair journey is asserted.
+
+Handoff: Epic Architect must review this expanded inventory, reconcile current
+source/design/C4 and publish the exact current canonical tuple, then sign that
+plan revision. Manager sign-off is withheld until that current evidence can be
+reviewed. Manager then rereads/signs the same revision and checks
+`can_approve_plan` before returning control for human approval. No implementation
+was dispatched, no dependencies installed, no live refs or other-team worktrees
+changed. Prior publications/sign-offs remain historical; none were overwritten.
