@@ -1,5 +1,129 @@
 # Branch-local skill runtime recovery
 
+## Exact runtime candidate review and intended publication target
+
+Epic Manager independently reviewed [runtime PR #364](https://github.com/vincentc-b/CascadeCode/pull/364)
+at exact head `74ce3b0c0d32587bf3c28cc61534cce5e514df18` against `dec_015`.
+The operator supplied this isolated candidate for read-only review; this is
+concrete runtime delivery evidence beyond the earlier Epic 065 ownership relay.
+GitHub now confirms it merged into `main` at
+`893cf99aa29a9be6878c9a6488bccba3f7095520` on 2026-12-23 at 03:10:04 UTC.
+The exact-head Recovery contract check completed successfully. Neither merge
+nor this review establishes authorized activation or the live loaded revision.
+
+### Functional review disposition
+
+No material source-level concern was found in the scoped change. The new
+`_is_ordinary_checkpoint` requires each tagged commit to have exactly one owned
+Task identity, ancestry into its exact validated deliverable, and a completed
+queued Task merge action with a successful attempt naming the correct Task
+branch and owning Feature target. The validated base and source must be
+ancestors of the receipted merge, and that merge must be reachable from the
+checkpoint. Tagged mixed history with an existing managed review is refused.
+The caller still requires the registered base and remote-checkpoint ancestry,
+then retains the exact remote SHA as recovery ref and push lease. Existing
+complete-publication validation, immutable receipt resolution, normalized retry,
+divergence refusal and final-tree construction remain in place. An untagged
+checkpoint retains the incumbent handling; this review does not claim a new
+classification guarantee for that unchanged case.
+
+Independent checks load the exact candidate from a disposable archive, without
+editing the repair branch, Feature checkout, refs, registry or live runtime:
+
+- On actual Feature 004 history, the read-only checkpoint proof returns true
+  for remote `14318458212eb265f3a2997b27320a142115a2cc`, registered base
+  `8eadbeef38b260022a563020de995a6a879fc718` and all 13 completed Task IDs.
+  Exact deliverable resolution succeeds for all 13, including Task 013
+  `1e5312c03b9a4020bcc8a446851fb20c523d5e01`.
+- Signed Feature head remains
+  `89533962c5bd2136ca8706512eac30ef3ca14964`, with tree
+  `4e77f9b4c96da9f1e290feed081da46dfa6c264f`. No normalization or publication
+  was run against the live Feature. The operator's disposable full 13-Task
+  normalization/tree/lease/retry rehearsal remains separately attributed.
+- `tests/feature/test_publication.py` and
+  `tests/test_review_publication_safeguards.py`: **48 passed in 102.43 seconds**
+  on the exact final candidate, including its final negative additions.
+- `tests/workspace/test_c4_source.py`: **98 passed in 16.44 seconds**.
+  Local workspace source-contract validation: **552 elements, 755 relationships,
+  25 views**. Exact candidate `git diff --check` passed.
+
+The new regressions exercise repeated ordinary Task trailers with real queued
+merge receipts, identical normalized tree and exact lease, retry, moved remote,
+unreceipted additional tag and existing-review refusal. The retained malformed
+partial-publication negative still exercises the fail-closed boundary. These
+checks establish the bounded repair, not general permission to rewrite history.
+
+### Architecture review and remaining evidence boundary
+
+Reviewed the exact `cascade/feature/DESIGN.md`, publication implementation,
+model, views and source contract, together with the owning Feature publication,
+Boss completion/review and stacked-dispatch interfaces. Landscape/context and
+containers are unchanged because the repair adds no actor, external service,
+process, data store or authority. Component ownership remains Feature Team;
+publication reads existing review and Task-action persistence. The existing
+`cascade-feature-code` view includes the new source-linked Function node and
+its relationship from `prepare_feature_publication`, with matching semantic IDs
+and owning component. The owning design describes classification, refusal,
+recovery-ref persistence and restart reuse without delivery attribution.
+Normal classification and partial refusal were traced against code; recorded
+lease reuse and moved-remote refusal cover the recovery branch in tests.
+
+This turn did not render C4 or replay native browser navigation to the new node,
+Level up, deep-link restoration and pinned source opening. Source-contract
+success is not that UI evidence. The runtime owner/independent Architect retains
+that explicit verification gap before claiming full architecture reconciliation;
+this Epic review accepts the bounded functional repair and does not assert full
+architecture or live-runtime release completion. No owning Epic design/model
+edit is warranted by this review-only handoff.
+
+### Intended Epic target and canonical predecessor reconciliation
+
+The intended original Feature 004 managed-review target is **`epic/epic_067`**.
+Independent forge inspection confirms [PR #357](https://github.com/vincentc-b/CascadeCode/pull/357)
+merged into that branch at
+`85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`, accepting source
+`b1217487de6909e994f893ef45d4f1be3a2dfcd5` as its second parent.
+The merge is an ancestor of this owned Epic head. Live `ls-remote` confirms
+Epic target tip `7c3023a4d948ac8e9ef29663b61e15b9f5e4b702`, no remote
+`feat/feat_067_003`, and unchanged Feature 004 checkpoint `143184582...`.
+
+Canonical review evidence for Feature 003 already records that exact accepted
+merge/source/target tuple, generation 0, external-source observation digest
+`05e00a55c499cfdd5bc545b539bf884e93d4413cd676d7b137f6323820676991`,
+and green post-merge CI against the observed Epic head. However, it still has
+`closed=false`, `accepted_merge_sha=null` and `reconciliation_status=pending`.
+The historical-evidence adapter reports `reconciliation_receipt_missing`;
+supervised child inspection reports Feature 003 completed without an incident.
+These facts establish accepted merge evidence, not completed reconciliation.
+
+The unpublished Feature 004 dispatch selection still names Feature 003 as
+predecessor and `feat/feat_067_003` as base. Source inspection establishes the
+normal route: Supervisor `reconcile_feature_review_completions` must reconcile
+the current accepted generation through `_finalize_merged_review_record`, its
+external-source repair postcheck and actual target closeout. Once that succeeds,
+`review_target_branch` can refresh the unlinked Feature choice to the Epic.
+Its current `_predecessor_review_merged` predicate requires canonical closure;
+forge merge alone does not presently refresh this selection. Route the exact
+accepted tuple to Feature 003 and Supervisor, and the pending target prerequisite
+to Feature 004. Report any real postcheck/closeout refusal rather than inventing
+a closed record, editing dispatch JSON, recreating the deleted predecessor or
+manually pushing either branch. The registered publication base and remote
+lease above are separate from this intended target and remain unchanged.
+
+### Release and publication handoff
+
+The operator/runtime owner must establish authorized supported activation of
+the reviewed exact candidate (or a reviewed merge revision containing it),
+environment/configuration binding and loaded-runtime identity, health and
+admission. The outstanding architecture-navigation evidence must be explicitly
+reconciled. Ordinary Feature publication remains paused until that prerequisite
+and canonical predecessor reconciliation are satisfied. No unchanged-incumbent
+publication retry, runtime activation, Feature implementation or issue closure
+was performed here. Preserve all 13 receipts, both sign-offs, 57 evidence hashes,
+293 accepted checks and original 27-case green evidence. Issues #360–#362 await
+authoritative intended-target integration; the offline promotion defect remains
+separately owned under `dec_013`/`dec_014`.
+
 ## Feature review publication exception — accountable runtime repair
 
 Epic decision `dec_015` records the human's 01:32 UTC runtime repair instruction.
