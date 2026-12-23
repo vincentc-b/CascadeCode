@@ -44,6 +44,7 @@ accepted_selection:
   inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:a385e3bcffac5cc46af78abd531b15d66f0475686b40466d89ded4f8823a014c
+approved_at: '2026-12-23T15:29:00.603279+00:00'
 ---
 # Preserve delivered repairs through Feature review history and resume
 
