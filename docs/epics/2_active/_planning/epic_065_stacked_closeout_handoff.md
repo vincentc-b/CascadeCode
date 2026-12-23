@@ -174,3 +174,34 @@ not delivery or acceptance. Both stacked-closeout failures and the split-root
 Watchdog failure remain outstanding with Feature 004; baseline attribution of
 the latter remains unknown and the broader run was interrupted. No new tests,
 implementation, approval or synchronization action follows from this acknowledgement.
+
+### Independent Task delivery acknowledgement
+
+Feature 001 reports Task 003 delivered and completed at merge
+`f8860244760eb0613c677cf7f50ccac78934488c`, with Lead review recorded at
+`5c80e4545`. The reported production/design/model bytes match independent
+candidate `72746ec6995e30728494db3315b9a18b8cc86557`; canonical completed
+delivery is reported bound to `f0cb1115a` and base `12bf0393c`.
+The Lead reviewed real-Git reservation/receipt preservation, lane/refusal,
+retarget and restart evidence, Chromium navigation through four Code views,
+nine pinned source opens, deep links, Level up and bounded render reuse.
+The verifier reported an earlier 266-test supervised green run; the final
+historical evidence did not expose the receipt count. These are attributed
+Feature delivery and review results, not an Epic rerun or a newly established
+receipt count.
+
+Task 004 is now reported eligible for normal dispatch under the existing
+single-link authorization. Its actual delivered correction revision,
+anchor-resolution proof, focused source-contract result and independent review
+remain prerequisites for final Feature architecture republication and sign-off.
+Task 003 completion does not discharge those obligations or establish full
+downstream convergence. Feature 004 retains both stacked-closeout failures and
+the split-root audit-dispatch finding, whose baseline attribution remains
+unknown and whose broader run was interrupted. Return causal admission evidence
+to Feature 001 if diagnosis establishes a regression there.
+
+This acknowledgement changes no scope, sequencing, approvals, design or C4
+artifact. The previously reviewed design/view ownership and correction boundary
+above remain applicable; no current architecture claim changes from receiving
+delivery evidence. No implementation, branch update or test rerun is performed
+by the Epic Manager for this acknowledgement.
