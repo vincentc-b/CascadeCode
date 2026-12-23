@@ -1,5 +1,59 @@
 # Branch-local skill runtime recovery
 
+## Separate verifier admission gap confirmed
+
+Feature handoff `feat067004-g2-dec016-delivery-independent-lane-blocker`
+confirms the corrected `dec_016` artifact disposition was enqueued to Task 014.
+Its reported projection remains generation 2, `delivery_pending`, reserved
+child `task_067_004_014`; its attempt-count-zero observation is not proof of
+execution. Fresh supported Epic `supervise_child(inspect)` returns Feature 004
+active with no incidents. Direct `read_doc(task_067_004_014)` returned
+`content_access_denied`; this turn does not assert fresh Task execution state
+from that refusal or from canonical dependency completion.
+
+Independent source inspection confirms the assignment gap:
+
+- `cascade/feature/mint.py::_mint_repair_action` requires `repair_request_id`
+  while the active repair marker exists. The existing reservation branch in
+  `_mint_task` rejects a changed specification rather than allocating a second
+  child.
+- `cascade/feature/repair.py::reserve_repair_child` persists one immutable
+  Task/spec/request-digest reservation. Reusing the generation for a verifier
+  would fail with `reserved repair child specification changed`.
+- `mark_feature_repair_verified` requires the corrected checked source, required
+  check observations, accepted merge SHA and target head. This is an integrated
+  Watchdog postcheck, not pre-acceptance UI Task assignment.
+- The exposed Epic tools contain no verifier-assignment or Task-mint boundary;
+  `recover_feature` delegates existing Feature recovery and does not itself
+  supply another child slot. No supported separate lane was established here.
+
+Epic Manager retains coordination under `dec_016`. Supervisor/operator must
+provide an actual supported independent verifier admission with
+`skills/ui-design/SKILL.md` metadata and mirrored Skills, bound to Task 014's
+delivered prospective merge revision. If the incumbent cannot admit it, the
+Supervisor/operator must route this exact reservation limitation to an
+authorized runtime owner for a reviewed assignment remedy and return owner
+acknowledgment/review identity. No runtime owner has acknowledged this distinct
+assignment gap in the evidence available to this turn. The completed mixed-
+checkpoint publication repair does not establish that admission capability.
+Do not remove the marker, invent another repair generation, duplicate the
+reserved child, or substitute SWE self-review/Watchdog postcheck for the verifier.
+
+Task 014's admitted implementation may continue. Its candidate still requires
+affected keyboard/Board/loading/retry checks, focused publication safeguards,
+57-hash retention and source-linked C4 reconciliation; independent verification,
+exact-head `Recovery contract` and the original PR #366 human review gate remain
+required before acceptance. Preserve target `epic/epic_067`, all original
+receipts and signed evidence. Issues #360–#362 remain pending verified integration.
+
+Design closeout: reviewed the Feature/Epic design ownership and recovery
+interfaces against the inspected mint/repair/recovery functions. This owned
+handoff changes no actors, runtime/data boundaries, components, source symbols
+or execution/restart behavior at any C4 level; no design/model edit is warranted.
+Task 014 retains reconciliation ownership for its implemented diff. Validation
+was supported child inspection, scoped-read refusal, source/tool-boundary review
+and `git diff --check`; no new product test or independent UI pass is claimed.
+
 ## Task 014 active and exact artifact disposition relayed
 
 Epic `dec_016`, committed at `111ae31f26fc67794be59393940bc4ab34fd96be`,
