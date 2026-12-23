@@ -1,5 +1,101 @@
 # Branch-local skill runtime recovery
 
+## Acknowledged Epic branch update and publication target barrier
+
+The operator explicitly authorized synchronization with reviewed trunk merge
+`893cf99aa29a9be6878c9a6488bccba3f7095520`. The Epic Manager completed that
+merge in this owned checkout as `2dda106ed`. The only conflict was the
+`cascade-feature-code` include list in `views.dsl`: retain both
+`code_feature_checkpoint_proof` and `code_feature_validate_skills`, alongside
+the existing publication node. All other changes are the actual incoming
+reviewed source, tests, owning design, model/contract and Epic 070 plan record.
+No delegated implementation was independently rewritten.
+
+The original durable action `epic_067:integration_branch_update` first refused
+`busy` on attempt 1 during this live Epic turn. After the owned merge and clean
+checkout, `retry_integration_branch_update` acknowledged the integrated base
+and returned **completed**, attempt 2, no failure classification. This is a
+completed branch-update receipt, not a runtime activation or publication.
+
+### Architecture and preservation checks
+
+The combined Epic source contract validates **574 elements, 787 relationships
+and 25 views**. Comparison with pre-sync Epic head `4a1e18b9a` proves that no
+existing element, relationship or view identity was removed; exactly the
+checkpoint-proof element and its caller relationship were added. The operator's
+592/811/25 result belongs to Feature 004's larger, still-unmerged model at
+`a3f27ae6d`, not this Epic source. The Epic plan is byte-identical to its pre-sync
+revision. Existing Epic model and plan records are preserved.
+
+Post-conflict verification on merged `2dda106ed`:
+`/opt/conda/bin/python3.12 -m pytest -q tests/feature/test_publication.py tests/test_review_publication_safeguards.py tests/workspace/test_c4_source.py`
+completed with **180 passed in 132.76 seconds**. This covers the integrated
+publication behavior, adjacent review safeguards and combined model source
+contract. `git diff --check` passed and `git rev-list --count HEAD..main` returned
+0. These local checks are not a new forge CI or deployment receipt.
+
+Reviewed root `DESIGN.md`, the incoming `cascade/feature/DESIGN.md` addition,
+Feature publication implementation and the model/contract/view diff. The
+Feature design describes actual checkpoint proof, completed merge-action
+persistence, exact recovery lease and retry/refusal behavior without delivery
+attribution. The new Function source anchor resolves to
+`cascade/feature/publication.py::_is_ordinary_checkpoint` and is reachable in the
+native `cascade-feature-code` view with the existing skill-validation node.
+Landscape/context, containers and component ownership retain the already
+reviewed actors, processes, stores and authority boundaries; this synchronization
+does not introduce another architectural change. Root and other owning designs
+need no additional edits because the incoming Feature design owns this local
+rule. Native rendered navigation, pinned source opening, Level up and restored
+deep links remain the explicit runtime-owner/Feature Architect evidence gap;
+source validation alone does not close it.
+
+### Accepted predecessor evidence and required ordering
+
+Read-only canonical inspection still finds PR #357 generation 0 with
+`closed=false`, `accepted_merge_sha=null` and `reconciliation_status=pending`.
+Its actual accepted identity remains source
+`b1217487de6909e994f893ef45d4f1be3a2dfcd5`, merge
+`85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`, target `epic/epic_067`, green
+post-merge CI and external-source observation digest
+`05e00a55c499cfdd5bc545b539bf884e93d4413cd676d7b137f6323820676991`.
+Git verifies the accepted source as the merge's second parent and the merge as
+an ancestor of the updated Epic. Feature 003 is canonically completed; its
+Supervisor inspection reports no incident. Neither fact substitutes for the
+missing review reconciliation receipt.
+
+Feature 004 has no managed review identity and its stored dispatch selection
+still names `feat/feat_067_003` / predecessor `feat_067_003`. The intended target
+is **`epic/epic_067`**. Normal Supervisor
+`reconcile_feature_review_completions` must finalize the actual accepted PR #357
+generation, including the external-source repair postcheck and target closeout.
+Then the ordinary unpublished `review_target_branch` refresh must be read back
+as `base_branch=epic/epic_067`, `predecessor_id=None`. This verified target
+selection is required **before reviewed-runtime activation and publication**,
+as requested by the operator. A real postcheck or closeout refusal must be
+reported verbatim with its evidence; do not synthesize closure or recreate the
+deleted predecessor branch.
+
+Both scoped handoffs were confirmed enqueued:
+
+- Feature 003: `epic_067:epic067-pr357-canonical-finalization-after-trunk-sync-20261223`.
+- Feature 004: `epic_067:epic067-f004-target-barrier-and-reviewed-sync-20261223`.
+
+Feature 004's owners also retain reconciliation of its operator-authorized
+incoming trunk merge at `a3f27ae6d` against signed `89533962c` before review.
+Preserve all 13 exact Task receipts, both sign-offs, 57 evidence hashes, 293
+accepted checks and the original 27-case green result. The earlier disposable
+normalization rehearsal proves its signed tree; it is not proof for a changed
+publication source. Other active teams own synchronization of their checkouts;
+the operator reports main and Epic 065 synchronized and Feature 004 merged with
+the exact reviewed trunk. This Epic turn did not mutate another team's checkout.
+
+Supported activation still requires authentic deployment authority, exact
+reviewed candidate/environment binding and loaded-runtime identity, health and
+admission proof. No activation, Feature publication, lifecycle closure, remote
+branch recreation or issue closure was performed. Issues #360–#362 await
+authoritative intended-target delivery. The offline promotion defect remains
+separately Epic-owned under `dec_013`/`dec_014`.
+
 ## Exact runtime candidate review and intended publication target
 
 Epic Manager independently reviewed [runtime PR #364](https://github.com/vincentc-b/CascadeCode/pull/364)
