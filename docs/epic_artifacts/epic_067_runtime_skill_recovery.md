@@ -1,5 +1,53 @@
 # Branch-local skill runtime recovery
 
+## Guarded conflict repair admission receipt
+
+The latest Feature handoff is acknowledged. Independent forge readback still
+finds PR #366 open and conflicting at source
+`7131f611403f8ef3b1e139aa18f82932308102dc`, remote target
+`afb244a19a4a019bcc6f3f353d58898571ba2a1c`, intended branch
+`epic/epic_067`; the check rollup is absent. Supported child inspection reports
+Feature 004 completed with no incidents. Read-only `feature_repair_actions`
+returned no existing repair action before this request: the earlier enqueued
+handoffs were not an implementation admission receipt.
+
+Epic Manager submitted the bounded open-review repair through `recover_feature`,
+using request `epic067-pr366-conflict-7131f6114-afb244a19`. Cascade acknowledged
+action **`feature_repair:feat_067_004:ebed7d914a80e29b7d11cd77`**, generation
+**1**, phase **waiting**, blocker **`stale_target_head`**, next prerequisite
+**`refresh_review_observation`**. Admission, execution, wakeup and verification
+are all false. Feature status remains completed. This is a concrete repair
+request receipt, not a delivered repair or permission to change refs manually.
+
+At request time the clean local Epic head was `55844b42b`, distinct from the
+remote target above. Source inspection of `cascade/feature/repair.py` confirms
+the admission gate compares the current owning target checkout against the
+request's recorded local target (falling back to the observed target). The
+Supervisor must refresh both remote review heads and local owner revisions,
+then reconcile this waiting action through the supported workflow. This
+coordination commit also advances the local target; do not reuse an old local
+observation or create competing repair writers. Report the admitted action and
+exact candidate or the next precise refusal.
+
+Feature 004 owns scoped War Room conflict resolution and independent candidate
+verification; Epic owns the semantics of the two conflicting Epic artifacts.
+Preserve their complete planning inventory and recovery/ownership records.
+Retain Task006/007 keyboard behavior, loading/retry/status behavior, full
+identifiers and actions, existing acceptance receipts and immutable evidence,
+target-side changes, and both native Code includes. Reconcile shared designs,
+model/contract, templates and tests against the actual resolution. Run focused
+affected-path checks, independent UI checks and publication safeguards; require
+the exact repaired-head `Recovery contract` result before claiming readiness.
+Keep the same PR and intended Epic target. PR #357's accepted-generation
+finalization remains with Feature 003/Supervisor; never resurrect its branch or
+invent its closure receipt. Issues #360–#362 await verified integration.
+
+This turn changes only the owned handoff, with no spec, source, design or model
+changes. The existing architecture review remains applicable; candidate-level
+reconciliation/navigation evidence stays with its assigned owners. Verification
+was read-only forge/registry/child inspection, admission-gate source trace and
+`git diff --check`; no product tests were rerun for this coordination-only edit.
+
 ## Manager readback of published review and current delivery blockers
 
 Feature 004's ordinary completion is recorded at `1acaf5514d8ce632a040e781382bc8cc35a55d9a`.
