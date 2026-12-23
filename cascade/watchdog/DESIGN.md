@@ -657,8 +657,11 @@ for one owner goes directly to that review.
 
 The independent `reconcile_open_review_repair` postcheck also requires green
 post-merge CI bound to the accepted merge and observed target, current exact
-approval and the accepted architecture tuple. With an active repair it retains
-the generation and owner fence before verification. With an externally advanced
+approval and the accepted architecture tuple when the work is bound to the
+revision-bound architecture rollout. Policy-zero work still applies the normal
+lifecycle gate, including claimed-model validation and applicable review holds.
+With an active repair it retains the generation and owner fence before
+verification. With an externally advanced
 original review and no active repair, `_recheck_original_review_acceptance`
 re-reads the merge first parent, tree and target reachability through the saved
 external-source row and re-matches the exact validation receipt. A

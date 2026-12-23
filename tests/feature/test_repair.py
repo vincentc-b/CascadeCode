@@ -42,7 +42,7 @@ def _completed_feature(root: Path) -> None:
     commit_board(root)
 
 
-def _open_review_request(root: Path, request_id: str = "review-fix:comment-7", **changes):
+def _open_review_request(root: Path, request_id: str = "review-fix:comment-7", *, record_target="epic/epic_001", **changes):
     head = repair.head_sha(root)
     assert head is not None
     review._update_record(
@@ -52,7 +52,7 @@ def _open_review_request(root: Path, request_id: str = "review-fix:comment-7", *
             "url": "https://example.test/pulls/7",
             "forge": "github",
             "source_branch": "feat/feat_001",
-            "target_branch": "epic/epic_001",
+            "target_branch": record_target,
             "source_head": head,
             "target_head": head,
             "current_generation": 3,
@@ -391,6 +391,67 @@ def test_unexecuted_disposition_is_terminal_idempotent_and_grants_no_authority(
     events, _ = read_events("feat_001", 0, root=root)
     assert events == []
     assert read_doc("feat_001", root=root).meta.status == "completed"
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_unexecuted_disposition_accepts_verified_native_epic_retarget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, merged: bool,
+) -> None:
+    import subprocess
+    import cascade.tracking as tracking
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    source = repair.head_sha(root)
+    waiting = _open_review_request(
+        root, record_target="feat/feat_000", target_ref="feat/feat_000",
+        observed_source_head="stale-source",
+    )
+    assert waiting["waiting"] and not waiting["admitted"]
+    ledger = root / ".cascade/executions.json"
+    action = json.loads(ledger.read_text())["actions"][waiting["action_id"]]
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip()
+    first_parent = subprocess.check_output(
+        ["git", "commit-tree", tree, "-p", source, "-m", "Target"], cwd=root, text=True,
+    ).strip()
+    merge = subprocess.check_output(
+        ["git", "commit-tree", tree, "-p", first_parent, "-p", source, "-m", "Merge"],
+        cwd=root, text=True,
+    ).strip()
+    subprocess.run(["git", "branch", "epic/epic_001", merge], cwd=root, check=True)
+    review._update_record(root, "feat_001", {"target_branch": "epic/epic_001"})
+
+    def checks(head):
+        return {
+            "required_check_policy": {"available": True, "source_head": head,
+                "target_head": merge, "required": [], "confirmed_empty": True},
+            "required_check_results": {"available": True, "source_head": head,
+                "target_head": merge, "statuses": {}, "checks": {}},
+        }
+
+    snapshot = {
+        "state": "merged" if merged else "open", "url": action["review_url"],
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "source_revision": source, "merge_sha": merge, "target_revision": merge,
+        **checks(source),
+        "post_merge_ci": {"state": "green", "merge_sha": merge,
+                          "observed_target_sha": merge, **checks(merge)},
+    }
+    monkeypatch.setattr(tracking, "merge_request_snapshot", lambda *_a, **_k: snapshot)
+    result = dispose_unexecuted_feature_review_repair(
+        "feat_001", waiting["action_id"], waiting["generation"],
+        expected_action=action,
+        evidence_references={"original_review": action["review_url"]},
+        requesting_parent_id="epic_001", root=root,
+    )
+    stored = json.loads(ledger.read_text())["actions"][waiting["action_id"]]
+    if merged:
+        assert result["phase"] == "superseded_unexecuted"
+        assert stored["target_ref"] == "feat/feat_000"
+        assert not stored.get("authority_event_id")
+    else:
+        assert result["blocker"] == "original_review_changed"
+        assert stored == action
 
 
 def test_unexecuted_disposition_accepts_bound_epic_tool_scope(

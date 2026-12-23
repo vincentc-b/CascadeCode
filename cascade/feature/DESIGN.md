@@ -224,6 +224,12 @@ generation, `FeatureRepairAuthorized` event, introduction commit/blob, reserved
 child, claim, incident budget, lease-bearing child, final validation, execution
 result or verification receipt exists. Unreadable evidence, changed content or
 any positive authority/execution fact returns a typed refusal without mutation.
+If the original stacked PR was natively retargeted and merged into the owning
+Epic, fresh forge identity, exact native merge ancestry and successful source
+and merge checks can prove the retarget while retaining the old request pins.
+The disposed request grants no acceptance. The independent postcheck then
+rechecks the actual original review acceptance under the work's bound
+architecture rollout policy.
 
 The action remains in the existing `executions.json` action map. Its original
 request and pins are unchanged; only `phase = superseded_unexecuted`,

@@ -384,6 +384,51 @@ def _unexecuted_disposition_result(
     }
 
 
+def _accepted_epic_retarget(
+    action: Mapping[str, Any], record: Mapping[str, Any],
+    snapshot: Mapping[str, Any] | None, *, root: Path,
+) -> bool:
+    """An accepted native retarget can obsolete a never-admitted request."""
+    from cascade.review import _actual_accepted_merge_identity
+    from cascade.watchdog.incident_postcheck import _intended_target_contains, _required_checks
+
+    if (
+        not isinstance(snapshot, Mapping)
+        or not str(action.get("target_ref") or "").startswith("feat/")
+        or record.get("target_branch") != f"epic/{action.get('epic_id')}"
+        or snapshot.get("state") != "merged"
+    ):
+        return False
+    accepted = _actual_accepted_merge_identity(record, snapshot, root=root)
+    if accepted is None:
+        return False
+    target_head = str(accepted["observed_target_head"])
+    merge_sha = str(accepted["merge_sha"])
+    source_head = str(accepted["source_revision"])
+    try:
+        parents = subprocess.check_output(
+            ["git", "show", "-s", "--format=%P", merge_sha], cwd=root,
+            text=True, stderr=subprocess.DEVNULL, timeout=5,
+        ).split()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if len(parents) != 2 or parents[1] != source_head:
+        return False
+    post_merge = snapshot.get("post_merge_ci")
+    return bool(
+        _required_checks(snapshot, source_head, target_head).get("verified")
+        and isinstance(post_merge, Mapping)
+        and post_merge.get("state") == "green"
+        and post_merge.get("merge_sha") == merge_sha
+        and post_merge.get("observed_target_sha") == target_head
+        and _required_checks(post_merge, merge_sha, target_head).get("verified")
+        and _intended_target_contains(
+            root, str(record["target_branch"]), target_head, merge_sha,
+            allow_local_descendant=True,
+        ) is True
+    )
+
+
 def supersede_unexecuted_feature_repair(
     feature_id: str,
     action_id: str,
@@ -451,6 +496,22 @@ def supersede_unexecuted_feature_repair(
         normalized_references[key_text] = value_text
 
     repo = lifecycle_root(Path(root).resolve())
+    from cascade.review import review_record_for_feature
+
+    preview = review_record_for_feature(feature_id, root=repo)
+    retarget_snapshot = None
+    if (
+        isinstance(preview, Mapping)
+        and preview.get("url") == expected_action.get("review_url")
+        and preview.get("target_branch") != expected_action.get("target_ref")
+    ):
+        from cascade.review import _record_to_mr
+        from cascade.tracking import merge_request_snapshot
+
+        try:
+            retarget_snapshot = merge_request_snapshot(repo, _record_to_mr(preview))
+        except (GitError, OSError, ValueError, KeyError):
+            pass
     action: Mapping[str, Any] | None = None
     with task_lifecycle_lock(root=repo):
         payload = _read_payload(repo)
@@ -523,8 +584,6 @@ def supersede_unexecuted_feature_repair(
         if expected_owner != action.get("owner_fingerprint"):
             return refuse("repair_owner_changed", "restore_canonical_feature_owner")
 
-        from cascade.review import review_record_for_feature
-
         record = review_record_for_feature(feature_id, root=repo)
         expected_review = {
             "review_generation": int(record.get("current_generation") or 0)
@@ -535,7 +594,14 @@ def supersede_unexecuted_feature_repair(
             "target_ref": record.get("target_branch") if isinstance(record, Mapping) else None,
         }
         if not isinstance(record, Mapping) or any(
-            action.get(field) != value for field, value in expected_review.items()
+            action.get(field) != value
+            for field, value in expected_review.items()
+            if field != "target_ref"
+        ):
+            return refuse("original_review_changed", "restore_original_review_identity")
+        if action.get("target_ref") != expected_review["target_ref"] and not (
+            record == preview
+            and _accepted_epic_retarget(action, record, retarget_snapshot, root=repo)
         ):
             return refuse("original_review_changed", "restore_original_review_identity")
 

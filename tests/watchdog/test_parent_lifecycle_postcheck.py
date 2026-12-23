@@ -677,7 +677,7 @@ def test_original_external_review_acceptance_requires_current_plan_and_architect
     )
     monkeypatch.setattr(
         "cascade.lifecycle_review_gate.require_lifecycle_review_gate",
-        lambda *_args, **_kwargs: None,
+        lambda *_args, **_kwargs: SimpleNamespace(rollout_version=1),
     )
 
     def stale_architecture(*_args, **_kwargs) -> None:
@@ -698,3 +698,20 @@ def test_original_external_review_acceptance_requires_current_plan_and_architect
         "reason": "review_required",
         "next_prerequisite": "accept_current_architecture_tuple",
     }
+    monkeypatch.setattr(
+        "cascade.lifecycle_review_gate.require_lifecycle_review_gate",
+        lambda *_args, **_kwargs: SimpleNamespace(rollout_version=0),
+    )
+    assert subject._acceptance_policy_prerequisite(
+        "feat_001", tmp_path, {"merge_sha": "a" * 40}
+    ) is None
+
+
+def test_superseded_unexecuted_joins_original_review_postcheck(tmp_path, monkeypatch):
+    import cascade.watchdog.incident_postcheck as subject
+    monkeypatch.setattr("cascade.feature.repair.feature_repair_actions", lambda *_a, **_k: [
+        {"repair_route": "open_review", "phase": "superseded_unexecuted", "generation": 1},
+    ])
+    proof = {"verified": True, "reason": "accepted_original_review_proven"}
+    monkeypatch.setattr(subject, "_recheck_original_review_acceptance", lambda *_a, **_k: proof)
+    assert reconcile_open_review_repair("feat_001", root=tmp_path) == proof
