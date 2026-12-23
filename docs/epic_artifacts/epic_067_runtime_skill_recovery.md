@@ -1,5 +1,560 @@
 # Branch-local skill runtime recovery
 
+## Manager reconciliation of the Feature continuation
+
+Feature 004's handoff `feat067004-pr364-integrated-predecessor-closed-a3f27ae6`
+confirms its canonical dependency projection now finds all three predecessors
+completed. Independent Epic inspection agrees: all three records exist in
+`docs/features/3_completed/`. This satisfies the lifecycle dependency, but does
+not establish PR #357's separate review-reconciliation receipt.
+
+Fresh read-only registry inspection still finds generation 0 for PR #357 with
+`closed=false`, `accepted_merge_sha=null`, `reconciliation_status=pending`,
+evidence revision 9 and last observation `2026-12-23T02:56:10.979220+00:00`.
+Its accepted merge identity remains `85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`,
+source `b1217487de6909e994f893ef45d4f1be3a2dfcd5`, target `epic/epic_067`.
+Git independently confirms that source is the merge's second parent and the
+merge is an ancestor of this Epic. The supported historical-evidence read also
+returns the actual linked PR #357. No closed record was invented or rewritten.
+Supervisor/Feature 003 must finish the accepted-generation reconciliation or
+report the exact postcheck/closeout refusal; canonical dependency completion
+alone must not be reported as that receipt.
+
+Feature 004's stored dispatch selection independently reads
+`base_branch=epic/epic_067`, `predecessor_id=null`; `reviews.json` has no Feature
+004 identity. `review_target_branch` returns that stored Epic target without a
+predecessor refresh. Recheck immediately before authorized activation and
+managed publication. Do not recreate `feat/feat_067_003`.
+
+Read-only Feature checkout inspection is clean at
+`a3f27ae6d22c5f6edadbdb88717dce26559c66a8`, tree
+`b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`, with exact parents signed
+`89533962c5bd2136ca8706512eac30ef3ca14964` and reviewed trunk merge
+`893cf99aa29a9be6878c9a6488bccba3f7095520`. The seven-path diff matches the
+incoming publication repair, tests, owning Feature design, three C4 files and
+Epic 070 record. Feature owners report all 57 evidence hashes unchanged and
+combined C4 validation 592/811/25; those results are attributed to their
+inspection, not a new Epic test run. Preserve all 13 receipts, both sign-offs,
+293 accepted checks and the original 27-case result at their verified revision.
+The incoming merge does not retrospectively make those tests runs on the new
+tree. Final source/acceptance reconciliation remains with both Feature roles.
+
+This handoff changes no requirements or architecture. Existing root and Feature
+design/model reviews above cover the incoming runtime change; no additional
+DESIGN/model edits are needed for this receipt-only clarification. Native
+navigation/pinned-source/Level-up/restoration proof for the new checkpoint node
+remains with the runtime owner/independent Architect. Authorized deployment
+actor must supply supported activation and loaded-runtime identity, health and
+admission proof. No activation or publication is performed here. Issue links
+#360–#362 remain open until verified intended-target integration; the offline
+promotion defect retains separate Epic ownership under `dec_013`/`dec_014`.
+
+Verification in this turn: exact merge parents/tree, seven-path scoped diff,
+canonical review and dispatch readback, historical-evidence tool read, clean
+Feature checkout and Epic `git diff --check`. No implementation or test bytes
+changed, so the already-recorded 180-test synchronization check was not repeated.
+
+## Architect readback of the unpublished review target
+
+The canonical dispatch file now records `features.feat_067_004.base_branch`
+as `epic/epic_067` and `predecessor_id` as null. For this stored selection,
+`cascade/stacked_dispatch.py::review_target_branch` returns the Epic branch.
+The review registry still has no Feature 004 entry. Feature 004 source
+`a3f27ae6d` contains signed `89533962c` and reviewed trunk `893cf99aa` as
+its two parents. The Epic sync at `2dda106ed` includes that same trunk and
+both Code view nodes.
+
+PR #357's source `b1217487d` is the second parent of `85dbb1ace`, which is
+in the Epic branch. The canonical review registry still records generation 0
+as pending with `closed=false` and a null accepted merge SHA. The dispatch
+readback establishes the intended target selection only. The Supervisor owns
+finalization against that exact merge under the existing Feature 003 handoff.
+Feature 004's owners retain source and evidence reconciliation for its synced
+head. Verify the canonical receipt and recheck the selection before authorized
+runtime activation and managed publication.
+
+## Acknowledged Epic branch update and publication target barrier
+
+The operator explicitly authorized synchronization with reviewed trunk merge
+`893cf99aa29a9be6878c9a6488bccba3f7095520`. The Epic Manager completed that
+merge in this owned checkout as `2dda106ed`. The only conflict was the
+`cascade-feature-code` include list in `views.dsl`: retain both
+`code_feature_checkpoint_proof` and `code_feature_validate_skills`, alongside
+the existing publication node. All other changes are the actual incoming
+reviewed source, tests, owning design, model/contract and Epic 070 plan record.
+No delegated implementation was independently rewritten.
+
+The original durable action `epic_067:integration_branch_update` first refused
+`busy` on attempt 1 during this live Epic turn. After the owned merge and clean
+checkout, `retry_integration_branch_update` acknowledged the integrated base
+and returned **completed**, attempt 2, no failure classification. This is a
+completed branch-update receipt, not a runtime activation or publication.
+
+### Architecture and preservation checks
+
+The combined Epic source contract validates **574 elements, 787 relationships
+and 25 views**. Comparison with pre-sync Epic head `4a1e18b9a` proves that no
+existing element, relationship or view identity was removed; exactly the
+checkpoint-proof element and its caller relationship were added. The operator's
+592/811/25 result belongs to Feature 004's larger, still-unmerged model at
+`a3f27ae6d`, not this Epic source. The Epic plan is byte-identical to its pre-sync
+revision. Existing Epic model and plan records are preserved.
+
+Post-conflict verification on merged `2dda106ed`:
+`/opt/conda/bin/python3.12 -m pytest -q tests/feature/test_publication.py tests/test_review_publication_safeguards.py tests/workspace/test_c4_source.py`
+completed with **180 passed in 132.76 seconds**. This covers the integrated
+publication behavior, adjacent review safeguards and combined model source
+contract. `git diff --check` passed and `git rev-list --count HEAD..main` returned
+0. These local checks are not a new forge CI or deployment receipt.
+
+Reviewed root `DESIGN.md`, the incoming `cascade/feature/DESIGN.md` addition,
+Feature publication implementation and the model/contract/view diff. The
+Feature design describes actual checkpoint proof, completed merge-action
+persistence, exact recovery lease and retry/refusal behavior without delivery
+attribution. The new Function source anchor resolves to
+`cascade/feature/publication.py::_is_ordinary_checkpoint` and is reachable in the
+native `cascade-feature-code` view with the existing skill-validation node.
+Landscape/context, containers and component ownership retain the already
+reviewed actors, processes, stores and authority boundaries; this synchronization
+does not introduce another architectural change. Root and other owning designs
+need no additional edits because the incoming Feature design owns this local
+rule. Native rendered navigation, pinned source opening, Level up and restored
+deep links remain the explicit runtime-owner/Feature Architect evidence gap;
+source validation alone does not close it.
+
+### Accepted predecessor evidence and required ordering
+
+Read-only canonical inspection still finds PR #357 generation 0 with
+`closed=false`, `accepted_merge_sha=null` and `reconciliation_status=pending`.
+Its actual accepted identity remains source
+`b1217487de6909e994f893ef45d4f1be3a2dfcd5`, merge
+`85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`, target `epic/epic_067`, green
+post-merge CI and external-source observation digest
+`05e00a55c499cfdd5bc545b539bf884e93d4413cd676d7b137f6323820676991`.
+Git verifies the accepted source as the merge's second parent and the merge as
+an ancestor of the updated Epic. Feature 003 is canonically completed; its
+Supervisor inspection reports no incident. Neither fact substitutes for the
+missing review reconciliation receipt.
+
+Feature 004 has no managed review identity and its stored dispatch selection
+still names `feat/feat_067_003` / predecessor `feat_067_003`. The intended target
+is **`epic/epic_067`**. Normal Supervisor
+`reconcile_feature_review_completions` must finalize the actual accepted PR #357
+generation, including the external-source repair postcheck and target closeout.
+Then the ordinary unpublished `review_target_branch` refresh must be read back
+as `base_branch=epic/epic_067`, `predecessor_id=None`. This verified target
+selection is required **before reviewed-runtime activation and publication**,
+as requested by the operator. A real postcheck or closeout refusal must be
+reported verbatim with its evidence; do not synthesize closure or recreate the
+deleted predecessor branch.
+
+Both scoped handoffs were confirmed enqueued:
+
+- Feature 003: `epic_067:epic067-pr357-canonical-finalization-after-trunk-sync-20261223`.
+- Feature 004: `epic_067:epic067-f004-target-barrier-and-reviewed-sync-20261223`.
+
+Feature 004's owners also retain reconciliation of its operator-authorized
+incoming trunk merge at `a3f27ae6d` against signed `89533962c` before review.
+Preserve all 13 exact Task receipts, both sign-offs, 57 evidence hashes, 293
+accepted checks and the original 27-case green result. The earlier disposable
+normalization rehearsal proves its signed tree; it is not proof for a changed
+publication source. Other active teams own synchronization of their checkouts;
+the operator reports main and Epic 065 synchronized and Feature 004 merged with
+the exact reviewed trunk. This Epic turn did not mutate another team's checkout.
+
+Supported activation still requires authentic deployment authority, exact
+reviewed candidate/environment binding and loaded-runtime identity, health and
+admission proof. No activation, Feature publication, lifecycle closure, remote
+branch recreation or issue closure was performed. Issues #360–#362 await
+authoritative intended-target delivery. The offline promotion defect remains
+separately Epic-owned under `dec_013`/`dec_014`.
+
+## Exact runtime candidate review and intended publication target
+
+Epic Manager independently reviewed [runtime PR #364](https://github.com/vincentc-b/CascadeCode/pull/364)
+at exact head `74ce3b0c0d32587bf3c28cc61534cce5e514df18` against `dec_015`.
+The operator supplied this isolated candidate for read-only review; this is
+concrete runtime delivery evidence beyond the earlier Epic 065 ownership relay.
+GitHub now confirms it merged into `main` at
+`893cf99aa29a9be6878c9a6488bccba3f7095520` on 2026-12-23 at 03:10:04 UTC.
+The exact-head Recovery contract check completed successfully. Neither merge
+nor this review establishes authorized activation or the live loaded revision.
+
+### Functional review disposition
+
+No material source-level concern was found in the scoped change. The new
+`_is_ordinary_checkpoint` requires each tagged commit to have exactly one owned
+Task identity, ancestry into its exact validated deliverable, and a completed
+queued Task merge action with a successful attempt naming the correct Task
+branch and owning Feature target. The validated base and source must be
+ancestors of the receipted merge, and that merge must be reachable from the
+checkpoint. Tagged mixed history with an existing managed review is refused.
+The caller still requires the registered base and remote-checkpoint ancestry,
+then retains the exact remote SHA as recovery ref and push lease. Existing
+complete-publication validation, immutable receipt resolution, normalized retry,
+divergence refusal and final-tree construction remain in place. An untagged
+checkpoint retains the incumbent handling; this review does not claim a new
+classification guarantee for that unchanged case.
+
+Independent checks load the exact candidate from a disposable archive, without
+editing the repair branch, Feature checkout, refs, registry or live runtime:
+
+- On actual Feature 004 history, the read-only checkpoint proof returns true
+  for remote `14318458212eb265f3a2997b27320a142115a2cc`, registered base
+  `8eadbeef38b260022a563020de995a6a879fc718` and all 13 completed Task IDs.
+  Exact deliverable resolution succeeds for all 13, including Task 013
+  `1e5312c03b9a4020bcc8a446851fb20c523d5e01`.
+- Signed Feature head remains
+  `89533962c5bd2136ca8706512eac30ef3ca14964`, with tree
+  `4e77f9b4c96da9f1e290feed081da46dfa6c264f`. No normalization or publication
+  was run against the live Feature. The operator's disposable full 13-Task
+  normalization/tree/lease/retry rehearsal remains separately attributed.
+- `tests/feature/test_publication.py` and
+  `tests/test_review_publication_safeguards.py`: **48 passed in 102.43 seconds**
+  on the exact final candidate, including its final negative additions.
+- `tests/workspace/test_c4_source.py`: **98 passed in 16.44 seconds**.
+  Local workspace source-contract validation: **552 elements, 755 relationships,
+  25 views**. Exact candidate `git diff --check` passed.
+
+The new regressions exercise repeated ordinary Task trailers with real queued
+merge receipts, identical normalized tree and exact lease, retry, moved remote,
+unreceipted additional tag and existing-review refusal. The retained malformed
+partial-publication negative still exercises the fail-closed boundary. These
+checks establish the bounded repair, not general permission to rewrite history.
+
+### Architecture review and remaining evidence boundary
+
+Reviewed the exact `cascade/feature/DESIGN.md`, publication implementation,
+model, views and source contract, together with the owning Feature publication,
+Boss completion/review and stacked-dispatch interfaces. Landscape/context and
+containers are unchanged because the repair adds no actor, external service,
+process, data store or authority. Component ownership remains Feature Team;
+publication reads existing review and Task-action persistence. The existing
+`cascade-feature-code` view includes the new source-linked Function node and
+its relationship from `prepare_feature_publication`, with matching semantic IDs
+and owning component. The owning design describes classification, refusal,
+recovery-ref persistence and restart reuse without delivery attribution.
+Normal classification and partial refusal were traced against code; recorded
+lease reuse and moved-remote refusal cover the recovery branch in tests.
+
+This turn did not render C4 or replay native browser navigation to the new node,
+Level up, deep-link restoration and pinned source opening. Source-contract
+success is not that UI evidence. The runtime owner/independent Architect retains
+that explicit verification gap before claiming full architecture reconciliation;
+this Epic review accepts the bounded functional repair and does not assert full
+architecture or live-runtime release completion. No owning Epic design/model
+edit is warranted by this review-only handoff.
+
+### Intended Epic target and canonical predecessor reconciliation
+
+The intended original Feature 004 managed-review target is **`epic/epic_067`**.
+Independent forge inspection confirms [PR #357](https://github.com/vincentc-b/CascadeCode/pull/357)
+merged into that branch at
+`85dbb1ace5a3a89af4d8a64b3c37fab7737759e3`, accepting source
+`b1217487de6909e994f893ef45d4f1be3a2dfcd5` as its second parent.
+The merge is an ancestor of this owned Epic head. Live `ls-remote` confirms
+Epic target tip `7c3023a4d948ac8e9ef29663b61e15b9f5e4b702`, no remote
+`feat/feat_067_003`, and unchanged Feature 004 checkpoint `143184582...`.
+
+Canonical review evidence for Feature 003 already records that exact accepted
+merge/source/target tuple, generation 0, external-source observation digest
+`05e00a55c499cfdd5bc545b539bf884e93d4413cd676d7b137f6323820676991`,
+and green post-merge CI against the observed Epic head. However, it still has
+`closed=false`, `accepted_merge_sha=null` and `reconciliation_status=pending`.
+The historical-evidence adapter reports `reconciliation_receipt_missing`;
+supervised child inspection reports Feature 003 completed without an incident.
+These facts establish accepted merge evidence, not completed reconciliation.
+
+The unpublished Feature 004 dispatch selection still names Feature 003 as
+predecessor and `feat/feat_067_003` as base. Source inspection establishes the
+normal route: Supervisor `reconcile_feature_review_completions` must reconcile
+the current accepted generation through `_finalize_merged_review_record`, its
+external-source repair postcheck and actual target closeout. Once that succeeds,
+`review_target_branch` can refresh the unlinked Feature choice to the Epic.
+Its current `_predecessor_review_merged` predicate requires canonical closure;
+forge merge alone does not presently refresh this selection. Route the exact
+accepted tuple to Feature 003 and Supervisor, and the pending target prerequisite
+to Feature 004. Report any real postcheck/closeout refusal rather than inventing
+a closed record, editing dispatch JSON, recreating the deleted predecessor or
+manually pushing either branch. The registered publication base and remote
+lease above are separate from this intended target and remain unchanged.
+
+### Epic Architect exact-head review and Feature source drift
+
+I accept the bounded checkpoint classification in PR #364 at `74ce3b0c0`.
+The merge into main at `893cf99aa` has the identical Git tree. I traced the
+ancestor admission, completed merge-action proof, exact recovery-ref retry and
+lease through the publication code and checked the new function and caller edge
+in the Feature Code view. The Manager's test results and the native navigation
+evidence gap above retain their stated scope.
+
+A fresh read of the local Feature ref found a separate publication prerequisite.
+`feat/feat_067_004` now resolves to `a3f27ae6d22c5f6edadbdb88717dce26559c66a8`,
+tree `b9bc00bb0ae382ef41c409ebb78d2b2bb8ddadf6`. Its diff from signed
+`89533962c` includes publication code, tests, design, C4 and an Epic record.
+The signed commit and its evidence remain in history. The disposable rehearsal
+established tree equality for the signed commit only. Feature 004's owners must
+reconcile the actual proposed source and acceptance evidence before publication.
+The remote Feature lease still reads `143184582`. PR #357's accepted source is
+the second parent of `85dbb1ace`, which is reachable from this Epic checkout.
+The intended target and canonical reconciliation route above still apply.
+
+### Release and publication handoff
+
+The operator/runtime owner must establish authorized supported activation of
+the reviewed exact candidate (or a reviewed merge revision containing it),
+environment/configuration binding and loaded-runtime identity, health and
+admission. The outstanding architecture-navigation evidence must be explicitly
+reconciled. Ordinary Feature publication remains paused until that prerequisite
+and canonical predecessor reconciliation are satisfied. No unchanged-incumbent
+publication retry, runtime activation, Feature implementation or issue closure
+was performed here. Preserve all 13 receipts, both sign-offs, 57 evidence hashes,
+293 accepted checks and original 27-case green evidence. Issues #360–#362 await
+authoritative intended-target integration; the offline promotion defect remains
+separately owned under `dec_013`/`dec_014`.
+
+## Feature review publication exception — accountable runtime repair
+
+Epic decision `dec_015` records the human's 01:32 UTC runtime repair instruction.
+This supersedes stale-parent-only diagnosis as the actionable publication
+blocker; it does not invalidate Feature acceptance or historical evidence.
+Epic Manager retains coordination. The operator's 03:00 UTC relay identifies
+Epic 065 Manager and Architect, under existing `feat_065_002`, as the
+acknowledged runtime implementation/review owner. Delivery and authorized
+activation remain prerequisites; the relay is not a runtime PR or deployment
+receipt.
+
+### Acknowledged runtime owner and approval dependency
+
+The human operator's 03:00 UTC monitor relay on 2026-12-23 reports Epic 065
+Manager and Architect accepted the mixed-checkpoint reproduction at 02:37 UTC,
+recorded in commits `b6aaefd54` and `842dd1c88` and their owned artifact
+`docs/epics/2_active/_planning/epic_065_mixed_checkpoint_handoff.md`.
+This is the requested operator relay after direct Epic-to-Epic messages were
+refused. These are operator-attested acknowledgments, not independently read
+Epic 065 records in this scoped checkout. They establish the implementation
+and review ownership requested by `dec_015`, superseding the earlier unassigned
+routing state below. No plan amendment or additional Feature 004 implementation
+is requested.
+
+The ordinary delivery lane has these exact prerequisites, in order:
+
+1. Human approval of canonical Epic 065 plan
+   `0fefa7d1f2569ca143cfbc0248f9f7e87603cd70`.
+2. Delivery of `feat_065_001`.
+3. `feat_065_002` planning approval and normal Task admission for the existing
+   runtime-owner scope.
+4. A reviewed green runtime candidate satisfying the provenance, final-tree,
+   remote-lease, partial-publication refusal and retry contract below, including
+   independent architecture reconciliation.
+5. Authorized supported activation and proof that the live Supervisor loaded
+   the exact reviewed revision and is healthy with admission established.
+6. Ordinary Supervisor completion of the original Feature 004 managed review,
+   followed by authoritative intended-target integration before issue closure.
+
+No runtime PR identity, completed candidate, activation receipt or loaded-fix
+proof exists in this relay. The deployment actor/authority must be established
+through that lane before activation; Epic 065 ownership does not itself confer
+deployment authority. Bootstrap revision 6 `ready`, current dependency evidence
+and the satisfied Epic 067 dependency projection are separate from the pending
+Epic 065 approval/runtime prerequisite. They do not authorize publication retry
+on the unchanged incumbent.
+
+Preserve signed Feature 004 head
+`89533962c5bd2136ca8706512eac30ef3ca14964`, all 13 exact child receipts, both
+final sign-offs, 57 evidence hashes, 293 passing checks and the original 27-case
+green result. The operator reports PRs #352/#354/#357 merged green into
+`epic/epic_067` and still no Feature 004 PR. That forge state is relay evidence,
+not a new forge check in this turn. Issues #360–#362 remain open pending verified
+delivery; the separate offline promotion defect stays under `dec_013`/`dec_014`.
+Await the genuine approval and runtime prerequisites without another unchanged
+publication retry, duplicate assignment request or Feature implementation.
+
+This update changes only the owned recovery handoff. Reviewed the existing
+runtime-owner architecture impact inventory: no source, interface, state,
+execution/restart behavior, design requirement or diagram changes follow from
+an ownership relay, so DESIGN/C4 remain unchanged. Implementation-level design,
+native Code and failure/retry verification remain assigned to the runtime
+owner's ordinary planning/review lane. Validation: canonical Epic read, review
+of the operator relay and existing recovery contract, scoped diff review and
+`git diff --check`; no implementation, render or activation check is claimed.
+
+### Confirmed failure and bounded ownership
+
+The operator reports supervisor PID 93868 ordinary completion exceptions at
+01:29:15 and 01:31:52 UTC on 2026-12-23:
+`reconcile_completion -> try_complete_feature -> ensure_feature_review ->
+prepare_feature_publication -> validate_feature_publication ->
+normalized_task_commit_id`. A read-only call to the validator on the exact
+remote/base below independently reproduces:
+`GitError: feature publication commit 68d985e79aa7 needs exactly one Cascade-Task trailer`.
+This is the real completion failure, not a refusal from a recovery adapter.
+
+| Evidence | Confirmed value |
+|---|---|
+| Local tracking ref | `origin/feat/feat_067_004` = `14318458212eb265f3a2997b27320a142115a2cc`; actual forge equality is operator-reported |
+| Signed Feature tip | `89533962c`; remote checkpoint is its ancestor; current Feature ref matches it |
+| Registered base | `8eadbeef38b260022a563020de995a6a879fc718` (operator registry observation; used for independent validation) |
+| Failing historical commit | `68d985e79aa7279cd4a89d6b59a27afb05f2253d`; only this Epic recovery artifact changes, with no Task trailer |
+| Repeated ordinary Task provenance | `b83cda90b` and `b50f4b0c5` each carry `Cascade-Task: task_067_004_002` |
+
+Owned and incumbent trunk source inspection confirms
+[prepare_feature_publication](../../cascade/feature/publication.py) re-raises
+the validation exception whenever `_range_task_trailers` finds any trailer,
+before checking ancestry or the saved recovery ref. The latter retry path
+therefore cannot recover this mixed checkpoint range either. No existing
+guarded recovery was established that proves this range is an unpublished
+checkpoint while preserving partial-publication rejection. Do not delete the
+guard, manipulate refs, amend historical commits or fabricate a recovery ref.
+
+All 13 child receipts, signed acceptance, the 293-check independent report and
+original 27-case green result remain accepted. Feature 004 must not implement
+this runtime repair in its completed Task scope. Issues #360–#362 remain open
+until authoritative target delivery. The distinct offline promotion defect
+retains Epic ownership under `dec_013`/`dec_014`.
+
+### Runtime owner implementation and review contract
+
+1. Produce the smallest reviewed runtime PR against incumbent source. Positively
+   distinguish ordinary ancestor checkpoint history using authoritative Task
+   receipt/provenance and publication/review-generation evidence. Ancestry,
+   absence of a local registry entry, repeated trailers or a commit title alone
+   must not authorize rewriting partial or previously published history.
+   Missing, contradictory or unavailable required evidence fails closed.
+2. Preserve exact Task deliverable resolution, unique normalized Task commits,
+   final tree, signed/evidence bytes, immutable original history and registered
+   base. Preserve remote-tip lease, divergence refusal and retry identity.
+   Do not edit historical receipts to fit publication or bypass validation.
+3. Add focused regression for mixed ordinary checkpoint/lifecycle history with
+   repeated Task trailers and exact receipts; assert final tree, Task set and
+   exact remote lease. Preserve the existing malformed-partial negative and add
+   genuinely partial/published-generation rejection, ambiguous provenance,
+   divergence, remote movement/lease rejection and interrupted normalization
+   retry coverage. Exercise the ordinary completion-to-managed-review route.
+   Run `tests/feature/test_publication.py` and applicable
+   `tests/test_review_publication_safeguards.py` checks on the reviewed candidate;
+   fix attributable failures through review without weakening assertions.
+4. Independent reviewer reconciles the actual diff, refusal contracts and
+   architecture before delivery. Preserve accepted snapshots and revision-pinned
+   publication. Record exact candidate, tests, limits and recovery evidence.
+
+### Architecture impact inventory for the runtime owner
+
+This is a repair proposal handoff, not an approved implementation design.
+Reviewed relevant source/test branches and Feature/Cascade/Boss design and
+model/view anchors. This planning-only record changes no architecture. The
+runtime owner and its architect must commit the actual design/model proposal
+and obtain required role sign-offs/publication before implementation admission.
+
+| Level / owner | Proposed impact and required verification |
+|---|---|
+| Landscape/context and containers | Existing actors, forge, runtime, Git and persistence boundaries suffice if the patch only classifies publication history. Confirm no additional authority/store/process is introduced. |
+| Components: `cascade-supervisor-components`, `cascade-team-components` | Feature publication, review and Boss completion collaborate as today; trace actual classification inputs and authority boundaries against the final diff. |
+| Native Code: `cascade-feature-code`, `cascade-teams-code`, `cascade-boss-code` | Reconcile `prepare_feature_publication`, `validate_feature_publication`, `_range_task_trailers`, `_task_deliverable_commit`, `ensure_feature_review` and `try_complete_feature`. Add native source-linked nodes for new significant helpers to their actual owning component, with matching contract and declaration kinds; current mint/retirement nodes do not alone explain publication classification. |
+| Owning designs | Reconcile `cascade/feature/DESIGN.md`, `cascade/DESIGN.md#review-publication-safeguards`, and affected Boss completion interfaces. Explain exact classification evidence, failure gates, Git/recovery-ref persistence, leased push and restart behavior without delivery history. |
+| Behavioral/navigation proof | Trace ordinary mixed checkpoint normalization and partial-history refusal, then crash/retry before leased push and moved-remote refusal. Validate model/source contract, supported rendering, context-to-Code navigation, pinned source opening, Level up and deep-link restoration; report actual limitations. |
+
+### Routing receipt and deployment prerequisite
+
+`message_team` request
+`epic067-publication-mixed-checkpoint-runtime-owner-20261223` to `boss`
+returned **`not found: boss`**. This is an undelivered request, not an accepted
+assignment or reviewed PR. Operator/Supervisor must route this contract to the
+authorized runtime implementation/review owner and bind a deployment actor.
+No accessible Boss route or runtime implementation work item was supplied to
+this Epic tool scope. No new Feature, human approval or dispatch is asserted.
+
+Deployment requires the reviewed/accepted exact candidate, normal CI, clean
+source or attested package, configuration/environment binding, bounded recipe
+and separately supplied deployment authority under the
+[README upgrade contract](../../README.md). Use supported
+`cascade upgrade prepare` and authority-backed `cascade upgrade activate`;
+loaded runtime identity and health/admission must establish the running fix.
+The instruction to coordinate repair is not a deployment receipt or authority
+file. No installation, activation or worker restart occurred in this turn.
+
+After verified deployment, ordinary Supervisor completion must publish the
+original Feature managed review using all 13 exact receipts and the conserved
+tree. Record the review identity or actual new exception; verify intended-target
+integration before original issue closure. Do not run more stale-parent-only
+loops or invent an executable incident to substitute for ordinary completion.
+
+Planning checks: exact read-only validator reproduction, Git ancestry/ref and
+historical paths/trailers, incumbent source comparison, source/test/design/view
+inspection and `git diff --check`. No candidate implementation tests, C4 render
+or deployment proof are claimed. Product, tests, DESIGN and model are unchanged.
+
+### Subsequent queue observations and confirmed routing limit
+
+Feature reports `feat067004-fresh-publication-gates-89533962c` and
+`feat067004-architect-queue-102645` describe passing closeout prerequisites and
+queue/audit observations. They do not supersede the operator's live ordinary
+completion exception or the independently reproduced validator failure above.
+The latest Epic `supervise_child(inspect)` reports Feature 004 active without
+an exposed incident; this does not establish successful publication.
+
+Read-only inspection of `cascade/team_supervision.py::message_team` confirms
+that recipients must be existing WorkDocs with a direct parent/child relation.
+This Epic has no parent and cannot use that adapter to assign a Boss/runtime
+owner. The earlier `not found: boss` receipt remains an undelivered route.
+Implementation and independent review are still unassigned; Epic Manager
+retains coordination. Supervisor/operator must bind those owners and the
+deployment actor to the bounded contract above. This is an assignment and
+deployment prerequisite, not a request to repeat the already-authorized repair
+decision. No new dispatch or runtime activation is asserted.
+
+The corrective Feature handoff
+`epic_067:epic067-confirmed-publication-exception-controls-20261223` returned
+`status=enqueued`. It directs the Feature to preserve accepted receipts and
+sign-offs, avoid stale-parent-only retries, and await reviewed runtime delivery
+and supported activation before ordinary completion retries. It does not
+request another Feature repair or rewrite any historical evidence.
+
+This follow-up changes only the owned recovery record. No design requirement,
+source declaration, interface, persistence, execution or recovery behavior
+changes, so the existing runtime-owner architecture inventory remains a
+proposal with its verification still required. No DESIGN/C4 changes or repeated
+implementation checks are warranted by the routing evidence. Validation is
+canonical Epic/child inspection, source inspection of publication and messaging
+boundaries, and `git diff --check`. Managed review identity and intended-target
+integration remain unverified; issues #360–#362 remain open.
+
+### Operator escalation: assignment prerequisite
+
+This subsection retains the 02:02 UTC routing state. The acknowledged-owner
+section above supersedes its unassigned implementation/review status.
+
+Feature request `feat067004-operator0202-runtime-owner-binding` reports the
+operator's Boss chat returned `403 not attached` and attachment returned `404`.
+Those are operator-reported routing failures, not owner acknowledgments.
+They supplement the confirmed Epic `not found: boss` receipt. Source inspection
+again confirms that `message_team` accepts only direct parent/child WorkDocs;
+the Epic tools expose no Boss attachment or runtime-owner assignment operation.
+No supported existing recovery has been demonstrated for the mixed history.
+
+| Responsibility | Accountable state at 02:02 UTC | Required concrete handoff |
+|---|---|---|
+| Coordination | Epic Manager, `dec_015` | Retain this contract and preserve Feature acceptance until runtime delivery. |
+| Runtime implementation | Unassigned | Supervisor/operator binds an accessible runtime work item and acknowledged implementer; record its normal PR identity and exact candidate. |
+| Independent review | Unassigned | Bind an acknowledged reviewer for the provenance/lease/partial-publication regressions and architecture reconciliation. |
+| Deployment | Unassigned | Bind the authorized activation actor and exact environment/configuration, reviewed revision or attested package, bounded recipe and authentic deployment authority. |
+
+This is a request for an executable assignment route, not renewed approval of
+the repair. No runtime PR, reviewer acceptance, activation authority or loaded
+fix is established. Bootstrap `ready` and satisfied Epic dependencies do not
+satisfy any of these runtime deployment requirements. The first publication
+retry requires the reviewed passing candidate and supported activation with
+loaded identity, health and admission proof; it must then report the original
+managed review identity or a new exact completion exception.
+
+This update records the additional routing evidence only. Product, tests,
+DESIGN, C4, Task receipts and final evidence are unchanged. The existing
+full-level architecture inventory and runtime regression contract remain with
+the future implementation/review owners; no implementation, render, deployment
+or completed publication is claimed. Validation: canonical Epic read, routing
+and publication source inspection, and `git diff --check`. No stale-parent
+recovery, Feature repair, ref mutation or repeated completion retry was made.
+
 ## Follow-up — browser evidence running, independent proof pending
 
 Owner report

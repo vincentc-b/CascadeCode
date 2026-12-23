@@ -916,3 +916,487 @@ this is not architecture sign-off. No scope amendment, human authorization or
 runtime activation is indicated by the reported stale-publication guard. Existing
 review repairs and scope-receipt reconciliation retain their owners. No product
 edits, dependency setup, recovery generation or Task restart were performed.
+
+### Exact-plan publication and Task 004 admission confirmed
+
+Feature owner acknowledgment
+`feat067004-task004-admission-84177877-f7ac5df4` reports authenticated Architect
+publication `architecture-publication-f7ce0807b8003887680c4ac4f6d002890d493cb926623e67c884ca0ce069ba58`
+READY, review
+`architecture-review-0d74e6386179ed512b5b2f17d0fa73d03c9624a0b71de4c03904048f038937aa`,
+bound to plan `841778775264a57def439e4c6382461d2d2eda19` and proposal
+`203a0387adc97d25c2ac61434808f21e0295f665`. The owner inspected Task 004
+running on attempt 1 with no incident. These publication and attempt details
+are owner-reported; this Epic did not independently query the publication unit.
+
+Fresh Epic `read_doc` confirms the same Feature plan revision; supervisor
+inspection confirms Feature active without incidents. Read-only Git inspection
+at Feature head `14318458212eb265f3a2997b27320a142115a2cc` confirms Task 004
+active, exact parent revision `84177877`, all three declared dependencies and
+explicit UI skill. Activation commit `f7ac5df47c4364d3f1955cfad2b5924eda43447e`
+has parent `16a4cf20` and is an ancestor of that head. Task 005 remains backlog,
+dependent on 004, with its explicit UI skill intact. This resolves the earlier
+reported startup block; it does not establish candidate acceptance.
+
+Continue the original Task 004 delivery, then normal supervisor admission of
+005 against the integrated candidate. Retain the full independent F3 response
+ordering, canonical GET overlap, same-revision approval, stale refusal,
+detached-host, feedback and retry identity checks from the
+[disposition](epic_067_f3_disposition.md), plus rendered inventory and native
+Code/navigation proof. Existing review repairs and receipt reconciliation stay
+with their current owners. No duplicate dispatch, restart, new scope approval
+or runtime activation is needed for the reported admission.
+
+This acknowledgment changes only a work record. The preceding design-impact
+inventory and named 004/005 ownership still apply at every C4 level; no source,
+DESIGN or model change is proposed here. Final source/design reconciliation,
+rendering and independent acceptance remain pending. Validation: canonical
+Feature reads, Git ancestry and lifecycle metadata inspection, and diff checks;
+no product tests rerun for this documentation-only acknowledgment.
+
+### Independent keyboard finding: bounded repair and separate verification
+
+Owner message `feat_067_004:feat067004:dec008-keyboard-lens:816003ba`
+reports Task 005's material P2 click-only Board lens finding, reproduced with
+production assets in Chromium at 1440×900 and 390×900. Fresh canonical
+`read_doc` confirms active Feature plan
+`816003ba0482b82961a550317169d8340c839eaa`, seven children and `dec_008`.
+Epic supervisor inspection confirms active without incidents. Read-only Git
+inspection at that revision confirms Tasks 001–004 completed, 005 active,
+006 backlog depending on 005, and 007 backlog depending on 006. Both new
+Tasks persist `skills/ui-design/SKILL.md` in frontmatter and mirrored Skills.
+No Task attempt or replacement architecture publication receipt was queried.
+
+The repair serves existing Feature acceptance 3, 5 and 6 and Epic success
+criterion 4. It does not require an Epic scope amendment: selection is an
+existing read-only operator flow, and keyboard access is an accepted outcome.
+Retain original completed Task receipts and Task 005's broad independent
+evidence. Task 005 delivers its findings before normal supervisor admission
+of 006; 007 verifies the exact integrated repair independently. This Epic
+does not duplicate, implement or dispatch the repair.
+
+Inspected `war_room.js::buildRow`, which creates a DIV/title, and
+`board_focus.js::toggleFeatureSelection` / `toggleEpicSelection`, which
+derive presentation focus from current view data. The Feature owner reports
+the actual click-only browser reproduction; this turn did not repeat it.
+Task 006 must preserve pointer parity, nested action isolation, drag/reorder,
+focused GET scope, attached-room identity and server authority. Its existing
+instructions require named/stateful keyboard controls, visible focus,
+selection/deselection and focus continuity across sync/async rerenders,
+removed-target fallback and failed/obsolete read recovery. Task 007 checks
+these at both viewports, without lifecycle mutations or team attachment.
+
+The new Tasks' detailed Implementation notes carry these requirements, but
+Acceptance criteria, Test plan, Files likely touched and Out of scope still
+say `TBD.` in the inspected records. Feature owners must reconcile those
+headings through their normal guarded Task contract tools before dispatch,
+retaining the existing acceptance and ownership rather than expanding scope.
+Exact execution-contract consumption and architecture readiness remain
+admission checks; metadata presence alone does not establish either.
+
+Architecture review for this handoff: inspected the Feature's owning War Room
+DESIGN requirements `REQ-WARROOM-REFRESH-002` and
+`REQ-WARROOM-PRESENTATION-001`, the explicit UI-DESIGN keyboard/focus
+conventions, source entry points above and the existing view keys. The
+landscape/context retain the same operator and systems; containers retain
+the same UI/API, storage and communication; components retain Dashboard
+ownership. `cascade-dashboard-code` and supplementary selection/read/failure
+flows are the affected implementation views: 006 owns actual source-linked
+reconciliation and concrete no-change reasons; 007 owns independent checks
+against the delivered candidate. No persistent state or restart authority is
+added; reload derives presentation from canonical reads. The Feature
+Architect must renew exact-current-plan publication through the normal gate
+before 006 dispatch and reconcile final artifact pins before 007. The earlier
+publication against plan `84177877` is not evidence for this new plan. This
+work-record-only acknowledgment changes no owning DESIGN or model bytes and
+claims no final render, navigation or architecture sign-off.
+
+Fresh forge read confirms original PR #359 still OPEN/CLEAN at reviewed head
+`2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`, Recovery contract SUCCESS,
+mergeCommit null. Normal acceptance precedes owning guarded sync; verify the
+accepted bytes/ancestry, rerun the six responsive tests and affected production
+lazy-fetch/keyboard/expanded-geometry proof on the resulting candidate.
+No duplicate correction or direct Feature cherry-pick. Original Task 005's
+F3 response-order/same-revision reconciliation, Plan/Board, inventory and
+native Code/pinned-source/navigation obligations remain intact; 007 retains
+and updates affected evidence after repair and any accepted sync. Material
+findings still block Feature acceptance. Existing review repair and stale
+approval owners are unchanged.
+
+Validation in this turn: canonical Feature and supervisor inspection,
+read-only Task/source/design/view inspection, forge status and work-record
+diff check. No product tests repeated for this documentation-only handoff;
+independent candidate acceptance and PR acceptance/sync remain pending.
+
+### Keyboard repair publication acknowledgment and delivery sequencing
+
+Feature-owner message
+`feat_067_004:feat_067_004:keyboard-finding-disposition:816003ba`
+reports publication
+`architecture-publication-545b30ef2cb9ddfe44f2ec55681b37a9d91d8db0d74aa83c2af556124b055791`
+READY for canonical plan `816003ba0482b82961a550317169d8340c839eaa`.
+This is an owner-reported publication receipt, not an independently queried
+publication unit. Fresh Epic `read_doc` confirms that plan and `dec_008`;
+supervisor inspection confirms Feature active without incidents. The owner
+reports 005 running on attempt 1 and 006 at zero attempts. Read-only Git
+inspection at the same Feature head confirms 005 active, 006/007 backlog,
+the original dependency chain and explicit UI skill metadata/mirrors.
+
+Preserve normal delivery order: original independent 005 evidence integrates,
+then scoped keyboard repair 006, then separate independent 007 against the
+delivered candidate. A ready publication does not establish Task startup or
+acceptance. The inspected 006/007 mirrors still have `TBD.` under Acceptance
+criteria, Files likely touched, Test plan and Out of scope; detailed requirements
+remain in Implementation notes. The Feature owners must verify/reconcile the
+guarded execution contracts before admission, retaining the already scoped
+requirements. No competing Task, implementation edit or dispatch is requested.
+
+Fresh forge inspection confirms PR #359 OPEN/CLEAN, Recovery contract SUCCESS,
+reviewed head `2fd42db8c14dd64dcf182a0b5e3e5354b6ec3c97`, mergeCommit null.
+Acceptance remains the prerequisite for controlled owning sync. Preserve the
+original correction and six-test isolated evidence. After accepted sync, the
+verification owner reruns affected responsive tests and production lazy-fetch,
+keyboard and expanded-geometry proof on the actual resulting candidate;
+007's existing contract retains that obligation if sync follows 005.
+
+Architecture disposition remains the preceding view-by-view inventory:
+unchanged actors, containers and component ownership; 006 owns actual Dashboard
+Code/source and selection/failure-flow reconciliation, and 007 independently
+checks final source/design links and affected navigation. This acknowledgment
+changes only the Epic work record, so no DESIGN/model update or render is
+needed for this diff. It does not sign off the pending implementation design.
+F3, Plan/Board, full inventory and native Code proof from 005 remain required;
+keyboard repair and independent acceptance remain open. Existing review repairs
+and stale-approval reconciliation keep their owners.
+
+Validation: canonical Feature read, supervisor inspection, read-only Task
+metadata/contracts and forge status, plus work-record diff check. No product
+tests rerun for this acknowledgment; no new implementation or test change.
+
+### Guarded keyboard Task revisions and retained verification gaps
+
+Feature-owner message
+`feat_067_004:feat_067_004:task006-007-contract-revisions:b57453acc`
+reports successful guarded revisions of the existing contracts:
+
+| Task | Revision | Reported execution-body digest |
+|---|---|---|
+| 006 | `e0c94ac6088220a73d9f4fee3756329752b793bc` | `f3849a0bc1e21d997c7b1d24f4d57791add415a058e0bd8d66ccb2c60e7441a5` |
+| 007 | `b57453acc3e3556be94cba6af7f797ccec629289` | `d2688e583080b421e1d8666761a808b0efefda78645c76370749ea1fec167988` |
+
+The owner confirms completed headings, explicit UI skill metadata/mirrors,
+unchanged dependencies, zero attempts and eligible `execution_contract_changed`
+records with `consumed=false`. Epic canonical reads of both Tasks returned
+`content_access_denied`; exact contract contents, digests and consumption were
+not independently verified here. Commit metadata confirms the two named
+document revisions exist. The earlier incomplete-heading warning is addressed
+according to the owning team's canonical rereads; normal admission must verify
+consumption of these exact guarded contracts, rather than rely on this receipt.
+
+Fresh canonical Feature read confirms plan
+`816003ba0482b82961a550317169d8340c839eaa`; Epic supervisor inspection confirms
+Feature active without incidents. Preserve original 005 delivery, then repair
+006, then independent 007. The previously reported ready publication remains
+plan-pinned; the Feature Architect owns checking current artifact pins and
+normal architecture gates at each admission. No new dispatch or plan amendment
+is requested. Existing completed Task receipts remain intact.
+
+Task 005 reports **175 passed, two skipped, one legacy responsive deselected,
+and eleven backlog-priority API setup errors** at `7e07199f`. These are interim
+owner-reported results, not an Epic rerun or a final verification report. The
+provider-path gap and broader provider-independent work remain open. Task 005
+must deliver normally with exact revisions, evidence and limitations; those
+numbers do not establish full Feature acceptance. Preserve F3 same-revision
+response reconciliation, Plan/Board, full inventory, production lazy-fetch,
+keyboard/geometry and native Code/pinned-source/navigation obligations.
+
+The independently reproduced priority fixture regression retains its
+[runtime/test-owner handoff](epic_067_priority_api_fixture_handoff.md).
+Fresh forge inspection finds issue #360 open, assigned to `vincentc-b`, with no
+comments; no owner acknowledgment or repair PR was established by that read.
+Require the fixture-only reviewed correction, all eleven tests executing and
+passing, accepted guarded sync, then an eleven-test rerun on the actual Feature
+candidate. Preserve real approval validation and priority behavior. No duplicate
+repair or implementation edit is requested by this acknowledgment.
+
+Fresh forge inspection finds PR #359 OPEN/CLEAN, Recovery contract
+COMPLETED/SUCCESS, mergeCommit null. Its separate acceptance and guarded sync
+remain pending. Retain the six responsive tests and production-script lazy
+fetch, keyboard disclosure and expanded-geometry checks after integration; if
+sync follows 005, the Feature verification owner must carry the affected rerun
+into the existing independent workflow. A fixture fix alone is not production
+interaction evidence. Existing review repairs and stale approval owners remain
+unchanged.
+
+Design closeout: reviewed root approval/forge requirements, War Room focused
+read/obsolete-response boundary and the landscape/context/container/component/
+Dashboard Code view declarations. This diff changes only the Epic work record:
+no actor, runtime/storage boundary, component ownership, production symbol,
+source relationship, persistent state, restart or failure behavior changes.
+No DESIGN/model edit or render is needed for this acknowledgment. The preceding
+view-by-view repair inventory remains applicable: 006 reconciles actual
+selection/failure flow and affected Dashboard source links; 007 verifies the
+delivered candidate independently. This is not implementation architecture
+sign-off. Validation comprised canonical Feature/supervisor reads, explicit Task
+access-denial recording, revision metadata, forge inspection and diff check;
+no product tests were repeated for this documentation-only change.
+
+### Original independent delivery integrated; keyboard repair admitted
+
+Acknowledged Feature-owner message
+`feat_067_004:feat_067_004:005-merged-006-consumed:eddba5a3e`.
+Read-only Git inspection confirms independent delivery `f10923aba` is a parent
+of merge `dbbfd92f4403b567b655dd083be548760219774b`, which is an ancestor of
+reported Feature head `eddba5a3e7ee090b5aad0cda051ce9a7d399ea15`.
+The diff from `8e9a962fe` contains no changes under `cascade`, `tests`,
+`architecture` or root `DESIGN.md`. Fresh canonical Feature read retains plan
+`816003ba0482b82961a550317169d8340c839eaa`; Epic supervisor inspection reports
+Feature active without incidents.
+
+The Feature owner reports 005 completed on attempt 1 and 006 running on attempt
+1 without incident, with guarded contract `e0c94ac6088220a73d9f4fee3756329752b793bc`
+consumed, body digest
+`f3849a0bc1e21d997c7b1d24f4d57791add415a058e0bd8d66ccb2c60e7441a5`.
+Consumption is owner-reported; Epic child inspection does not expose individual
+Task execution records. Preserve original receipts and normal 006 delivery,
+then independent 007. Verify consumption of 007's guarded contract
+`b57453acc3e3556be94cba6af7f797ccec629289` at its normal admission, together with
+current plan/artifact architecture pins. No duplicate dispatch or repair.
+
+Reviewed the delivered independent `REPORT.md` at `eddba5a3e`, including its
+exact candidate `e8bcdfaf` and limitations. It records fresh 25/25 native scans,
+production-script Board/Plan lazy-fetch/keyboard/geometry checks, canonical
+software projection reconciliation and eight F3 response permutations with
+same-revision changes, detached/external renders and request-identity fencing.
+Its architecture proof records 591 elements, 810 relationships and 25 views,
+all four native Code journeys with source previews, nine stale-symbol/ownership
+refusals and one render reused during warm navigation. These are delivered
+independent results reviewed here, not Epic reruns. The report's older
+"owner disposition pending" keyboard wording is superseded by canonical
+`dec_008` and the existing 006/007 sequence; the original evidence is preserved.
+
+Acceptance remains open with separate required dispositions:
+
+| Gap | Existing owner path and remaining evidence |
+|---|---|
+| K1 keyboard lens | 006 repair followed by 007 exact-candidate keyboard, pointer, nested-action, focus and obsolete/failed refresh proof; preserve read-only lens and attachment/authority boundaries. |
+| Responsive assertion | Existing PR #359 acceptance and guarded sync, then six responsive tests and affected production-script proof on resulting candidate. 005 already supplies original production lazy-fetch/keyboard/width evidence; retain it and rerun affected checks after sync. This turn does not refresh forge status or accept the PR. |
+| Eleven priority API setup errors | [Issue #360 handoff](epic_067_priority_api_fixture_handoff.md): reviewed fixture-only correction, real approval validation intact, eleven-case pass before and after accepted guarded sync. |
+| Three historical reconstruction failures | [Issue #361 handoff](epic_067_reconstruction_test_handoff.md): provenance-based reviewed correction and seven-case candidate rerun, or explicit accountable disposition for each remaining failure. Preserve historical exports and review status. |
+| Four provider lifecycle setup errors | Delivered `independent/evidence/authority.log` and REPORT identify branch-sync lifecycle/busy and Open Reviews/epic-close activation fixture failures. Feature owner must retain exact failing node IDs, revision and diagnostics and obtain reachable runtime/test-owner disposition through the existing workflow. No live lifecycle success or configured-provider acceptance follows from synthetic browser proof. Reuse any existing owner repair; otherwise report the specific unresolved owner/check gap at closeout. No provider installation or approval bypass is authorized. |
+
+Design review for this acknowledgment: root visual-context/architecture boundary,
+War Room presentation and canonical reconciliation sections in the delivered
+report, and existing landscape/context, containers, components and four native
+Code declarations/evidence. The documentation-only diff changes no actors,
+runtime/storage boundaries, component ownership, symbols, persistence, restart
+or failure semantics; no DESIGN/model edit or render is warranted. This does
+not sign off 006's pending implementation. Its actual Dashboard selection/source
+and behavioral changes require owner reconciliation and 007 verification.
+
+Validation: canonical Feature read, supervisor inspection, merge-parent and
+ancestry checks, scoped byte comparison, delivered report review and diff check.
+No product tests repeated. Return control for supervised child delivery;
+Feature and Epic completion remain unclaimed.
+
+### Reconstruction acknowledgment and continued owner delivery
+
+Received Feature message
+`feat_067_004:feat_067_004:reconstruction-handoff-ack:b4fc92b9e`.
+Fresh canonical read retains plan `816003ba`; Epic supervisor inspection
+reports Feature 4 active with no incidents. Read-only Git inspection still
+resolves the Feature branch to `eddba5a3e`, with no product, test, architecture
+or root DESIGN changes since `8e9a962fe`. The owner reiterates 005 completed,
+006 running with contract `e0c94ac608` consumed, and 007 awaiting 006 with
+contract `b57453acc`; individual execution/consumption remains owner-reported.
+
+Preserve normal 006 delivery and architecture reconciliation before independent
+007 admission. The acceptance table above remains authoritative for this
+handoff: retain the separate responsive PR, eleven priority API cases, three
+historical reconstruction failures and four provider-lifecycle setup errors.
+Existing issue #361 retains historical-owner routing; this acknowledgment
+does not establish owner acceptance, a repair, or a passing rerun. Retain exact
+candidate evidence and require reviewed correction/rerun or accountable
+disposition as specified above. No duplicate repair or dispatch is requested.
+
+Reviewed the delivered independent report's four-Code-view/source and recovery
+coverage and reconstruction provenance handoff. No owning DESIGN or model edit
+is warranted for this acknowledgment: actors, container/storage boundaries,
+component ownership, code symbols and execution/recovery behavior are unchanged.
+Pending 006 implementation still requires its own reconciliation and 007 proof.
+Validation: canonical Feature and supervisor reads, scoped Git byte comparison,
+report/handoff review and diff check; no product tests or forge-status refresh.
+Acceptance remains open. Return control for supervised delivery.
+
+### Independent keyboard proof integrated; broader acceptance retained
+
+Received Feature message
+`feat_067_004:feat_067_004:task007-queued-k1-proof:85bbd2255`.
+Fresh Epic supervisor inspection reports Feature 4 active without incidents;
+canonical Feature plan remains `816003ba`. Read-only Git review confirms
+Task 007 delivery `85bbd22557f7e5f53ba75d24d033d8ae1d97c819` subsequently
+merged at `4fe639238`; Feature head `f2c1ae4da` records Task 007 completed.
+The delivery is an ancestor of that head. Product, tests, skills, root DESIGN
+and architecture bytes match repaired candidate `15268d159`; the delivery
+adds independent proof artifacts only. No merge or dispatch was performed
+by this Epic turn.
+
+Reviewed the committed `keyboard-lens-verification/REPORT.md`, its scoped
+delivery inventory and War Room DESIGN's current lens/focus contract.
+Independent evidence reports K1 passing at 1440x900 and 390x900: native
+Epic/Feature toggles in all lanes, pressed state, identity-based focus after
+replacement, removal fallback, failed/obsolete reads, pointer/drag and nested
+actions, focused passive reads and unchanged attachment. It records 177
+passing focused tests, a 591-element/810-relationship/25-view source contract,
+six source anchors, nine negative checks and a pinned Dashboard Code journey
+with bounded cold/warm rendering. These checks are delivered independent
+evidence reviewed here, not tests rerun by the Epic. Retain the single-context,
+synthetic projection, browser/provider and transient fixture-log limitations.
+The Feature Lead's targeted K1 acceptance is supported by this evidence;
+Feature-wide and Epic acceptance remain open.
+
+Preserve the separate existing owner handoffs: PR #359 acceptance, guarded
+sync and six responsive tests plus affected production disclosure proof;
+eleven priority API setup errors (#360); four provider lifecycle setup errors
+(#362); and three reconstruction comparisons plus the additional base-view
+owner assertion (#361). This turn establishes no fresh forge status, external
+owner acknowledgment, accepted correction, sync or passing rerun for those
+gaps. Require the recorded candidate reruns or accountable dispositions;
+preserve historical snapshots and real provider/approval validation. No
+duplicate repair is requested.
+
+Design review: landscape/context actors, container/state boundaries,
+War Room component ownership and native Dashboard Code anchors still match
+the unchanged repaired bytes. The owning War Room DESIGN describes current
+selection, focus fallback, passive reads and failure recovery; the report
+traces normal/failure paths and actual Code/Level-up/source navigation.
+No DESIGN/model edit or new render is warranted for this proof-only delivery.
+Validation: canonical Feature/supervisor reads, report/design review, merge
+ancestry, scoped byte comparison and diff check. Return control for normal
+Feature closeout coordination with the unresolved acceptance gates visible.
+
+### Independent keyboard verification admitted
+
+Acknowledged Feature message
+`feat_067_004:feat_067_004:task007-admitted:cf5c0115d` using the supplied
+frugal-engineering, product-manager and design guidance. Fresh canonical
+Feature read retains plan `816003ba0482b82961a550317169d8340c839eaa`;
+Epic supervisor inspection reports Feature active without incidents.
+Read-only Git inspection confirms Feature head
+`cf5c0115d8d46a7df0752ab1c99cb3777e3293be` records Task 007 active,
+with original predecessor 006, explicit UI skill in metadata and mirrored
+Skills, and the exact parent plan. Its diff from repair candidate
+`15268d159` changes only the Task activation record.
+
+The Feature owner confirms original Task 007 running on attempt 1 without
+incident, consuming guarded contract
+`b57453acc3e3556be94cba6af7f797ccec629289`, execution-body digest
+`d2688e583080b421e1d8666761a808b0efefda78645c76370749ea1fec167988`.
+The owner reports refreshed READY publication
+`architecture-publication-f7bf5b9c8362c187b9e1d54dc250765ed4396c6cc9e6e8f3d35fd77688a09b29`
+and a passing admission gate. These execution/publication details are
+owner-reported; Epic inspection does not expose individual Task receipts.
+The earlier artifact-change refusal is superseded by that reported renewal
+and the inspected active Task record, not waived.
+
+Preserve normal independent delivery on the repaired candidate: production
+keyboard/pointer selection, selected state, focus retention/removal fallback,
+nested actions, focused reads, failed/obsolete response retention and bounded
+layout at both declared widths. Retain Task 005's broad proof separately.
+Acceptance remains open for this proof and the existing responsive PR #359,
+eleven priority API setup errors, four provider lifecycle setup errors, and
+historical reconstruction gaps (three provenance mismatches plus the separate
+owner assertion). Existing owner routes and reviewed correction/guarded sync/
+exact-candidate rerun or accountable disposition requirements remain intact.
+No fresh forge status, PR acceptance or external owner acknowledgment is
+established here. No duplicate correction or dispatch is requested.
+
+Design closeout review: the repair's War Room DESIGN describes native toggles,
+local pressed state, identity-based focus restoration and heading fallback;
+root DESIGN, UI-DESIGN and C4 bytes remain unchanged through the admitted
+candidate. The existing context actors, container/state boundaries, component
+ownership and Dashboard Code anchors remain applicable; 007 must verify the
+actual source/navigation and normal/failure behavior. This acknowledgment adds
+no architecture or behavior, so no further DESIGN/model edit or render is
+needed. It does not establish independent repair acceptance.
+
+Validation: canonical Epic/Feature reads, Epic child inspection, pinned Task
+metadata/body, scoped Git diff and owning design review, and diff check.
+No product tests repeated. Return control for supervised Task 007 delivery.
+
+
+### Feature K1 acceptance acknowledged; external verification gates retained
+
+Acknowledged Feature message
+`feat_067_004:feat067004:k1-accepted:eb20f9973`. Fresh canonical
+`read_doc` confirms Feature revision
+`eb20f9973e08ffcea4e2b4b77efbb71ff4e7b97d` records `dec_009`, accepting
+K1 as resolved while retaining Feature-wide acceptance as open. Epic
+`list_children` still records Feature 4 active; the three core Features
+are completed. Read-only Git inspection confirms all seven Task records
+in completed and merge `4fe639238` ancestral to that clean Feature head.
+A scoped diff of product, tests, skills, root/product designs and architecture
+against repair candidate `15268d159` is empty. No Epic plan scope change,
+new Task, implementation edit or lifecycle action is needed for this receipt.
+
+Reviewed the independent keyboard report again: 177 focused passes, both
+1440px and 390px widths, all six Epic/Feature lane controls, selection and
+focus restoration, removal fallback, obsolete/failed reads, nested actions,
+reorder and unchanged attachment. Its source-contract, pinned Code navigation
+and bounded rendering evidence remains revision-specific delivered evidence,
+not an Epic rerun. Preserve the synthetic-data, single-context, Chromium,
+provider and physical accessibility limitations, and Task 005's separate
+broad production/F3 report.
+
+Fresh forge inspection finds PR #359 OPEN/CLEAN, no merge commit and a
+successful completed Recovery contract. Issues #360, #361 and #362 remain
+OPEN and assigned to `vincentc-b`; this does not establish acknowledgment or
+accepted repair. Existing routes suffice; do not create competing corrections.
+Feature and Epic acceptance remain pending:
+
+- PR #359 acceptance, controlled sync, all six responsive tests and affected
+  production disclosure fetch/keyboard/geometry proof on the integrated revision.
+- Eleven priority API cases after the reviewed fixture correction and again
+  on the integrated candidate, preserving real approval validation (#360).
+- Four provider/activation browser lifecycle cases, with refusal reasons and
+  accountable configured-fixture disposition and candidate results (#362).
+- Three historical reconstruction comparisons and the separate base-view
+  owner assertion: reviewed correction and candidate reruns or accountable
+  per-check historical dispositions, preserving accepted snapshots (#361).
+
+Design closeout review: revisited the owning War Room DESIGN focused-read,
+selection and failure/recovery contract and the independent report's design,
+source/navigation and normal/failure evidence. Root DESIGN, UI-DESIGN and C4
+remain byte-identical to the verified repaired candidate. This receipt changes
+no landscape/context actors, container persistence or communication, component
+ownership, native Code symbols, or execution/restart behavior. Existing
+Dashboard Code and behavioral flow still explain the verified local lens.
+No additional DESIGN/model edit, publication or render is warranted for an
+acknowledgment artifact. External corrections retain their own impact reviews
+and exact-candidate acceptance gates.
+
+Validation: canonical Epic/Feature reads, child lifecycle projection, merge
+ancestry, completed-record inventory, scoped byte comparison, delivered report
+and owning design review, fresh forge reads and diff check. No redundant
+product tests run. Return control for existing external-owner review and
+supervised reconciliation; acceptance is not declared complete.
+### Responsive acceptance integrated; three owner handoffs remain
+
+Acknowledged `feat_067_004:feat_067_004:responsive-acceptance:518a6e5f5`.
+Canonical Feature plan `518a6e5f5` records `dec_010`, resolving PR #359's
+responsive acceptance on candidate `4b68511d0`. Epic verified accepted merge
+`de7da6d13` ancestry, exact test blob, test-only integration, all 33 source
+hashes and six recorded production-host browser observations. The Feature
+records six responsive tests passing and pointer/keyboard disclosure proof
+at 1440, 720 and 390 px. See the [acceptance receipt and design closeout
+review](epic_067_lazy_board_test_handoff.md#integrated-responsive-acceptance-acknowledged)
+for exact revisions, evidence and synthetic-browser limitations.
+
+Preserve accepted K1 `dec_009` and original independent Task 005/007 evidence.
+All seven Tasks are completed; Feature 4 remains active. Feature and Epic
+acceptance still await issue #360's eleven priority API cases, issue #362's
+four lifecycle cases, and issue #361's three historical comparisons plus
+base-view owner assertion through their existing correction/rerun or
+accountable disposition paths. No new implementation, Task, plan revision,
+dispatch, dependency setup or architecture publication is needed for this
+receipt. Return control for normal external-owner reconciliation.

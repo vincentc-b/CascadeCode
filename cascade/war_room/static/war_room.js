@@ -2160,9 +2160,10 @@
     const actions = document.createElement("div");
     actions.className = "board-row-actions";
 
+    let lens = null;
     if (tier === "epics" || tier === "features") {
       const epic = tier === "epics";
-      const lens = document.createElement("button");
+      lens = document.createElement("button");
       lens.type = "button";
       lens.className = "board-lens-toggle";
       lens.textContent = epic ? "Show features" : "Show tasks";
@@ -2170,26 +2171,6 @@
       lens.setAttribute("aria-pressed", String(
         (epic ? boardFocus?.selected_epic_id : boardFocus?.selected_feature_id) === item.id
       ));
-      function selectLens() {
-        if (!boardFocus || !BoardFocusApi || !lastBoardView) return;
-        boardFocus = epic
-          ? BoardFocusApi.toggleEpicSelection(boardFocus, item.id, lastBoardView)
-          : BoardFocusApi.toggleFeatureSelection(boardFocus, item.id, lastBoardView);
-        // A projection deferred during a pointer gesture belongs to the old lens.
-        deferredBoardView = null;
-        lens.focus({ preventScroll: true });
-        renderBoard(lastBoardView);
-        refreshBoard({ refreshRelated: false, forceFresh: false });
-        if (epic) refreshFlightReport();
-      }
-      lens.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        selectLens();
-      });
-      row.addEventListener("click", function (ev) {
-        if (ev.target.closest(".board-row-actions, button, a, input, select, textarea, summary, label, [role='button'], [role='link']")) return;
-        selectLens();
-      });
       actions.appendChild(lens);
     }
 
@@ -2388,6 +2369,41 @@
       window.location.assign(planUrl);
       return Promise.resolve();
     }));
+
+    function prepareLensSelection(ev) {
+      if (ev.target !== lens && ev.target.closest(".board-row-actions, button, a, input, select, textarea, summary, label, [role='button'], [role='link']")) return false;
+      if (!boardFocus || !BoardFocusApi || !lastBoardView) return false;
+      // A projection deferred during a pointer gesture belongs to the old lens.
+      deferredBoardView = null;
+      lens.focus({ preventScroll: true });
+      return true;
+    }
+
+    if (tier === "epics") {
+      row.addEventListener("click", function (ev) {
+        if (!prepareLensSelection(ev)) return;
+        boardFocus = BoardFocusApi.toggleEpicSelection(
+          boardFocus,
+          item.id,
+          lastBoardView
+        );
+        renderBoard(lastBoardView);
+        refreshBoard({ refreshRelated: false, forceFresh: false });
+        refreshFlightReport();
+      });
+    }
+    if (tier === "features") {
+      row.addEventListener("click", function (ev) {
+        if (!prepareLensSelection(ev)) return;
+        boardFocus = BoardFocusApi.toggleFeatureSelection(
+          boardFocus,
+          item.id,
+          lastBoardView
+        );
+        renderBoard(lastBoardView);
+        refreshBoard({ refreshRelated: false, forceFresh: false });
+      });
+    }
 
     const syncHelpers = branchSyncHelpers();
     if (syncHelpers) {
@@ -3706,6 +3722,26 @@
   let boardPointerReleaseTimer = null;
   let deferredBoardView = null;
 
+  function reportBoardLoaded(view) {
+    const status = document.getElementById?.("board-load-status");
+    const retry = document.getElementById?.("btn-retry-board");
+    if (!status) return;
+    const recovered = status.classList.contains("load-deadline");
+    const empty = ["epics", "features", "tasks"].every(function (tier) {
+      return ["1_backlog", "2_active", "3_completed"].every(function (column) {
+        return !(view[tier]?.[column] || []).length;
+      });
+    });
+    status.classList.remove("load-deadline");
+    const message = empty ? "No work on the board yet." : recovered ? "Board refreshed." : "";
+    if (status.textContent !== message) status.textContent = message;
+    if (document.activeElement === retry || document.activeElement === status) {
+      document.getElementById("board-heading")?.focus({ preventScroll: true });
+    }
+    retry.hidden = true;
+    retry.disabled = false;
+  }
+
   function renderLoadedBoard(view) {
     if (boardPointerDown) {
       deferredBoardView = view;
@@ -3735,26 +3771,6 @@
   let boardRefreshInFlight = null;
   let boardRefreshScope = null;
   let relatedRefreshInFlight = null;
-
-  function reportBoardLoaded(view) {
-    const status = document.getElementById?.("board-load-status");
-    const retry = document.getElementById?.("btn-retry-board");
-    if (!status) return;
-    const recovered = status.classList.contains("load-deadline");
-    const empty = ["epics", "features", "tasks"].every(function (tier) {
-      return ["1_backlog", "2_active", "3_completed"].every(function (column) {
-        return !(view[tier]?.[column] || []).length;
-      });
-    });
-    status.classList.remove("load-deadline");
-    const message = empty ? "No work on the board yet." : recovered ? "Board refreshed." : "";
-    if (status.textContent !== message) status.textContent = message;
-    if (document.activeElement === retry || document.activeElement === status) {
-      document.getElementById("board-heading")?.focus({ preventScroll: true });
-    }
-    retry.hidden = true;
-    retry.disabled = false;
-  }
 
   function boardScopeQuery() {
     let query = "&view=focused";
@@ -3795,7 +3811,6 @@
         if (scope !== boardScopeQuery()) return view;
         adoptInitialRoom(view);
         renderLoadedBoard(view);
-        reportBoardLoaded(view);
         boardRendered = true;
         const membership = Object.values(view.features || {}).flat()
           .filter(function (row) { return row.review && row.review.state === "awaiting_review"; })
@@ -3811,6 +3826,7 @@
           refreshOpenReviews({ userInitiated: false });
         }
         openReviewMembership = signature;
+        reportBoardLoaded(view);
         return view;
       }),
       refreshPendingBriefCancels(!!forceFresh).then(function () {

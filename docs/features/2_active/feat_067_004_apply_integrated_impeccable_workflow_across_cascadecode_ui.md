@@ -18,6 +18,7 @@ children:
 - task_067_004_011
 - task_067_004_012
 - task_067_004_013
+- task_067_004_014
 depends_on:
 - feat_067_001
 - feat_067_002
@@ -159,6 +160,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_067_004_014
 - task_067_004_013
 - task_067_004_012
 - task_067_004_011
@@ -307,3 +309,5 @@ No proposed owning DESIGN, UI-DESIGN or model changes: current requirements desc
 ## Closeout
 
 Completed child work: `task_067_004_001` (Refine work navigation, board, chat and plan experience), `task_067_004_002` (Refine operator review, dependency, recovery and settings panels), `task_067_004_003` (Refine architecture browsing and pinned source inspection), `task_067_004_004` (Unify shared War Room visual system and reconcile source-linked architecture), `task_067_004_005` (Independently verify integrated UI and architecture delivery), `task_067_004_006` (Repair keyboard access to Board lens selection), `task_067_004_007` (Independently verify repaired Board lens keyboard interaction).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521 generation=2 -->
