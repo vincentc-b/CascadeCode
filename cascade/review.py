@@ -4301,6 +4301,25 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         _ensure_opened_toast(feature_id, reuse, refreshed, root=trunk)
         return reuse
 
+    if scoped and repair.get("reserved_verifier_task_id"):
+        verifier_id = repair["reserved_verifier_task_id"]
+        from cascade.watchdog.events import read_events
+
+        verifier = merged_board(trunk).by_id.get(verifier_id)
+        events, _ = read_events(feature_id, 0, root=trunk)
+        if (
+            not repair.get("verifier_child_persisted")
+            or not repair.get("verifier_final_validation")
+            or verifier is None
+            or verifier.status != "completed"
+            or verifier.path.parent.name != "3_completed"
+            or not any(
+                event.type == "TaskMerged" and event.payload.get("task_id") == verifier_id
+                for event in events
+            )
+        ):
+            raise GitError("scoped repair independent verifier delivery is pending")
+
     publication = prepare_feature_publication(feature_id, root=trunk)
     proof = None
     source_head = head_sha(entry.path)
