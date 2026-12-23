@@ -87,6 +87,50 @@ successor planning/dispatch; an active parent turn must not hold up child delive
 
 ## Authority and bounded workflow
 
+### Final independent admission and architecture reconciliation acknowledged
+
+Acknowledged Feature request `feat067004-013-admission-624bcc184`.
+Read-only review confirms candidate `95236e124` contains writer merges
+`9198bcbc185f441f26750df6b58ee8fca979e14b` and `5e88a5cda`.
+The persisted Task 013 record is active, retains both prerequisites, parent
+plan `a0ba06edc500da456c2989c985000d30f0cc7688`, and the explicit UI adapter
+in metadata and Skills. Feature Lead reports attempt 1, consumed contract
+`565c59e071d64c773f0773ca6dcdb178d85ef42982b7e90f4bacfc5e43d47e75`
+and no incident; these runtime facts are owner-reported, not a fresh Epic
+Supervisor inspection.
+
+Reviewed the Lead's reconciliation at `624bcc184` and the independent Feature
+Architect's merged-writer review at `5d6a43f56`, both in
+`docs/feature_artifacts/feat_067_004/final-acceptance-plan-review.md` in the
+Feature checkout. The Architect confirms coverage by the published designs,
+C4 views and source contract. Landscape/context actors and container stores
+are unchanged; supervisor/team responsibilities and native Code entry points
+remain intact. Fixture inputs exercise current approval, review, intended-target
+ancestry and restart contracts. The only production change is the scoped
+Context CSS wrapping rule implementing existing UI-DESIGN typography/copy
+requirements. No new runtime symbol or architecture boundary requires an
+Epic-owned DESIGN/model edit. Final delivered evidence and source navigation
+still require reconciliation before acceptance.
+
+Epic checks confirm product, tests, architecture, skills, root DESIGN and
+PRODUCT inputs match between `95236e124` and `624bcc184`; the scoped writer
+diff passes `git diff --check`. This turn ran no functional, browser, C4 render
+or source-validator check. The Lead records C4 validation of 591 elements,
+810 relationships and 25 views; that remains attributed evidence.
+
+Return control for original Task 013 delivery without competing implementation
+or duplicate dispatch. Preserve Tasks 001–010, the original independent 27/27
+result and accepted K1/responsive evidence. Task 013 must deliver its own
+exact-candidate matrix, refusal/restart and readable Context proof, native
+navigation evidence, and independent assessment of dec_013/014's offline
+baseline disposition. The Epic Manager retains that production defect and
+follow-up responsibility; configured-forge success cannot establish offline
+correctness. Required failures or contrary shared-path findings still block
+acceptance. After supervised merge, Feature Lead owns final dispositions and
+acceptance with Architect review, verified issue closure and ordinary managed
+MR publication. No new approval, scope expansion or canonical plan change is
+made by this acknowledgment.
+
 ### Integrated final writers and offline promotion disposition
 
 Acknowledged Feature request
