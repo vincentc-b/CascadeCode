@@ -2,7 +2,7 @@
 id: feat_067_004
 title: Apply integrated Impeccable workflow across CascadeCode UI
 tier: feature
-status: active
+status: completed
 parent: epic_067
 children:
 - task_067_004_001
