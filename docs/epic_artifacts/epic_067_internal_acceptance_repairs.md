@@ -2,6 +2,28 @@
 
 ## Managed publication refusal and fresh-parent handoff
 
+### Pending-input delivery boundary
+
+Acknowledged Feature Architect request
+`feat067004-architect-pending-input-9cc1684e`. Its reported audit generation
+`sha256:9cc1684e76199c429d712c61b8b140b7c1c3cf3f5768e9925e6bf715344f7aa0`
+is `expected_wait / pending_input`, with no incident or review identity. This
+latest report supersedes stale-parent observation as the immediate handoff;
+it does not establish that the parent pin was refreshed. Epic canonical child
+inspection independently reports active with no incidents.
+
+Read-only review of `cascade/watchdog/audit.py` confirms pending input selects
+`deliver_pending_input` before stale-parent classification. Return control for
+Supervisor delivery and ordinary completion reconciliation. No duplicate wakeup
+or recovery request is needed in this turn. The next required evidence remains
+the managed MR identity or the actual completion/publication gate or exception.
+All accepted evidence, Epic ownership of the offline defect and the requirement
+to verify target integration before closing #360–#362 remain unchanged.
+
+Only this owned coordination artifact changes; no architecture, plan, source or
+lifecycle change is proposed. Validation: canonical Epic/child reads, source
+inspection and `git diff --check`; no functional or browser rerun.
+
 ### Completion-reconciliation diagnostic handoff
 
 Acknowledged Feature request `feat067004-supervise-delivery-recovery-60f2822c`.
