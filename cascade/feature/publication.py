@@ -89,13 +89,17 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             # A feature branch can be pushed before review publication.  Such a
             # branch contains the ordinary lifecycle/checkpoint history and is
             # safe to replace only while it is an ancestor of the local source.
-            # Once any publication trailer appears, treat invalid history as a
-            # partial publication and fail closed rather than guessing.
-            if _range_task_trailers(entry.path, entry.base_sha, remote_tip):
-                raise
             recovery_ref = _recovery_ref(feature_id)
             recorded_tip = _optional_ref(entry.path, recovery_ref)
             if _is_ancestor(entry.path, remote_tip, old_tip):
+                # Ordinary Task commits also carry Cascade-Task trailers.
+                # Prove that every such commit belongs to a validated Task
+                # already merged into this exact checkpoint before granting a
+                # lease to normalize mixed, otherwise-invalid history.
+                if not _is_ordinary_checkpoint(
+                    entry.path, trunk, feature_id, task_ids, entry.base_sha, remote_tip
+                ):
+                    raise
                 _git(entry.path, "update-ref", recovery_ref, remote_tip)
                 base_sha = entry.base_sha
                 new_task_ids = list(task_ids)
@@ -481,14 +485,54 @@ def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
     return _git(root, "merge-base", "--is-ancestor", ancestor, descendant, check=False).returncode == 0
 
 
-def _range_task_trailers(root: Path, base_ref: str, tip_ref: str) -> list[str]:
-    merge_base = _git(root, "merge-base", base_ref, tip_ref, check=False)
-    if merge_base.returncode != 0 or not merge_base.stdout.strip():
-        return []
-    trailers: list[str] = []
-    for sha in _git(root, "rev-list", f"{merge_base.stdout.strip()}..{tip_ref}").stdout.splitlines():
-        trailers.extend(_task_trailers(_git(root, "show", "-s", "--format=%B", sha).stdout))
-    return trailers
+def _is_ordinary_checkpoint(
+    root: Path, trunk: Path, feature_id: str, task_ids: list[str], base: str, tip: str
+) -> bool:
+    """Distinguish original integrated Task commits from a partial publication."""
+    from cascade.review import review_record_for_feature
+
+    tagged_commits: dict[str, list[str]] = {}
+    for sha in _git(root, "rev-list", f"{base}..{tip}").stdout.splitlines():
+        trailers = _task_trailers(_git(root, "show", "-s", "--format=%B", sha).stdout)
+        if not trailers:
+            continue
+        if len(trailers) != 1 or trailers[0] not in task_ids:
+            return False
+        tagged_commits.setdefault(trailers[0], []).append(sha)
+    if not tagged_commits:
+        return True
+    if review_record_for_feature(feature_id, root=trunk) is not None:
+        return False
+
+    for task_id, commits in tagged_commits.items():
+        action = load_action(f"{task_id}:queued_merge", root=trunk) or {}
+        if action.get("action_kind") != "queued_task_merge" or action.get("recovery_state") != "completed":
+            return False
+        evidence = (action.get("metadata") or {}).get("final_validation") or {}
+        deliverable = evidence.get("deliverable_sha")
+        feature_base = evidence.get("feature_base_sha")
+        if (
+            evidence.get("task_id") != task_id
+            or not isinstance(deliverable, str)
+            or not isinstance(feature_base, str)
+            or not all(_is_ancestor(root, sha, deliverable) for sha in commits)
+        ):
+            return False
+        # A matching successful delivery action binds the Task's validated
+        # history to its actual Feature merge, which must be in the checkpoint.
+        if not any(
+            attempt.get("outcome") == "succeeded"
+            and (completion := attempt.get("completion_metadata") or {}).get("task_id") == task_id
+            and completion.get("branch") == integration_branch("task", task_id)
+            and completion.get("target_branch") == integration_branch("feature", feature_id)
+            and isinstance(merge_sha := completion.get("merge_sha"), str)
+            and _is_ancestor(root, feature_base, merge_sha)
+            and _is_ancestor(root, deliverable, merge_sha)
+            and _is_ancestor(root, merge_sha, tip)
+            for attempt in action.get("attempts", [])
+        ):
+            return False
+    return True
 
 
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:

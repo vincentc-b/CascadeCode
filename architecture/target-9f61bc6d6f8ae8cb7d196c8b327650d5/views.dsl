@@ -56,7 +56,7 @@ custom "cascade-feature-code" {
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates
     include code_feature_supersede_task
-    include code_feature_publication_retirements
+    include code_feature_publication_retirements code_feature_checkpoint_proof
     include code_feature_validate_skills
     autoLayout lr
 }
