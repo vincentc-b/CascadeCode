@@ -441,7 +441,8 @@ or live-ref permission is inferred.
 ## Expanded-scope Architect reconciliation
 
 Architect review pins canonical plan
-`d5613c96572e9e115fd40c1e5dfd4dcf59257858`, including `dec_009`, against
+`18a6e09e585644f90bcc5ba6b29b57a0dc891bf0`, including `dec_009` and the
+`dec_010` War Room component-view inventory correction, against
 the synchronized source and architecture inherited through main `0b7d43119`.
 The four Feature identities and sequential dependencies remain unchanged. The
 review covers the root, shared package, Feature, Epic, Task, Agent, Watchdog,
