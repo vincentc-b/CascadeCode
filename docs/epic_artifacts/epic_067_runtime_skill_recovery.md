@@ -1,5 +1,56 @@
 # Branch-local skill runtime recovery
 
+## Task 014 queued receipt superseded by revalidation
+
+Feature handoff `feat067004-task014-revalidation-pending-architect` supersedes
+`feat067004-task014-validated-delivery-ccc94f41`. The latest owner report is
+attempt 1 running, action `none`, decision `unsafe`, incident
+`delivery_invalidated_revalidation_pending`; the safe next step is to yield
+for the original execution. The earlier queued deliverable
+`ccc94f41cfaa1af11b2de8bf047b191897a009c7` is not current delivery proof.
+The owner reports its clean Feature head remains `b2a9e3d7e`.
+
+Fresh Epic `supervise_child(inspect)` confirms Feature 004 is active with no
+incidents. Direct Task spec access returns `content_access_denied`, so this
+turn does not independently establish Task execution or integration state.
+Read-only Git verifies implementation `bf20b2caa2a1bda408d28f64c93140af39ea095d`,
+tree `face8da23a15d44c99171c7106261aa3107a2645`, and both exact `dec_016`
+artifact blobs: inventory `417401c35c3a0e99849bb48928ceb20ef385d2ad` and
+recovery `0ca2d236b5e4607f97efbb7daa2035e003e277fc`.
+These identities do not establish validated delivery or candidate acceptance.
+
+Source review of `cascade/task/supervisor_recovery.py` confirms that a historical
+`validated_delivery_already_queued` result becomes
+`delivery_invalidated_revalidation_pending` when the Task is absent from
+`pending_task_merges`. The reason alone does not identify why it left the queue.
+Do not reuse that historical receipt as a fresh merge authorization. Supervisor
+owns original execution/revalidation and ordinary delivery; Feature 004 owns
+the final candidate/source/tree, prospective merge and final test-receipt
+reconciliation. The prior Task-attested prospective tree and reported test runs
+remain unaccepted pending that evidence.
+
+The separate independent verifier admission gap below remains open. Supervisor/
+operator must supply supported assignment with UI skill metadata and mirror
+against the delivered candidate, or an acknowledged runtime-owner remedy.
+Preserve the original PR #366, target `epic/epic_067`, all 13 original receipts,
+57 historical hashes and sign-offs. Exact-head `Recovery contract`, independent
+verification, human review and verified intended-target integration remain
+required; issues #360–#362 remain open. No duplicate Task or recovery request,
+publication, runtime action or lifecycle mutation was performed.
+
+Feature acknowledgment was confirmed enqueued as
+`epic_067:epic067-task014-revalidation-supersedes-queued-ccc94f41`.
+This is a receipt for the coordination handoff, not Task consumption.
+
+Design closeout: reviewed `cascade/task/DESIGN.md` durable delivery collaborators
+and `cascade/feature/DESIGN.md` delegated delivery/owned review boundaries
+against the recovery source. This record changes no people/systems, runtime or
+data boundaries, component responsibilities, code symbols, persistence or
+restart behavior; no C4 level or owning design needs an edit. Task 014 retains
+implemented-diff reconciliation. Checks: supported child inspection, scoped-read
+refusal, exact Git identities, source/design review and `git diff --check`.
+No new product test or independent UI result is claimed.
+
 ## Separate verifier admission gap confirmed
 
 Subsequent Feature Lead handoff
