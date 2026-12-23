@@ -532,10 +532,14 @@ def test_physical_closeout_board_ignores_named_work_artifacts(tmp_path: Path) ->
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
     for directory, name in (("epic_artifacts", "epic_001_inventory.md"),
-                            ("feature_artifacts", "feat_001_review.md")):
+                            ("feature_artifacts", "feat_001_review.md"),
+                            ("epics/2_active/_planning", "epic_001_architecture_proposal.md")):
         artifact = root / "docs" / directory / name
         artifact.parent.mkdir(parents=True, exist_ok=True)
         artifact.write_text("# Ordinary evidence without work-item frontmatter\n")
+    amendment = root / "docs/epics/2_active/_amendments/feat_001_scope.diff.md"
+    amendment.parent.mkdir(parents=True, exist_ok=True)
+    amendment.write_text("<!-- Amendment: Scope -->\n--- before\n+++ after\n")
     commit_board(root)
     revision = _git(root, "rev-parse", "HEAD")
     board = read_closeout_board(root, revision, {"epic_001", "feat_001"})
