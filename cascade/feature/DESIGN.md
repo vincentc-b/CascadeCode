@@ -195,6 +195,10 @@ delivery postcheck.
 Delivery of the reserved repair Task authorizes entry into exact scoped
 publication, not completion. The normal review poller delegates to that
 publisher only after delivery evidence exists and the Feature owner is idle.
+Binding the original review to a repair generation before the child delivers
+does not establish candidate publication. The poller must resume the scoped
+publisher after delivery on that same generation until its exact candidate
+proof is recorded; replay of a published candidate retains its receipt.
 The source remains active until the independent current-generation verification
 receipt is consumed, including when the target already contains a terminal
 Feature document. Older accepted generations without an exact candidate receipt
