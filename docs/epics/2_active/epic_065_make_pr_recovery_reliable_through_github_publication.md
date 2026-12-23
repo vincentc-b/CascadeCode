@@ -164,27 +164,53 @@ Agent/tier tools, shared validation/publication and independent postchecks.
 Each Feature must mint the named implementation Tasks from its contract and copy
 the Code-view/source-link/navigation acceptance criteria before dispatch.
 
-Architect reconciliation finds no planning-time DESIGN.md or C4 edit: the current
-root and child designs already own the existing observer, owner handoff, durable
-repair, exact publication, independent postcheck and restart behavior, while the
-current landscape, context, container, component and affected native Code views
-already show those boundaries and real entry points. Editing them before the
-Features implement their changes would make current design speculative. Each
-implementation Feature must reconcile its owning designs and native Code views
-against actual changed symbols before delivery. The current contract names
-epic_064 as workspace owner; because this plan changes no accepted C4 artifact,
-no owner amendment or snapshot rewrite is proposed. Root requirement ownership
-remains REQ-ROOT-009 for the forge boundary and shared REQ-REVIEW-OWNER-001 for
-scoped owner conflict repair; child designs own local details and link to those
-IDs.
+The synchronized main baseline changes current design/model artifacts and the
+accepted brief expands the in-process recovery/closeout contract. Prior
+architecture reviews and browser measurements remain historical evidence; they
+do not certify this plan revision or current artifact identities. The Epic
+Architect must assess the current owned source/design/model tuple, reconcile
+the proposal's complete impact inventory and publish fresh revision-pinned
+evidence before either current-role sign-off is treated as ready.
 
-Actual browser navigation evidence now clears the planning architecture gate. The
-isolated mandatory-review Chromium journey completed one bounded render attempt
-for all 25 native views, reached ready in 124.64 seconds, traversed the warm
-artifact in 152.52 seconds, and passed in 282.22 seconds. It proved context →
-container → component → Code, Level up, deep-link restoration, pinned-source
-opening and reuse without another render. These loaded-host measurements are not
-universal latency promises.
+Root REQ-ROOT-009 and shared REQ-REVIEW-OWNER-001 remain the ownership entry
+points. The current source contract, rather than a historical owner name,
+governs C4 ownership. Preserve accepted snapshots and prior review units; use
+the guarded owner/publication workflow for any required change. No speculative
+implementation is represented as current design.
+
+### Accepted scope mapped to the existing four Features
+
+| Existing Feature | Added accepted responsibility | Implementation and verification owner |
+|---|---|---|
+| feat_065_001 | Direct-parent completed-Feature admission; classify clean/equivalent mechanical reconciliation, bounded semantic action, substantial Task work and material approval changes | Route/generation and repair-classification Tasks; real-Git admission/retarget/restart contract Task |
+| feat_065_002 | Receipt-driven next-stage advancement for action- and Task-shaped repairs; same-generation publication after early binding; mixed-checkpoint/history proof and exact-input evidence reuse | Delivered-action continuation and repair-preserving publication Tasks |
+| feat_065_003 | One bounded owner repair session, exact publication and supported independent acceptance assignment without replacing the implementation reservation | Effective runtime/tool/assignment Task; exact leased publisher/crash recovery Task |
+| feat_065_004 | Complete accepted-child inventory reconciliation, deterministic authorized closeout continuation, independent acceptance and latency/audit/War Room proof | Accepted-child reconciliation/closeout Task; independent postcheck/operator evidence and integrated acceptance/audit Tasks |
+
+The detailed current briefs preserve all four identities and sequential
+dependencies. They assess already-merged production fixes first and implement
+demonstrated gaps. Mechanical reconciliation uses the existing guarded action
+with zero model turns or new Tasks when clean merge/equivalence and existing
+authority are proven. Bounded semantic repair uses one durable accountable owner
+session and an exclusive checkout; substantial work and required independent
+acceptance retain their supported Task routes. Exact leases, candidate checks,
+finite budgets, material acceptance obligations and human approval/merge remain.
+
+Feature 004 reconciles all children, including registry-closed reviews, in a
+bounded deterministic pass and resumes the same authorized closeout intent at
+the next eligible sweep. Unexecuted repairs use the existing guarded absence
+proof for disposition; active repair and missing acceptance remain blockers.
+Measure end-to-end stages, turns, Tasks, validator reuse and closeout readiness
+with version-pinned before/after evidence. First eligible sweeps and the clean
+two-sweep target exclude measured necessary validation and external/human waits;
+they are acceptance targets, not unconditional latency promises.
+
+The existing War Room remains an Operate surface with established product,
+visual and token ownership. Feature 004 must show actual remaining operation,
+owner, freshness, elapsed wait and actionable human prerequisites in realistic
+states and representative viewports. Skin-in-scope implementation and separate
+independent verification Tasks require the scoped UI adapter in persisted
+skills metadata and current rendered evidence. No new visual system is proposed.
 
 ### Verification and evidence gates
 
@@ -214,18 +240,14 @@ universal latency promises.
    navigation, pinned source opening and warm reuse without loosening render
    bounds. Record measurements and limitations, not universal latency claims.
 
-Planning evidence: all five current-source checks in
-`tests/architecture/test_reconstructed_design.py` pass. The isolated
-mandatory-review Chromium journey also passes with one render attempt and the
-measured cold/warm timings above. Three historical final-reconstruction snapshot
-checks still fail because their captured semantic IDs and artifact hashes no
-longer match current model/contract bytes; those accepted snapshots were not
-rewritten. Separately, a bounded 120-second run of
-`tests/test_late_repair_convergence.py` reported two passing tests and timed out
-with exit 124; the complete suite is unverified. No live credential proof or
-successful PR regression journey is claimed by planning. The proposal records
-the reviewed designs, no-change rationale, Task-owned reconciliation, actual
-checks and remaining gaps.
+Current synchronization baseline `bd543c5f2` includes main `0b7d43119`.
+The bounded `tests/architecture/test_reconstructed_design.py` suite passes
+all five checks on this baseline. That proves its stated source/ownership
+contracts, not a fresh architecture publication or current browser journey.
+Prior browser, historical snapshot and incomplete baseline-test records remain
+in the committed proposal as historical evidence. Fresh architecture evidence
+and both role sign-offs are required for the current canonical plan.
+No live credential proof or successful new PR regression is claimed here.
 
 ## Cross-module constraints
 
@@ -292,11 +314,12 @@ acceptance gates even when deterministic tests pass.
   clean-descendant evidence under real registered worktrees, then delivered repair
   history/empty-queue continuation. These are the first two Feature boundaries;
   production authority and full original-review postcheck follow sequentially.
-- Pending architecture publication: the current-source design/model ownership
-  checks and the actual mandatory-review browser journey pass. The planning
-  decision keeps DESIGN.md and the accepted C4 closure unchanged until
-  implementation provides real symbols. Publish the exact no-diagram-change
-  plan/design tuple, then obtain both current-role sign-offs on that revision.
+- Pending architecture publication: the updated main and expanded accepted
+  recovery/closeout scope invalidate reuse of prior planning sign-offs. Architect
+  must reconcile the current proposal, owned designs, component/native Code
+  inventory and exact artifact identities and publish through its admitted
+  workflow. Manager then reviews that publication and signs the same canonical
+  revision. Preserve prior evidence and the human Epic approval gate.
 - Required external acceptance evidence is explicitly assigned to Feature 3/4:
   identify the controlled GitHub test route and exact live authority before the
   disposable push. No unspecified repository or credential is authorized here.
