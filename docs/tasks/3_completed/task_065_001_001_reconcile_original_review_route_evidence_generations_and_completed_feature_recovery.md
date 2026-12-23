@@ -2,7 +2,7 @@
 id: task_065_001_001
 title: Reconcile original-review route, evidence generations and completed Feature recovery
 tier: task
-status: active
+status: completed
 parent: feat_065_001
 children: []
 depends_on: []

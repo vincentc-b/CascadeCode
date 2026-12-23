@@ -1102,7 +1102,7 @@ unreadable canonical checkout registry yields an actionable
 [private merge material inspection](review_rebase.py) captures all merge bases,
 source and target trees, clean merge tree and unresolved paths in a disposable
 clone. An ambiguous base requires an owner decision. The Feature admission
-[selects a lane](feature/DESIGN.md#feature-repair-admission) using those facts
+[selects a lane](feature/DESIGN.md#generation-bound-late-repair) using those facts
 and current scope; the owned merge tool refuses a competing Feature repair
 reservation. The `cascade-teams-code` view links the checkout resolver and content proof
 to the exact-pin capture. The registry writer compares the observation

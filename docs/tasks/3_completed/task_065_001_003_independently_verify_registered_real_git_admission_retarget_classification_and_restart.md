@@ -2,7 +2,7 @@
 id: task_065_001_003
 title: Independently verify registered real-Git admission, retarget, classification and restart
 tier: task
-status: backlog
+status: completed
 parent: feat_065_001
 children: []
 depends_on:
@@ -11,7 +11,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: b5d657ce1acc38dc0a2e5a74ab68039ccec3ed38
+parent_rev: a287c6c66e01d473c94fe7081fd0bf2812848f2a
 created: '2026-12-23'
 updated: '2026-12-23'
 provider: codex

@@ -8,6 +8,7 @@ children:
 - task_065_001_001
 - task_065_001_002
 - task_065_001_003
+- task_065_001_004
 depends_on: []
 owners:
 - feature_lead
@@ -46,7 +47,7 @@ accepted_selection:
   inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:a385e3bcffac5cc46af78abd531b15d66f0475686b40466d89ded4f8823a014c
-approved_at: '2026-12-23T15:28:56.504103+00:00'
+approved_at: '2026-12-23T21:08:37.057792+00:00'
 ---
 # Admit original-review repairs against the actual registered target
 
@@ -133,6 +134,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_065_001_004
 - task_065_001_003
 - task_065_001_002
 - task_065_001_001
@@ -158,3 +160,12 @@ Feature planning approval and revision-pinned architecture publication on the sy
   Chose Retain the three Task identities and sequence on the synchronized 8e377b899 baseline, treating PR #374 as a merged-retarget preservation control. Require current architecture publication and planning approval before dispatch..
   Rationale: The guarded parent-derived update is present in both branches. Source inspection and 183 focused checks confirm the merged-only disposition and policy-aware postcheck baseline, while open advanced-source evidence and direct-parent/actual-target coupling remain in the admission paths. The classifier and independent integrated acceptance remain separate work boundaries.
   Honors: Epic 065 accepted scope, Epic architecture handoff, REQ-REVIEW-OWNER-001, REQ-REVIEW-DELIVERY-001 and REQ-FEATURE-REPAIR-002/003..
+
+- `dec_003` · 2026-12-23 · Feature Lead · **Task breakdown**
+  Chose Add task_065_001_004 after task_065_001_003 for the explicitly authorized one-link correction in cascade/DESIGN.md and independent delivery review before architecture republication..
+  Rationale: Task 003 independently confirmed the broken fragment on the implemented candidate. Epic 065 granted scope for precisely this correction and assigned the downstream audit convergence and stacked-closeout findings to Feature 004. The separate fixer preserves Task 003's independent evidence and retains existing admission scope, dependencies and approvals.
+  Honors: Epic 065 message epic065-task003-audit-disposition-link-scope, shared delivery contract, design source/link verification and Task ownership..
+
+## Closeout
+
+Completed child work: `task_065_001_001` (Reconcile original-review route, evidence generations and completed Feature recovery), `task_065_001_002` (Classify exact review repair material and admit the appropriate guarded lane), `task_065_001_003` (Independently verify registered real-Git admission, retarget, classification and restart), `task_065_001_004` (Correct the shared design link for repair admission).

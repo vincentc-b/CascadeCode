@@ -2,7 +2,7 @@
 id: task_065_001_002
 title: Classify exact review repair material and admit the appropriate guarded lane
 tier: task
-status: backlog
+status: completed
 parent: feat_065_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: a78613e3a472a61c7ff6c03672317732a5baa837
+parent_rev: a287c6c66e01d473c94fe7081fd0bf2812848f2a
 created: '2026-12-23'
 updated: '2026-12-23'
 provider: codex
@@ -52,7 +52,7 @@ accepted_selection:
 
 ## Files likely touched
 
-`cascade/feature/repair.py`, `cascade/review_health.py`, `cascade/team_review_recovery.py`, affected designs/model and focused tests.
+`cascade/feature/repair.py`, `cascade/review_health.py`, `cascade/team_review_recovery.py`, `cascade/review.py` (registered checkout evidence refusal only), affected designs/model and focused tests.
 
 ## Implementation notes
 
@@ -63,6 +63,8 @@ Classify review repair scope against actual registered route and candidate after
 
 ## Scope
 Own classifier and admission integrations in cascade/feature/repair.py::inspect_open_review_repair, admit_open_review_repair, _open_review_admission_gates; cascade/review_health.py::_route_actionable_review_health; cascade/team_review_recovery.py::resolve_owned_review_conflict and current merge preview/authority helpers. Classify exact source/actual-target/base, conflict paths, approved scope and acceptance obligations into mechanical reconciliation, bounded semantic owner action, substantial Task work or material approval change. Mechanical eligibility requires a clean merge or explicit content-equivalence proof preserving both sides under existing authority; unknown/ambiguous decisions go to accountable owner. Eligible mechanical lane uses existing guarded action and no model turn, new Task or renewed planning approval solely for reconciliation. Bounded semantic conflict admits one durable owner session and exclusive checkout, with no separate repair/verifier Task solely for branch reconciliation. Preserve existing Task-shaped routes for significant work and required independent acceptance. Reject stale pins, dirty work, unauthorized scope, competing writer and lost authority with precise reason. Healthy refresh is passive. Pass original action/review/generation, authority, approval/scope, actual pins, proof and required acceptance obligations to later continuation and execution. No new publisher, scheduler, ledger or live ref mutation.
+
+Task 001 merged at `7a51093cc6d55d84ad8af767675dc069514ede08`. Feature Lead replayed the focused suite (218 tests passed). One confirmed unavailable-evidence gap belongs to the guarded admission integration: in an isolated real Git repo with a completed approved Feature, open original review, exact failed mandatory check and malformed `.cascade/worktrees.json`, `reconcile_open_review_health` raised `SchemaError: canonical worktree registry is unreadable`. The strict registry loader in `registered_review_checkouts` can raise `BoardError` outside the current `GitError` handlers. Normalize expected canonical checkout/registry evidence failures into a typed actionable wait/refusal across observation and classification/admission. Preserve the failing registry bytes, immutable request and approval evidence, and allocate no new repair Task/authority. Reuse the shared resolver and existing refusal contract. Cover this production-path regression with real isolated Git and scripted forge transport. This correction is within the existing unavailable-evidence acceptance; no new recovery or publication authority.
 
 ## Acceptance criteria
 Focused production-path tests distinguish clean merge and true equivalence, ambiguous proof, bounded semantic, substantial Task work, material approval, unrelated divergence, dirty work and stale parent request. Assert exact selected lane/reason, immutable observed evidence and receipts, one writer and idempotent repeat/restart, zero model/Task for mechanical lane. Preserve route/generation Task behavior, dependency/intended-target closeout and ordinary independent acceptance requirements. Feature 002 owns durable continuation, Feature 003 owns execution/exact publication/verifier-tool admission; final integrated acceptance elsewhere.
