@@ -1,5 +1,65 @@
 # Branch-local skill runtime recovery
 
+## Task 014 active and exact artifact disposition relayed
+
+Epic `dec_016`, committed at `111ae31f26fc67794be59393940bc4ab34fd96be`,
+answers the Feature's final Task contract handoff `260e37f3` without another
+scope decision. Supported `supervise_child(inspect)` confirms Feature 004 is
+active with no reported incidents. The mirrored Task record is now in
+`docs/tasks/2_active/`, with `status: active`, dependency Task 013 and
+`skills/ui-design/SKILL.md` in both metadata and its Skills section. This
+establishes admission beyond the earlier backlog report; it does not establish
+implementation delivery or passing verification.
+
+For generation 2 action
+`feature_repair:feat_067_004:3a4a93c06672bd6c9ae43521`, the exact artifact
+outcomes from pinned target `afb244a19a4a019bcc6f3f353d58898571ba2a1c`
+remain:
+
+| Artifact | Authorized Git blob |
+|---|---|
+| `docs/epic_artifacts/epic_067_planning_inventory.md` | `417401c35c3a0e99849bb48928ceb20ef385d2ad` |
+| `docs/epic_artifacts/epic_067_runtime_skill_recovery.md` | `0ca2d236b5e4607f97efbb7daa2035e003e277fc` |
+
+Fresh byte/line comparison against source
+`7131f611403f8ef3b1e139aa18f82932308102dc` reconfirms that the inventory
+retains all 918 source lines and appends 484; the recovery record retains all
+317 source lines with 555 inserted after its first line. Both blob identities
+match Git. The inventory identity contains `bb489`, correcting the reported
+`bb289` typo. Epic retains semantic ownership. Task 014 may carry these exact
+outcomes through its guarded scope; this permission cannot bypass an actual
+Task guard or replace newer records in the Epic checkout.
+
+`message_team` confirmed **enqueued** for
+`epic_067:epic067-dec016-task014-exact-disposition-260e37f3`, asking the Feature
+owner to pass this disposition to Task 014 and continue normal delivery.
+Enqueue acknowledgment does not establish consumption by the Task.
+
+Independent verification remains a separate admission prerequisite after
+delivery of the exact integrated candidate. Source review confirms
+`cascade/feature/mint.py::_mint_repair_action` requires a repair request while
+the marker exists, and `cascade/feature/repair.py::reserve_repair_child` rejects
+a second identity or changed reservation. The Epic tool inventory supplies
+neither Task minting nor independent-verifier assignment. The Supervisor must
+provide the supported separate verifier Task/assignment with UI skill metadata
+and mirror, or return the exact admission blocker. Do not duplicate the repair
+reservation, remove its marker, or substitute implementation self-review for
+that Task. This limitation does not block Task 014's admitted implementation.
+
+Preserve PR #366, target `epic/epic_067`, all 13 original receipts, 57 evidence
+hashes, signed acceptance and the human review gate. Candidate-specific
+affected-path checks, publication safeguards, architecture reconciliation,
+independent UI verification and exact-head `Recovery contract` remain required.
+Issues #360–#362 await verified integration. No product, branch/ref, runtime,
+review publication or lifecycle changes were made by this turn.
+
+This owned work-record update changes no requirement, interface, execution or
+persistence behavior at any C4 level. The existing design/model impact inventory
+and Task 014's source-linked reconciliation duties remain applicable; no model
+edit or render is warranted for this handoff. Verification was child inspection,
+Task metadata/contract and reservation-source review, exact Git blob/full-line
+retention checks and `git diff --check`. No product test result is claimed.
+
 ## Refreshed conflict repair admitted and owner awakened
 
 The operator's attached instruction is implemented through the existing guarded
