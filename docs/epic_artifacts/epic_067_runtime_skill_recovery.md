@@ -1,5 +1,64 @@
 # Branch-local skill runtime recovery
 
+## Current delivery readback after the operator queue observation
+
+The human's 04:16 UTC observation supersedes the historical queued-delivery
+receipt below. An empty queue and a live original execution required fresh
+owner reconciliation, not replay of that receipt or another writer. This Epic
+turn attempted supported `supervise_child(inspect)` for Task 014 and received
+`recovery is scoped to a direct child`. Supported inspection of Feature 004
+returns `active` with no incidents. The Task's current machine recovery and
+validation receipts therefore remain for its Feature owner to establish.
+
+Read-only Git inspection now establishes a later event: merge
+`eb480bac2b782124786de7b92618f951ded8800f`, timestamped 04:23:09 UTC,
+has exact parents `b2a9e3d7e236b5a35d1f6ca8e0dd0b8babafe18e` and
+`ccc94f41cfaa1af11b2de8bf047b191897a009c7`. Its tree is exactly the
+validated candidate tree `66755f79f101ab9c04c378ae6d481b257e127328`.
+The clean Feature checkout is at subsequent commit
+`01ba9f3a2df9966bc94dbf441de97300938e3604`; its only difference from the
+candidate is the Task completion record. This verifies Git integration into
+the Feature after the monitor observation, not canonical recovery closure,
+independent UI acceptance or delivery into the Epic. The reported 247/247
+result remains owner-reported; no test rerun was performed here.
+
+Feature reconciliation request
+`epic_067:epic067-task014-current-delivery-receipt-0425` was confirmed
+enqueued. It asks for supported inspection of the original Task, current
+validation/queue/merge receipts, and original-execution revalidation or
+re-enqueue only if current recovery requires it. A subsequent supported
+Feature `supervise_child(recover)` call did not return an acknowledgment
+within this turn's bounded wait; its waiting orchestration was stopped.
+Its execution/wakeup outcome is unknown. Do not duplicate that call or infer
+admission from the enqueued coordination message. No manual queue, lifecycle,
+ref or Task-worktree change was made.
+
+Fresh forge API readback confirms original PR #366 is open, non-draft and
+unmerged, with source `7131f611403f8ef3b1e139aa18f82932308102dc`, intended
+target `epic/epic_067` at `afb244a19a4a019bcc6f3f353d58898571ba2a1c`,
+`mergeable=false` / `dirty`, and no reported checks. The integrated repair
+has not reached that PR. Feature 004 and Supervisor own canonical delivery
+reconciliation and the existing guarded publication workflow. Preserve the
+original PR and human review gate. Separate independent UI verifier admission
+with persisted adapter metadata/mirror against the exact delivered prospective
+merge remains outstanding; the operator's green PR #368 report alone does
+not establish assignment. Exact published-head `Recovery contract`, human
+review and verified Epic integration remain required. Original Task receipts,
+historical acceptance and all 80 evidence hashes remain retained; issues
+#360–#362 stay open pending verified integration.
+
+Design closeout: reviewed `cascade/task/DESIGN.md` delivery collaborators,
+`cascade/feature/DESIGN.md` delegated delivery ownership, and
+`cascade/task/supervisor_recovery.py` completion/queue receipt precedence.
+An empty queue alone cannot distinguish successful completion from invalidated
+delivery. This work-record-only update changes no actors, runtime/data
+boundaries, component interfaces, native Code anchors, execution flows,
+persistence or recovery behavior, so no C4 level or owning design requires an
+edit. Task 014 and its independent verifier retain implemented-diff and native
+navigation reconciliation. Verification: supported child inspection/refusal,
+exact Git parents/trees and clean Feature checkout, candidate-to-Feature
+whitespace check, forge readback and owned artifact `git diff --check`.
+
 ## Task 014 fresh validated delivery reported after revalidation
 
 Feature handoff `feat067004-task014-ccc94f41-final-validated-queued`
