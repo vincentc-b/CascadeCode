@@ -1392,3 +1392,21 @@ request digests to committed blobs, passed seven C4 documentation tests and
 Feature Architect must submit that exact request through the ordinary gate;
 dispatch remains blocked until it returns ready. Existing F1–F5, provenance,
 live-forge, UI, human and accepted-CI holds are unchanged.
+
+## Manager relay: current Feature 004 publication also failed
+
+Epic `dec_034` records the refreshed current-plan publication
+`architecture-publication-feda4df1616bb9507c78b6c8a9f6614c2b5fd3dffadff7d8e1c65c3c0040f24c`
+as reported terminal `failed / invalid_artifact`, without a review unit. The
+shared render is also reported terminal after two attempts. Preserve the exact
+plan `846984d1d`, architecture `54332f7fc`, request `e6658195a`, tuple digest
+and failed receipts in the [runtime-owner escalation](epic_065_feature_004_planning_handoff.md#current-tuple-terminal-failure-manager-runtime-owner-escalation).
+The prior instruction to submit the refreshed request has been consumed.
+
+Publication runtime owner/supervisor must supply a supported authenticated,
+bounded recovery of both layers, or a separately guarded corrective-plan route.
+The exposed Epic tools provide no such recovery operation. No ledger edit,
+artificial plan revision, further identical replay, approval change, duplicate
+Task or dispatch bypass is authorized. Feature Architect retains publication
+ownership; dispatch and all separate acceptance prerequisites remain gated.
+This planning relay does not establish external-owner delivery or recovery.

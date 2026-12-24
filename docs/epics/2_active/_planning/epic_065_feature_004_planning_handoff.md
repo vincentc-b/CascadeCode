@@ -352,3 +352,55 @@ returns ready. Feature 002 F1–F5 and legacy provenance, live GitHub authority,
 verified UI evidence, human review/merge and accepted-CI obligations remain
 separate holds. No implementation, approval change, duplicate Task, ledger
 mutation or acceptance waiver is authorized.
+
+## Current-tuple terminal failure: Manager runtime-owner escalation
+
+Epic Manager `dec_034` records that the refreshed submission also failed. The
+previous next-action instruction above has been consumed; identical replay is
+not the next recovery step. Preserve current plan
+`846984d1da8f3d756786b1f17377e598c3e7feac`, architecture
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`, request commit
+`e6658195acfa5d7f158bb30822ffc66ee74e3549`, and reviewed tuple digest
+`a38d6c2b42fda01ba3f143bcc8ade213a6e96fb60b0b5152b5764a0791f408e9`.
+
+Feature Architect reports publication
+`architecture-publication-feda4df1616bb9507c78b6c8a9f6614c2b5fd3dffadff7d8e1c65c3c0040f24c`
+terminal `failed / invalid_artifact`, with no review unit. Both failed intents
+reference render
+`c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`.
+Feature supervision evidence `08b88760e768587718cc5d3023ca113afc59499f`
+reports that render failed after two attempts and produced no artifact. The
+“still running” text is a bounded-wait timeout diagnostic, not evidence of a
+currently running operation. No failed receipt is replaced by earlier isolated
+render success or the superseded Boss-only review unit.
+
+The architecture publication runtime owner/supervisor must provide an
+authenticated guarded operation that admits bounded recovery of both layers on
+these pins, preserves failure history, and rechecks current plan, artifact
+digests, baseline and generation before producing a review unit. If that
+operation does not exist, return a separately guarded corrective-plan route and
+accountable owner. This handoff does not authorize implementation or ledger
+mutation. Do not change plan content solely to evade terminal identity, reset
+attempt budgets, or use ordinary Feature branch/review recovery as publication
+recovery. Feature Architect retains exact-request publication ownership after
+the runtime prerequisite is resolved.
+
+Epic inspection confirms `architecture_publication._discover_publication`
+returns stored non-pending results, while the admission replay exception covers
+only `superseded / artifact_changed`. `c4_scheduler` catches `TimeoutError`
+through `OSError`; its render retry alone does not reopen publication. The
+exposed Epic tools provide no architecture-publication recovery operation.
+`supervise_child(inspect)` returned active/no incidents; generic Feature
+recovery is not an architecture runtime repair. No recovery, operator request,
+external-owner delivery or independent acceptance is claimed.
+
+Architecture closeout: this is coordination only. The reviewed Boss, shared
+and Watchdog designs and model remain pinned above. Landscape/context actors,
+containers, components, native Code and behavioral proposals are unchanged;
+no source/interface change warrants a DESIGN.md/model edit or new render.
+Any runtime corrective proposal must separately inventory its actual affected
+views, source symbols, durable state, failure/restart and verification. No
+runtime tests were rerun. Task 001 remains gated; Task 002 correction and Task
+004 independent verification retain their existing scope. F1–F5, authenticated
+legacy provenance/current authority, live GitHub, verified UI inputs/evidence,
+human review/merge and accepted-CI holds remain.
