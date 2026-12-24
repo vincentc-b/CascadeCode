@@ -68,3 +68,52 @@ Feature 002 owns continuation/history and provenance; Feature 004 owns independe
 convergence/closeout. Return causal evidence to the existing owner rather than
 minting parallel corrections. No scope, approval, ref, dependency installation or
 implementation authority is added by this handoff.
+
+## Epic Architect review
+
+Epic decision `dec_018` accepts the three existing Task boundaries as the
+smallest owned implementation and verification slices. The scoped Task document
+API denied Epic access, so this review used the committed Task specifications in
+the Feature checkout and the canonical Feature document; implementation remains
+entirely Feature-owned.
+
+- `task_065_003_001` owns effective retained-owner runtime, advertised MCP
+  transport, immutable implementation/verifier reservation and the exact
+  original-approval repair-authority interaction. It must prove the parent
+  request, mandatory-check and advanced-target-conflict journeys without fixture
+  renewal and return the causal F2 disposition to Feature 002.
+- `task_065_003_002` owns exact candidate validation, source-lease publication,
+  movement/denial/refusal and post-push restart reconciliation on the original
+  review. It must not absorb predecessor publication-history provenance.
+- `task_065_003_003` owns independent verification of the integrated outputs of
+  Tasks 001 and 002. It pins candidate, action/generation, accepted material,
+  current authority and check evidence. It does not certify Feature 002 F1–F5 or
+  Feature 004 convergence merely because the same source bytes are exercised.
+
+Read-only comparison found Feature 003 planning head `801c3d4f8` byte-equivalent
+to Feature 002 normalized revision `9a0fd3488` across `cascade/`, `architecture/`
+and `tests/`. Use the actual integrated revision at Task execution; these planning
+pins are evidence, not a substitute candidate. Feature 002 remains completed with
+no incident-driven active transition. Do not create a review repair, lifecycle
+mismatch or approval renewal to manufacture one. If the supervisor confirms no
+supported predecessor verifier transition, Feature 004 may plan the deduplicated
+integrated alternative already allowed by the Epic handoff.
+
+The Feature architecture proposal must map Task 001 to
+`cascade-team-components`, `cascade-supervisor-components` and the Agent,
+Feature, Epic, Task and Watchdog native Code views; map Task 002 to the shared
+team publisher and tier wrapper Code views; and map Task 003 to independent
+navigation and behavior verification. Landscape/context and containers remain
+unchanged because the work retains the same people, forge, supervisor/provider,
+repository/worktree and durable action stores. Component or Code edits are
+required only where the implementation changes a collaborator, public contract
+or real declaration. Owning designs must cover inputs, outputs, persistence,
+exclusive writer, evidence invalidation, refusal and restart. Publication must
+validate source contracts and supported rendering, then exercise context through
+Code, Level up, deep links, pinned source, stale-symbol controls and bounded warm
+reuse on the exact proposed tuple.
+
+No architecture publication or sign-off is claimed by this Epic handoff. The
+Feature Architect must publish its current proposal before implementation
+dispatch. Feature 002's unauthenticated legacy checkpoint remains fail-closed;
+Feature 004 retains independent convergence and accepted-review closeout.

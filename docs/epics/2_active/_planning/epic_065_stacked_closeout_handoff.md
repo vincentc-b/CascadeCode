@@ -1017,3 +1017,51 @@ and behavioral views therefore need no change for this planning record. The
 reported Task 004 design/model diff still requires independent exact-candidate
 runtime/navigation verification and normal architecture publication. No current
 architecture sign-off, rendering or product-test result is claimed here.
+
+
+## Architect disposition: completed predecessor and Feature 003 boundary
+
+Epic Architect decision `dec_018` preserves Feature 002 as canonically completed
+and rejects an invented lifecycle mismatch, child reopening or reuse of an
+unrelated recovery action. Canonical supervision reports no incidents.
+`cascade/team_supervision.py::supervise_child` exposes no completed-to-active
+transition on that path, `cascade/epic/recovery.py::recover_feature` returns a
+non-durable coordination result, and
+`cascade/feature/mint.py::_mint_repair_action` refuses a non-active Feature.
+The supervisor must therefore return a supported guarded reconciliation receipt
+or the precise missing operation. Planning records do not authorize a direct
+document-status edit, ref mutation, synthetic review request or approval renewal.
+
+Read-only comparison found no product, design, architecture-model or test-tree
+difference between Feature 002's normalized revision `9a0fd3488` and Feature
+003's reviewed planning head `801c3d4f8`. This establishes that Feature 003 can
+test the corrected integrated bytes; it does not establish Feature 002's missing
+independent acceptance. Feature 003 Task 001 owns the original-approval repair
+authority interaction and must return the causal F2 disposition. Task 002 owns
+the exact leased publisher and interrupted-publication reconciliation. Task 003
+is a separate exact-candidate verifier for those two slices. It may not infer
+Feature 002 F1, F3, F4 or F5 completion or replace Feature 004's convergence and
+closeout acceptance.
+
+Feature 003's Task specifications preserve the required implementation depth:
+Task 001 reconciles Agent, Feature, Epic, Task, Watchdog and shared designs plus
+`cascade-agent-code`, `cascade-feature-code`, `cascade-epic-code`,
+`cascade-task-code` and `cascade-watchdog-code`; Task 002 owns shared and tier
+publisher interfaces plus `cascade-teams-code`; Task 003 independently traces
+the delivered candidate from context and containers through components and
+native Code. The Feature Architect must publish the exact proposal before
+dispatch and verify real symbols and declaration kinds, source links, normal and
+refusal/restart flows, Explore-to-Code, Level up, deep-link restoration, pinned
+source opening, stale anchors, warm reuse and render bounds. Source inclusion or
+a successful render alone is not acceptance.
+
+This disposition changes no actor, external system, runtime/container, durable
+store, component owner, interface or source declaration. Existing landscape and
+system-context, container, component and native Code views remain applicable to
+this planning record. Implementation must update only views and owning designs
+whose actual collaborators, persistence or symbols change. Feature 002's F3
+provenance remains blocked on an authenticated contemporaneous binding and
+separate current authority. If no supported Feature 002 verifier transition
+exists, Feature 004 may plan the already-authorized, deduplicated integrated
+verification alternative through its ordinary active lifecycle; that evidence
+must remain explicitly linked back and cannot silently complete Feature 002.
