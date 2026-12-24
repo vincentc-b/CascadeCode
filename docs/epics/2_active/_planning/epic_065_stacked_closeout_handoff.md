@@ -2234,3 +2234,40 @@ the Epic PR lane only when the applicable gates pass.
 Only this planning handoff changed. No runtime tests were rerun because no
 runtime, fixture, DESIGN or C4 bytes changed. Verification: `git diff --check`.
 The turn releases the integration checkout for supervised child progress.
+
+## Architect checkpoint: Feature 005 plan is coherent; exact readiness evidence remains due
+
+Canonical review confirms Feature 005 remains active without an incident at
+plan revision `46c3593869c3c6798a45f2a25006042cdfece41a`. The plan now binds the
+named Boss fixture to a current merged observation, exact accepted identity and
+merge-SHA CI evidence before intended-target reachability, with once-only replay
+and a dependent independent verifier. This satisfies the architecture content
+contract for the fixture-only proposal. The named source anchors exist, the
+shared, Boss and Watchdog designs own the relevant persistence, refusal and
+restart behavior, and `cascade-boss-code` plus `cascade-watchdog-code` remain the
+native implementation views. Landscape/context, container, component and Code
+levels are unchanged because the proposal adds no actor, runtime or data
+boundary, interface, persistent state or implementation symbol.
+
+Epic Architect request
+`epic_065:epic065-architect-feature005-ready-evidence-20261224` asks the Feature
+team for the exact corrected Task 001/002 revisions, confirmation that their
+acceptance, touched-path, test-plan and out-of-scope sections are complete, and
+the durable architecture publication state with its exact plan/model pins and
+review unit
+`architecture-review-4ad5c732074619ec3be9b2a7a1d8763b7ae9f00e1e7f9a922829086045ec4db6`.
+It also requests the accountable active owner, next action and ETA or precise
+blocker. Canonical Task reads remain scope-denied to the Epic role, so no Task
+contract completeness is inferred from the Feature-plan summary. A reported
+review-unit identifier alone does not establish ready publication or dispatch.
+
+No new Epic architecture decision is warranted; `dec_045/046` remain
+authoritative. Feature 005 Lead/Architect own the evidence response and normal
+Task sequencing. Task 002 must remain separate and read-only against the exact
+integrated commit/tree. Any production, DESIGN.md or C4 byte requires a fresh
+architecture disposition. Epic PR publication remains gated on the correction,
+independent verification and the separately recorded provenance, authority,
+live GitHub, UI/navigation, human, accepted-CI, F1-F5 and recovery-authorization
+evidence. No runtime test was rerun because the candidate is unchanged. The
+planning verification is `git diff --check`; release the integration checkout
+for the child response rather than polling during this turn.
