@@ -359,6 +359,9 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
 
     assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
     assert read_doc("task_001", root=root).meta.status == "backlog"
+    with pytest.raises(ValueError, match="scope changed"):
+        approve_feature("feat_001", root=root, expected_scope_revision="obsolete")
+    assert approval_evidence(current.meta, root=root)[0] == "stale"
     result = approve_feature("feat_001", root=root, expected_scope_revision=scope_revision)
     assert result["approval_state"] == "approved"
     renewed = read_doc("feat_001", root=root)
