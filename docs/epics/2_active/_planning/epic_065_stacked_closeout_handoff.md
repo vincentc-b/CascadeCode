@@ -2550,3 +2550,37 @@ trace through `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`,
 `views.dsl`; canonical child inspection; and `git diff --check`. No runtime test
 was duplicated while the independent verifier is active. Release this parent
 turn for Task 002 delivery.
+
+## Manager checkpoint: independent verifier artifact retry
+
+Feature 005 reports Task 002 attempt 1 ended `no_task_changes` under its
+read-only board-only contract. The Feature Lead revised the Task through
+`revise_task` at `155334b417bbc4fe4998fbe164f34907d6d2bc85` to permit only
+`docs/task_artifacts/task_065_005_002_verification.md`, retaining read-only
+verification of candidate `040300c05055a0a154ffe97011f703e537acac2e`, tree
+`788db7f6fe9443aad7361af9f5b1b683fd9f0923`. The Lead reports guarded
+`retry_task` admitted `TaskDispatched` at 21:46:43 UTC. This is a reported retry
+receipt, not independent passing evidence or an Epic integration receipt.
+
+Canonical child inspection confirms Features 001–004 completed and Feature 005
+active without incidents. The Epic Manager acknowledged the retry and requested
+the verifier's exact tested commit/tree, commands/results, refusal controls,
+once-only/replay evidence, baseline attribution, unresolved gaps and integrated
+artifact pin. Feature 005 Lead/Architect and the independent verifier own this
+delivery; supervisor owns the existing execution/integration path. No duplicate
+dispatch, completed-work reopening or new human decision is needed.
+
+Feature 001/002 recovery reconciliation remains sequenced after reviewed passing
+independent evidence. Epic Manager owns closure coordination. The next checkpoint
+is Task 002 delivery or a specific refusal; no credible closure ETA is available
+before its results. All shared Boss, original-bound contention, F1–F5,
+authority/provenance, recovery authorization, live GitHub, UI/native navigation,
+human and accepted-CI holds remain open. Epic PR publication stays gated.
+
+This execution handoff applies unchanged `dec_042` and `dec_045/046`; it changes
+no requirement or architecture decision. The scoped artifact allowance changes
+no runtime, interface, persistence, recovery or source symbol at any C4 level;
+the reviewed fixture-only DESIGN/C4 disposition remains current. No runtime
+tests were duplicated while the independent verifier executes. Verification:
+canonical child inspection and `git diff --check`. Release the parent turn for
+independent delivery and supervised integration.
