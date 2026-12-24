@@ -568,6 +568,17 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert feature.meta.children.count(repair_task_id) == 1
     assert original_task_id in feature.meta.children
 
+    from dataclasses import replace
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.feature.repair import repair_task_authorized
+
+    repair_task = read_doc(repair_task_id, root=feature_entry.path).meta
+    original_task = read_doc(original_task_id, root=feature_entry.path).meta
+    assert approval_evidence(feature.meta, root=root)[0] == "stale"
+    assert repair_task_authorized(repair_task, feature.meta, root=root)
+    assert not repair_task_authorized(original_task, feature.meta, root=root)
+    assert not repair_task_authorized(repair_task, replace(feature.meta, approved_at=None), root=root)
+
     validations: list[dict[str, object]] = []
     physical_task_turns: list[str] = []
 
