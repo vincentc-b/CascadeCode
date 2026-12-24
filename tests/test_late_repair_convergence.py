@@ -901,19 +901,26 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         assert receipt["verifier_delivery_receipt"]["final_validation"]["task_id"] == verifier_id
         assert {key: receipt[key] for key in immutable_reservation} == immutable_reservation
         assert receipt["delivery_receipt"]["final_validation"] == current_validation
-        # This additional journey stops at the gated independent receipt. The
-        # leased publication journey has its own Task and existing controls.
+        assert receipt["verifier_final_validation"] == receipt["verifier_delivery_receipt"]["final_validation"]
+        assert receipt["verifier_final_validation"]["feature_base_sha"] != current_validation["feature_base_sha"]
         assert receipt["phase"] == "review_pending"
         product.write_text("VALUE = 99\n")
         try:
-            assert reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+            stale = reconcile_feature_repair_delivery("feat_001", root=root)
+            assert stale["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+            assert current_feature_repair_record("feat_001", root=root)["phase"] == "delivery_pending"
         finally:
             product.write_text(original_product)
-        assert reconcile_feature_repair_delivery("feat_001", root=root) == receipt
+        reused = reconcile_feature_repair_delivery("feat_001", root=root)
+        assert reused["phase"] == "review_pending"
+        assert reused["verifier_delivery_receipt"] == receipt["verifier_delivery_receipt"]
+        assert reused["delivery_receipt"] == receipt["delivery_receipt"]
+        receipt = reused
         assert approval_path.read_bytes() == original_approval
-        return
     assert receipt == reconcile_feature_repair_delivery("feat_001", root=root)
     assert receipt["phase"] == "review_pending"
+    delivery = review.feature_delivery_view("feat_001", root=root)
+    assert delivery["next_prerequisite"] == "publish_repair_review", delivery
     delivered_head = _git(feature_entry.path, "rev-parse", "HEAD")
     delivered_tree = _git(feature_entry.path, "rev-parse", "HEAD^{tree}")
     if target_conflict:
@@ -989,6 +996,11 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         assert current_review["exact_candidate_proof"]["identity"]["candidate"]["result_tree"] == delivered_tree
     assert current_review["action_id"] == admitted["action_id"]
     assert len(forge.created) == 0
+    if independent:
+        authority = current_review["exact_candidate_proof"]["identity"]["review"]["repair_authority"]
+        assert authority["verifier_delivery_receipt"] == receipt["verifier_delivery_receipt"]
+        assert authority["delivery_receipt"] == receipt["delivery_receipt"]
+        assert _git(feature_entry.path, "show", f"{corrected_source}:test_independent.py").endswith("assert VALUE == 2")
     if mandatory:
         observed.update(source=corrected_source, conclusion="success")
         tick()
@@ -1076,8 +1088,8 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     }
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
     assert _git(epic_entry.path, "status", "--porcelain") == ""
-    # The first forge observation persists acceptance.  That write is not
-    # retroactive authority for the postcheck that preceded it.
+    # The accepted merge and independent postcheck precede owner retirement.
+    # Replaying the ledger after retirement must not require a second owner.
     assert review.reconcile_feature_review_completions(root) == []
     accepted_pending = review.review_record_for_feature("feat_001", root=root)
     assert accepted_pending is not None and accepted_pending["closed"] is True
@@ -1088,12 +1100,19 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     forge.required_check_policy["target_head"] = forge.current_target_head
     forge.required_check_results["target_head"] = forge.current_target_head
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
-    verified = reconcile_open_review_repair("feat_001", root=root)
-    assert verified["verified"] is True, verified
+    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
+    refreshed = review.review_record_for_feature("feat_001", root=root)
+    assert refreshed["observed_target_sha"] == forge.current_target_head
+    assert refreshed["accepted_merge_sha"] == forge.current_merge_sha
+    verified = max(feature_repair_actions("feat_001", root=root), key=lambda row: row["generation"])["verification_postcheck"]
+    assert verified["verified"] is True
     assert verified["repair_action_id"] == admitted["action_id"]
     assert verified["checked_source_head"] == corrected_source
-    assert verified["target_head"] == forge.current_target_head
-    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
+    assert verified["required_check_results"]["source_head"] == corrected_source
+    assert verified["accepted_merge_sha"] == forge.current_merge_sha
+    assert verified["target_head"] == accepted_pending["observed_target_sha"]
+    assert verified["post_merge_ci"]["required_check_results"]["source_head"] == forge.current_merge_sha
+    assert review.reconcile_feature_review_completions(root) == []
 
     retire_terminal_registered_worktrees(root)
     assert get_integration_worktree(root, "feature", "feat_001") is None
@@ -1319,7 +1338,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         task_id, root=root, monotonic=lambda: 0.0
     )
     assert first_observation.classification == "proven_incident"
-    assert dispatch_audit_recovery(root, task_id, timeout_seconds=60)
+    assert dispatch_audit_recovery(root, task_id, timeout_seconds=10)
     repair_incident = next(
         row["incident"]
         for row in recovery_actions(root=root)
@@ -1496,6 +1515,9 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     forge.current_source_head = interrupted_source_head
     forge.current_target_head = _git(epic_entry.path, "rev-parse", "HEAD")
     authoritative_forge = forge.snapshot(root, forge.created[0])
+    assert forge.current_target_head == _git(
+        root, "ls-remote", "origin", "refs/heads/epic/epic_001"
+    ).split()[0]
     assert authoritative_forge["state"] == "open"
     assert authoritative_forge["source_revision"] == interrupted_source_head
     assert authoritative_forge["target_revision"] == forge.current_target_head
@@ -1570,6 +1592,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     record = review.review_record_for_feature("feat_001", root=root)
     assert record is not None
     assert record["source_head"] == interrupted_source_head
+    assert record["target_head"] == forge.current_target_head
     publication_pushes = push_log.read_text(encoding="utf-8").splitlines()
     assert sum(
         line.split()[1] == interrupted_source_head
@@ -1592,11 +1615,26 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         "integrate repair",
     )
     forge.current_merge_sha = _git(epic_entry.path, "rev-parse", "HEAD")
+    forge.current_target_head = forge.current_merge_sha
+    forge.required_check_policy = {
+        "available": True, "source_head": interrupted_source_head,
+        "target_head": forge.current_target_head, "required": ["product"],
+    }
+    forge.required_check_results = {
+        "available": True, "source_head": interrupted_source_head,
+        "target_head": forge.current_target_head, "statuses": {"product": "success"},
+        "checks": {"product": {"status": "success", "source_head": interrupted_source_head,
+                               "generation": 2}},
+    }
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
 
     # A pre-existing premature completion event cannot substitute for closing
     # the accepted target copy; repeated reconciliation is effect-idempotent.
     reconcile_feature_review_completions(root)
+    if not split_roots:
+        forge.current_target_head = _git(epic_entry.path, "rev-parse", "HEAD")
+        forge.required_check_policy["target_head"] = forge.current_target_head
+        forge.required_check_results["target_head"] = forge.current_target_head
     pushes_after_acceptance = push_log.read_text(encoding="utf-8").splitlines()
     reconcile_feature_review_completions(root)
     reconcile_feature_review_completions(root)
@@ -1833,8 +1871,8 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         # publication and the accepted merge, not a spurious retry or closeout.
         epic_updates = [entry[:2] for entry in pushed if entry[2] == "refs/heads/epic/epic_001"]
         assert epic_updates == [
-            ["0" * 40, forge.current_target_head],
-            [forge.current_target_head, forge.current_merge_sha],
+            ["0" * 40, record["target_head"]],
+            [record["target_head"], forge.current_merge_sha],
         ]
     else:
         assert refs.count("refs/heads/epic/epic_001") == 3

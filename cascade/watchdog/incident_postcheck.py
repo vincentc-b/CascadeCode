@@ -293,6 +293,12 @@ def _observe_repair_review(
             f"post_merge_checks_{post_state or 'unknown'}",
             "wait_for_exact_merge_checks",
         )
+    if (
+        record.get("acceptance_wait")
+        or record.get("accepted_merge_sha") != post_merge.get("merge_sha")
+        or record.get("observed_target_sha", target_head) != target_head
+    ):
+        return _pending("review_acceptance_stale", "refresh_original_review_acceptance")
     merge_checks = _required_checks(post_merge, merge_sha, target_head)
     if merge_checks.get("verified") is not True:
         return merge_checks
@@ -391,6 +397,8 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     ):
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
     target_head = accepted.get("observed_target_head")
+    if record.get("acceptance_wait"):
+        return _pending("review_acceptance_stale", "refresh_original_review_acceptance")
     lifecycle_only = _lifecycle_only_source_advance(feature_id, record, accepted, root=repo)
     # The Epic may have later local planning commits. The accepted merge
     # still has to be reachable through the exact observed remote target.
@@ -588,6 +596,11 @@ def _evidence_digest(
                 "incident_budget_id",
                 "reserved_task_id",
                 "final_validation",
+                "reserved_verifier_task_id",
+                "delivery_receipt",
+                "verifier_delivery_receipt",
+                "verifier_final_validation",
+                "publication_receipt",
                 "corrected_source_head",
             )
         },
@@ -614,6 +627,8 @@ def _evidence_digest(
                 "exact_candidate_proof",
                 "evidence_revision",
                 "post_merge_ci",
+                "observed_target_sha",
+                "acceptance_wait",
             )
         },
         "observed": dict(observed),
@@ -940,7 +955,12 @@ def reconcile_epic_check_publication(work_id, record, snapshot, *, root):
         generations = action.get("review_publication_generations") or []
         material = (generations[-1].get("identity") or {}) if generations else {}
         head = material.get("source_head")
-        original = request["review"]
+        runs = request.get("mandatory_runs")
+        original_policy = request.get("policy")
+        original = request.get("review")
+        if (not isinstance(runs, Mapping) or not runs or not isinstance(original, Mapping)
+                or not isinstance(original_policy, Mapping) or not original_policy):
+            return None
         if not (
             head and head != original.get("source_head")
             and snapshot.get("state") == "open"
@@ -981,7 +1001,7 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
     from cascade.review import review_record_for_feature
     from cascade.task.action_recovery import _actions, _read_payload, _write_payload
     from cascade.tracking import _current_run_identity
-    from cascade.periodic_checks import validate_observation
+    from cascade.periodic_checks import material_generation, validate_observation
 
     publication_id = record.get("publication_action_id")
     if not isinstance(publication_id, str) or not isinstance(record.get("periodic_check"), Mapping):
@@ -994,7 +1014,11 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
         return None
     with task_lifecycle_lock(root=root):
         current = review_record_for_feature(work_id, root=root)
-        if current != record:
+        # Mapping equality treats 1 and True as the same value. Fence the
+        # typed result facts as well as the registry revision.
+        if current is None or current != record:
+            return None
+        if material_generation(current.get("required_check_results")) != material_generation(record.get("required_check_results")):
             return None
         payload = _read_payload(root)
         actions = _actions(payload)
@@ -1033,11 +1057,21 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
                 return None
         if not isinstance(request, Mapping):
             return None
-        original = request["review"]
+        runs = request.get("mandatory_runs")
+        original_policy = request.get("policy")
+        original = request.get("review")
+        if (not isinstance(runs, Mapping) or not runs or not isinstance(original, Mapping)
+                or not isinstance(original_policy, Mapping) or not original_policy):
+            return None
         source, target = record.get("source_head"), record.get("target_head")
         policy = snapshot.get("required_check_policy") or {}
         results = snapshot.get("required_check_results") or {}
-        rows = results.get("checks") or {}
+        persisted = record.get("required_check_results")
+        persisted_policy = record.get("required_check_policy")
+        if not all(isinstance(fact, Mapping) for fact in (policy, results, persisted, persisted_policy)):
+            return None
+        rows = results.get("checks")
+        stored_rows = persisted.get("checks")
         reason = "wait_for_fresh_mandatory_runs"
         restored = False
         if (
@@ -1050,23 +1084,39 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
         ):
             reason = "refresh_exact_published_review_pair"
         elif (common["outcome"] == "unavailable" or policy.get("available") is not True or results.get("available") is not True
-              or policy.get("forge_policy") == "unknown"
+              or policy.get("forge_policy") not in ("known_required", "known_empty")
+              or not isinstance(rows, Mapping) or not isinstance(stored_rows, Mapping)
+              or not isinstance(policy.get("required"), list) or not isinstance(persisted_policy.get("required"), list)
+              or persisted.get("available") is not True or persisted_policy.get("available") is not True
+              or any(fact.get("source_head") != source or fact.get("target_head") != target
+                     for fact in (persisted, persisted_policy))
               or policy.get("source_head") != source or policy.get("target_head") != target
               or results.get("source_head") != source or results.get("target_head") != target):
             reason = "refresh_current_mandatory_policy_and_runs"
-        elif any((record.get("required_check_policy") or {}).get(k) != v for k, v in request.get("policy", {}).items()):
+        elif any(
+            evidence.get(key, {} if key == "producer_constraints" else None) != value
+            for evidence in (policy, persisted_policy)
+            for key, value in original_policy.items()
+        ):
             reason = "refresh_changed_mandatory_policy"
         else:
             restored = True
-            for name, prior in request["mandatory_runs"].items():
+            for name, prior in runs.items():
                 row = rows.get(name) or {}
+                if not isinstance(row, Mapping) or not isinstance(prior, Mapping):
+                    restored = False
+                    break
                 identity = row.get("identity") or {}
                 prior_identity = prior.get("identity") or {}
                 producer_keys = ("name", "producer", "producer_id", "stage")
-                stored = (record.get("required_check_results") or {}).get("checks", {}).get(name, {})
-                if (any(row.get(k) != stored.get(k) for k in ("generation", "identity", "status", "source_head", "binding"))
-                    or name not in policy.get("required", []) or row.get("source_head") != source
+                stored = stored_rows.get(name)
+                if (not isinstance(stored, Mapping) or not isinstance(prior_identity, Mapping)
+                    or row.get("actual_pass") is not True or stored.get("actual_pass") is not True
+                    or any(row.get(k) != stored.get(k) for k in ("generation", "identity", "status", "source_head", "binding"))
+                    or name not in policy["required"] or name not in persisted_policy["required"]
+                    or row.get("source_head") != source
                     or not _current_run_identity(name, row, row.get("generation"))
+                    or not _current_run_identity(name, prior, prior.get("generation"))
                     or any(identity.get(k) != prior_identity.get(k) for k in producer_keys)
                     or row.get("generation") == prior.get("generation")
                     or row.get("status") != "success"):
@@ -1076,6 +1126,7 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
             if restored:
                 reason = "original_mandatory_checks_restored"
         receipt = {
+            "actual_pass": restored,
             "restored": restored, "reason": reason, "next_prerequisite": None if restored else reason,
             "source_head": source, "target_head": target,
             "check_generation": record["periodic_check"]["material_generation"],

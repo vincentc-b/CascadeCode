@@ -568,6 +568,23 @@ def _reconcile_accepted_review_health(
         )
     state = str(post_merge.get("state") or "unknown")
     reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
+    if getattr(owner, "tier", None) == "feature" and owner.parent:
+        from cascade.boss.epic_complete import resume_requested_closeout
+        from cascade.review import reconcile_feature_review_completions, review_record_for_feature
+        from cascade.workspace.integration_worktree import merged_board
+
+        current = review_record_for_feature(owner_id, root=root)
+        if current and all(current.get(key) == record.get(key) for key in (
+            "url", "current_generation", "source_branch", "target_branch", "source_head", "target_head",
+        )):
+            siblings = {
+                child.id for child in merged_board(root).by_id.values()
+                if child.tier == "feature" and child.parent == owner.parent
+            }
+            reconcile_feature_review_completions(
+                root, feature_ids=siblings, observed={owner_id: (current, dict(snapshot))},
+            )
+            resume_requested_closeout(owner.parent, root=root)
     if state == "green":
         return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha,
                 "post_merge_ci": "green"}

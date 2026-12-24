@@ -404,6 +404,16 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
     assert forge_calls == ["read", "read"]
     assert len(git_calls) == 8
 
+    # A verifier change between observation and the locked re-read fences
+    # even an otherwise identical green replay.
+    with monkeypatch.context() as changed:
+        versions = iter(([action], [{**action, "reserved_verifier_task_id": "task_003"}]))
+        changed.setattr("cascade.feature.repair.feature_repair_actions",
+                        lambda *_a, **_k: next(versions))
+        refused = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
+        assert refused["reason"] == "repair_generation_changed"
+        assert refused["verified"] is False
+
     # A cached verified repair must not survive a missing exact-merge generation.
     merge_generation = None
     stale = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)

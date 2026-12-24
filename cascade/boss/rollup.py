@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -366,12 +367,20 @@ def _current_open_review_postcheck_matches(
         and (
             (
                 current is not None
+                and current.get("phase") == "verified"
                 and postcheck.get("repair_action_id") == current.get("action_id")
                 and postcheck.get("repair_generation") == current.get("generation")
                 and isinstance(record, dict)
                 and record.get("current_generation") == current.get("generation")
                 and record.get("action_id") == current.get("action_id")
+                and postcheck.get("checked_source_head") == record.get("accepted_source_head")
                 and postcheck.get("source_head") == record.get("accepted_source_head")
+                and postcheck.get("target_head") == record.get("observed_target_sha")
+                and isinstance(postcheck.get("post_merge_ci"), Mapping)
+                and postcheck["post_merge_ci"].get("merge_sha") == record.get("accepted_merge_sha")
+                and postcheck["post_merge_ci"].get("observed_target_sha") == record.get("observed_target_sha")
+                and postcheck["post_merge_ci"].get("state") == "green"
+                and not record.get("acceptance_wait")
                 and postcheck.get("accepted_merge_sha") == record.get("accepted_merge_sha")
                 and record.get("url") == current.get("review_url")
                 and record.get("target_branch") == current.get("target_ref")

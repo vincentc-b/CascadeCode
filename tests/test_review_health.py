@@ -1048,7 +1048,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             policy_error=material["policy_error"], target_sha=target_sha, source_sha=source_sha,
             review_decision=material["approval"],
             checks=[{"id": material["run"], "name": "Recovery contract" if mandatory else "build", "head_sha": source_sha,
-                     "conclusion": material["conclusion"], "status": "in_progress"}],
+                     "conclusion": material["conclusion"], "status": material.get("status", "completed")}],
         )
 
         def transport(args, runner_root):
@@ -1249,16 +1249,74 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         # A stale run ID is not restoration even if stamped on the new head.
         reconcile_open_review_health(root)
         assert load_action(action_id, root=root)["check_restoration"]["restored"] is False
-        material["run"] = 18
+        from cascade.review import feature_review_view, _record_to_mr, _update_record
+        for conclusion in ("skipped", "neutral", None, "cancelled", "success"):
+            material.update(run=18, conclusion=conclusion,
+                            status="in_progress" if conclusion == "success" else "completed")
+            reconcile_open_review_health(root)
+            assert load_action(action_id, root=root)["check_restoration"]["restored"] is False
+            view = feature_review_view(epic, root=root)
+            assert view["periodic_check"]["restoration"]["state"] != "restored"
+        material.update(run=19, conclusion="success", status="completed")
         result = reconcile_open_review_health(root)[0]
         assert result["outcome"] == "waiting", result
         assert result["check_restoration"]["restored"] is True
         assert result["check_restoration"]["delivery_verified"] is False
-        from cascade.review import feature_review_view
+        stored = review_record_for_feature(epic, root=root)
+        assert stored["required_check_results"]["checks"]["Recovery contract"]["actual_pass"] is True
+        assert load_action(action_id, root=root)["check_restoration"] == result["check_restoration"]
         projected = feature_review_view(epic, root=root)
         assert projected["periodic_check"]["restoration"]["state"] == "restored"
+        from cascade.war_room.serialize import open_review_to_dict
+        reloaded = open_review_to_dict(list_open_reviews(root=root)[0])
+        assert reloaded["periodic_check"]["restoration"] == projected["periodic_check"]["restoration"]
         assert projected["periodic_check"]["outcome"] == "passive_wait"
         assert not projected["repair"]["verified"]
+        from cascade.watchdog.incident_postcheck import record_mandatory_check_restoration
+        proof = normalized(root, _record_to_mr(stored))
+        assert record_mandatory_check_restoration(epic, stored, proof, root=root) == result["check_restoration"]
+        from copy import deepcopy
+        for change in ("other_producer", "missing", "malformed", "changed_policy", "moved"):
+            altered = deepcopy(proof)
+            checks = altered["required_check_results"]["checks"]
+            if change == "other_producer":
+                checks["Recovery contract"]["identity"]["producer_id"] += 1
+            elif change == "missing":
+                checks.clear()
+            elif change == "malformed":
+                checks["Recovery contract"] = ["success"]
+            elif change == "changed_policy":
+                altered["required_check_policy"]["project_config_identity"] = "changed"
+            else:
+                altered["target_revision"] = "c" * 40
+            pending = record_mandatory_check_restoration(epic, stored, altered, root=root)
+            assert pending["restored"] is False
+        # Lose the ledger write after the registry is durable. Replay the same
+        # observation under the publication and original generation fences.
+        with monkeypatch.context() as interrupted:
+            def unavailable(*_args, **_kwargs):
+                raise OSError("interrupted receipt")
+            interrupted.setattr("cascade.task.action_recovery._write_payload", unavailable)
+            with pytest.raises(OSError, match="interrupted receipt"):
+                record_mandatory_check_restoration(epic, stored, proof, root=root)
+        assert not load_action(action_id, root=root)["check_restoration"]["restored"]
+        assert record_mandatory_check_restoration(epic, stored, proof, root=root) == result["check_restoration"]
+        # Simulate a registry-only restart with a legacy or malformed row.
+        for marker in (None, "true", 1):
+            legacy_results = deepcopy(stored["required_check_results"])
+            row = legacy_results["checks"]["Recovery contract"]
+            if marker is None:
+                row.pop("actual_pass")
+            else:
+                row["actual_pass"] = marker
+            _update_record(root, epic, {"required_check_results": legacy_results})
+            legacy = review_record_for_feature(epic, root=root)
+            assert record_mandatory_check_restoration(epic, stored, proof, root=root) is None
+            receipt = record_mandatory_check_restoration(epic, legacy, proof, root=root)
+            assert receipt["restored"] is False
+        reconcile_open_review_health(root)
+        assert load_action(action_id, root=root)["check_restoration"]["restored"] is True
+        assert read_incident_budget(action_id, root=root) == budget
         assert len([e for e in read_events(epic, 0, root=root)[0] if e.type == "BranchActionRecoveryRequested"]) == 1
         return
 

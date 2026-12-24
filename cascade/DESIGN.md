@@ -493,6 +493,23 @@ exercises timeout, restart, exhausted decisions and immutable publication.
 
 ### Historical review reconciliation and queue retention
 
+**REQ-REVIEW-ACCEPTED-INVENTORY**. [The completion sweep](review.py)
+joins the canonical Feature owner to each registered original review, including
+a closed row. It reads forge snapshots with at most four threads and applies
+them in Feature ID order under the tracking lifecycle lock. A changed registry
+row discards the observation. Only reads run concurrently. The initial review
+URL, generation and source route remain the identity. A native stack retarget
+retains the original target alongside the live Epic target. An earlier merge or
+source pin that conflicts with the current identity blocks acceptance.
+
+[Exact acceptance](review.py) joins the actual accepted source, merge and
+observed target to green results for that merge under the observed policy.
+A stale observation records a retry prerequisite on the closed generation.
+The delivery projection withholds integration until the [Boss replay
+gate](boss/DESIGN.md#child-completion-evidence) resolves it. Registry state
+and the physical integration tree survive a process restart. The forge and
+Git reads grant no new repair or publication authority.
+
 Requirement: pruning a terminal Epic's queue must not trigger replay of all its
 closed Feature reviews. Queue absence is not evidence that accepted work needs
 another closeout authorization. Reconciliation reads one operator-trunk board
@@ -736,7 +753,17 @@ MR resource and current branch.
 generation, producer and explicit source binding. GitHub uses the latest-only
 check-run result and exact check-run ID or status ID and producer; GitLab uses
 the MR head pipeline and exact pipeline/job ID, or an unambiguous single
-source pipeline. Qualified forge app constraints are retained. An ambiguous
+source pipeline. For project-mandatory restoration, persisted results carry explicit actual-pass
+evidence from the forge alongside normalized health. GitHub
+[`_github_check_results`](tracking.py) collects run or status evidence and uses
+[`_check_state`](tracking.py) for normalized health. For open reviews, GitHub completed runs and commit statuses and GitLab
+[`_add_gitlab_review_evidence`](tracking.py) pipelines and jobs carry a boolean
+`actual_pass`. [`record_feature_review_evidence`](review.py) persists only literal
+true as proof and includes the current run in the material generation.
+A normalized green result
+alone cannot prove an actual pass. Optional and forge-only checks retain their
+effective-policy semantics. See [Watchdog restoration](watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+Qualified forge app constraints are retained. An ambiguous
 duplicate, malformed identity, stale source, or incomplete bounded result page
 cannot authorize repair or health. A source-only result does not establish a
 merge candidate pair; a moved target requires proven pair evidence or a newly

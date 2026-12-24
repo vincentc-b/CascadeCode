@@ -12,6 +12,39 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ### Child completion evidence
 
+**REQ-BOSS-ACCEPTED-INVENTORY**. A human request through
+[confirm_epic_complete_result](epic_complete.py) atomically records the Epic,
+approval and sorted child scope under `.cascade/close_requests/` on the
+operator trunk. A changed scope requires human renewal. [Restart reconciliation](../completion_reconcile.py)
+and a current accepted observation rejoin the lifecycle fence. The ordinary
+Epic gate checks the union of declared and parent-linked children, the pinned
+review tree, current delivery and repair obligations. A child blocker retains
+the affected IDs. A verified terminal Epic follows its existing retirement
+receipt. Only the Epic publication path may create or reuse a leased review.
+
+```mermaid
+flowchart TD
+    Human[Authorized close] --> Intent[Atomic close scope]
+    Intent --> Sweep[Observe all owned reviews]
+    Restart[Lifecycle recovery] --> Sweep
+    Sweep --> Fence[Recheck generation and evidence under lock]
+    Fence --> Proof{Exact merge CI and intended integration}
+    Proof -->|Missing or changed| Hold[Keep per-child prerequisite]
+    Hold --> Restart
+    Proof -->|Direct or proven parent squash| Verify[Independent acceptance and repair postcheck]
+    Verify -->|Pending| Hold
+    Verify -->|Verified| Delivery[Canonical target and one completion event]
+    Delivery --> Gate{All children eligible and scope current}
+    Gate -->|No| Hold
+    Gate -->|Yes| Publish[Ordinary preflight and leased Epic review]
+    Publish --> Approval[Human merge and independent landed CI]
+    Approval --> Retirement[Guarded worktree retirement]
+```
+
+The [stacked recovery tests](../../tests/test_stacked_review_recovery.py)
+exercise Git ancestry and duplicate release. [Epic closeout](../../tests/boss/test_epic_complete.py)
+exercises pending CI, concurrent requests and restart.
+
 Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),
@@ -173,6 +206,29 @@ own forge state. These functions collaborate within the local supervisor.
 | [poll_feature_reviews](../review.py) | Reconcile the scoped action from durable delivery, select publication while its bound generation lacks a candidate proof, and join the observed proof before independent verification. |
 | [task_lifecycle_lock](../task/lifecycle_lock.py) | Reentrant process lock then tracking-trunk `flock`; synchronizes execution, actions and lifecycle mutation. |
 | [prove_terminal_retirement](../workspace/integration_worktree.py) | Recheck terminal shared Feature delivery, then verify and canonically persist every terminal descendant before best-effort checkout retirement. |
+
+A lifecycle push can advance the observed target after acceptance.
+For the same accepted source and merge, [`_accept_current_review_generation`](../review.py)
+refreshes the target and its exact merge CI together after local ancestry and
+registry generation checks. The independent postcheck requires that current
+pair. [`try_complete_feature`](rollup.py) obtains a fresh receipt before its
+locked closeout gate. The gate joins the corrected source to the accepted
+merge and current target, including the exact merge CI head pair. A stale pair keeps the completed Task history and leaves
+the repair awaiting verification.
+
+The [completion sweeper](../completion_reconcile.py) calls
+`reconcile_feature_review_completions` before reevaluating Feature and Epic
+lifecycle gates. The stacked acceptance path in [review.py](../review.py)
+records the original review identity and accepted source and merge SHAs.
+A review merged into a predecessor Feature can remain pending until the
+intended Epic target contains the child merge. For a squash of the predecessor,
+the predecessor's accepted source must contain the child merge and its accepted
+integration anchor must be on the Epic line. The current accepted-generation
+gate checks exact accepted CI before finalization. Replay reads the registry and
+target, checks durable completion evidence, and emits a transition only when a
+completion is newly recorded. The native `cascade-boss-code` view links the
+sweep, stacked acceptance and accepted-generation gates.
+
 
 ```mermaid
 flowchart TD

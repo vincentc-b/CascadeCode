@@ -963,8 +963,15 @@ def _github_check_results(
             or ""
         )
         numeric = generation if isinstance(generation, int) else -1
+        # Forge health also accepts skipped and neutral. Restoration needs
+        # a terminal run conclusion or a commit status from its own field.
+        passed = (
+            item.get("status") == "completed" and item.get("conclusion") in ("success", "passed")
+            if is_run else item.get("state") == "success"
+        )
         candidate = {
             "status": status,
+            **({"actual_pass": passed} if current else {}),
             "generation": generation,
             "source_head": str(item.get("head_sha") or source_head),
             "observed_at": order or None,
@@ -1451,6 +1458,7 @@ def _add_gitlab_review_evidence(
         checks: dict[str, dict[str, object]] = {
             "pipeline": {
                 "status": status,
+                "actual_pass": latest.get("status") in ("success", "passed"),
                 "generation": pipeline_id,
                 "source_head": source_head,
                 "observed_at": latest.get("updated_at") or latest.get("created_at"),
@@ -1491,6 +1499,7 @@ def _add_gitlab_review_evidence(
                 )
                 checks[str(job["name"])] = {
                     "status": normalized_status,
+                    "actual_pass": job.get("status") in ("success", "passed"),
                     "generation": {"pipeline_id": pipeline_id, "job_id": job.get("id")},
                     "source_head": source_head,
                     "observed_at": job.get("finished_at") or job.get("started_at"),
