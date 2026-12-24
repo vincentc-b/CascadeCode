@@ -2,7 +2,7 @@
 id: task_065_004_003
 title: Show exact review recovery obligations in War Room
 tier: task
-status: backlog
+status: completed
 parent: feat_065_004
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: 3fb28e23c69ee29bd7239b77bb4cd75582bd95e1
+parent_rev: 846984d1da8f3d756786b1f17377e598c3e7feac
 created: '2026-12-24'
 updated: '2026-12-24'
 provider: codex

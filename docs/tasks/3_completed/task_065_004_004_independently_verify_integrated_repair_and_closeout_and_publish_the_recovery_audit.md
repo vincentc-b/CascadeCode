@@ -2,7 +2,7 @@
 id: task_065_004_004
 title: Independently verify integrated repair and closeout and publish the recovery audit
 tier: task
-status: backlog
+status: completed
 parent: feat_065_004
 children: []
 depends_on:
@@ -13,7 +13,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: b8a8dd674df31cd43a72249f5f9d484371947def
+parent_rev: 846984d1da8f3d756786b1f17377e598c3e7feac
 created: '2026-12-24'
 updated: '2026-12-24'
 provider: codex

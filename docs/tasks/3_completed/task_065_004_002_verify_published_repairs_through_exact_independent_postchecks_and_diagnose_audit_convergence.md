@@ -2,7 +2,7 @@
 id: task_065_004_002
 title: Verify published repairs through exact independent postchecks and diagnose audit convergence
 tier: task
-status: active
+status: completed
 parent: feat_065_004
 children: []
 depends_on:
