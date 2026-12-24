@@ -1354,3 +1354,24 @@ Feature-owned corrective proposal is not yet published. Live GitHub authority,
 Feature 002 F1–F5/legacy provenance and human gates remain separate blockers. No
 implementation, early downstream dispatch, dependency bypass, approval change,
 ref mutation or acceptance waiver is authorized.
+
+## Manager relay: Feature 004 reconciled planning tuple
+
+Epic `dec_031` acknowledges Feature plan
+`78e05a5e70dca7d95601bb3f8f3542956edc2650`, Boss proposal `b8dc99d432`,
+and shared/Watchdog/native Code proposal `0d2c934840`. The canonical plan now
+implements `dec_029/030`: existing Task 002 owns the sole mandatory-result
+correction and Task 004 independently verifies the integrated candidate.
+This resolves stale planning ownership only. Exact Feature Architect review,
+rendering and current-tuple authenticated publication remain required before
+execution. See the [Feature 004 handoff](epic_065_feature_004_planning_handoff.md#reconciled-feature-tuple-manager-disposition)
+for reviewed designs, all-level impact, source anchors and verification limits.
+
+Preserve Feature 003 immutable findings and publication inputs, Feature 002
+F1–F5 and fail-closed legacy provenance, production live-review authority and
+human gates. The Lead reports 208 focused passes and persisted UI skills;
+these were not independently rerun/read by the Epic Manager. The supplied
+manifest does not establish approved Impeccable archive/engine locations.
+No dependency acquisition, duplicate correction/verifier, approval change or
+acceptance waiver is authorized. Next event is the Feature Architect's exact
+publication result or a concrete guarded refusal.

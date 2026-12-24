@@ -181,3 +181,53 @@ independent runtime/UI evidence and external prerequisites remain open.
 Static verification resolved all thirteen named implementation entry points to
 real Python declarations. `git diff --check` passed. Notifications to Features
 002–004 were enqueued through Cascade; delivery/acknowledgement is not asserted.
+
+## Reconciled Feature tuple: Manager disposition
+
+Epic `dec_031` accepts canonical Feature plan
+`78e05a5e70dca7d95601bb3f8f3542956edc2650` as the requested ownership
+reconciliation. It supersedes the stale-plan observation above: Task 002 now
+owns the sole mandatory-result correction, Task 004 its independent integrated
+verification, and the existing four-Task sequence remains. The Feature reports
+Task 002 contract `c8793b112fc568ae85c3a39e370babc1203aedbe` and Task 004
+contract `15ed4447dd9a0c5e30b9137d6a8b8b95080f75fa`. Task metadata and those
+scoped contracts have not been independently read by the Epic Manager.
+
+Reviewed the committed Boss design proposal at
+`b8dc99d432149ae58d7569d554ad4f55a5911975` and shared/Watchdog designs,
+model, views and source contract at
+`0d2c934840fc48016b93ca7c4ec1d943c662812e`. The proposal adds real Function
+anchors for `_github_check_results` and `_check_state` under Watchdog and links
+snapshot, normalization and restoration. The owning designs describe original
+mandatory evidence, registry/action-ledger persistence, refusal and restart;
+Boss describes stacked acceptance and completion replay. Reviewed added prose
+contains no delivery-history attribution. These remain proposed actual-pass
+semantics, not a claim that current implementation already preserves them.
+Feature Architect must reconcile the exact statements, lock/write/replay
+behavior and source relationships against code and the intended correction.
+
+The full-stack inventory above remains applicable. Landscape/context and
+containers retain existing actors, forge, supervisor/worktrees and stores;
+component ownership remains unchanged. Boss/Feature/team and Watchdog Code and
+behavior are affected; dashboard Code and War Room design depend on actual
+consumer/schema changes. Task 004 retains normal/refusal/restart traces,
+context-to-Code navigation, Level up, deep links, pinned source, warm reuse and
+render limits on the final delivered candidate.
+
+Next gate is Feature Architect review, render and ordinary authenticated
+publication binding the current exact plan/design/model tuple. Do not reuse
+the superseded Boss-only publication or interpret this disposition as dispatch
+approval. The reported 208 focused passes are Feature evidence, not an Epic
+rerun. No runtime/browser tests or render were run in this Manager turn.
+
+Feature 002 F1–F5, authenticated historical provenance and separately current
+authority, live disposable-review actor/policy binding, human accepted-merge
+gates and independent UI evidence remain unchanged. UI adapter metadata is
+Feature-reported; verified archive/engine locations are absent from the supplied
+manifest. Preserve that gap and continue permitted source/rendered review under
+the existing adapter; no download, installation or upgrade is authorized.
+
+No Epic DESIGN/model update is required for this acknowledgement: it changes
+neither architecture nor accepted scope, and proposal ownership/publication
+remains with the Feature. Epic spec already contains the Task 002/004 routing;
+only the authoritative decision log and planning handoffs are updated.
