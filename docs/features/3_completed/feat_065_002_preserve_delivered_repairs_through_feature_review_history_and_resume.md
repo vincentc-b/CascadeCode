@@ -2,7 +2,7 @@
 id: feat_065_002
 title: Preserve delivered repairs through Feature review history and resume
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_002_001
