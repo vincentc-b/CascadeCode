@@ -968,3 +968,52 @@ after Task 004 integrates through ordinary guards. Feature 003 retains the
 approval/repair-authority interaction; Feature 004 retains integrated convergence
 and closeout acceptance. No plan, scope, approval, implementation, ref, recovery
 action, dependency, DESIGN.md, C4, or lifecycle change is authorized here.
+
+
+## Completed Feature 002: outstanding acceptance and guarded handoff
+
+Epic Manager `dec_017` preserves completed Tasks 001–004 and all F1–F5 findings.
+Scoped canonical read confirms Feature 002 completed at `9a0fd3488` with four
+children. Feature Lead reports Task 004 merge `17abf1e79` and matching normalized
+product/design/model bytes; its source-contract review reports 616 elements,
+852 relationships and 25 views. These remain reported evidence, not Epic-run
+runtime/browser acceptance or certification of the corrected candidate.
+
+One `recover_feature(feature_id="feat_065_002")` returned status `completed`,
+no incidents, `pending_feature_result`, and `durable_result=false`. This only
+queues coordination; it neither reactivates the Feature nor admits a verifier.
+Source review of `cascade/team_supervision.py::supervise_child` confirms the
+no-incident route has no active transition. The completed Tasks provide no new
+Task lifecycle mismatch. `cascade/feature/mint.py::_mint_repair_action` requires
+an active Feature. Do not invent a mismatch, review request, action/generation,
+approval renewal or source movement to obtain admission.
+
+Supervisor must reconcile the outstanding acceptance through a supported guarded
+lifecycle operation and report its actual receipt, or return the precise missing
+operation. No direct document-status edit, ref mutation or child reopening is
+authorized. The single successor obligation under `dec_012` remains deduplicated
+and gated by normal lifecycle, planning, architecture and dispatch checks.
+If no supported Feature 002 transition exists, Feature 004's existing independent
+integrated verification is the authorized alternative scope for testing the exact
+corrected candidate through its ordinary active-Feature Task lifecycle. Its team
+must explicitly plan that coverage, deduplicate against any successor, pin the
+candidate and material/authority inputs, and return independent findings to
+Feature 002; this is not a claim that such a Task has been assigned or that its
+cross-Feature evidence automatically completes Feature 002 acceptance.
+
+Preserve F1 continuation/restart/concurrent sweeps, F2 original-approval repair
+journeys without fixture renewal, F3 authenticated historical provenance and
+separate current authority, F4 repeat repair over settled history, and F5 external
+acceptance. F3 remains blocked: no actual authenticated record or custodian has
+been established. Supervisor/operator relay remains required under `dec_015`.
+Canonical completion and dependency satisfaction permit Feature 003 planning;
+they do not certify predecessor acceptance or waive final review gates.
+
+Reviewed shared `cascade/DESIGN.md`, Feature generation-bound repair and Epic
+immediate-child recovery contracts against supervision/mint/authority source.
+This disposition changes no runtime, store, actor, component edge, source symbol
+or execution contract. Landscape/context, containers, components, native Code
+and behavioral views therefore need no change for this planning record. The
+reported Task 004 design/model diff still requires independent exact-candidate
+runtime/navigation verification and normal architecture publication. No current
+architecture sign-off, rendering or product-test result is claimed here.
