@@ -2,7 +2,7 @@
 id: task_065_003_001
 title: Prove effective retained-owner runtime and guarded repair and verifier authority
 tier: task
-status: active
+status: completed
 parent: feat_065_003
 children: []
 depends_on: []

@@ -83,3 +83,59 @@ The unmodified repair-continuation browser case passed on repeat in 257.05 s.
 It reported a 110.56 s cold load and 142.40 s warm traversal across six
 representative code nodes, with one ready render attempt for the journey.
 The cause of the first failure has not been isolated.
+
+## Integrated publisher review
+
+Reviewed the first-parent delivery at `8c312c9d191b004751047cbe76392219cc53ef47` against
+[cascade/DESIGN.md](../../../cascade/DESIGN.md),
+[the Epic design](../../../cascade/epic/DESIGN.md) and
+[the Feature design](../../../cascade/feature/DESIGN.md).
+The delivery keeps the existing supervisor, Git remote, forge and registry boundaries.
+The Feature and Teams native Code views add the repair, final authority check,
+leased source write and interrupted-publication reconciliation within their existing components.
+
+In [the publisher](../../../cascade/team_review_recovery.py), the final check for a
+registered forge review compares the observed review pair and material check obligations,
+rechecks owner authority, local candidate and advertised heads, then checkpoints the
+operation before the leased write. On restart, reconciliation matches the checkpoint
+and green receipt to the original review generation and advertised candidate/target pair.
+For a registry record with a forge adapter it also requires a matching forge observation.
+An unversioned record without an adapter skips that observation. The shared design's
+restart description should qualify that distinction. This compatibility path supplies
+no evidence for a live GitHub review or for Feature 002's predecessor-history binding.
+
+The Lead reported 196 passing source-contract tests on integration. Task 003 owns
+the exact-candidate render, browser traversal, production journeys and independent
+acceptance. Its closeout should disposition the legacy documentation qualification
+alongside the normal and refused restart traces.
+
+### Mandatory Recovery contract evidence on the integrated candidate
+
+Task 003 exercised candidate `7ce3174e8a239f6c1cbcdba27cf7bf45d08d2c44`
+with a scripted GitHub conclusion. A fresh skipped run produced a restored
+receipt and War Room projection. Source inspection confirms the same mapping
+for neutral. Only the skipped case has the reported end-to-end reproduction.
+
+In [tracking.py](../../../cascade/tracking.py), the GitHub adapter calls
+`_check_state` before storing the run status. That helper also serves GitLab
+pipeline and job reads. In [incident_postcheck.py](../../../cascade/watchdog/incident_postcheck.py),
+`record_mandatory_check_restoration` checks the published pair, policy, producer
+and distinct run generation, then tests the normalized status for success.
+The persisted receipt can therefore identify the right run while overstating
+its outcome. The [Watchdog design](../../../cascade/watchdog/DESIGN.md)
+owns this receipt under `REQ-WATCHDOG-CHECK-002` and links its native
+`cascade-watchdog-code` view.
+
+Feature decision `dec_018` routes the shared evidence contract to Epic 065.
+The owner should account for existing adapter consumers and persisted rows
+whose normalized status alone cannot distinguish these conclusions. On the
+corrected revision, the independent verifier needs the same original review,
+policy and producer for each outcome, with fresh run evidence at the exact
+published head. Verify that success restores the receipt, skipped and neutral
+retain the prerequisite, and the projected result agrees after reload.
+
+This review changes only the work record. The finding follows the existing
+forge, registry, Watchdog and projection boundaries. Any correction to the
+stored run evidence or its consumer belongs in the correction owner's design
+and Code-view review. Live supervisor publication remains a separate
+custodian-authorized check. This architecture trace did not rerun the journey.

@@ -2,7 +2,7 @@
 id: task_065_003_003
 title: Independently verify integrated retained-owner authority and exact publication
 tier: task
-status: backlog
+status: completed
 parent: feat_065_003
 children: []
 depends_on:
@@ -11,7 +11,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: c2f15212765597e6812fe814ba29770221423899
+parent_rev: 1bc2b220cd58a6b9f3311d7571147e25c59b3ca1
 created: '2026-12-24'
 updated: '2026-12-24'
 provider: codex

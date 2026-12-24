@@ -2,7 +2,7 @@
 id: task_065_003_002
 title: Publish exact leased owner repairs and reconcile interrupted publication
 tier: task
-status: backlog
+status: completed
 parent: feat_065_003
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 24b561103e44978b4aa899e728517327c93e0c8a
+parent_rev: 1bc2b220cd58a6b9f3311d7571147e25c59b3ca1
 created: '2026-12-24'
 updated: '2026-12-24'
 provider: codex
