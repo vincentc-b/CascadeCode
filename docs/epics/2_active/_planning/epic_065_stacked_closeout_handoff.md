@@ -1311,3 +1311,46 @@ the correction proposal remains Feature-owned and must be reviewed before
 dispatch. All Feature 002 F1–F5, legacy provenance and live GitHub authority
 holds remain. No dependency, lifecycle, approval, live ref or acceptance waiver
 changed. This is a sequencing and ownership correction, not a runtime fix.
+
+## Architect relay: cycle-free mandatory-result correction
+
+Epic Architect decision `dec_028` concurs with `dec_027`. Feature 003 owns the
+single bounded shared mandatory-conclusion correction because Feature 004 is
+canonically downstream and cannot satisfy a prerequisite to Feature 003
+completion. Feature 004's dependency stays unchanged, and it retains independent
+integrated convergence, accepted-review, closeout and audit acceptance after the
+corrected Feature 003 candidate is delivered. Feature 003 must deduplicate work,
+preserve completed Tasks and immutable Task 003 evidence, and use a supported
+guarded lane for independent verification of the actual corrected candidate.
+
+The technical contract from `dec_026` is unchanged. Preserve raw forge
+conclusion or an explicit actual-pass predicate from
+[`_github_check_results`](../../../../cascade/tracking.py) and
+[`_check_state`](../../../../cascade/tracking.py) through the review snapshot to
+[`record_mandatory_check_restoration`](../../../../cascade/watchdog/incident_postcheck.py).
+Only a fresh actual `success`/`passed` result for the original mandatory name and
+producer, distinct current run, unchanged policy and exact published pair may
+restore. Skipped, neutral, missing, pending, cancelled, stale, moved or malformed
+evidence stays non-restoring. Optional/forge-only presentation, authority,
+lease, budget and publication/accepted-merge separation remain intact.
+
+Landscape/context, containers and component ownership remain unchanged. Code and
+supplementary behavior require final-diff reconciliation: shared and Watchdog
+DESIGN.md, source contract, and `cascade-watchdog-code` must expose the changed
+snapshot/normalization/restoration declarations and relationships with real
+source anchors and kinds. The current view includes `merge_request_snapshot` and
+`record_mandatory_check_restoration` but not `_github_check_results` or
+`_check_state`, so the correction proposal cannot rely on the existing view as
+complete implementation coverage. War Room DESIGN and its HTTP/dashboard Code
+views require an actual update only if schema or consumer behavior changes;
+otherwise record a concrete read-only-projection no-change reason.
+
+Feature 003 must verify true success and all refusal controls, repeated
+observation, persisted reload agreement, interruption/restart, source contracts
+and context-to-Code navigation with Level up, deep links, pinned source and
+bounded warm reuse. No Epic DESIGN/model edit or architecture publication is
+made here because the reviewed current source still contains the defect and the
+Feature-owned corrective proposal is not yet published. Live GitHub authority,
+Feature 002 F1–F5/legacy provenance and human gates remain separate blockers. No
+implementation, early downstream dispatch, dependency bypass, approval change,
+ref mutation or acceptance waiver is authorized.

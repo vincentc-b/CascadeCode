@@ -508,3 +508,65 @@ full pinned Code navigation. The detailed impact inventory is in the
 Live GitHub authorization and Feature 002 legacy provenance remain separate
 external holds. No implementation, early Feature 004 dispatch, dependency
 bypass, approval renewal or acceptance waiver is authorized by this routing.
+
+## Architect disposition: cycle-free mandatory-result correction
+
+Epic Architect decision `dec_028` accepts the ownership and sequencing change
+in `dec_027`. Feature 004 depends on active Feature 003, so Feature 004 cannot
+deliver a prerequisite to Feature 003 acceptance without bypassing the canonical
+dependency gate. Keep that dependency unchanged. Feature 003 owns exactly one
+bounded correction and a supported independent verification lane for the exact
+corrected integrated candidate; it must deduplicate first, preserve completed
+Tasks 001/002 and Task 003's immutable evidence, and must not reopen a completed
+verifier or treat the earlier candidate as corrected-candidate acceptance.
+
+The correction remains the interface identified in `dec_026`. Current
+[`_check_state`](../../../../cascade/tracking.py) maps `neutral` and `skipped` to
+`success`; [`_github_check_results`](../../../../cascade/tracking.py) stores only
+that normalized status; and
+[`record_mandatory_check_restoration`](../../../../cascade/watchdog/incident_postcheck.py)
+therefore cannot distinguish an actual passing original mandatory run from the
+reported skipped control. The corrective proposal must retain a raw conclusion
+or an explicit actual-pass predicate through the persisted snapshot and require
+a fresh `success`/`passed` result for the original name and producer, a distinct
+run identity, unchanged required-check policy and the exact published source and
+target heads. Skipped, neutral, missing, pending, cancelled, stale, moved or
+malformed evidence must remain non-restoring. Existing optional and forge-only
+display behavior, publication authority, exact lease, incident budget and
+delivery/accepted-merge separation remain unchanged.
+
+Architecture impact is bounded but not diagram-free. Landscape/system context
+and containers are unchanged because the same operator, Cascade, forge,
+supervisor, repository and durable ledgers participate. Component ownership is
+unchanged because Watchdog still owns review snapshot normalization and
+restoration while War Room remains a read-only projection. Code and behavioral
+views are affected. The existing `cascade-watchdog-code` view exposes
+`merge_request_snapshot` and `record_mandatory_check_restoration` but not the
+producer helpers `_github_check_results` and `_check_state`; the Feature proposal
+must add or otherwise expose every changed producer declaration with real
+`cascade.sourcePath`, `cascade.sourceSymbol`, `cascade.parent`, declaration kind
+and producer-to-restoration relationships. Reconcile
+[`cascade/DESIGN.md`](../../../../cascade/DESIGN.md),
+[`cascade/watchdog/DESIGN.md`](../../../../cascade/watchdog/DESIGN.md), the model,
+source contract and supplementary actual-pass/refusal/replay/restart flow.
+
+War Room must reload and project the same durable unverified/restored result as
+Watchdog. If neither its persisted schema nor consumer changes, record a concrete
+no-change reason for [`cascade/war_room/DESIGN.md`](../../../../cascade/war_room/DESIGN.md),
+`cascade-war-room-http-code` and `cascade-dashboard-code`; otherwise update the
+actual changed nodes and links. Exact-candidate evidence must cover true success;
+skipped/neutral/missing/pending/cancelled/stale/moved and malformed controls;
+optional/forge-only compatibility; repeat observation; interruption/restart;
+source-contract validation; and context → container → component →
+`cascade-watchdog-code`, Level up, deep links, pinned source and bounded warm
+reuse. Feature 004 retains downstream integrated convergence, accepted-review,
+closeout and audit acceptance after Feature 003 completes.
+
+This architect disposition changes ownership and sequencing only. The reviewed
+current source and model still exhibit the defect and incomplete Code-view
+producer path, so no Epic DESIGN/model edit or architecture publication claims a
+fix. Feature 003 must publish its exact corrective proposal before dispatch and
+reconcile the final implementation diff before acceptance. Live GitHub
+authorization, Feature 002 F1–F5 and legacy provenance, human review and required
+forge checks remain separate holds. No implementation, dependency bypass,
+approval renewal, live ref mutation or acceptance waiver is authorized.
