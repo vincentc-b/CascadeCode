@@ -404,3 +404,44 @@ runtime tests were rerun. Task 001 remains gated; Task 002 correction and Task
 004 independent verification retain their existing scope. F1–F5, authenticated
 legacy provenance/current authority, live GitHub, verified UI inputs/evidence,
 human review/merge and accepted-CI holds remain.
+
+## Terminal publication recovery: Architect disposition
+
+Epic Architect decision `dec_035` preserves the current exact tuple and both
+terminal receipts. The applicable identities are plan
+`846984d1da8f3d756786b1f17377e598c3e7feac`, architecture
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`, request
+`e6658195acfa5d7f158bb30822ffc66ee74e3549`, reviewed tuple digest
+`a38d6c2b42fda01ba3f143bcc8ade213a6e96fb60b0b5152b5764a0791f408e9`,
+publication
+`architecture-publication-feda4df1616bb9507c78b6c8a9f6614c2b5fd3dffadff7d8e1c65c3c0040f24c`
+and render
+`c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`.
+
+Read-only review of `cascade/workspace/architecture_publication.py` confirms
+that exact replay returns a stored terminal result. Watchdog reconciliation
+advances pending rows and repairs only an interrupted terminal hold release;
+the sole publication reopen rule is `superseded / artifact_changed`.
+`cascade/workspace/c4_scheduler.py` catches the bounded render wait
+`TimeoutError` through `OSError` and records `invalid_artifact`.
+`cascade/feature/audit_recovery.py::retry_owned_publication` admits only
+integration-branch or review-health/rebase actions. No exposed Epic or Feature
+operation recovers this architecture publication/render pair.
+
+The architecture-publication runtime owner must supply either a supported
+authenticated dual-layer recovery or a separately approved corrective plan.
+The operation must preserve failed receipts and attempt bounds; recheck the
+current plan, generation, baseline and all pinned digests; serialize competing
+recovery; and define interruption/restart behavior before producing a review
+unit. Any runtime change must inventory affected source symbols and views,
+reconcile the owning workspace DESIGN and native Code view, and verify focused
+normal, timeout, refusal, concurrent and restart paths. The Feature Architect
+then republishes through the ordinary exact-tuple gate.
+
+Do not reset either ledger, replay the failed request, manufacture a plan or
+artifact revision to obtain a new identity, use generic Feature recovery, or
+waive dispatch. The current architecture proposal itself remains unchanged at
+every C4 level, so this coordination disposition requires no DESIGN/model edit
+or render. `supervise_child(inspect)` reports Feature 004 active with no
+incidents. Task and acceptance ownership and all existing holds remain as
+recorded above.

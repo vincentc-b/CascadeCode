@@ -1410,3 +1410,30 @@ artificial plan revision, further identical replay, approval change, duplicate
 Task or dispatch bypass is authorized. Feature Architect retains publication
 ownership; dispatch and all separate acceptance prerequisites remain gated.
 This planning relay does not establish external-owner delivery or recovery.
+
+## Architect relay: terminal architecture-publication recovery
+
+Epic Architect `dec_035` confirms that the current Feature 004 tuple remains
+valid but cannot progress through any exposed recovery operation. Preserve plan
+`846984d1d`, architecture `54332f7fc`, request `e6658195a`, tuple digest
+`a38d6c2b42fda01ba3f143bcc8ade213a6e96fb60b0b5152b5764a0791f408e9`,
+publication `architecture-publication-feda4df1...` and render
+`c4-render-ee06a473...` exactly, including their failure history.
+
+Source review confirms terminal publication replay is immutable except for the
+unrelated `superseded / artifact_changed` rule; periodic reconciliation cannot
+reopen it; the bounded scheduler timeout is persisted as `invalid_artifact`;
+and Feature publication retry handles only branch/review actions. The runtime
+owner must provide an authenticated, bounded dual-layer recovery or a separately
+approved corrective plan with current-plan/generation/baseline/digest checks,
+single-writer behavior, durable restart handling, focused tests and owning
+DESIGN/native Code reconciliation. No ledger reset, tuple churn, generic Feature
+recovery, dispatch bypass or identical replay is authorized.
+
+This disposition changes no accepted architecture or product behavior. The
+reviewed landscape/context, containers, components, Code views and behavior
+remain pinned at `54332f7fc`, so no new design/model publication is warranted
+until a concrete runtime correction is proposed. Feature 004 remains active
+without a supervision incident; Tasks remain undispatched. F1–F5, legacy
+provenance/current authority, live forge authorization, UI evidence, human
+review/merge and accepted-CI gates remain open.
