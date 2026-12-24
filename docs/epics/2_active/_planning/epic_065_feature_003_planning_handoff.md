@@ -196,3 +196,54 @@ Feature 003 must return its F2 causal evidence without claiming predecessor
 acceptance. Feature 004 retains integrated convergence and accepted-review
 closeout. No duplicate correction, verifier, lifecycle transition, approval or
 recovery action is authorized by this decision.
+
+
+## Manager relay: delivered original-scope authority correction
+
+Epic `dec_021` records Feature-reported Task 001 delivery at
+`a8b58d714f17a9b221e8ee739db6fff9061c9162`. Read-only inspection of that
+merge's `cascade/feature/repair.py::repair_task_authorized`,
+`open_review_scope_authorized`, Feature DESIGN.md and
+`docs/task_artifacts/task_065_003_001_closeout.md` confirms the documented
+separation of live-child authority and original accepted-scope proof. The
+closeout reports that baseline `89bef7844` dispatched the missing-receipt
+negative as well as all three original-approval journeys. Delivery therefore
+addresses a demonstrated scope-proof bypass, rather than requiring fabricated
+approval renewal.
+
+The supported prerequisite is the original timestamp, mode and digest,
+authenticated committed pre-introduction and introduced documents, unchanged
+current material and live action/event plus exact named or persisted child.
+Review route, current target and retained budget also remain bound. Only the
+exact marker is restored for comparison; a completed scope-mode predecessor may
+account for its exact retained terminal Closeout when preceding material matches
+the original receipt. Exact mode retains full-body semantics. Missing provenance,
+changed material, lost authority, wrong generation or unrelated child retains
+refusal or ordinary approval. This does not establish the missing Feature 002
+legacy publication source/normalized-tip/lease binding.
+
+Task 002 remains the publisher slice. Independent Task 003 must verify the actual
+001+002 integrated candidate, original parent-request, mandatory-check and
+advanced-target-conflict journeys without fixture renewal, and negative/restart
+controls. The implementation closeout and its reported tests/browser evidence
+are delivery evidence, not independent integrated acceptance. Feature 002's
+F1–F5 and completed-lifecycle verifier disposition remain; Feature 004 retains
+integrated convergence and closeout acceptance.
+
+The closeout reports no GitHub token environment and unsuccessful credential
+lookup. It does not prove a denied push or universal credential absence. Live
+acceptance still needs an authorized disposable production review, exact
+source/target pins, and a supported supervisor credential/policy operation for
+source publication and checks. Feature 003 must identify that concrete route or
+report the external prerequisite. No credential acquisition, source push,
+operator permission, approval renewal or new Task is authorized by this relay.
+
+Architecture review for this planning-only change: read the delivered Feature
+repair design and Task closeout against the source above. Reported delivery
+updates shared, Agent, Epic, Feature, Task and Watchdog designs, model/contract
+and affected native Code views. Their exact final reconciliation and independent
+navigation remain Feature-owned. The relay changes no actors or external systems
+(landscape/context), runtime/data boundaries (containers), collaborators
+(components), declarations (Code), or execution/restart contract (behavior), so
+no DESIGN.md/C4 edit or new publication is warranted here. No tests, rendering
+or browser checks were rerun; no architecture sign-off is claimed.

@@ -1107,3 +1107,27 @@ legacy provenance prerequisite and Feature 004 retains integrated convergence
 and closeout. The detailed full-stack inventory, verification requirements and
 no-change rationale for this planning relay are recorded in the
 [Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-authority-and-scope-remain-separate).
+
+
+## Manager relay: delivered F2 correction, acceptance retained
+
+Epic `dec_021` records Feature 003 Task 001 delivery
+`a8b58d714f17a9b221e8ee739db6fff9061c9162`. Its baseline missing-receipt
+negative dispatched despite live child/event authority; the delivered correction
+adds independent accepted-scope proof. Original timestamp/mode/digest,
+authenticated predecessor/current material, exact repair marker and live
+child/event/review/target/budget bindings are required. Completed scope-mode
+predecessors may account only for the exact retained terminal Closeout;
+exact-mode full-body semantics and ordinary approval gates remain. Missing proof
+or material changes retain refusal/normal approval.
+
+Relay to Features 002 and 004 as the supported F2 authority prerequisite, not
+independent acceptance. Feature 003 Task 003 must verify all three no-renewal
+production journeys on the actual 001+002 candidate. Feature 002 F1–F5,
+completed-lifecycle independent-verifier obligation and missing legacy publication
+binding remain unchanged. Feature 004 retains convergence/closeout acceptance.
+Live disposable GitHub source publication/check and production credential/policy
+proof remain external prerequisites; no live operation is authorized here.
+Source/design review, evidence distinctions and full-stack no-change rationale
+are recorded in the [Feature 003 handoff](epic_065_feature_003_planning_handoff.md#manager-relay-delivered-original-scope-authority-correction).
+No tests rerun, duplicate Task, implementation, scope or approval change.
