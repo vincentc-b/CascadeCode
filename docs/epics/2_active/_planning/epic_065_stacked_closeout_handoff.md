@@ -2512,3 +2512,41 @@ persistence or recovery behavior. No runtime tests were duplicated during the
 independent Task's execution. Only this owned planning handoff changed;
 verification: Git pin and scoped-diff inspection, `git diff --check`. Release
 the parent turn for independent child delivery and supervisor integration.
+
+## Architect reconciliation: integrated fixture candidate awaits independent proof
+
+Architecture reconciliation independently inspected Feature 005 Task 001 merge
+`040300c05055a0a154ffe97011f703e537acac2e`, tree
+`788db7f6fe9443aad7361af9f5b1b683fd9f0923`. Its first-parent diff is confined
+to `tests/boss/test_completion_reconcile.py`. The corrected fixture now creates
+the registered Epic integration worktree, persists a current merged observation,
+binds green CI to the exact merge SHA and observed target, advances that target,
+and retains the pending, once-only completion and empty-replay assertions.
+Production behavior and its fail-closed ordering are unchanged.
+
+The full architecture stack remains accurate. `cascade-context` and
+`cascade-containers` retain the same actors and runtime boundaries;
+`cascade-supervisor-components` retains the same Boss responsibility; and native
+Code view `cascade-boss-code` already links the completion sweep, accepted-review
+generation gate, exact merge-CI evidence, Epic-target reachability and replay.
+The owning `cascade/DESIGN.md` and `cascade/boss/DESIGN.md` already describe the
+normal transition and the missing/stale observation failure and retry paths.
+The merge changes no source symbol, interface, persistent state, lifecycle,
+restart behavior or navigation edge. The accepted `no_diagram_change`
+architecture review for Feature plan `46c3593869c3c6798a45f2a25006042cdfece41a`
+therefore remains current; no DESIGN.md or C4 publication is warranted.
+
+Feature 005 was instructed to keep Task 002 separate and independently verify
+this exact commit/tree, including missing-observation refusal, current merged
+observation with applicable exact-merge CI, Epic-target reachability, once-only
+completion and replay. Evidence from another tree does not transfer. Features
+001/002 recovery reconciliation remains sequenced after that result, and all
+non-focused Epic acceptance holds remain open. No new architecture decision is
+needed under `dec_042` and `dec_045/046`; Epic PR publication remains gated.
+
+Verification: scoped Git object and first-parent diff inspection; design/model
+trace through `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`,
+`architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl` and
+`views.dsl`; canonical child inspection; and `git diff --check`. No runtime test
+was duplicated while the independent verifier is active. Release this parent
+turn for Task 002 delivery.
