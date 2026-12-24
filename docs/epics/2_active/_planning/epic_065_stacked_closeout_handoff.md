@@ -755,3 +755,61 @@ new bounded recovery mechanism requires its approved proposal. Automatic
 one-pin inference, generalized migration or synthesized authority remains an
 Epic amendment. Feature 003 retains the separate dispatch-approval interaction,
 and Feature 004 retains integrated convergence and closeout acceptance.
+
+
+## Bounded legacy proposal: conditional planning disposition
+
+Epic Manager decision `dec_013` reviews Feature 002 `dec_012` at
+`7b9333d7272c9d2546574060d63604bc2b53dfeb` through scoped Cascade `read_doc`.
+The proposal is consistent with existing Feature 002 publication-history scope
+as a conditional corrective-planning direction. It is not approval of an
+implementation, a recovery operation, an authenticated record or Feature
+acceptance. No Epic scope amendment is required for that bounded direction.
+
+The actual legacy case still has no established authenticated contemporaneous
+binding. Feature 002 history owner must identify the real evidence source,
+repository/review operator or custodian, independent authenticating actor,
+immutable record identity and supported consuming operation. A hypothetical
+backup or a newly constructed positive fixture does not establish recovery of
+the reported historical case. Keep that required journey blocked under
+`dec_011` until its evidence and current authority prerequisites are met.
+
+Prefer existing safeguarded prepare from the authenticated original boundary.
+If it cannot consume proven evidence, the Feature must publish a concrete
+case-bound corrective plan through normal Feature approval and Architect
+review before implementation: specify trust and authority checks, exact tuple,
+single-writer/CAS fences, durable receipt/ref ordering, refusal and restart,
+independent positive/negative controls and the design/model proposal. This
+Epic disposition does not approve that still-unspecified mechanism. Automatic
+one-pin inference, fabricated historic binding, generalized migration or
+expanded authority requires an explicit Epic amendment. If no real record can
+be obtained, report the exact missing input and accountable operator; safe
+refusal preserves safety but does not satisfy recovery acceptance.
+
+The verifier lifecycle already has a disposition in Epic `dec_012`: preserve
+completed Task 003 and its findings, deduplicate the canonical inventory, and
+plan one successor independent verifier dependent on Tasks 003 and 004. Dispatch
+only after Task 004 integrates and normal guarded planning, architecture and
+approval prerequisites pass. Pin the actual corrected candidate, carry F1–F5
+with explicit dispositions, and preserve independence. No extra Epic permission
+is needed for that previously authorized planning lane; no Task is minted or
+dispatched here. Task 004 remains the sole continuation correction. Feature 003
+retains approval/dispatch authority; Feature 004 retains independent integrated
+convergence and closeout acceptance.
+
+Design review: inspected shared `cascade/DESIGN.md` publication safeguards,
+Feature `cascade/feature/DESIGN.md` delivery and generation-bound repair,
+`cascade/feature/publication.py` prepare/ref recovery, and existing Feature 002
+architecture handoff. The local implementation is not the unintegrated Feature
+candidate; this review does not certify its bytes. This disposition adds no
+actor/system, runtime/store, component edge or source symbol, so landscape and
+context, containers, components, native Code and behavior need no edits for
+this planning decision. The proposed mechanism still needs Feature-owned
+`cascade-feature-components`/`cascade-feature-code` impact review, owning Feature
+DESIGN persistence/refusal/restart flow and real source anchors. Shared
+`cascade/DESIGN.md`/`cascade-teams-code` changes depend on actual shared-contract
+impact. Normal/failure traces, context-to-Code, Level up, deep links and pinned
+source verification remain prerequisites of any approved implementation.
+No DESIGN/model change, architecture publication or sign-off is claimed here.
+Validation: `git diff --check`; no product or child acceptance tests rerun.
+Existing scope, human approval and prior evidence remain preserved.
