@@ -943,9 +943,19 @@ def _record_task_planning_wait(
     if previous.get("generation") == generation:
         return
     observed_at = datetime.now(timezone.utc).isoformat()
-    blocker = {**facts, "generation": generation, "detail": detail, "observed_at": observed_at,
-               "first_observed_at": (previous.get("first_observed_at", observed_at)
-                                     if previous.get("reason") == reason else observed_at)}
+    approval_wait = reason.startswith("feature_approval_")
+    blocker = {
+        **facts,
+        "task_id": task.id,
+        "generation": generation,
+        "detail": detail,
+        "accountable_role": "operator" if approval_wait else "feature_architect",
+        "observed_at": observed_at,
+        "first_observed_at": (
+            previous.get("first_observed_at", observed_at)
+            if previous.get("reason") == reason else observed_at
+        ),
+    }
     # Pending renders and approval waits need no repeated paid team turns.
     # An architecture refusal is durable on the parent's normal queue; the
     # queue cursor and supervisor deliver it again after interruption.
@@ -954,7 +964,7 @@ def _record_task_planning_wait(
         if not any(event.type == "TaskPlanningEvidenceRefreshRequested"
                    and event.payload.get("generation") == generation for event in events):
             _emit(root, parent.id, "TaskPlanningEvidenceRefreshRequested", {
-                **blocker, "task_id": task.id,
+                **blocker,
                 "instruction": ("Feature Architect: reconcile accepted Task deliveries and publish "
                                 "planning architecture for the current Feature plan. Feature Lead: "
                                 "verify the current scope and surface any required operator approval. "

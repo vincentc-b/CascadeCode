@@ -1090,7 +1090,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 if "review_context" in body else None
             payload = approve_feature(
                 feature_id, root=self.server.root, review_context=context,
-                expected_scope_revision=body.get("expected_scope_revision"),
+                **({"expected_scope_revision": body["expected_scope_revision"]}
+                   if "expected_scope_revision" in body else {}),
             )
         except ApprovalSelectionError as exc:
             payload = exc.to_dict()
