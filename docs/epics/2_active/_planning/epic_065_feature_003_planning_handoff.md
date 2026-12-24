@@ -247,3 +247,69 @@ navigation remain Feature-owned. The relay changes no actors or external systems
 (components), declarations (Code), or execution/restart contract (behavior), so
 no DESIGN.md/C4 edit or new publication is warranted here. No tests, rendering
 or browser checks were rerun; no architecture sign-off is claimed.
+
+## Architect disposition: delivered scope proof reconciled
+
+Epic Architect decision `dec_022` accepts Task 001 merge
+`a8b58d714f17a9b221e8ee739db6fff9061c9162` as the supported F2
+dispatch-authority prerequisite within Feature 003's existing boundary. It is
+not independent integrated acceptance. Task 002 still owns exact leased
+publication and interrupted-publication recovery; Task 003 must exercise the
+actual Task 001 plus Task 002 candidate without fixture approval renewal.
+
+The first-parent implementation trace separates the two required proofs.
+Watchdog `_dispatch_task` treats either the repair marker or the open-review
+action as requiring `repair_task_authorized`, even when ordinary approval looks
+current. That gate joins the exact named or persisted child and durable
+`FeatureRepairAuthorized` event to `open_review_scope_authorized`. The latter
+authenticates the committed pre-introduction and introduced blobs, original
+review URL/forge/branches/heads, current target checkout and any live incident
+budget. `repair_scope_approved` then compares the saved approval timestamp,
+mode and digest with both the committed predecessor and current retained
+material after reversing only the exact introduction marker. A scope-mode
+completed predecessor may account for its one terminal Closeout only when the
+preceding material still matches the accepted digest; exact mode retains
+full-body comparison. Missing proof, changed material, wrong review generation,
+lost action/event, unrelated child or changed target therefore records a typed
+planning wait before Task branch creation. Restart rereads the same action
+ledger, approval receipt, event stream and Git blobs; no process-local success
+is required.
+
+The delivered architecture matches that behavior. Landscape and context remain
+unchanged because the operator, owner teams, provider and forge are unchanged.
+Containers remain unchanged because the supervisor, provider process,
+repositories/worktrees and existing ledgers retain their runtime and persistence
+boundaries. `cascade-supervisor-components` and `cascade-team-components` retain
+the Agent, Epic, Feature, Task and Watchdog owners while making their guarded
+dispatch and validated-delivery collaborations explicit. The affected native
+views are `cascade-agent-code`, `cascade-epic-code`, `cascade-feature-code`,
+`cascade-task-code` and `cascade-watchdog-code`. New source-linked Feature nodes
+cover `repair_scope_approved`, `open_review_scope_authorized`,
+`repair_verifier_candidate`, `bounded_owner_turn_material` and
+`_after_feature_lead`; the Agent owner-directive and Watchdog dispatch links show
+their callers. The Task receipt remains the immutable implementation/verifier
+delivery source. The owning behavioral diagrams cover normal dispatch,
+fail-closed scope refusal, bounded owner continuation and restart from durable
+state.
+
+Reviewed `cascade/DESIGN.md`, `cascade/agent/DESIGN.md`,
+`cascade/epic/DESIGN.md`, `cascade/feature/DESIGN.md`, `cascade/task/DESIGN.md`
+and `cascade/watchdog/DESIGN.md` against the first-parent source/model diff, plus
+the landscape, context, container, two supervisor component and five affected
+native Code views. Source paths, declaration kinds and contract entries for the
+new nodes resolve at the delivered commit. `git diff --check` passed. An
+archive of the exact merge passed
+`/opt/conda/bin/python3.12 -m pytest -q tests/workspace/test_c4_source.py` with
+192 tests in 58.57 seconds. The Task closeout records pinned render and browser
+navigation evidence, but this Epic review did not independently rerun rendering
+or Chromium. Task 003 retains Explore-to-Code, Level up, deep-link, pinned-source,
+warm-reuse and render-bound verification on the final integrated candidate.
+
+The delivered commit is not yet an ancestor of the Epic integration branch and
+is not the final Task 001 plus Task 002 tuple, so no Epic architecture
+publication is appropriate. Feature 002 retains F1–F5, its completed-lifecycle
+verification obligation and unauthenticated legacy publication binding.
+Feature 004 retains independent convergence and accepted-review closeout. Live
+disposable-review publication and credential/policy proof remain external
+acceptance prerequisites. No approval renewal, duplicate verifier, recovery
+action, source push or scope expansion is authorized by this disposition.

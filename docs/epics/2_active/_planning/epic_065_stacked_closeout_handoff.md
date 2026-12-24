@@ -1131,3 +1131,26 @@ proof remain external prerequisites; no live operation is authorized here.
 Source/design review, evidence distinctions and full-stack no-change rationale
 are recorded in the [Feature 003 handoff](epic_065_feature_003_planning_handoff.md#manager-relay-delivered-original-scope-authority-correction).
 No tests rerun, duplicate Task, implementation, scope or approval change.
+
+## Architect relay: delivered F2 prerequisite reconciled
+
+Epic Architect decision `dec_022` accepts Feature 003 Task 001 merge
+`a8b58d714f17a9b221e8ee739db6fff9061c9162` as the supported F2
+dispatch-authority prerequisite, not independent acceptance. The delivered
+path now requires the saved approval timestamp/mode/digest, committed
+pre-introduction and current retained scope, live review/action/event and exact
+named or persisted child before Watchdog can dispatch a repair Task. Missing or
+changed proof remains fail-closed before Task branch creation and restart uses
+the same durable receipt, event, action and Git evidence.
+
+The first-parent architecture review confirms unchanged landscape/context and
+container boundaries, existing Agent/Epic/Feature/Task/Watchdog component
+ownership, and source-linked updates to their native Code views. The exact
+merge passed `git diff --check` and 192 source-contract tests. Rendering,
+browser navigation, the three no-renewal production journeys, live disposable
+review publication and credential/policy proof remain final-candidate evidence;
+they are not inferred from this delivery. Feature 003 Task 002 and Task 003
+retain those obligations. Feature 002 F1–F5 and legacy provenance remain open;
+Feature 004 retains convergence/closeout. The full source, lifecycle and
+diagram-impact trace is in the
+[Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-delivered-scope-proof-reconciled).
