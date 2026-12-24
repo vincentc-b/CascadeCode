@@ -1,0 +1,125 @@
+# Feature 004 planning handoff
+
+## Canonical basis and sequencing
+
+Epic Manager decision `dec_029` reconciles the planning-start event with current
+canonical state: Features 001–003 are completed; Feature 004 is active with four
+existing Tasks. `supervise_child(feat_065_003, inspect)` returns completed with
+no incidents. This permits Feature 004 planning; it does not certify predecessor
+acceptance or establish a mandatory-result correction. The Epic spec was updated
+through Cascade `write_doc` at `fef54b7a78c79d394da06ad22370c8dff86d20c2`.
+
+The original dec_027/028 dependency cycle no longer exists. Supersede only their
+correction routing: Task 002 owns the single bounded shared mandatory-result
+correction in its existing Watchdog/postcheck boundary; Task 004 independently
+verifies the actual integrated candidate. Preserve completed Feature 003 Tasks
+and their immutable findings. No reopening, fifth Feature, duplicate corrective
+Task/verifier, approval renewal or dependency bypass is authorized.
+
+Feature Lead must persist this reconciliation in its active plan and existing
+Task contracts, deduplicate before changing work, and obtain ordinary
+Lead/Architect approval and exact architecture publication before execution.
+The Epic cannot edit active Feature or Task specs. Return actual contract and
+publication revisions, or a precise guarded refusal requiring parent action.
+
+## Existing Task boundaries
+
+| Task | Required outcome and acceptance ownership |
+|---|---|
+| 001 | Diagnose and correct accepted stacked-child reconciliation and authorized Epic closeout. Retain the two named stacked regressions and all-child inventory, exact accepted merge/CI/target proof, active versus unexecuted repair guards, one durable closeout intent, restart and concurrent sweep controls. |
+| 002 | Diagnose the separate split-root audit-dispatch boundary and independent postchecks. Own the shared mandatory-result correction and scoped implementation controls. Compare exact baseline/candidate; do not conflate this incident with Feature 002 receipt continuation. |
+| 003 | Existing War Room Operate surface: actual operation, accountable owner, evidence freshness, waiting and concrete next prerequisite. Keep shared tokens/components and sanitized read-only projection. |
+| 004 | Single independent final integrated verifier: all delivered changes, Feature 002 F1–F5 fallback, Feature 003 publication/authority and mandatory-result consumer evidence, final architecture/navigation and rendered UI. No implementation self-check substitutes for independent acceptance. |
+
+Keep the existing sequence 001 → 002 → 003 → 004 and final dependencies on all
+implementation Tasks. If Task 002's correction needs independent acceptance
+before a later action, use supported existing gates and report the blocker;
+never treat a completed predecessor document as that acceptance.
+
+## Mandatory-result contract
+
+Current `cascade/tracking.py::_check_state` maps skipped/neutral to success;
+the delivered correction is not established. Follow `_github_check_results`
+through the review snapshot to
+`cascade/watchdog/incident_postcheck.py::record_mandatory_check_restoration`.
+Preserve raw conclusion/provenance or an explicit actual-pass predicate so only
+a fresh actual success/passed original mandatory result restores checks,
+including known-empty forge-required policy. Candidate validation or source
+publication does not prove a mandatory run occurred.
+
+Bind original review and published pair, mandatory producer/name, unchanged
+policy and a distinct current run. Preserve optional/forge-only behavior,
+current authority, exact source lease and finite budgets. Verify true success;
+skipped, neutral, missing, pending, cancelled, stale, moved and malformed
+refusals; repeated observations, interruption/restart and persisted Watchdog/
+War Room agreement after reload. Retain Feature 003's exact publisher contract
+and immutable independent finding as inputs, not corrected-candidate evidence.
+
+## Architecture impact and publication requirements
+
+| Level/views | Ownership, scope and verification |
+|---|---|
+| `cascade-landscape`, `cascade-context` | Existing operator/team/forge responsibility boundaries remain. No new actor or external dependency is proposed; Architect checks this against final diff. |
+| `cascade-containers` | Existing supervisor, worktrees, action/registry/checkpoint stores and War Room remain runtime/data boundaries. No new service or store is proposed. |
+| `cascade-supervisor-components`, `cascade-team-components` | Tasks 001/002 reconcile accepted-review, Boss closeout, Feature and Watchdog interfaces. Change relationships when actual call/ownership contracts change. |
+| `cascade-boss-code`, `cascade-feature-code`, `cascade-teams-code` | Task 001 traces `reconcile_feature_review_completions`, `reconcile_completion`, `_reconcile_stacked_acceptance`, `confirm_epic_complete_result`, `_incomplete_epic_review_children`, `_child_feature_satisfies_closeout`, and `supersede_unexecuted_feature_repair` at their real owning modules. Task 002 reconciles changed Feature/postcheck seams. |
+| `cascade-watchdog-code` | Task 002 owns real normalization/snapshot/restoration declarations and audit dispatch/claim/postcheck anchors, including `_check_state`, `_github_check_results`, `merge_request_snapshot`, `record_mandatory_check_restoration`, `reconcile_open_review_repair` and `dispatch_audit_recovery` where relevant. Verify declaration kinds, source paths, symbols and component ownership; do not imply each module is deployed separately. |
+| War Room HTTP and `cascade-dashboard-code` | Task 003 owns actual projection/UI interfaces. Mandatory-result receipt schema changes require consumer reconciliation; otherwise record why the existing read-only consumer remains valid. |
+| Supplementary behavior | Tasks 001/002 reconcile accepted-child closeout and original incident normal/refusal/restart flows, durable state, budget/claim and replay gates; Task 003 covers projection/reload. |
+
+Owning designs are `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`,
+`cascade/feature/DESIGN.md`, `cascade/watchdog/DESIGN.md`, and
+`cascade/war_room/DESIGN.md`, plus the existing Task/team owners for changed
+interfaces. Reconcile model, views and source contract together. The reported
+Boss proposal `b8dc99d432149ae58d7569d554ad4f55a5911975` is a proposal, not
+accepted final architecture. Feature Architect reviews the full stack and
+publishes its exact tuple before dispatch. Newly implemented symbols need real
+source anchors and native Code ownership in named Task acceptance.
+
+Task 004 checks final source contracts, source/design links, normal and
+failure/restart traces, context → container → component → Code navigation,
+Level up, deep links, pinned source opening, renamed/deleted symbols, warm
+artifact reuse and unchanged render bounds. Report actual measurements and
+limitations. Do not rewrite accepted snapshots or bypass pinned publication.
+
+## Evidence holds and UI constraints
+
+Feature 002 F1–F5 remain explicit. Verify both corrected Watchdog continuation
+journeys, no-renewal original-approval production repairs, second admitted repair
+over retained history, and external acceptance on the exact integrated bytes.
+Legacy recovery remains fail-closed: no authenticated original source/normalized
+tip/remote lease binding or custodian has been established. Reflog, tree equality,
+lone pins and green tests cannot substitute. Preserve the operator/custodian
+relay and current-operation authority prerequisite; no automatic migration.
+
+Live proof needs the exact authorized disposable original-review tuple and
+production actor/credential/policy binding through the supervisor. Request
+metadata only, inject no credentials in work records, and do not infer absent
+supervisor credentials from Task shell observations. Human merge, exact
+accepted-merge CI, intended-target integration and retirement remain distinct.
+Missing external evidence blocks acceptance, not permissible unrelated planning.
+
+For Tasks 003 and 004 confirm `skills/ui-design/SKILL.md` in actual persisted
+metadata and mirrored Skills, not body text alone. Use existing PRODUCT.md,
+War Room UI-DESIGN.md, visual-context API and shared tokens. Verify actual
+completed/publishing/verifying/denied/input-needed states, keyboard focus and
+response links, text status without color alone, and rendered 1280 px/390 px
+views. The observed manifest does not establish the approved Impeccable archive
+and engine locations; record that evidence gap and route exact acquisition
+requirements normally. No dependency installation or upgrade is authorized.
+
+## Manager review and limits
+
+Reviewed canonical Epic/Features and inventory through Cascade, Feature 003
+supervision, shared/Boss/Watchdog/War Room design contracts, current normalization
+source, existing architecture handoffs and scoped UI adapter. This record sets
+ownership and acceptance; it does not sign off the Feature proposal. No product,
+DESIGN.md, C4 model, delegated checkout, lifecycle, ref or dependency was changed.
+The implementation proposal and exact pinned architecture remain Feature-owned;
+no new topology is proposed by this routing disposition. Source/browser/runtime
+tests were not rerun for this planning record. Final Feature architecture review,
+independent runtime/UI evidence and external prerequisites remain open.
+
+Static verification resolved all thirteen named implementation entry points to
+real Python declarations. `git diff --check` passed. Notifications to Features
+002–004 were enqueued through Cascade; delivery/acknowledgement is not asserted.
