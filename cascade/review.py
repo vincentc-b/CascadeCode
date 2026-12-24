@@ -1402,6 +1402,7 @@ def record_feature_review_evidence(
             statuses[name] = status or "unknown"
             checks[name] = {
                 "status": status or "unknown",
+                "actual_pass": check.get("actual_pass") is True,
                 "generation": normalized_generations.get(name),
                 "identity": normalized_identities.get(name, {"name": name}),
                 "source_head": text(check.get("source_head"), 80),
@@ -2100,6 +2101,18 @@ def matching_exact_result_receipt(
                        and action.get("generation") == record.get("current_generation")), None)
         if repair is None or _scoped_repair_authority(repair) != repair_authority:
             return None
+        request = repair.get("request_evidence") or {}
+        scope = request.get("repair_scope") if isinstance(request, Mapping) else None
+        verifier_id = repair.get("reserved_verifier_task_id")
+        if verifier_id or (isinstance(scope, Mapping) and scope.get("independent_task_acceptance") is True):
+            verifier = repair.get("verifier_delivery_receipt")
+            if (not isinstance(verifier_id, str) or not verifier_id
+                    or verifier_id == repair.get("reserved_task_id")
+                    or not isinstance(verifier, Mapping)
+                    or not isinstance(verifier.get("final_validation"), Mapping)
+                    or verifier["final_validation"].get("task_id") != verifier_id
+                    or verifier["final_validation"] != repair.get("verifier_final_validation")):
+                return None
         if review_identity.get("owner_policy_revision") != _optional_file_revision(root / "cascade.toml"):
             return None
         try:
@@ -3052,7 +3065,15 @@ def _delivery_projection(
             phase = "merge_verification_pending"
             evidence_status = "forge_acceptance_observed"
             blocker = "review_generation_changed" if record_generation != repair_generation else "repair_verification_pending"
-            next_prerequisite = "refresh_current_review_generation" if record_generation != repair_generation else "verify_current_review_repair"
+            if record_generation != repair_generation:
+                next_prerequisite = "refresh_current_review_generation"
+            elif (not isinstance(record.get("post_merge_ci"), Mapping)
+                  or record["post_merge_ci"].get("state") != "green"
+                  or record["post_merge_ci"].get("merge_sha") != record.get("accepted_merge_sha")
+                  or record["post_merge_ci"].get("observed_target_sha") != record.get("observed_target_sha")):
+                next_prerequisite = "refresh_exact_merge_checks"
+            else:
+                next_prerequisite = "verify_current_review_repair"
         elif (
             target_integrated
             or (record is None and not reviews_enabled and local_integrated)
@@ -3074,6 +3095,12 @@ def _delivery_projection(
             evidence_status = "accepted_current_generation"
             blocker = "completion_event_missing"
             next_prerequisite = "record_feature_completion"
+        elif (repair and repair_phase == "review_pending"
+              and repair.get("repair_route") == "open_review" and not repair.get("publication_receipt")):
+            phase = "repair_in_progress"
+            evidence_status = "repair_generation_active"
+            blocker = "repair_publication_pending"
+            next_prerequisite = "publish_repair_review"
         elif repair and repair_phase in {"prepared", "authority_recorded"}:
             phase = "repair_requested"
             evidence_status = "repair_admitted"
@@ -3777,6 +3804,7 @@ def _periodic_review_projection(
                 and receipt.get("source_head") == record.get("source_head")
                 and receipt.get("target_head") == record.get("target_head")
                 and receipt.get("check_generation") == common["material_generation"]
+                and (receipt.get("restored") is not True or receipt.get("actual_pass") is True)
                 and view["freshness"] == "current" and view["outcome"] != "unavailable")
             view["restoration"] = {
                 "state": ("restored" if receipt.get("restored") is True else "pending") if current else "stale",
@@ -5312,6 +5340,16 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
             ):
                 _set_acceptance_wait(trunk, feature_id, record, "verify_epic_integration")
                 continue
+            # A lifecycle push can advance the observed target after acceptance.
+            # Refresh the exact merge/CI pair before the independent postcheck.
+            if (not record.get("stack_integration_sha")
+                    and identity["observed_target_head"] != record.get("observed_target_sha")):
+                if not _accept_current_review_generation(feature_id, record, snapshot, root=trunk):
+                    _set_acceptance_wait(trunk, feature_id, record, "restore_exact_merge_evidence")
+                    continue
+                record = review_record_for_feature(feature_id, root=trunk)
+                if record is None:
+                    continue
             if record.get("acceptance_wait"):
                 record = _set_acceptance_wait(trunk, feature_id, record, None)
                 if record is None:

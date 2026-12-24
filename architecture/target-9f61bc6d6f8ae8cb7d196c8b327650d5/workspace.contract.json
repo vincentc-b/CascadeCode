@@ -1,5 +1,7 @@
 {
   "elements": [
+    {"dsl_identifier": "code_boss_completion_sweep", "semantic_id": "element.code.boss.completion-sweep", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_stacked_acceptance", "semantic_id": "element.code.boss.stacked-acceptance", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_start_bounded_resolution", "semantic_id": "element.code.feature.start-bounded-resolution", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_publication_authority", "semantic_id": "element.code.feature.publication-authority", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_mechanical_repair", "semantic_id": "element.code.feature.mechanical-repair", "fragment": "model.dsl"},
@@ -280,6 +282,9 @@
     {"dsl_identifier": "code_watchdog_epic_conflict", "semantic_id": "element.code.watchdog.epic-conflict", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_actionable_review", "semantic_id": "element.code.watchdog.actionable-review-health", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_accepted_review", "semantic_id": "element.code.watchdog.accepted-review-health", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_gitlab_evidence", "semantic_id": "element.code.watchdog.gitlab-evidence", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_github_check_results", "semantic_id": "element.code.watchdog.github-check-results", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_check_state", "semantic_id": "element.code.watchdog.check-state", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_review_snapshot", "semantic_id": "element.code.watchdog.review-snapshot", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_forge_pages", "semantic_id": "element.code.watchdog.forge-pages", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_post_merge_ci", "semantic_id": "element.code.watchdog.post-merge-ci", "fragment": "model.dsl"},
@@ -641,6 +646,9 @@
     {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_boss_completion_sweep_reviews", "semantic_id": "relationship.code-boss-completion-sweep-reviews", "source": "code_boss_completion_sweep", "destination": "code_boss_reconcile", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_reconcile_stacked", "semantic_id": "relationship.code-boss-reconcile-stacked", "source": "code_boss_reconcile", "destination": "code_boss_stacked_acceptance", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_stacked_accept_generation", "semantic_id": "relationship.code-boss-stacked-accept-generation", "source": "code_boss_stacked_acceptance", "destination": "code_boss_accept_generation", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_owned_resolution_to_feature_start_bounded", "semantic_id": "relationship.code-teams-owned-resolution-to-feature-start-bounded", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_feature_start_bounded_resolution"},
     {"dsl_identifier": "code_feature_mechanical_repair_to_code_feature_publication_authority", "semantic_id": "relationship.code-feature-mechanical-repair-to-code-feature-publication-authority", "fragment": "model.dsl", "source": "code_feature_mechanical_repair", "destination": "code_feature_publication_authority"},
     {"dsl_identifier": "code_boss_review_to_code_feature_publication_authority", "semantic_id": "relationship.code-boss-review-to-code-feature-publication-authority", "fragment": "model.dsl", "source": "code_boss_review", "destination": "code_feature_publication_authority"},
@@ -1066,6 +1074,11 @@
     {"dsl_identifier": "code_workspace_delivery_to_invoke", "semantic_id": "relationship.code-workspace-delivery-to-invoke", "fragment": "model.dsl", "source": "code_workspace_delivery_locked", "destination": "code_workspace_invoke"},
     {"dsl_identifier": "code_watchdog_poll_to_health", "semantic_id": "relationship.code-watchdog-poll-to-health", "fragment": "model.dsl", "source": "code_watchdog_poll_reviews", "destination": "code_watchdog_review_health"},
     {"dsl_identifier": "code_watchdog_health_to_snapshot", "semantic_id": "relationship.code-watchdog-health-to-snapshot", "fragment": "model.dsl", "source": "code_watchdog_review_health", "destination": "code_watchdog_review_snapshot"},
+    {"dsl_identifier": "code_watchdog_snapshot_to_github_check_results", "semantic_id": "relationship.code-watchdog-snapshot-to-github-check-results", "fragment": "model.dsl", "source": "code_watchdog_review_snapshot", "destination": "code_watchdog_github_check_results"},
+    {"dsl_identifier": "code_watchdog_github_check_results_to_check_state", "semantic_id": "relationship.code-watchdog-github-check-results-to-check-state", "fragment": "model.dsl", "source": "code_watchdog_github_check_results", "destination": "code_watchdog_check_state"},
+    {"dsl_identifier": "code_watchdog_snapshot_to_gitlab_evidence", "semantic_id": "relationship.code-watchdog-snapshot-to-gitlab-evidence", "fragment": "model.dsl", "source": "code_watchdog_review_snapshot", "destination": "code_watchdog_gitlab_evidence"},
+    {"dsl_identifier": "code_watchdog_registry_to_restoration", "semantic_id": "relationship.code-watchdog-registry-to-restoration", "fragment": "model.dsl", "source": "code_watchdog_review_evidence_record", "destination": "code_watchdog_check_restoration"},
+    {"dsl_identifier": "code_watchdog_snapshot_to_check_restoration", "semantic_id": "relationship.code-watchdog-snapshot-to-check-restoration", "fragment": "model.dsl", "source": "code_watchdog_review_snapshot", "destination": "code_watchdog_check_restoration"},
     {"dsl_identifier": "code_watchdog_snapshot_to_forge_pages", "semantic_id": "relationship.code-watchdog-snapshot-to-forge-pages", "fragment": "model.dsl", "source": "code_watchdog_review_snapshot", "destination": "code_watchdog_forge_pages"},
     {"dsl_identifier": "code_watchdog_forge_pages_to_post_merge_ci", "semantic_id": "relationship.code-watchdog-forge-pages-to-post-merge-ci", "fragment": "model.dsl", "source": "code_watchdog_forge_pages", "destination": "code_watchdog_post_merge_ci"},
     {"dsl_identifier": "code_watchdog_post_merge_ci_to_record", "semantic_id": "relationship.code-watchdog-post-merge-ci-to-evidence-record", "fragment": "model.dsl", "source": "code_watchdog_post_merge_ci", "destination": "code_watchdog_review_evidence_record"},

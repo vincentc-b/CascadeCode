@@ -734,7 +734,13 @@ reconciliation it compares the verifier's tested base to the implementation merg
 and the current product tree to the verifier's delivered merge, with lifecycle
 checkpoints accounted for. The review target and check policy remain bound.
 Missing or failed verification and changed relevant bytes withhold readiness.
-Replay joins the persisted reservation and green validation pair.
+Changed verifier inputs return the same unpublished action to delivery pending.
+Replay of identical material joins the persisted reservation and green validation
+pair through [`reconcile_feature_repair_delivery`](repair.py).
+The exact publication proof binds the verifier receipt through
+[`_scoped_repair_authority`](../review.py). Watchdog includes verifier assignment,
+validation and publication evidence in the lifecycle-lock comparison before
+writing a verification receipt.
 
 Ordinary publication uses [`_build_publication_tail`](publication.py) to
 replay integrated deliverables in ancestry order and preserve the final tree.

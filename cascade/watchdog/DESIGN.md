@@ -585,10 +585,34 @@ validator receipt and observed remote pair to
 advance that preserves the previous pins. Feature uses the scoped publication
 receipt naming its current repair generation. The restoration receipt binds the
 original mandatory name, producer, distinct run identity, unchanged policy and
-exact published source/target; stale runs, target movement, unavailable evidence
-and continued failure retain an explicit prerequisite. This receipt has
+exact published source/target. It requires explicit actual success or passed
+evidence from the fresh run in both the observed and persisted results, including
+with known-empty forge policy. Skipped, neutral, missing, pending, cancelled,
+stale, moved and malformed results leave a prerequisite. A stored row without
+actual-pass evidence requires a fresh observation. Publication and validation
+receipts establish their respective stages. This receipt has
 `delivery_verified = false`; approval-only waits do not prevent check restoration,
 and it does not release dependent Task fences, closeout or retirement.
+
+Both copies must bind the same named row, source, identity, generation and
+status. A passing ledger receipt also carries `actual_pass: true` so replay
+cannot upgrade a legacy receipt during an interrupted refresh.
+The registry retains the observed pair and producer/run evidence across
+restart. The restoration check re-reads the registry under the lifecycle lock
+before writing the action ledger. A changed record or publication generation
+requires a fresh join. Interruption before the ledger write leaves the postcheck
+eligible for re-observation. After the write, repeated observations reuse an
+identical receipt. The War Room reads the stored postcheck state after reload.
+
+```mermaid
+flowchart TD
+    A[Observe original review and current run] --> B[Persist exact review evidence]
+    B --> C{Current publication and original mandatory run proof}
+    C -->|Fresh actual pass| D[Store restoration receipt]
+    C -->|Unavailable or insufficient| E[Retain postcheck prerequisite]
+    E --> A
+    D --> F[Watchdog and War Room read persisted outcome]
+```
 
 
 The Epic [admit_resolution_action](../resolution_actions.py) stores the exact

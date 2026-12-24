@@ -163,7 +163,10 @@ malformed observation is unavailable as a periodic check even when a legacy
 review-health summary remains inspectable. A successful run awaiting approval is
 a passive wait, and restored checks do not establish delivery acceptance.
 Restoration requires the current publication action, pair and material generation;
-the repair and delivery gates remain independently visible.
+the repair and delivery gates remain independently visible. A legacy positive
+receipt without explicit pass evidence projects as stale until the next poll.
+The shared delivery prerequisite distinguishes publication, exact merge checks
+and independent verification while retaining the completed implementation status.
 
 `DEC-WARROOM-CHECK-001`: [The periodic review projection](../review.py)
 (`_periodic_review_projection`) uses the existing review registry and action

@@ -753,7 +753,17 @@ MR resource and current branch.
 generation, producer and explicit source binding. GitHub uses the latest-only
 check-run result and exact check-run ID or status ID and producer; GitLab uses
 the MR head pipeline and exact pipeline/job ID, or an unambiguous single
-source pipeline. Qualified forge app constraints are retained. An ambiguous
+source pipeline. For project-mandatory restoration, persisted results carry explicit actual-pass
+evidence from the forge alongside normalized health. GitHub
+[`_github_check_results`](tracking.py) collects run or status evidence and uses
+[`_check_state`](tracking.py) for normalized health. For open reviews, GitHub completed runs and commit statuses and GitLab
+[`_add_gitlab_review_evidence`](tracking.py) pipelines and jobs carry a boolean
+`actual_pass`. [`record_feature_review_evidence`](review.py) persists only literal
+true as proof and includes the current run in the material generation.
+A normalized green result
+alone cannot prove an actual pass. Optional and forge-only checks retain their
+effective-policy semantics. See [Watchdog restoration](watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+Qualified forge app constraints are retained. An ambiguous
 duplicate, malformed identity, stale source, or incomplete bounded result page
 cannot authorize repair or health. A source-only result does not establish a
 merge candidate pair; a moved target requires proven pair evidence or a newly

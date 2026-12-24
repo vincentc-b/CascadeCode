@@ -1606,6 +1606,10 @@ def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[st
         verifier_pending = (verifier_id or verifier_required) and not updates.get("verifier_delivery_receipt")
         if verifier_pending and not verifier_id:
             updates.update(next_action="mint_reserved_verifier", phase="delivery_pending")
+        elif verifier_pending and action.get("phase") == "review_pending":
+            # Retain the immutable receipt for replay. Changed product bytes
+            # must also withdraw readiness from restart and read-only consumers.
+            updates.update(phase="delivery_pending", next_action="exact_completed_verifier_delivery")
         if not verifier_pending:
             if action.get("phase") in {"parent_enabled", "delivery_pending"}:
                 updates.update(phase="review_pending", next_action="publish_repair_review", blocker=None)

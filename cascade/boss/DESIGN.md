@@ -207,6 +207,29 @@ own forge state. These functions collaborate within the local supervisor.
 | [task_lifecycle_lock](../task/lifecycle_lock.py) | Reentrant process lock then tracking-trunk `flock`; synchronizes execution, actions and lifecycle mutation. |
 | [prove_terminal_retirement](../workspace/integration_worktree.py) | Recheck terminal shared Feature delivery, then verify and canonically persist every terminal descendant before best-effort checkout retirement. |
 
+A lifecycle push can advance the observed target after acceptance.
+For the same accepted source and merge, [`_accept_current_review_generation`](../review.py)
+refreshes the target and its exact merge CI together after local ancestry and
+registry generation checks. The independent postcheck requires that current
+pair. [`try_complete_feature`](rollup.py) obtains a fresh receipt before its
+locked closeout gate. The gate joins the corrected source to the accepted
+merge and current target, including the exact merge CI head pair. A stale pair keeps the completed Task history and leaves
+the repair awaiting verification.
+
+The [completion sweeper](../completion_reconcile.py) calls
+`reconcile_feature_review_completions` before reevaluating Feature and Epic
+lifecycle gates. The stacked acceptance path in [review.py](../review.py)
+records the original review identity and accepted source and merge SHAs.
+A review merged into a predecessor Feature can remain pending until the
+intended Epic target contains the child merge. For a squash of the predecessor,
+the predecessor's accepted source must contain the child merge and its accepted
+integration anchor must be on the Epic line. The current accepted-generation
+gate checks exact accepted CI before finalization. Replay reads the registry and
+target, checks durable completion evidence, and emits a transition only when a
+completion is newly recorded. The native `cascade-boss-code` view links the
+sweep, stacked acceptance and accepted-generation gates.
+
+
 ```mermaid
 flowchart TD
     Queue[Durable validated Task action] --> Pair[Check current source and target]
