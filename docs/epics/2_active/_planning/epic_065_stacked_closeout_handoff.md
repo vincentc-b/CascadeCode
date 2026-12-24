@@ -2854,3 +2854,46 @@ publication remains gated. Verification: canonical document/children,
 supervision/recovery/admission receipts, durable action history, Git ancestry,
 full-stack design/source links, changed-path inventory and `git diff --check`.
 Release this parent turn for supervisor delivery and owner response.
+
+## Manager operator-requested unexecuted repair disposition
+
+Executed the direct-parent `dispose_unexecuted_feature_review_repair` tool for
+`feature_repair:feat_065_002:9092515cdfd27a2eda079e79`, generation 2, using the
+complete canonical action snapshot from the action ledger. Evidence references
+bind original PR https://github.com/vincentc-b/CascadeCode/pull/378, accepted
+review generation 0, merge `c23d13b0b3d3c3cf322e9c6699e267c330407742`, accepted
+source `ad06305d3600b3e10d6364f56c83a10b07085e01`, canonical accepted record,
+external-source digest, exact merge Recovery contract result and observed target.
+
+Exact disposition: `ok=true`, `phase=superseded_unexecuted`, `replayed=false`,
+`admitted=false`, `executed=false`, `verified=false`, `refused=false`,
+`next_prerequisite=reconcile_original_review_acceptance`. Evidence digest:
+`164c668e6e50bfa1955b57a1e1b151b409c3168eaea11209e0d2fb72b115d89c`.
+This retires never-authorized intent; it does not certify repair execution or
+waive acceptance.
+
+Retried closure through `reconcile_completion_rollup`. Result: `ok=false`,
+`outcome=pending_or_retryable`, `durable_result=false`,
+`reason=pending_feature_review`, `blocker_ids=[]`, `review_url=null`, generation
+`sha256:7730f5db1803bed09aa555ef66d8339c384012f53691258f38dbd6462b44566b`.
+The previous child-repair blocker has cleared on this retry. A subsequent pinned
+`publish_integration_review` request refused exactly:
+`Epic recovery action is no longer admitted`. No Epic review was published.
+
+Parent `supervise_child(recover)` acknowledged Feature 002 without a durable
+acceptance receipt. Queued request
+`epic_065:dispose-generation2-164c668e-reconcile` to Feature 002 for authorized
+original-review acceptance reconciliation and a durable receipt or exact
+refusal. The supervisor must run the existing original-review reconciliation
+and close retry at the idle boundary if the owner has no exposed operation.
+No direct ledger edits or internal lifecycle calls were used to bypass tools.
+
+Owner: supervisor/Feature 002 for original-review acceptance reconciliation;
+Epic Manager for closure. ETA depends on that receipt. All previously recorded
+acceptance holds remain; machine admission is not an acceptance waiver.
+Reviewed `cascade/epic/DESIGN.md` parent-adapter contract and the disposition,
+supervision, review-reconciliation and Boss close gates. No source, runtime,
+interface, persistence schema or architecture bytes changed, so existing C4
+landscape/context, container, component and native Code views need no update.
+No runtime tests were rerun for this tool-driven lifecycle disposition.
+Release the parent turn for supervisor reconciliation and owner delivery.
