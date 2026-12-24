@@ -588,3 +588,71 @@ Any proposed recovery mechanism must carry its own impact inventory and owning
 DESIGN.md reconciliation before approval. No architecture publication or plan
 sign-off is performed here. Validation is `git diff --check`; product checks and
 the child fixture are not rerun, and no authenticated backup is claimed.
+
+### Architect disposition of the legacy publication boundary
+
+Read-only review of Feature 002's reported evidence and the available Task 002
+candidate establishes no authenticated record that binds the legacy invocation's
+remote checkpoint, pre-normalization source and normalized result. The recovery
+pin and reflog can identify commits, and equal trees can establish content
+equivalence, but neither proves that those commits belonged to the same guarded
+publication invocation or that the remote checkpoint was its authorized lease.
+No repository record or authenticated backup supplying that missing binding is
+available to this review. This is an evidence statement, not a claim that an
+external backup cannot exist.
+
+The inspected Task 002 candidate makes future retries durable by updating the
+checkpoint lease, original-source pin, normalized-result pin and source branch
+in one verified ref transaction. That is the correct prospective contract, but
+it cannot retroactively authenticate a publication attempt that predates the
+transaction. The candidate is not integrated into this Epic branch and this
+inspection is not independent acceptance of it.
+
+An existing safeguarded retry is supported without a scope amendment only if
+Feature 002 obtains an immutable, authenticated record created at or before the
+legacy normalization that binds all of the following to one Feature and one
+publication invocation:
+
+- the registered publication base and exact remote checkpoint used as the push
+  lease;
+- the exact pre-normalization local source and normalized result;
+- the complete completed-Task identity set and accepted terminal-history proof;
+- the owning review/action identity, current publication authority and absence
+  of an intervening review, remote movement or competing writer.
+
+The owner must then recheck those pins and trees through the existing guarded
+prepare/validate boundary and obtain independent exact-candidate verification.
+An authenticated backup or durable action/audit receipt may supply the record;
+a reflog entry, tree equality, ancestry, current green CI or a human assertion
+without bound evidence may not.
+
+No such record is currently established. Feature 002 therefore needs the
+bounded guarded-recovery proposal requested by `dec_011` before this required
+journey can pass. The proposal may remain inside the accepted Epic outcome and
+Feature 002 history ownership if it is limited to this missing publication
+boundary and uses explicit current authority, exact evidence and fail-closed
+refusal. It must go through the Feature amendment/corrective-plan workflow before
+implementation. Any automatic one-pin upgrade, synthesized approval, inferred
+lease or general legacy migration is outside the accepted mechanism and requires
+an explicit Epic amendment as well.
+
+The proposal must name the evidence source and actor, the durable binding to be
+written, one-time mutation and lease fences, idempotent replay after interruption,
+and negative controls for absent or changed evidence, remote movement, wrong
+Feature/action, dirty work and competing writers. It must reconcile
+`cascade/feature/DESIGN.md`, the shared publication-safety contract in
+`cascade/DESIGN.md`, and `cascade-feature-code` source anchors for
+`prepare_feature_publication`, `_build_publication_tail` and
+`validate_feature_publication`; add shared review-validation views only if the
+proposal changes that boundary. Landscape/context and containers remain
+unchanged unless the proposal introduces a new actor, system or store. Components,
+native Code and the publication restart flow must be reconciled against the
+actual approved diff, with context-to-Code navigation and exact normal,
+refusal and restart evidence.
+
+Task 004 remains the sole receipt-continuation correction and Task 003 remains
+the independent exact-candidate lane after integration. Feature 003 retains the
+separate `feature_approval_stale` authority interaction, and Feature 004 retains
+integrated convergence and closeout acceptance. No new Task, migration, approval
+renewal, ref mutation, acceptance waiver or Epic scope change is authorized by
+this disposition.
