@@ -2367,3 +2367,42 @@ remains gated on their evidence plus all previously recorded acceptance holds.
 Only this owned handoff changed. No runtime tests were rerun because the candidate
 bytes are unchanged. Verification: `git diff --check`. Release the parent turn
 for supervised child execution rather than polling.
+
+## Manager checkpoint: approval field semantics and terminal publication
+
+Feature 005 reports the identical pinned publication returned terminal
+`no_diagram_change` for plan `46c3593869c3c6798a45f2a25006042cdfece41a`,
+operation `architecture-publication-3cda650d5524dcb41b18446666cee513a7dea96fcbf94b677ad12cd2d081e4bd`,
+review unit `architecture-review-4ad5c732074619ec3be9b2a7a1d8763b7ae9f00e1e7f9a922829086045ec4db6`.
+Null candidate and baseline render operation IDs are expected for this
+disposition; no additional render receipt is requested.
+
+Canonical `read_doc` confirms active Feature 005, the same plan revision,
+`approved_at=2026-12-24T21:07:09.432302+00:00`, and null `plan_approved_at`.
+`supervise_child(inspect)` reports no incidents. The manager initially repeated
+the Feature's interpretation that the null field blocked approval, then checked
+the implementation and retracted that request in a queued correction.
+`cascade/board/validate.py::_check_approval_frontmatter` reserves `approved_at`
+for Features and `plan_approved_at` for Epics. Feature dispatch additionally
+requires current approval evidence, as described by
+`cascade/approvals.py::canonical_feature_approval_state` and enforced in
+`cascade/watchdog/team_delivery.py`. Null Feature `plan_approved_at` is not a
+blocker. A direct Boss message returned `not found: boss`; no approval or
+dispatch state was mutated to compensate.
+
+Feature 005 was instructed to proceed through the normal guarded supervisor,
+which must check the approval receipt and remaining dispatch prerequisites.
+This checkpoint does not independently certify receipt currency or actual Task
+dispatch. Feature 005 Lead/Architect own Task 001 fixture delivery followed by
+separate dependent Task 002 exact integrated-candidate verification; return
+either delivery pins and evidence or the exact refusal and next prerequisite.
+Epic Manager retains closure coordination. No duplicate corrective assignment
+is created. Feature 001/002 reconciliation follows integrated independently
+verified correction, preserving original identities.
+
+No runtime, DESIGN or model bytes changed. Existing architecture disposition
+and all shared Boss, contention, F1–F5, authority/provenance, recovery,
+GitHub, UI/navigation, human and accepted-CI holds remain. Epic PR remains
+gated; ETA depends on admitted Task execution and passing evidence. No runtime
+tests were rerun for this evidence-only checkpoint. Verification:
+`git diff --check`. Release the parent turn for supervised child progress.
