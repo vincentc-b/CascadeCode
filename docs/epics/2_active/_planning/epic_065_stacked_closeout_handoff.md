@@ -1490,3 +1490,33 @@ container and component topology, native Boss/Watchdog Code views and design
 flows retain the reviewed pins. No DESIGN/model edit, render or runtime test is
 needed for this evidence-only coordination update. Final implementation/design
 reconciliation and exact-candidate verification remain with the owning Tasks.
+
+
+## Architect verified outcome: recovered publication tuple admitted
+
+Epic Architect decision `dec_037` independently reconciles the ready durable
+records with the exact tuple reviewed under `dec_032/033/035`. Publication
+`architecture-publication-feda4df1616bb9507c78b6c8a9f6614c2b5fd3dffadff7d8e1c65c3c0040f24c`
+binds plan `846984d1da8f3d756786b1f17377e598c3e7feac`, architecture
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`, render
+`c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`
+and staged review unit
+`architecture-review-a38d6c2b42fda01ba3f143bcc8ade213a6e96fb60b0b5152b5764a0791f408e9`.
+The render uses the reviewed closure, renderer digest and resource bounds; the
+publication retains the earlier `invalid_artifact` result in `failure_history`.
+
+The publication-recovery prerequisite from `dec_035` is therefore satisfied for
+this tuple. This is planning admission, not architecture acceptance or evidence
+that the implementation matches the proposal. Task 002 still owns the mandatory
+result correction and Task 004 still owns independent corrected-candidate
+verification. Final delivery must reconcile the actual source, Boss/shared/
+Watchdog designs, `cascade-boss-code`, `cascade-watchdog-code`, normal and
+refusal/restart flows, source links and navigation against the integrated diff.
+
+No architecture bytes changed after the earlier full-stack review: landscape,
+context, container and component topology remain unchanged, while the reviewed
+Boss and Watchdog native Code views remain the affected implementation views.
+No DESIGN.md or C4 update, republish or additional render is warranted for this
+ledger-only outcome. F1–F5, authenticated legacy provenance/current authority,
+live GitHub authorization, verified UI evidence, human review/merge and
+accepted-CI remain separate acceptance gates.
