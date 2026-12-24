@@ -107,8 +107,8 @@ def _result(action: Mapping[str, Any], *, replayed: bool = False) -> dict[str, A
         "action_id": action.get("action_id"),
         "generation": action.get("generation"),
         "phase": action.get("phase"),
-        "blocker": action.get("blocker"),
-        "next_action": action.get("next_action"),
+        "blocker": action.get("delivery_prerequisite") or action.get("blocker"),
+        "next_action": action.get("delivery_prerequisite") or action.get("next_action"),
         "classification": _copy(action["classification"]) if action.get("classification") else None,
         "evidence": {
             "authority_event_id": action.get("authority_event_id"),
@@ -125,7 +125,7 @@ def _result(action: Mapping[str, Any], *, replayed: bool = False) -> dict[str, A
         "refused": phase == "refused",
         "verification_pending": admitted and not verified,
         "verified": verified,
-        "next_prerequisite": action.get("next_action"),
+        "next_prerequisite": action.get("delivery_prerequisite") or action.get("next_action"),
     }
 
 
@@ -1109,7 +1109,23 @@ def mark_feature_repair_delivery_pending(
             raise FeatureRepairError(
                 "Task validation cannot precede repair parent introduction"
             )
+        if (action.get("schema_version") == 1 and action.get("task_id") == task_id
+                and action.get("request_id") == f"{task_id}:queued_merge"):
+            from cascade.task.action_recovery import load_action
+
+            queued = load_action(f"{task_id}:queued_merge", root=repo)
+            if queued and queued.get("recovery_state") == "completed":
+                reconciled = reconcile_feature_repair_delivery(action["feature_id"], root=root)
+                receipt = (reconciled or {}).get("delivery_receipt") or {}
+                if receipt.get("final_validation") != dict(delivery_evidence):
+                    raise FeatureRepairError("completed original delivery requires exact admission receipt")
+                return
         verifier = action.get("reserved_verifier_task_id") == task_id
+        receipt_key = "verifier_delivery_receipt" if verifier else "delivery_receipt"
+        if action.get(receipt_key):
+            if action[receipt_key]["final_validation"] != dict(delivery_evidence):
+                raise FeatureRepairError("completed repair delivery evidence changed")
+            return
         action.update(
             {"verifier_final_validation" if verifier else "final_validation": dict(delivery_evidence)},
             phase="delivery_pending",
@@ -1119,6 +1135,297 @@ def mark_feature_repair_delivery_pending(
         actions[action_id] = action
         payload["actions"] = actions
         _write_payload(repo, payload)
+
+
+def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[str, Any] | None:
+    """Recognize a committed, path-bounded owner resolution of the admitted pair."""
+    from cascade.board.gitutil import _run
+    from cascade.watchdog.incidents import recovery_stage_receipt
+    from cascade.review import review_record_for_feature
+    from cascade.review_health import _json_identity
+    from cascade.workspace.branch_synchronization import _worktree_cleanliness
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+    classification = action.get("classification") or {}
+    if (classification.get("lane") != "bounded_semantic"
+            or classification.get("reason") != "authorized_conflict_paths"
+            or classification.get("acceptance_obligations", {}).get("independent_task_acceptance")):
+        return None
+    feature_id = action["feature_id"]
+    if graph_turn_owner_is_live(feature_id):
+        return None
+    doc, owner = _current_feature(feature_id, root)
+    record = review_record_for_feature(feature_id, root=root) or {}
+    if (record.get("closed") or record.get("url") != action.get("review_url")
+            or record.get("target_head") != action.get("target_head")
+            or _json_identity(record.get("required_check_policy")) !=
+            classification["acceptance_obligations"].get("required_check_policy")):
+        return None
+    source = head_sha(owner)
+    base = action.get("source_head_after_introduction")
+    target = action.get("target_head")
+    if (not source or not base or not target
+            or action.get("local_target_head", target) != target
+            or doc.meta.approved_at is None
+            or doc.meta.approved_at.isoformat() != action.get("approved_at")
+            or _worktree_cleanliness(owner) is not None):
+        return None
+    existing = action.get("owner_delivery_receipt")
+    material = {"source_head": source, "target_head": target,
+                "introduction_commit": action.get("introduction_commit"),
+                "request_digest": action.get("request_digest"),
+                "classification": classification}
+    if isinstance(existing, Mapping) and existing.get("material") == material:
+        return dict(existing)
+    if existing is not None:
+        return None
+    parents = _run(["show", "-s", "--format=%P", source], owner, check=False)
+    if parents.returncode != 0 or parents.stdout.split() != [base, target]:
+        return None
+    # Reuse the isolated merge preview to compare the resolved index to
+    # the exact automatic merge outside the admitted conflicting paths.
+    from cascade.review_rebase import ReviewRebaseTurn, WorktreeSnapshot, inspect_owned_merge
+
+    turn = ReviewRebaseTurn(
+        action["action_id"], "", owner, "origin", action["source_ref"],
+        action["target_ref"], base, target,
+        WorktreeSnapshot(source, action["source_ref"], (), (base, target)), (base, target),
+    )
+    preview = inspect_owned_merge(turn, resolved_head=source, fetch_remote=False)
+    if preview is None or not set(preview["conflict_paths"]) <= set(
+        classification.get("authorized_paths") or []
+    ):
+        return None
+    reference = _digest(json.dumps(material, sort_keys=True))
+    stage = recovery_stage_receipt(
+        "validating", actor=f"feature_team:{feature_id}",
+        capability="bounded_semantic_reconciliation",
+        permitted_inputs=("source_head", "target_head", "introduction_commit",
+                          "request_digest", "classification"),
+        authority_revision=str(action["generation"]),
+        obligation=str(action["action_id"]),
+        result="owner_resolution_committed",
+        verification_reference=reference,
+    )
+    return {"material": material, "stage_receipt": stage}
+
+
+def late_original_delivery_base(
+    task_id: str, repair: Mapping[str, Any], queued: Mapping[str, Any],
+    evidence: Mapping[str, str], *, root: Path,
+) -> str | None:
+    """Prove the admitted parent-mismatch route for a queue predating admission."""
+    from cascade.board.gitutil import _run
+    from cascade.watchdog.incidents import authoritative_generation
+    from cascade.workspace.errors import MutationOwnerError
+
+    repo = lifecycle_root(root)
+    feature_id = repair["feature_id"]
+    request_id = f"{task_id}:queued_merge"
+    candidates = feature_repair_actions(feature_id, root=repo)
+    if (repair.get("schema_version") != 1 or repair.get("repair_route") is not None
+            or type(repair.get("generation")) is not int or repair["generation"] < 1
+            or repair.get("task_id") != task_id or repair.get("reserved_task_id")
+            or repair.get("reserved_verifier_task_id")
+            or repair.get("request_id") != request_id
+            or repair.get("action_id") != _stable_action_id(feature_id, request_id)
+            or repair.get("claim_owner") != f"feature_team:{feature_id}"
+            or not repair.get("authority_event_id") or not repair.get("introduction_commit")
+            or repair.get("phase") not in {"parent_enabled", "review_pending", "delivery_pending"}
+            or (repair.get("phase") == "review_pending" and not repair.get("delivery_receipt"))
+            or (repair.get("phase") == "parent_enabled"
+                and repair.get("next_action") != "resume_original_task_delivery")
+            or queued.get("action_id") != request_id
+            or (queued.get("metadata") or {}).get("task_id") != task_id):
+        return None
+    if ([row for row in candidates if row.get("generation") == repair["generation"]] != [repair]
+            or any(type(row.get("generation")) is not int or row["generation"] > repair["generation"] for row in candidates)
+            or current_feature_repair_record(feature_id, root=repo) != repair):
+        return None
+
+    mismatch = (queued.get("metadata") or {}).get("parent_lifecycle_mismatch")
+    if not isinstance(mismatch, Mapping) or not any(
+        attempt.get("classification") == "parent_lifecycle_mismatch"
+        and (attempt.get("completion_metadata") or {}).get("parent_lifecycle_mismatch") == mismatch
+        for attempt in queued.get("attempts", [])
+    ):
+        return None
+    material = mismatch.get("evidence")
+    if not isinstance(material, Mapping):
+        return None
+    tested = material.get("tested_heads")
+    gates = material.get("gates")
+    admitted_owner = material.get("owner")
+    if not all(isinstance(row, Mapping) for row in (tested, gates, admitted_owner)):
+        return None
+    parent = material.get("parent")
+    if (mismatch.get("failure_class") != "parent_lifecycle_mismatch"
+            or mismatch.get("selected_operation") != "feature_repair"
+            or mismatch.get("accountable_owner") != repair["claim_owner"]
+            or mismatch.get("authoritative_generation") != repair.get("scope_reference")
+            or authoritative_generation(work_id=task_id, tier="task", evidence=material,
+                                        capability="feature_repair") != repair.get("scope_reference")
+            or material.get("delivery_action") != {"action_id": request_id, "action_kind": "queued_task_merge"}
+            or parent != {"feature_id": feature_id, "feature_status": "completed", "epic_id": repair["epic_id"]}
+            or tested.get("validation") != evidence
+            or tested.get("current_source") != evidence["deliverable_sha"]
+            or gates.get("approved_at") != repair.get("approved_at")
+            or repair.get("final_validation", evidence) != evidence):
+        return None
+
+    try:
+        doc, owner = _current_feature(feature_id, repo)
+        if (doc.meta.approved_at is None
+                or doc.meta.approved_at.isoformat() != repair.get("approved_at")
+                or doc.meta.parent != repair.get("epic_id")):
+            return None
+        events, _ = read_events(feature_id, 0, root=repo)
+        authorities = [event for event in events if event.type == "FeatureRepairAuthorized"
+                       and event.payload.get("action_id") == repair["action_id"]]
+        if len(authorities) != 1 or not _repair_authority_event_matches(repair, authorities[0]):
+            return None
+        if repair.get("delivery_receipt") is None:
+            if admitted_owner.get("mutation_root") != str(owner.resolve()):
+                return None
+            if not repair_event_authorizes(
+                doc.meta, authorities[0], root=repo, completed_legacy_delivery=True
+            ):
+                return None
+        # The recorded introduction remains available in its Git object store
+        # even after the publication tail is normalized.
+        if (_digest(read_blob(repo, repair["introduction_commit"], repair["intended_active_path"]))
+                != repair.get("introduction_blob")
+                or repair.get("introduction_blob") != repair.get("intended_document_digest")):
+            return None
+        # In a split project, the introduction is committed in tracking.
+        # The product merge still uses the original product target observation.
+        target = tested.get("current_target")
+        if repo == root:
+            if target != repair.get("source_head"):
+                return None
+            target = repair.get("source_head_after_introduction")
+        if not isinstance(target, str):
+            return None
+        base = evidence["feature_base_sha"]
+        if any(_run(["merge-base", "--is-ancestor", base, revision], root, check=False).returncode != 0
+               for revision in (target, evidence["deliverable_sha"])):
+            return None
+        changes = _run(["diff", "--name-only", base, target], root, check=False)
+        if changes.returncode != 0 or set(changes.stdout.splitlines()) - {
+            repair.get("prior_document_path"), repair.get("intended_active_path")
+        }:
+            return None
+        return target
+    except (BoardError, FeatureRepairError, MutationOwnerError, OSError, KeyError, ValueError):
+        return None
+
+
+def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[str, Any] | None:
+    """Resume the same action from completed child delivery, independent of queue state."""
+    from cascade.task_rollup import completed_repair_delivery
+    from cascade.board.context import get_project_context
+
+    repo = lifecycle_root(root)
+    project = get_project_context()
+    delivery_root = project.target.root if project and repo == project.tracking.root.resolve() else root
+    with task_lifecycle_lock(root=repo):
+        payload = _read_payload(repo)
+        actions = _actions(payload)
+        action = current_feature_repair_record(feature_id, root=repo)
+        if action is None or action.get("phase") in {"prepared", "authority_recorded"}:
+            return action
+        if action.get("phase") in {"integration_pending", "retirement_pending"} and action.get("publication_receipt"):
+            return action
+        task_id = action.get("reserved_task_id") or action.get("task_id")
+        if not task_id:
+            try:
+                owner_receipt = _bounded_owner_delivery(action, root=repo)
+            except (BoardError, FeatureRepairError, OSError, subprocess.SubprocessError):
+                owner_receipt = None
+            if owner_receipt is None:
+                if action.get("owner_delivery_receipt"):
+                    return {**action, "delivery_prerequisite": "exact_bounded_owner_delivery"}
+                return action
+            if action.get("owner_delivery_receipt") != owner_receipt:
+                from cascade.watchdog.incidents import append_stage_receipts
+
+                action.update(owner_delivery_receipt=owner_receipt, phase="review_pending",
+                              stage_receipts=append_stage_receipts(
+                                  action.get("stage_receipts") or [], owner_receipt["stage_receipt"]
+                              ),
+                              next_action="publish_repair_review", blocker=None,
+                              updated_at=datetime.now(timezone.utc).isoformat())
+                actions[action["action_id"]] = action
+                payload["actions"] = actions
+                _write_payload(repo, payload)
+            return action
+        receipt = completed_repair_delivery(task_id, action, root=delivery_root)
+        if receipt is None:
+            return {**action, "delivery_prerequisite": "exact_completed_task_delivery"}
+        updates = {"delivery_receipt": receipt, "final_validation": receipt["final_validation"]}
+        verifier_id = action.get("reserved_verifier_task_id")
+        if verifier_id:
+            verifier = completed_repair_delivery(verifier_id, action, root=delivery_root)
+            if verifier is not None:
+                updates.update(verifier_delivery_receipt=verifier,
+                               verifier_final_validation=verifier["final_validation"])
+        verifier_pending = verifier_id and not updates.get("verifier_delivery_receipt")
+        if not verifier_pending:
+            if action.get("phase") in {"parent_enabled", "delivery_pending"}:
+                updates.update(phase="review_pending", next_action="publish_repair_review", blocker=None)
+        if any(action.get(key) != value for key, value in updates.items()):
+            action.update(updates, updated_at=datetime.now(timezone.utc).isoformat())
+            actions[action["action_id"]] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
+        if verifier_pending:
+            return {**action, "delivery_prerequisite": "exact_completed_verifier_delivery"}
+        return action
+
+
+def mark_feature_repair_publication(
+    feature_id: str, record: Mapping[str, Any], snapshot: Mapping[str, Any], *, root: Path
+) -> None:
+    """Join a persisted candidate receipt to the original repair, awaiting acceptance."""
+    from cascade.review import matching_exact_result_receipt
+    from cascade.task.action_recovery import load_action, resume_action
+    from cascade.watchdog.incidents import append_stage_receipts, recovery_stage_receipt
+
+    repo = lifecycle_root(root)
+    with task_lifecycle_lock(root=repo):
+        payload = _read_payload(repo)
+        actions = _actions(payload)
+        action = current_feature_repair_record(feature_id, root=repo)
+        if (action is None or action.get("action_id") != record.get("action_id")
+                or action.get("generation") != record.get("current_generation")):
+            return
+        proof = matching_exact_result_receipt(record, snapshot, root=repo)
+        if not proof or proof["identity"]["review"]["action_id"] != action["action_id"]:
+            return
+        if action.get("publication_receipt") != proof:
+            stage = recovery_stage_receipt(
+                "verifying", actor=f"feature_team:{feature_id}", capability="publish_repair_review",
+                permitted_inputs=("exact_candidate_proof", "review_generation"),
+                authority_revision=str(action["generation"]), obligation=action["action_id"],
+                result="candidate_published", verification_reference=str(proof["fingerprint"]),
+            )
+            action.update(publication_receipt=proof, phase="integration_pending",
+                          stage_receipts=append_stage_receipts(action.get("stage_receipts") or [], stage),
+                          next_action="independent_review_repair_postcheck_pending",
+                          updated_at=datetime.now(timezone.utc).isoformat())
+            actions[action["action_id"]] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
+    incident_id = str(proof["incident_id"])
+    anchor = load_action(incident_id, root=repo)
+    if (anchor and anchor.get("action_kind") == "review_repair_validation"
+            and anchor.get("recovery_state") != "completed"):
+        resume_action(incident_id, root=repo, execute=lambda _context: {
+            "metadata": {"published_head": record["source_head"],
+                         "repair_generation": record["current_generation"],
+                         "operation_id": proof["operation_id"]}
+        })
+
 
 
 def _open_review_request(
@@ -1306,6 +1613,12 @@ def _admit_or_resume(
                     "feature repair claim is owned by another caller"
                 )
             action = existing
+            if resume and action.get("phase") in (_ACTIVE_PHASES - {"prepared", "authority_recorded"}):
+                reconciled = reconcile_feature_repair_delivery(feature_id, root=repo)
+                if reconciled and reconciled.get("action_id") == action_id:
+                    action = reconciled
+                    if action.get("delivery_receipt") or action.get("owner_delivery_receipt"):
+                        return _result(action, replayed=True)
             if open_request is not None and action.get("phase") in (
                 _ACTIVE_PHASES - {"prepared", "authority_recorded"}
             ):
@@ -2141,7 +2454,33 @@ def _introduce_active(
     return commit
 
 
-def repair_event_authorizes(meta, event: Event, *, root: Path) -> bool:
+def _repair_authority_event_matches(action: Mapping[str, Any], event: Event) -> bool:
+    """Match the immutable authority event independently of current document position."""
+    if event.type != "FeatureRepairAuthorized" or event.payload.get("action_id") != action.get("action_id"):
+        return False
+    bindings = {
+        "feature_id": event.payload.get("feature_id"),
+        "generation": event.payload.get("generation"),
+        "authority_event_id": event.payload.get("event_id"),
+        "owner_fingerprint": event.payload.get("owner_fingerprint"),
+        "source_ref": event.payload.get("source_ref"),
+        "target_ref": event.payload.get("target_ref"),
+        "source_head": event.payload.get("source_head"),
+        "target_head": event.payload.get("target_head"),
+        "request_digest": event.payload.get("request_digest"),
+        "review_url": event.payload.get("review_url"),
+        "review_generation": event.payload.get("review_generation"),
+        "claim_id": event.payload.get("claim_id"),
+        "incident_budget_id": event.payload.get("incident_budget_id"),
+        "intended_active_path": event.payload.get("intended_active_path"),
+        "intended_document_digest": event.payload.get("document_digest"),
+    }
+    return all(action.get(key) == value for key, value in bindings.items())
+
+
+def repair_event_authorizes(
+    meta, event: Event, *, root: Path, completed_legacy_delivery: bool = False
+) -> bool:
     """Return true only for the exact fenced active introduction."""
 
     if (
@@ -2177,24 +2516,7 @@ def repair_event_authorizes(meta, event: Event, *, root: Path) -> bool:
         or action.get("phase") not in _ACTIVE_PHASES
     ):
         return False
-    bindings = {
-        "feature_id": meta.id,
-        "generation": generation,
-        "authority_event_id": event.payload.get("event_id"),
-        "owner_fingerprint": event.payload.get("owner_fingerprint"),
-        "source_ref": event.payload.get("source_ref"),
-        "target_ref": event.payload.get("target_ref"),
-        "source_head": event.payload.get("source_head"),
-        "target_head": event.payload.get("target_head"),
-        "request_digest": event.payload.get("request_digest"),
-        "review_url": event.payload.get("review_url"),
-        "review_generation": event.payload.get("review_generation"),
-        "claim_id": event.payload.get("claim_id"),
-        "incident_budget_id": event.payload.get("incident_budget_id"),
-        "intended_active_path": event.payload.get("intended_active_path"),
-        "intended_document_digest": event.payload.get("document_digest"),
-    }
-    if any(action.get(key) != value for key, value in bindings.items()):
+    if not _repair_authority_event_matches(action, event):
         return False
     try:
         owner_root = resolve_mutation_owner(meta.id, trunk=root).resolve()
@@ -2214,7 +2536,16 @@ def repair_event_authorizes(meta, event: Event, *, root: Path) -> bool:
         if expected_owner != action.get("owner_fingerprint"):
             return False
         rel = meta.path.resolve().relative_to(owner_root.resolve()).as_posix()
-        if rel != action["intended_active_path"]:
+        if rel != action["intended_active_path"] and not (
+            completed_legacy_delivery
+            and action.get("schema_version") == 1
+            and action.get("repair_route") is None
+            and action.get("task_id")
+            and action.get("request_id") == f"{action['task_id']}:queued_merge"
+            and meta.status == "completed"
+            and rel == action.get("prior_document_path")
+            and action.get("introduction_commit")
+        ):
             return False
         commit = action.get("introduction_commit")
         if commit:
@@ -2232,7 +2563,7 @@ def repair_event_authorizes(meta, event: Event, *, root: Path) -> bool:
                 or not _is_ancestor(owner_root, introduction_head, current_head)
             ):
                 return False
-            if _digest(read_blob(owner_root, commit, rel)) != action.get(
+            if _digest(read_blob(owner_root, commit, action["intended_active_path"])) != action.get(
                 "introduction_blob"
             ):
                 return False

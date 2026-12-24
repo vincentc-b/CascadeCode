@@ -386,7 +386,7 @@ def _feature_completed_events(root: Path) -> list[Event]:
     return [event for event in events if event.type == "FeatureCompleted"]
 
 
-def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
+def test_explicit_legacy_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
@@ -411,7 +411,7 @@ def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monk
     )
     commit_board(root)
     admit_feature_repair(
-        "feat_001", "task_001:queued_merge", task_id="task_001", root=root
+        "feat_001", "explicit-repair:task_001", task_id="task_001", root=root
     )
     mark_feature_repair_delivery_pending(
         "task_001",

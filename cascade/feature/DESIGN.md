@@ -573,5 +573,100 @@ checkpoint. An existing managed review, an unreceipted trailer or divergent
 remote history prevents this classification. The checkpoint must be an ancestor
 of the current Feature before the original remote SHA is retained as the
 publication recovery ref and exact push lease. A retry after local normalization
-reuses that recorded lease only if the complete normalized Task list validates.
+requires the same lease, original tree, exact normalized revision and complete
+validated Task list.
 The final review tree and accepted Task deliveries remain identical.
+
+### Delivered repair and publication recovery
+
+`REQ-FEATURE-REPAIR-HISTORY-001` binds the review tree to the resolved
+delivery, the approved Feature document and the complete set of completed Tasks.
+The [shared history and exact-candidate checks](../DESIGN.md#review-publication-safeguards)
+own the proof against the current target. The Feature owns the selection and
+ordering of Task deliverables in that tree.
+
+```mermaid
+flowchart TD
+    Pair[Validated Task pair] --> Action[Record final validation on the repair action]
+    Action --> Delivery[Task merge and durable delivery receipt]
+    Owner[Bounded owner resolution] --> Stage[Exact committed merge and authorized paths]
+    Delivery --> Reconcile[Reconcile original action under lifecycle lock]
+    Stage --> Reconcile
+    Reconcile -->|Task delivery| Tail[Verify historical prefix and exact completed merges]
+    Reconcile -->|Owner delivery| Proof[Check board history and exact source and target]
+    Tail --> Proof
+    Proof -->|current and green| Publisher[Resume original review on bound generation]
+    Proof -->|stale or red| Hold[Retain work and outstanding prerequisite]
+    Publisher --> Acceptance[Independent review and check verification]
+```
+
+[Task rollup](../task_rollup.py) calls
+[`mark_feature_repair_delivery_pending`](repair.py) before adding a Task to the
+merge queue. The action records its validated pair separately from the scheduling
+entry. [`reconcile_feature_repair_delivery`](repair.py) joins the completed
+child's exact merge evidence to the same action and generation, including the
+reserved verifier when required. The lifecycle lock serializes receipt
+persistence and leaves completed child status intact even when publication is
+pending. Missing or mismatched evidence leaves the action at its outstanding
+prerequisite.
+
+Queue admission order matters during original Task recovery.
+[`late_original_delivery_base`](repair.py) joins the original queued request to
+the admitted parent-lifecycle mismatch fingerprint, including its original
+validated source and base, owner, approval and completed-parent observation.
+Only the current unique legacy generation with the original Task and
+introduction authority can supply this join. For colocated roots the exact
+admitted introduction head is the merge target; its difference from the tested
+base is limited to the Feature's lifecycle paths. For split roots, the tracking
+introduction is proven in its owning repository and the original product target
+observation supplies the merge target. The Task delivery consumer verifies the
+canonical completed child, unique exact merge event and ordered Git parents.
+The receipt, including the original pair and repair identity, is persisted under
+the lifecycle lock. A replay after merge or queue removal finds the same
+receipt without a new merge claim. A missing or ambiguous admission, a changed
+pair or generation, or a missing exact merge keeps the prerequisite pending.
+The original claim and budget remain bound to the existing action. An open-review
+child requires its explicit repair linkage and introduction ancestry.
+
+
+A bounded semantic owner resolution with an authorized path set follows the
+same repair action without reserving a Task. [`_bounded_owner_delivery`](repair.py)
+requires the exact committed pair and uses the isolated merge preview to
+compare all nonconflicting paths. The stage receipt records the resolution
+material and the admitted authority. A changed source, dirty checkout or
+changed approval or policy withholds further delivery. Independent Task
+acceptance remains mandatory when it is part of the admitted classification.
+
+Ordinary publication uses [`_build_publication_tail`](publication.py) to
+replay integrated deliverables in ancestry order and preserve the final tree.
+The remote checkpoint, original local source and normalized result are pinned
+in the same Git ref transaction as the source-branch update. A retry compares
+the exact normalized commit and original tree with the pinned checkpoint.
+
+Scoped Task repair publication uses [`_prepare_delivered_repair`](publication.py)
+to retain the original review source and the delivered merge ancestry, including
+the repair introduction and any merged Epic target. It checks the current
+introduction authority, approved Feature, historical published Task set,
+completed merge receipts and final physical board. Product edits after the
+last validated merge require fresh delivery. The exact candidate identity binds
+the complete Task history and Feature/Task record paths. This also permits a
+subsequent repair to recover a prior retained history from its settled receipt.
+
+[`ensure_feature_review`](../review.py) checks
+`_scoped_repair_publication_pending` on restart. Early binding of the original
+review generation can take place while the child is still running. Once the
+delivery is receipted, a missing exact candidate proof still requires
+publication on that generation. If a push was interrupted after delivery and
+successful validation, the
+publisher rechecks the retained history and reuses the exact settled material
+receipt before resuming. An owner resolution
+retains the exact merged source and passes the same exact-candidate and
+terminal-history checks. [`mark_feature_repair_publication`](repair.py) joins
+the observed candidate proof to its original action and records the verifying
+stage, leaving independent acceptance to Watchdog.
+
+The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect `cascade-task-code`, `cascade-feature-code`, `cascade-teams-code` and `cascade-boss-code`
+to the delivery join, stage receipt consumer and review poller. The [Boss
+closeout gates](../boss/DESIGN.md) maintain the independent acceptance and
+retirement obligations.
