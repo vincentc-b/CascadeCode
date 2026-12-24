@@ -280,3 +280,43 @@ provenance/current authority, live disposable GitHub authority, human merge and
 accepted-CI gates, and independent UI evidence remain unchanged acceptance
 holds. No product, delegated Feature file, lifecycle state, ref, approval or
 dependency was changed by this review.
+
+## Terminal publication blocker: Manager handoff
+
+Feature Architect reports publication
+`architecture-publication-1134405c10a1b6bf1c7412566a5b2472013f05c40f63202e6b7a9e721ef2b589`
+terminal `failed / invalid_artifact`, message “C4 render operation is still running”,
+with no review unit. Render identity:
+`c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`.
+Reported request/evidence `e168ced94` binds plan
+`78e05a5e70dca7d95601bb3f8f3542956edc2650` and corrected model/design
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`. Preserve these identities and
+dec_032's separate exact-plan/reference reconciliation requirement. A failed
+publication is not acceptance; dispatch remains gated.
+
+Epic source review of `cascade/workspace/architecture_publication.py` confirms
+non-pending operations return stored results; the request retry exception only
+covers superseded `artifact_changed`. `cascade/workspace/c4_render.py` raises
+the reported still-running timeout. No exposed Epic tool resets this terminal
+architecture publication. Publication supervisor/service owner must provide a
+supported guarded recovery; do not rewrite ledgers or invent a changed tuple
+solely to evade terminal replay. Feature Architect retains publication ownership.
+
+`supervise_child(inspect)` returned active with no incidents. The generic
+`recover_feature(feature_id=feat_065_004)` invocation did not return before its
+caller wait was terminated; its backend outcome is unknown. A subsequent
+`record_decision` invocation also did not return before caller termination. No
+new decision ID, queued coordination, notification delivery or repaired operation
+is claimed. Supervisor must inspect durable outcomes before any retry. This
+local handoff does not update the authoritative spec or decision log.
+
+Route the Feature-reported baseline/candidate historical architecture failures
+to the repository architecture owner: one-design-home duplicate root mention
+and staged-owner historical/live registry comparison. Require exact commands,
+revisions and failure evidence before assigning a correction; baseline failure
+is not a waiver. No product or architecture implementation was edited here.
+Landscape/context, containers, component ownership, native Code and behavior
+remain unchanged by this coordination blocker; reviewed design/model direction
+and verification remain as recorded above. No new render or runtime test was
+run. F1–F5, authenticated legacy provenance/current authority, live GitHub,
+human acceptance and verified UI inputs/evidence remain open.
