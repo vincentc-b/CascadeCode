@@ -1928,3 +1928,62 @@ context-to-Code traversal, fifteen shared Boss findings, bounded-admission/load
 evidence, F1–F5 provenance/current authority, recovery authorization, UI/native
 inputs, live GitHub, human merge and accepted-CI gates remain explicit closeout
 gaps.
+
+
+## Manager operator closure handoff — active reconciliation requests
+
+The operator requested immediate closure progress, retry of pending Feature
+001/002 reconciliation after the conflict fix, duplicate-work checks and guarded
+correction plus independent re-verification of the outstanding audit. Epic
+Manager owns closure coordination. Canonical `list_children` still reports all
+four Features completed; `supervise_child` inspections for 001/002 report no
+incidents. Dependency readiness is satisfied in the supplied canonical
+projection; this does not satisfy release acceptance.
+
+Invoked `recover_feature` once for each of Feature 001 and Feature 002. Each
+returned `pending_feature_result`, `durable_result=false`, with completed status
+preserved. Sent each owner a stable follow-up requesting the existing action,
+generation, conflict-fix/source/target pins, exact result and ETA or precise
+prerequisite. These are recovery requests, not proof of execution, reconciliation
+or acceptance. Read-only `executions.json` inspection finds Feature 002 requests
+`feature_repair:feat_065_002:7e1a56c87ab874c089757c7f` (generation 1) and
+`feature_repair:feat_065_002:9092515cdfd27a2eda079e79` (generation 2) still waiting
+on `stale_target_head`, next action `refresh_review_observation`, with no claim
+or Task. Both retain original review #378. Their old pins are historical ledger
+evidence, not current forge observations. Requested guarded refresh of existing
+work without replay, duplicate request or arbitrary generation churn.
+
+Feature 004 received request `operator-closure-audit-routing-20261224` for a
+delivered change-request/impact handoff identifying existing correction and
+independent-verification assignments, statuses, authorized owners and ETA or
+required decision. The exact Boss node remains
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+at audit candidate `d2339462d`. Preserve missing-observation refusal before
+proving current merged observation, accepted identity, exact applicable merge CI,
+Epic reachability and once-only replay. The request also retains dispositions
+for the fifteen shared failures, bounded admission/load, passive recheck and
+response completion, native render/navigation, F1–F5 and external proof gaps.
+Completed Task 004 evidence remains independent; it is not an active assignment.
+
+Attempted authorized supervisor/Boss contact through `message_team` recipient
+`boss`; the tool returned `not found: boss`. No delivery is claimed. Cross-Epic
+061/066/070 duplicate-work inventory remains unconfirmed under the previously
+recorded communication guard. Specific supervisor/operator action: supply a
+supported relay/contact, return matching assignment IDs and current statuses
+(or confirmed absence), and provide the guarded correction/independent-verifier
+route for completed owners. Feature 004 retains local correction routing;
+Feature 002 retains history/provenance ownership. No duplicate correction was
+minted before that inventory. No credible closure ETA exists until those owners
+return executable routing and evidence. Next checkpoint is their safe handoff;
+this parent turn releases the checkout rather than polling.
+
+Epic decisions `dec_039–044` remain authoritative. All runtime, authority,
+provenance, UI, live GitHub, human and accepted-CI gates remain open. Proceed to
+the existing Epic PR publication lane when acceptance and current admission
+pass; this request does not waive gates. No canonical spec or lifecycle change
+is needed. No new architecture proposal is made: only planning handoff text
+changed, leaving landscape/context, containers, components, source symbols,
+persistence/restart and native Code views unchanged. Existing design review in
+`dec_044` applies; unresolved navigation remains explicit. No runtime tests
+rerun because no runtime or architecture bytes changed. Verification:
+`git diff --check`.
