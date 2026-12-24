@@ -431,16 +431,23 @@ Feature's scope approval is current.
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. Renewal retains earlier exact receipts. `_revision` hashes body,
+scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 
+[`repair_task_authorized`](repair.py) supplies dispatch authority for a direct
+Task explicitly named or durably reserved and persisted by the currently live
+repair generation. It binds the original approval timestamp, owning Epic and
+repair authorization event to the recorded introduction. Ordinary Tasks still
+require a current Feature scope receipt; the repair-specific check never rewrites
+that receipt or authorizes a different child.
+
 [`_set_feature_approved`](../approvals.py) writes the document before the receipt.
 A crash between these writes leaves unknown evidence. For an open backlog
-Feature, a subsequent explicit approval rechecks gates and rewrites matching
-evidence. [`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
+Feature or an ordinary active Feature, a subsequent explicit approval rechecks gates and writes matching
+evidence. Active renewal is serialized with the Task lifecycle lock and does not revalidate retired Task runtime selections. [`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
 supervisor action boundary and requires proof from the approved document or
 bounded owning-path Git history; read-only projections cannot mint receipts.
 
@@ -602,6 +609,25 @@ reserved verifier when required. The lifecycle lock serializes receipt
 persistence and leaves completed child status intact even when publication is
 pending. Missing or mismatched evidence leaves the action at its outstanding
 prerequisite.
+
+Queue admission order matters during original Task recovery.
+[`late_original_delivery_base`](repair.py) joins the original queued request to
+the admitted parent-lifecycle mismatch fingerprint, including its original
+validated source and base, owner, approval and completed-parent observation.
+Only the current unique legacy generation with the original Task and
+introduction authority can supply this join. For colocated roots the exact
+admitted introduction head is the merge target; its difference from the tested
+base is limited to the Feature's lifecycle paths. For split roots, the tracking
+introduction is proven in its owning repository and the original product target
+observation supplies the merge target. The Task delivery consumer verifies the
+canonical completed child, unique exact merge event and ordered Git parents.
+The receipt, including the original pair and repair identity, is persisted under
+the lifecycle lock. A replay after merge or queue removal finds the same
+receipt without a new merge claim. A missing or ambiguous admission, a changed
+pair or generation, or a missing exact merge keeps the prerequisite pending.
+The original claim and budget remain bound to the existing action. An open-review
+child requires its explicit repair linkage and introduction ancestry.
+
 
 A bounded semantic owner resolution with an authorized path set follows the
 same repair action without reserving a Task. [`_bounded_owner_delivery`](repair.py)

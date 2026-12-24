@@ -312,7 +312,7 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     old_pin = read_doc("task_001", root=feature_root).meta.parent_rev
 
     feature = read_doc("feat_001", root=feature_root)
-    feature.body += "\n\n## Clarification\n\nUse the revised contract.\n"
+    feature.body += "\n\n## Task breakdown\n\nClarify the implementation sequence.\n"
     write_doc(feature, root=feature_root)
     current_feature_sha = read_doc("feat_001", root=feature_root).sha
     assert old_pin != current_feature_sha
@@ -324,6 +324,57 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     assert result.ok
     assert booted == ["task_001"]
     assert read_doc("task_001", root=feature_root).meta.parent_rev == current_feature_sha
+
+
+def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, monkeypatch):
+    from cascade.approvals import approve_feature
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.task.execution import execution_view
+    from cascade.workspace.architecture_review import ArchitectureProposalError
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    _open_feature(root)
+    feature = read_doc("feat_001", root=root)
+    feature_root = feature.meta.path.parents[3]
+    original_approval = feature.meta.approved_at
+    add_doc(feature_root, id="task_001", title="Task", tier="task", parent="feat_001")
+    feature.body += "\n\n## Acceptance requirements\n\nRequire an additional integration check.\n"
+    write_doc(feature, root=feature_root)
+    current = read_doc("feat_001", root=root)
+    state, scope_revision = approval_evidence(current.meta, root=root)
+    assert state == "stale"
+
+    def stale_architecture(*args, **kwargs):
+        raise ArchitectureProposalError("architecture_proposal_stale", "Refresh planning evidence")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.workspace.architecture_review.require_planning_architecture", stale_architecture)
+        for _ in range(2):
+            assert dispatch_task("task_001", "boss", root=root).reason == "architecture_proposal_stale"
+        assert execution_view("task_001", root=root)["dispatch_blocker"]["reason"] == "architecture_proposal_stale"
+        events, _ = read_events("feat_001", 0, root=root)
+        assert len([event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]) == 1
+
+    assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+    with pytest.raises(ValueError, match="scope changed"):
+        approve_feature("feat_001", root=root, expected_scope_revision="obsolete")
+    assert approval_evidence(current.meta, root=root)[0] == "stale"
+    result = approve_feature("feat_001", root=root, expected_scope_revision=scope_revision)
+    assert result["approval_state"] == "approved"
+    renewed = read_doc("feat_001", root=root)
+    assert renewed.sha == current.sha
+    assert renewed.meta.approved_at == original_approval
+    assert approval_evidence(renewed.meta, root=root)[0] == "current"
+    import json
+    receipt = json.loads((root / ".cascade/feature_approvals.json").read_text())["features"]["feat_001"]
+    assert receipt["prior_approvals"]
+    assert receipt["renewal"]["document_revision"] == current.sha
+    assert dispatch_task("task_001", "boss", root=root).ok
+    assert not dispatch_task("task_001", "boss", root=root).ok
+    assert "dispatch_blocker" not in execution_view("task_001", root=root)
 
 
 @pytest.mark.parametrize("change_task_pin", [False, True])

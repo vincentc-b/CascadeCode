@@ -95,7 +95,11 @@ In split-root operation, a completed tracking projection with an exact
 delivery-pending repair can still enter guarded review publication; it is not
 mistaken for terminal delivery merely because the tracking copy is completed.
 For the legacy repair route, the active delivery generation may exist before its
-review is published.
+review is published. [`current_feature_obligation`](rollup.py) consumes the
+Feature's admission-bound receipt for an original queued request before the
+admission and publication gates. A missing exact receipt retains the delivery
+prerequisite even for a completed child. The supervisor completion sweep
+consumes the settled original merge action, including after queue removal.
 Once the exact repair child is delivered and all current gates pass, a missing
 or older published generation is `review_not_published`, selecting idempotent
 review publication/recovery even for a completed-path Feature (including split

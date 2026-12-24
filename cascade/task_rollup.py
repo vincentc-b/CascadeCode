@@ -125,6 +125,12 @@ def _queued_merge_action(
     # green validation.
     if delivery_evidence is not None and action.get("metadata") != metadata:
         stored = action.get("metadata") or {}
+        if (action.get("recovery_state") == "completed"
+                and (stored.get("parent_lifecycle_mismatch") or metadata.get("feature_repair"))
+                and not stored.get("feature_repair")):
+            if stored.get("final_validation") == delivery_evidence:
+                return action
+            raise ActionRecoveryError("completed original delivery cannot be replaced")
         if action.get("recovery_state") == "completed" and stored.get("feature_repair"):
             if (stored.get("final_validation") == delivery_evidence
                     and stored.get("feature_repair") == metadata.get("feature_repair")):
@@ -194,7 +200,11 @@ def queue_task_merge(
     # but can never leave an advertised delivery without its queue record.
     # Existing queue files remain a plain list for compatibility.
     action = _queued_merge_action(task_id, repo, delivery_evidence=delivery_evidence)
-    if action.get("recovery_state") == "completed" and (action.get("metadata") or {}).get("feature_repair"):
+    if action.get("recovery_state") == "completed" and (
+        (action.get("metadata") or {}).get("feature_repair")
+        or (action.get("metadata") or {}).get("parent_lifecycle_mismatch")
+        or _feature_repair_delivery_link(task_id, repo)
+    ):
         return
     # Bind the original incident allowance before publishing the scheduling
     # index.  Otherwise the first merge refusal becomes an unaccounted legacy
@@ -259,11 +269,14 @@ def completed_repair_delivery(
             or action.get("action_kind") != _QUEUED_MERGE_KIND):
         return None
     feature_id = repair["feature_id"]
-    if (action.get("metadata") or {}).get("feature_repair") != {
+    link = {
         "action_id": repair["action_id"],
         "generation": repair["generation"],
         "feature_id": feature_id,
-    }:
+    }
+    metadata = action.get("metadata") or {}
+    late = "feature_repair" not in metadata
+    if not late and metadata["feature_repair"] != link:
         return None
     try:
         task = read_doc(task_id, root=repo).meta
@@ -278,12 +291,34 @@ def completed_repair_delivery(
                for sha in (source, base)):
         return None
     target_ref = f"feat/{feature_id}"
-    intro = repair.get("introduction_commit")
-    if not isinstance(intro, str) or _run(
-        ["merge-base", "--is-ancestor", intro, base], repo, check=False
-    ).returncode != 0:
-        return None
+    if late:
+        from cascade.feature.repair import late_original_delivery_base
+
+        target = late_original_delivery_base(task_id, repair, action, evidence, root=repo)
+        if target is None:
+            return None
+    else:
+        target = base
+        intro = repair.get("introduction_commit")
+        if not isinstance(intro, str) or _run(
+            ["merge-base", "--is-ancestor", intro, base], repo, check=False
+        ).returncode != 0:
+            return None
     events, _ = read_events(feature_id, 0, root=repo)
+    if late:
+        task_events = [event for event in events if event.type == "TaskMerged"
+                       and event.payload.get("task_id") == task_id]
+        if len(task_events) != 1:
+            return None
+        # A completed attempt records the same merge as the event. A crash
+        # before attempt settlement can still be recovered from Git and event.
+        successful = [attempt.get("completion_metadata") or {}
+                      for attempt in action.get("attempts", [])
+                      if attempt.get("outcome") == "succeeded"]
+        if successful and any(row.get("merge_sha") != task_events[0].payload.get("merge_sha")
+                              for row in successful):
+            return None
+    receipts = []
     for event in reversed(events):
         payload = event.payload
         merge = payload.get("merge_sha")
@@ -294,7 +329,7 @@ def completed_repair_delivery(
                 or any(c not in "0123456789abcdef" for c in merge)):
             continue
         receipt = {"final_validation": evidence, "merge_sha": merge,
-                   "feature_repair": dict(action["metadata"]["feature_repair"])}
+                   "feature_repair": link}
         stored_key = ("verifier_delivery_receipt"
                       if repair.get("reserved_verifier_task_id") == task_id
                       else "delivery_receipt")
@@ -308,19 +343,29 @@ def completed_repair_delivery(
             ["merge-base", "--is-ancestor", merge, target_ref], repo, check=False
         ).returncode != 0:
             continue
-        if merge == base and _run(
-            ["merge-base", "--is-ancestor", source, base], repo, check=False
+        if merge == target and _run(
+            ["merge-base", "--is-ancestor", source, target], repo, check=False
         ).returncode == 0:
-            return receipt
+            if not late:
+                return receipt
+            receipts.append(receipt)
+            continue
         history = _run(
-            ["rev-list", "--first-parent", "--parents", f"{base}..{merge}"],
+            ["rev-list", "--first-parent", "--parents", f"{target}..{merge}"],
             repo, check=False,
         )
-        if history.returncode == 0 and any(
-            row.split()[1:] == [base, source] for row in history.stdout.splitlines()
-        ):
-            return receipt
-    return None
+        if history.returncode == 0:
+            matching = [row.split()[0] for row in history.stdout.splitlines()
+                        if row.split()[1:] == [target, source]]
+            if matching and not late:
+                return receipt
+            if len(matching) == 1:
+                changes = _run(["diff", "--name-only", matching[0], merge], repo, check=False)
+                if changes.returncode == 0 and not (set(changes.stdout.splitlines()) - {
+                    repair.get("prior_document_path"), repair.get("intended_active_path")
+                }):
+                    receipts.append(receipt)
+    return receipts[0] if len(receipts) == 1 else None
 
 
 def delivery_evidence_is_current(
@@ -518,7 +563,9 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         task_id = metadata.get("task_id")
         if not isinstance(task_id, str):
             continue
-        if historical.get("recovery_state") == "completed" and not metadata.get("feature_repair"):
+        if (historical.get("recovery_state") == "completed"
+                and not metadata.get("feature_repair")
+                and not metadata.get("parent_lifecycle_mismatch")):
             continue
         if feature_id is not None and not _owned_by_feature(task_id, feature_id, repo):
             continue
@@ -527,7 +574,7 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
 
             parent = read_doc(task_id, root=repo).meta.parent
             repair = reconcile_feature_repair_delivery(parent, root=repo) if parent else None
-            if metadata.get("feature_repair") and (
+            if (metadata.get("feature_repair") or metadata.get("parent_lifecycle_mismatch")) and (
                 repair is None or repair.get("delivery_prerequisite")
             ):
                 continue

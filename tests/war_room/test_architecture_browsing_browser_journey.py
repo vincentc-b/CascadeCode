@@ -1290,7 +1290,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         elif family == "repair-continuation":
             nodes = (
                 ("task-team", "task", "task.completed-repair-delivery", "completed_repair_delivery"),
+                ("task-team", "task", "task.resume-queued-merge", "_resume_queued_merge"),
+                ("feature-team", "feature", "feature.late-original-delivery", "late_original_delivery_base"),
                 ("feature-team", "feature", "feature.reconcile-delivery", "reconcile_feature_repair_delivery"),
+                ("boss", "boss", "boss.current-obligation", "current_feature_obligation"),
                 ("boss", "boss", "boss.poll-feature-reviews", "poll_feature_reviews"),
             )
             war_room_nodes = ()

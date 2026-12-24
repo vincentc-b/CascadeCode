@@ -58,7 +58,7 @@ custom "cascade-feature-code" {
     include code_feature_supersede_task
     include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
     include code_feature_validate_skills
-    include code_feature_reconcile_delivery
+    include code_feature_reconcile_delivery code_feature_late_original_delivery
     include code_feature_bounded_delivery
     include code_feature_publication_receipt
     autoLayout lr
@@ -87,7 +87,7 @@ custom "cascade-task-code" {
     include code_task_restore_runs code_task_refresh_playbooks
     include code_task_prompt_playbooks
     include code_task_repair_link
-    include code_task_completed_repair_delivery
+    include code_task_completed_repair_delivery code_task_resume_queued_merge
     autoLayout lr
 }
 
@@ -189,7 +189,7 @@ custom "cascade-watchdog-code" {
     include code_watchdog_feature_retirement_dispatch
     include code_watchdog_supersession_refusal
     include code_watchdog_effective_skills code_watchdog_planning_skill_root
-    include code_watchdog_skill_paths code_watchdog_dispatch_task
+    include code_watchdog_skill_paths code_watchdog_dispatch_task code_watchdog_task_planning_wait code_watchdog_repair_task_authority
     autoLayout lr
 }
 

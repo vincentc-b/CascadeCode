@@ -1013,6 +1013,14 @@ reason participates in the review tuple when present. The gate reads the
 existing review store and leaves human approval and lineage promotion to their
 existing boundaries.
 
+During Feature execution, the original planning proposal remains admissible
+when its plan is unchanged and every subsequent architecture file change on
+the Feature's first-parent history comes from a recorded merge of a completed
+child Task. The current working bytes must match the committed delivery. This
+also applies when the original review tuple has been marked stale by those
+deliveries. Review, approval and closeout continue to validate their own exact
+architecture evidence.
+
 Concurrent renders for the same snapshot publish a single cache directory. A second publisher verifies and serves the winning manifest when the destination already contains the finished export.
 
 Pinned C4 review verifies the renderer settings stored with the binding. A whole-second timeout serialized as an integer or a float is accepted only when one representation reproduces the exact recorded render identity. Remaining settings, closure bytes and semantic digest are checked.

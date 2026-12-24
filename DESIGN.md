@@ -1147,7 +1147,7 @@ At no point did the SWE agent see the memory-layout debate, and at no point did 
 |---|---|---|---|
 | `DEC-ROOT-001` | Epic activation | **Human only.** The Boss cannot mark an Epic `ready_to_plan`. | Starting strategic work is an explicit product-ownership boundary. |
 | `DEC-ROOT-002` | Feature planning start | **Automatic after Epic plan approval.** Watchdog starts one dependency-ready Feature per Epic at a time. | Approval fixes the strategic contract; serialized feature planning limits conflicting tactical decisions. |
-| `DEC-ROOT-003` | Task dispatch | **Automatic after planning.** Watchdog starts dependency-ready Tasks up to the parallelism cap. | Sealed task contracts need no additional human scheduling gate. |
+| `DEC-ROOT-003` | Task dispatch | **Automatic after planning.** Watchdog starts dependency-ready Tasks with current Feature planning evidence and scope approval or exact repair-child authority up to the parallelism cap. | Sealed task contracts need no additional human scheduling gate. Material scope changes require explicit Feature approval renewal. |
 | `DEC-ROOT-004` | Parallelism | Configurable (`task_parallelism`, default **4**). Watchdog enforces. | A bounded workspace limit permits concurrency without unbounded local resource use. |
 | `DEC-ROOT-005` | Dependencies | Declared on the `.md` (`depends_on` in frontmatter and body). Dispatch is illegal until they are `3_completed`. | Keeping dependency evidence with the work artifact makes dispatch reproducible and reviewable. |
 | `DEC-ROOT-006` | Doc versioning | **Git commits.** Children pin `parent_rev` to a SHA. No integer rev counter. | Git already supplies immutable content revisions and avoids a second version authority. |
@@ -1179,6 +1179,8 @@ their owning designs link the implementation modules and explain persistence and
 recovery.
 
 Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.
+
+During active Feature delivery, a stale architecture prerequisite produces a durable Task dispatch refusal and one refresh request to the owning Feature team for the observed evidence generation. Explicit scope approval renewal retains the original approval history and plan commit. The supervisor resumes eligible Tasks when both prerequisites are current.
 
 External merge recovery verifies Git history and exact-merge checks. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. A published Feature architecture must also have its reviewed tuple accepted at that merge.
 

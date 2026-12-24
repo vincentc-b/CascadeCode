@@ -588,6 +588,18 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         early_forge.current_target_head = original_target
         monkeypatch.setattr(review, "review_enabled", lambda _root: True)
         monkeypatch.setattr(review, "merge_request_snapshot", early_forge.snapshot)
+
+    from dataclasses import replace
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.feature.repair import repair_task_authorized
+
+    repair_task = read_doc(repair_task_id, root=feature_entry.path).meta
+    original_task = read_doc(original_task_id, root=feature_entry.path).meta
+    assert approval_evidence(feature.meta, root=root)[0] == "stale"
+    assert repair_task_authorized(repair_task, feature.meta, root=root)
+    assert not repair_task_authorized(original_task, feature.meta, root=root)
+    assert not repair_task_authorized(repair_task, replace(feature.meta, approved_at=None), root=root)
+
     validations: list[dict[str, object]] = []
     physical_task_turns: list[str] = []
 
@@ -1085,7 +1097,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         assert run is not None and run.state != "booting"
     # This journey performs two real pytest subprocesses in the background;
     # allow scheduler contention without turning the wait into a latency SLA.
-    assert wait_for_background_kickoffs(30)
+    assert wait_for_background_kickoffs(90)
     assert physical_turns == [task_id]
     assert [result["exit_code"] for result in task_validations] == [1, 0]
     red_target = task_validations[0]["final_validation"]
@@ -1144,7 +1156,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         task_id, root=root, monotonic=lambda: 0.0
     )
     assert first_observation.classification == "proven_incident"
-    assert dispatch_audit_recovery(root, task_id, timeout_seconds=10)
+    assert dispatch_audit_recovery(root, task_id, timeout_seconds=60)
     repair_incident = next(
         row["incident"]
         for row in recovery_actions(root=root)
@@ -1169,11 +1181,100 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     assert owner_result["refusal"]["code"] in {
         "incident_no_longer_matches", "authoritative_generation_changed"
     }
-    delivered = resume_action(
-        f"{task_id}:queued_merge", root=root,
-        execute=lambda _context: _resume_queued_merge(task_id, root),
+    from cascade.feature import repair as repair_module
+    from cascade.task.action_recovery import _read_payload, _write_payload
+    from cascade.task.lifecycle_lock import lifecycle_root
+    from cascade.task_rollup import (
+        completed_repair_delivery, invalidate_task_merge, pending_task_merges,
     )
+
+    # Lose the receipt write after the real merge and before the next sweep.
+    # The original action still settles; no second merge claim is needed.
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(
+            repair_module, "reconcile_feature_repair_delivery",
+            repair_module.current_feature_repair_record,
+        )
+        delivered = resume_action(
+            f"{task_id}:queued_merge", root=root,
+            execute=lambda _context: _resume_queued_merge(task_id, root),
+        )
     assert delivered["recovery_state"] == "completed"
+    assert delivered["metadata"]["final_validation"] == green_target
+    assert "feature_repair" not in delivered["metadata"]
+    admitted = current_feature_repair_record("feat_001", root=root)
+    assert admitted["phase"] == "parent_enabled"
+    assert admitted["next_action"] == "resume_original_task_delivery"
+    assert not admitted.get("delivery_receipt")
+    invalidate_task_merge(task_id, root=root)
+    assert task_id not in pending_task_merges(root)
+    assert completed_repair_delivery(task_id, admitted, root=root)
+    for change in (
+        {"task_id": "task_999"},
+        {"generation": admitted["generation"] + 1},
+        {"repair_route": "open_review"},
+        {"request_id": "different:queued_merge"},
+        {"scope_reference": "different-admission"},
+    ):
+        assert completed_repair_delivery(task_id, {**admitted, **change}, root=root) is None
+
+    ledger_root = lifecycle_root(root)
+    original_ledger = _read_payload(ledger_root)
+    for mutation in ("missing_mismatch", "wrong_pair", "wrong_merge", "missing_authority",
+                     "wrong_route", "wrong_generation", "wrong_task", "wrong_request"):
+        changed = json.loads(json.dumps(original_ledger))
+        action = changed["actions"][original_incident_id]
+        if mutation == "missing_mismatch":
+            del action["metadata"]["parent_lifecycle_mismatch"]
+        elif mutation == "wrong_pair":
+            action["metadata"]["final_validation"]["deliverable_sha"] = green_target["feature_base_sha"]
+        elif mutation == "wrong_merge":
+            action["attempts"][-1]["completion_metadata"]["merge_sha"] = green_target["feature_base_sha"]
+        elif mutation == "missing_authority":
+            del changed["actions"][admitted["action_id"]]["authority_event_id"]
+        else:
+            field, value = {
+                "wrong_route": ("repair_route", "open_review"),
+                "wrong_generation": ("generation", admitted["generation"] + 1),
+                "wrong_task": ("task_id", "task_999"),
+                "wrong_request": ("request_id", "different:queued_merge"),
+            }[mutation]
+            changed["actions"][admitted["action_id"]][field] = value
+        _write_payload(ledger_root, changed)
+        try:
+            current = current_feature_repair_record("feat_001", root=root)
+            assert completed_repair_delivery(task_id, current, root=root) is None
+            assert repair_module.reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"]
+            assert not current_feature_repair_record("feat_001", root=root).get("delivery_receipt")
+        finally:
+            _write_payload(ledger_root, original_ledger)
+
+    event_file = root / "docs/_queue/feat_001.jsonl"
+    event_bytes = event_file.read_bytes()
+    rows = [json.loads(line) for line in event_bytes.splitlines()]
+    merged_event = next(row for row in rows if row["type"] == "TaskMerged")
+    for changed_rows in (
+        [row for row in rows if row is not merged_event],
+        rows + [merged_event],
+        [{**row, "payload": {**row["payload"], "merge_sha": green_target["feature_base_sha"]}}
+         if row is merged_event else row for row in rows],
+    ):
+        event_file.write_text("".join(json.dumps(row) + "\n" for row in changed_rows))
+        try:
+            assert completed_repair_delivery(task_id, admitted, root=root) is None
+        finally:
+            event_file.write_bytes(event_bytes)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(lambda _: retry_pending_task_merges(root), range(2))) == [[], []]
+    reconciled = current_feature_repair_record("feat_001", root=root)
+    assert reconciled["phase"] == "review_pending"
+    assert reconciled["action_id"] == admitted["action_id"]
+    assert reconciled["generation"] == admitted["generation"]
+    assert reconciled["delivery_receipt"]["final_validation"] == green_target
+    assert load_action(original_incident_id, root=root) == delivered
+    assert repair_module.reconcile_feature_repair_delivery("feat_001", root=root) == reconciled
+
     forge = DeterministicForge(
         MergeRequest("https://forge.example/pulls/old", "0", "github",
                      "feat/feat_001", "epic/epic_001", False),
@@ -1557,7 +1658,6 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         )
         is False
     )
-    assert retry_pending_task_merges(root) == [task_id]
     assert retry_pending_task_merges(root) == []
     assert len(forge.created) == 1
     assert physical_turns == [task_id]

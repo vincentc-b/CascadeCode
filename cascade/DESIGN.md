@@ -58,7 +58,7 @@ checks and writes; it is not a transaction across Git and JSON or an OS sandbox.
 | [`approve_feature`, `approve_epic_plan`](approvals.py) | Resolve the canonical owning document, refresh dependency evidence, preflight selected providers, and require corrective-plan and lifecycle review checks before new approval writes. Individual approval accepts only satisfied predecessors or known `dependency_incomplete` waits in legal noncancelled lifecycle state, then refreshes the owner and declaration again before writing. Epic approval checks the Epic dependency declaration and its current child set with the strict policy. |
 | [`evaluate_action_dependencies`, `require_action_dependencies`, `require_feature_approval_dependencies`](planning_action_dependencies.py) | Refresh the merged board and evaluate canonical dependency status/column evidence. The strict adapter refuses every unsatisfied dependency for minting, sign-off, Epic approval and dispatch-related planning boundaries. The individual-approval adapter permits only legal incompleteness; unknown sources, missing work, cancellation, illegal status/column evidence, or a changed owner/declaration refuse with stable reasons and affected IDs. |
 | [`require_lifecycle_review_gate`](lifecycle_review_gate.py) | Apply comment and architecture gates; enforce the displayed exact review context when rollout policy requires it. |
-| [`_set_feature_approved`](approvals.py) | Commit the owning Feature timestamp, then write its revision receipt through the Feature evidence owner. |
+| [`_set_feature_approved`](approvals.py) | Commit the initial owning Feature timestamp, then write its revision receipt through the Feature evidence owner. Explicit ordinary active Feature renewal records the current scope in a new receipt with prior approval history and preserves the reviewed plan revision. |
 | [`reconcile_approval_dispatch`](automation.py) | Use Boss ordering and canonical Watchdog dispatch after approval when automation is enabled; later reconciliation can retry a wait. |
 | [`WarRoomRequestHandler._handle_approve_feature`](war_room/server.py) | Decode the submitted review context and serialize approval/refusal. Provider and dependency failures have typed payloads; other exceptions use the generic conflict response. |
 
@@ -1030,7 +1030,10 @@ that observed OID to equal the generation's recorded source head, so a moving
 source branch is refused before publication.
 Late delivery can carry a superseded completed Feature path back onto the source
 branch. Review preparation restores only the exact active path named by the
-durable repair receipt before pinning the tested publication SHA. After forge
+durable repair receipt before pinning the tested publication SHA. The
+[Feature delivery contract](feature/DESIGN.md#delivered-repair-and-publication-recovery)
+joins the late-admitted original queued request across tracking authority and
+product merge evidence before Boss can select publication. After forge
 acceptance, target closeout mutates the Epic checkout directly; an accepted
 stacked-review projection cannot bypass that target postcondition. Boss consumes
 the same delivery projection before its completed-document fast path: only exact

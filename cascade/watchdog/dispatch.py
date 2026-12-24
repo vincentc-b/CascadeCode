@@ -770,9 +770,23 @@ def _dispatch_task(
         require_planning_architecture(parent.id, root=root)
         require_lifecycle_review_gate(work_id, "dispatch", root=root)
     except ArchitectureProposalError as exc:
+        if exc.code in {"architecture_proposal_missing", "architecture_proposal_stale",
+                        "artifact_changed", "architecture_publication_pending"}:
+            _record_task_planning_wait(meta, parent, board, exc.code, str(exc), root=root)
         return _fail(exc.code, detail=str(exc))
     except WorkspaceError as exc:
         return _fail("architecture_evidence_unavailable", detail=str(exc))
+
+    if parent.approved_at is not None:
+        from cascade.feature.repair import repair_task_authorized
+        from cascade.feature.readiness_evidence import approval_evidence
+
+        approval_state, _ = approval_evidence(parent, root=root)
+        if approval_state != "current" and not repair_task_authorized(meta, parent, root=root):
+            reason = "feature_approval_stale" if approval_state == "stale" else "feature_approval_unavailable"
+            detail = "Review and renew the current Feature scope approval before dispatch."
+            _record_task_planning_wait(meta, parent, board, reason, detail, root=root)
+            return _fail(reason, detail=detail)
 
     if not has_git(root):
         move_doc(work_id, "active", root=root)
@@ -904,6 +918,61 @@ def _dispatch_task(
         },
     )
     return DispatchResult(ok=True, reason=None, event=event)
+
+
+def _record_task_planning_wait(
+    task: WorkMeta, parent: WorkMeta, board: BoardIndex, reason: str, detail: str, *, root: Path
+) -> None:
+    """Persist an observable pre-dispatch refusal and route one material refresh."""
+    from cascade.feature.readiness_evidence import digest, _revision
+    from cascade.task.execution import _read, _write
+    from cascade.watchdog.events import read_events
+
+    plan = read_doc(parent.id, root=root)
+    facts = {
+        "feature_id": parent.id,
+        "plan_revision": plan.sha,
+        "plan_digest": _revision(plan),
+        "completed_children": sorted(child.id for child in board.by_id.values()
+                                     if child.parent == parent.id and child.status == "completed"),
+        "reason": reason,
+    }
+    generation = digest(facts)
+    records = _read(root)
+    record = records.get(task.id, {})
+    previous = record.get("dispatch_blocker", {})
+    if previous.get("generation") == generation:
+        return
+    observed_at = datetime.now(timezone.utc).isoformat()
+    approval_wait = reason.startswith("feature_approval_")
+    blocker = {
+        **facts,
+        "task_id": task.id,
+        "generation": generation,
+        "detail": detail,
+        "accountable_role": "operator" if approval_wait else "feature_architect",
+        "observed_at": observed_at,
+        "first_observed_at": (
+            previous.get("first_observed_at", observed_at)
+            if previous.get("reason") == reason else observed_at
+        ),
+    }
+    # Pending renders and approval waits need no repeated paid team turns.
+    # An architecture refusal is durable on the parent's normal queue; the
+    # queue cursor and supervisor deliver it again after interruption.
+    if reason in {"architecture_proposal_missing", "architecture_proposal_stale", "artifact_changed"}:
+        events, _ = read_events(parent.id, 0, root=root)
+        if not any(event.type == "TaskPlanningEvidenceRefreshRequested"
+                   and event.payload.get("generation") == generation for event in events):
+            _emit(root, parent.id, "TaskPlanningEvidenceRefreshRequested", {
+                **blocker,
+                "instruction": ("Feature Architect: reconcile accepted Task deliveries and publish "
+                                "planning architecture for the current Feature plan. Feature Lead: "
+                                "verify the current scope and surface any required operator approval. "
+                                "Normal supervisor dispatch will retry when evidence is current."),
+            })
+    records[task.id] = {**record, "dispatch_blocker": blocker}
+    _write(root, records)
 
 
 def _refresh_task_parent_pin(

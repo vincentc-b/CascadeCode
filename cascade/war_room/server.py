@@ -1089,7 +1089,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             context = ReviewApprovalContext.from_dict(body["review_context"]) \
                 if "review_context" in body else None
             payload = approve_feature(
-                feature_id, root=self.server.root, review_context=context
+                feature_id, root=self.server.root, review_context=context,
+                **({"expected_scope_revision": body["expected_scope_revision"]}
+                   if "expected_scope_revision" in body else {}),
             )
         except ApprovalSelectionError as exc:
             payload = exc.to_dict()
@@ -1904,7 +1906,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             readiness = payload["meta"].get("plan_readiness")
             if readiness is not None:
                 payload["plan_readiness"] = readiness
-        elif meta.tier == "feature" and meta.path.parent.name == "1_backlog":
+        elif meta.tier == "feature" and meta.path.parent.name in {"1_backlog", "2_active"}:
             # Keep the plan page on the exact projection used by GET /api/board.
             # This preserves receipt-backed approval and typed prerequisite
             # evidence without introducing a second readiness interpretation.

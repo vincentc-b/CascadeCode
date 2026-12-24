@@ -2,7 +2,7 @@
 id: task_065_002_001
 title: Resume the original Feature repair from durable delivery and stage receipts
 tier: task
-status: active
+status: completed
 parent: feat_065_002
 children: []
 depends_on: []

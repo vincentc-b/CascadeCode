@@ -133,6 +133,8 @@ def _try_complete_feature(
         board=board,
         review_generation=review_generation if review_merged else None,
     )
+    if obligation.reason == "exact_completed_task_delivery":
+        return False
     if (
         feature_meta.status == "completed"
         and feature_meta.path.parent.name == "3_completed"
@@ -537,6 +539,20 @@ def current_feature_obligation(
                 or "independent_review_repair_postcheck_pending"
             ),
         )
+    from cascade.task.action_recovery import load_action
+
+    original_task = current.get("task_id")
+    original_queue = load_action(f"{original_task}:queued_merge", root=repo) if original_task else None
+    if original_task and (
+        current.get("request_id") == f"{original_task}:queued_merge"
+        or ((original_queue or {}).get("metadata") or {}).get("parent_lifecycle_mismatch")
+    ):
+        from cascade.feature.repair import reconcile_feature_repair_delivery
+
+        current = reconcile_feature_repair_delivery(feature_id, root=repo) or current
+        if current.get("delivery_prerequisite"):
+            return CurrentFeatureObligation(False, generation, current["delivery_prerequisite"])
+        live = [current if action["action_id"] == current["action_id"] else action for action in live]
     if any(
         action.get("phase") in {"prepared", "authority_recorded", "parent_enabled"}
         for action in live
@@ -565,7 +581,6 @@ def current_feature_obligation(
             False, generation, "repair child is not canonical"
         )
     repair_task_id = str(obligation_task_id)
-    from cascade.task.action_recovery import load_action
     from cascade.task_rollup import completed_repair_delivery
 
     queued = load_action(f"{repair_task_id}:queued_merge", root=repo)

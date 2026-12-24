@@ -2,7 +2,7 @@
 id: task_065_002_002
 title: Preserve validated repair content and provenance during Feature publication preparation
 tier: task
-status: backlog
+status: completed
 parent: feat_065_002
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/design/SKILL.md
-parent_rev: 2216696bdb191f910c29cc14e6e5f588406fb44f
+parent_rev: e8b84be63eb2bdc802481c8c71be899fb60ac64b
 created: '2026-12-23'
 updated: '2026-12-23'
 provider: codex

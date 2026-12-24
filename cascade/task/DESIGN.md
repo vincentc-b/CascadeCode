@@ -4,6 +4,13 @@ Purpose: run one bounded implementation team in an isolated worktree with superv
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, and delivery-collaborator sections below.
 
+The execution ledger can hold a `dispatch_blocker` before the first Task
+attempt. The Watchdog records the owning Feature, plan revision, material
+generation, observed time, accountable role and required planning evidence.
+The Task remains in its backlog lane until canonical admission succeeds.
+`mark_queued` retains the previous record in attempt history and creates the
+first actual execution lease only when dispatch succeeds.
+
 Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
 
 `REQ-TASK-MODEL-001`: [`boot_task`](boot.py) validates the inherited accepted
@@ -389,8 +396,16 @@ scheduling index, so a first merge refusal cannot become ambiguous legacy use.
 It advances a matching repair receipt to `delivery_pending`.
 [`completed_repair_delivery`](../task_rollup.py) joins the canonical completed
 child, the queued validation pair, the repair introduction ancestry and the
-`TaskMerged` event naming the exact Feature merge. The merge must contain the
-tested source and base as its ordered parents on the delivery history.
+`TaskMerged` event naming the exact Feature merge. For an explicitly linked repair child, the merge must contain the tested
+source and base as its ordered parents on the delivery history. For the original
+queued Task admitted after validation, the Feature's
+[late-admission authority](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+supplies the exact admissible target parent. The tested source and this parent
+must be the ordered merge parents, including a lifecycle-only cleanup when the
+event records that cleanup. The immutable validation remains on the queue
+action. The Feature receipt carries the generation link without changing queue
+metadata. The ordinary supervisor completion sweep can recover the receipt after the
+original merge has settled.
 A merge event or completed status alone cannot authorize repair publication.
 The [Feature receipt consumer](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
 persists that historical join before history normalization may replace the
