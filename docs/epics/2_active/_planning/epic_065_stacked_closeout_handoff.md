@@ -1268,3 +1268,46 @@ remain separate holds. No Epic DESIGN/model edit is made for this routing
 record because the owner must reconcile the implementation proposal against its
 final source diff before publication. No early dispatch, duplicate Task,
 approval renewal, ref mutation or acceptance waiver is authorized.
+## Manager disposition: break the mandatory-restoration prerequisite cycle
+
+Epic `dec_027` supersedes only the correction assignment in `dec_025`/`dec_026`.
+Canonical `list_children` and Feature 004 `read_doc` confirm Feature 004 is
+backlog, has no Tasks, and depends on active Feature 003. Its correction cannot
+be a prerequisite to Feature 003 completion while remaining behind that gate.
+
+The Epic spec and backlog Feature 004 spec were updated through Cascade
+`write_doc`. Active Feature 003 owns one bounded shared mandatory-conclusion
+correction through its normal corrective-plan, Lead/Architect, architecture
+publication and dispatch guards. It must first deduplicate work and preserve
+completed Tasks and Task 003's immutable evidence; independent verification
+must cover the actual corrected integrated candidate through a supported lane.
+No completed verifier is reopened or treated as corrected-candidate acceptance.
+Feature 004 keeps its unchanged dependency and independent integrated
+convergence, accepted-merge, closeout and audit responsibilities.
+
+Carry forward the full `dec_026` technical contract: fresh raw conclusion or an
+explicit actual-pass predicate from `tracking.py::_github_check_results` and
+`_check_state` to `incident_postcheck.py::record_mandatory_check_restoration`;
+only actual fresh passing original mandatory evidence, including known-empty
+forge policy; original pair, producer, policy and distinct run identity;
+optional/forge-only controls, authority and budgets. Require success and
+skipped/neutral/missing/pending/cancelled/stale/moved controls, replay/restart
+and persisted Watchdog/War Room agreement after reload.
+
+Feature 003's corrective proposal owns shared and Watchdog DESIGN reconciliation,
+source-contract and snapshot/normalization/restoration `cascade-watchdog-code`
+nodes with real declarations, source anchors and navigable links. Landscape/
+context and containers keep existing actors/runtime/stores; component
+responsibilities remain snapshot/restoration with read-only projection. Code
+and supplementary behavior must track the correction. War Room DESIGN and
+HTTP/dashboard Code views need a concrete no-change reason unless their actual
+consumer/schema changes. Require source-contract validation, source normal and
+failure/restart traces, context-to-Code navigation, Level up, deep links, pinned
+source and bounded warm reuse on the final candidate.
+
+Reviewed the existing shared/Watchdog contract anchors and preceding `dec_026`
+impact inventory. No implementation/design/model edit or publication was made:
+the correction proposal remains Feature-owned and must be reviewed before
+dispatch. All Feature 002 F1–F5, legacy provenance and live GitHub authority
+holds remain. No dependency, lifecycle, approval, live ref or acceptance waiver
+changed. This is a sequencing and ownership correction, not a runtime fix.

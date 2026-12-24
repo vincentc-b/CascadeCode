@@ -481,3 +481,30 @@ remain Feature 004 acceptance. Feature 002 F1–F5 and legacy provenance,
 Feature 003 live-forge authorization, human review and dependency order remain
 separate gates. No Epic implementation, DESIGN/model edit, early dispatch,
 approval change or acceptance waiver is made here.
+## Manager disposition: mandatory-restoration correction before acceptance
+
+Epic `dec_027` transfers the bounded shared check-conclusion prerequisite from
+Feature 004 to active Feature 003. Feature 004 cannot dispatch until Feature
+003 completes, so the former assignment created a confirmed acceptance cycle.
+The Epic and backlog Feature 004 specs now record this boundary; Feature 004's
+dependency and independent integrated convergence/closeout acceptance remain.
+
+Reconcile the Feature corrective plan through normal Lead/Architect approval,
+exact architecture publication and dispatch guards. Deduplicate first. Retain
+completed Tasks 001/002 and Task 003's immutable independent evidence. Use a
+supported independent-verification lane bound to the actual corrected candidate;
+do not reopen a completed verifier or infer acceptance from earlier evidence.
+If the guarded lifecycle prevents that lane, return its precise refusal.
+
+Carry the full shared/Watchdog DESIGN, native snapshot/normalization/restoration
+Code and normal/refusal/restart evidence contract from `dec_026`, including
+fresh actual passing mandatory evidence, optional/forge-only compatibility,
+exact pair/producer/policy/run-generation, finite budget and authority. Require
+true success and skipped/neutral/missing/pending/cancelled/stale/moved controls,
+persisted Watchdog/War Room agreement after reload, source-contract checks and
+full pinned Code navigation. The detailed impact inventory is in the
+[closeout disposition](epic_065_stacked_closeout_handoff.md#manager-disposition-break-the-mandatory-restoration-prerequisite-cycle).
+
+Live GitHub authorization and Feature 002 legacy provenance remain separate
+external holds. No implementation, early Feature 004 dispatch, dependency
+bypass, approval renewal or acceptance waiver is authorized by this routing.
