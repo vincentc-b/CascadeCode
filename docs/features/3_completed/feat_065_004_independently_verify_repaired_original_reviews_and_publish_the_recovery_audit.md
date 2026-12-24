@@ -2,7 +2,7 @@
 id: feat_065_004
 title: Independently verify repaired original reviews and publish the recovery audit
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_004_001
