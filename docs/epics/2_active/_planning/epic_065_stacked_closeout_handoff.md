@@ -1065,3 +1065,26 @@ separate current authority. If no supported Feature 002 verifier transition
 exists, Feature 004 may plan the already-authorized, deduplicated integrated
 verification alternative through its ordinary active lifecycle; that evidence
 must remain explicitly linked back and cannot silently complete Feature 002.
+
+## Manager relay: Feature 003 authority prerequisite
+
+Epic `dec_019` records Feature 003's reported plan `7472db587` and baseline
+`92f9d78fe`. Its runtime Task owns proof/correction of unchanged accepted
+material scope and current authenticated repair action, original approval,
+event/introduction and exact named or persisted reserved child. The source's
+stale/unknown-approval fallback alone does not close F2. Missing evidence or
+material changes retain existing refusal or ordinary approval; no fabricated
+renewal or global exclusion is authorized. Independent Task 003 must verify all
+three production repair journeys and negative/restart controls on the delivered
+candidate without fixture renewal. Exact Feature architecture publication
+remains a pre-dispatch gate.
+
+Feature 003's direct sibling message was refused, so the Epic relays this
+prerequisite to Feature 002 and preserves Feature 004's independent convergence
+ownership. F1–F5 remain subject to the existing dispositions. In particular,
+completed Feature/Task state supplies no missing independent acceptance, and F3
+still lacks authenticated historical provenance and separate current operation
+authority. No new verifier, lifecycle transition, recovery action, scope or
+approval is created by this relay. The detailed source/design review and
+no-change C4 rationale are in the
+[Feature 003 handoff](epic_065_feature_003_planning_handoff.md#manager-relay-original-approval-and-material-scope).

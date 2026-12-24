@@ -117,3 +117,36 @@ No architecture publication or sign-off is claimed by this Epic handoff. The
 Feature Architect must publish its current proposal before implementation
 dispatch. Feature 002's unauthenticated legacy checkpoint remains fail-closed;
 Feature 004 retains independent convergence and accepted-review closeout.
+
+## Manager relay: original approval and material scope
+
+Epic `dec_019` acknowledges Feature-reported plan `7472db587`, decision
+`dec_001` and baseline `92f9d78fe`. The three minted Tasks retain their existing
+runtime/authority, publisher and independent integrated-verification boundaries.
+This acknowledgement does not approve dispatch or replace the Feature
+Architect's exact proposal publication.
+
+Local read-only review of `cascade/feature/repair.py::repair_task_authorized`,
+`repair_event_authorizes` and the Watchdog dispatch references confirms the
+live-action, original approval timestamp, event/introduction and named or
+persisted reserved-child joins. It does not establish current material-scope
+equivalence to the accepted receipt. Task 001 must prove that control and correct
+demonstrated gaps within its contract; missing evidence or changed material
+scope retains refusal or normal approval. Preserve ordinary-child receipt gates.
+Task 003 independently exercises parent-request, mandatory-check and
+advanced-target-conflict production journeys without fixture approval renewal,
+plus scope/receipt, lost-authority, generation and restart negatives.
+
+Relay this prerequisite to Feature 002 because direct sibling communication was
+refused. F2 remains open pending causal owner disposition and independent
+evidence. Feature 002's continuation/history and unauthenticated legacy binding,
+completed-child lifecycle and successor-verifier prerequisite remain separate;
+Feature 004 retains convergence/closeout acceptance and the deduplicated fallback
+verification boundary. No duplicate correction or verifier is authorized here.
+
+Reviewed this handoff and the Feature approval section of
+`cascade/feature/DESIGN.md` against the source anchors above. This relay changes
+no actor, runtime, store, component interface, declaration or behavior; all C4
+levels and owning designs therefore need no edit for the relay. The existing
+Task-owned impact inventory still applies to any implementation. No runtime,
+browser or architecture tests were rerun and no new publication is claimed.
