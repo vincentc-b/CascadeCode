@@ -2271,3 +2271,66 @@ live GitHub, UI/navigation, human, accepted-CI, F1-F5 and recovery-authorization
 evidence. No runtime test was rerun because the candidate is unchanged. The
 planning verification is `git diff --check`; release the integration checkout
 for the child response rather than polling during this turn.
+
+## Manager checkpoint: corrected contracts received; normal approval remains due
+
+Canonical `read_doc` confirms Feature 005 remains active at plan
+`46c3593869c3c6798a45f2a25006042cdfece41a`, with `plan_approved_at` unset;
+`supervise_child(inspect)` reports no incidents. Lead and Architect independently
+report complete Task contracts, correct parent links and zero TBD sections at
+Task 001 `a896278620989ba180db423e5568bd290cc9a5e3` and dependent independent
+Task 002 `c04f1188e17be92e188f5c122d895c1319d2ca41`. Their reported clean tree is
+`c0747e88e564ff9246d27aab179c23cb2518d7aa`. A Git path inventory between the
+Feature plan and the latter Task revision confirms only the two Task records
+changed. Task content remains outside Epic read scope; this records the owning
+roles' reviews rather than claiming a direct Epic Task-content review.
+
+The Architect reports replayed terminal publication `no_diagram_change`, operation
+`architecture-publication-3cda650d5524dcb41b18446666cee513a7dea96fcbf94b677ad12cd2d081e4bd`,
+review unit
+`architecture-review-4ad5c732074619ec3be9b2a7a1d8763b7ae9f00e1e7f9a922829086045ec4db6`,
+and tuple digest
+`6c5c3728d8eef24a616139aa6f4658ee5a0ba387a2af93d6a06d4b4c112351a7`
+for the unchanged Feature plan. Inspection of
+`cascade/workspace/architecture_publication.py` confirms that this explicit
+disposition publishes without admitting a render operation;
+`cascade/workspace/c4_review.py` produces a no-diagram payload without rendered
+views. Accordingly, the earlier request for a separate ready render receipt
+does not apply to this publication. Normal approval must validate the exact
+publication binding; no independent ledger confirmation is claimed here.
+`read_historical_evidence(review)` refused because Feature 005 is active, not
+completed. No alternate lifecycle or ledger mutation was attempted.
+
+Reviewed `cascade/DESIGN.md`, Boss closeout requirements and replay/target
+behavior in `cascade/boss/DESIGN.md`, Watchdog exact-merge/postcheck behavior in
+`cascade/watchdog/DESIGN.md`, and the Boss/Watchdog native Code view declarations.
+The fixture-only plan changes no actor, runtime/data boundary, component
+interface, durable state or implementation symbol at any C4 level. Existing
+normal, missing-observation, target-reachability and restart/replay coverage
+remains accurate. No DESIGN/C4 change or new decision is needed under
+`dec_045/046`. Final independent candidate and native navigation evidence remain
+open; static inspection does not satisfy them.
+
+Requested normal Human/Boss approval of the exact Feature plan through
+`message_team(boss)`; it returned `not found: boss`. The Epic tool lane has no
+Feature-plan approval operation. The operator/Boss must approve through the
+normal Feature lane after checking the publication binding. The request does
+not authorize a bypass or treat activation approval as plan approval. Feature
+005 was notified that its corrected-contract response is received and that a
+separate render receipt is unnecessary for the reported disposition. Its next
+action is normal approval, then supervisor dispatch of Task 001 followed by the
+separate read-only Task 002. Both must return exact integrated commit/tree pins.
+
+Feature 001/002 original-identity reconciliation follow-ups were enqueued for
+durable outcomes, conflict-fix/source/target pins and precise supervisor
+prerequisites. Their earlier `pending_feature_result` responses remain
+unverified. Existing duplicate inventory and Feature 005's sole corrective
+ownership remain unchanged. All shared Boss, contention, F1–F5,
+authority/provenance, recovery-authorization, live GitHub, UI/navigation, human
+and accepted-CI holds remain open. Epic Manager owns closure coordination;
+Feature 005 Lead/Architect own delivery. Closure ETA depends on normal approval
+and passing correction/independent evidence. Epic PR remains gated.
+
+Only this owned handoff changed. No runtime tests were rerun because candidate,
+fixture, design and model bytes are unchanged. Verification: `git diff --check`.
+Release this parent turn for supervised child progress.
