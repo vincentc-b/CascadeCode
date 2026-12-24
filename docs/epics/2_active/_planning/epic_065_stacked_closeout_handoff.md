@@ -2334,3 +2334,36 @@ and passing correction/independent evidence. Epic PR remains gated.
 Only this owned handoff changed. No runtime tests were rerun because candidate,
 fixture, design and model bytes are unchanged. Verification: `git diff --check`.
 Release this parent turn for supervised child progress.
+
+## Architect checkpoint: Feature 005 approval recorded; dispatch sequence released
+
+Canonical `read_doc` now records Feature 005 as active with
+`approved_at=2026-12-24T21:07:09.432302+00:00` on exact plan
+`46c3593869c3c6798a45f2a25006042cdfece41a`. `supervise_child(inspect)` reports
+no incidents. This supersedes the preceding approval wait; the normal execution
+prerequisite is satisfied without an alternate lifecycle action.
+
+The accepted fixture-only architecture disposition remains bound to review unit
+`architecture-review-4ad5c732074619ec3be9b2a7a1d8763b7ae9f00e1e7f9a922829086045ec4db6`.
+Revised Task contracts remain Task 001
+`a896278620989ba180db423e5568bd290cc9a5e3` and dependent read-only Task 002
+`c04f1188e17be92e188f5c122d895c1319d2ca41`. Feature 005 was instructed to
+proceed through normal supervisor dispatch: correct the fixture first, then
+independently verify the exact integrated commit and tree. Its return must include
+focused and bounded commands/results, negative controls, changed paths,
+`git diff --check`, design/C4 reconciliation, and separately enumerated remaining
+Epic gates. Any production, DESIGN.md, or C4 change still requires a new
+architecture disposition before delivery.
+
+No new architecture decision or publication is warranted. The plan adds no
+actor, runtime/data boundary, component interface, persisted state, or source
+symbol, so the existing landscape/context, container, Boss/Watchdog component,
+and native Code views remain accurate. Feature 001/002 recovery reconciliation
+is not retried ahead of the corrective and independent evidence. Epic Manager
+retains closure coordination; Feature 005 Lead/Architect own the active delivery.
+There is no credible closure ETA until both Tasks return, and Epic PR publication
+remains gated on their evidence plus all previously recorded acceptance holds.
+
+Only this owned handoff changed. No runtime tests were rerun because the candidate
+bytes are unchanged. Verification: `git diff --check`. Release the parent turn
+for supervised child execution rather than polling.
