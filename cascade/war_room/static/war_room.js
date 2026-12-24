@@ -2433,7 +2433,7 @@
     return row;
   }
 
-  function appendAccountableReviewState(container, review, compact) {
+  function appendAccountableReviewState(container, review, compact, requests) {
     if (!container || !review) return;
     const repair = review.repair || {};
     const evidence = review.evidence || {};
@@ -2452,6 +2452,7 @@
     const lines = [
       "Accountable Feature: " + (review.accountable_feature_id || "unknown") +
         " · Epic: " + (review.accountable_epic_id || "unknown"),
+      ...(globalThis.OpenReviewsPane?.recoveryObligation(review) || []),
       globalThis.OpenReviewsPane ? globalThis.OpenReviewsPane.recoverySummary(review) : "",
       "Implementation: " + (review.implementation_complete ? "complete" : (review.implementation_status || "unknown")) +
         " · Delivery: " + (review.delivery_status || "unknown"),
@@ -2471,7 +2472,6 @@
         " · " + (repair.verified ? "verified" : repair.executing ? "executing" :
           repair.admitted ? "admitted" : repair.refused ? "refused" :
           repair.waiting ? "waiting" : "not requested"),
-      "Next: " + (review.next_prerequisite || "unknown"),
     ];
     lines.forEach(function (text) {
       const line = document.createElement("p");
@@ -2486,6 +2486,7 @@
       });
       else globalThis.OpenReviewsPane.appendPeriodicCheck(details, review);
     }
+    if (!compact) globalThis.OpenReviewsPane?.appendReviewDecision(details, review, requests);
     if (review.url && !compact) details.appendChild(actionLink("Open original review", review.url));
     container.appendChild(details);
   }
@@ -2520,7 +2521,7 @@
       el.featureRoomReviewState.appendChild(empty);
       return;
     }
-    appendAccountableReviewState(el.featureRoomReviewState, selected.review, false);
+    appendAccountableReviewState(el.featureRoomReviewState, selected.review, false, selected.operator_requests);
   }
 
   function taskExecutionStatus(item) {

@@ -3911,9 +3911,28 @@ def _accountable_review_projection(
         if repair_view.get("verified") and periodic["freshness"] != "current":
             repair_view = {**repair_view, "verified": False, "waiting": True}
         next_prerequisite = periodic.get("next_prerequisite") or next_prerequisite
+    recovery = {}
+    if repair and repair.get("repair_route") == "open_review":
+        updated = repair.get("updated_at")
+        if isinstance(updated, str) and len(updated) <= 64:
+            try:
+                stamp = datetime.fromisoformat(updated)
+            except ValueError:
+                pass
+            else:
+                if stamp.tzinfo is not None:
+                    recovery["updated_at"] = stamp.isoformat()
+        operation = repair_view.get("next_prerequisite")
+        if delivery.get("blocker") in {"repair_publication_pending", "repair_verification_pending"}:
+            operation = delivery.get("next_prerequisite")
+        if repair_view.get("phase") == "verified" or next_prerequisite == "refresh_review_observation":
+            operation = None
+        if isinstance(operation, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,159}", operation):
+            recovery["operation"] = operation
     projection.update(
         {
             "periodic_check": periodic,
+            "recovery": recovery,
             "original_review": {
                 "url": str(record.get("url") or ""),
                 "number": record.get("number"),

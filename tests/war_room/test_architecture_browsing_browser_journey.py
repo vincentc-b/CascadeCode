@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
     "war-room-refresh", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
@@ -1196,6 +1196,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
                 "element.code.dashboard.board-gate", "element.code.workspace.queue-ahead",
                 "element.code.http.json-response",
+                "element.code.dashboard.review-obligation", "element.code.dashboard.review-detail",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1330,6 +1331,12 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("teams", "teams", "teams.publication-reconcile", "reconcile_review_publication"),
             )
             war_room_nodes = ()
+        elif family == "review-obligation":
+            nodes = ()
+            war_room_nodes = (
+                ("dashboard", "dashboard", "dashboard.review-obligation", "recoveryObligation"),
+                ("dashboard", "dashboard", "dashboard.review-detail", "appendAccountableReviewState"),
+            )
         elif family == "mandatory-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),

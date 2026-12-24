@@ -871,11 +871,27 @@ def test_open_review_repair_journey_in_real_browser(ui_server):
             )]})
             playwright.expect(card).to_contain_text("Delivery: repair_in_progress")
             page.get_by_role("button", name="Refresh", exact=True).click()
+            published = review(
+                "green", "review_pending", "await_human_approval",
+                {"generation": 1, "action_id": "repair:1", "phase": "integration_pending"},
+            )
+            published["recovery"] = {"operation": "independent_review_repair_postcheck_pending"}
+            decision = {"action_id": "repair:1", "owner_id": "feat_001", "request_id": "choice",
+                        "current": True, "saved": False, "queued": False}
+            next_held_review().fulfill(json={"reviews": [published], "team_checks": [
+                {"id": "feat_001", "operator_requests": [decision]},
+            ]})
+            playwright.expect(card).to_contain_text("Next: Independently verify the published repair")
+            playwright.expect(card).to_contain_text("Implementation: complete")
+            response = card.get_by_role("link", name="Review and respond")
+            playwright.expect(response).to_have_attribute("href", "/plan/feat_001?action_id=repair%3A1&request_id=choice#operator-decision")
+            page.get_by_role("button", name="Refresh", exact=True).click()
             next_held_review().fulfill(json={"reviews": [review(
                 "green", "review_pending", "await_human_approval",
                 {"generation": 1, "admitted": True, "waiting": True},
             )]})
             playwright.expect(card).to_contain_text("Next: await_human_approval")
+            playwright.expect(response).to_have_count(0)
             page.get_by_role("button", name="Refresh", exact=True).click()
             next_held_review().fulfill(json={"reviews": [review(
                 "green", "verified_integrated", "retirement_eligible",

@@ -8264,6 +8264,24 @@ code_dashboard_trunk_inspection = element "trunk_inspection_projection" "Functio
     }
 }
 
+code_dashboard_review_obligation = element "recoveryObligation" "Function" "Shows remaining original publication or postcheck, independent restoration and evidence age on refresh." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-obligation"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/open_reviews_pane.js"
+        "cascade.sourceSymbol" "recoveryObligation"
+    }
+}
+
+code_dashboard_review_detail = element "appendAccountableReviewState" "Function" "Reads the shared obligation for board rows and the selected Feature room." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-detail"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "appendAccountableReviewState"
+    }
+}
+
 code_dashboard_team_check_ui = element "renderTeamCheckCard" "Function" "Render stored owner obligations and exact decision links beside the observation-only recheck." {
     properties {
         "cascade.semanticId" "element.code.dashboard.team-check-ui"
@@ -11055,5 +11073,35 @@ code_feature_start_bounded_resolution = element "start_bounded_review_resolution
 code_teams_owned_resolution_to_feature_start_bounded = code_teams_owned_resolution -> code_feature_start_bounded_resolution "Starts the merge pinned by the canonical Feature action" {
     properties {
         "cascade.semanticId" "relationship.code-teams-owned-resolution-to-feature-start-bounded"
+    }
+}
+
+dashboard_review_to_obligation = code_dashboard_review_ui -> code_dashboard_review_obligation "Renders the stored obligation on each open card" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-to-obligation"
+    }
+}
+
+dashboard_detail_to_obligation = code_dashboard_review_detail -> code_dashboard_review_obligation "Reuses the same stage and evidence clock" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-detail-to-obligation"
+    }
+}
+
+dashboard_board_to_review_detail = code_dashboard_board_refresh -> code_dashboard_review_detail "Draws Feature review details from the canonical response" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-to-review-detail"
+    }
+}
+
+dashboard_review_to_operator_link = code_dashboard_review_ui -> code_dashboard_operator_card "Links current unanswered requests for the matching action" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-to-operator-link"
+    }
+}
+
+dashboard_detail_to_operator_link = code_dashboard_review_detail -> code_dashboard_operator_card "Links the matching decision in the Feature room" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-detail-to-operator-link"
     }
 }
