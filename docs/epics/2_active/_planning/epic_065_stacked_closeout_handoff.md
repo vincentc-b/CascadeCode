@@ -1875,3 +1875,31 @@ landscape/context, container, component, persistence/recovery and native Code
 coverage remains accurate, so no DESIGN.md/C4 edit, render, publication or new
 architecture decision is warranted. All shared Boss findings and existing
 acceptance holds remain open; bounded verification is `git diff --check`.
+## Manager completion-event reconciliation — dec_043
+
+Canonical Features 001–004 are completed at integration baseline `b0e65d208`.
+Feature 004 inspection reports no supervisor incident. Its delivered independent
+audit nevertheless explicitly holds Feature/Epic acceptance; completion events
+do not establish a passing final candidate or satisfy external obligations.
+Epic `dec_043` preserves completed delivery while retaining acceptance blockers.
+
+The Boss fixture correction remains absent on source inspection (exact node
+last changed at `791705982`). Current merged observation must precede exact
+accepted identity/CI, target reachability and once-only replay. Preserve the
+fifteen shared Boss findings and all existing bounded admission, UI/native
+navigation, F1–F5, provenance/current authority, recovery-authorization, live,
+human and accepted-CI gaps. Broad historical passes retain their original pins.
+
+Supervisor/operator must return the 061/066/070 duplicate inventory and a
+supported guarded correction/independent-verification disposition for completed
+owners. The completed Task 004 audit remains the sole recorded fallback
+evidence, without implying an active assignment or reopening it. External
+relay delivery and disposable-review authority are unconfirmed. No Epic review
+publication or acceptance follows from these events.
+
+See the [completion handoff](epic_065_feature_004_planning_handoff.md#manager-completion-event-reconciliation--dec_043)
+and its linked immutable audit/receipts. Reviewed shared/Boss/Feature/Watchdog/
+War Room design boundaries and the audit's C4 inventory: no source, actor,
+container, component, persistence/restart or native Code change is proposed;
+no DESIGN/C4 edit or publication is warranted. Final navigation remains open.
+No runtime tests rerun; planning verification is `git diff --check`.

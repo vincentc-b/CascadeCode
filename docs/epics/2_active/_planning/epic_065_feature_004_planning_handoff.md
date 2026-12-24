@@ -1226,3 +1226,41 @@ duplicate status, the fifteen shared Boss findings and every existing authority,
 provenance, UI, human, CI and F1–F5 hold remain open. No new architecture
 decision or runtime test rerun is warranted; `git diff --check` is the bounded
 verification for this planning-only reconciliation.
+## Manager completion-event reconciliation — dec_043
+
+At integration baseline `b0e65d208`, canonical `list_children` reports all four
+Features completed; `supervise_child(inspect)` reports Feature 004 completed
+without incidents. These are child-delivery facts. Epic acceptance remains
+blocked under `dec_043`, recorded through Cascade, because the delivered
+[independent audit](../../../task_artifacts/task_065_004_004/README.md) expressly
+withholds acceptance. Its [receipts](../../../task_artifacts/task_065_004_004/receipts.md)
+retain exact tested pins; completion events do not transfer those results to
+the final integration tree.
+
+The audit's dec_042 re-entry check reports no guarded Boss fixture correction.
+Current source inspection confirms the exact node
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+still last changed at `791705982` and supplies closed registry metadata without
+the current merged observation. Preserve observation-before-acceptance refusal,
+then require current-generation identity, applicable exact merge CI, intended
+Epic reachability and once-only completion. The fifteen shared Boss findings,
+bounded workflow/admission uncertainty, final UI/native navigation, F1–F5,
+authenticated F3 provenance/current authority, live/human/accepted-CI proof and
+recovery-authorization audit gap remain open to their recorded extent.
+
+Next handoff belongs to the supervisor/operator: establish duplicate correction
+IDs/statuses for 061/066/070 and return a supported guarded correction and
+independent-verification disposition now that the original owners are completed.
+Feature 004 remains the owning Feature for routing; its completed Task 004
+audit is the sole recorded fallback evidence, not a new active assignment.
+Preserve independent role separation and completed receipts. External relay
+delivery and metadata-only disposable-review authority remain unconfirmed.
+No completed work is reopened or correction dispatched by this handoff.
+
+Reviewed the shared, Boss, Feature, Watchdog and War Room design acceptance,
+persistence and restart boundaries together with the audit's full-stack impact
+inventory. This planning-only reconciliation changes no actor, runtime/data
+boundary, component, symbol, state transition or interface; landscape/context,
+container, component and native Code views require no edit or publication.
+Final rendered navigation remains an acceptance gap. No runtime tests were
+rerun or prior failures reclassified. Verification: `git diff --check`.
