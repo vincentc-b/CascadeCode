@@ -2584,3 +2584,52 @@ the reviewed fixture-only DESIGN/C4 disposition remains current. No runtime
 tests were duplicated while the independent verifier executes. Verification:
 canonical child inspection and `git diff --check`. Release the parent turn for
 independent delivery and supervised integration.
+## Manager checkpoint: independent focused proof and remaining owner disposition
+
+Canonical child inspection confirms all five Features completed; Feature 005
+has no incidents. Read-only inspection of report snapshot
+`60e4491424351b226aaa874146191bba655172d6`, tree
+`d9ab6e55ddf05de02146053884bd835bb93460f8`, finds the report originated at
+`8c34091baf0f47947f1122024a858949fe3bc8e0`, tree
+`24dd509a06bf530bdeda519ed4806c89263dd712`. This report snapshot is not yet
+in Epic ancestry; supervisor integration remains the next delivery checkpoint.
+
+The independent report tests candidate `040300c05055a0a154ffe97011f703e537acac2e`,
+tree `788db7f6fe9443aad7361af9f5b1b683fd9f0923`. It records the focused
+accepted-merge test failing on baseline and passing on integration, with
+cumulative completion events 0/1/1 across pending/completion/replay. The combined
+completion and rollup run reports 27 passed and one failure:
+`tests/boss/test_completion_reconcile.py::test_reconcile_pulled_epic_only_after_its_review_merges`.
+That failure is attributed to the existing fifteen shared Boss failures, not a
+new candidate-only regression. Missing observation, stale callback, wrong
+route/source, missing merge SHA and missing/failed checks refuse acceptance.
+A separate generation-zero check probe retains identity at the helper; this is
+an unresolved freshness question for Boss/Watchdog, not a demonstrated production
+defect or permission to weaken the predicate.
+
+Epic Manager reviewed the immutable report and queued acknowledgments to Feature
+005 and Feature 002, requesting the integrated report pin, current reconciliation
+receipt or precise prerequisite, and authorized Boss/Watchdog disposition of the
+pulled-Epic failure and freshness question. Direct Boss relay returned
+`not found: boss`; supervisor/operator relay is still required. No correction
+was dispatched, completed Task reopened, new owner invented or acceptance waived.
+Feature 001/002 recovery reconciliation remains held pending integrated evidence
+and owner disposition, with original identities and budgets preserved.
+
+Owner: Epic Manager for closure coordination; supervisor for report integration;
+Feature 005 Lead/Architect for the delivery receipt. Boss/Watchdog ownership of
+remaining findings requires supervisor routing. Next checkpoint: integrated
+report and specific owner disposition. Closure ETA cannot be established until
+those prerequisites and the remaining acceptance evidence are available.
+All shared Boss, original-bound contention, F1–F5, authority/provenance,
+recovery authorization, live GitHub, UI/native navigation, human and accepted-CI
+holds remain open. Epic PR publication remains gated.
+
+This checkpoint applies existing dec_042 and dec_045/046 without changing scope.
+The report describes a fixture-only correction with no runtime, interface,
+persistence, recovery, source-symbol or DESIGN/C4 delta; the existing pinned
+no-diagram-change disposition remains applicable. Architecture and navigation
+holds are not cleared by report delivery. Verification: canonical child and
+incident inspection, immutable report and artifact-origin inspection, ancestry
+check and `git diff --check`. Runtime tests were not duplicated. Release the
+parent turn for supervisor integration.
