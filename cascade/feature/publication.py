@@ -7,9 +7,11 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Mapping
 
 from cascade.board.errors import GitError, NotFound
 from cascade.board.store import list_board, read_doc
+from cascade.board.types import WorkMeta
 from cascade.task.action_recovery import load_action
 from cascade.workspace.integration_worktree import (
     get_integration_worktree,
@@ -34,10 +36,11 @@ class PublicationHistory:
     task_ids: tuple[str, ...]
     commits: tuple[str, ...]
     remote_lease_sha: str | None = None
+    required_source_paths: tuple[str, ...] = ()
 
 
 def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHistory:
-    """Fold unpublished lifecycle commits into one linear commit per completed Task."""
+    """Shape ordinary history or retain exact admitted repair delivery history."""
 
     trunk = locate_trunk(root)
     entry = get_integration_worktree(trunk, "feature", feature_id)
@@ -71,9 +74,24 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     _require_clean(entry.path)
 
     old_tip = _git(entry.path, "rev-parse", source).stdout.strip()
+    if _git(entry.path, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip() != f"refs/heads/{source}":
+        raise GitError("feature checkout is not on its registered publication branch")
+    if not _is_ancestor(entry.path, entry.base_sha, old_tip):
+        raise GitError("feature source does not descend from the registered publication base")
     remote_ref = f"refs/remotes/origin/{source}"
     remote_tip = _optional_ref(entry.path, remote_ref)
+    from cascade.feature.repair import current_feature_repair_record
+
+    repair = current_feature_repair_record(feature_id, root=trunk)
+    if repair and repair.get("repair_route") == "open_review":
+        return _prepare_delivered_repair(
+            feature_id, entry.path, trunk, entry.base_sha, old_tip, remote_tip,
+            task_ids, target_doc.meta, repair,
+        )
+
     remote_lease_sha: str | None = None
+    recovery_source_ref = f"{_recovery_ref(feature_id)}-source"
+    recovery_normalized_ref = f"{_recovery_ref(feature_id)}-normalized"
     if remote_tip is not None:
         if not _is_ancestor(entry.path, entry.base_sha, remote_tip):
             raise GitError(f"{remote_ref} does not descend from the feature publication base")
@@ -100,13 +118,24 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                     entry.path, trunk, feature_id, task_ids, entry.base_sha, remote_tip
                 ):
                     raise
-                _git(entry.path, "update-ref", recovery_ref, remote_tip)
                 base_sha = entry.base_sha
                 new_task_ids = list(task_ids)
                 remote_lease_sha = remote_tip
             elif recorded_tip == remote_tip:
                 # A previous attempt normalized locally but failed before its
                 # leased push.  Reuse only the exact recorded remote tip.
+                original_tip = _optional_ref(entry.path, recovery_source_ref)
+                if (
+                    original_tip is None
+                    or _optional_ref(entry.path, recovery_normalized_ref) != old_tip
+                    or not _is_ancestor(entry.path, remote_tip, original_tip)
+                    or not _is_ordinary_checkpoint(
+                        entry.path, trunk, feature_id, task_ids, entry.base_sha, remote_tip
+                    )
+                    or _git(entry.path, "rev-parse", f"{original_tip}^{{tree}}").stdout
+                    != _git(entry.path, "rev-parse", f"{old_tip}^{{tree}}").stdout
+                ):
+                    raise GitError("publication recovery lacks exact checkpoint provenance")
                 history = validate_feature_publication(
                     feature_id,
                     source_root=entry.path,
@@ -168,14 +197,40 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         from cascade.cancellation_feedback import retain_publication_cancellations
 
         retain_publication_cancellations(target_doc, planning_root, old_tip, root=trunk)
-    _git(entry.path, "update-ref", f"refs/heads/{source}", new_tip, old_tip)
+    # Validate the prospective history before moving any branch or recording
+    # a lease. The original source tree and its provenance survive the rewrite.
     history = validate_feature_publication(
         feature_id,
         source_root=entry.path,
-        source_ref=source,
+        source_ref=new_tip,
         base_ref=entry.base_sha,
         expected_task_ids=task_ids,
     )
+    if _git(entry.path, "rev-parse", f"{new_tip}^{{tree}}").stdout != _git(
+        entry.path, "rev-parse", f"{old_tip}^{{tree}}"
+    ).stdout:
+        raise GitError("publication candidate tree differs from the integrated Feature tree")
+    _require_clean(entry.path)
+    if _optional_ref(entry.path, remote_ref) != remote_tip:
+        raise GitError("remote checkpoint moved during publication preparation")
+    if remote_lease_sha is None:
+        _git(entry.path, "update-ref", f"refs/heads/{source}", new_tip, old_tip)
+    else:
+        # One ref transaction binds the exact original source, remote lease
+        # and normalized branch. A stopped process cannot leave a bare lease.
+        commands = (
+            f"update {_recovery_ref(feature_id)} {remote_lease_sha}\n"
+            f"update {recovery_source_ref} {old_tip}\n"
+            f"update {recovery_normalized_ref} {new_tip}\n"
+            f"verify {remote_ref} {remote_lease_sha}\n"
+            f"update refs/heads/{source} {new_tip} {old_tip}\n"
+        )
+        result = subprocess.run(
+            ["git", "update-ref", "--stdin"], cwd=entry.path,
+            input=commands, text=True, capture_output=True,
+        )
+        if result.returncode:
+            raise GitError(result.stderr.strip() or "publication ref transaction failed")
     if remote_lease_sha is None:
         return history
     return PublicationHistory(
@@ -184,6 +239,111 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         task_ids=history.task_ids,
         commits=history.commits,
         remote_lease_sha=remote_lease_sha,
+    )
+
+
+def _prepare_delivered_repair(
+    feature_id: str, root: Path, trunk: Path, base_sha: str, tip: str,
+    remote_tip: str | None, task_ids: list[str], meta: WorkMeta,
+    repair: Mapping[str, Any],
+) -> PublicationHistory:
+    """Keep the admitted repair's Git ancestry and verify its completed deliveries."""
+    from cascade.feature.repair import feature_repair_actions, repair_event_authorizes
+    from cascade.task_rollup import completed_repair_delivery
+    from cascade.watchdog.events import read_events
+
+    original = repair.get("source_head")
+    target = repair.get("target_head")
+    if (
+        not isinstance(original, str) or not isinstance(target, str)
+        or not _is_ancestor(root, original, tip)
+        or remote_tip not in (None, original, tip)
+        or not any(
+            event.payload.get("action_id") == repair["action_id"]
+            and repair_event_authorizes(meta, event, root=trunk)
+            for event in read_events(feature_id, 0, root=trunk)[0]
+        )
+        or meta.approved_at is None
+        or meta.approved_at.isoformat() != repair.get("approved_at")
+    ):
+        raise GitError("scoped repair prerequisite: current_introduction_authority")
+
+    # The already published prefix is immutable. The repair Task and optional
+    # verifier must have exact completed merge receipts on the current source.
+    try:
+        prefix = validate_feature_publication(
+            feature_id, source_root=root, source_ref=original,
+            base_ref=base_sha, expected_task_ids=None,
+        )
+        deliveries = dict(zip(prefix.task_ids, prefix.commits, strict=True))
+    except GitError:
+        # A previous repair can already have published a retained merge history.
+        # Recover its explicitly validated Task set from the settled candidate.
+        from cascade.review_validation import ExactValidationMaterial, match_review_validation_receipt
+
+        deliveries = {}
+        for prior in feature_repair_actions(feature_id, root=trunk):
+            proof = prior.get("publication_receipt") or {}
+            identity = proof.get("identity") or {}
+            history = (identity.get("review") or {}).get("publication_history") or {}
+            if (
+                (identity.get("candidate") or {}).get("source_sha") != original
+                or history.get("base_sha") != base_sha
+                or not isinstance(proof.get("incident_id"), str)
+                or not isinstance(proof.get("fingerprint"), str)
+                or not isinstance(history.get("deliveries"), dict)
+            ):
+                continue
+            state, operation = match_review_validation_receipt(
+                proof["incident_id"], ExactValidationMaterial(identity, proof["fingerprint"]), root=trunk,
+            )
+            if (state == "matching_green" and operation is not None
+                    and operation.get("operation_id") == proof.get("operation_id")):
+                deliveries = dict(history["deliveries"])
+                break
+        if not deliveries or not all(
+            isinstance(sha, str) and _is_ancestor(root, sha, original)
+            for sha in deliveries.values()
+        ):
+            raise GitError("scoped repair prerequisite: accepted_publication_history")
+    last_merge = original
+    repair_tasks = (
+        (repair.get("reserved_task_id") or repair.get("task_id"), "delivery_receipt"),
+        (repair.get("reserved_verifier_task_id"), "verifier_delivery_receipt"),
+    )
+    for task_id, key in repair_tasks:
+        if not task_id:
+            continue
+        receipt = completed_repair_delivery(task_id, repair, root=trunk)
+        if (
+            receipt is None or receipt != repair.get(key)
+            or not _is_ancestor(root, last_merge, receipt["merge_sha"])
+            or not _is_ancestor(root, receipt["merge_sha"], tip)
+        ):
+            raise GitError("scoped repair prerequisite: exact_completed_task_delivery")
+        last_merge = receipt["merge_sha"]
+        deliveries[task_id] = last_merge
+    if last_merge == original or set(deliveries) != set(task_ids):
+        raise GitError("scoped repair prerequisite: complete_task_history")
+
+    # Subsequent board checkpoints may record completion and closeout, but
+    # product changes after the validated merge require fresh delivery.
+    paths = _git(root, "diff", "--name-only", last_merge, tip).stdout.splitlines()
+    if any(not path.startswith(_LIFECYCLE_PREFIXES) for path in paths):
+        raise GitError("scoped repair prerequisite: exact_delivered_product_tree")
+    from cascade.board.store import scan_physical_board
+
+    board = scan_physical_board(root)
+    required_paths = []
+    for work_id in [feature_id, *task_ids]:
+        record = board.by_id.get(work_id)
+        expected_status = "active" if work_id == feature_id else "completed"
+        if record is None or record.status != expected_status:
+            raise GitError("scoped repair prerequisite: complete_task_history")
+        required_paths.append(record.path.relative_to(root).as_posix())
+    return PublicationHistory(
+        base_sha, tip, tuple(deliveries), tuple(deliveries.values()),
+        remote_lease_sha=original, required_source_paths=tuple(required_paths),
     )
 
 
@@ -499,10 +659,10 @@ def _is_ordinary_checkpoint(
         if len(trailers) != 1 or trailers[0] not in task_ids:
             return False
         tagged_commits.setdefault(trailers[0], []).append(sha)
-    if not tagged_commits:
-        return True
     if review_record_for_feature(feature_id, root=trunk) is not None:
         return False
+    if not tagged_commits:
+        return True
 
     for task_id, commits in tagged_commits.items():
         action = load_action(f"{task_id}:queued_merge", root=trunk) or {}
@@ -520,8 +680,9 @@ def _is_ordinary_checkpoint(
             return False
         # A matching successful delivery action binds the Task's validated
         # history to its actual Feature merge, which must be in the checkpoint.
-        if not any(
-            attempt.get("outcome") == "succeeded"
+        merges = {
+            merge_sha for attempt in action.get("attempts", [])
+            if attempt.get("outcome") == "succeeded"
             and (completion := attempt.get("completion_metadata") or {}).get("task_id") == task_id
             and completion.get("branch") == integration_branch("task", task_id)
             and completion.get("target_branch") == integration_branch("feature", feature_id)
@@ -529,8 +690,8 @@ def _is_ordinary_checkpoint(
             and _is_ancestor(root, feature_base, merge_sha)
             and _is_ancestor(root, deliverable, merge_sha)
             and _is_ancestor(root, merge_sha, tip)
-            for attempt in action.get("attempts", [])
-        ):
+        }
+        if len(merges) != 1:
             return False
     return True
 

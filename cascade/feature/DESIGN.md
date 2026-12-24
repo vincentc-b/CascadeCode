@@ -566,12 +566,13 @@ checkpoint. An existing managed review, an unreceipted trailer or divergent
 remote history prevents this classification. The checkpoint must be an ancestor
 of the current Feature before the original remote SHA is retained as the
 publication recovery ref and exact push lease. A retry after local normalization
-reuses that recorded lease only if the complete normalized Task list validates.
+requires the same lease, original tree, exact normalized revision and complete
+validated Task list.
 The final review tree and accepted Task deliveries remain identical.
 
 ### Delivered repair and publication recovery
 
-`REQ-FEATURE-REPAIR-HISTORY-001` binds the normalized review tree to the resolved
+`REQ-FEATURE-REPAIR-HISTORY-001` binds the review tree to the resolved
 delivery, the approved Feature document and the complete set of completed Tasks.
 The [shared history and exact-candidate checks](../DESIGN.md#review-publication-safeguards)
 own the proof against the current target. The Feature owns the selection and
@@ -584,7 +585,7 @@ flowchart TD
     Owner[Bounded owner resolution] --> Stage[Exact committed merge and authorized paths]
     Delivery --> Reconcile[Reconcile original action under lifecycle lock]
     Stage --> Reconcile
-    Reconcile -->|Task delivery| Tail[Build publication tail in dependency order]
+    Reconcile -->|Task delivery| Tail[Verify historical prefix and exact completed merges]
     Reconcile -->|Owner delivery| Proof[Check board history and exact source and target]
     Tail --> Proof
     Proof -->|current and green| Publisher[Resume original review on bound generation]
@@ -610,22 +611,36 @@ material and the admitted authority. A changed source, dirty checkout or
 changed approval or policy withholds further delivery. Independent Task
 acceptance remains mandatory when it is part of the admitted classification.
 
-[`_build_publication_tail`](publication.py) checks that each deliverable is
-reachable from the final Feature head, replays ancestors first and uses the
-final tree for the last Task. [`ensure_feature_review`](../review.py) checks
+Ordinary publication uses [`_build_publication_tail`](publication.py) to
+replay integrated deliverables in ancestry order and preserve the final tree.
+The remote checkpoint, original local source and normalized result are pinned
+in the same Git ref transaction as the source-branch update. A retry compares
+the exact normalized commit and original tree with the pinned checkpoint.
+
+Scoped Task repair publication uses [`_prepare_delivered_repair`](publication.py)
+to retain the original review source and the delivered merge ancestry, including
+the repair introduction and any merged Epic target. It checks the current
+introduction authority, approved Feature, historical published Task set,
+completed merge receipts and final physical board. Product edits after the
+last validated merge require fresh delivery. The exact candidate identity binds
+the complete Task history and Feature/Task record paths. This also permits a
+subsequent repair to recover a prior retained history from its settled receipt.
+
+[`ensure_feature_review`](../review.py) checks
 `_scoped_repair_publication_pending` on restart. Early binding of the original
 review generation can take place while the child is still running. Once the
 delivery is receipted, a missing exact candidate proof still requires
-publication on that generation. If a push was interrupted after normalization
-and successful validation, the publisher verifies the normalized history
-against the same settled material receipt before resuming. An owner resolution
+publication on that generation. If a push was interrupted after delivery and
+successful validation, the
+publisher rechecks the retained history and reuses the exact settled material
+receipt before resuming. An owner resolution
 retains the exact merged source and passes the same exact-candidate and
 terminal-history checks. [`mark_feature_repair_publication`](repair.py) joins
 the observed candidate proof to its original action and records the verifying
 stage, leaving independent acceptance to Watchdog.
 
 The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-connect `cascade-task-code`, `cascade-feature-code` and `cascade-boss-code`
+connect `cascade-task-code`, `cascade-feature-code`, `cascade-teams-code` and `cascade-boss-code`
 to the delivery join, stage receipt consumer and review poller. The [Boss
 closeout gates](../boss/DESIGN.md) maintain the independent acceptance and
 retirement obligations.

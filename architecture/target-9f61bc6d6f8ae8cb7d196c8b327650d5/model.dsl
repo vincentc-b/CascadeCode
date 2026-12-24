@@ -4134,7 +4134,7 @@ code_teams_validation_material = element "ExactValidationMaterial" "Dataclass" "
     }
 }
 
-code_teams_material_inspect = element "inspect_exact_validation_material" "Function" "Preflight the approved profile, materialize the exact result, scan its physical board and prove pinned accepted history before any validator reservation." {
+code_teams_material_inspect = element "inspect_exact_validation_material" "Function" "Preflight the approved profile, materialize the exact result, prove accepted and required source history, and bind effective policy before reservation." {
     properties {
         "cascade.semanticId" "element.code.teams.material-inspect"
         "cascade.parent" "element.component.teams"
@@ -9416,7 +9416,7 @@ code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_track
     }
 }
 
-code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Proves ordinary checkpoints from completed Task merge receipts before leased normalization, preserving delivered Tasks and reconciled cancellation history in the final review tree." {
+code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Proves ordinary checkpoints before atomic leased normalization or retains the exact admitted repair delivery history." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
         "cascade.parent" "element.component.feature-team"
@@ -10476,5 +10476,53 @@ code_feature_owner_stage = code_feature_bounded_delivery -> code_watchdog_stage_
 code_feature_publication_stage = code_feature_publication_receipt -> code_watchdog_stage_receipt "Record matching published proof before independent verification" {
     properties {
         "cascade.semanticId" "relationship.code-feature-publication-stage"
+    }
+}
+
+code_feature_delivered_history = element "_prepare_delivered_repair" "Function" "Verify current introduction authority, complete published Task set and exact delivered merges while retaining repair and target ancestry." {
+    properties {
+        "cascade.semanticId" "element.code.feature.delivered-history"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_prepare_delivered_repair"
+    }
+}
+
+code_teams_required_source_paths = element "_retains_required_source_paths" "Function" "Compare required Feature and Task record blobs in the exact source and prospective merge result." {
+    properties {
+        "cascade.semanticId" "element.code.teams.required-source-paths"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review_validation.py"
+        "cascade.sourceSymbol" "_retains_required_source_paths"
+    }
+}
+
+code_feature_prepare_to_delivered_history = code_feature_publication_retirements -> code_feature_delivered_history "Checks the exact delivered repair history without flattening its merge ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-prepare-to-delivered-history"
+    }
+}
+
+code_feature_delivered_history_to_receipt = code_feature_delivered_history -> code_task_completed_repair_delivery "Requires the original completed merge receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-delivered-history-to-receipt"
+    }
+}
+
+code_feature_delivered_history_to_match = code_feature_delivered_history -> code_teams_receipt_match "Recovers a prior published repair Task set from the exact settled receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-delivered-history-to-match"
+    }
+}
+
+code_teams_inspect_to_required_source = code_teams_material_inspect -> code_teams_required_source_paths "Requires source record blobs to survive the exact merge before admission" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-inspect-to-required-source"
+    }
+}
+
+code_teams_validate_to_required_source = code_teams_candidate_validate -> code_teams_required_source_paths "Rechecks required source records before running approved checks" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-validate-to-required-source"
     }
 }

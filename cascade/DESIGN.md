@@ -168,7 +168,13 @@ transitions, including managed Epic activation pointers, do not require byte
 equality. Unrelated accepted specifications remain retained.
 `inspect_exact_validation_material` binds the fresh history-proof fingerprint,
 accepted revision and retained/terminal IDs into the immutable publication
-material before budget reservation. The spawned validator must match the admitted history proof as well as the candidate and runtime. Post-check refresh recomputes the proof; a
+material before budget reservation. For a scoped repair,
+[`_retains_required_source_paths`](review_validation.py) also checks that the
+candidate preserves the exact source Feature and completed Task record blobs.
+The effective validation policy file digest participates in runtime identity,
+and a scoped repair also pins the owner policy file.
+The spawned validator must match the admitted history proof, source record
+blobs, candidate and runtime. Post-check refresh recomputes the proof; a
 changed target, repaired tree or unavailable split-root inventory requires new
 materialization and admission, so a prior green receipt cannot cross revisions.
 This check establishes document consistency, not full Epic acceptance. It
@@ -202,7 +208,8 @@ files and removes candidate bytecode. The child receives the candidate as its so
 `PYTHONPATH`, a fresh private bytecode prefix, disabled user-site imports, and hashes
 of the prospective tree and candidate dependency declarations. Validation runs
 without a shell in its own process group, with file-backed output and bounded,
-path-sanitized 64 KiB diagnostic tails. Timeout or cancellation
+path-sanitized 64 KiB diagnostic tails. A validator that changes tracked
+candidate bytes cannot establish a green receipt. Timeout or cancellation
 kills the check group and reaps its leader. Failure preserves the checkout and
 returns a typed blocker; it never falls back to weaker checks or publishes anyway.
 A hard kill of the hosting process can still orphan validator children; the owning

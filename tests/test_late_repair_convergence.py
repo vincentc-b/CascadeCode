@@ -316,9 +316,9 @@ def _assert_same_incident_budget(
     assert set(dict(original["operations"])) <= set(dict(current["operations"]))
 
 
-@pytest.mark.parametrize("mandatory", [False, True], ids=["parent-request", "periodic-mandatory"])
+@pytest.mark.parametrize(("mandatory", "target_conflict"), [(False, False), (True, False), (False, True)], ids=["parent-request", "periodic-mandatory", "advanced-target-conflict"])
 def test_parent_requested_open_review_repair_reuses_identity_until_verified_retirement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mandatory: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mandatory: bool, target_conflict: bool
 ) -> None:
     """Follow one real Feature repair from parent request through retirement.
 
@@ -365,6 +365,12 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
 
     prepare_feature_publication("feat_001", root=root)
     original_source = _git(feature_entry.path, "rev-parse", "HEAD")
+    if target_conflict:
+        (epic_entry.path / "product.py").write_text("VALUE = 3\n")
+        (epic_entry.path / "unrelated.py").write_text("UNRELATED = True\n")
+        _git(epic_entry.path, "add", "product.py", "unrelated.py")
+        _git(epic_entry.path, "commit", "-m", "Epic advances independently")
+        _git(epic_entry.path, "push", "origin", "epic/epic_001")
     original_target = _git(epic_entry.path, "rev-parse", "HEAD")
     _git(feature_entry.path, "push", "-u", "origin", "feat/feat_001")
     original_review = MergeRequest(
@@ -593,6 +599,17 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             assert bound["current_generation"] == admitted["generation"] == 2
             assert not bound.get("exact_candidate_proof")
             assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == original_source
+        if target_conflict:
+            run = get_task_run(repair_task_id)
+            conflict = subprocess.run(
+                ["git", "merge", "--no-ff", original_target],
+                cwd=run.worktree, capture_output=True, text=True,
+            )
+            assert conflict.returncode != 0
+            assert "product.py" in _git(run.worktree, "diff", "--name-only", "--diff-filter=U")
+            (run.worktree / "product.py").write_text("VALUE = 1\n")
+            _git(run.worktree, "add", "product.py")
+            _git(run.worktree, "commit", "-m", "Resolve Epic product conflict")
         invoke_tool(
             repair_task_id,
             "swe_write",
@@ -724,6 +741,23 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert receipt == reconcile_feature_repair_delivery("feat_001", root=root)
     assert receipt["delivery_receipt"]["final_validation"] == current_validation
     assert receipt["phase"] == "review_pending"
+    delivered_head = _git(feature_entry.path, "rev-parse", "HEAD")
+    delivered_tree = _git(feature_entry.path, "rev-parse", "HEAD^{tree}")
+    if target_conflict:
+        assert _git(feature_entry.path, "merge-base", original_target, delivered_head) == original_target
+        product = feature_entry.path / "product.py"
+        product.write_text("VALUE = 99\n")
+        with pytest.raises(GitError, match="tracked changes"):
+            prepare_feature_publication("feat_001", root=root)
+        _git(feature_entry.path, "add", "product.py")
+        _git(feature_entry.path, "commit", "-m", "Unvalidated post-delivery edit")
+        with pytest.raises(GitError, match="exact_delivered_product_tree"):
+            prepare_feature_publication("feat_001", root=root)
+        _git(feature_entry.path, "reset", "--hard", delivered_head)
+        history = prepare_feature_publication("feat_001", root=root)
+        assert history.tip_sha == delivered_head
+        assert set(history.task_ids) == {original_task_id, repair_task_id}
+        assert current_feature_repair_record("feat_001", root=root) == receipt
     assert read_doc(repair_task_id, root=root).meta.status == "completed"
 
     forge = DeterministicForge(
@@ -771,6 +805,13 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert current_review is not None
     corrected_source = str(current_review["source_head"])
     assert corrected_source != original_source
+    if target_conflict:
+        assert _git(feature_entry.path, "rev-parse", f"{corrected_source}^{{tree}}") == delivered_tree
+        assert _git(feature_entry.path, "merge-base", original_target, corrected_source) == original_target
+        assert _git(feature_entry.path, "merge-base", receipt["introduction_commit"], corrected_source) == receipt["introduction_commit"]
+        assert _git(feature_entry.path, "show", f"{corrected_source}:unrelated.py") == "UNRELATED = True"
+        assert read_doc("feat_001", root=feature_entry.path).meta.status == "active"
+        assert current_review["exact_candidate_proof"]["identity"]["candidate"]["result_tree"] == delivered_tree
     assert current_review["action_id"] == admitted["action_id"]
     assert len(forge.created) == 0
     if mandatory:

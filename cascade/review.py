@@ -15,7 +15,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Iterable, Literal, Mapping
+from typing import TYPE_CHECKING, Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
 from cascade.board.errors import BoardError, GitError, NotFound
@@ -55,6 +55,9 @@ from cascade.workspace.integration_worktree import (
     locate_trunk,
     merged_board,
 )
+
+if TYPE_CHECKING:
+    from cascade.feature.publication import PublicationHistory
 
 _LOG = logging.getLogger(__name__)
 
@@ -2043,7 +2046,8 @@ def _scoped_repair_authority(repair: Mapping[str, object]) -> dict[str, object]:
     return {
         field: repair.get(field) for field in (
             "generation", "request_digest", "approval_reference", "scope_reference",
-            "approved_at", "introduction_commit", "classification",
+            "approved_at", "introduction_commit", "introduction_blob", "classification",
+            "delivery_receipt", "verifier_delivery_receipt", "owner_delivery_receipt",
         )
     }
 
@@ -2086,13 +2090,17 @@ def matching_exact_result_receipt(
     repair_authority = review_identity.get("repair_authority")
     if repair_authority is not None:
         from cascade.feature.repair import feature_repair_actions
-        from cascade.review_validation import approved_review_validation_profile, review_validation_environment
+        from cascade.review_validation import (
+            approved_review_validation_profile, review_validation_environment, _optional_file_revision,
+        )
 
         feature_id = str(record.get("source_branch") or "").removeprefix("feat/")
         repair = next((action for action in feature_repair_actions(feature_id, root=root)
                        if action.get("action_id") == review_identity.get("action_id")
                        and action.get("generation") == record.get("current_generation")), None)
         if repair is None or _scoped_repair_authority(repair) != repair_authority:
+            return None
+        if review_identity.get("owner_policy_revision") != _optional_file_revision(root / "cascade.toml"):
             return None
         try:
             profile = approved_review_validation_profile(root)
@@ -4646,26 +4654,11 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         ):
             raise GitError("scoped repair independent verifier delivery is pending")
 
-    # After a stopped push the already-normalized source may no longer
-    # contain the original Task commits. Resume its exact green candidate
-    # rather than trying to build the same tail from those old commits again.
+    # Task delivery preparation checks the immutable repair history on every
+    # sweep. Exact validation below reuses the settled matching receipt.
     proof = None
     publication = None
-    if scoped and not owner_delivery:
-        assert repair is not None
-        proof = _scoped_repair_candidate_proof(
-            feature_id, repair, entry.path, head_sha(entry.path),
-            str(repair["target_head"]), root=trunk, reuse_only=True,
-        )
-        if proof is not None:
-            from cascade.feature.publication import _completed_task_ids, validate_feature_publication
-
-            publication = validate_feature_publication(
-                feature_id, source_root=entry.path, source_ref=source,
-                base_ref=entry.base_sha,
-                expected_task_ids=_completed_task_ids(feature_id, planning_root, root=trunk),
-            )
-    if publication is None and not owner_delivery:
+    if not owner_delivery:
         publication = prepare_feature_publication(feature_id, root=trunk)
     source_head = head_sha(entry.path)
     target_head = head_sha(epic_entry.path)
@@ -4683,7 +4676,7 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         ):
             raise GitError("scoped repair publication observation changed")
         proof = _scoped_repair_candidate_proof(
-            feature_id, repair, entry.path, source_head, target_head, root=trunk
+            feature_id, repair, entry.path, source_head, target_head, root=trunk, publication=publication,
         )
         if proof is None:
             raise GitError("scoped repair exact candidate proof unavailable")
@@ -4798,7 +4791,8 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
 
 def _scoped_repair_candidate_proof(
     feature_id: str, repair: Mapping[str, object], checkout: Path,
-    source_head: str | None, target_head: str, *, root: Path, reuse_only: bool = False,
+    source_head: str | None, target_head: str, *, root: Path,
+    publication: PublicationHistory | None = None,
 ) -> dict[str, object] | None:
     """Validate a scoped repair once per exact material under durable allowance."""
     from cascade.review_validation import (
@@ -4806,7 +4800,7 @@ def _scoped_repair_candidate_proof(
         inspect_exact_validation_material, match_review_validation_receipt,
         reserve_review_validation, review_validation_environment,
         settle_interrupted_review_validation, settle_unused_review_validation,
-        validate_exact_merge_candidate,
+        validate_exact_merge_candidate, _optional_file_revision,
     )
     from cascade.task.action_recovery import create_or_load_action, admit_review_publication_generation, load_action
     from cascade.task.incident_budget import bind_incident_budget, read_incident_budget
@@ -4816,14 +4810,6 @@ def _scoped_repair_candidate_proof(
     ):
         raise GitError("scoped repair has not delivered its validated child")
     incident_id = repair.get("incident_budget_id")
-    if reuse_only:
-        lookup_id = incident_id or f"{repair['action_id']}:publication-budget"
-        existing_budget = read_incident_budget(str(lookup_id), root=root)
-        if not existing_budget or not any(
-            operation.get("kind") == "review_validator"
-            for operation in (existing_budget.get("operations") or {}).values()
-        ):
-            return None
     identity = exact_review_identity(
         str(repair["action_id"]), str(repair["review_url"]),
         str(repair["source_ref"]), str(repair["target_ref"]),
@@ -4832,26 +4818,26 @@ def _scoped_repair_candidate_proof(
     if identity is None:
         raise GitError("scoped repair review identity unavailable")
     identity["repair_authority"] = _scoped_repair_authority(repair)
+    identity["owner_policy_revision"] = _optional_file_revision(root / "cascade.toml")
+    if publication is not None:
+        if publication.tip_sha != source_head:
+            raise GitError("scoped repair prerequisite: publication_source_changed")
+        identity["publication_history"] = {
+            "base_sha": publication.base_sha,
+            "deliveries": dict(zip(publication.task_ids, publication.commits, strict=True)),
+        }
+        identity["required_source_paths"] = list(publication.required_source_paths)
+    elif repair.get("owner_delivery_receipt") and repair.get("intended_active_path"):
+        identity["required_source_paths"] = [repair["intended_active_path"]]
     profile = approved_review_validation_profile(root)
     inspection = inspect_exact_validation_material(
         checkout, source_head, target_head, profile=profile, review_identity=identity,
     )
     material = inspection.material
     if material is None:
-        if reuse_only:
-            return None
         raise GitError(f"scoped repair candidate unavailable: {inspection.reason}")
     incident_id = repair.get("incident_budget_id")
     claim_id = repair.get("claim_id")
-    if reuse_only:
-        lookup_id = incident_id or f"{repair['action_id']}:publication-budget"
-        existing_state, existing_receipt = match_review_validation_receipt(
-            str(lookup_id), material, root=root,
-        )
-        if existing_state == "matching_green" and existing_receipt is not None:
-            return {"incident_id": lookup_id, "operation_id": existing_receipt["operation_id"],
-                    "fingerprint": material.fingerprint, "identity": material.identity}
-        return None
     if incident_id is None:
         # Use one stable accounting action per repair generation; the exact
         # operation ledger, not admission of the accounting action, proves success.

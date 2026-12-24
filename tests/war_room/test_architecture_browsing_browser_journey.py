@@ -1135,7 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "original-review", "repair-continuation",
+    "war-room-refresh", "original-review", "repair-continuation", "repair-history",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1183,7 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1280,6 +1280,13 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.cancellation", "project_cancellation_feedback"),
                 ("dashboard", "dashboard", "dashboard.cancellation-ui", "appendCancellationEvidence"),
             )
+        elif family == "repair-history":
+            nodes = (
+                ("feature-team", "feature", "feature.delivered-history", "_prepare_delivered_repair"),
+                ("teams", "teams", "teams.required-source-paths", "_retains_required_source_paths"),
+                ("teams", "teams", "teams.candidate-materialize", "materialize_exact_merge_candidate"),
+            )
+            war_room_nodes = ()
         elif family == "repair-continuation":
             nodes = (
                 ("task-team", "task", "task.completed-repair-delivery", "completed_repair_delivery"),

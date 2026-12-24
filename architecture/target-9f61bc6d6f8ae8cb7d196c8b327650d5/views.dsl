@@ -56,7 +56,7 @@ custom "cascade-feature-code" {
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates code_feature_repair_classification code_feature_admit_resume code_feature_prepare_open_review
     include code_feature_supersede_task
-    include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail
+    include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
     include code_feature_validate_skills
     include code_feature_reconcile_delivery
     include code_feature_bounded_delivery
@@ -100,7 +100,7 @@ custom "cascade-teams-code" {
     include code_teams_board_scan code_teams_history_proof code_teams_history_refusal code_teams_publication code_teams_budget_reserve code_teams_validation_operation code_teams_validation_profile code_teams_validation_material code_teams_material_inspect code_teams_receipt_match code_teams_proof_bind code_teams_review_identity code_teams_validate_publish code_teams_validator
     include code_teams_owned_resolution code_teams_merge_preview code_teams_merge_material code_teams_owner_authority
     include code_teams_review_checkouts code_teams_coordination_descendant code_teams_clean_review_pins
-    include code_teams_candidate_materialize code_teams_candidate code_teams_candidate_refusal code_teams_candidate_validate code_teams_candidate_evidence
+    include code_teams_candidate_materialize code_teams_candidate code_teams_candidate_refusal code_teams_candidate_validate code_teams_candidate_evidence code_teams_required_source_paths
     include code_teams_epic_check_receipt
     autoLayout lr
 }
