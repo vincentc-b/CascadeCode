@@ -595,7 +595,8 @@
     {"dsl_identifier": "code_task_execution_view", "semantic_id": "element.code.task.execution-view", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_leases", "semantic_id": "element.code.task.leases", "fragment": "model.dsl"},
     {"dsl_identifier": "code_task_validation", "semantic_id": "element.code.task.validation", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_watchdog_task_planning_wait", "semantic_id": "element.code.watchdog.task-planning-wait", "fragment": "model.dsl"}
+    {"dsl_identifier": "code_watchdog_task_planning_wait", "semantic_id": "element.code.watchdog.task-planning-wait", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_repair_task_authority", "semantic_id": "element.code.watchdog.repair-task-authority", "fragment": "model.dsl"}
   ],
   "fragments": [
     {"path": "model.dsl", "owner": "feat_067_002"},
@@ -1417,7 +1418,9 @@
     {"dsl_identifier": "watchdog_verifies_feature_repair", "semantic_id": "relationship.watchdog-verifies-feature-repair", "source": "watchdog_component", "destination": "feature_team", "fragment": "model.dsl"},
     {"dsl_identifier": "watchdog_checks_feature_planning_approval", "semantic_id": "relationship.watchdog-checks-feature-planning-approval", "source": "watchdog_component", "destination": "feature_team", "fragment": "model.dsl"},
     {"dsl_identifier": "watchdog_dispatch_to_feature_approval", "semantic_id": "relationship.watchdog-dispatch-to-feature-approval", "source": "code_watchdog_dispatch_task", "destination": "code_feature_receipt_read", "fragment": "model.dsl"},
-    {"dsl_identifier": "watchdog_dispatch_to_planning_wait", "semantic_id": "relationship.watchdog-dispatch-to-planning-wait", "source": "code_watchdog_dispatch_task", "destination": "code_watchdog_task_planning_wait", "fragment": "model.dsl"}
+    {"dsl_identifier": "watchdog_dispatch_to_planning_wait", "semantic_id": "relationship.watchdog-dispatch-to-planning-wait", "source": "code_watchdog_dispatch_task", "destination": "code_watchdog_task_planning_wait", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_dispatch_to_repair_task_authority", "semantic_id": "relationship.watchdog-dispatch-to-repair-task-authority", "source": "code_watchdog_dispatch_task", "destination": "code_watchdog_repair_task_authority", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_repair_task_to_event_authority", "semantic_id": "relationship.watchdog-repair-task-to-event-authority", "source": "code_watchdog_repair_task_authority", "destination": "code_watchdog_repair_authority", "fragment": "model.dsl"}
   ],
   "renames": [],
   "version": 1,

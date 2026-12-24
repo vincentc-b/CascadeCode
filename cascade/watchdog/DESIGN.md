@@ -50,7 +50,11 @@ evidence.
 
 At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
 Feature's current planning architecture and, for a previously approved Feature,
-its current approval receipt. Dependencies, capacity, provider and comment gates
+its current approval receipt or the exact admitted repair-child authority. The
+Feature repair receipt must authorize that direct child and its live generation;
+the persisted authority event and introduction proof remain required. This
+preserves original-review repair admission without treating the reopened Feature
+as newly scope-approved. Dependencies, capacity, provider and comment gates
 remain independent. When architecture is missing or stale, the Task stays in
 backlog and [`_record_task_planning_wait`](dispatch.py) retains the refusal in
 the execution ledger before an execution attempt exists. A durable

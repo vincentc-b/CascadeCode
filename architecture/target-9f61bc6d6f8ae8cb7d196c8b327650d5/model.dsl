@@ -9697,7 +9697,28 @@ watchdog_dispatch_to_planning_wait = code_watchdog_dispatch_task -> code_watchdo
     }
 }
 
-watchdog_dispatch_to_feature_approval = code_watchdog_dispatch_task -> code_feature_receipt_read "Requires current previously approved Feature scope" {
+code_watchdog_repair_task_authority = element "repair_task_authorized" "Function" "Joins the exact reserved or named repair child to the live generation and its persisted authority event, preserving the original approval timestamp." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.repair-task-authority"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "repair_task_authorized"
+    }
+}
+
+watchdog_dispatch_to_repair_task_authority = code_watchdog_dispatch_task -> code_watchdog_repair_task_authority "Checks the specific admitted repair child when ordinary scope approval is stale" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-to-repair-task-authority"
+    }
+}
+
+watchdog_repair_task_to_event_authority = code_watchdog_repair_task_authority -> code_watchdog_repair_authority "Proves original introduction and authoritative generation" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-repair-task-to-event-authority"
+    }
+}
+
+watchdog_dispatch_to_feature_approval = code_watchdog_dispatch_task -> code_feature_receipt_read "Requires current previously approved Feature scope for ordinary Task dispatch" {
     properties {
         "cascade.semanticId" "relationship.watchdog-dispatch-to-feature-approval"
     }

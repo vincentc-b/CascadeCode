@@ -183,7 +183,7 @@ custom "cascade-watchdog-code" {
     include code_watchdog_feature_retirement_dispatch
     include code_watchdog_supersession_refusal
     include code_watchdog_effective_skills code_watchdog_planning_skill_root
-    include code_watchdog_skill_paths code_watchdog_dispatch_task code_watchdog_task_planning_wait
+    include code_watchdog_skill_paths code_watchdog_dispatch_task code_watchdog_task_planning_wait code_watchdog_repair_task_authority
     autoLayout lr
 }
 

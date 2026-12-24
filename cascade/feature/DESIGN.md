@@ -389,6 +389,13 @@ scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 
+[`repair_task_authorized`](repair.py) supplies dispatch authority for a direct
+Task explicitly named or durably reserved and persisted by the currently live
+repair generation. It binds the original approval timestamp, owning Epic and
+repair authorization event to the recorded introduction. Ordinary Tasks still
+require a current Feature scope receipt; the repair-specific check never rewrites
+that receipt or authorizes a different child.
+
 [`_set_feature_approved`](../approvals.py) writes the document before the receipt.
 A crash between these writes leaves unknown evidence. For an open backlog
 Feature or an ordinary active Feature, a subsequent explicit approval rechecks gates and writes matching
