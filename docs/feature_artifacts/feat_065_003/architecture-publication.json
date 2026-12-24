@@ -1,0 +1,139 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1",
+  "proposal": {
+    "owner_work_id": "feat_065_003",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/feature",
+    "design_owner_directory": "cascade/feature",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_065",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_065_003_publish_exact_owner_repairs_with_proven_runtime_and_branch_authority.md",
+      "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1",
+      "content_digest": "02600a7435b235aee9be4dc029b492e1892b0d44b5c52e4ff0833c467aa22c30"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/feature",
+        "design_owner_directory": "cascade/feature",
+        "owning_work": "feat_065_003",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/feature/DESIGN.md",
+        "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1"
+      },
+      "content_digest": "b40dd79c795a55929793e2662a4e7b536463dfbad57267fb3b17fdac47be478d"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade/feature",
+          "design_owner_directory": "cascade/feature",
+          "owning_work": "feat_067_002",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1"
+        },
+        "content_digest": "776c0b9c8649f1d9c37cf64beabf4cda400892abffa04c25d075208d92ddddaa"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1"
+          },
+          "content_digest": "5e5c9bb42bc91865f71e24b231b3cb00eb6762b4bfa44838b69d9aea63cc4129"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1"
+          },
+          "content_digest": "a35a3b1043ca3e5e05537063489769eaa932283e993c022b1f4139e6b965551f"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "1bc2b220cd58a6b9f3311d7571147e25c59b3ca1"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "e33ec69849633867348e281fb8f540dcdb62f5f72f128201a2076ac53388a7c7",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180.0,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "7d05048d24f3a6ccd426ed991f77b4493081bfd82e763ec454b1522bb8623c1f",
+      "render_identity": "8963d5b61b0c5fd804d0f1d8a57ae337596e742fc6f0bed671f240052dea5ecb"
+    },
+    "requirement_citations": [
+      "REQ-FEATURE-APPROVAL-001",
+      "REQ-FEATURE-REPAIR-002"
+    ],
+    "decision_citations": [
+      "DEC-FEATURE-REPAIR-001",
+      "DEC-FEATURE-APPROVAL-001"
+    ],
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-team-components",
+      "cascade-supervisor-components",
+      "cascade-agent-code",
+      "cascade-epic-code",
+      "cascade-feature-code",
+      "cascade-task-code",
+      "cascade-watchdog-code",
+      "cascade-teams-code"
+    ],
+    "affected_work_ids": [
+      "feat_065_003"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "The native Feature Code view traces the lifecycle-locked mint through _mint_task to the selected durable implementation or verifier reservation. The owning design covers eligibility, restart and refusal. The existing process, ledger, forge, supervisor and team boundaries cover both slots. The final runtime and publisher Tasks own reconciliation against delivered symbols."
+  }
+}

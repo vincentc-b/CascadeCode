@@ -50,9 +50,12 @@ custom "cascade-feature-code" {
     properties {
         "cascade.codeComponent" "element.component.feature-team"
     }
+    include code_feature_publication_authority
+    include code_feature_mechanical_repair code_feature_start_bounded_resolution
+    include code_feature_repair_scope code_feature_verifier_candidate code_feature_after_lead code_feature_open_scope code_feature_bounded_session
     include code_feature_receipt_write code_feature_receipt_read code_feature_revision code_feature_readiness code_feature_approval_eligibility
     include code_feature_owned_resolution code_feature_boot code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
-    include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify code_feature_delivery_pending
+    include code_feature_mint code_feature_guarded_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify code_feature_delivery_pending
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates code_feature_repair_classification code_feature_admit_resume code_feature_prepare_open_review
     include code_feature_supersede_task
@@ -96,6 +99,10 @@ custom "cascade-teams-code" {
     properties {
         "cascade.codeComponent" "element.component.teams"
     }
+    include code_teams_retry_health
+    include code_teams_leased_source
+    include code_teams_publication_reconcile
+    include code_teams_resolution_ready
     include code_teams_epic code_teams_feature code_teams_task code_teams_skills code_teams_runtime code_teams_swe
     include code_teams_board_scan code_teams_history_proof code_teams_history_refusal code_teams_publication code_teams_budget_reserve code_teams_validation_operation code_teams_validation_profile code_teams_validation_material code_teams_material_inspect code_teams_receipt_match code_teams_proof_bind code_teams_review_identity code_teams_validate_publish code_teams_validator
     include code_teams_owned_resolution code_teams_merge_preview code_teams_merge_material code_teams_owner_authority
@@ -160,7 +167,7 @@ custom "cascade-agent-code" {
     }
     include code_agent_planning code_agent_preflight code_agent_runner code_agent_turn code_agent_recovery code_agent_recovery_store
     include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
-    include code_agent_review_catalog code_agent_review_custom
+    include code_agent_review_catalog code_agent_review_custom code_agent_owner_directive
     include code_agent_mandatory_owner
     autoLayout lr
 }

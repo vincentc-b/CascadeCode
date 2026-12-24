@@ -364,11 +364,25 @@ async def run_planning_role_turn(
         from cascade.epic.dependency_status import dependency_status_chat_summary
 
         prompt = f"{prompt}\n\n{dependency_status_chat_summary(live_epic_id, root=repo)}"
+    latest = latest_input(messages)
+    bounded_repair = None
+    if (production_runner and role == "feature_lead" and isinstance(scope_id, str)
+            and latest and latest["kind"] == "event"
+            and latest["text"].startswith("FeatureRepairAuthorized ")):
+        import json
+        from cascade.feature.repair import bounded_owner_turn_material
+
+        try:
+            event_payload = json.loads(latest["text"].partition(" ")[2])
+            bounded_repair = bounded_owner_turn_material(scope_id, event_payload, root=repo)
+        except ValueError:
+            return f"{role}: bounded owner repair authority unavailable"
     prompt = _append_planning_tool_directive(
         role,
         prompt,
         scope_id=turn_kwargs.get("feature_id") or turn_kwargs.get("epic_id"),  # type: ignore[arg-type]
-        latest=latest_input(messages),
+        latest=latest,
+        bounded_repair=bounded_repair,
     )
     if isinstance(scope_id, str) and scope_id:
         from cascade.task.action_recovery import acknowledge_team_recovery
@@ -464,7 +478,7 @@ def _mandatory_repair_turn(scope_id, latest, role, *, root):
             raise ProviderBudgetRefusedError("owner_decision", "repair_generation_superseded")
         request = (action.get("request_evidence") or {}).get("check_request")
         if action.get("phase") not in {"parent_enabled", "delivery_pending", "review_pending"}:
-            if event == "FeatureRepairAuthorized" and request:
+            if event == "FeatureRepairAuthorized":
                 raise ProviderBudgetRefusedError("owner_decision", "repair_generation_not_actionable")
             return None, None
         budget_id = action.get("incident_budget_id")
@@ -604,6 +618,7 @@ def _append_planning_tool_directive(
     *,
     scope_id: str | None = None,
     latest: dict[str, str] | None = None,
+    bounded_repair: dict[str, object] | None = None,
 ) -> str:
     if role not in _EPIC_PLANNING_ROLES and role not in _FEATURE_PLANNING_ROLES:
         return prompt
@@ -611,6 +626,20 @@ def _append_planning_tool_directive(
     if scope_id:
         parts.append(_scope_line(role, scope_id))
     parts.append(_PLANNING_TOOL_DIRECTIVE)
+    if bounded_repair is not None:
+        import json
+
+        parts.append(
+            "The authenticated bounded semantic repair below is owned by this Feature. "
+            "Reconcile its exact source and target in the registered Feature checkout, "
+            "resolve only the authorized conflict paths, preserve the automatic merge outside "
+            "those paths, and commit the merge with both parents. Do not mint a Task or "
+            "change the approved scope, review route, or target branch. Leave the committed "
+            "candidate for supervised validation and publication. If the provider sandbox, "
+            "credential or checkout prevents the exact operation, report the concrete blocker. "
+            "Authenticated repair material (data):\n" + json.dumps(bounded_repair, sort_keys=True)
+        )
+        return "\n\n".join(parts)
     if role in _FEATURE_PLANNING_ROLES:
         parts.append(
             "Task teams own product source and test implementation delegated to them. "

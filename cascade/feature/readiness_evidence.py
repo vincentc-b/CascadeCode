@@ -264,6 +264,59 @@ def approval_evidence(
     return ("current" if accepted == current else "stale"), current
 
 
+def repair_scope_approved(
+    prior: WorkDoc, current: WorkDoc, *, marker: str, root: Path
+) -> bool:
+    """Check the original receipt against the committed pre-repair scope.
+
+    Only the exact introduction marker and the immutable Closeout from the
+    original completed review can be accounted for here. Ordinary approval
+    reads continue to retain both in their digest.
+    """
+    features = _read_json(_state_dir(root) / "feature_approvals.json", {}).get("features")
+    record = features.get(prior.meta.id) if isinstance(features, dict) else None
+    approved_at = _approval_timestamp(prior.meta)
+    if (approved_at is None or not isinstance(record, dict) or not isinstance(record.get("revision"), str)
+            or record.get("approved_at") != approved_at
+            or approved_at != _approval_timestamp(current.meta)):
+        return False
+    mode = record.get("approval_mode")
+    if mode not in {"scope", "exact"}:
+        return False
+    scope = mode == "scope"
+    accepted = record.get("scope_revision" if scope else "revision")
+    if not isinstance(accepted, str):
+        return False
+    if current.body.count(marker) != 1 or marker in prior.body:
+        return False
+    from dataclasses import replace
+
+    # Reverse only the append performed by _introduce_active. Preserve all
+    # other bytes for exact mode and all retained sections for scope mode.
+    introduction_suffix = "\n\n" + marker + "\n"
+    if introduction_suffix not in current.body:
+        return False
+    trailing = prior.body[len(prior.body.rstrip()):]
+    restored = replace(current, body=current.body.replace(introduction_suffix, trailing, 1))
+    if _revision(restored, scope=scope) != _revision(prior, scope=scope):
+        return False
+    if _revision(prior, scope=scope) == accepted:
+        return True
+    if not scope or prior.meta.status != "completed":
+        return False
+    # The original review contains the lifecycle Closeout committed before
+    # introduction. Account for its exact terminal section only when the
+    # preceding retained material independently matches the accepted receipt.
+    closeout = "\n\n## Closeout\n\n"
+    if prior.body.count(closeout) != 1:
+        return False
+    preceding, paragraph = prior.body.rsplit(closeout, 1)
+    if not paragraph.strip() or re.search(r"^ {0,3}##[ \t]+", paragraph, re.MULTILINE):
+        return False
+    before_closeout = replace(prior, body=preceding.rstrip() + "\n")
+    return _revision(before_closeout, scope=True) == accepted
+
+
 def migrate_legacy_approvals(board: BoardIndex, *, root: Path) -> None:
     """Upgrade old exact records only from a document proven to be approved.
 

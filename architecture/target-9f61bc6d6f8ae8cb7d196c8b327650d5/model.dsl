@@ -348,7 +348,7 @@ cascade_uses_renderer = cascade -> structurizr "Validates and renders local arch
     }
 }
 
-code_epic_graph = element "epic: ensure_epic_graph" "Function" "Compiles sequential role nodes whose authored replies receive durable IDs before checkpoint persistence." {
+code_epic_graph = element "epic: ensure_epic_graph" "Function" "Compiles role nodes with durable replies and a bounded semantic owner-only continuation." {
     properties {
         "cascade.semanticId" "element.code.epic.graph"
         "cascade.parent" "element.component.epic-team"
@@ -492,7 +492,7 @@ code_epic_rel_35 = code_epic_runtime -> code_epic_provider "Dispatches through s
     }
 }
 
-code_feature_graph = element "feature: ensure_feature_graph" "Function" "Compiles sequential role nodes whose authored replies receive durable IDs before checkpoint persistence." {
+code_feature_graph = element "feature: ensure_feature_graph" "Function" "Compiles role nodes with durable replies and a bounded semantic owner-only continuation." {
     properties {
         "cascade.semanticId" "element.code.feature.graph"
         "cascade.parent" "element.component.feature-team"
@@ -3221,7 +3221,16 @@ code_feature_unexecuted_disposition = element "supersede_unexecuted_feature_repa
     }
 }
 
-code_feature_reserve = element "reserve_repair_child" "Function" "Persist one Task identity, mint-request digest and rendered-spec digest before child and parent writes; changed replay refuses." {
+code_feature_guarded_mint = element "_mint_task" "Function" "Select the implementation or independent verifier slot. A verifier requires a validated completed implementation dependency, merge event and assigned skills." {
+    properties {
+        "cascade.semanticId" "element.code.feature.guarded-mint"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/mint.py"
+        "cascade.sourceSymbol" "_mint_task"
+    }
+}
+
+code_feature_reserve = element "reserve_repair_child" "Function" "Persist the selected implementation or verifier identity and both digests before child and parent writes. A changed replay refuses." {
     properties {
         "cascade.semanticId" "element.code.feature.reserve-repair-child"
         "cascade.parent" "element.component.feature-team"
@@ -3705,7 +3714,13 @@ code_feature_registry_to_mint = code_feature_registry -> code_feature_mint "Uses
     }
 }
 
-code_feature_mint_to_reserve = code_feature_mint -> code_feature_reserve "Reserves exact child and content before persistence" {
+code_feature_locked_mint = code_feature_mint -> code_feature_guarded_mint "Enters guarded mint under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "relationship.feature.locked-mint"
+    }
+}
+
+code_feature_mint_to_reserve = code_feature_guarded_mint -> code_feature_reserve "Reserves exact child and content before persistence" {
     properties {
         "cascade.semanticId" "relationship.code-feature-mint-to-reserve-repair-child"
     }
@@ -4044,7 +4059,7 @@ code_agent_scoped = element "_run_sandbox_turn" "Function" "Build scoped tools, 
     }
 }
 
-code_agent_dispatch = element "dispatch_planning_tool" "Function" "Apply role catalog and owning tool guards before dispatch, including optional manifest review acquisition." {
+code_agent_dispatch = element "dispatch_planning_tool" "Function" "Apply role catalog and owning tool guards before dispatch, including repair request and independent verifier assignment." {
     properties {
         "cascade.semanticId" "element.code.agent.dispatch"
         "cascade.parent" "element.component.agent"
@@ -9697,7 +9712,7 @@ watchdog_dispatch_to_planning_wait = code_watchdog_dispatch_task -> code_watchdo
     }
 }
 
-code_watchdog_repair_task_authority = element "repair_task_authorized" "Function" "Joins the exact reserved or named repair child to the live generation and its persisted authority event, preserving the original approval timestamp." {
+code_watchdog_repair_task_authority = element "repair_task_authorized" "Function" "Joins the immutable child, live review generation, original receipt and current scope to the persisted introduction and authority event." {
     properties {
         "cascade.semanticId" "element.code.watchdog.repair-task-authority"
         "cascade.parent" "element.component.watchdog"
@@ -9706,7 +9721,7 @@ code_watchdog_repair_task_authority = element "repair_task_authorized" "Function
     }
 }
 
-watchdog_dispatch_to_repair_task_authority = code_watchdog_dispatch_task -> code_watchdog_repair_task_authority "Checks the specific admitted repair child when ordinary scope approval is stale" {
+watchdog_dispatch_to_repair_task_authority = code_watchdog_dispatch_task -> code_watchdog_repair_task_authority "Checks the specific admitted repair child even when the ordinary approval receipt is current" {
     properties {
         "cascade.semanticId" "relationship.watchdog-dispatch-to-repair-task-authority"
     }
@@ -10419,7 +10434,7 @@ code_task_completed_repair_delivery = element "completed_repair_delivery" "Funct
     }
 }
 
-code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "Function" "Consumes durable delivery independent of scheduling under the lifecycle lock; preserves the original repair identity." {
+code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "Function" "Consumes durable delivery under the lifecycle lock and withholds readiness for absent or invalid required independent verification." {
     properties {
         "cascade.semanticId" "element.code.feature.reconcile-delivery"
         "cascade.parent" "element.component.feature-team"
@@ -10428,12 +10443,12 @@ code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "F
     }
 }
 
-code_feature_bounded_delivery = element "_bounded_owner_delivery" "Function" "Verifies the committed owner resolution against the admitted exact pair and authorized paths." {
+code_feature_bounded_delivery = element "_owner_reconciliation_delivery" "Function" "Verifies the committed mechanical tree or bounded owner resolution against the admitted pair and authorized paths." {
     properties {
         "cascade.semanticId" "element.code.feature.bounded-delivery"
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/repair.py"
-        "cascade.sourceSymbol" "_bounded_owner_delivery"
+        "cascade.sourceSymbol" "_owner_reconciliation_delivery"
     }
 }
 
@@ -10608,5 +10623,296 @@ code_task_resume_to_reconcile = code_task_resume_queued_merge -> code_feature_re
 code_boss_retry_to_resume_queue = code_boss_retry -> code_task_resume_queued_merge "Claims the existing queued action" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retry-to-resume-queue"
+    }
+}
+
+code_feature_repair_scope = element "repair_scope_approved" "Function" "Compares the saved approval mode and accepted digest to the committed pre-introduction scope and current scope after reversing its exact marker." {
+    properties {
+        "cascade.semanticId" "element.code.feature.repair-scope"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/readiness_evidence.py"
+        "cascade.sourceSymbol" "repair_scope_approved"
+    }
+}
+
+code_feature_verifier_candidate = element "repair_verifier_candidate" "Function" "Joins immutable implementation merge evidence to the verifier tested base and current delivered tree, allowing lifecycle checkpoints." {
+    properties {
+        "cascade.semanticId" "element.code.feature.verifier-candidate"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "repair_verifier_candidate"
+    }
+}
+
+code_feature_after_lead = element "_after_feature_lead" "Function" "Selects a single retained Feature Lead session for an exact authorized bounded semantic repair event." {
+    properties {
+        "cascade.semanticId" "element.code.feature.after-lead"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/graph.py"
+        "cascade.sourceSymbol" "_after_feature_lead"
+    }
+}
+
+feature_graph_to_after_lead = code_feature_graph -> code_feature_after_lead "Routes an authenticated bounded reconciliation without a second planning turn" {
+    properties {
+        "cascade.semanticId" "relationship.feature-graph-to-after-lead"
+    }
+}
+
+code_feature_open_scope = element "open_review_scope_authorized" "Function" "Rechecks the exact committed introduction, saved receipt, live review identity, and incident budget." {
+    properties {
+        "cascade.semanticId" "element.code.feature.open-review-scope"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "open_review_scope_authorized"
+    }
+}
+
+watchdog_authority_to_feature_scope = code_watchdog_repair_task_authority -> code_feature_open_scope "Requires the saved approval digest and committed pre-introduction material" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-authority-to-feature-scope"
+    }
+}
+
+feature_scope_to_revision = code_feature_repair_scope -> code_feature_revision "Compares accepted and current scoped or exact digest" {
+    properties {
+        "cascade.semanticId" "relationship.feature-scope-to-revision"
+    }
+}
+
+feature_mint_to_verifier_candidate = code_feature_guarded_mint -> code_feature_verifier_candidate "Requires the exact completed implementation product before verifier reservation" {
+    properties {
+        "cascade.semanticId" "relationship.feature-mint-to-verifier-candidate"
+    }
+}
+
+watchdog_authority_to_verifier_candidate = code_watchdog_repair_task_authority -> code_feature_verifier_candidate "Refuses verifier dispatch on changed delivered material" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-authority-to-verifier-candidate"
+    }
+}
+
+feature_reconcile_to_verifier_candidate = code_feature_reconcile_delivery -> code_feature_verifier_candidate "Verifies the independent tested base and current delivered candidate" {
+    properties {
+        "cascade.semanticId" "relationship.feature-reconcile-to-verifier-candidate"
+    }
+}
+
+feature_verifier_to_task_receipt = code_feature_verifier_candidate -> code_task_completed_repair_delivery "Reads canonical immutable implementation completion" {
+    properties {
+        "cascade.semanticId" "relationship.feature-verifier-to-task-receipt"
+    }
+}
+
+agent_dispatch_to_feature_mint = code_agent_dispatch -> code_feature_mint "Forwards authenticated owner repair and verifier assignment" {
+    properties {
+        "cascade.semanticId" "relationship.agent-dispatch-to-feature-mint"
+    }
+}
+
+agent_dispatch_feature_tool = agent_component -> feature_team "Invokes the registered guarded Feature tool on its owning scope" {
+    properties {
+        "cascade.semanticId" "relationship.agent-dispatch-feature-tool"
+    }
+}
+
+agent_dispatch_epic_tool = agent_component -> epic_team "Invokes the registered guarded Epic tool on its owning scope" {
+    properties {
+        "cascade.semanticId" "relationship.agent-dispatch-epic-tool"
+    }
+}
+
+task_reports_feature_delivery = task_team -> feature_team "Binds validated implementation and verifier delivery to the live repair generation" {
+    properties {
+        "cascade.semanticId" "relationship.task-reports-feature-delivery"
+    }
+}
+
+code_feature_bounded_session = element "bounded_owner_turn_material" "Function" "Authenticates the exact bounded owner event and provides only its admitted conflict inputs." {
+    properties {
+        "cascade.semanticId" "element.code.feature.bounded-session"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "bounded_owner_turn_material"
+    }
+}
+
+code_agent_owner_directive = element "_append_planning_tool_directive" "Function" "Provides the authenticated bounded conflict inputs and retains ordinary planning ownership guidance for other turns." {
+    properties {
+        "cascade.semanticId" "element.code.agent.owner-directive"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/graph_turn.py"
+        "cascade.sourceSymbol" "_append_planning_tool_directive"
+    }
+}
+
+feature_open_scope_to_receipt = code_feature_open_scope -> code_feature_repair_scope "Compares original and current scope to the saved approval receipt" {
+    properties {
+        "cascade.semanticId" "relationship.feature-open-scope-to-receipt"
+    }
+}
+
+feature_bounded_session_to_scope = code_feature_bounded_session -> code_feature_open_scope "Requires the same authenticated scope for an owner session" {
+    properties {
+        "cascade.semanticId" "relationship.feature-bounded-session-to-scope"
+    }
+}
+
+feature_bounded_session_to_event = code_feature_bounded_session -> code_watchdog_repair_authority "Authenticates the current persisted authority event" {
+    properties {
+        "cascade.semanticId" "relationship.feature-bounded-session-to-event"
+    }
+}
+
+agent_planning_to_bounded_session = code_agent_planning -> code_feature_bounded_session "Obtains authenticated conflict inputs before owner launch" {
+    properties {
+        "cascade.semanticId" "relationship.agent-planning-to-bounded-session"
+    }
+}
+
+feature_runtime_to_bounded_session = code_feature_runtime -> code_feature_bounded_session "Resolves the exact bounded semantic session for the Feature Lead" {
+    properties {
+        "cascade.semanticId" "relationship.feature-runtime-to-bounded-session"
+    }
+}
+
+agent_planning_to_owner_directive = code_agent_planning -> code_agent_owner_directive "Builds the bounded owner prompt or normal planning directive" {
+    properties {
+        "cascade.semanticId" "relationship.agent-planning-to-owner-directive"
+    }
+}
+
+code_teams_resolution_ready = element "local_review_resolution_ready" "Function" "Checks the owned checkout, integrated heads and recorded conflict paths." {
+    properties {
+        "cascade.semanticId" "element.code.teams.owned-resolution-ready"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "local_review_resolution_ready"
+    }
+}
+
+code_teams_publication_reconcile = element "reconcile_review_publication" "Function" "Matches the original forge pair, Git refs, publication checkpoint and settled validator before recording an interrupted push." {
+    properties {
+        "cascade.semanticId" "element.code.teams.publication-reconcile"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "reconcile_review_publication"
+    }
+}
+
+code_teams_leased_source = element "publish_leased_review_source" "Function" "Publishes the immutable candidate to one source ref with an explicit lease, bounded Git transport and sanitized failure classification." {
+    properties {
+        "cascade.semanticId" "element.code.teams.leased-source"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/tracking.py"
+        "cascade.sourceSymbol" "publish_leased_review_source"
+    }
+}
+
+code_teams_retry_health = element "retry_review_health" "Function" "Authenticates the owner before re-entering current review observation and recovery admission." {
+    properties {
+        "cascade.semanticId" "element.code.teams.retry-review-health"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "retry_review_health"
+    }
+}
+
+code_feature_mechanical_repair = element "continue_mechanical_review_repair" "Function" "Materializes the admitted clean merge in the registered Feature checkout without a provider turn." {
+    properties {
+        "cascade.semanticId" "element.code.feature.mechanical-repair"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "continue_mechanical_review_repair"
+    }
+}
+
+code_feature_publication_authority = element "scoped_repair_publication_authorized" "Function" "Refreshes original approved scope, registered target and material review obligations." {
+    properties {
+        "cascade.semanticId" "element.code.feature.publication-authority"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "scoped_repair_publication_authorized"
+    }
+}
+
+code_epic_owned_resolution_to_code_teams_publication = code_epic_owned_resolution -> code_teams_publication "Invokes the retained Epic publication action" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-owned-resolution-to-code-teams-publication"
+    }
+}
+
+code_feature_owned_resolution_to_code_teams_publication = code_feature_owned_resolution -> code_teams_publication "Joins the canonical Feature repair action" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-owned-resolution-to-code-teams-publication"
+    }
+}
+
+code_teams_publication_to_code_boss_review = code_teams_publication -> code_boss_review "Continues or publishes the same scoped Feature repair" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-boss-review"
+    }
+}
+
+code_teams_publication_to_code_teams_resolution_ready = code_teams_publication -> code_teams_resolution_ready "Checks the committed owned resolution" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-resolution-ready"
+    }
+}
+
+code_teams_publication_to_code_teams_publication_reconcile = code_teams_publication -> code_teams_publication_reconcile "Checks an interrupted source effect before retry" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-publication-reconcile"
+    }
+}
+
+code_teams_publication_to_code_teams_retry_health = code_teams_publication -> code_teams_retry_health "Re-enters scoped health observation" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-retry-health"
+    }
+}
+
+code_teams_validate_publish_to_code_teams_leased_source = code_teams_validate_publish -> code_teams_leased_source "Publishes the exact validated source" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-validate-publish-to-code-teams-leased-source"
+    }
+}
+
+code_boss_review_to_code_teams_leased_source = code_boss_review -> code_teams_leased_source "Publishes the original Feature source" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-code-teams-leased-source"
+    }
+}
+
+code_boss_review_to_code_feature_mechanical_repair = code_boss_review -> code_feature_mechanical_repair "Continues the admitted clean merge without a role turn" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-code-feature-mechanical-repair"
+    }
+}
+
+code_boss_review_to_code_feature_publication_authority = code_boss_review -> code_feature_publication_authority "Rechecks approved material and current delivery before publication" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-code-feature-publication-authority"
+    }
+}
+
+code_feature_mechanical_repair_to_code_feature_publication_authority = code_feature_mechanical_repair -> code_feature_publication_authority "Rechecks the admitted scope before updating the owner checkout" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-mechanical-repair-to-code-feature-publication-authority"
+    }
+}
+
+code_feature_start_bounded_resolution = element "start_bounded_review_resolution" "Function" "Prepares the admitted Feature merge for the scoped owner, comparing the authenticated paths, introduction and actual original refs." {
+    properties {
+        "cascade.semanticId" "element.code.feature.start-bounded-resolution"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "start_bounded_review_resolution"
+    }
+}
+
+code_teams_owned_resolution_to_feature_start_bounded = code_teams_owned_resolution -> code_feature_start_bounded_resolution "Starts the merge pinned by the canonical Feature action" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-owned-resolution-to-feature-start-bounded"
     }
 }

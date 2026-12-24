@@ -407,6 +407,12 @@ action. The Feature receipt carries the generation link without changing queue
 metadata. The ordinary supervisor completion sweep can recover the receipt after the
 original merge has settled.
 A merge event or completed status alone cannot authorize repair publication.
+Implementation and independently assigned verifier Tasks carry distinct IDs
+and queue validation pairs for the same repair generation. The Feature-owned
+[verifier material gate](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+uses this exact merge proof to recheck the verifier's implementation base and
+its delivered candidate. A green implementation pair cannot fill the verifier
+slot.
 The [Feature receipt consumer](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
 persists that historical join before history normalization may replace the
 Task commits. The scheduler can reconcile a completed child even after its

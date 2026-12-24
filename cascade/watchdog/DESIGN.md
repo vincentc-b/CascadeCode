@@ -866,6 +866,14 @@ claim/budget identities. An arbitrary active-path move or replay for changed
 review evidence therefore lacks recovery authority. Only the greatest live
 generation is eligible; mutation-owner changes and an introduction commit/blob
 that is no longer on the current owner head also refuse the event.
+[`_dispatch_task`](dispatch.py) additionally calls the Feature-owned
+[repair Task authority](../feature/DESIGN.md#generation-bound-late-repair) for a
+repair-marked Feature or an open-review repair action. This requires the direct
+named or persisted child, current open-review route, independent original
+approval receipt comparison, and verifier candidate proof when applicable. A
+current ordinary receipt alone grants no repair dispatch. Refusals persist the
+planning wait before any Task branch is cut. The `cascade-watchdog-code` view
+links dispatch to the exact event, receipt and verifier checks.
 
 `REQ-WATCHDOG-REPAIR-POSTCHECK-001`: An open-review repair remains verification
 pending until fresh forge evidence names the original URL and route, the current

@@ -973,8 +973,8 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
 
 
-@pytest.mark.parametrize("mandatory", [False, True])
-def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
+@pytest.mark.parametrize(("mandatory", "clean_advance"), [(False, False), (False, True), (True, False)])
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, clean_advance):
     from cascade.workspace.integration_worktree import (
         IntegrationWorktree, integration_worktree_path, save_registry,
     )
@@ -987,6 +987,10 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     from cascade.board import read_doc, write_doc
 
     add_doc(root, id=epic, title="Epic", tier="epic", status="active")
+    add_doc(root, id="epic_036", title="Concurrent Epic", tier="epic", status="active")
+    add_doc(root, id="feat_035_001", title="Retained Feature", tier="feature", status="completed", parent=epic)
+    add_doc(root, id="task_035_001_001", title="Retained Task", tier="task",
+            status="completed", parent="feat_035_001")
     doc = read_doc(epic, root=root)
     doc.meta.plan_approved_at = datetime.now(timezone.utc)
     if mandatory:
@@ -1000,10 +1004,14 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     checkout = integration_worktree_path("epic", epic, trunk=root)
     _git(root, "branch", "-m", "release")
     _git(root, "worktree", "add", "-b", source, str(checkout))
-    for path, content in ((root, "target"), (checkout, "source")):
-        (path / "shared.txt").write_text(content)
-        _git(path, "add", "shared.txt")
+    other = integration_worktree_path("epic", "epic_036", trunk=root)
+    _git(root, "worktree", "add", "-b", "epic/epic_036", str(other))
+    for path, content in ((other, "target"), (checkout, "source")):
+        file = "target.txt" if clean_advance and content == "target" else "shared.txt"
+        (path / file).write_text(content)
+        _git(path, "add", file)
         _git(path, "commit", "-m", content)
+    _git(root, "merge", "--no-ff", "epic/epic_036", "-m", "Accept concurrent Epic on configured trunk")
     if mandatory:
         # Cleanly integrate the target before the initial review; the failure
         # is a check, not a merge conflict.
@@ -1024,11 +1032,13 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         "source_head": source_sha, "target_head": target_sha,
     }
     (root / ".cascade" / "reviews.json").write_text(json.dumps({epic: record}))
-    if mandatory:
-        (root / "cascade.toml").write_text(
-            ('[automation]\nenabled = true\nmandatory_review_checks = ["Recovery contract"]\n' if mandatory else '') + '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
-            'review_timeout_seconds = 10\n'
-        )
+    check = ("assert open('shared.txt').read() == 'source' and open('target.txt').read() == 'target'"
+             if clean_advance else "assert open('shared.txt').read() == 'source and target'")
+    (root / "cascade.toml").write_text(
+        ('[automation]\nenabled = true\nmandatory_review_checks = ["Recovery contract"]\n' if mandatory else '')
+        + '[validation]\nreview_command = ' + json.dumps([sys.executable, "-c", check])
+        + '\nreview_timeout_seconds = 10\n'
+    )
     material = {"conflict": False, "policy_error": "offline", "conclusion": None, "run": 17, "approval": "APPROVED"}
     transport_calls = []
 
@@ -1078,6 +1088,15 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         target_sha = _git(root, "rev-parse", "HEAD")
     assert not read_events(epic, 0, root=root)[0]
 
+    if clean_advance:
+        published = reconcile_open_review_health(root)[0]
+        assert published["outcome"] == "published", published
+        candidate = _git(checkout, "rev-parse", "HEAD")
+        assert _git(checkout, "show", "-s", "--format=%P", candidate).split() == [source_sha, target_sha]
+        assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == candidate
+        assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
+        assert not read_events(epic, 0, root=root)[0]
+        return
     if mandatory:
         from cascade import automation
         monkeypatch.setattr("cascade.review.poll_feature_reviews", lambda *_: None)
@@ -1213,10 +1232,6 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
         assert len(calls) == 1
     else:
         repair_owned_checkout()
-        (root / "cascade.toml").write_text(
-            '[validation]\nreview_command = ["python3", "-c", "assert open(\'shared.txt\').read() == \'source and target\'"]\n'
-            'review_timeout_seconds = 10\n'
-        )
         published = publish_review_resolution(action_id, epic_id=epic, root=root)
     resolved = _git(checkout, "rev-parse", "HEAD")
     assert published["recovery_state"] == "completed", published

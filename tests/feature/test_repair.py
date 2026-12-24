@@ -884,23 +884,81 @@ def test_normalized_feedback_poll_reuses_durable_repair_generation(tmp_path, mon
     assert [event.type for event in events] == ["FeatureRepairAuthorized"]
 
 
-def test_open_review_repair_reserves_independent_verifier(tmp_path: Path) -> None:
+def test_exact_repair_approval_accounts_only_for_introduction_marker(tmp_path: Path) -> None:
+    from dataclasses import replace
+    from cascade.feature.readiness_evidence import _revision, repair_scope_approved
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    prior = read_doc("feat_001", root=root)
+    prior.body += "\n"
+    receipt = {"approval_mode": "exact", "approved_at": prior.meta.approved_at.isoformat(),
+               "revision": _revision(prior)}
+    path = root / ".cascade/feature_approvals.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"version": 1, "features": {prior.meta.id: receipt}}))
+    marker = "<!-- cascade-feature-repair: action_id=example generation=1 -->"
+    current = replace(prior, body=prior.body.rstrip() + "\n\n" + marker + "\n")
+    assert repair_scope_approved(prior, current, marker=marker, root=root)
+    assert not repair_scope_approved(prior, replace(current, body=current.body + "\nNew requirement\n"), marker=marker, root=root)
+    assert not repair_scope_approved(prior, replace(current, body=current.body.replace(marker, "")), marker=marker, root=root)
+
+
+def test_open_review_repair_mint_mcp_refuses_unproven_verifier(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    from cascade.agent.mcp_wrappers import build_planning_mcp_servers
+    from cascade.agent.planning_sandbox import PlanningSandbox
     from cascade.board.store import move_doc
-    from cascade.feature.guard import FeatureToolDenied
-    from cascade.feature.mint import mint_task
 
     root = make_repo(tmp_path)
     _completed_feature(root)
     _open_review_request(root)
-    request_id = "review-fix:comment-7"
-    primary = mint_task("Repair", feature_id="feat_001", repair_request_id=request_id, root=root)
-    verifier_args = dict(
-        feature_id="feat_001", repair_request_id=request_id, repair_verifier=True,
-        depends_on=[primary], skills=["skills/ui-design/SKILL.md"], root=root,
-    )
-    with pytest.raises(FeatureToolDenied, match="validated completed repair"):
-        mint_task("Verify", **verifier_args)
+    server = build_planning_mcp_servers(PlanningSandbox(
+        scratch_dir=tmp_path, repo_root=root, tier="feature", scope_id="feat_001",
+        role="feature_lead", workspace_dir=root,
+    ))["cascade"]
 
+    def invoke(method, params):
+        result = subprocess.run(
+            [server["command"], *server["args"]],
+            input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}) + "\n",
+            cwd=server["cwd"], text=True, capture_output=True, check=True, timeout=30,
+            env={**os.environ, **server["env"], "PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        )
+        return json.loads(result.stdout)["result"]
+
+    catalog = invoke("tools/list", {})["tools"]
+    names = {tool["name"] for tool in catalog}
+    assert {"mint_task", "publish_review_resolution", "read_historical_evidence"} <= names
+    assert "dispatch_task" not in names
+    schema = next(tool["inputSchema"] for tool in catalog if tool["name"] == "mint_task")
+    assert schema["properties"]["repair_request_id"]["type"] == "string"
+    assert schema["properties"]["repair_verifier"]["type"] == "boolean"
+    request_id = "review-fix:comment-7"
+
+    def mint(**args):
+        return invoke("tools/call", {"name": "mint_task", "arguments": args})
+
+    assert mint(title="Repair", repair_request_id=request_id, feature_id="feat_999")["isError"]
+    config_path = Path(server["env"]["CASCADE_MCP_CONFIG"])
+    feature_config = config_path.read_text()
+    unauthorized = json.loads(feature_config)
+    unauthorized["role"] = "epic_manager"
+    config_path.write_text(json.dumps(unauthorized))
+    try:
+        assert mint(title="Repair", repair_request_id=request_id)["isError"]
+    finally:
+        config_path.write_text(feature_config)
+    result = mint(title="Repair", repair_request_id=request_id)
+    assert not result["isError"], result
+    primary = json.loads(result["content"][0]["text"])
+    assert json.loads(mint(title="Repair", repair_request_id=request_id)["content"][0]["text"]) == primary
+    verifier_args = dict(title="Verify", repair_request_id=request_id, repair_verifier=True,
+                         depends_on=[primary], skills=["skills/ui-design/SKILL.md"])
+    assert "validated completed repair" in mint(**verifier_args)["content"][0]["text"]
     evidence = {"task_id": primary, "deliverable_sha": "repair", "feature_base_sha": "base"}
     repair.mark_feature_repair_delivery_pending(primary, evidence, root=root)
     move_doc(primary, "completed", root=root)
@@ -908,24 +966,12 @@ def test_open_review_repair_reserves_independent_verifier(tmp_path: Path) -> Non
         type="TaskMerged", ts=datetime.now(timezone.utc),
         payload={"task_id": primary, "merge_sha": "merged"}, dest="feat_001",
     ), root=root)
-    verifier = mint_task("Verify", **verifier_args)
-    assert verifier != primary
-    assert mint_task("Verify", **verifier_args) == verifier
-    with pytest.raises(FeatureToolDenied, match="specification changed"):
-        mint_task("Verify", body_stub="Different verifier scope", **verifier_args)
-    doc = read_doc(verifier, root=root)
-    assert doc.meta.depends_on == [primary]
-    assert [str(path) for path in doc.meta.skills] == ["skills/ui-design/SKILL.md"]
-    assert "skills/ui-design/SKILL.md" in doc.body.split("## Skills")[1]
-    assert set(read_doc("feat_001", root=root).meta.children) == {primary, verifier}
-
-    verification = {"task_id": verifier, "deliverable_sha": "verify", "feature_base_sha": "merged"}
-    repair.mark_feature_repair_delivery_pending(verifier, verification, root=root)
+    refused = mint(**verifier_args)
+    assert refused["isError"] and "exact delivered implementation candidate" in refused["content"][0]["text"]
     action = repair.current_feature_repair_record("feat_001", root=root)
     assert action["reserved_task_id"] == primary
     assert action["final_validation"] == evidence
-    assert action["reserved_verifier_task_id"] == verifier
-    assert action["verifier_final_validation"] == verification
+    assert not action.get("reserved_verifier_task_id")
 
 
 def test_registered_open_chain_refreshes_coordination_descendants_and_recovers_completed_feature(tmp_path, monkeypatch):
@@ -1194,6 +1240,9 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
     _completed_feature(root)
     if mode == "bounded":
         from cascade.board.store import move_doc
+        from cascade.feature.readiness_evidence import write_approval_evidence
+
+        write_approval_evidence(read_doc("feat_001", root=root).meta, root=root)
         move_doc("feat_001", "active", root=root)
     (root / "shared.txt").write_text("base\n")
     if mode == "bounded":
@@ -1323,11 +1372,18 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         with pytest.raises(FeatureRepairError, match="cannot reserve"):
             repair.reserve_repair_child(action["action_id"], task_id="task_001", spec_digest="spec", request_digest="request", root=root)
     if mode == "bounded":
-        # The owner finishes the admitted merge in its existing checkout.
-        # The durable action must advance without minting or merging a Task.
-        merge = subprocess.run(["git", "merge", "--no-ff", target_head],
-                               cwd=source.path, capture_output=True)
-        assert merge.returncode != 0
+        from cascade.feature import invoke_tool, load_feature_tools
+
+        remote = tmp_path / "owner-review.git"
+        git(root, "init", "--bare", str(remote))
+        git(root, "remote", "add", "origin", str(remote))
+        git(root, "push", "origin", f"{source_head}:refs/heads/{source.branch}",
+            f"{target_head}:refs/heads/{target.branch}")
+        load_feature_tools()
+        started = invoke_tool("feat_001", "publish_review_resolution", {
+            "action_id": action["action_id"], "authorized_paths": ["shared.txt"],
+        }, root=root)
+        assert started["reason"] == "semantic_conflict_requires_decision", started
         (source.path / "shared.txt").write_text("resolved\n")
         git(source.path, "add", "shared.txt")
         git(source.path, "commit", "-m", "Resolve admitted conflict")
@@ -1347,11 +1403,6 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         assert refused["delivery_prerequisite"] == "exact_bounded_owner_delivery"
         assert repair.current_feature_repair_record("feat_001", root=root) == rows[0]
         git(source.path, "restore", "shared.txt")
-        remote = tmp_path / "owner-review.git"
-        git(root, "init", "--bare", str(remote))
-        git(root, "remote", "add", "origin", str(remote))
-        git(root, "push", "origin", f"{source_head}:refs/heads/{source.branch}",
-            f"{target_head}:refs/heads/{target.branch}")
         monkeypatch.setattr(review, "review_enabled", lambda _: True)
 
         def snapshot(_root, mr):
