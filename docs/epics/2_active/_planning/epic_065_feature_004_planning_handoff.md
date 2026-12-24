@@ -721,3 +721,19 @@ flow and pinned source navigation.
 All recovery-authorization, F1–F5, provenance/current authority, live GitHub,
 verified UI, human review/merge, accepted-CI and final architecture gates remain
 open. This disposition changes no approval, scope, dependency or lifecycle state.
+
+
+## Manager relay: Watchdog replay evidence remains candidate-pending
+
+Relayed `feat004-watchdog-replay-3bdaf9af4` to Feature 001 under existing
+Epic `dec_039`, focusing on final claim startup/recheck separately from the
+stale-target fixture. The pinned `3bdaf9af4` source confirms line 1619 is
+the registry `closed` assertion. The clean detached two-case failure and later
+corrected-fixture passes remain reported evidence; corrected candidate SHA,
+original-bound stage timings and independent integrated verification are still
+required. Preserve actual pushed merge, original source policy/run and distinct
+accepted-merge run, with runtime postcheck separate through retirement/restart.
+Task 004 retains exact integrated acceptance. No timeout, scope, approval,
+lifecycle or acceptance change is made; existing holds remain. No product or
+DESIGN/C4 changes accompany this relay, so no model publication or runtime test
+rerun is warranted.

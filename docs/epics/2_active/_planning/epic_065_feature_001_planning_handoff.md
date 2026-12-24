@@ -111,3 +111,40 @@ disposition, so no DESIGN.md, C4 or architecture-publication change is warranted
 ## Verification and limits
 
 Reviewed the canonical Epic and active Feature 001 through Cascade MCP, plus the committed architecture proposal and full-stack impact inventory. No new architecture claim or design/model edit is made: this handoff only restates existing work ownership and identifies an unresolved baseline prerequisite. Existing architecture test/browser receipts are historical evidence; no new test or browser execution is claimed. No product code, delegated worktree, dependencies, live refs or canonical plan content changed.
+
+
+## Manager follow-up: final claim startup and corrected replay evidence
+
+Feature 004 request `feat004-watchdog-replay-3bdaf9af4` reports a clean
+detached run at `3bdaf9af4e1c44a57f3c2f648617c9a263a3043b`:
+
+```text
+pytest -q tests/test_late_repair_convergence.py -k watchdog_owner
+```
+
+Both parameterizations of
+`test_watchdog_owner_repair_delivers_and_independently_verifies_once`
+(`split-roots`, `colocated`) reportedly failed in 116.16 seconds at line 1619.
+Read-only inspection of the pinned source confirms that line asserts the
+registered review is closed after integration and retirement; it is distinct
+from admission. Task 002 reports passing both layouts after supplying the actual
+pushed merge, source policy/run and independent accepted-merge run, with runtime
+postcheck kept separate through retirement/restart. No corrected candidate SHA
+or independent integrated verification has yet been supplied; these passes are
+reported evidence only.
+
+For the earlier `72746ec6995e30728494db3315b9a18b8cc86557` timing result,
+Feature 004 reports both reservations returned before the spawned final claim
+timed out. Please assess final claim process startup/recheck within the existing
+admission boundary, separately from the stale-target fixture. Epic `dec_039`
+remains controlling: no deadline increase or reopening of accepted work; any
+proven product defect needs guarded accepted-work impact disposition. Feature
+004 must supply corrected provenance, exact candidate and original-bound reruns;
+Task 004 retains independent acceptance.
+
+This relay changes no source, interface, state or recovery contract. No
+DESIGN.md or C4 level requires changes: context actors, containers, component
+ownership and the existing native Watchdog Code/behavioral views remain the
+same. Reviewed the prior handoff and pinned failing assertion; no runtime tests
+were rerun. Existing authority, provenance, recovery-authorization, F1–F5, live
+GitHub, UI, human and accepted-CI holds remain.

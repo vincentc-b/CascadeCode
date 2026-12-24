@@ -1583,3 +1583,17 @@ containers and component ownership are unchanged, so no DESIGN.md/C4 edit,
 render or publication is warranted. Task 004 retains independent exact-candidate
 acceptance and all existing authority, provenance, GitHub, UI, human, CI and
 F1–F5 gates.
+
+
+## Manager follow-up: final claim diagnosis and replay candidate pending
+
+Feature 004's `feat004-watchdog-replay-3bdaf9af4` follow-up is relayed to
+Feature 001 under `dec_039`. Pinned source inspection confirms the detached
+`3bdaf9af4` failure is the post-integration registry `closed` assertion, separate
+from historical claim startup/recheck timeout evidence. Corrected-fixture passes
+remain reported until an exact corrected candidate and independent Task 004
+integrated evidence arrive. The original admission bound, accepted-work impact
+guards and all existing acceptance holds remain unchanged. See the
+[Feature 001 follow-up](epic_065_feature_001_planning_handoff.md#manager-follow-up-final-claim-startup-and-corrected-replay-evidence)
+and [Feature 004 relay](epic_065_feature_004_planning_handoff.md#manager-relay-watchdog-replay-evidence-remains-candidate-pending).
+No new decision, canonical spec change or architecture change is required.
