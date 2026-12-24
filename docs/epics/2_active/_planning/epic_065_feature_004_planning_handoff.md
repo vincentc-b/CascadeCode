@@ -737,3 +737,23 @@ Task 004 retains exact integrated acceptance. No timeout, scope, approval,
 lifecycle or acceptance change is made; existing holds remain. No product or
 DESIGN/C4 changes accompany this relay, so no model publication or runtime test
 rerun is warranted.
+
+## Manager relay: aggregate timing clarification
+
+Request `feat004-precise-replay-21913` is relayed to Feature 001 under
+`dec_039`. The 116.16-second prechange duration covers both cases at
+`3bdaf9af4`; the reported 219.13-second candidate full-audit duration also
+covers both layouts. Neither supplies original-bound admission stage timings.
+The corrected candidate SHA and paired 10-second stage evidence remain pending.
+Two existing 5-second interrupted-admission cases reportedly failed with
+concurrent integration load and passed isolated in 24.45 seconds total; cause
+remains unresolved. Preserve concurrency conditions and separate this evidence
+from the stale-target fixture and original owner-admission bound. Task 004
+retains independent integrated rerun and causal disposition. All existing
+acceptance holds, deadlines and claim authority remain unchanged.
+
+Reviewed the existing planning handoffs and canonical Epic `dec_039`. This is
+an evidence clarification with no source, interface, persistence or recovery
+change. Existing context, container, component and native Watchdog Code coverage
+therefore needs no DESIGN/C4 edit or publication. No runtime tests were rerun;
+reported timings remain child evidence pending exact-candidate verification.

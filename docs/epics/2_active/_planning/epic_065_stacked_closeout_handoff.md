@@ -1597,3 +1597,18 @@ guards and all existing acceptance holds remain unchanged. See the
 [Feature 001 follow-up](epic_065_feature_001_planning_handoff.md#manager-follow-up-final-claim-startup-and-corrected-replay-evidence)
 and [Feature 004 relay](epic_065_feature_004_planning_handoff.md#manager-relay-watchdog-replay-evidence-remains-candidate-pending).
 No new decision, canonical spec change or architecture change is required.
+
+## Manager relay: aggregate replay durations and load-sensitive controls
+
+Feature 004's `feat004-precise-replay-21913` clarification is routed to
+Feature 001 under existing `dec_039`: 116.16 seconds covers both prechange
+cases, and the reported candidate full-audit pass took 219.13 seconds for both
+layouts. Two 5-second interrupted-admission controls reportedly failed under
+concurrent load and passed isolated in 24.45 seconds total, with cause open.
+Exact corrected candidate and paired original 10-second stage timings remain
+pending. Task 004 retains independent integrated verification. See the
+[Feature 001 clarification](epic_065_feature_001_planning_handoff.md#manager-clarification-aggregate-timing-and-interrupted-admission)
+and [Feature 004 relay](epic_065_feature_004_planning_handoff.md#manager-relay-aggregate-timing-clarification).
+No new decision, deadline, authority, scope, approval, lifecycle or acceptance
+change follows; all existing holds remain. No product or DESIGN/C4 changes or
+runtime test rerun accompany this evidence-only relay.

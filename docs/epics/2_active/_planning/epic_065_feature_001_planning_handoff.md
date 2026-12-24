@@ -142,6 +142,24 @@ proven product defect needs guarded accepted-work impact disposition. Feature
 004 must supply corrected provenance, exact candidate and original-bound reruns;
 Task 004 retains independent acceptance.
 
+### Manager clarification: aggregate timing and interrupted admission
+
+Feature 004 request `feat004-precise-replay-21913` clarifies that 116.16
+seconds is the aggregate duration of both prechange Watchdog-owner cases at
+`3bdaf9af4`, not a per-case admission measurement. Task 002 reports both
+candidate layouts passed the full audit in 219.13 seconds total. The corrected
+candidate SHA and paired original 10-second admission stage timings remain
+pending; these reports do not establish independent acceptance.
+
+Two interrupted-admission cases with existing 5-second bounds reportedly
+failed under concurrent integration load and passed in isolation in 24.45
+seconds total. Cause remains open. Keep this observation separate from the
+10-second owner-admission evidence and stale-target refusal. Under `dec_039`,
+assess final claim startup/recheck using exact revisions, commands, layout,
+concurrency conditions, stage timings and paired results. No deadline or claim
+authority change is authorized; a proven accepted-work defect still requires
+guarded impact disposition. Task 004 retains independent integrated verification.
+
 This relay changes no source, interface, state or recovery contract. No
 DESIGN.md or C4 level requires changes: context actors, containers, component
 ownership and the existing native Watchdog Code/behavioral views remain the
