@@ -2761,3 +2761,46 @@ No credible closure ETA exists until those receipts and the recorded contention,
 F1-F5, provenance/authority, recovery-authorization, UI/native-navigation, live
 GitHub, human-review, and accepted-CI gates are resolved. Epic PR publication
 remains gated. Release this parent turn for routed owner delivery.
+## Manager checkpoint: precise reconciliation prerequisite requested
+
+On Epic HEAD `c11c6e8f3`, canonical inspection confirms all five Features
+completed; Feature 002 has no incidents. Completion rollup generation
+`sha256:77e6ceb1644a941cb1983b3ca6ba3bdbc48c22c56c98a1c9d950e542b75bf876`
+returns `pending_or_retryable`, `durable_result=false`, reason
+`child_repair_verification_pending`, sole blocker `feat_065_002`. One guarded
+recovery request each for Features 001/002 again returns
+`pending_feature_result`, `durable_result=false`.
+
+Exact-generation follow-ups were enqueued to both owners as
+`epic_065:epic065-manager-recovery-77e6ceb1644a` and
+`epic_065:epic065-manager-rollup-77e6ceb1644a`. Requested output is a durable
+original-identity receipt or the precise unavailable/refused guarded operation,
+its prerequisite, and an original action/generation/evidence reference when
+available for supervisor/operator routing. Completed status or acknowledgment
+does not satisfy this request. Feature 002 also retains the shared pulled-Epic
+failure and generation-zero check-freshness disposition request. No duplicate
+correction, completed-child reopening or approval renewal is authorized.
+
+Read-only source review of `cascade/epic/recovery.py::recover_feature` confirms
+that the wrapper delegates to child supervision and always reports a non-durable
+result; its return alone cannot prove reconciliation. The integrated independent
+report remains authoritative for the focused passing fixture and the broader
+27-pass/1-shared-failure selection. No runtime test was repeated.
+
+This checkpoint applies dec_047 without a new scope or architecture decision.
+Since the preceding review only the Epic handoff changed. Existing reviewed
+`cascade/DESIGN.md`, `cascade/boss/DESIGN.md`, `cascade/watchdog/DESIGN.md`
+and landscape/context, container, component and native Code views remain
+applicable: no runtime boundary, implementation symbol, persistence, interface
+or recovery behavior changed. No DESIGN/C4 publication is warranted.
+
+Owner: Epic Manager for closure coordination; Feature 002 for the sole rollup
+blocker; Features 001/002 and supervisor for exact reconciliation receipts;
+authorized Boss/Watchdog owners for shared-finding disposition. Closure ETA
+awaits those receipts and existing contention, F1–F5, provenance/authority,
+recovery-authorization, UI/native-navigation, live GitHub, human-review and
+accepted-CI evidence. Epic PR remains gated. No new human decision is requested
+without an actionable authenticated request. Verification: canonical children,
+supervision, rollup/recovery receipts, source and integrated-report inspection,
+changed-path inventory and `git diff --check`. Release the parent turn for
+owner responses and supervisor integration.
