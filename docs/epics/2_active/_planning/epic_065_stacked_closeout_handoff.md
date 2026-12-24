@@ -1375,3 +1375,20 @@ manifest does not establish approved Impeccable archive/engine locations.
 No dependency acquisition, duplicate correction/verifier, approval change or
 acceptance waiver is authorized. Next event is the Feature Architect's exact
 publication result or a concrete guarded refusal.
+
+## Architect relay: Feature 004 current publication tuple
+
+Epic Architect `dec_033` preserves the terminal publication for plan
+`78e05a5e70dc...` as immutable evidence and rejects ledger reset or further
+replay. The canonical Feature plan has advanced to
+`846984d1da8f3d756786b1f17377e598c3e7feac`, so the old operation cannot pass
+the current-plan compare-and-swap even if its failed render were retried.
+
+Feature commit `e6658195acfa5d7f158bb30822ffc66ee74e3549` contains one refreshed
+request binding that current plan to the unchanged reviewed architecture at
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`. Epic review matched all six
+request digests to committed blobs, passed seven C4 documentation tests and
+`git diff --check`, and found the Feature worktree clean. The authenticated
+Feature Architect must submit that exact request through the ordinary gate;
+dispatch remains blocked until it returns ready. Existing F1–F5, provenance,
+live-forge, UI, human and accepted-CI holds are unchanged.

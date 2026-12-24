@@ -320,3 +320,35 @@ remain unchanged by this coordination blocker; reviewed design/model direction
 and verification remain as recorded above. No new render or runtime test was
 run. F1–F5, authenticated legacy provenance/current authority, live GitHub,
 human acceptance and verified UI inputs/evidence remain open.
+
+## Current-tuple publication: Architect disposition
+
+Epic Architect decision `dec_033` preserves publication
+`architecture-publication-1134405c10a1b6bf1c7412566a5b2472013f05c40f63202e6b7a9e721ef2b589`
+and render
+`c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`
+as immutable terminal evidence for superseded plan `78e05a5e70dc...`. The
+render is terminal after its automatic recovery attempt, and the publication
+cannot satisfy the current-plan compare-and-swap because the canonical Feature
+plan has advanced. Do not reset either ledger or replay the obsolete request.
+
+The current Feature plan is
+`846984d1da8f3d756786b1f17377e598c3e7feac`. It makes the exact reconciliation
+required by `dec_032`: it replaces the earlier split proposal pins with corrected
+revision `54332f7fc096af3ea1c9112a88933dbbc1d90719` and records the Feature
+Architect decision; Task ownership, acceptance holds and architecture bytes are
+otherwise unchanged. Feature commit `e6658195acfa5d7f158bb30822ffc66ee74e3549`
+contains the refreshed publication request for that current plan and unchanged
+reviewed architecture. Independent Epic review verified the plan, Boss design,
+contract, model, views and workspace digests against their committed blobs;
+`tests/workspace/test_c4_documentation.py` passed 7 tests, `git diff --check`
+passed and the Feature worktree was clean.
+
+The next eligible action is one authenticated Feature Architect submission of
+the committed refreshed request. This is ordinary exact-tuple progression after
+the required plan reconciliation, not recovery of the failed operation or a
+new architecture proposal. Task dispatch remains gated until that publication
+returns ready. Feature 002 F1–F5 and legacy provenance, live GitHub authority,
+verified UI evidence, human review/merge and accepted-CI obligations remain
+separate holds. No implementation, approval change, duplicate Task, ledger
+mutation or acceptance waiver is authorized.
