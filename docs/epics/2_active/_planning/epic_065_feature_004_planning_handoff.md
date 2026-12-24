@@ -1199,3 +1199,30 @@ ownership/evidence handoff only: no canonical spec, lifecycle, source, DESIGN
 or C4 change and no new decision is needed. The planning-only diff leaves all
 architecture levels and source interfaces unchanged; no runtime test rerun or
 architecture publication is warranted. Verification: `git diff --check`.
+
+## Architect reconciliation: reservation does not reopen completed work
+
+Epic Architect verified the exact reserved node and candidate against the
+current planning record and inspected Feature 004 as active without a
+supervisor incident. The reservation identifies the completed Boss-scope owner
+but does not authorize reopening Task 001, assigning correction work, or
+accepting the candidate. Feature 004 Lead must first receive the requested
+cross-Epic duplicate inventory through the supervisor/operator relay and then
+use the guarded correction route. Task 004 remains independent and must not
+implement the finding it verifies.
+
+`dec_042` and the observation-before-acceptance ordering remain authoritative.
+Any corrected fixture must preserve missing-current-observation refusal before
+supplying a genuine merged observation, current-generation accepted identity,
+exact merge-SHA CI/results, Epic target reachability and once-only completion
+across replay. The exact corrected commit/tree and focused result remain
+required before independent integrated verification.
+
+This handoff changes no product source or durable interface. Landscape/context
+responsibilities, container and persistence boundaries, Boss/Review/Watchdog
+component ownership, and native Code views remain accurate; no DESIGN.md, C4,
+render or architecture publication is warranted. External relay delivery,
+duplicate status, the fifteen shared Boss findings and every existing authority,
+provenance, UI, human, CI and F1–F5 hold remain open. No new architecture
+decision or runtime test rerun is warranted; `git diff --check` is the bounded
+verification for this planning-only reconciliation.

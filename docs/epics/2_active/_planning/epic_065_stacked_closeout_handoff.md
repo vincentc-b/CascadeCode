@@ -1857,3 +1857,21 @@ See the [ownership handoff](epic_065_feature_004_planning_handoff.md#manager-ack
 No new decision, canonical spec, lifecycle, implementation or architecture
 change is needed. No runtime tests rerun for this planning-only relay;
 `git diff --check` is the applicable verification.
+
+## Architect reconciliation: guarded ownership remains pre-dispatch
+
+The exact reserved completion-reconciliation node at `d2339462d` remains under
+`dec_042`. Naming completed Task 001 as the historical Boss-scope owner does not
+reopen it or authorize correction dispatch. Feature 004 must receive the
+supervisor/operator duplicate inventory for Epics 061/066/070 before guarded
+assignment; external delivery and current duplicate status remain unconfirmed.
+Task 004 stays independent and verifies, rather than implements, the finding.
+
+The correction contract remains ordered: preserve the missing-current-
+observation refusal, then prove a genuine merged observation, current-generation
+accepted identity, exact merge-SHA CI/results, Epic reachability and once-only
+completion across replay. No source or architecture boundary changed. Existing
+landscape/context, container, component, persistence/recovery and native Code
+coverage remains accurate, so no DESIGN.md/C4 edit, render, publication or new
+architecture decision is warranted. All shared Boss findings and existing
+acceptance holds remain open; bounded verification is `git diff --check`.
