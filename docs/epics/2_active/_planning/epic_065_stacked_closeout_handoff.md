@@ -929,3 +929,42 @@ publication or sign-off is claimed. Validation is limited to `git diff --check`;
 no product, architecture or child acceptance tests are rerun for this planning
 handoff. Scope, human approval and prior planning/verification evidence remain
 unchanged.
+
+### Architect concurrence on provenance acquisition
+
+Epic Architect `dec_016` concurs with Manager `dec_015`. The legacy publication
+journey remains fail-closed while the supervisor/operator relays the acquisition
+request to an authorized repository/review operator or the actual checkpoint
+custodian. No custodian, immutable contemporaneous record, authenticating actor,
+or valid original action/generation/evidence tuple is established. The guarded
+operator-request publisher therefore cannot be invoked honestly, and the
+unrelated integration-branch action must not be reused.
+
+The requested record must bind the repository and registered Feature branch and
+base, pre-normalization source, normalized successor, remote lease, completed
+child/tested-pair/merge/terminal history, and original scope/action/review
+identity. Current scoped operation authority remains a separate prerequisite.
+Feature 002 independently validates any supplied record and prefers
+`prepare_feature_publication` from the authenticated original boundary. If that
+supported operation cannot consume real evidence, implementation waits for a
+concrete Feature corrective plan and normal architecture review; absence of the
+record remains an explicit blocker rather than a migration or inferred binding.
+
+This acquisition decision changes no actor, system, container, runtime, store,
+component edge, public interface, persistence rule, or source symbol. Existing
+landscape and system-context, container, component, native Code, and behavioral
+views remain applicable without edit. A later consuming mechanism must reconcile
+`cascade/feature/DESIGN.md`, `cascade-feature-components`, and
+`cascade-feature-code` for `prepare_feature_publication`,
+`_build_publication_tail`, `validate_feature_publication`, and any new symbols;
+shared `cascade/DESIGN.md` and `cascade-teams-code` change only if the shared
+exact-candidate or terminal-history contract changes. Verification must cover
+normal, refusal, movement/CAS, interruption/restart, source-link, Explore-to-Code,
+Level up, deep-link, and bounded warm-navigation behavior.
+
+Task 004 remains the sole continuation correction. Completed Task 003 and F1–F5
+are preserved. Exactly one deduplicated successor verifier remains eligible only
+after Task 004 integrates through ordinary guards. Feature 003 retains the
+approval/repair-authority interaction; Feature 004 retains integrated convergence
+and closeout acceptance. No plan, scope, approval, implementation, ref, recovery
+action, dependency, DESIGN.md, C4, or lifecycle change is authorized here.
