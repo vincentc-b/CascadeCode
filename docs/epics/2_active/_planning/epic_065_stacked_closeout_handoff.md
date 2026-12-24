@@ -2142,3 +2142,41 @@ acceptance and publication guards pass.
 
 Only this planning relay changed. No runtime tests were rerun because runtime,
 test, DESIGN and C4 bytes are unchanged. Verification: `git diff --check`.
+
+## Architect Feature 005 Task-contract review
+
+Canonical `read_doc` and `supervise_child(inspect)` confirm Feature 005 is
+active at plan revision `46c3593869c3c6798a45f2a25006042cdfece41a`, with
+Tasks 001 and 002 still in backlog and no incident. The Feature plan now names
+the current merged-observation, accepted-identity, exact merge-SHA CI,
+intended-target and once-only replay contracts. Its architecture inventory is
+consistent with the current implementation: `reconcile_completion`,
+`_apply_review_observations` and `_required_checks` exist at the named source
+paths; the shared, Boss and Watchdog designs own the persistence/refusal/restart
+rules; and `cascade-boss-code` and `cascade-watchdog-code` bind the relevant
+symbols. The proposal adds no implementation symbol, actor, runtime/data
+boundary, interface or persistent state. Landscape/context, container,
+component and native Code views therefore remain unchanged if the delivered
+diff is fixture-only.
+
+Dispatch is not yet architecture-ready because both canonical Task records
+still contain `TBD` for Acceptance criteria, Files likely touched, Test plan and
+Out of scope. Their implementation notes carry useful constraints but do not
+replace enforceable acceptance sections. A handoff was enqueued to Feature 005
+requiring Task 001 to own only the named Boss fixture setup and ordered negative
+controls, and Task 002 to remain a separate read-only exact-integrated-candidate
+verifier after Task 001 integration. The verifier must pin commit/tree identity,
+run the focused node, full completion-reconciliation module and related Boss
+rollup controls, inspect persisted evidence and replay events, reconcile the
+final diff against the three owning designs and two native Code views, and list
+all remaining Epic holds independently. Any production, DESIGN.md or C4 byte
+requires a fresh architecture disposition before delivery.
+
+No new Epic architecture decision is needed: `dec_045/046` remain
+authoritative. Feature 005 owns the Task-spec correction and architecture
+publication receipt before dispatch. Epic closure remains gated on correction,
+separate verification and the previously recorded authority, provenance, live
+GitHub, UI, human, accepted-CI, F1–F5, recovery-authorization and navigation
+evidence. No runtime test was rerun because this review changed no candidate
+byte. Planning verification is `git diff --check`; the next checkpoint is the
+Feature team's corrected Task revisions and publication receipt.
