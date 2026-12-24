@@ -870,3 +870,31 @@ no DESIGN.md, source-contract, model, render or architecture-publication change
 is warranted for this test-only commit. Supervisor integration, Task 004
 independent acceptance and all existing authority, provenance, recovery-actor,
 F1–F5, live GitHub, UI, human and accepted-CI holds remain open.
+## Manager relay: confirmed Task 002 delivery tree
+
+Feature 004 request `feat004-c6b55d705-pins` supplies delivered revision
+`c6b55d7055f263e88d971430b864a52a9142906f`. Epic read-only Git inspection
+confirms its tree equals candidate `bbe7081cd52f2cba009b801923f839e2947cead8`:
+`3a921dcc5a2e6d9bc5a35c71e0f0ead2b8565972`. Against broader tested revision
+`0b755594a9e3b41675e30f4958bcecef4cf990d1`, tree
+`66422cd03227fdc716f973dcec4d060f4d016ed3`, only
+`tests/test_late_repair_convergence.py` differs; the exact diff passes
+`git diff --check`. The reported 184 checks and five scripted-forge journeys
+remain evidence only for `0b755594a`; the reported original-bound paired
+journeys remain pinned to `bbe7081cd` and the historical control as recorded
+below. Tree equality establishes delivered bytes, not independent acceptance.
+
+Feature 004 reports Task 003 activated. Execution remains with its owning
+Feature and supervisor. Task 004 retains independent final integrated-candidate
+verification, target-provenance refusal controls, original deadlines, rendered
+navigation/source pins, and Boss-failure attribution. `dec_039` remains unchanged;
+concurrency and isolated claim cost remain unresolved, and Feature 001 is not
+reopened. All existing F1–F5, provenance/current authority, recovery-actor,
+live GitHub, UI, human and accepted-CI holds remain.
+
+This relay changes no plan contract or lifecycle state and requires no new
+decision. Reviewed the canonical Epic and current handoffs; the test-only
+delivery delta changes no landscape/context, container, component, code
+interface, persistence or recovery behavior. No Epic DESIGN/C4 update or
+publication is warranted. Owning Feature final architecture reconciliation
+remains required. No runtime tests were rerun.

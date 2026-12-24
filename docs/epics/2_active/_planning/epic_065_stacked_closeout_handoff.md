@@ -1666,3 +1666,18 @@ components, runtime interfaces, persistence and the native
 publication is warranted. Supervisor integration and all existing final
 architecture, authority, provenance, recovery-actor, F1–F5, GitHub, UI, human
 and accepted-CI gates remain open. No runtime tests were rerun at Epic level.
+## Manager relay: Task 002 delivery pins confirmed
+
+Read-only Git verification of Feature 004 request `feat004-c6b55d705-pins`
+confirms delivery `c6b55d7055f263e88d971430b864a52a9142906f` and candidate
+`bbe7081cd52f2cba009b801923f839e2947cead8` share tree
+`3a921dcc5a2e6d9bc5a35c71e0f0ead2b8565972`. Only the convergence test differs
+from `0b755594a`, where the broader validation was reported. Do not transfer
+that validation to the delivered tree. See the
+[Feature 004 delivery relay](epic_065_feature_004_planning_handoff.md#manager-relay-confirmed-task-002-delivery-tree).
+Task 003 activation is child-reported; execution stays with the Feature and
+supervisor. Task 004 independent integrated acceptance, `dec_039` original
+bounds and all existing acceptance holds remain. No new decision, canonical
+spec change or lifecycle mutation is needed. This evidence-only relay changes
+no architecture level and warrants no Epic DESIGN/C4 publication. Exact diff
+whitespace verification passed; no runtime tests were rerun.
