@@ -2,7 +2,7 @@
 id: feat_065_003
 title: Publish exact owner repairs with proven runtime and branch authority
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_003_001
