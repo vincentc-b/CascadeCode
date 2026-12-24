@@ -10,6 +10,7 @@ children:
 - feat_065_003
 - feat_065_004
 - feat_065_005
+- feat_065_006
 depends_on: []
 owners:
 - epic_manager
@@ -301,6 +302,7 @@ Reuse the existing review-health check, resolution action, owned workspace, inci
   Feature creation here queues planning scope and does not approve execution.
 
 ## Feature breakdown
+- feat_065_006
 - feat_065_005
 
 Execute the four Features in order to avoid concurrent writers in shared repair,
