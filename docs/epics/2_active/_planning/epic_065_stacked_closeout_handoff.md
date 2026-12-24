@@ -537,3 +537,54 @@ links, pinned source opening, warm artifact reuse and existing render bounds.
 No fresh architecture publication is warranted for this evidence-only routing
 record. Epic acceptance remains blocked on exact corrected-candidate evidence
 and the separate authority/provenance dispositions.
+
+## Legacy publication checkpoint prerequisite disposition
+
+Epic decision `dec_011` responds to Feature 002 message
+`feat_065_002:feat_065_002:legacy-checkpoint-missing-provenance-20261224`.
+The Feature reports a completed `task_001:queued_merge`, green tested pair
+`4ff3d671e41458572915c84213eda29d13a6908d` /
+`2976985e604675835f54c53a57ba22fba42fd45e`, merge
+`1377783bbbd0d23fcce24334ca69c8db40e001b2`, TaskMerged and scope approval.
+It reports no repair introduction/review record and no durable binding of the
+pre-normalization source and normalized tip to the publication lease. The lone
+pin `0b7cd5934555ffbdcc8ee983ae43dbb0f9cc748e`, reflog tip
+`64f110eed5681ceb2839bbee983d7c44235651a8`, normalized tip
+`7dc09548d49413cfa4cc6947e224dd8f6781f0fb` and equal trees do not supply that
+missing binding. These are child-reported findings, not an Epic rerun.
+
+No supported authenticated original-boundary record has been established by the
+evidence available to this turn. This does not assert that no backup exists.
+Feature 002's history owner must identify the authenticated checkpoint/backup,
+its immutable provenance and the existing safeguarded prepare operation that
+can consume it under current operator/review authority, with independent
+verification. Historical ordinary publication is not made into an admitted
+repair by synthesizing an introduction or approval.
+
+If no such record is available, Feature 002 must submit an evidence-backed,
+bounded guarded recovery proposal through its existing amendment workflow.
+Name the missing binding, authenticated evidence source, authority, supported
+operation, immutable records, refusal/restart controls, independent review and
+affected designs/native Code views. A new migration mechanism or broader
+authority requires explicit amendment before implementation. This requests a
+reviewable proposal; it does not authorize migration, operator ref restoration,
+another Task, fixture approval renewal or relaxation of publication guards.
+
+The fail-closed refusal is correct safety behavior, but the required legacy
+recovery journey remains an acceptance blocker. Feature 002 Task 004 remains
+the sole continuation correction; its reported `f7f686852` candidate was not
+integrated at reported input `c41bd654b`. Existing Task 003 must independently
+verify the actual corrected integrated candidate and repeat retained-history
+repair. Feature 003 retains the separate approval/repair-dispatch disposition;
+Feature 004 retains integrated convergence and closeout acceptance. No new
+retry or duplicate Task is requested, and existing approvals remain intact.
+
+Design review: read `cascade/feature/DESIGN.md`'s publication/provenance contract
+and the existing architecture routing above. This disposition changes no
+implementation, actors, runtime/store boundaries, component interfaces, source
+symbols or recovery algorithm. Landscape/context, containers, components,
+native Code and behavioral diagrams therefore need no edit for this record.
+Any proposed recovery mechanism must carry its own impact inventory and owning
+DESIGN.md reconciliation before approval. No architecture publication or plan
+sign-off is performed here. Validation is `git diff --check`; product checks and
+the child fixture are not rerun, and no authenticated backup is claimed.
