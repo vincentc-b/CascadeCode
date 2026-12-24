@@ -1069,3 +1069,45 @@ components, native Code declarations and normal/refusal/restart behavior are
 unchanged by this evidence-only record, so no DESIGN/model edit or architecture
 publication is warranted. Final implementation reconciliation remains with the
 Feature. No new decision or spec revision was needed; no runtime tests rerun.
+
+## Architect disposition: preserve exact accepted-merge evidence (`dec_042`)
+
+Epic Architect independently reproduced the unchanged focused test in detached
+worktrees at the two audit pins. Baseline
+`6258ab3f471ad27a9efcefdb02dfd1c031a540c9` passed
+`test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+(`1 passed in 4.14s`); candidate
+`d2339462d3f344e442d36ded8ddec412fda9c2fd` failed at the second reconciliation
+after the target ref advanced (`1 failed in 3.46s`). Both temporary worktrees
+were removed after the read-only run.
+
+The first causal divergence is the fixture's evidence shape. It manually writes
+`accepted_merge_sha`, `accepted_source_head`, `accepted_target_head` and
+`reconciliation_status`, but supplies neither the current-generation
+`accepted_merge_identity` nor exact `post_merge_ci` policy/results. Candidate
+[reconcile_feature_review_completions](../../../../cascade/review.py) routes
+closed records through `_proven_acceptance`, which requires those independent
+facts and verifies them against the accepted merge and observed target. The
+refusal therefore matches `REQ-REVIEW-EVIDENCE-003/004`; SHA-only metadata is
+not valid Feature completion evidence.
+
+Feature 004 must correct or replace this fixture through owned guarded work,
+using authentic current-generation accepted identity and exact merge-SHA CI
+evidence. Retain negative controls for absent proof, wrong target, stale
+generation and failed required checks. Do not weaken the product predicate to
+make the old fixture pass. Return the authorized correction Task, exact
+corrected commit/tree and focused result. Task 004 remains the independent
+verifier and reruns the exact final integrated candidate, all fifteen shared
+Boss failures and the original stacked/admission controls.
+
+Architecture impact inventory: landscape/context actors and responsibilities
+are unchanged; container/runtime and persistence boundaries are unchanged;
+Boss, Review and Watchdog component ownership and interfaces are unchanged;
+native `cascade-boss-code` and Watchdog Code nodes already show accepted merge,
+exact CI, target inclusion, refusal and restart/replay. The current
+[root design](../../../../cascade/DESIGN.md),
+[Boss design](../../../../cascade/boss/DESIGN.md) and published model therefore
+remain accurate. No DESIGN.md, C4, render or architecture publication is
+warranted for the fixture correction. Existing `dec_039–041`, F1–F5,
+provenance/current-authority, recovery-actor, live GitHub, UI, human,
+accepted-CI and metadata-authority holds remain open.

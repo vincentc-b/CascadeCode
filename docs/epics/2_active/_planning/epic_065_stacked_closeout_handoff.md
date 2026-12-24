@@ -1775,3 +1775,25 @@ This evidence-only relay changes no architecture level, implementation,
 canonical spec or lifecycle state. Existing Boss closeout design, UI adapter
 and Epic contract were reviewed; no DESIGN/C4 publication or new decision is
 warranted. No runtime tests rerun; whitespace verification belongs in closeout.
+
+## Architect disposition: candidate fixture must prove exact acceptance (`dec_042`)
+
+Pinned detached reproduction confirms the unchanged focused completion test
+passes at baseline `6258ab3f4` (`1 passed in 4.14s`) and fails at candidate
+`d2339462d` (`1 failed in 3.46s`) only after the target ref is advanced. The
+fixture persists accepted SHA fields but omits the current-generation accepted
+merge identity and exact merge-SHA CI policy/results required by candidate
+`_proven_acceptance`. Production's refusal is consistent with the durable
+review-evidence contract and must not be weakened to admit SHA-only metadata.
+
+Feature 004 owns guarded correction or replacement of the stale fixture with
+authentic evidence and negative controls for missing proof, wrong target, stale
+generation and failed checks. Return the authorized Task and exact corrected
+commit/tree. Task 004 independently reruns that integrated candidate, the
+fifteen shared Boss failures and the original stacked/admission controls.
+
+Landscape/context, containers, component boundaries, persistence/recovery and
+native Boss/Watchdog Code views remain unchanged and already describe exact
+accepted identity, CI, target inclusion, refusal and replay. Existing
+DESIGN.md/C4 artifacts remain accurate, so no architecture publication is
+warranted. `dec_039–041` and every existing acceptance hold remain open.
