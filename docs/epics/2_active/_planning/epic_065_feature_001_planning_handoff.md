@@ -43,6 +43,33 @@ behavior and must be preserved. After the guarded update, Feature planning must
 reconcile those exact design bytes, source declarations and normal/refusal/restart
 flows before publishing its architecture tuple.
 
+## Admission timing relay from Feature 004
+
+Feature 004 request `feat004-relay-admission-001-3bdaf9af4` reports Task 002
+measurements at `72746ec6995e30728494db3315b9a18b8cc86557`. Both split and
+colocated roots reached `_incident_contract`, `_bind_original_incident`, probe
+and `reserve_after_recheck`. With the original 10-second deadline, spawn/admission
+and final `_bounded_accept_claim` took 5.826 + 4.299 seconds for split roots and
+6.677 + 3.453 seconds for colocated roots. Both refused before
+`_execute_reservation`; an uninstrumented split run also passed. These are
+reported measurements, not an independently reproduced timing or baseline claim.
+
+At `3bdaf9af4e1c44a57f3c2f648617c9a263a3043b`, the existing 60-second cases
+reportedly passed admission, original-budget preservation, handoff,
+interrupted/replayed publication and one push. Their later registry refusal
+used a fixture with a pre-merge target. Assess the admission timing under
+Feature 001's existing ownership separately from that stale-fixture finding.
+Return exact test IDs, commands, revisions and causal evidence through the
+owning Epic route at the next safe handoff. No timeout change, duplicate Task,
+reopening, new implementation scope or acceptance waiver is requested.
+
+Feature 004 Task 002 retains its mandatory-result correction; Task 004 retains
+independent integrated rerun and disposition. All existing acceptance and
+authority holds remain. This relay changes no source, interface, persistence,
+execution or recovery contract; DESIGN.md, landscape/context, containers,
+components, native Code views and behavioral diagrams therefore need no edits.
+No new architecture publication or runtime verification is claimed.
+
 ## Verification and limits
 
 Reviewed the canonical Epic and active Feature 001 through Cascade MCP, plus the committed architecture proposal and full-stack impact inventory. No new architecture claim or design/model edit is made: this handoff only restates existing work ownership and identifies an unresolved baseline prerequisite. Existing architecture test/browser receipts are historical evidence; no new test or browser execution is claimed. No product code, delegated worktree, dependencies, live refs or canonical plan content changed.
