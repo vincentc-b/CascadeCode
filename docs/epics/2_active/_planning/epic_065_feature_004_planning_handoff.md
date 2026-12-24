@@ -836,3 +836,37 @@ This evidence-only relay changes no context actor, container, component, source
 interface, persistence or recovery behavior. No Epic DESIGN/C4 edit or
 publication is warranted; owning Feature final design/native Code reconciliation
 and Task 004 verification remain required. No runtime tests were rerun.
+
+## Architect disposition: corrected fixture is test-only and remains candidate-pinned
+
+Epic Architect reviewed `bbe7081cd52f2cba009b801923f839e2947cead8`
+against its direct parent `0b755594a9e3b41675e30f4958bcecef4cf990d1`.
+The commit changes only `tests/test_late_repair_convergence.py`: both Watchdog
+owner journeys again use the existing 10-second dispatch bound, the fixture
+proves that the forge target equals the pushed remote target, and the persisted
+review record must retain that same target before accepted-merge closeout.
+`git diff --check` passes for the exact parent/candidate pair.
+
+The reported split and colocated runs finish within the unchanged bound, but
+they remain child evidence on the Task candidate. They do not establish an
+integrated result, transfer the broader `0b755594a` validation to the child
+tree, or explain the earlier load-sensitive interruption. `dec_039` therefore
+remains authoritative without amendment: no timeout or claim-authority change,
+no Feature 001 reopening, and no accepted-work correction unless a production
+defect is independently demonstrated through the guarded impact route.
+
+Task 004 must verify the exact integrated SHA in both root layouts at the
+original bound, preserve the timing instrumentation and concurrency conditions,
+prove remote and persisted target provenance, and keep timeout, stale target,
+changed generation, interrupted claim, replay and unavailable-postcheck
+controls distinct. It also retains final rendered context-to-Code navigation,
+source-pin opening, restart/refusal coverage and disposition of the reported
+Boss failures.
+
+No runtime source, interface, persistent state, ownership or recovery flow
+changed. The existing landscape/context, container, component and native
+`cascade-watchdog-code` views still describe the implementation boundary, so
+no DESIGN.md, source-contract, model, render or architecture-publication change
+is warranted for this test-only commit. Supervisor integration, Task 004
+independent acceptance and all existing authority, provenance, recovery-actor,
+F1–F5, live GitHub, UI, human and accepted-CI holds remain open.

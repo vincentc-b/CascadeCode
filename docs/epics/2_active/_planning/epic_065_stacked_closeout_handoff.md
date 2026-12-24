@@ -1642,3 +1642,27 @@ Supervisor integration and exact integrated acceptance remain pending.
 `dec_039`, original bounds, authority and all existing acceptance holds remain.
 No new decision, canonical scope edit, architecture publication or lifecycle
 change is needed. Git parent/tree/diff inspection performed; no runtime rerun.
+
+## Architect disposition: corrected fixture remains independently gated
+
+The exact `bbe7081cd52f2cba009b801923f839e2947cead8` diff against parent
+`0b755594a9e3b41675e30f4958bcecef4cf990d1` changes only the late-repair
+convergence test. It restores the established 10-second dispatch bound and
+requires agreement among forge, remote and persisted target provenance.
+`git diff --check` passes. The child-reported paired timings do not transfer
+the parent's broad validation to the child, establish integrated acceptance or
+explain the earlier load-sensitive interruption.
+
+Epic `dec_039` remains authoritative with no new architecture decision. Task
+004 must independently verify the exact integrated SHA in both layouts under
+the original bound, retain timing/load evidence, and keep stale target,
+generation, interrupted claim, replay and unavailable-postcheck controls
+separate. Feature 001 remains completed unless the guarded accepted-work impact
+route later establishes a product defect.
+
+Because the correction is test-only, landscape/context, containers,
+components, runtime interfaces, persistence and the native
+`cascade-watchdog-code` view are unchanged. No DESIGN.md/C4 edit, render or
+publication is warranted. Supervisor integration and all existing final
+architecture, authority, provenance, recovery-actor, F1–F5, GitHub, UI, human
+and accepted-CI gates remain open. No runtime tests were rerun at Epic level.

@@ -210,3 +210,21 @@ This evidence-only relay changes no context actor, container, component, source
 interface, persistence or recovery behavior. No Epic DESIGN/C4 edit or
 publication is warranted; owning Feature final design/native Code reconciliation
 and Task 004 verification remain required. No runtime tests were rerun.
+
+### Architect relay: corrected fixture does not reopen accepted work
+
+Read-only review confirms `bbe7081cd52f2cba009b801923f839e2947cead8`
+is a test-only child of `0b755594a9e3b41675e30f4958bcecef4cf990d1`.
+It restores the existing 10-second Watchdog-owner bound and requires the
+fixture's forge target, pushed remote target and persisted review target to
+agree. The reported paired passes do not reproduce a timeout and do not prove
+a defect in Feature 001's accepted admission boundary. The concurrency-sensitive
+interruption remains unexplained.
+
+Epic `dec_039` remains controlling. Feature 001 is not reopened; any later
+production correction requires guarded accepted-work impact disposition. Task
+004 owns independent verification of the exact integrated candidate, including
+both layouts, original bounds, load conditions and distinct stale-target and
+claim/replay refusals. This test-only correction changes no runtime architecture,
+so existing Watchdog DESIGN/native Code coverage remains current and requires
+no publication.
