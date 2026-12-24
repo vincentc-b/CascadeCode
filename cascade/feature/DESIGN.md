@@ -270,6 +270,29 @@ manufacturing an action from browser state.
 
 ### Never-authorized repair disposition
 
+**DEC-FEATURE-OBSOLETE-REQUEST**. [retire_obsolete_review_request](repair.py)
+binds the parent, original URL, forge, source route and generation to the
+accepted native Epic retarget. The exact candidate and independent source
+approval must still resolve. [supersede_unexecuted_feature_repair](repair.py)
+owns the ledger transition. Its owner, authority, execution, child, claim and
+writer absence checks run under the lifecycle fence. Retries read the terminal
+disposition. Admitted delivery retains its generation and requires a live
+[Watchdog postcheck](../watchdog/DESIGN.md#open-review-observation).
+
+```mermaid
+flowchart LR
+    Request[Parent request] --> Route{Proven original retarget}
+    Route -->|No| Keep[Preserve generation]
+    Route -->|Yes| Guard[Recheck complete absence evidence]
+    Guard -->|Unknown or active| Keep
+    Guard -->|Proven passive| History[Retain unexecuted disposition]
+    History --> Original[Original delivery gates]
+    Keep -->|Published repair| Postcheck[Independent postcheck]
+```
+
+[Repair tests](../../tests/feature/test_repair.py) exercise native retarget
+replay and conflicting authority.
+
 `REQ-FEATURE-REPAIR-003`: A direct Epic parent or authenticated human may call
 [supersede_unexecuted_feature_repair](repair.py) only for the original
 open-review action and generation. The lifecycle transaction rechecks the

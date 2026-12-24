@@ -427,6 +427,28 @@ requirement for responsive architecture rendering.
 
 ## Open-review observation
 
+**REQ-WATCHDOG-ACCEPTED-REPLAY**. [Accepted health](../review_health.py)
+passes the current observation to the [Boss sweep](../review.py) only while
+the registry route, heads and generation match. Siblings share a bounded
+read pass. [reconcile_open_review_repair](incident_postcheck.py) consumes
+fresh independent original or repaired delivery evidence. A pending acceptance
+prerequisite invalidates replay even when an earlier verification succeeded.
+The registry and action ledger retain outstanding work across restarts.
+
+```mermaid
+flowchart LR
+    Read[Forge observation] --> Record[Persist normalized evidence]
+    Record --> Match{Current generation and original route}
+    Match -->|Changed| Refresh[Wait for new observation]
+    Match -->|Current| Boss[Reconcile owned siblings]
+    Boss --> Checks{Independent postcheck current}
+    Checks -->|No| Refresh
+    Checks -->|Yes| Receipt[Generation-bound proof]
+```
+
+[Parent lifecycle verification](../../tests/watchdog/test_parent_lifecycle_postcheck.py)
+covers exact review proof and generation drift.
+
 `REQ-WATCHDOG-REVIEW-001`: A registered open review is healthy only when its
 normalized current-head evidence is green. Failed required checks, actionable
 feedback and a confirmed merge conflict are actionable even when the forge

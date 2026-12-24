@@ -92,7 +92,7 @@ def _epic_ready_to_close(epic_id: WorkId, *, repo: Path, board) -> bool:
 def _epic_close_blocker(
     epic_id: WorkId, *, repo: Path, board
 ) -> EpicCompleteResult | None:
-    """Return the first actionable closeout blocker, if any.
+    """Return all child prerequisites before evaluating Epic publication.
 
     Keep the public boolean readiness check for existing callers, but retain the
     specific gate for the human close endpoint.  A generic ``not_ready`` left
@@ -105,18 +105,41 @@ def _epic_close_blocker(
     epic_meta = board.by_id[epic_id]
     if epic_meta.tier != "epic":
         return EpicCompleteResult(ok=False, reason="wrong_tier")
+    from cascade.review import (
+        _load, _proven_acceptance, feature_delivery_satisfies_integration, feature_delivery_views,
+    )
+    from cascade.workspace.integration_worktree import locate_trunk
+
     repair_blocker = _unverified_child_repair_blocker(epic_id, repo=repo, board=board)
-    if repair_blocker is not None:
-        return repair_blocker
     incomplete = _incomplete_child_feature_ids(epic_id, board, repo=repo)
     if incomplete is None:
         return EpicCompleteResult(ok=False, reason="no_child_features")
-    if not incomplete:
-        incomplete = _incomplete_epic_review_children(epic_id, board, repo=repo)
+    incomplete |= _incomplete_epic_review_children(epic_id, board, repo=repo)
+    trunk = locate_trunk(repo)
+    registered = _load(trunk)
+    reviewed = {
+        fid for fid in _child_feature_ids(epic_id, board)
+        if fid in registered and fid in board.by_id
+        and board.by_id[fid].status == "completed"
+        and (registered[fid].get("url") or registered[fid].get("accepted_merge_sha"))
+    }
+    awaiting = {fid for fid in reviewed if not registered[fid].get("closed")}
+    if reviewed:
+        views = feature_delivery_views(reviewed, root=repo, board_snapshot=board)
+        incomplete.update(
+            fid for fid in reviewed
+            if not feature_delivery_satisfies_integration(views[fid])
+            or not _proven_acceptance(registered[fid], trunk)
+        )
+    if repair_blocker:
+        return replace(
+            repair_blocker,
+            blocker_ids=tuple(sorted(incomplete | set(repair_blocker.blocker_ids))),
+        )
     if incomplete:
         return EpicCompleteResult(
             ok=False,
-            reason="child_features_incomplete",
+            reason="pending_feature_review" if incomplete <= awaiting else "child_features_incomplete",
             blocker_ids=tuple(sorted(incomplete)),
         )
     from cascade.cancellation_feedback import cancellation_dispatch_gated
@@ -143,13 +166,34 @@ def _unverified_child_repair_blocker(epic_id: WorkId, *, repo: Path, board) -> E
 
     child_ids = _child_feature_ids(epic_id, board)
     records = latest_feature_repair_records(child_ids, root=repo)
-    pending = sorted(
-        feature_id for feature_id, record in records.items()
-        if record.get("repair_route") == "open_review"
-        and record.get("phase") not in {"verified", "refused", "blocked", "superseded", "superseded_unexecuted"}
-        and board.by_id.get(feature_id) is not None
-        and board.by_id[feature_id].status != "cancelled"
-    )
+    from cascade.review import review_record_for_feature
+
+    pending = []
+    for feature_id in sorted(records):
+        action = records[feature_id]
+        child = board.by_id.get(feature_id)
+        if (
+            action.get("repair_route") != "open_review"
+            or action.get("phase") in {"refused", "blocked", "superseded", "superseded_unexecuted"}
+            or child is None or child.status == "cancelled"
+        ):
+            continue
+        receipt = action.get("verification_postcheck")
+        review = review_record_for_feature(feature_id, root=repo)
+        if (
+            action.get("phase") != "verified" or not isinstance(receipt, dict)
+            or receipt.get("verified") is not True
+            or receipt.get("repair_action_id") != action.get("action_id")
+            or receipt.get("repair_generation") != action.get("generation")
+            or not review or review.get("acceptance_wait")
+            or review.get("publication_action_id") != action.get("action_id")
+            or review.get("current_generation") != action.get("generation")
+            or review.get("accepted_source_head") != receipt.get("source_head")
+            or review.get("accepted_merge_sha") != receipt.get("accepted_merge_sha")
+            or review.get("url") != action.get("review_url")
+            or review.get("target_branch") != action.get("target_ref")
+        ):
+            pending.append(feature_id)
     if pending:
         return EpicCompleteResult(ok=False, reason="child_repair_verification_pending", blocker_ids=tuple(pending))
     return None
@@ -211,7 +255,9 @@ def try_complete_epic_result(
     # idempotency after this in-process serialization point.
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
-    with task_lifecycle_lock(root=resolve_root(root)):
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    with task_lifecycle_lock(root=locate_trunk(resolve_root(root))):
         return _finish_epic_completion_result(epic_id, root=root)
 
 
@@ -230,12 +276,56 @@ def confirm_epic_complete_result(
 
     if by != "human":
         return EpicCompleteResult(ok=False, reason="unauthorized")
-    # Serialize the check/create boundary so concurrent Close requests in this
-    # process cannot both observe an absent snapshot and publish reviews.
+    from cascade.board.store import _atomic_write_text
     from cascade.task.lifecycle_lock import task_lifecycle_lock
+    from cascade.workspace.integration_worktree import locate_trunk, refresh_merged_board
 
-    with task_lifecycle_lock(root=resolve_root(root)):
-        return _finish_epic_completion_result(epic_id, root=root)
+    repo = resolve_root(root)
+    trunk = locate_trunk(repo)
+    with task_lifecycle_lock(root=trunk):
+        try:
+            board = refresh_merged_board(trunk)
+        except BoardError:
+            return EpicCompleteResult(ok=False, reason="child_board_unavailable")
+        parent = board.by_id.get(epic_id)
+        if parent is None or parent.tier != "epic" or parent.status != "active":
+            return _finish_epic_completion_result(epic_id, root=repo)
+        children = _child_feature_ids(epic_id, board)
+        if not children:
+            return EpicCompleteResult(ok=False, reason="no_child_features")
+        intent = _close_request_path(trunk, epic_id)
+        scope = _close_request_scope(parent, children)
+        try:
+            if not intent.exists() or intent.read_text(encoding="utf-8") != scope:
+                _atomic_write_text(intent, scope)
+        except (OSError, UnicodeError):
+            return EpicCompleteResult(ok=False, reason="close_request_unavailable")
+    from cascade.review import reconcile_feature_review_completions
+
+    reconcile_feature_review_completions(trunk, feature_ids=children)
+    return try_complete_epic_result(epic_id, root=repo)
+
+
+def resume_requested_closeout(epic_id: WorkId, *, root: Path) -> None:
+    """The ordinary sweep and accepted health path join the same publication fence."""
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    trunk = locate_trunk(root)
+    if _close_request_path(trunk, epic_id).is_file():
+        try_complete_epic_result(epic_id, root=trunk)
+
+
+def _close_request_path(trunk: Path, epic_id: WorkId) -> Path:
+    return trunk / ".cascade" / "close_requests" / f"{epic_id}.json"
+
+
+def _close_request_scope(parent: WorkMeta, children: set[WorkId]) -> str:
+    import json
+
+    return json.dumps({
+        "epic": parent.id, "approved_at": str(parent.approved_at),
+        "children": sorted(children), "by": "human",
+    }, sort_keys=True)
 
 
 def _finish_epic_completion(epic_id: WorkId, *, root: Path | None = None) -> bool:
@@ -259,9 +349,18 @@ def _finish_epic_completion_result(
     epic_meta = board.by_id[epic_id]
     if epic_meta.tier != "epic":
         return EpicCompleteResult(ok=False, reason="wrong_tier")
+    intent = _close_request_path(locate_trunk(repo), epic_id)
+    if intent.exists() and epic_meta.status == "active":
+        children = _child_feature_ids(epic_id, board)
+        try:
+            scope = intent.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return EpicCompleteResult(ok=False, reason="close_request_unavailable")
+        if scope != _close_request_scope(epic_meta, children):
+            return EpicCompleteResult(ok=False, reason="close_request_scope_changed")
     repair_blocker = _unverified_child_repair_blocker(epic_id, repo=repo, board=board)
     if repair_blocker is not None:
-        return repair_blocker
+        return _epic_close_blocker(epic_id, repo=repo, board=board) or repair_blocker
     if epic_meta.status == "completed" and epic_meta.path.parent.name == "3_completed":
         if _completed_on_operator_trunk(epic_id, repo):
             review_state = epic_review_snapshot(epic_id, root=repo)

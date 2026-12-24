@@ -493,6 +493,23 @@ exercises timeout, restart, exhausted decisions and immutable publication.
 
 ### Historical review reconciliation and queue retention
 
+**REQ-REVIEW-ACCEPTED-INVENTORY**. [The completion sweep](review.py)
+joins the canonical Feature owner to each registered original review, including
+a closed row. It reads forge snapshots with at most four threads and applies
+them in Feature ID order under the tracking lifecycle lock. A changed registry
+row discards the observation. Only reads run concurrently. The initial review
+URL, generation and source route remain the identity. A native stack retarget
+retains the original target alongside the live Epic target. An earlier merge or
+source pin that conflicts with the current identity blocks acceptance.
+
+[Exact acceptance](review.py) joins the actual accepted source, merge and
+observed target to green results for that merge under the observed policy.
+A stale observation records a retry prerequisite on the closed generation.
+The delivery projection withholds integration until the [Boss replay
+gate](boss/DESIGN.md#child-completion-evidence) resolves it. Registry state
+and the physical integration tree survive a process restart. The forge and
+Git reads grant no new repair or publication authority.
+
 Requirement: pruning a terminal Epic's queue must not trigger replay of all its
 closed Feature reviews. Queue absence is not evidence that accepted work needs
 another closeout authorization. Reconciliation reads one operator-trunk board

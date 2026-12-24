@@ -12,6 +12,39 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ### Child completion evidence
 
+**REQ-BOSS-ACCEPTED-INVENTORY**. A human request through
+[confirm_epic_complete_result](epic_complete.py) atomically records the Epic,
+approval and sorted child scope under `.cascade/close_requests/` on the
+operator trunk. A changed scope requires human renewal. [Restart reconciliation](../completion_reconcile.py)
+and a current accepted observation rejoin the lifecycle fence. The ordinary
+Epic gate checks the union of declared and parent-linked children, the pinned
+review tree, current delivery and repair obligations. A child blocker retains
+the affected IDs. A verified terminal Epic follows its existing retirement
+receipt. Only the Epic publication path may create or reuse a leased review.
+
+```mermaid
+flowchart TD
+    Human[Authorized close] --> Intent[Atomic close scope]
+    Intent --> Sweep[Observe all owned reviews]
+    Restart[Lifecycle recovery] --> Sweep
+    Sweep --> Fence[Recheck generation and evidence under lock]
+    Fence --> Proof{Exact merge CI and intended integration}
+    Proof -->|Missing or changed| Hold[Keep per-child prerequisite]
+    Hold --> Restart
+    Proof -->|Direct or proven parent squash| Verify[Independent acceptance and repair postcheck]
+    Verify -->|Pending| Hold
+    Verify -->|Verified| Delivery[Canonical target and one completion event]
+    Delivery --> Gate{All children eligible and scope current}
+    Gate -->|No| Hold
+    Gate -->|Yes| Publish[Ordinary preflight and leased Epic review]
+    Publish --> Approval[Human merge and independent landed CI]
+    Approval --> Retirement[Guarded worktree retirement]
+```
+
+The [stacked recovery tests](../../tests/test_stacked_review_recovery.py)
+exercise Git ancestry and duplicate release. [Epic closeout](../../tests/boss/test_epic_complete.py)
+exercises pending CI, concurrent requests and restart.
+
 Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),

@@ -207,9 +207,21 @@ def test_epic_close_waits_for_completed_feature_on_its_review_branch(
         }}),
         encoding="utf-8",
     )
-    monkeypatch.setattr("cascade.review._sync_merged_target", lambda *_args: "")
-    monkeypatch.setattr("cascade.review.push_branch", lambda *_args: None)
+    import cascade.review as review
+    from tests.test_stacked_review_recovery import _accepted
 
+    sha = review.head_sha(epic.path)
+    row = review._update_record(root, "feat_001", {"source_head": sha})
+    snapshot = _accepted(row, sha, sha)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: snapshot)
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *_args: review.head_sha(epic.path))
+    monkeypatch.setattr(review, "push_branch", lambda *_args: None)
+
+    snapshot["post_merge_ci"]["state"] = "pending"
+    reconcile_feature_review_completions(root)
+    assert read_doc_in_worktree("feat_001", epic.path).meta.status == "backlog"
+    assert not epic_ready_to_close("epic_001", root=root)
+    snapshot["post_merge_ci"]["state"] = "green"
     reconcile_feature_review_completions(root)
 
     assert read_doc_in_worktree("feat_001", epic.path).meta.status == "completed"
@@ -452,3 +464,28 @@ def test_epic_approval_updates_owner_without_changing_trunk_backlog(tmp_path):
     assert read_doc_in_worktree("epic_001", root).meta.plan_approved_at is None
     move_doc("epic_001", "completed", root=epic.path)
     assert read_doc_in_worktree("epic_001", epic.path).meta.plan_approved_at is not None
+
+
+def test_authorized_close_request_replays_one_scope_after_restart(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    root = _epic_board(tmp_path, feat_two_completed=False)
+    close = epic_complete_module.confirm_epic_complete_result
+    assert not close("epic_001", "boss", root=root).ok
+    request = epic_complete_module._close_request_path(root, "epic_001")
+    assert not request.exists()
+    with ThreadPoolExecutor(max_workers=2) as callers:
+        results = list(callers.map(lambda _: close("epic_001", "human", root=root), range(2)))
+    assert all(row.blocker_ids == ("feat_002",) for row in results)
+    assert json.loads(request.read_text())["children"] == ["feat_001", "feat_002"]
+    receipt = request.stat().st_ino
+    assert not close("epic_001", "human", root=root).ok
+    assert request.stat().st_ino == receipt
+
+    move_doc("feat_002", "completed", root=root)
+    epic_complete_module.reset_epic_close_prompt_surfaces()
+    epic_complete_module.resume_requested_closeout("epic_001", root=root)
+    epic_complete_module.resume_requested_closeout("epic_001", root=root)
+    assert read_doc("epic_001", root=root).meta.status == "completed"
+    events, _ = read_events("war_room", 0, root=root)
+    assert sum(event.type == "EpicCompleted" for event in events) == 1

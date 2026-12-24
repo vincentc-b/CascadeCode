@@ -461,6 +461,48 @@ def _accepted_epic_retarget(
     )
 
 
+def retire_obsolete_review_request(
+    feature_id: str, record: dict[str, object], snapshot: dict[str, object], *, root: Path,
+) -> None:
+    """Only a proven parent-owned original review can obsolete passive intent."""
+    from cascade.review import (
+        _exact_accepted_observation, _external_review_approval_is_exact,
+        matching_exact_result_receipt,
+    )
+    from cascade.workspace.integration_worktree import merged_board
+
+    action = latest_feature_repair_records([feature_id], root=root).get(feature_id)
+    if (
+        not action or action.get("phase") not in {"prepared", "waiting", "refused"}
+        or action.get("repair_route") != "open_review"
+        or action.get("review_generation") != int(record.get("current_generation") or 0)
+        or action.get("review_url") != record.get("url")
+        or action.get("source_ref") != record.get("source_branch")
+        or action.get("review_forge") != record.get("forge")
+        or not _accepted_epic_retarget(action, record, snapshot, root=root)
+    ):
+        return
+    feature = merged_board(root).by_id.get(feature_id)
+    identity = _exact_accepted_observation(record, snapshot, root)
+    if (
+        not feature or not feature.parent or action.get("epic_id") != feature.parent
+        or action.get("request_authority") != {"kind": "parent", "id": feature.parent}
+        or identity is None or matching_exact_result_receipt(record, snapshot, root=root) is None
+        or not _external_review_approval_is_exact(record, snapshot, identity, feature_id, root)
+    ):
+        return
+    if not isinstance(action.get("action_id"), str) or type(action.get("generation")) is not int:
+        return
+    supersede_unexecuted_feature_repair(
+        feature_id, action["action_id"], action["generation"], expected_action=action,
+        requesting_parent_id=feature.parent, root=root,
+        evidence_references={
+            "review": str(record["url"]), "accepted_merge": str(identity["merge_sha"]),
+            "accepted_source": str(identity["source_revision"]),
+        },
+    )
+
+
 def supersede_unexecuted_feature_repair(
     feature_id: str,
     action_id: str,

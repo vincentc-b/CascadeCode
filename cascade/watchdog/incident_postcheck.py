@@ -293,6 +293,12 @@ def _observe_repair_review(
             f"post_merge_checks_{post_state or 'unknown'}",
             "wait_for_exact_merge_checks",
         )
+    if (
+        record.get("acceptance_wait")
+        or record.get("accepted_merge_sha") != post_merge.get("merge_sha")
+        or record.get("observed_target_sha", target_head) != target_head
+    ):
+        return _pending("review_acceptance_stale", "refresh_original_review_acceptance")
     merge_checks = _required_checks(post_merge, merge_sha, target_head)
     if merge_checks.get("verified") is not True:
         return merge_checks
@@ -391,6 +397,8 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     ):
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
     target_head = accepted.get("observed_target_head")
+    if record.get("acceptance_wait"):
+        return _pending("review_acceptance_stale", "refresh_original_review_acceptance")
     lifecycle_only = _lifecycle_only_source_advance(feature_id, record, accepted, root=repo)
     # The Epic may have later local planning commits. The accepted merge
     # still has to be reachable through the exact observed remote target.

@@ -438,12 +438,18 @@ def test_unexecuted_disposition_accepts_verified_native_epic_retarget(
                           "observed_target_sha": merge, **checks(merge)},
     }
     monkeypatch.setattr(tracking, "merge_request_snapshot", lambda *_a, **_k: snapshot)
-    result = dispose_unexecuted_feature_review_repair(
-        "feat_001", waiting["action_id"], waiting["generation"],
-        expected_action=action,
-        evidence_references={"original_review": action["review_url"]},
-        requesting_parent_id="epic_001", root=root,
-    )
+    if merged:
+        row = review.review_record_for_feature("feat_001", root=root)
+        repair.retire_obsolete_review_request("feat_001", row, snapshot, root=root)
+        repair.retire_obsolete_review_request("feat_001", row, snapshot, root=root)
+        result = repair.latest_feature_repair_records(["feat_001"], root=root)["feat_001"]
+    else:
+        result = dispose_unexecuted_feature_review_repair(
+            "feat_001", waiting["action_id"], waiting["generation"],
+            expected_action=action,
+            evidence_references={"original_review": action["review_url"]},
+            requesting_parent_id="epic_001", root=root,
+        )
     stored = json.loads(ledger.read_text())["actions"][waiting["action_id"]]
     if merged:
         assert result["phase"] == "superseded_unexecuted"

@@ -2897,6 +2897,15 @@ code_boss_observe_review_state = element "_observe_review_state" "Function" "Rec
     }
 }
 
+code_boss_apply_observations = element "_apply_review_observations" "Function" "Replay bounded observations in owner order under the lifecycle fence. Rejoin closed generations to their actual Epic integration before lifecycle writes." {
+    properties {
+        "cascade.semanticId" "element.code.boss.apply-observations"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_apply_review_observations"
+    }
+}
+
 code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact Feature forge acceptance and independent repair verification before moving or publishing terminal target documents. The Epic closeout path owns Epic reviews." {
     properties {
         "cascade.semanticId" "element.code.boss.reconcile"
@@ -3209,6 +3218,15 @@ code_feature_inspect_open_review_repair = element "inspect_open_review_repair" "
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/repair.py"
         "cascade.sourceSymbol" "inspect_open_review_repair"
+    }
+}
+
+code_feature_retire_obsolete = element "retire_obsolete_review_request" "Function" "Bind a proven native retarget to an original passive parent request. Delegate the absence proof to the generation owner." {
+    properties {
+        "cascade.semanticId" "element.code.feature.retire-obsolete"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "retire_obsolete_review_request"
     }
 }
 
@@ -6090,7 +6108,37 @@ code_watchdog_health_to_accepted_review = code_watchdog_review_health -> code_wa
     }
 }
 
-code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> code_watchdog_review_snapshot "Refreshes accepted identity and exact merge-SHA checks without mutation authority" {
+code_boss_observations_apply = code_boss_reconcile -> code_boss_apply_observations "Read in four workers then recheck registry rows under the tracking lock" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-observations-apply"
+    }
+}
+
+code_boss_close_inventory = code_boss_epic -> code_boss_reconcile "Persist human close scope and sweep the owned child inventory" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-close-inventory"
+    }
+}
+
+code_watchdog_replay_accepted = code_watchdog_accepted_review -> code_boss_reconcile "Reuse the fenced observation and reconcile owned siblings" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-replay-accepted"
+    }
+}
+
+code_boss_retire_request = code_boss_apply_observations -> code_feature_retire_obsolete "Check the original review before joining its repair generation" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-retire-request"
+    }
+}
+
+code_feature_retire_fenced = code_feature_retire_obsolete -> code_feature_unexecuted_disposition "Retain passive evidence only after proving absence of authority and execution" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-retire-fenced"
+    }
+}
+
+code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> code_watchdog_review_snapshot "Refreshes accepted identity and exact merge-SHA checks without publication authority" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-accepted-review-to-snapshot"
     }
