@@ -1450,3 +1450,43 @@ request the durable admission/recovery disposition at the next safe handoff.
 No interruption, redispatch, publication replay, approval waiver or new Task is
 requested. `dec_034/035`, exact-tuple preservation, and all separate acceptance
 holds remain authoritative. See the [activation observation](epic_065_feature_004_planning_handoff.md#manager-observation-task-001-activation-reported).
+
+
+## Manager verified outcome: exact architecture publication ready
+
+Epic decision `dec_036` reconciles the specific publication blocker in
+`dec_034/035`. Read-only inspection of the durable publication, render and
+review-unit ledgers confirms:
+
+- Publication `architecture-publication-feda4df1616bb9507c78b6c8a9f6614c2b5fd3dffadff7d8e1c65c3c0040f24c`
+  is `ready` for plan `846984d1da8f3d756786b1f17377e598c3e7feac`.
+- Render `c4-render-ee06a473c81a162d73ca4f586bb47f40de045c2e8624b94b43745adff5317dd3`
+  is `ready` after three attempts, with architecture revision
+  `54332f7fc096af3ea1c9112a88933dbbc1d90719` and unchanged resource bounds.
+- Linked unit `architecture-review-a38d6c2b42fda01ba3f143bcc8ade213a6e96fb60b0b5152b5764a0791f408e9`
+  is `staged` and pins the exact plan and architecture tuple.
+- The publication retains its earlier `invalid_artifact` failure in
+  `failure_history`. The semantic workspace hash matches the publication's
+  semantic artifact digest; binding/embedded artifacts and all 25 SVG files exist.
+
+This establishes current planning evidence and resolves the missing-ready-unit
+observation. It does not independently establish who performed runtime recovery
+or how it was admitted. No recovery, replay, ledger edit, redispatch or new Task
+was performed by this planning turn. Existing Task execution remains with the
+Feature and supervisor through ordinary guards. Task 002 retains the sole
+mandatory-result correction; Task 004 retains independent corrected-candidate
+acceptance. Staged planning evidence is not architecture acceptance or runtime
+acceptance.
+
+F1–F5, authenticated legacy provenance and current operation authority, live
+GitHub authorization, verified UI inputs/rendered evidence, human review/merge
+and accepted-CI holds remain. Scope, dependency order and human approvals are
+unchanged.
+
+Design closeout: reviewed the current handoff against the exact ledger outcome
+and the pinned Boss/shared/Watchdog proposal references. No source, interface,
+persistence or behavioral proposal changes in this turn; landscape/context,
+container and component topology, native Boss/Watchdog Code views and design
+flows retain the reviewed pins. No DESIGN/model edit, render or runtime test is
+needed for this evidence-only coordination update. Final implementation/design
+reconciliation and exact-candidate verification remain with the owning Tasks.
