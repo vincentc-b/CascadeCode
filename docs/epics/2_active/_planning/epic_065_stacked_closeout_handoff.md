@@ -438,3 +438,43 @@ Feature/Task/Agent/Watchdog/shared designs and relevant native Code views agains
 their final diffs, tracing persistence, refusal and restart; Feature 004 retains
 independent integrated acceptance. Prior architecture and planning evidence is
 preserved without claiming it certifies a future correction.
+
+## Feature 002 failed independent execution and comparative baseline
+
+Feature 002 reports Task 003's first independent execution failed acceptance
+under its `dec_005`, with evidence commit `f3c4c04ed`. Its scoped supervised
+seven-pass receipt validates the evidence deliverable only; it does not establish
+Feature acceptance or successful end-to-end recovery. The reported comparative
+real-Git owner journeys both pass on pre-Task-001 input `9f1ce9d44` and both
+reproduce continuation failures on integrated `b0cd00909`, using the same
+enlarged fixture waits. This strengthens the reported Task 001 attribution for
+those two journeys. It does not establish default-budget performance, resolve
+the separate earlier audit-dispatch timeout, or close the stacked-review findings.
+The Epic has not rerun these checks or independently inspected that child evidence.
+
+Task 004 remains the sole active continuation correction. Feature 002 reports
+canonical supervision already has Task 003 attempt 2 running; rejoin that existing
+execution through normal supervision. Do not mint another verifier, corrective
+Task or retry from this acknowledgement. Independent acceptance must bind to the
+actual integrated post-Task-004 revision, retain the before/after comparison,
+exercise repeat repair with retained history, and disposition exact legacy
+provenance and Feature 003's external approval-authority prerequisite. If the
+running attempt predates correction delivery, its evidence cannot certify the
+later candidate; the Feature owner must use the existing verification lifecycle
+to obtain the required exact-candidate evidence.
+
+Feature 002 retains continuation correction and its independent Feature gate;
+Feature 003 retains the already-routed approval/repair-dispatch interaction;
+Feature 004 retains independent integrated convergence and the separate unresolved
+closeout/Watchdog findings. No acceptance waiver, operator approval renewal,
+scope expansion, duplicate Task or new synchronization is authorized here.
+Existing human approval and planning evidence remain unchanged.
+
+Design closeout review: this acknowledgement adds comparative execution evidence
+to the existing routing record only. The previously identified Feature/Task,
+Boss/Watchdog and shared DESIGN.md owners and landscape/context, containers,
+components and native Code views have no changed implementation, interface,
+persistence or recovery contract in this diff. No design/model edit or fresh
+architecture publication is warranted for the acknowledgement. Implementing
+owners still owe final-diff reconciliation and exact-candidate verification.
+Validation here is limited to `git diff --check`; no product tests were rerun.
