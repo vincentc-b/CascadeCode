@@ -46,7 +46,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             "cascade.semanticId" "element.container.supervisor"
         }
 
-        approval_component = component "Approval authority" "Checks explicit plan authorization, commits approval timestamps and delegates receipt persistence and dispatch reconciliation." "cascade.approvals" {
+        approval_component = component "Approval authority" "Checks explicit plan authorization, commits initial approval timestamps, renews active Feature scope receipts and delegates dispatch reconciliation." "cascade.approvals" {
             properties {
                 "cascade.semanticId" "element.component.approval"
                 "cascade.designPath" "cascade/DESIGN.md"
@@ -88,7 +88,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/task/DESIGN.md"
             }
         }
-        watchdog_component = component "Watchdog" "Admits ready work, retains generation-bound recovery stages, and materializes bounded current progress." "cascade.watchdog / cascade.recovery_progress" {
+        watchdog_component = component "Watchdog" "Admits ready work, records Task planning evidence refusals, routes generation-bound Feature recovery, and materializes bounded current progress." "cascade.watchdog / cascade.recovery_progress" {
             properties {
                 "cascade.semanticId" "element.component.watchdog"
                 "cascade.designPath" "cascade/watchdog/DESIGN.md"
@@ -208,7 +208,7 @@ watchdog_reads_board = watchdog_component -> board_component "Reads the durable 
         "cascade.semanticId" "relationship.watchdog-reads-board"
     }
 }
-watchdog_dispatches_teams = watchdog_component -> team_component "Dispatches eligible work and routes confirmed failures to the accountable team" {
+watchdog_dispatches_teams = watchdog_component -> team_component "Dispatches eligible work and routes generation-bound planning evidence refusals and confirmed failures to the accountable team" {
     properties {
         "cascade.semanticId" "relationship.watchdog-dispatches-teams"
     }
@@ -6111,7 +6111,7 @@ code_boss_feature_to_pending = code_boss_feature -> code_boss_review_pending "Re
     }
 }
 
-code_approval_feature = element "approve_feature" "Function" "Checks current authorization and both current corrective sign-offs before saving or renewing an individual Feature approval." {
+code_approval_feature = element "approve_feature" "Function" "Checks current authorization and applicable corrective sign-offs before saving or renewing an individual Feature approval, including ordinary active scope renewal." {
     properties {
         "cascade.semanticId" "element.code.approval.feature"
         "cascade.parent" "element.component.approval"
@@ -6174,7 +6174,7 @@ code_approval_review = element "require_lifecycle_review_gate" "Function" "Check
     }
 }
 
-code_approval_save = element "_set_feature_approved" "Function" "Writes approved_at to the owning document before requesting its matching receipt." {
+code_approval_save = element "_set_feature_approved" "Function" "Writes initial approved_at before requesting its matching receipt; renews ordinary active scope receipts without changing the reviewed plan revision." {
     properties {
         "cascade.semanticId" "element.code.approval.save"
         "cascade.parent" "element.component.approval"
@@ -6210,7 +6210,7 @@ code_approval_state = element "canonical_feature_approval_state" "Function" "Ret
     }
 }
 
-code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically saves scope or exact approval and retains previous exact receipts on renewal." {
+code_feature_receipt_write = element "write_approval_evidence" "Function" "Atomically saves scope or exact approval and retains previous receipts and the renewed plan revision." {
     properties {
         "cascade.semanticId" "element.code.feature.receipt-write"
         "cascade.parent" "element.component.feature-team"
@@ -6312,7 +6312,7 @@ rel_approval_board = approval_component -> board_component "Commits owning times
     }
 }
 
-rel_approval_feature = approval_component -> feature_team "Writes and reads approval receipts" {
+rel_approval_feature = approval_component -> feature_team "Writes and renews approval receipts with retained history" {
     properties {
         "cascade.semanticId" "relationship.approval-feature"
     }
@@ -6321,6 +6321,12 @@ rel_approval_feature = approval_component -> feature_team "Writes and reads appr
 rel_approval_watchdog = approval_component -> watchdog_component "Requests existing gated reconciliation" {
     properties {
         "cascade.semanticId" "relationship.approval-watchdog"
+    }
+}
+
+watchdog_checks_feature_planning_approval = watchdog_component -> feature_team "Checks current Feature approval and routes a single architecture refresh per evidence generation" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-checks-feature-planning-approval"
     }
 }
 
@@ -9667,12 +9673,33 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Admits assigned paths against the Feature checkout and cuts the Task branch under existing gates." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Requires current Feature planning architecture and approval evidence before cutting the Task branch; records material planning refusals." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/dispatch.py"
         "cascade.sourceSymbol" "_dispatch_task"
+    }
+}
+
+code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the pre-dispatch refusal and routes one durable Feature architecture request for the material plan generation." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.task-planning-wait"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_record_task_planning_wait"
+    }
+}
+
+watchdog_dispatch_to_planning_wait = code_watchdog_dispatch_task -> code_watchdog_task_planning_wait "Records stale planning prerequisites before execution" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-to-planning-wait"
+    }
+}
+
+watchdog_dispatch_to_feature_approval = code_watchdog_dispatch_task -> code_feature_receipt_read "Requires current previously approved Feature scope" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-to-feature-approval"
     }
 }
 

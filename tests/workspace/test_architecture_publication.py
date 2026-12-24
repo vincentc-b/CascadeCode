@@ -161,6 +161,64 @@ def test_publication_and_http_review_use_owning_worktree_lineage(tmp_path: Path)
     assert review_projection(root, "feat_046_001")["state"] == "stale_revision"
 
 
+def test_planning_gate_accepts_only_completed_child_architecture_merges(tmp_path: Path) -> None:
+    from datetime import datetime, timezone
+
+    from cascade.watchdog.events import append_event
+    from cascade.watchdog.types import Event
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root, project, _, proposal = _publication_repo(tmp_path)
+    (root / "cascade.toml").write_text("[architecture]\nrequire_planning_evidence = true\n")
+    feature_id = "feat_046_001"
+    task_id = "task_046_001_001"
+    feature = create_integration_worktree(
+        "feature", feature_id, branch=f"feat/{feature_id}", base_ref="HEAD", trunk=root,
+    ).path
+    set_project_context(project)
+    design = feature / "DESIGN.md"
+    design.write_text("# Planned feature design\n")
+    subprocess.run(["git", "commit", "-qam", "Feature planning design"], cwd=feature, check=True)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=feature, text=True).strip()
+    proposal = replace(proposal, design=replace(
+        proposal.design, reference=replace(proposal.design.reference, revision=revision),
+        content_digest=hashlib.sha256(design.read_bytes()).hexdigest(),
+    ))
+    result = dispatch_planning_tool(
+        "feature", "publish_architecture_review",
+        {"proposal": proposal.to_dict(), "expected_plan_revision": proposal.plan.revision,
+         "expected_generation": None},
+        scope_id=feature_id, repo_root=feature, collector=ToolEffectCollector(), role="feature_architect",
+    )
+    assert result["status"] == "no_diagram_change", result
+    unit = require_planning_architecture(feature_id, root=root)
+    task_checkout = tmp_path / "task-delivery"
+    subprocess.run(["git", "worktree", "add", "-qb", f"task/{task_id}", str(task_checkout)], cwd=feature, check=True)
+    add_doc(task_checkout, id=task_id, title="Delivered task", tier="task", status="completed", parent=feature_id)
+    (task_checkout / "DESIGN.md").write_text("# Implemented feature design\n")
+    subprocess.run(["git", "commit", "-qam", "Task implementation and design"], cwd=task_checkout, check=True)
+    subprocess.run(["git", "merge", "--no-ff", "--no-edit", f"task/{task_id}"], cwd=feature, check=True)
+    merged = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=feature, text=True).strip()
+    with pytest.raises(ArchitectureProposalError, match="artifact_changed"):
+        require_planning_architecture(feature_id, root=root)
+    append_event(feature_id, Event(
+        type="TaskMerged", ts=datetime.now(timezone.utc), dest=feature_id,
+        payload={"task_id": task_id, "branch": f"task/{task_id}", "merge_sha": merged,
+                 "target_branch": f"feat/{feature_id}"},
+    ), root=root)
+    assert require_planning_architecture(feature_id, root=root) == unit
+    store = ArchitectureReviewStore(project)
+    assert store.refresh(unit.review_unit_id).status == "stale"
+    assert require_planning_architecture(feature_id, root=root).review_unit_id == unit.review_unit_id
+    assert store.get(unit.review_unit_id).status == "stale"
+    design.write_text("# Uncommitted edit\n")
+    with pytest.raises(ArchitectureProposalError, match="artifact_changed"):
+        require_planning_architecture(feature_id, root=root)
+    subprocess.run(["git", "commit", "-qam", "Unrelated architecture change"], cwd=feature, check=True)
+    with pytest.raises(ArchitectureProposalError, match="artifact_changed"):
+        require_planning_architecture(feature_id, root=root)
+
+
 def test_publication_rejects_stale_plan_before_persisting_intent(tmp_path: Path) -> None:
     root, project, revision, proposal = _publication_repo(tmp_path)
     set_project_context(project)

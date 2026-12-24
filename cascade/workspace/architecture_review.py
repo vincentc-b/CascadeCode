@@ -1926,11 +1926,27 @@ def require_planning_architecture(
             "architecture_proposal_missing", "Publish C4 and DESIGN.md evidence for this plan."
         )
     unit = units[-1]
-    if unit.plan.revision != plan_revision or unit.status not in {"staged", "reviewed", "approved"}:
+    # A review projection may already have invalidated the exact review tuple
+    # after a Task merge. The planning gate can still use that original staged
+    # evidence if it independently proves the delivered architecture advance.
+    delivered_staleness = (
+        work_id.startswith("feat_") and unit.status == "stale"
+        and store.get_invalidation_reasons(unit.review_unit_id) == ("artifact_changed",)
+    )
+    if unit.plan.revision != plan_revision or (
+        unit.status not in {"staged", "reviewed", "approved"} and not delivered_staleness
+    ):
         raise ArchitectureProposalError(
             "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
         )
-    _validate_store_inputs(store, unit, approved_epic_path=approved_epic_path)
+    delivered_changes = _validate_store_inputs(
+        store, unit, approved_epic_path=approved_epic_path,
+        allow_task_deliveries=work_id.startswith("feat_"),
+    )
+    if delivered_staleness and not delivered_changes:
+        raise ArchitectureProposalError(
+            "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
+        )
     baseline = store.baseline_status(unit)
     if baseline.stale and (
         baseline.current is None or baseline.current.accepted_review_unit_id != unit.review_unit_id
@@ -2168,15 +2184,17 @@ def _validate_store_inputs(
     lineage_revision: str | None = None,
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
-) -> None:
+    allow_task_deliveries: bool = False,
+) -> bool:
     try:
         store._validate_unit_inputs(unit)
-        _validate_current_artifacts(
+        return _validate_current_artifacts(
             store.project,
             unit,
             lineage_revision=lineage_revision,
             plan_work_id=plan_work_id,
             approved_epic_path=approved_epic_path,
+            allow_task_deliveries=allow_task_deliveries,
         )
     except WorkspaceError as exc:
         detail = str(exc)
@@ -2543,7 +2561,8 @@ def _validate_current_artifacts(
     lineage_revision: str | None,
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
-) -> None:
+    allow_task_deliveries: bool = False,
+) -> bool:
     """Ensure every reviewed path still has its pinned bytes at the active heads."""
 
     plan_repository = _repository(
@@ -2577,6 +2596,11 @@ def _validate_current_artifacts(
     artifacts = [unit.design]
     if unit.proposed_model:
         artifacts.extend((unit.proposed_model.contract, *unit.proposed_model.sources))
+    task_merges = (
+        _completed_task_merges(project, unit.owner_work_id, registered_plan[1])
+        if allow_task_deliveries and registered_plan is not None else frozenset()
+    )
+    delivered_changes = False
     for artifact in artifacts:
         reference = artifact.reference
         repository = _architecture_repository(
@@ -2597,10 +2621,38 @@ def _validate_current_artifacts(
                 else _head(repository.root)
             )
             checkout = repository.root
-        _verify_current_blob(
+        delivered = _verify_current_blob(
             repository, reference.revision, current_head, reference.repository_path,
             artifact.content_digest, "architecture artifact", checkout=checkout,
+            task_merges=(task_merges if registered_plan is not None
+                         and checkout == registered_plan[1] else frozenset()),
         )
+        delivered_changes = delivered_changes or delivered
+    return delivered_changes
+
+
+def _completed_task_merges(project: ProjectContext, feature_id: str, checkout: Path) -> frozenset[str]:
+    """Identify delivered child merges on the Feature's own physical board."""
+    from cascade.board.store import list_board
+    from cascade.watchdog.events import read_events
+
+    board = list_board(checkout)
+    events, _ = read_events(feature_id, 0, root=project.tracking.root)
+    merges = set()
+    for event in events:
+        if event.type != "TaskMerged" or event.payload.get("target_branch") != f"feat/{feature_id}":
+            continue
+        task_id = event.payload.get("task_id")
+        sha = event.payload.get("merge_sha")
+        if not isinstance(task_id, str) or not isinstance(sha, str) or not _REVISION.fullmatch(sha):
+            continue
+        task = board.by_id.get(task_id)
+        if (task is None or task.tier != "task" or task.parent != feature_id
+                or task.status != "completed" or task.path.parent.name != "3_completed"
+                or event.payload.get("branch") != f"task/{task_id}"):
+            continue
+        merges.add(sha)
+    return frozenset(merges)
 
 
 def _verify_epic_approval_transition(
@@ -2661,7 +2713,8 @@ def _verify_current_blob(
     field: str,
     *,
     checkout: Path,
-) -> None:
+    task_merges: frozenset[str] = frozenset(),
+) -> bool:
     _require_commit(repository.root, current_revision, f"current {field}")
     if not _is_ancestor(repository.root, pinned_revision, current_revision):
         raise WorkspaceError(f"pinned {field} revision is not in the current lineage")
@@ -2676,8 +2729,35 @@ def _verify_current_blob(
     )
     if changed.returncode != 0:
         raise WorkspaceError(f"cannot inspect current {field} history")
+    delivered_changes = False
     if changed.stdout.strip():
-        raise WorkspaceError(f"pinned {field} changed after its recorded revision")
+        # A planning proposal remains the original immutable snapshot during
+        # execution. Only committed changes delivered by completed children
+        # can advance its architecture files on the Feature's first-parent
+        # history. Other review boundaries still require the exact tuple.
+        if not task_merges:
+            raise WorkspaceError(f"pinned {field} changed after its recorded revision")
+        try:
+            history = subprocess.check_output(
+                ["git", "rev-list", "--first-parent", current_revision],
+                cwd=repository.root, text=True,
+            ).splitlines()
+            changes = subprocess.check_output(
+                ["git", "log", "--first-parent", "--format=%H %P",
+                 f"{pinned_revision}..{current_revision}", "--", path.as_posix()],
+                cwd=repository.root, text=True,
+            ).splitlines()
+        except subprocess.CalledProcessError as exc:
+            raise WorkspaceError(f"cannot inspect current {field} history") from exc
+        if pinned_revision not in history or any(
+            len(row.split()) != 3 or row.split()[0] not in task_merges for row in changes
+        ):
+            raise WorkspaceError(f"pinned {field} changed after its recorded revision")
+        if changes:
+            delivered_changes = True
+            content_digest = hashlib.sha256(
+                _git_blob(repository, current_revision, path, f"current {field}")
+            ).hexdigest()
     _verify_digest(
         _git_blob(repository, current_revision, path, f"current {field}"),
         content_digest,
@@ -2692,6 +2772,7 @@ def _verify_current_blob(
         except OSError as exc:
             raise WorkspaceError(f"current {field} working bytes are not readable") from exc
         _verify_digest(working_bytes, content_digest)
+    return delivered_changes
 
 
 def resolve_registered_owner_revision(

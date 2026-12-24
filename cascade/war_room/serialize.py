@@ -1462,6 +1462,26 @@ def board_view_from_index(
                 review_refusals=review_refusals,
                 approval_state=approval_state,
             )
+        elif meta.tier == "feature" and meta.status == "active" and meta.approved_at is not None:
+            from cascade.feature.readiness import _approval_eligibility
+            from cascade.feature.readiness_evidence import approval_evidence, _revision
+            from cascade.dependency_evaluation import evaluate_dependencies
+            from cascade.board.store import read_doc
+
+            state, _ = approval_evidence(meta, root=root)
+            revision = _revision(read_doc(meta.id, root=root), scope=True)
+            canonical = "approved" if state == "current" else state
+            eligibility = _approval_eligibility(
+                meta.id, evaluate_dependencies(meta, root=root, board=board), approval_state=canonical
+            )
+            item["readiness"] = {
+                "approved": state == "current",
+                "blockers": [] if state == "current" else ["approval_renewal_required"],
+                "approval": {"state": canonical, "revision": revision,
+                             "eligible": eligibility.eligible, "result": eligibility.result,
+                             "explanation": eligibility.explanation,
+                             "affected_work_ids": list(eligibility.affected_work_ids)},
+            }
         if meta.tier == "epic" and folder == "2_active":
             # The row consumes the exact evaluator serialization used by the
             # command boundary.  Keep this read-only: command execution always
