@@ -2040,3 +2040,51 @@ symbols or interfaces are proposed, so no DESIGN/C4 publication is warranted;
 final exact-candidate navigation remains an explicit gap. No runtime tests were
 rerun because no runtime, tests, design or model bytes changed. Planning
 verification: `git diff --check`.
+
+
+## Architect closure retry — Feature 005 activation required
+
+The operator's immediate-closure request does not change the architecture
+disposition in `dec_045/046`. Canonical `list_children` confirms Features
+001–004 completed and Feature 005 backlog with completed Feature 004 as its only
+dependency. `supervise_child(inspect)` and `supervise_child(recover)` report
+Feature 005 backlog with no incident. A fresh guarded
+`restore_feature_dispatch(feature_id=feat_065_005)` attempt still refuses with
+`Epic recovery action is no longer admitted`; no activation, Task assignment or
+acceptance is inferred.
+
+Feature 005 remains the sole corrective owner for
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`.
+Read-only exact-node and candidate search in the current planning tree finds no
+matching assignment outside Epic 065, consistent with the canonical 061/066/070
+inventory recorded in `dec_046`. No second corrective Feature or implementation
+scope is authorized. A durable handoff was enqueued to Feature 005 for separate
+implementation and independent-verifier Tasks after canonical activation.
+
+One additional `recover_feature` request each for Features 001 and 002 again
+returned `pending_feature_result`, `durable_result=false`, completed status and
+no incident. Stable owner messages request their existing action/generation,
+current source/target/conflict-fix pins, durable outcome and ETA or exact
+prerequisite. These requests preserve the original identities and do not replay,
+reset or mint replacement work.
+
+Current owner is Epic Manager for closure coordination. The active external
+action is Human/Boss activation of Feature 005 through the normal Feature lane
+or provision of a currently admitted authenticated recovery action. Feature 005
+Lead/Architect owns corrective planning after activation; separate Task owners
+must perform the fixture correction and exact-candidate verification. Closure
+has no credible ETA before activation. After activation, ETA must come from the
+Feature plan and Task evidence rather than an Epic estimate.
+
+The focused correction must preserve missing-observation refusal before current
+merged observation, accepted identity, exact accepted-merge CI, intended Epic
+reachability and once-only replay. It cannot close the fifteen shared Boss
+findings, admission/load, native navigation/UI, F1–F5, provenance/current
+authority, recovery authorization, live GitHub, human or accepted-CI gates by
+itself. Epic PR publication remains gated on those current acceptance results.
+
+No runtime, DESIGN.md, C4 model, source contract or public interface changed.
+The existing landscape/context, container, component, persistence/restart and
+native Code views remain accurate; no architecture publication is warranted.
+Final exact-candidate navigation remains assigned to independent verification.
+No runtime tests were rerun because the candidate bytes are unchanged.
