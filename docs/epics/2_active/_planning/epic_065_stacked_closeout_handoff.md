@@ -2679,3 +2679,50 @@ supervisor for report integration, Features 001/002 for durable reconciliation,
 and the authorized Boss/Watchdog lane for the shared failure and freshness
 question. Epic PR publication stays gated; release this parent turn for those
 receipts.
+
+## Manager checkpoint: independent report integrated; reconciliation still pending
+
+Epic HEAD `e0e26957c41da280ee3d63051e524eac1b27bef6`, tree
+`288255df3244b0f44d90363b03c24edaae9c3972`, contains the independent report
+at `docs/task_artifacts/task_065_005_002_verification.md`. Its integrated
+origin is `55904e448bfd14bf3db27cc461a9d18432a165d7`, tree
+`8d0e014432cfbc08f5975034fb3467e8503c3b29`. The artifact is byte-identical
+to report snapshot `60e4491424351b226aaa874146191bba655172d6`; that snapshot
+itself is not an Epic ancestor. Artifact integration therefore clears the
+report-delivery prerequisite recorded in dec_047, without transferring tests
+to untested runtime changes. The current completion-test file is identical to
+independently tested candidate `040300c05055a0a154ffe97011f703e537acac2e`,
+tree `788db7f6fe9443aad7361af9f5b1b683fd9f0923`.
+
+Canonical inspection confirms all five Features completed. A fresh completion
+rollup still returns `pending_or_retryable`, `durable_result=false`, reason
+`child_repair_verification_pending`, blocker `feat_065_002`, generation
+`sha256:3eb8bc4a04e5c9ccb3802afea65f48064ebe2866e90d5bb31ee51e9dbb2ae0cd`.
+Guarded recovery retries for Features 001 and 002 each return
+`pending_feature_result`, `durable_result=false`, with completed status and no
+incidents. These are requests, not verified reconciliation receipts.
+
+Epic Manager queued the integrated evidence and current receipts to Features
+001, 002 and 005. Features 001/002 must return durable reconciliation of their
+original repair identities or the exact refusal and prerequisite. The shared
+pulled-Epic test failure and generation-zero helper freshness question remain
+routed through the authorized supervisor/Boss/Watchdog lane; no new production
+defect, correction authority or waiver is inferred. The previously failed
+direct Boss address remains a relay limitation. No completed Task is reopened
+and no duplicate work is dispatched.
+
+Owner: Epic Manager for closure coordination; Features 001/002 for reconciliation
+receipts; supervisor and authorized Boss/Watchdog owners for remaining finding
+disposition. Next checkpoint is a durable receipt or specific refusal. Closure
+ETA depends on those receipts and outstanding acceptance evidence. All shared
+Boss, contention, F1–F5, provenance/authority, recovery-authorization, UI/native
+navigation, live GitHub, human and accepted-CI holds remain open. Epic PR stays
+gated.
+
+This applies dec_047 without a new scope decision. Since the prior architecture
+checkpoint, only the fixture and child work records/report differ; the fixture
+matches the independently reviewed candidate. Existing DESIGN/C4 disposition
+remains applicable; no architecture publication is warranted. Verification:
+canonical child/rollup/recovery receipts, immutable artifact and fixture diff,
+changed-path inventory, and `git diff --check`. Runtime tests were not duplicated.
+Release this parent turn for owner reconciliation and supervisor delivery.
