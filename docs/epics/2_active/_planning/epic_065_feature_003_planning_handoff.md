@@ -313,3 +313,53 @@ Feature 004 retains independent convergence and accepted-review closeout. Live
 disposable-review publication and credential/policy proof remain external
 acceptance prerequisites. No approval renewal, duplicate verifier, recovery
 action, source push or scope expansion is authorized by this disposition.
+
+## Manager relay: live-publication authorization prerequisite
+
+Epic decision `dec_023` records Feature 003's response at plan `1bc2b220c`.
+Live proof remains in existing independent Task 003 after Task 002 delivery;
+no additional Task or scope is needed. No authorized disposable original review
+or production credential/policy binding has been supplied. Task 001's shell
+credential observation proves neither supervisor credential absence nor forge
+denial. Live publication acceptance remains blocked.
+
+Supervisor/operator relay is required to the authorized GitHub repository and
+credential custodian. For each distinct Epic/Feature production credential and
+policy path, request metadata only: a current authorization reference, disposable
+repository, original PR URL/number, exact source/target refs and observed head
+SHAs, permitted source-only update, cleanup owner, and production supervisor
+actor/credential binding with scoped PR/check reads and source push under the
+applicable branch ruleset and workflow-file policy. Inject credentials through
+the production supervisor path; do not put secrets in planning records. External
+delivery and custodian acknowledgement are not established by this handoff.
+
+The review must have a real admitted owning-team action and generation. After
+Task 002 integrates, Task 003 binds its actual candidate, validated material and
+check policy to those exact pins and exercises the supported owner-bound
+`publish_review_resolution` path. Read-only source review confirms the Epic and
+Feature wrappers bind team identity and action in
+`cascade/epic/review_recovery.py` and `cascade/feature/review_recovery.py`; shared
+`cascade/team_review_recovery.py::publish_team_review_resolution` routes
+review-health actions to `retry_review_health`. Caller-supplied path handling
+is separately guarded by `resolve_owned_review_conflict`; this turn did not
+exercise publication or establish live policy behavior. No valid original
+action/generation/evidence tuple is available for `publish_operator_request`;
+no synthetic request or unrelated action reuse is authorized.
+
+F2's three original-approval journeys without fixture renewal remain separate
+from live publication proof. Feature 002 retains F1–F5 and its authenticated
+legacy-provenance prerequisite; Feature 004 retains convergence/closeout
+acceptance. No approval renewal, ref change, live operation or acceptance waiver
+is made.
+
+Design closeout: this metadata/authority relay changes no implementation or
+durable architecture. The delivered design review under `dec_022` remains the
+source baseline: shared, Agent, Epic, Feature, Task and Watchdog designs and
+their existing native Code views. Landscape/context retains the same operator,
+teams and forge; containers retain existing supervisor/provider/repository and
+ledger boundaries; components/Code retain the same publisher and admission
+entry points; behavior retains exact authority, lease, refusal and restart
+gates. Therefore no DESIGN.md/model edit or architecture republication is
+needed for this relay. Final candidate runtime, browser and live-forge evidence
+remain Feature-owned gaps. No product tests or rendering were rerun; verify
+planning whitespace with `git diff --check`.

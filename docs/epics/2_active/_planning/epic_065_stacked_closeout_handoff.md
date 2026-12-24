@@ -1154,3 +1154,21 @@ retain those obligations. Feature 002 F1–F5 and legacy provenance remain open;
 Feature 004 retains convergence/closeout. The full source, lifecycle and
 diagram-impact trace is in the
 [Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-delivered-scope-proof-reconciled).
+
+## Manager relay: live production review prerequisite
+
+Epic `dec_023` retains live proof in Feature 003 Task 003 after Task 002
+integrates. The supervisor/operator must relay the metadata-only authorization
+request to the repository/credential custodian for each distinct Epic/Feature
+production path: authorized disposable original PR, exact refs/SHAs, source-only
+permission, cleanup owner and production actor/credential/policy binding. No
+authentic live action/generation tuple or external custodian acknowledgement is
+established. Shell credential absence is not supervisor absence or forge denial.
+Credentials belong in the production supervisor path.
+
+The complete request, supported publisher entry points and full-stack no-change
+design rationale are in the [Feature 003 handoff](epic_065_feature_003_planning_handoff.md#manager-relay-live-publication-authorization-prerequisite).
+F2 no-renewal journeys, Feature 002 F1–F5/legacy provenance and Feature 004
+convergence/closeout remain separate gates. No new Task, scope, approval,
+operator action, live publication or acceptance is created. External relay
+remains a supervisor/operator next step.
