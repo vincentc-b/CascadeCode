@@ -1719,3 +1719,26 @@ any installation requires exact human authorization. Existing acceptance holds
 remain. This guidance-only disposition changes no architecture level, runtime
 interface, persistence or recovery behavior, so no DESIGN/C4 change is warranted.
 No runtime tests were rerun.
+
+## Architect disposition: direct UI fallback does not waive exact-candidate acceptance (`dec_041`)
+
+Epic Architect confirmed that dependency manifest revision 1 does not bind the
+approved Impeccable 4.13.16 archive or native engine 0.1.51. The repository UI
+adapter version 1.0.0 therefore permits direct product/visual source inspection
+and browser review while the unavailable native-context inputs and diagnostics
+remain explicit evidence gaps. It does not authorize acquisition, installation,
+pin substitution, adapter changes or provider activation.
+
+Feature 004 must pin the delivered candidate and all inspected visual inputs,
+separate synthetic 390/1280 observations from delivered-product rendering, and
+retain the component-selection timeout and unavailable native evidence in its
+acceptance record. Task 004 independently reproduces the exact-candidate flow,
+responsive and interaction states and dispositions; Task 003 self-review does
+not satisfy that gate. Existing UI and human acceptance holds remain open.
+
+Evidence availability changes no actors, containers, components, runtime/data
+interfaces, ownership, persistence or recovery behavior. Existing DESIGN.md,
+C4 and native Code views remain accurate, so no architecture publication is
+warranted. Feature 004 is active without a supervisor incident; all F1–F5,
+provenance/current-authority, recovery-actor, live GitHub and accepted-CI gates
+also remain open. No product tests were rerun at Epic level.

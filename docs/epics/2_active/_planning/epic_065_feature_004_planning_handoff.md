@@ -962,3 +962,40 @@ Feature still reconciles its final implementation and architecture. All existing
 F1–F5, provenance/current authority, recovery-actor, live GitHub, UI, human and
 accepted-CI holds remain. No runtime tests were rerun for this planning-only
 disposition; whitespace validation is recorded in the turn closeout.
+
+## Architect disposition: UI fallback preserves the independent acceptance gate (`dec_041`)
+
+Epic Architect reviewed the canonical Epic, dependency manifest revision 1,
+repository UI adapter version 1.0.0, current Feature handoff and live child
+state. Feature 004 remains active with no supervisor incident. The manifest
+does not declare or bind the approved Impeccable 4.13.16 archive or native
+engine 0.1.51, so readiness of the declared dependencies does not establish
+those inputs and grants no acquisition or installation authority.
+
+The adapter's Maintenance and recovery fallback remains the supported path.
+Feature 004 may continue permitted direct inspection of the explicit product,
+visual and token sources and browser verification of the delivered product.
+Its next evidence handoff must pin the candidate SHA; adapter path/version and
+digest; product, visual and token paths/digests; attempted input locations and
+commands; timeout/refusal diagnostics; actual fixture and browser scope; and
+findings by viewport, state and interaction. Synthetic 390/1280 observations
+must remain distinct from delivered-product rendering. The component-selection
+timeout, native-context/input evidence and any unavailable archived reference
+application remain explicit gaps.
+
+Task 003 self-review cannot satisfy independent acceptance. Task 004 retains
+exact-candidate reproduction of the component-selection flow and relevant
+loading, pending, error/refusal, recovery, disabled/permission, keyboard/focus
+and responsive states, plus disposition of material findings through the
+owning review process. Missing native evidence must be stated in acceptance;
+it is not silently waived. No download, install, replacement pin, adapter
+change or provider activation is authorized.
+
+This is an evidence-availability disposition, not an architectural change.
+Landscape/context actors, container and data boundaries, component ownership,
+runtime interfaces, persistence/recovery behavior and native Code source links
+are unchanged. Existing DESIGN.md and C4 views therefore remain accurate; no
+design edit, model change, render or architecture publication is warranted.
+Final Feature architecture reconciliation and all existing F1–F5,
+provenance/current-authority, recovery-actor, live GitHub, UI, human and
+accepted-CI gates remain open. No product tests were rerun at Epic level.
