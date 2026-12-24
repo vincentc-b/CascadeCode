@@ -1264,3 +1264,37 @@ boundary, component, symbol, state transition or interface; landscape/context,
 container, component and native Code views require no edit or publication.
 Final rendered navigation remains an acceptance gap. No runtime tests were
 rerun or prior failures reclassified. Verification: `git diff --check`.
+
+## Architect completion-event reconciliation — dec_044
+
+All four canonical Features are completed, but the final architecture acceptance
+gate remains blocked. At integrated head
+`43b44518187cf5124ac10e0c77ff9af72242fead`, the exact focused node
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+still fails after the target branch advances: completion remains empty because
+the fixture does not provide a current merged observation and the exact
+current-generation accepted-merge and CI evidence required by the fail-closed
+contract. The focused rerun produced `1 failed in 2.78s`. Seven C4
+documentation checks passed in `0.16s`, and `git diff --check` passes.
+
+This result preserves `dec_042` and the independent audit's classification. It
+does not authorize weakening production evidence gates, reopening completed
+Features or Tasks, or treating completed delivery as acceptance. The fifteen
+shared Boss findings, original-bound contention observations, Feature 002
+F1–F5 provenance and current authority, recovery authorization, live GitHub,
+human merge, accepted-CI, UI/native-input, and exact rendered navigation gaps
+remain open to their recorded extent.
+
+The final integrated diff after audit candidate `d2339462d` changes only work
+records and lifecycle documents; no runtime source, DESIGN.md, C4 model, view,
+or source-contract bytes changed. The existing landscape/context, container,
+component, persistence/restart, and native Boss/Feature/Watchdog/Dashboard Code
+coverage therefore remains accurate. No DESIGN.md/C4 edit, render, or
+publication is warranted. The pending full-stack navigation journey remains an
+acceptance gap rather than an architecture-document mutation.
+
+Next action remains with the supervisor/operator: return the 061/066/070
+duplicate inventory and a supported guarded correction plus independent-rerun
+disposition for the completed-owner boundary. Feature 004's completed Task 004
+audit remains evidence, not an active implementation assignment. Exact external
+authority metadata and relay delivery remain unconfirmed.

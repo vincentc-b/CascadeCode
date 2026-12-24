@@ -1903,3 +1903,28 @@ War Room design boundaries and the audit's C4 inventory: no source, actor,
 container, component, persistence/restart or native Code change is proposed;
 no DESIGN/C4 edit or publication is warranted. Final navigation remains open.
 No runtime tests rerun; planning verification is `git diff --check`.
+
+## Architect reconciliation: completed delivery does not clear acceptance — dec_044
+
+Epic Architect independently reran the exact Boss completion node at integrated
+head `43b44518187cf5124ac10e0c77ff9af72242fead`. It still fails after target
+advancement (`1 failed in 2.78s`) because the fixture supplies neither a current
+merged observation nor the exact current-generation accepted-merge and CI proof
+required downstream. Seven C4 documentation tests pass in `0.16s`, and
+`git diff --check` passes.
+
+All four Features remain completed. Their receipts and failure history remain
+preserved, but completion is not Epic architecture acceptance. `dec_042` remains
+the correction contract and `dec_044` keeps acceptance blocked pending the
+supervisor/operator duplicate inventory, guarded correction ownership and an
+independent rerun on the exact corrected integrated tree. No completed child is
+reopened and no correction is dispatched by this reconciliation.
+
+The post-audit integration changes only work records and lifecycle documents.
+No runtime source, DESIGN.md, C4 model, view or source contract changed, so the
+current landscape/context, container, component, persistence/restart and native
+Code views remain accurate and require no publication. The unresolved rendered
+context-to-Code traversal, fifteen shared Boss findings, bounded-admission/load
+evidence, F1–F5 provenance/current authority, recovery authorization, UI/native
+inputs, live GitHub, human merge and accepted-CI gates remain explicit closeout
+gaps.
