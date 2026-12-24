@@ -2445,3 +2445,34 @@ Only this owned handoff changed. No runtime, DESIGN.md or C4 bytes changed, so
 the existing fixture-only architecture disposition remains applicable and no
 runtime tests were rerun. Verification: `git diff --check`. Release this parent
 turn for supervised child delivery.
+
+## Manager checkpoint: corrective attempt awaiting supervisor integration
+
+Feature 005 reports Task 001 attempt 1 is `awaiting_merge`, reason
+`in_progress`, with no current refusal. Its last reported integration HEAD
+`e2e402e67f7e8670e1af3f2590651dd2b4f3d0e6`, tree
+`43308f261da4221ff0ddaa111e16492af16e6bb1`, remains pre-integration; no
+corrected candidate or passing independent result is inferred. Canonical
+`supervise_child(inspect)` confirms Feature 005 active with no incidents;
+`list_children` confirms Features 001–004 completed and Feature 005 active.
+
+Supervisor owns the next integration step between turns. Feature 005
+Lead/Architect own returning the exact integrated commit/tree and Task 001
+evidence, followed by distinct read-only Task 002 verification of that candidate.
+Acknowledgment was queued to Feature 005 with instructions to preserve the
+original attempt and report any specific integration refusal promptly. No
+duplicate assignment, recovery dispatch or new approval request is needed.
+Feature 001/002 durable recovery reconciliation remains sequenced after passing
+integrated independent evidence, with original repair identities preserved.
+
+Epic Manager owns closure coordination. Next checkpoint is the integrated
+Task 001 pin followed by independent Task 002 results. No fixed closure ETA is
+available before that evidence. All existing shared Boss, contention, F1–F5,
+authority/provenance, recovery authorization, live GitHub, UI/native navigation,
+human and accepted-CI holds remain; Epic PR publication remains gated.
+
+This is an execution-status handoff under the unchanged `dec_045/046` scope,
+not a plan sign-off or architecture acceptance. No product, DESIGN.md or C4
+bytes changed, and the current fixture-only architecture disposition remains
+applicable. No runtime tests were rerun. Verification: `git diff --check`.
+Release the parent turn for supervised child integration.
