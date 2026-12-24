@@ -1111,3 +1111,42 @@ remain accurate. No DESIGN.md, C4, render or architecture publication is
 warranted for the fixture correction. Existing `dec_039–041`, F1–F5,
 provenance/current-authority, recovery-actor, live GitHub, UI, human,
 accepted-CI and metadata-authority holds remain open.
+
+
+## Manager clarification: current merge observation precedes CI verification
+
+Feature 004's committed diagnosis `1d41d99bcbc8b789849224d169eb2dbda2f3357d`
+reports reproduction on `aaa24acc00970abe870f98b94bea52d870238584`, differing
+from audit `d2339462d` only in two documentation files. Epic inspected that
+commit and the parent revision's closed-review reconciliation branch: a missing
+snapshot writes `acceptance_wait=refresh_merge_observation` and continues before
+`_proven_acceptance`. This is the first observed refusal in this reproduction;
+the earlier SHA-only/CI evidence diagnosis is an additional downstream contract
+requirement, not evidence that this run reached that check. A CI-only fixture
+amendment would leave the observed refusal intact.
+
+Under existing `dec_042`, Feature 004 Lead owns guarded correction routing and
+must return the authorized correction owner/Task, exact commit/tree and focused
+result. Preserve the absent-observation refusal, then supply a genuine current
+merged observation and applicable exact accepted-merge identity/CI, prove Epic
+target reachability, and demonstrate once-only durable completion across replay.
+Task 004 remains independent and verifies the final integrated candidate and
+negative controls; no implementation is assigned to the verifier by this relay.
+All fifteen shared Boss findings, original admission bounds, UI/navigation gaps,
+F1–F5, provenance/current authority, recovery authorization, live GitHub, human
+and accepted-CI holds remain open.
+
+Cross-Epic 061/066/070 relay still requires supervisor/operator delivery under
+the recorded immediate-family guard. Duplicate IDs/status confirmation and the
+metadata-only live-authority tuple remain outstanding. No external delivery,
+new correction Task, dependency installation, acceptance waiver or scope change
+is established here. Task 004 remains the sole integrated F1–F5 fallback.
+
+Reviewed `cascade/DESIGN.md` review-evidence requirements, Boss design acceptance
+interfaces and the pinned reconciliation branch. This evidence clarification
+changes no landscape/context actor, container/data boundary, component interface,
+native Code symbol or persistence/restart behavior; existing DESIGN/C4 coverage
+needs no edit or publication. No canonical spec revision or new decision is
+needed. Epic did not rerun runtime tests; child reproduction remains attributed
+to its committed report. Final architecture and exact-candidate acceptance
+remain with Feature 004.

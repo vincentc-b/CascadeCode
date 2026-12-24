@@ -1797,3 +1797,22 @@ native Boss/Watchdog Code views remain unchanged and already describe exact
 accepted identity, CI, target inclusion, refusal and replay. Existing
 DESIGN.md/C4 artifacts remain accurate, so no architecture publication is
 warranted. `dec_039–041` and every existing acceptance hold remain open.
+
+
+## Manager clarification: observation refusal is the first demonstrated gate
+
+Feature 004 diagnosis `1d41d99bc` records `refresh_merge_observation` at generation
+1 before accepted-merge/CI inspection. Epic source inspection confirms the
+missing-snapshot branch continues before `_proven_acceptance`. Under `dec_042`,
+correction must preserve that refusal and prove a current merged observation,
+applicable exact merge identity/CI, Epic reachability and once-only replay;
+adding CI alone does not satisfy the observed gate. Feature Lead owns guarded
+correction routing; Task 004 independently verifies the final integrated tree.
+See the [full clarification](epic_065_feature_004_planning_handoff.md#manager-clarification-current-merge-observation-precedes-ci-verification).
+
+All existing acceptance holds and original bounds remain. Cross-Epic delivery,
+duplicate inventory and live-authority metadata remain external prerequisites;
+Task 004 retains sole F1–F5 fallback ownership. No new decision, canonical spec,
+lifecycle or architecture change is needed. Existing shared/Boss requirements
+and source gates were reviewed; no DESIGN/C4 publication or runtime rerun is
+warranted for this evidence-only clarification.
