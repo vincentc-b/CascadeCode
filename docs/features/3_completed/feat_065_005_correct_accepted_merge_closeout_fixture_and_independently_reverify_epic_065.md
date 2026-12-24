@@ -2,7 +2,7 @@
 id: feat_065_005
 title: Correct accepted-merge closeout fixture and independently reverify Epic 065
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_005_001
