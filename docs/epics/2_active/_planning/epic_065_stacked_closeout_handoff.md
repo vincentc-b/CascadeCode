@@ -2633,3 +2633,49 @@ holds are not cleared by report delivery. Verification: canonical child and
 incident inspection, immutable report and artifact-origin inspection, ancestry
 check and `git diff --check`. Runtime tests were not duplicated. Release the
 parent turn for supervisor integration.
+
+## Architect checkpoint: corrected fixture accepted; Epic acceptance retained
+
+Canonical inspection now reports all five Features completed and incident-free.
+Epic Architect decision `dec_047` accepts the independent result only for the
+candidate-only fixture defect. Candidate
+`040300c05055a0a154ffe97011f703e537acac2e`, tree
+`788db7f6fe9443aad7361af9f5b1b683fd9f0923`, changes only
+`tests/boss/test_completion_reconcile.py` from its first parent. The independent
+report records the focused node failing at baseline and passing on that exact
+candidate, ordered refusal for absent or stale observation and incorrect
+identity/check evidence, and cumulative completion events 0/1/1 across
+pending/completion/replay. This resolves the `dec_042` fixture defect without
+weakening production behavior.
+
+Epic acceptance remains blocked. Report origin `8c34091ba` and reported merge
+`60e449142` are not yet in Epic ancestry. A fresh
+`reconcile_completion_rollup` returns `child_repair_verification_pending` with
+`feat_065_002` as its blocker, and guarded recovery retries for Features 001 and
+002 both return non-durable `pending_feature_result`. The independent Boss and
+rollup selection still reports 27 passed and one shared failure at
+`tests/boss/test_completion_reconcile.py::test_reconcile_pulled_epic_only_after_its_review_merges`.
+Its generation-zero check probe is an owner question, not accepted architecture
+evidence. These findings were routed to Features 001, 002 and 005 for the
+durable reconciliation receipt, supervisor report integration, and authorized
+Boss/Watchdog disposition. No duplicate work or new implementation authority
+was created.
+
+Architecture review covered `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`,
+`cascade/watchdog/DESIGN.md`, the target `model.dsl` and `views.dsl`, and the
+fixture/report diff. Existing landscape, system-context, container, component
+and native `cascade-boss-code` / `cascade-watchdog-code` views already identify
+`_apply_review_observations`, accepted-merge identity, exact-SHA CI,
+`_required_checks`, persistence and replay ownership. Because production,
+DESIGN.md and C4 bytes are unchanged, the published `no_diagram_change`
+disposition remains correct and no new publication is warranted. Verification:
+immutable Git inspection, canonical child inspection, rollup and recovery
+receipts, source/design/model trace, and `git diff --check`; runtime tests were
+not duplicated.
+
+All contention, UI/native navigation, provenance, live GitHub, human merge,
+accepted-CI, F1–F5 and recovery-authorization holds remain open. Current owners:
+supervisor for report integration, Features 001/002 for durable reconciliation,
+and the authorized Boss/Watchdog lane for the shared failure and freshness
+question. Epic PR publication stays gated; release this parent turn for those
+receipts.
