@@ -869,3 +869,63 @@ view anchors and the Feature proposal. The architecture contract passed all five
 tests in `tests/architecture/test_reconstructed_design.py`; `git diff --check`
 passed. No product or child-acceptance tests were rerun. No DESIGN.md, C4,
 implementation, approval or scope change is made by this disposition.
+
+## Legacy record acquisition: operator/custodian handoff
+
+Epic Manager `dec_015` acknowledges Feature 002 `dec_013` at
+`b7e6bd951bc994f2d3a93825e917f12c803de74f` and its preceding successor-prerequisite
+message. This is acquisition of an external acceptance input within existing
+scope; it does not amend the plan or renew approval.
+
+**Accountable history owner:** Feature 002 Lead. **Required evidence supplier:**
+authorized repository/review operator or actual checkpoint custodian; no named
+custodian or authenticated record is established. Supervisor/operator relay must
+carry this request to that supplier. No delivery to an external operator is
+claimed by this work record. The admitted operator-request publisher requires an
+original action, material generation and opaque evidence reference; this report
+supplies no such provenance-action tuple. Do not fabricate those identifiers or
+reuse the unrelated integration-branch action.
+
+Requested response: identify the existing contemporaneous record, its immutable
+identity and location, custodian and independent authenticating actor, or state
+that no record can be located. The record must bind repository and registered
+Feature branch/base, original pre-normalization source, normalized successor,
+exact remote lease, complete child/tested-pair/merge/terminal history and the
+applicable original scope/action/review identity. Separately establish current
+authority for the exact supported operation. The historical incident pins
+`143184582` / `89533962` and the isolated fixture's pin/reflog/equal trees do not
+establish this missing binding. No backup is asserted, and this turn performs no
+unbounded search of another team's worktree or private checkpoint stores.
+
+Feature 002 independently validates any supplied evidence and prefers existing
+`prepare_feature_publication` from the authenticated original boundary. If that
+supported path cannot consume real evidence, submit the concrete case-bound
+corrective plan, trust/authority checks and owning DESIGN/native Code proposal
+for normal Feature/Architect approval before assignment. Missing evidence keeps
+F3 blocked; newly signed assertions, synthetic fixtures, inferred pins or safe
+refusal cannot satisfy historical recovery acceptance. The bounded conditional
+proposal remains governed by `dec_011`–`dec_014`.
+
+Preserve completed Task 003 and F1–F5. Task 004 remains the sole continuation
+correction. Feature-reported `dc93e0f9c` lacks correction `f7f686852`; Task 004 is
+reported running with `delivery_invalidated_revalidation_pending`. Actual
+integration, followed by a fresh duplicate check, gates minting exactly one
+successor independent verifier dependent on Tasks 003 and 004 through ordinary
+planning/architecture/approval/dispatch guards. No extra permission is needed
+from this Epic turn. Feature-reported inclusion of `fe822f7da` is source evidence,
+not independent F2 acceptance: Feature 003 retains the authority disposition;
+the successor must verify production journeys without fixture renewal against
+the exact corrected candidate. Feature 004 retains integrated convergence and
+closeout acceptance. No retry, duplicate Task or branch update is initiated.
+
+Design review for this handoff: inspected the ordinary-checkpoint/recovery
+contract in `cascade/feature/DESIGN.md` and exact-candidate/terminal-history
+contract in shared `cascade/DESIGN.md`. No design, source symbol, component edge,
+runtime/store, actor or system is changed; landscape/context, containers,
+components, native Code and behavior views therefore need no edit for this
+acquisition disposition. Any later mechanism remains subject to the specific
+Feature/shared design and Code-view review in `dec_014`. No architecture
+publication or sign-off is claimed. Validation is limited to `git diff --check`;
+no product, architecture or child acceptance tests are rerun for this planning
+handoff. Scope, human approval and prior planning/verification evidence remain
+unchanged.
