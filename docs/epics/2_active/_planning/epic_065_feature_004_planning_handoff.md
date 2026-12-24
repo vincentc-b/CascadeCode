@@ -757,3 +757,38 @@ an evidence clarification with no source, interface, persistence or recovery
 change. Existing context, container, component and native Watchdog Code coverage
 therefore needs no DESIGN/C4 edit or publication. No runtime tests were rerun;
 reported timings remain child evidence pending exact-candidate verification.
+
+## Manager relay: Task 002 validation report and revision mismatch
+
+Feature 004 request `feat004-002-validation-184-5` reports 184 passing checks
+in 154.74 seconds and five scripted-forge real-Git journeys in 290.92 seconds
+on `0b755594a9e3b41675e30f4958bcecef4cf990d1`. These are child-reported
+results, not an Epic rerun or independent acceptance. No live hosted authority
+was used. The reported War Room consumer contract is
+`feature_delivery_view.{phase,blocker,next_prerequisite}` and
+`periodic_check.restoration.{state,reason,delivery_verified}`; final UI work and
+Task 004 must reconcile these fields against the delivered candidate.
+
+Read-only Epic Git verification contradicts the accompanying identical-tree
+claim for `af6277e52`: its tree is
+`11a9ab7095fcf1fa648fd951b41a8f167cd3d57e`, whereas the reported tested
+revision's tree is `66422cd03227fdc716f973dcec4d060f4d016ed3`. The comparison
+contains 20 changed paths, including runtime source, tests, owning designs and
+the C4 model/contract. Feature 004 must clarify the intended comparison SHA and
+supply exact delivered/tested pins before transferring validation across
+revisions. Execution remains with the Feature and supervisor.
+
+Epic `dec_039` paired original-bound timing/load and stale-target evidence gaps
+remain open. Task 004 retains independent integrated verification, including
+mandatory-result controls, persisted Watchdog/War Room agreement, final native
+Code navigation and the 15 Boss-failure dispositions. All existing F1–F5,
+provenance/current authority, recovery authorization, live GitHub, verified UI,
+human and accepted-CI holds remain. No new decision, scope, approval, deadline,
+dependency or lifecycle change follows.
+
+Reviewed the current canonical Epic and planning handoffs. This relay makes no
+architecture sign-off: the child candidate changes designs and native Code
+coverage and still requires owning Feature Architect reconciliation against its
+final diff. This planning-only record changes no actors, containers, components,
+source interfaces or recovery behavior; no Epic DESIGN/C4 edit or publication
+is warranted. No runtime tests were rerun.

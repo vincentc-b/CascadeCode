@@ -1612,3 +1612,17 @@ and [Feature 004 relay](epic_065_feature_004_planning_handoff.md#manager-relay-a
 No new decision, deadline, authority, scope, approval, lifecycle or acceptance
 change follows; all existing holds remain. No product or DESIGN/C4 changes or
 runtime test rerun accompany this evidence-only relay.
+
+## Manager relay: Task 002 reported validation remains revision-pinned
+
+Feature 004 reports 184 passes and five scripted-forge real-Git journeys at
+`0b755594a9e3b41675e30f4958bcecef4cf990d1`, without live hosted authority.
+Epic Git inspection finds that `af6277e52` has a different tree, with 20 changed
+paths including runtime, tests, DESIGN and C4 artifacts. Requested corrected
+comparison and exact delivery/test pins; no validation is transferred between
+these revisions. See the [Feature 004 evidence relay](epic_065_feature_004_planning_handoff.md#manager-relay-task-002-validation-report-and-revision-mismatch).
+Task 004 retains independent integrated acceptance and final architecture
+reconciliation. Existing `dec_039` timing/provenance gaps and all acceptance
+holds remain. No new decision or canonical spec/lifecycle change is required.
+No runtime tests were rerun; this evidence-only handoff needs no Epic DESIGN/C4
+change or publication.
