@@ -478,3 +478,62 @@ persistence or recovery contract in this diff. No design/model edit or fresh
 architecture publication is warranted for the acknowledgement. Implementing
 owners still owe final-diff reconciliation and exact-candidate verification.
 Validation here is limited to `git diff --check`; no product tests were rerun.
+
+### Architect closeout for the failed independent execution
+
+The failed Task 003 execution does not change the causal architecture routing.
+Its comparative result is consistent with the reported first divergence in the
+Task/Feature/Boss receipt-continuation chain: the pre-Task-001 journeys pass and
+the integrated `b0cd00909` journeys fail before publisher or postcheck
+admission. Evidence commit `f3c4c04ed` proves only that the verifier recorded
+and supervised its failed gate; it does not certify the integrated candidate.
+Task 004 remains the one implementation owner for that continuation defect, and
+the already-running Task 003 attempt remains the one independent verification
+lane. If that attempt does not consume the delivered Task 004 revision, it must
+not be promoted as exact-candidate acceptance.
+
+The final-diff architecture inventory for the correction begins with
+`cascade-task-code`, `cascade-feature-code` and `cascade-boss-code`, together
+with `cascade/task/DESIGN.md`, `cascade/feature/DESIGN.md` and
+`cascade/boss/DESIGN.md`. Add `cascade-watchdog-code` only if Task 004 changes a
+postcheck consumer rather than merely its input receipt. Reconcile the actual
+declarations for `completed_repair_delivery`, `_resume_queued_merge`, the
+delivery-link scan and `current_feature_obligation`; source links and
+declaration kinds must match the delivered implementation. The normal trace
+must carry the immutable tested pair and original generation from a completed
+pre-admission queue action into the existing repair. Refusal and restart traces
+must preserve claim, budget, authority and work when the introduction, child,
+pair or provenance cannot be proved. Feature 004 still owns independent
+cross-component convergence after the corrected Feature candidate exists.
+
+Feature 003's `feature_approval_stale` report remains a separate authority
+interaction within its effective-runtime boundary. Its implementation owner
+must first compare the stored approval mode/digest, admitted repair authority,
+reserved child and exact dispatch reason. Any correction may authorize only the
+already-reserved child under independently proven unchanged accepted scope; it
+must not synthesize a renewal, alter `approved_at`, weaken ordinary dispatch or
+exclude additional acceptance sections globally. The affected inventory is
+`cascade-feature-code`, `cascade-task-code` and the runtime dispatch component,
+plus their owning designs, only if the causal trace proves those interfaces
+change. Feature 004 retains the successful and refusal-path integrated
+acceptance.
+
+Legacy single-pin evidence remains deliberately fail-closed. That is the
+correct safety behavior but not proof that the required recovery journey is
+supported. Existing immutable action, introduction, reserved-child, tested-pair
+and authority records may be joined only through an existing guarded boundary.
+If any required record is absent, the owner must report the exact missing
+prerequisite and leave acceptance blocked. A general provenance migration or
+automatic authority upgrade is outside the current plan and requires an
+explicit amendment before implementation.
+
+This closeout changes no implemented interface, state store or deployment
+boundary. Landscape/context, containers and components therefore remain
+unchanged; the existing supervisor/team components already show the Feature,
+Task, Boss, Watchdog, ledger and forge collaborations. Native Code and owning
+DESIGN.md updates are conditional on the actual Task 004 and Feature 003 diffs,
+and their owners must verify context-to-Code navigation, Level up, restored deep
+links, pinned source opening, warm artifact reuse and existing render bounds.
+No fresh architecture publication is warranted for this evidence-only routing
+record. Epic acceptance remains blocked on exact corrected-candidate evidence
+and the separate authority/provenance dispositions.
