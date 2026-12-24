@@ -3039,3 +3039,61 @@ on that routing and durable acceptance evidence. All existing approval,
 verification, F1–F5, provenance/current-authority, recovery-authorization,
 UI/native-navigation, live GitHub, human-review and accepted-CI gates remain.
 Release this turn for owner delivery; retry publication when gates permit it.
+
+## Architect checkpoint: terminal-generation selector correction routed
+
+The generation-1 guarded disposition is the expected fail-closed result:
+`phase=refused`, `blocker=repair_generation_superseded`,
+`next_prerequisite=join_current_repair_generation`, with no admission,
+execution or verification. Generation 2 remains the sole authoritative repair
+generation and retains terminal `superseded_unexecuted`; independent Watchdog
+evidence reports `accepted_original_review_proven` for original PR #378.
+
+Source reconciliation confirms an implementation/design mismatch in the Boss
+closeout selectors. `_current_open_review_postcheck_matches` in
+`cascade/boss/rollup.py` removes phases prefixed by `blocked`, `refused` or
+`superseded` before selecting the greatest generation. The companion
+`current_feature_obligation` also constructs an actionable subset before its
+final phase interpretation. These projections can disagree with the durable
+latest-generation read model and the original-review postcheck after a terminal
+newer generation. The correction must select the greatest durable repair
+generation first and then interpret that generation as active, terminal or an
+original-review fallback; it must not grant authority to
+`superseded_unexecuted` or revive an older waiting generation.
+
+Recorded architecture decision `dec_049` and minted corrective Feature
+`feat_065_006`, **Select the latest repair generation before terminal-phase
+interpretation**, dependent on completed Features 002 and 005. The Feature
+owns the two Boss selectors, focused mixed-generation regression coverage and a
+separate independent exact-commit/tree verification Task. Architecture
+constraints were queued as
+`epic_065:epic065-feat006-architecture-constraints-20261224`. The direct Boss
+relay again returned exactly `not found: boss`; the canonical child lane is now
+the supported corrective route.
+
+Reviewed `cascade/boss/DESIGN.md`, `cascade/feature/DESIGN.md` and
+`cascade/watchdog/DESIGN.md`, plus the native `cascade-boss-code`,
+`cascade-feature-code` and `cascade-watchdog-code` source contracts. The Boss
+design already requires `_current_open_review_postcheck_matches` to bind the
+greatest scoped repair action and `current_feature_obligation` to fence the
+current review generation. Both exact functions are already native Code-view
+nodes. Landscape/context, containers, component responsibilities, persistence
+format and cross-component interfaces are unchanged; a `no_diagram_change`
+proposal is appropriate only if the Feature implementation restores this
+contract without adding or moving symbols. Any deviation must reconcile the
+owning DESIGN and C4 model before implementation dispatch.
+
+An immediate completion-rollup retry was refused exactly: `Epic recovery
+action is no longer admitted`. No Epic review was published. Publication is
+ineligible while Feature 006 is backlog and until its correction and independent
+verification are integrated. The original approval, URL/route/head, accepted
+merge-SHA CI, target reachability, completion-event, fresh independent
+postcheck, F1–F5, provenance/current-authority, recovery-authorization,
+UI/native-navigation, live GitHub, human-review and accepted-CI gates remain
+unchanged.
+
+Owner: Feature 006 Lead/Architect after normal activation; Epic Manager for
+closure coordination. Next checkpoint is Feature 006 planning activation and
+its architecture publication, followed by the implementation and independent
+verification deliveries. No credible closure ETA exists before those results.
+No runtime tests were rerun because no candidate implementation bytes changed.
