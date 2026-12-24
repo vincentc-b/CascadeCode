@@ -1626,3 +1626,19 @@ reconciliation. Existing `dec_039` timing/provenance gaps and all acceptance
 holds remain. No new decision or canonical spec/lifecycle change is required.
 No runtime tests were rerun; this evidence-only handoff needs no Epic DESIGN/C4
 change or publication.
+
+
+## Manager relay: corrected pins and paired original-bound evidence
+
+Feature 004 retracts the `af6277e52` identical-tree claim. Broad reported
+validation stays pinned to `0b755594a`; direct child `bbe7081cd` changes only
+the convergence test, restoring the 10-second journey bound and checking remote
+and persisted target agreement. Exact trees and child-reported paired timings
+are recorded in the [Feature 004 handoff](epic_065_feature_004_planning_handoff.md#manager-relay-corrected-candidate-pins-and-original-bound-timing)
+and relayed in the [Feature 001 handoff](epic_065_feature_001_planning_handoff.md#manager-relay-corrected-candidate-pins-and-original-bound-timing).
+Timeout was not reproduced; concurrency cause remains unresolved. Preserve the
+temporary instrumentation and load conditions for independent Task 004 review.
+Supervisor integration and exact integrated acceptance remain pending.
+`dec_039`, original bounds, authority and all existing acceptance holds remain.
+No new decision, canonical scope edit, architecture publication or lifecycle
+change is needed. Git parent/tree/diff inspection performed; no runtime rerun.

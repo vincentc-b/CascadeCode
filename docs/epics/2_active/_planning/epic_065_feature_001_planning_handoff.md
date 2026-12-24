@@ -166,3 +166,47 @@ ownership and the existing native Watchdog Code/behavioral views remain the
 same. Reviewed the prior handoff and pinned failing assertion; no runtime tests
 were rerun. Existing authority, provenance, recovery-authorization, F1–F5, live
 GitHub, UI, human and accepted-CI holds remain.
+
+
+## Manager relay: corrected candidate pins and original-bound timing
+
+Feature 004 request `feat004-correction-bbe7081` retracts the identical-tree
+claim for planning ancestor `af6277e52`. The reported 184 passing checks and
+five scripted-forge journeys apply only to
+`0b755594a9e3b41675e30f4958bcecef4cf990d1`, tree
+`66422cd03227fdc716f973dcec4d060f4d016ed3`. Read-only Git inspection confirms
+its parents are `32aef8ea9` and `e0182f96f`. Its direct child
+`bbe7081cd52f2cba009b801923f839e2947cead8`, tree
+`3a921dcc5a2e6d9bc5a35c71e0f0ead2b8565972`, changes only
+`tests/test_late_repair_convergence.py`: it restores the journey dispatch bound
+from 60 to 10 seconds and asserts remote and persisted target agreement.
+Validation is not transferred between these distinct trees.
+
+Task 002 reports both layouts passed and replay refused using
+`PYTHONPATH=/tmp:. pytest -p stage065 -q tests/test_late_repair_convergence.py -k watchdog_owner --tb=short`.
+The following seconds are child-reported stage evidence, not an Epic rerun;
+admission includes the child claim, and inclusive dispatch overlaps its stages.
+
+| Revision/layout | Observation | Admission | Execution | Inclusive dispatch | Replay |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `72746ec6995e30728494db3315b9a18b8cc86557` split | .201 | 2.886 | 1.176 | 6.429 | 3.313 |
+| `72746ec6995e30728494db3315b9a18b8cc86557` colocated | .349 | 3.540 | .745 | 6.482 | 3.931 |
+| `bbe7081cd52f2cba009b801923f839e2947cead8` split | .320 | 3.423 | 1.166 | 7.022 | 2.609 |
+| `bbe7081cd52f2cba009b801923f839e2947cead8` colocated | .348 | 4.453 | 1.463 | 9.583 | 2.957 |
+
+Reported aggregate durations are 143.15 and 164.17 seconds respectively.
+The timeout was not reproduced in these runs; concurrency cause remains open.
+Feature 001 receives this clarification under `dec_039`. Preserve the temporary
+`stage065` instrumentation source and load conditions with the evidence so Task
+004 can independently assess the exact integrated candidate and original bounds.
+The prior stale-target refusal remains separate. Supervisor integration is
+pending; neither these timings nor the earlier broad run establish final
+acceptance. No deadline, claim authority, scope, approval, dependency or lifecycle
+change is made. All existing F1–F5, provenance/current authority, recovery-actor,
+live GitHub, UI, human and accepted-CI holds remain.
+
+Reviewed the canonical Epic and current handoffs plus the exact candidate diff.
+This evidence-only relay changes no context actor, container, component, source
+interface, persistence or recovery behavior. No Epic DESIGN/C4 edit or
+publication is warranted; owning Feature final design/native Code reconciliation
+and Task 004 verification remain required. No runtime tests were rerun.
