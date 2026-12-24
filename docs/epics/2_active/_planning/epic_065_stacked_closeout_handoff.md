@@ -1987,3 +1987,56 @@ persistence/restart and native Code views unchanged. Existing design review in
 `dec_044` applies; unresolved navigation remains explicit. No runtime tests
 rerun because no runtime or architecture bytes changed. Verification:
 `git diff --check`.
+
+
+## Manager Feature 005 bootstrap handoff — guarded dispatch refusal
+
+The FeatureMinted event is confirmed by canonical `list_children`: Features
+001–004 are completed; Feature 005 is backlog, depends on completed Feature
+004, and has no Tasks. `supervise_child(inspect)` for Feature 005 reports no
+incident. Decisions `dec_045/046` own the corrective routing and canonical
+061/066/070 duplicate inventory; the earlier unconfirmed-inventory handoff is
+superseded for this exact fixture scope. No second corrective Feature is needed.
+
+Epic Manager attempted `restore_feature_dispatch(feature_id=feat_065_005)`
+through the guarded tool under the operator's closure request. It refused with
+`Epic recovery action is no longer admitted`. A single
+`reconcile_completion_rollup` attempt returned the same refusal. Neither
+response establishes dispatch, completion, acceptance or PR readiness. No
+operator action/generation/evidence tuple was returned, so no operator-request
+identity is fabricated. Human/Boss must dispatch Feature 005 through the normal
+Feature lane, or provide an authenticated currently admitted recovery action.
+
+One `recover_feature` retry each for Features 001 and 002 returned
+`pending_feature_result`, `durable_result=false`, completed status and no
+incidents. Follow-ups were enqueued to both owners for existing action/generation,
+conflict-fix/source/target pins, durable outcome and ETA or precise prerequisite.
+These acknowledgments do not prove that the pending original-review actions
+have reconciled. No polling, duplicate repair or generation reset was performed.
+
+Messages were also enqueued to Features 004 and 005 with the sole corrective
+ownership, completed independent audit input and dispatch refusal. Feature 005
+must separately assign implementation and independent exact-candidate
+verification after activation. Preserve missing-observation refusal before
+current merged observation, accepted identity, exact applicable accepted-merge
+CI, intended Epic reachability and once-only replay. The fifteen shared Boss
+findings, bounded admission/load, navigation/UI/native inputs, F1–F5,
+provenance/current authority, recovery authorization, live GitHub, human and
+accepted-CI gaps retain their recorded dispositions and open holds. The focused
+fixture fix alone cannot establish Epic acceptance.
+
+Current owner: Epic Manager for closure coordination; Human/Boss for dispatch;
+Feature 005 Lead/Architect for corrective planning after activation. No credible
+closure ETA exists before dispatch and passing evidence. The next checkpoint is
+Feature activation or a durable Feature 001/002 recovery result; this planning
+turn releases the owned branch for supervisor integration. Proceed through the
+existing Epic PR lane only when current admission and acceptance gates pass.
+
+No new decision, canonical spec edit or delegated implementation change was
+needed. This update changes only the planning relay: existing shared/Boss/
+Feature/Watchdog/War Room DESIGN and landscape/context, container, component,
+native Code, persistence and recovery coverage remains applicable. No new source
+symbols or interfaces are proposed, so no DESIGN/C4 publication is warranted;
+final exact-candidate navigation remains an explicit gap. No runtime tests were
+rerun because no runtime, tests, design or model bytes changed. Planning
+verification: `git diff --check`.
