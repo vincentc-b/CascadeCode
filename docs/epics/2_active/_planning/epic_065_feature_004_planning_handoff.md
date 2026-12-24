@@ -1150,3 +1150,28 @@ needs no edit or publication. No canonical spec revision or new decision is
 needed. Epic did not rerun runtime tests; child reproduction remains attributed
 to its committed report. Final architecture and exact-candidate acceptance
 remain with Feature 004.
+
+## Architect reconciliation: observe the current merge before acceptance proof
+
+Epic Architect inspected Feature revision
+`aaa24acc00970abe870f98b94bea52d870238584` and the committed Task 004 finding
+at `1d41d99bcbc8b789849224d169eb2dbda2f3357d`. In
+`_apply_review_observations`, a closed record without a current snapshot is
+assigned `acceptance_wait=refresh_merge_observation` and the loop continues.
+The record therefore does not reach `_proven_acceptance`, exact accepted-merge
+identity, CI, Epic reachability or completion in this reproduction.
+
+This orders, rather than changes, `dec_042`: guarded fixture correction must
+first preserve the missing-observation refusal and supply a current merged
+observation, then prove the current-generation accepted identity, exact
+merge-SHA CI/results, Epic integration and once-only completion across replay.
+A CI-only amendment remains insufficient. Feature 004 Lead owns correction
+routing; Task 004 remains independent and must verify the exact integrated
+candidate and retained negative controls.
+
+The reviewed change is evidence-only and touches no product source, DESIGN.md
+or C4 model. Landscape/context responsibilities, containers, component
+interfaces, persistence/recovery behavior and native Boss/Watchdog Code views
+remain accurate. No architecture publication or new decision is warranted.
+All existing Boss, admission, authority, provenance, UI, human, CI and F1-F5
+holds remain open.

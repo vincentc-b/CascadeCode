@@ -1816,3 +1816,25 @@ Task 004 retains sole F1–F5 fallback ownership. No new decision, canonical spe
 lifecycle or architecture change is needed. Existing shared/Boss requirements
 and source gates were reviewed; no DESIGN/C4 publication or runtime rerun is
 warranted for this evidence-only clarification.
+
+## Architect reconciliation: current observation is the first acceptance gate
+
+Epic Architect verified the committed finding at `1d41d99bc` against
+`_apply_review_observations` on Feature revision `aaa24acc0`. A closed record
+with no current merge snapshot receives
+`acceptance_wait=refresh_merge_observation` and exits that iteration before
+`_proven_acceptance`. The focused reproduction therefore establishes an
+observation refusal first; accepted identity, exact merge-SHA CI, target
+reachability and durable completion remain required downstream evidence.
+
+`dec_042` remains authoritative with this explicit ordering. Feature 004 Lead
+owns guarded correction routing. Task 004 independently verifies the exact
+integrated candidate, missing-observation refusal, current merged observation,
+exact acceptance evidence, Epic inclusion and once-only replay. A CI-only
+fixture amendment does not satisfy the observed gate.
+
+This is an evidence-only reconciliation. The existing landscape/context,
+container, component, persistence/recovery and native Code views already cover
+the refusal and replay contract. No DESIGN.md/C4 edit, publication, new
+architecture decision or acceptance change is warranted; every recorded hold
+remains open.
