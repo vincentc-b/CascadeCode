@@ -349,6 +349,12 @@ only after that receipt and stable event exist. A live graph owner is joined or
 deferred without a competing kickoff. Its result exposes the accountable owner,
 selected operation, action/generation, request, admission, acknowledgement,
 execution, wait/refusal and verification states separately.
+For ordinary recovery of a completed Feature with a registered open review,
+`supervise_child` also reads the canonical owner document and invokes the
+shared [review-health observation](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+Current actionable evidence reaches the same durable admission and queue
+adapter; a healthy or unavailable review returns the observed outcome and
+prerequisite. This preserves the accepted Feature and Task history.
 For a direct Feature owning a completed-parent Task mismatch,
 [_recover_feature_lifecycle_mismatch](../team_supervision.py) verifies the exact
 registered owner, direct Task relationship, and current durable generation,

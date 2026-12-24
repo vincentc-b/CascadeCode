@@ -558,6 +558,25 @@ def test_snapshot_outage_is_a_transient_wait_without_an_action(
     ]
 
 
+def _register_health_checkouts(root: Path) -> None:
+    """Give evidence routing the actual pair instead of a single-checkout rebase fixture."""
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+
+    _git(root, "checkout", "--detach")
+    entries = []
+    for tier, identifier, branch in (
+        ("epic", "epic_035", "epic/epic_035"),
+        ("feature", "feat_035_001", "feat/feat_035_001"),
+    ):
+        path = integration_worktree_path(tier, identifier, trunk=root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _git(root, "worktree", "add", str(path), branch)
+        entries.append(IntegrationWorktree(tier, identifier, branch, path, _git(path, "rev-parse", "HEAD")))
+    save_registry(root, entries)
+
+
 def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluates_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -565,6 +584,7 @@ def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluate
     import cascade.team_supervision as team_supervision
 
     root, turn = _execution_ready_turn(tmp_path)
+    _register_health_checkouts(root)
     monkeypatch.setattr(review_health, "detect_forge", lambda _root: "github")
     run = {"id": 41}
 
@@ -577,6 +597,8 @@ def test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluate
         return {
             "state": "open",
             "mergeability": "mergeable",
+            "source_branch": "feat/feat_035_001",
+            "target_branch": "epic/epic_035",
             "source_revision": turn.observed_source_sha,
             "target_revision": turn.observed_target_sha,
             "required_check_results": {
@@ -666,6 +688,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     import cascade.team_supervision as team_supervision
 
     root, turn = _execution_ready_turn(tmp_path)
+    _register_health_checkouts(root)
     review_path = root / ".cascade" / "reviews.json"
     review_rows = json.loads(review_path.read_text())
     review_rows["feat_035_001"].update(
@@ -840,7 +863,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert replay["wait_type"] == "repair_generation_reused"
     assert changed["wait_type"] == "repair_writer_active"
     assert source_changed["wait_type"] == "evidence_unavailable"
-    assert target_changed["reason"] == "current_candidate_pair_unproven"
+    assert target_changed["reason"] == "stale_target_head"
     assert (
         first_observation["blocker_identity"] == changed_observation["blocker_identity"]
     )
@@ -851,10 +874,9 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert source_observation == changed_observation
     assert target_observation == changed_observation
     persisted = json.loads(review_path.read_text())["feat_035_001"]
-    assert persisted["periodic_check"]["outcome"] == "unavailable"
-    assert persisted["periodic_check"]["reason"] == "current_candidate_pair_unproven"
-    assert persisted["unproven_target_source"] == turn.observed_source_sha
-    assert reconcile_open_review_health(root)[0]["reason"] == "current_candidate_pair_unproven"
+    assert persisted["target_head"] == turn.observed_target_sha
+    assert persisted["periodic_check"]["outcome"] == "actionable_failure"
+    assert reconcile_open_review_health(root)[0]["reason"] == "stale_target_head"
     assert target_action["attempt_count"] == 0
     assert first_observation["feature_id"] == "feat_035_001"
     assert first_observation["dependent_feature_id"] == "feat_035_002"
@@ -1301,8 +1323,8 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory):
     assert read_incident_budget(action_id, root=root) == budget
 
 
-@pytest.mark.parametrize("mandatory", [False, True])
-def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch, mandatory):
+@pytest.mark.parametrize(("mandatory", "registry_regression"), [(False, False), (True, False), (True, True)])
+def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path, monkeypatch, mandatory, registry_regression):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
     from cascade.feature.repair import feature_repair_actions
@@ -1316,7 +1338,7 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     epic, feature = "epic_035", "feat_035_001"
     source, target = f"feat/{feature}", f"epic/{epic}"
     add_doc(root, id=epic, title="Epic", tier="epic", status="active")
-    add_doc(root, id=feature, title="Feature", tier="feature", status="active", parent=epic)
+    add_doc(root, id=feature, title="Feature", tier="feature", status="completed" if registry_regression else "active", parent=epic)
     doc = read_doc(feature, root=root)
     doc.meta.approved_at = datetime.now(timezone.utc)
     write_doc(doc, root=root)
@@ -1393,6 +1415,31 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert not wakeups
     conflict = not mandatory
     pipeline_status = "failed"
+    if registry_regression:
+        from cascade.review import review_record_for_feature
+        original = review_record_for_feature(feature, root=root)
+        approved_at = read_doc(feature, root=entries[1].path).meta.approved_at
+        # The real strict registry reader must yield a typed wait and leave
+        # malformed evidence intact, even with a current mandatory red.
+        registry = root / ".cascade/worktrees.json"
+        before = registry.read_bytes()
+        malformed = b"{invalid canonical registry"
+        registry.write_bytes(malformed)
+        try:
+            unavailable = reconcile_open_review_health(root)[0]
+            assert unavailable["outcome"] == "waiting"
+            assert unavailable["reason"] == "review_checkout_registry_unavailable"
+            assert registry.read_bytes() == malformed
+            assert not feature_repair_actions(feature, root=root)
+            assert not wakeups
+            current = review_record_for_feature(feature, root=root)
+            for field in ("url", "source_head", "target_head", "current_generation"):
+                assert current.get(field) == original.get(field)
+            assert read_doc(feature, root=entries[1].path).meta.approved_at == approved_at
+            assert not read_events(feature, 0, root=root)[0]
+        finally:
+            registry.write_bytes(before)
+        return
     if mandatory:
         import cascade.feature.repair as repair_module
         with monkeypatch.context() as live:
@@ -1409,8 +1456,12 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         assert prepared[0]["incident_budget_id"]
     first = reconcile_open_review_health(root)[0]
     assert first["outcome"] == "routed", repr(first)
+    admitted, = feature_repair_actions(feature, root=root)
+    approved_before_replay = read_doc(feature, root=entries[1].path).meta.approved_at
     if mandatory:
+        from cascade.task.incident_budget import read_incident_budget
         assert first["action_id"] == prepared[0]["action_id"]
+        budget_before_replay = read_incident_budget(admitted["incident_budget_id"], root=root)
     # The owner has been scheduled but no provider has been invoked. Reload
     # the observer, then rejoin the persisted generation from two callers.
     import importlib
@@ -1433,8 +1484,12 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
     assert wakeups == [feature]
     actions = feature_repair_actions(feature, root=root)
     assert len(actions) == 1
+    for field in ("request_id", "request_digest", "generation", "approval_reference",
+                  "scope_reference", "source_head", "target_head", "incident_budget_id"):
+        assert actions[0].get(field) == admitted.get(field)
+    assert read_doc(feature, root=entries[1].path).meta.approved_at == approved_before_replay
     if mandatory:
-        from cascade.task.incident_budget import read_incident_budget
+        assert read_incident_budget(actions[0]["incident_budget_id"], root=root) == budget_before_replay
         assert actions[0]["request_evidence"]["check_request"]["mandatory_runs"]["pipeline"]["generation"] == 10
         assert read_incident_budget(actions[0]["incident_budget_id"], root=root)["status"] == "active"
         from cascade.agent.graph_turn import _mandatory_repair_turn
