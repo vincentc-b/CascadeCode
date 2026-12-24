@@ -2982,3 +2982,60 @@ human decision is currently needed. Verification: canonical action record,
 exact idempotent disposition replay, historical Feature/review evidence,
 canonical child inspection, affected design/source anchors, changed-path
 inventory and `git diff --check`. Release this parent turn for owner delivery.
+
+## Manager checkpoint: generation-1 guarded refusal and Boss routing
+
+Invoked the registered direct-parent disposition tool for generation 1,
+`feature_repair:feat_065_002:7e1a56c87ab874c089757c7f`, using its full canonical
+action snapshot and the original generation-2 disposition's complete accepted
+PR #378 evidence references. Exact returned disposition:
+
+```json
+{"ok":false,"generation":1,"phase":"refused","blocker":"repair_generation_superseded","next_action":"join_current_repair_generation","next_prerequisite":"join_current_repair_generation","replayed":false,"admitted":false,"executed":false,"verified":false,"refused":true}
+```
+
+Generation 2 remains `superseded_unexecuted`; generation 1 remains `waiting`.
+The guard refuses an older request when any higher generation exists. No direct
+ledger mutation or internal lifecycle invocation bypassed the registered tool.
+
+The operator reports independent Watchdog `accepted_original_review_proven`
+and Boss resurrection of generation 1 with `refresh_review_observation` and
+`completion_event_missing`. In this checkout,
+`cascade/boss/rollup.py::_current_open_review_postcheck_matches` filters terminal
+actions before selecting the greatest generation. `current_feature_obligation`
+already excludes older waiting actions when a newer generation exists, so the
+reported running behavior also needs exact runtime/source reconciliation.
+Accepted-source, merge, exact-SHA CI, target and independent Watchdog proof
+remain mandatory.
+
+Direct relay `epic065-gen1-superseded-selection-defect` returned
+`not found: boss`; relay `epic065-boss-old-generation-refusal` returned
+`not found: supervisor`. Feature 002 request
+`epic_065:epic065-gen1-guard-refusal-boss-routing` was enqueued with the exact
+refusal, defect anchors, supported-recovery request and requirement for an
+authorized corrective owner plus separate exact-candidate independent
+verification if needed. This is coordination, not a correction assignment or
+verified recovery. A reachable Boss/supervisor route remains a blocker.
+
+One current completion-rollup retry returned `ok=false`,
+`outcome=pending_or_retryable`, `durable_result=false`,
+`reason=pending_feature_review`, `blocker_ids=[]`, `review_url=null`, generation
+`sha256:eb57223e7fbb5221faad309b54632bc339b3ffe90229d402ce0e1faccc2483f4`.
+Publication remains ineligible; no MR or publication retry followed.
+
+Reviewed `cascade/epic/DESIGN.md` and `cascade/boss/DESIGN.md` against adapter,
+disposition, obligation and closeout source in `cascade/team_supervision.py`,
+`cascade/feature/repair.py`, `cascade/boss/rollup.py` and
+`cascade/epic/recovery.py`. Only this planning record changes. No implementation,
+actor, runtime/data boundary, component, source symbol, persistence or recovery
+algorithm is delivered, so existing landscape/context, container, component and
+native Code views need no edit for this checkpoint. The reported code/design
+mismatch remains open for authorized correction; architecture reconciliation is
+not claimed. No runtime tests were rerun because candidate code is unchanged.
+
+Owner: Boss/supervisor for supported recovery and correction routing; Feature
+002 for queued receipt/relay; Epic Manager for closure coordination. ETA depends
+on that routing and durable acceptance evidence. All existing approval,
+verification, F1–F5, provenance/current-authority, recovery-authorization,
+UI/native-navigation, live GitHub, human-review and accepted-CI gates remain.
+Release this turn for owner delivery; retry publication when gates permit it.
