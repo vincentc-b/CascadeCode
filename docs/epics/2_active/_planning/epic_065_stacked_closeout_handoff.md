@@ -1088,3 +1088,22 @@ authority. No new verifier, lifecycle transition, recovery action, scope or
 approval is created by this relay. The detailed source/design review and
 no-change C4 rationale are in the
 [Feature 003 handoff](epic_065_feature_003_planning_handoff.md#manager-relay-original-approval-and-material-scope).
+
+## Architect relay: Feature 003 proof boundary
+
+Epic Architect decision `dec_020` accepts Feature 003's reported plan as the
+bounded basis for its existing runtime, publisher and independent-verification
+Tasks, while retaining exact Feature architecture publication as the dispatch
+gate. The repair action, authority event/introduction and exact reserved child
+prove child authority; an authenticated accepted-scope receipt and exact current
+material comparison separately prove unchanged scope. Neither proof substitutes
+for the other. Missing provenance, changed material, stale generation, lost
+authority or an unrelated child remains fail-closed without fixture renewal or
+fabricated approval.
+
+Feature 003 must return independent exact-candidate F2 evidence to Feature 002.
+That evidence cannot close F1, F3, F4 or F5 by inference. Feature 002 retains its
+legacy provenance prerequisite and Feature 004 retains integrated convergence
+and closeout. The detailed full-stack inventory, verification requirements and
+no-change rationale for this planning relay are recorded in the
+[Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-authority-and-scope-remain-separate).

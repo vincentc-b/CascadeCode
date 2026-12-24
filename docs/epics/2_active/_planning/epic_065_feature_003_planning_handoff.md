@@ -150,3 +150,49 @@ no actor, runtime, store, component interface, declaration or behavior; all C4
 levels and owning designs therefore need no edit for the relay. The existing
 Task-owned impact inventory still applies to any implementation. No runtime,
 browser or architecture tests were rerun and no new publication is claimed.
+
+## Architect disposition: authority and scope remain separate
+
+Epic Architect decision `dec_020` accepts reported Feature plan `7472db587` as
+the bounded planning basis for its three existing Tasks. This is not Feature
+architecture publication or dispatch approval. The Feature Architect must still
+publish the exact current plan, design and model tuple through the normal guarded
+workflow before Task execution.
+
+Task 001 must preserve two independent proofs. The current repair action,
+original approval timestamp, authority event and introduction, and exact named
+or persisted child establish repair-child authority. An authenticated accepted
+scope receipt and an exact comparison with current material establish unchanged
+material scope. `repair_task_authorized` cannot substitute for the latter, and a
+scope digest cannot authorize a different child. Missing provenance, changed
+material, a stale generation, lost authority or an unrelated child must retain
+the typed refusal or ordinary approval path. No fixture renewal, synthesized
+receipt or wider scope exclusion is permitted.
+
+The proposal's full-stack ownership is sound. Landscape/context remain unchanged
+because the same owner roles, provider and forge participate. Containers remain
+unchanged because the same supervisor/runtime, repositories/worktrees and
+durable action/receipt stores are used. Task 001 owns any actual collaborator or
+declaration changes in `cascade-team-components`,
+`cascade-supervisor-components`, `cascade-agent-code`, `cascade-feature-code`,
+`cascade-epic-code`, `cascade-task-code` and `cascade-watchdog-code`. Task 002
+owns shared/tier publisher interfaces and `cascade-teams-code`. Task 003 owns
+independent exact-candidate behavior and navigation verification. Component,
+Code and owning DESIGN.md edits are required only where the implementation
+changes the real contract, collaborator, persistence or source symbol.
+
+Reviewed the Feature plan, shared and Feature approval/repair designs,
+`repair_task_authorized`, `repair_event_authorizes`, `_dispatch_task`, the two
+component views and the six named native Code views. The current architecture
+contract suite passed 5 tests. No product, DESIGN.md or C4 edit is warranted for
+this planning disposition itself. Final publication and closeout must still
+trace normal, refusal and crash/restart behavior; verify source symbols and
+declaration kinds; and exercise context through Code, Level up, deep links,
+pinned source, stale-anchor controls, bounded rendering and warm reuse on the
+exact tuple.
+
+Feature 002 retains F1–F5 and the unauthenticated legacy-provenance blocker.
+Feature 003 must return its F2 causal evidence without claiming predecessor
+acceptance. Feature 004 retains integrated convergence and accepted-review
+closeout. No duplicate correction, verifier, lifecycle transition, approval or
+recovery action is authorized by this decision.
