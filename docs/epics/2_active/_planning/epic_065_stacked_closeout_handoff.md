@@ -2804,3 +2804,53 @@ without an actionable authenticated request. Verification: canonical children,
 supervision, rollup/recovery receipts, source and integrated-report inspection,
 changed-path inventory and `git diff --check`. Release the parent turn for
 owner responses and supervisor integration.
+
+## Architect checkpoint: pending-input gate and stale branch-update receipt
+
+Canonical inspection at Epic HEAD `6008e8d3a` confirms all five Features remain
+completed and incident-free. `supervise_child(feat_065_002, inspect)` reports no
+incident, while a fresh guarded recovery request still returns
+`pending_feature_result`, `durable_result=false`. Request
+`epic_065:architect-rollup-generation-5c7c1a0a` was queued to Feature 002 for
+the durable original-repair reconciliation receipt or the exact unavailable
+operation and prerequisite. This request does not establish acceptance or
+authorize reopening or duplicate work.
+
+The current audit generation is
+`sha256:5c7c1a0abb2f4ed55e9a48b45db3ff4d56de68be004511161eeff0438fb5fc2d`.
+Its parent action is `deliver_pending_input`, state `gated`, reason
+`pending_input`; its only unresolved reference is
+`epic_065:integration_branch_update`. Consequently, a fresh
+`reconcile_completion_rollup` call refuses with `Epic recovery action is no
+longer admitted`. This is an admission-state change, not proof that Feature 002
+reconciled or that the prior `child_repair_verification_pending` result cleared.
+
+Read-only inspection of the existing branch-update action shows four historical
+attempts, all terminal `busy`, with recovery state `awaiting_owner_decision`.
+The Epic branch is 271 commits ahead of `main` and zero behind; both `main` and
+`origin/main` are ancestors of Epic HEAD. There is therefore no current Git
+content merge to perform or conflict to resolve. The supervisor must resume the
+same durable action at an idle graph boundary so it can record the no-op/current
+branch result; this active planning turn must not consume another known-busy
+attempt. The completion rollup should be retried only after that receipt and the
+Feature 002 owner response are integrated.
+
+Decision `dec_047` remains authoritative. The independently tested correction
+commit changes only `tests/boss/test_completion_reconcile.py`; its report is in
+Epic ancestry. From that candidate through current HEAD, no runtime,
+`DESIGN.md`, C4 model, interface, persistence, recovery or source-symbol bytes
+changed. Existing landscape/context, container, component and native
+`cascade-boss-code` / `cascade-watchdog-code` views still describe the accepted
+merge identity, exact-SHA checks, observation refresh and fail-closed completion
+flow. No DESIGN/C4 amendment, publication or repeated runtime test is warranted.
+
+Owner: supervisor for the idle-boundary
+`epic_065:integration_branch_update` receipt; Feature 002 for durable repair
+reconciliation; Epic Manager for closure coordination. No new human decision is
+currently actionable. Closure ETA depends on those receipts and the already
+recorded contention, F1–F5, provenance/authority, recovery-authorization,
+UI/native-navigation, live GitHub, human-review and accepted-CI gates. Epic PR
+publication remains gated. Verification: canonical document/children,
+supervision/recovery/admission receipts, durable action history, Git ancestry,
+full-stack design/source links, changed-path inventory and `git diff --check`.
+Release this parent turn for supervisor delivery and owner response.
