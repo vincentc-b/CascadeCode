@@ -898,6 +898,8 @@
         render(true);
         postJson("/api/approve_feature", {
           id: workId,
+          ...(state.readiness.approval && state.readiness.approval.revision
+            ? {expected_scope_revision: state.readiness.approval.revision} : {}),
           ...(submittedContext ? { review_context: submittedContext } : {}),
         }, LIFECYCLE_ACTION_MS)
           .then(function (body) {

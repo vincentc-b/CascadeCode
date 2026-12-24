@@ -778,6 +778,11 @@ loads and visibly presents its scoped review tuple, then submits that same tuple
 Its row-local status renders the typed approval result, canonical approval state,
 explanation, affected work IDs, execution state, and readiness reasons. A timeout
 or disconnect requires a fresh canonical board read before retry becomes available.
+The same approval control is available on an ordinary active Feature when its
+scope receipt is stale or unavailable. Renewal submits the displayed scope
+revision and retains the previous approval history without changing the plan
+commit. Backlog Task rows show the persisted planning dispatch refusal, including
+architecture publication and approval waits, before an execution attempt exists.
 
 `DEC-WARROOM-LIFECYCLE-FEEDBACK-001`: The 10-second read deadline is not a
 suitable mutation deadline: recorded activation and approval requests lasted
