@@ -149,6 +149,14 @@ passive; actionable evidence joins one durable owner request with finite budgets
 backoff and a single writer. War Room reads that state and identifies the next
 concrete actor/prerequisite.
 
+### Mandatory-restoration prerequisite sequencing
+
+The shared check-conclusion correction required before publication acceptance belongs to active Feature 003, through a bounded corrective plan and normal Feature Lead/Architect approval, architecture publication and dispatch guards. This supersedes the implementation assignment to Feature 004 in decisions dec_025/dec_026; it does not change Feature dependencies or permit early Feature 004 dispatch. Feature 003 must deduplicate corrective work, preserve completed implementation Tasks and Task 003's immutable independent evidence, and use the supported independent-verification lifecycle on the exact corrected integrated candidate.
+
+The correction spans `cascade/tracking.py::_check_state`/`_github_check_results` and `cascade/watchdog/incident_postcheck.py::record_mandatory_check_restoration`: preserve fresh raw conclusion/provenance or an explicit actual-pass predicate so only a fresh passing original mandatory run restores checks, even with known-empty forge-required policy. Keep optional/forge-only semantics, original review/pair, policy, producer, distinct run generation, authority and finite budgets. Require true-success and skipped/neutral, missing/pending/cancelled/stale/moved refusals, plus persisted Watchdog/War Room agreement after reload.
+
+Feature 003's corrective plan owns shared/Watchdog DESIGN reconciliation, snapshot/normalization/restoration native `cascade-watchdog-code` declarations and source contract, source-linked normal/refusal/restart flows, and exact-candidate navigation evidence. Landscape/context and containers retain the same actors, runtime and stores; components retain snapshot/restoration and read-only projection responsibilities. Code and behavioral views change with the actual correction. War Room design and Code views require updates only for changed consumers, otherwise a concrete source-grounded no-change disposition. Feature 004 consumes the delivered correction and retains independent integrated convergence, audit and closeout acceptance after Feature 003 completes. Live GitHub authority, legacy provenance and all existing acceptance holds remain separate.
+
 ### Architecture proposal and implementation ownership
 
 The committed [architecture proposal and diagram-impact inventory](_planning/epic_065_architecture_proposal.md)
