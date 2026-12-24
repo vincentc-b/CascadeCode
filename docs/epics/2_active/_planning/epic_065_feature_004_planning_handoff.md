@@ -108,6 +108,64 @@ views. The observed manifest does not establish the approved Impeccable archive
 and engine locations; record that evidence gap and route exact acquisition
 requirements normally. No dependency installation or upgrade is authorized.
 
+## Architect review and dispatch gate
+
+Epic Architect decision `dec_030` accepts the Task 002/Task 004 ownership in
+`dec_029`; it does not accept the current Feature proposal for dispatch. The
+active Feature spec and its architecture-review draft still say Feature 003
+owns mandatory conclusion normalization and restoration. Feature 004 must
+replace that stale routing through its own guarded `write_doc` and Task-contract
+workflow, then publish the exact committed proposal through the Feature
+architecture gate. Completed Feature 003 evidence remains an input and cannot
+be edited or represented as corrected-candidate acceptance.
+
+Current source confirms the first divergent interface. [`_check_state`](../../../../cascade/tracking.py)
+normalizes `neutral` and `skipped` to `success`; [`_github_check_results`](../../../../cascade/tracking.py)
+persists only that normalized status; and
+[`record_mandatory_check_restoration`](../../../../cascade/watchdog/incident_postcheck.py)
+accepts `status == success` after joining exact pair, policy, producer and
+distinct-run identity. The source contract therefore needs to preserve an
+explicit actual-pass outcome or predicate at the normalization boundary. A
+global status rewrite is acceptable only if the final diff proves optional,
+forge-only and non-mandatory consumers retain their documented semantics.
+Candidate validation, publication or a known-empty forge-required policy never
+substitutes for an actual passing project-mandatory run.
+
+The final execution trace must be inspectable from the fixed forge adapter
+through `merge_request_snapshot`, persisted review evidence, the original
+mandatory request, exact publication, fresh restoration and the action-ledger
+receipt consumed by Watchdog and War Room. It must explain inputs, outputs,
+registry/action-ledger state, interruption before and after each durable write,
+restart/replay, movement and malformed-evidence refusal, and single-writer/CAS
+gates. If Task 002 changes `_check_state` or `_github_check_results`, add or
+update native `cascade-watchdog-code` nodes for those real functions and link
+them to the existing snapshot and restoration nodes. A description on
+`merge_request_snapshot` alone is insufficient implementation coverage for a
+changed normalization function. If the persisted receipt/projection shape is
+unchanged, record the concrete War Room design and `cascade-dashboard-code`
+no-change reason; otherwise reconcile both consumer interfaces and their source
+anchors.
+
+Full-stack impact remains bounded: `cascade-landscape`, `cascade-context` and
+`cascade-containers` are unchanged because no actor, forge, service, worktree or
+store boundary changes. Component ownership also remains Watchdog normalization
+and postcheck with War Room as a read-only consumer. Component relationships,
+native Code declarations, `cascade/DESIGN.md`, `cascade/watchdog/DESIGN.md` and
+any changed War Room contract must match the final interface. Task 004 must
+independently exercise true success plus skipped, neutral, missing, pending,
+cancelled, stale/moved and malformed controls on the exact integrated candidate,
+then verify context-to-Code navigation, Level up, deep links, pinned sources and
+warm render reuse.
+
+Architect review resolved the named source declarations and traced the current
+normalization/restoration path against `cascade-watchdog-code`. The existing
+model has snapshot and restoration nodes but no dedicated `_check_state` or
+`_github_check_results` declarations, so Task 002 must make an explicit final-
+diff Code-view decision. The current parent-only routing introduces no design
+or model change to publish from the Epic checkout. Feature publication remains
+blocked on its corrected committed plan/design/model tuple and normal Lead and
+Architect approval.
+
 ## Manager review and limits
 
 Reviewed canonical Epic/Features and inventory through Cascade, Feature 003
