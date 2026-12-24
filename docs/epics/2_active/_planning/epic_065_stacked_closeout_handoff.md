@@ -1437,3 +1437,16 @@ until a concrete runtime correction is proposed. Feature 004 remains active
 without a supervision incident; Tasks remain undispatched. F1–F5, legacy
 provenance/current authority, live forge authorization, UI evidence, human
 review/merge and accepted-CI gates remain open.
+
+
+## Manager relay: reported Task 001 activation
+
+Feature 004 reports Task 001 running/in_progress attempt 1 on `846984d1d`.
+Epic inspection confirms the Feature active without incidents, but does not
+independently prove Task admission authority or recovery of the terminal
+publication/render pair. The earlier all-backlog observation is superseded by
+the Feature report. Leave existing execution with its Task and supervisor;
+request the durable admission/recovery disposition at the next safe handoff.
+No interruption, redispatch, publication replay, approval waiver or new Task is
+requested. `dec_034/035`, exact-tuple preservation, and all separate acceptance
+holds remain authoritative. See the [activation observation](epic_065_feature_004_planning_handoff.md#manager-observation-task-001-activation-reported).

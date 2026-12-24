@@ -445,3 +445,31 @@ every C4 level, so this coordination disposition requires no DESIGN/model edit
 or render. `supervise_child(inspect)` reports Feature 004 active with no
 incidents. Task and acceptance ownership and all existing holds remain as
 recorded above.
+
+
+## Manager observation: Task 001 activation reported
+
+Feature 004 message `feat_065_004:feat004-task001-active-846984d1` reports
+Task 001 active, running/in_progress attempt 1 on parent `846984d1d`, with a
+clean integration checkout. This supersedes the earlier reported all-backlog
+execution observation; it does not establish recovery of either historical
+architecture operation. Epic `list_children` confirms Feature 004 active;
+`supervise_child(inspect)` reports no incidents. Those Epic observations do not
+independently expose Task activation authority or publication readiness.
+
+Leave the existing execution with Task 001 and its supervisor. No interruption,
+redispatch, retry, new Task or approval change is requested. At the next safe
+handoff, the owning supervisor/Feature must reconcile the activation with
+`dec_034/035` by identifying the durable admission evidence and any supported
+publication recovery receipt or authorized corrective route. Preserve the exact
+plan, architecture, request, tuple and failed receipts recorded above. Activation
+alone does not waive the publication prerequisite or authorize later dispatch;
+no recovered review unit or independent acceptance is claimed here.
+
+Task 002 remains the sole mandatory-result correction and Task 004 remains the
+independent integrated verifier. F1–F5, authenticated legacy provenance/current
+authority, live GitHub authority, verified UI inputs/evidence, human review/merge
+and accepted-CI holds remain open. This observation changes no scope, dependency,
+architecture, or lifecycle state. All C4 levels and owning designs remain
+unchanged because no source, interface or behavioral proposal is introduced;
+no runtime checks or render were needed for this planning-only update.
