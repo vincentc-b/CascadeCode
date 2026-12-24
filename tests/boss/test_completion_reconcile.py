@@ -134,42 +134,62 @@ def test_reconcile_completes_only_after_accepted_merge_reaches_epic_target(
     base = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
     ).stdout.strip()
-    subprocess.run(["git", "branch", "epic/epic_001", base], cwd=root, check=True)
     (root / "delivery.txt").write_text("delivery\n", encoding="utf-8")
     commit_board(root, "accepted merge")
     accepted = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
     ).stdout.strip()
     subprocess.run(["git", "branch", "feat/feat_001", accepted], cwd=root, check=True)
-    review._store_review_generation(
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    epic = create_integration_worktree(
+        "epic", "epic_001", branch="epic/epic_001", base_ref=base, trunk=root
+    )
+    record = review._store_review_generation(
         root,
         "feat_001",
         {
             "url": "https://example.test/pulls/2",
+            "forge": "github",
+            "number": "2",
             "source_branch": "feat/feat_001",
             "target_branch": "epic/epic_001",
             "source_head": accepted,
             "target_head": base,
-            "closed": True,
         },
         generation=1,
         action_id="repair:1",
     )
-    review._update_record(
-        root,
-        "feat_001",
-        {
-            "accepted_merge_sha": accepted,
-            "accepted_source_head": accepted,
-            "accepted_target_head": base,
-            "reconciliation_status": "accepted",
+    heads = {"available": True, "source_head": accepted, "target_head": accepted}
+    snapshot = {
+        "state": "merged",
+        "url": record["url"],
+        "source_branch": record["source_branch"],
+        "target_branch": record["target_branch"],
+        "source_revision": accepted,
+        "target_revision": accepted,
+        "merge_sha": accepted,
+        "post_merge_ci": {
+            "state": "green",
+            "merge_sha": accepted,
+            "observed_target_sha": accepted,
+            "required_check_policy": {**heads, "required": ["ci"]},
+            "required_check_results": {
+                **heads,
+                "statuses": {"ci": "success"},
+                "checks": {
+                    "ci": {"status": "success", "source_head": accepted, "generation": 1}
+                },
+            },
         },
-    )
+    }
+    assert review._accept_current_review_generation("feat_001", record, snapshot, root=root)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _root, _mr: snapshot)
     monkeypatch.setattr(review, "review_enabled", lambda _root: True)
 
     assert reconcile_completion(root)["features"] == []
     subprocess.run(
-        ["git", "branch", "-f", "epic/epic_001", accepted], cwd=root, check=True
+        ["git", "merge", "--ff-only", accepted], cwd=epic.path, check=True
     )
     assert reconcile_completion(root)["features"] == ["feat_001"]
     assert reconcile_completion(root)["features"] == []
