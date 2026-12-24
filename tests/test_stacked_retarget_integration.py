@@ -17,13 +17,29 @@ from cascade.stacked_dispatch import (
 from cascade.war_room.room_settings import write_stacked_pr_enabled
 from cascade.watchdog.dispatch import dispatch_feature
 from cascade.workspace.integration_worktree import integration_branch
+from tests.feature.test_recovery import _select_roles
 from tests.support import add_doc, approve_board_feature, make_repo
+from tests.test_approval_selection_gate import _inventory
+
+
+@pytest.fixture(autouse=True)
+def _scripted_provider_inventory(monkeypatch):
+    """Run actual activation and Feature dispatch without a live provider."""
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+
+    inventory = _inventory("offered")
+    monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility",
+                        lambda _: ProviderCompatibilityEvidence(True, True, True))
 
 
 def _activate_and_open_epic(root: Path, epic_id: str = "epic_001") -> None:
     from cascade.watchdog.dispatch import activate_epic
 
     add_doc(root, id=epic_id, title="Epic", tier="epic", status="ready_to_plan")
+    _select_roles(root, epic_id, "epic_manager", "epic_architect",
+                  "feature_lead", "feature_architect", "swe")
     assert activate_epic(epic_id, "human", root=root).ok
 
 
@@ -221,6 +237,7 @@ def test_three_feature_chain_uses_direct_predecessor(tmp_path: Path) -> None:
         parent="epic_001",
         depends_on=["feat_002"],
     )
+    _select_roles(root, "feat_003", "feature_lead", "feature_architect", "swe")
     approve_board_feature(root, "feat_003")
 
     assert dispatch_feature("feat_003", "human", root=root).ok
@@ -252,6 +269,7 @@ def test_disabling_stacked_does_not_rewrite_existing_pr(tmp_path: Path) -> None:
     )
     _seed_predecessor = integration_branch("feature", "feat_001")
     _seed_review(root, "feat_001")
+    _select_roles(root, "feat_002", "feature_lead", "feature_architect", "swe")
     approve_board_feature(root, "feat_002")
     assert dispatch_feature("feat_002", "human", root=root).ok
     _seed_review(
@@ -273,6 +291,7 @@ def test_disabling_stacked_does_not_rewrite_existing_pr(tmp_path: Path) -> None:
         parent="epic_001",
         depends_on=["feat_002"],
     )
+    _select_roles(root, "feat_003", "feature_lead", "feature_architect", "swe")
     approve_board_feature(root, "feat_003")
     blocked = dispatch_feature("feat_003", "human", root=root)
     assert blocked.ok is False

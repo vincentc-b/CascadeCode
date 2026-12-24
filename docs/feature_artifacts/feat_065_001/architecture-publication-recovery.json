@@ -1,0 +1,131 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "385cf9edef87e4b1178e34729550c8da767509c4",
+  "proposal": {
+    "owner_work_id": "feat_065_001",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/feature",
+    "design_owner_directory": "cascade/feature",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_065",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_065_001_admit_original_review_repairs_against_the_actual_registered_target.md",
+      "revision": "385cf9edef87e4b1178e34729550c8da767509c4",
+      "content_digest": "30a88a95cd12f47e305f9273f6230d10eb13562db70c3fa25aec458b74318680"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/feature",
+        "design_owner_directory": "cascade/feature",
+        "owning_work": "feat_065_001",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/feature/DESIGN.md",
+        "revision": "385cf9edef87e4b1178e34729550c8da767509c4"
+      },
+      "content_digest": "eb2589c4db4325c62c24a682c8f94925f79acf3eec607933c1b0e020d878eb5f"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade/feature",
+          "design_owner_directory": "cascade/feature",
+          "owning_work": "feat_067_002",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "385cf9edef87e4b1178e34729550c8da767509c4"
+        },
+        "content_digest": "dd1b7104451743034507c29ce9caa7d8d4d5427159bf0c5f444007297e287ab5"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "385cf9edef87e4b1178e34729550c8da767509c4"
+          },
+          "content_digest": "e1699f4fff039f8b1789d8df74de2d9ec17fc3fb5eb19bf652138ffcd602c469"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "385cf9edef87e4b1178e34729550c8da767509c4"
+          },
+          "content_digest": "a87f4b610a5f2f3ce31c1a1535816c1e7fe9e5e531d9d3d73e132ad6906619b4"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/feature",
+            "design_owner_directory": "cascade/feature",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "385cf9edef87e4b1178e34729550c8da767509c4"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "f81841a04a35cdc84ecee0628c581b9f016a70cac959caa0984cab82f2a95d23",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "ba4160904c7fcda578bb84f436aca830591892624efa745c7ea81deb287aed77",
+      "render_identity": "0e243b4d8fcf849844158508b0a5ed2bed9bb8af0ac6398623c6ae704ec6c209"
+    },
+    "requirement_citations": [
+      "REQ-FEATURE-REPAIR-002",
+      "REQ-FEATURE-REPAIR-003"
+    ],
+    "decision_citations": [
+      "DEC-FEATURE-REPAIR-001"
+    ],
+    "view_citations": [
+      "cascade-feature-code",
+      "cascade-watchdog-code",
+      "cascade-teams-code",
+      "cascade-epic-code"
+    ],
+    "affected_work_ids": [
+      "feat_065_001"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "Tasks 001 and 002 delivered registered source and target resolution, observation CAS, merge classification and lifecycle-locked admission through existing repair actions. The integrated native Code views expose these source functions and their callers within existing component, container and actor boundaries. The Feature, Watchdog, shared and Epic designs trace persistence, replay and typed refusal. Task 003 independently verified admission and navigation on the integrated bytes. Task 004 corrects only the shared design fragment pointing to Generation-bound late repair, with independent anchor and source-contract review required after delivery."
+  }
+}

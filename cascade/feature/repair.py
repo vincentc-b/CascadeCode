@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Mapping
 
-from cascade.board.errors import GitError
+from cascade.board.errors import BoardError, GitError
 from cascade.board.gitutil import head_sha, last_commit_touching, read_blob
 from cascade.board.parse import parse_doc, render_doc
 from cascade.board.store import save_doc
@@ -109,6 +109,7 @@ def _result(action: Mapping[str, Any], *, replayed: bool = False) -> dict[str, A
         "phase": action.get("phase"),
         "blocker": action.get("blocker"),
         "next_action": action.get("next_action"),
+        "classification": _copy(action["classification"]) if action.get("classification") else None,
         "evidence": {
             "authority_event_id": action.get("authority_event_id"),
             "introduction_commit": action.get("introduction_commit"),
@@ -145,6 +146,7 @@ def _typed_refusal(
         "blocker": refusal.code,
         "next_action": refusal.next_prerequisite,
         "next_prerequisite": refusal.next_prerequisite,
+        "classification": _copy(action["classification"]) if action and action.get("classification") else None,
         "evidence": {},
         "replayed": replayed,
         "requested": True,
@@ -238,9 +240,33 @@ def inspect_open_review_repair(
     repo = lifecycle_root(Path(root).resolve())
     action_id = _stable_action_id(feature_id, request_id)
     with task_lifecycle_read_lock(root=repo):
-        action = _actions(_read_payload(repo)).get(action_id)
-    if action is None:
-        return inspect_feature_repair(feature_id, request_id, root=repo)
+        actions = _actions(_read_payload(repo))
+        action = actions.get(action_id)
+        if action is None:
+            writer = max((row for row in actions.values() if row.get("kind") == "feature_repair"
+                          and row.get("feature_id") == feature_id and row.get("phase") in _ACTIVE_PHASES),
+                         key=lambda row: int(row.get("generation") or 0), default=None)
+            if writer is not None:
+                return _typed_refusal(writer["action_id"], _FeatureRepairRefusal(
+                    "repair_writer_active", "join_current_repair_generation"), action=writer, replayed=True)
+            candidate = None
+            try:
+                generation = 1 + max((int(row.get("generation") or 0) for row in actions.values()
+                                      if row.get("kind") == "feature_repair" and row.get("feature_id") == feature_id), default=0)
+                candidate = _prepare_open_review_action(
+                    feature_id, request_id, action_id=action_id, generation=generation,
+                    request=request, claim_owner=None, root=repo,
+                )
+                doc, owner_root = _current_feature(feature_id, repo)
+                _recheck_action(candidate, doc, owner_root=owner_root, task_id=None, root=repo)
+            except _FeatureRepairRefusal as refusal:
+                return _typed_refusal(action_id, refusal) | {
+                    "classification": candidate.get("classification") if candidate else None}
+            except (BoardError, FeatureRepairError):
+                return _typed_refusal(action_id, _FeatureRepairRefusal(
+                    "review_checkout_unavailable", "restore_canonical_feature_owner"))
+            return inspect_feature_repair(feature_id, request_id, root=repo) | {
+                "classification": candidate["classification"]}
     if action.get("request_digest") != _request_digest(request):
         return _typed_refusal(
             action_id,
@@ -352,6 +378,11 @@ def admit_open_review_repair(
     try:
         return feature_repair(
             feature_id, request_id, root=root, operation="admit", **kwargs
+        )
+    except BoardError:
+        return _typed_refusal(
+            _stable_action_id(feature_id, request_id),
+            _FeatureRepairRefusal("review_checkout_unavailable", "restore_canonical_feature_owner"),
         )
     except FeatureRepairError as exc:
         code = str(exc).replace(" ", "_")
@@ -765,6 +796,8 @@ def reserve_repair_child(
         raise FeatureRepairError(
             "feature repair action disappeared before child reserve"
         )
+    if (action.get("classification") or {}).get("lane") in {"mechanical", "bounded_semantic"}:
+        raise FeatureRepairError("reconciliation lane cannot reserve a repair Task")
     if verifier and (
         action.get("repair_route") != "open_review"
         or not action.get("final_validation")
@@ -1273,10 +1306,38 @@ def _admit_or_resume(
                     "feature repair claim is owned by another caller"
                 )
             action = existing
+            if open_request is not None and action.get("phase") in (
+                _ACTIVE_PHASES - {"prepared", "authority_recorded"}
+            ):
+                return _result(action, replayed=True)
         else:
             if resume:
                 raise FeatureRepairError("feature repair has not been admitted")
             if open_request is not None:
+                queued, _ = read_events(feature_id, 0, root=repo)
+                authorized_ids = {event.payload.get("action_id") for event in queued
+                                  if event.type == "FeatureRepairAuthorized"}
+                # A crash between preparation and authority may leave a
+                # stale prepared observation. Recheck its own gates before
+                # allowing the generation mechanism to replace it.
+                for row in actions.values():
+                    if (row.get("feature_id") != feature_id or row.get("kind") != "feature_repair"
+                        or row.get("repair_route") != "open_review" or row.get("phase") != "prepared"
+                        or row.get("action_id") in authorized_ids
+                        or any(row.get(field) for field in (
+                            "authority_event_id", "incident_budget_id", "claim_id", "claim_owner",
+                            "reserved_task_id", "introduction_commit",
+                        ))
+                        or row.get("request_authority") != open_request["authority"]):
+                        continue
+                    doc, owner_root = _current_feature(feature_id, repo)
+                    try:
+                        _recheck_action(row, doc, owner_root=owner_root, task_id=None, root=repo)
+                    except _FeatureRepairRefusal as refusal:
+                        if refusal.code in {"stale_review_evidence", "stale_source_head",
+                                             "stale_target_head", "stale_mandatory_check"}:
+                            row.update(phase="waiting", blocker=refusal.code,
+                                       next_action=refusal.next_prerequisite)
                 current = [
                     row
                     for row in actions.values()
@@ -1284,7 +1345,10 @@ def _admit_or_resume(
                     and row.get("feature_id") == feature_id
                     and (row.get("phase") in _ACTIVE_PHASES or (
                         row.get("phase") == "waiting" and (
-                            row.get("authority_event_id") or row.get("incident_budget_id")
+                            row.get("action_id") in authorized_ids
+                            or row.get("authority_event_id") or row.get("incident_budget_id")
+                            or row.get("claim_id") or row.get("claim_owner")
+                            or row.get("reserved_task_id") or row.get("introduction_commit")
                         )
                     ))
                 ]
@@ -1363,6 +1427,10 @@ def _admit_or_resume(
         # prepared receipt is not permission to ignore a later lease or owner.
         doc, owner_root = _current_feature(feature_id, repo)
         try:
+            if open_request is not None and action.get("phase") in {"prepared", "authority_recorded"}:
+                from cascade.workspace.kickoff import graph_turn_owner_is_live
+                if graph_turn_owner_is_live(feature_id):
+                    raise _FeatureRepairRefusal("repair_writer_active", "join_live_feature_owner")
             _recheck_action(
                 action, doc, owner_root=owner_root, task_id=task_id, root=repo
             )
@@ -1398,6 +1466,23 @@ def _admit_or_resume(
             )
         if action.get("phase") not in {"prepared", "authority_recorded"}:
             return _result(action, replayed=True)
+        classification = action.get("classification") or {}
+        if classification.get("lane") == "mechanical":
+            # The existing action is the exclusive reservation. Continuation
+            # consumes the exact material without a Feature planning turn.
+            action.update(phase="parent_enabled", blocker=None,
+                          next_action="continue_mechanical_reconciliation",
+                          updated_at=datetime.now(timezone.utc).isoformat())
+            actions[action_id] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
+            return _result(action, replayed=existing is not None)
+        # Persist the classification before any queue authority, including
+        # when an owner wakeup is interrupted.
+        if classification:
+            actions[action_id] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
         check_request = (action.get("request_evidence") or {}).get("check_request")
         if isinstance(check_request, Mapping) and not action.get("incident_budget_id"):
             from cascade.task.action_recovery import create_or_load_action
@@ -1484,17 +1569,22 @@ def _admit_or_resume(
                 "outcome": "succeeded",
                 "finished_at": datetime.now(timezone.utc).isoformat(),
             }
+        if open_request is not None:
+            from cascade.review import registered_review_checkouts
+            _, target_root = registered_review_checkouts(feature_id, action["target_ref"], root=repo)
+        else:
+            target_root = resolve_mutation_owner(str(action["epic_id"]), trunk=repo)
         action.update(
             phase="parent_enabled",
             introduction_commit=commit,
             introduction_blob=blob,
             source_head_after_introduction=head_sha(owner_root),
-            target_head_after_introduction=head_sha(
-                resolve_mutation_owner(str(action["epic_id"]), trunk=repo)
-            ),
+            target_head_after_introduction=head_sha(target_root),
             introduced_at=datetime.now(timezone.utc).isoformat(),
             next_action="resume_original_task_delivery"
             if task_id
+            else "continue_bounded_semantic_reconciliation"
+            if classification.get("lane") == "bounded_semantic"
             else "mint_reserved_task",
             blocker=None,
             attempts=attempts,
@@ -1646,10 +1736,21 @@ def _prepare_open_review_action(
     health = request_copy["evidence"].get("review_health", {})
     observation = health.get("observation", {}) if isinstance(health, Mapping) else {}
     local_pins = {}
-    if request_copy["reason"] == "merge_conflict" and isinstance(observation, Mapping):
+    if isinstance(observation, Mapping):
         for key in ("local_source_head", "local_target_head"):
             if isinstance(observation.get(key), str):
                 local_pins[key] = observation[key]
+    if not local_pins:
+        from cascade.review import clean_review_pins
+        try:
+            local_pins = clean_review_pins(feature_id, {
+                "target_branch": request_copy["target_ref"],
+                "source_head": request_copy["observed_source_head"],
+                "target_head": request_copy["observed_target_head"],
+            }, root=root)
+        except (GitError, OSError, ValueError, subprocess.SubprocessError):
+            # The locked gate below persists the precise refusal.
+            pass
     return {
         "schema_version": 2,
         "kind": "feature_repair",
@@ -1718,8 +1819,74 @@ def _review_request_comment_id(action: Mapping[str, Any]) -> str | None:
     return None
 
 
+def classify_open_review_repair(
+    action: Mapping[str, Any], *, owner_root: Path, record: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Select a lane from exact Git material and the authenticated request scope."""
+    from cascade.review_rebase import (
+        ReviewRebaseTurn, WorktreeSnapshot, inspect_owned_merge, _normalized_authorized_paths,
+    )
+    from cascade.review_health import _json_identity
+
+    source = action.get("local_source_head", action["source_head"])
+    target = action.get("local_target_head", action["target_head"])
+    turn = ReviewRebaseTurn(
+        action["action_id"], "", owner_root, "origin", action["source_ref"],
+        action["target_ref"], source, target,
+        WorktreeSnapshot(source, action["source_ref"], (), (source, target)), (source, target),
+    )
+    try:
+        material = inspect_owned_merge(turn, fetch_remote=False)
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        material = None
+    if material is None:
+        raise _FeatureRepairRefusal("merge_preview_unavailable", "refresh_exact_merge_material")
+    evidence = action.get("request_evidence") or {}
+    scope = evidence.get("repair_scope", {})
+    if not isinstance(scope, Mapping) or any(
+        key in scope and not isinstance(scope[key], bool)
+        for key in ("material_approval_required", "independent_task_acceptance")
+    ):
+        raise _FeatureRepairRefusal("repair_scope_invalid", "clarify_approved_repair_scope")
+    paths = scope.get("authorized_paths")
+    authorized = _normalized_authorized_paths(paths) if isinstance(paths, list) else None
+    if paths is not None and authorized is None:
+        raise _FeatureRepairRefusal("authorized_paths_invalid", "clarify_approved_repair_scope")
+    health = evidence.get("review_health")
+    observation = health.get("observation") if isinstance(health, Mapping) else None
+    observation = observation if isinstance(observation, Mapping) else {}
+    reconciliation = action.get("reason") in {"merge_conflict", "merge_reconciliation", "moving_target"}
+    health_state = (record.get("review_health") or {}).get("state")
+    check_required = bool(evidence.get("check_request") or observation.get("health_state") == "failed"
+                          or health_state in {"failed", "actionable_human_feedback"})
+    conflicts = set(material["conflict_paths"])
+    obligations = {
+        "required_check_policy": _json_identity(record.get("required_check_policy")),
+        "mandatory_check_request": evidence.get("check_request"),
+        "independent_task_acceptance": bool(scope.get("independent_task_acceptance") or check_required or not reconciliation),
+        "intended_target_ref": f"epic/{action['epic_id']}",
+    }
+    if scope.get("material_approval_required") or (authorized is not None and not conflicts <= authorized):
+        lane, reason = "material_approval", "approved_scope_change_required"
+    elif obligations["independent_task_acceptance"]:
+        lane, reason = "substantial_task", "independent_acceptance_required"
+    elif not conflicts and material["merged_tree"] and len(material["merge_bases"]) == 1:
+        lane = "mechanical"
+        reason = "equivalent_trees" if material["source_tree"] == material["target_tree"] else "clean_merge"
+    elif authorized is not None and len(material["merge_bases"]) == 1:
+        lane, reason = "bounded_semantic", "authorized_conflict_paths"
+    else:
+        lane, reason = "bounded_semantic", "conflict_scope_or_proof_requires_owner"
+    return {
+        "lane": lane, "reason": reason, "material": material,
+        "authorized_paths": sorted(authorized) if authorized is not None else [],
+        "approval_reference": action["approval_reference"], "scope_reference": action["scope_reference"],
+        "acceptance_obligations": obligations,
+    }
+
+
 def _open_review_admission_gates(
-    action: Mapping[str, Any], doc, *, owner_root: Path, root: Path
+    action: dict[str, Any], doc, *, owner_root: Path, root: Path
 ) -> None:
     from cascade.review import review_record_for_feature
 
@@ -1781,9 +1948,7 @@ def _open_review_admission_gates(
             for key in current if key != "observation"
         ):
             raise _FeatureRepairRefusal("stale_mandatory_check", "refresh_current_mandatory_check")
-    if action.get("source_ref") != integration_branch("feature", doc.meta.id) or action.get(
-        "target_ref"
-    ) != integration_branch("epic", str(doc.meta.parent)):
+    if action.get("source_ref") != integration_branch("feature", doc.meta.id):
         raise _FeatureRepairRefusal(
             "review_route_changed", "restore_original_review_route", terminal=True
         )
@@ -1805,25 +1970,31 @@ def _open_review_admission_gates(
         )
 
     if action.get("phase") in {"prepared", "authority_recorded", "waiting"}:
-        target_root = resolve_mutation_owner(str(doc.meta.parent), trunk=root)
-        for role, checkout in (("source", owner_root), ("target", target_root)):
-            observed = action.get(f"{role}_head")
-            pinned = action.get(f"local_{role}_head", observed)
-            if head_sha(checkout) != pinned:
-                raise _FeatureRepairRefusal(f"stale_{role}_head", "refresh_review_observation")
-            if f"local_{role}_head" in action:
-                from cascade.workspace.trunk import _is_ancestor
+        from cascade.review import clean_review_pins
 
-                status = subprocess.run(
-                    ["git", "status", "--porcelain", "--untracked-files=no"],
-                    cwd=checkout, capture_output=True, text=True, check=False,
-                )
-                if (
-                    not isinstance(observed, str) or not isinstance(pinned, str)
-                    or status.returncode != 0 or status.stdout.strip()
-                    or not _is_ancestor(checkout, observed, pinned)
-                ):
-                    raise _FeatureRepairRefusal(f"stale_{role}_head", "refresh_review_observation")
+        try:
+            pins = clean_review_pins(doc.meta.id, record, root=root)
+        except (GitError, OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise _FeatureRepairRefusal(str(exc), "refresh_review_observation") from exc
+        for role in ("source", "target"):
+            if pins[f"local_{role}_head"] != action.get(f"local_{role}_head", action.get(f"{role}_head")):
+                raise _FeatureRepairRefusal(f"stale_{role}_head", "refresh_review_observation")
+
+    if action.get("phase") in {"prepared", "authority_recorded", "waiting"}:
+        from cascade.task.action_recovery import recovery_actions
+        for writer in recovery_actions(root=root):
+            recovery = writer.get("recovery") or {}
+            if (writer.get("action_kind") == "review_rebase"
+                and writer.get("recovery_state") != "completed"
+                and (recovery.get("owning_team") or {}).get("work_id") == doc.meta.id):
+                raise _FeatureRepairRefusal("repair_writer_active", "join_current_repair_generation")
+        classification = classify_open_review_repair(action, owner_root=owner_root, record=record)
+        previous = action.get("classification")
+        if previous is not None and previous != classification:
+            raise _FeatureRepairRefusal("repair_material_changed", "refresh_review_observation")
+        action["classification"] = classification
+        if classification["lane"] == "material_approval":
+            raise _FeatureRepairRefusal(classification["reason"], "obtain_current_scope_approval")
 
     budget_id = action.get("incident_budget_id")
     if budget_id is not None:
@@ -1890,7 +2061,7 @@ def _admission_gates(doc, *, task_id: str | None, root: Path) -> None:
 
 
 def _recheck_action(
-    action: Mapping[str, Any], doc, *, owner_root: Path, task_id: str | None, root: Path
+    action: dict[str, Any], doc, *, owner_root: Path, task_id: str | None, root: Path
 ) -> None:
     if (
         action.get("feature_id") != doc.meta.id
@@ -1905,18 +2076,15 @@ def _recheck_action(
                 "feature_approval_changed", "restore_or_refresh_feature_approval"
             )
         raise FeatureRepairError("feature repair approval changed")
-    target_root = resolve_mutation_owner(str(doc.meta.parent), trunk=root)
-    expected_target = (
-        action.get("target_head_after_introduction")
-        if action.get("phase") not in {"prepared", "authority_recorded"}
-        else action.get("local_target_head", action.get("target_head"))
-    )
-    if head_sha(target_root) != expected_target:
-        if action.get("repair_route") == "open_review":
-            raise _FeatureRepairRefusal(
-                "stale_target_head", "refresh_review_observation"
-            )
-        raise FeatureRepairError("feature repair target head changed")
+    if action.get("repair_route") != "open_review":
+        target_root = resolve_mutation_owner(str(doc.meta.parent), trunk=root)
+        expected_target = (
+            action.get("target_head_after_introduction")
+            if action.get("phase") not in {"prepared", "authority_recorded"}
+            else action.get("target_head")
+        )
+        if head_sha(target_root) != expected_target:
+            raise FeatureRepairError("feature repair target head changed")
     expected_owner = _digest(
         "\0".join(
             (

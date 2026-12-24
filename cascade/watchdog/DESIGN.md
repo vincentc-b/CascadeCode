@@ -500,11 +500,40 @@ For Feature reviews the router constructs the material identity and calls
 Epic parent (or separately authenticated human) and joins a live owner rather
 than starting a competing writer. [admit_open_review_repair](../feature/repair.py)
 checks the original URL, forge, generation, route, remote heads, local owner
-pins, approval, dependencies and governing comments before introducing the
-active repair and appending its stable `FeatureRepairAuthorized` event. An
-open stack with a predecessor target is not authority to repair against that
-predecessor: the supported native retarget must first establish the owning Epic
-route. A changed or unrelated target cannot inherit the old request.
+pins, approval, dependencies and governing comments before classifying the
+repair. The router projects the persisted lane and reason with the original
+action identity. A mechanical reservation emits no owner wakeup; the bounded
+semantic and substantial Task lanes reuse the stable owner event. Material
+approval or unavailable canonical checkout evidence waits with its prerequisite.
+The registered predecessor Feature is an eligible actual target with its
+persisted dispatch selection; direct Epic authority and dependency gates
+remain independent. For an advanced published source,
+[_open_source_observation](../review.py) proves the clean registered pair,
+ancestry and coordination-only content before
+[record_feature_review_evidence](../review.py) compares the generation and
+observation revision. The normalized policy and run evidence must bind the
+new source and actual target. The original recorded pins remain inspectable.
+An unavailable, competing or material observation waits; a healthy
+observation refreshes the registry without allocating a repair Task. A stale
+automated waiting request with proven coordination descendants, unchanged
+approval and exact green evidence can use the existing unexecuted disposition;
+its immutable request and pins remain available for independent acceptance.
+
+```mermaid
+flowchart TD
+    R[Original registered review] --> P{Exact pins and coordination proof}
+    P -->|Unavailable or changed authority| W[Wait for current evidence]
+    P -->|Proven| C{Registry generation and revision match}
+    C -->|Changed| W
+    C -->|Current| H{Current health}
+    H -->|Green| S[Persist passive observation]
+    H -->|Actionable| A[Reuse guarded Feature admission]
+    A -->|Mechanical| M[Durable reservation without wakeup]
+    A -->|Bounded semantic or substantial Task| O[Existing owner wakeup]
+    A -->|Material approval or unavailable proof| W
+    A -->|Existing writer or restart| J[Join durable generation]
+```
+
 
 ### Owner handoff, restart and verification
 
@@ -657,6 +686,12 @@ only after the refreshed evidence is persisted. Confirmed conflict material
 also includes the local owner heads, so an unadmitted stale observation cannot
 deduplicate a materially newer repair. The Feature admission gate independently
 checks exact local pins and ancestry; a dirty or divergent checkout still waits.
+[The registry evidence writer](../review.py) calls
+`_observe_external_merge` for an advanced merged source, with proof of the
+merge parents and reachability. The native Watchdog Code view exposes that
+boundary. An open published descendant with a different registered source
+pin currently fails the evidence writer's route comparison; merged-source
+proof cannot reconcile an open observation.
 The [retarget regression](../../tests/feature/test_repair.py) exercises a stale
 wait followed by a native retarget with local owner commits and one authority
 event, including replay.
