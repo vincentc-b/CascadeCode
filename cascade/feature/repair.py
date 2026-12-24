@@ -1137,7 +1137,135 @@ def mark_feature_repair_delivery_pending(
         _write_payload(repo, payload)
 
 
-def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[str, Any] | None:
+def continue_mechanical_review_repair(feature_id: str, *, root: Path) -> None:
+    """Materialize the admitted clean merge in the registered source checkout."""
+    from cascade.board.gitutil import _run
+    from cascade.review_rebase import _remote_head
+    from cascade.workspace.branch_synchronization import _worktree_cleanliness
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+    with task_lifecycle_lock(root=root):
+        action = current_feature_repair_record(feature_id, root=root)
+        classification = (action or {}).get("classification") or {}
+        if not action or action.get("phase") != "parent_enabled" or classification.get("lane") != "mechanical":
+            return
+        if graph_turn_owner_is_live(feature_id):
+            raise GitError("scoped repair prerequisite: repair_writer_active")
+        doc, owner = _current_feature(feature_id, root)
+        if not scoped_repair_publication_authorized(doc.meta, action, root=root):
+            raise GitError("scoped repair prerequisite: current_repair_authority")
+        source, target = action["source_ref"], action["target_ref"]
+        material = classification["material"]
+        if (_worktree_cleanliness(owner) is not None
+            or _run(["branch", "--show-current"], owner).stdout.strip() != source
+            or _run(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"], owner, check=False).returncode == 0):
+            raise GitError("scoped repair prerequisite: clean_registered_checkout")
+        if _owner_reconciliation_delivery(action, root=root) is not None:
+            return
+        if (head_sha(owner) != material["source_head"] or material["target_head"] != action["target_head"]
+            or tuple(_remote_head(owner, "origin", ref) for ref in (source, target))
+            != (action["source_head"], action["target_head"])):
+            raise GitError("scoped repair prerequisite: review_heads_changed")
+        result = _run(["-c", "commit.gpgsign=false", "merge", "--no-ff", "--no-edit",
+                       material["target_head"]], owner, check=False)
+        if result.returncode != 0 or _owner_reconciliation_delivery(action, root=root) is None:
+            raise GitError("scoped repair prerequisite: exact_mechanical_merge")
+
+
+def start_bounded_review_resolution(
+    action: Mapping[str, Any], authorized_paths: list[str], *, root: Path,
+) -> str:
+    """Prepare the admitted Feature merge for the retained owner's resolution."""
+    from cascade.board.gitutil import _run
+    from cascade.review_rebase import (
+        ReviewRebaseTurn, WorktreeSnapshot, _normalized_authorized_paths,
+        _remote_head, inspect_owned_merge,
+    )
+    from cascade.workspace.branch_synchronization import _worktree_cleanliness
+
+    classification = action.get("classification") or {}
+    if (classification.get("lane") != "bounded_semantic"
+        or classification.get("reason") != "authorized_conflict_paths"
+        or action.get("phase") not in {"parent_enabled", "review_pending"}):
+        return "bounded_owner_scope_required"
+    permitted = _normalized_authorized_paths(authorized_paths)
+    if not permitted or not permitted <= set(classification["authorized_paths"]):
+        return "conflict_path_not_authorized"
+    doc, owner = _current_feature(action["feature_id"], root)
+    if not scoped_repair_publication_authorized(doc.meta, action, root=root):
+        return "owner_authority_changed"
+    source, target = action["source_ref"], action["target_ref"]
+    base, target_sha = action["source_head_after_introduction"], action["target_head"]
+    if (_worktree_cleanliness(owner) is not None
+        or _run(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"], owner, check=False).returncode == 0):
+        return "preserve_unresolved_or_dirty_work"
+    if (_run(["branch", "--show-current"], owner).stdout.strip() != source
+        or tuple(_remote_head(owner, "origin", ref) for ref in (source, target))
+        != (action["source_head"], target_sha)):
+        return "remote_heads_changed"
+    if _owner_reconciliation_delivery(action, root=root) is not None:
+        return "local_resolution_ready"
+    if head_sha(owner) != base:
+        return "source_head_changed"
+    turn = ReviewRebaseTurn(
+        action["action_id"], "", owner, "origin", source, target, base, target_sha,
+        WorktreeSnapshot(base, source, (), (base, target_sha)), (base, target_sha),
+    )
+    preview = inspect_owned_merge(turn, fetch_remote=False)
+    if preview is None or len(preview["merge_bases"]) != 1:
+        return "merge_preview_unavailable"
+    if not set(preview["conflict_paths"]) <= permitted:
+        return "conflict_path_not_authorized"
+    if (head_sha(owner) != base or _worktree_cleanliness(owner) is not None
+        or tuple(_remote_head(owner, "origin", ref) for ref in (source, target))
+        != (action["source_head"], target_sha)):
+        return "source_or_target_changed"
+    merge = _run(["-c", "commit.gpgsign=false", "merge", "--no-ff", "--no-edit", target_sha], owner, check=False)
+    if merge.returncode == 0:
+        return "local_resolution_ready"
+    if _run(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"], owner, check=False).stdout.strip() == target_sha:
+        return "semantic_conflict_requires_decision"
+    return "merge_failed"
+
+
+def scoped_repair_publication_authorized(parent: WorkMeta, action: Mapping[str, Any], *, root: Path) -> bool:
+    """Recheck the original scope and material acceptance inputs for publication."""
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.review import registered_review_checkouts, review_record_for_feature
+    from cascade.review_health import _json_identity
+
+    try:
+        record = review_record_for_feature(parent.id, root=root) or {}
+        classification = action["classification"]
+        obligations = classification["acceptance_obligations"]
+        if (parent.cancelled_at is not None or parent.parent != action["epic_id"]
+            or parent.approved_at is None or parent.approved_at.isoformat() != action["approved_at"]
+            or record.get("closed") or record.get("forge_acceptance") or record.get("stacked_acceptance")
+            or str(record.get("state") or record.get("forge_state") or "open").lower() not in {"open", "awaiting_review"}
+            or any(record.get(key) != action.get(binding) for key, binding in (
+                ("url", "review_url"), ("forge", "review_forge"),
+                ("source_branch", "source_ref"), ("target_branch", "target_ref"),
+                ("source_head", "source_head"), ("target_head", "target_head"),
+            ))
+            or _json_identity(record.get("required_check_policy")) != obligations.get("required_check_policy")):
+            return False
+        if not open_review_scope_authorized(parent, action, root=root):
+            if classification["lane"] != "mechanical" or parent.status not in {"active", "completed"}:
+                return False
+            if approval_evidence(parent, root=root)[0] != "current":
+                return False
+        if record.get("current_generation") == action["generation"]:
+            if record.get("action_id") != action["action_id"]:
+                return False
+        elif (record.get("current_generation") or 0) != action["review_generation"]:
+            return False
+        _, target = registered_review_checkouts(parent.id, action["target_ref"], root=root)
+        return head_sha(target) == action.get("local_target_head", action["target_head"])
+    except (BoardError, OSError, KeyError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def _owner_reconciliation_delivery(action: Mapping[str, Any], *, root: Path) -> dict[str, Any] | None:
     """Recognize a committed, path-bounded owner resolution of the admitted pair."""
     from cascade.board.gitutil import _run
     from cascade.watchdog.incidents import recovery_stage_receipt
@@ -1147,9 +1275,10 @@ def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[st
     from cascade.workspace.kickoff import graph_turn_owner_is_live
 
     classification = action.get("classification") or {}
-    if (classification.get("lane") != "bounded_semantic"
-            or classification.get("reason") != "authorized_conflict_paths"
-            or classification.get("acceptance_obligations", {}).get("independent_task_acceptance")):
+    mechanical = classification.get("lane") == "mechanical"
+    if (not mechanical and (classification.get("lane") != "bounded_semantic"
+            or classification.get("reason") != "authorized_conflict_paths")) or (
+            classification.get("acceptance_obligations", {}).get("independent_task_acceptance")):
         return None
     feature_id = action["feature_id"]
     if graph_turn_owner_is_live(feature_id):
@@ -1162,7 +1291,8 @@ def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[st
             classification["acceptance_obligations"].get("required_check_policy")):
         return None
     source = head_sha(owner)
-    base = action.get("source_head_after_introduction")
+    merge_material = classification.get("material") or {}
+    base = merge_material.get("source_head") if mechanical else action.get("source_head_after_introduction")
     target = action.get("target_head")
     if (not source or not base or not target
             or action.get("local_target_head", target) != target
@@ -1180,8 +1310,14 @@ def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[st
     if existing is not None:
         return None
     parents = _run(["show", "-s", "--format=%P", source], owner, check=False)
-    if parents.returncode != 0 or parents.stdout.split() != [base, target]:
+    if (not mechanical or source != base) and (
+        parents.returncode != 0 or parents.stdout.split() != [base, target]
+    ):
         return None
+    if mechanical:
+        tree = _run(["rev-parse", "HEAD^{tree}"], owner, check=False)
+        if tree.returncode != 0 or tree.stdout.strip() != merge_material.get("merged_tree"):
+            return None
     # Reuse the isolated merge preview to compare the resolved index to
     # the exact automatic merge outside the admitted conflicting paths.
     from cascade.review_rebase import ReviewRebaseTurn, WorktreeSnapshot, inspect_owned_merge
@@ -1199,7 +1335,7 @@ def _bounded_owner_delivery(action: Mapping[str, Any], *, root: Path) -> dict[st
     reference = _digest(json.dumps(material, sort_keys=True))
     stage = recovery_stage_receipt(
         "validating", actor=f"feature_team:{feature_id}",
-        capability="bounded_semantic_reconciliation",
+        capability="mechanical_reconciliation" if mechanical else "bounded_semantic_reconciliation",
         permitted_inputs=("source_head", "target_head", "introduction_commit",
                           "request_digest", "classification"),
         authority_revision=str(action["generation"]),
@@ -1393,7 +1529,7 @@ def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[st
         task_id = action.get("reserved_task_id") or action.get("task_id")
         if not task_id:
             try:
-                owner_receipt = _bounded_owner_delivery(action, root=repo)
+                owner_receipt = _owner_reconciliation_delivery(action, root=repo)
             except (BoardError, FeatureRepairError, OSError, subprocess.SubprocessError):
                 owner_receipt = None
             if owner_receipt is None:

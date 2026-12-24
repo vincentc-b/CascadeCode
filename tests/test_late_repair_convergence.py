@@ -844,6 +844,11 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert receipt["delivery_receipt"]["final_validation"] == current_validation
     if independent:
         assert reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+        with monkeypatch.context() as scoped_review:
+            scoped_review.setattr(review, "review_enabled", lambda _: True)
+            with pytest.raises(GitError, match="exact_completed_verifier_delivery"):
+                review.ensure_feature_review("feat_001", root=root)
+        assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == original_source
         immutable_reservation = {key: receipt[key] for key in ("reserved_task_id", "reserved_task_spec_digest", "reserved_mint_request_digest")}
         verifier_args = dict(title="Independently verify delivered product", repair_request_id=request_id,
                              repair_verifier=True, depends_on=[repair_task_id],
@@ -942,29 +947,31 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     monkeypatch.setattr(review, "find_merge_request", forge.find)
     monkeypatch.setattr(review, "create_merge_request", forge.create)
     if not mandatory:
+        from cascade import tracking
+
         with monkeypatch.context() as interrupted:
             def fail_before_push(*args, **kwargs):
                 raise GitError("interrupted before push")
-            interrupted.setattr(review, "push_branch", fail_before_push)
+            interrupted.setattr(tracking, "publish_leased_review_source", fail_before_push)
             with pytest.raises(GitError, match="interrupted before push"):
                 review.ensure_feature_review("feat_001", root=root)
         assert not review.review_record_for_feature("feat_001", root=root).get("exact_candidate_proof")
         pushes = []
-        real_push = review.push_branch
+        real_push = tracking.publish_leased_review_source
 
         def count_push(*args, **kwargs):
             pushes.append((args, kwargs))
             return real_push(*args, **kwargs)
 
         with monkeypatch.context() as concurrent:
-            concurrent.setattr(review, "push_branch", count_push)
+            concurrent.setattr(tracking, "publish_leased_review_source", count_push)
             with ThreadPoolExecutor(max_workers=2) as pool:
                 list(pool.map(lambda _: review.poll_feature_reviews(root), range(2)))
         assert len(pushes) == 1
         forge.current_source_head = _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0]
         assert forge.current_source_head != original_source
         with monkeypatch.context() as replayed:
-            replayed.setattr(review, "push_branch", lambda *_a, **_kw: pytest.fail("duplicate repair push"))
+            replayed.setattr(tracking, "publish_leased_review_source", lambda *_a, **_kw: pytest.fail("duplicate repair push"))
             published = review.ensure_feature_review("feat_001", root=root)
     else:
         published = review.ensure_feature_review("feat_001", root=root)

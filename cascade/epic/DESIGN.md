@@ -324,10 +324,13 @@ unverified open implementation review; that staging is not final closure.
 [`local_review_resolution_ready`](../team_review_recovery.py) and
 [`publish_team_review_resolution`](../team_review_recovery.py) retain the
 clean-checkout, source ancestry, target integration, exact candidate,
-bounded validator and lease gates. The stable owner inquiry uses the
-Task-owned allowance and normal role tools. An interrupted publication is
-observed independently against the exact matching validation receipt rather
-than replaying a push or opening a new review. Watchdog owns check restoration
+bounded validator and lease gates. If the admitted pair merges cleanly, the
+supervisor can continue the original action without an owner turn. An exact
+conflict leaves the registered checkout for the scoped owner. The stable owner
+inquiry uses the Task-owned allowance and normal role tools. The
+[shared publication safeguards](../DESIGN.md#review-publication-safeguards)
+govern recovery from an interrupted push. The next original-review observation
+can settle the existing action and advance the review registry. Watchdog owns check restoration
 and Boss owns acceptance and target integration; see
 [owner handoff](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).
 The [Epic Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)

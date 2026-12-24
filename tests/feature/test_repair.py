@@ -1240,6 +1240,9 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
     _completed_feature(root)
     if mode == "bounded":
         from cascade.board.store import move_doc
+        from cascade.feature.readiness_evidence import write_approval_evidence
+
+        write_approval_evidence(read_doc("feat_001", root=root).meta, root=root)
         move_doc("feat_001", "active", root=root)
     (root / "shared.txt").write_text("base\n")
     if mode == "bounded":
@@ -1369,11 +1372,18 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         with pytest.raises(FeatureRepairError, match="cannot reserve"):
             repair.reserve_repair_child(action["action_id"], task_id="task_001", spec_digest="spec", request_digest="request", root=root)
     if mode == "bounded":
-        # The owner finishes the admitted merge in its existing checkout.
-        # The durable action must advance without minting or merging a Task.
-        merge = subprocess.run(["git", "merge", "--no-ff", target_head],
-                               cwd=source.path, capture_output=True)
-        assert merge.returncode != 0
+        from cascade.feature import invoke_tool, load_feature_tools
+
+        remote = tmp_path / "owner-review.git"
+        git(root, "init", "--bare", str(remote))
+        git(root, "remote", "add", "origin", str(remote))
+        git(root, "push", "origin", f"{source_head}:refs/heads/{source.branch}",
+            f"{target_head}:refs/heads/{target.branch}")
+        load_feature_tools()
+        started = invoke_tool("feat_001", "publish_review_resolution", {
+            "action_id": action["action_id"], "authorized_paths": ["shared.txt"],
+        }, root=root)
+        assert started["reason"] == "semantic_conflict_requires_decision", started
         (source.path / "shared.txt").write_text("resolved\n")
         git(source.path, "add", "shared.txt")
         git(source.path, "commit", "-m", "Resolve admitted conflict")
@@ -1393,11 +1403,6 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         assert refused["delivery_prerequisite"] == "exact_bounded_owner_delivery"
         assert repair.current_feature_repair_record("feat_001", root=root) == rows[0]
         git(source.path, "restore", "shared.txt")
-        remote = tmp_path / "owner-review.git"
-        git(root, "init", "--bare", str(remote))
-        git(root, "remote", "add", "origin", str(remote))
-        git(root, "push", "origin", f"{source_head}:refs/heads/{source.branch}",
-            f"{target_head}:refs/heads/{target.branch}")
         monkeypatch.setattr(review, "review_enabled", lambda _: True)
 
         def snapshot(_root, mr):

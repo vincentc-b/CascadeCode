@@ -184,16 +184,37 @@ publication or forge merge alone does not prove that the actual merged target
 has unique board IDs or passes its own configured CI. An independent target
 check and local/remote trunk convergence remain separate evidence.
 
-Scoped Feature repair publication uses the same exact candidate validator and
-cumulative incident receipts before a lease-push. The corrected source and
-settled receipt are recorded atomically with the original review URL and the
-accountable repair generation; a generic refresh cannot bypass that writer.
-[Feature dispatch authority](feature/DESIGN.md#generation-bound-late-repair)
-joins the original approval receipt, committed introduction, current review and
-immutable child before allowing Task execution. The same action can retain a
-separate independent verifier and its exact candidate evidence. Watchdog's
-post-publication verification consumes the resulting review evidence as a
-separate lifecycle boundary.
+The supervisor uses [the scoped Git publisher](tracking.py) to send the exact
+validated commit to the original source ref under an explicit lease.
+Immediately before push, Teams recheck the registered checkout, authority,
+review generation, effective acceptance obligations, exact candidate receipt and
+the actual remote source and target. Git transport uses the supervisor's
+existing credentials with prompting disabled. Capability, authentication,
+denied writes, stale leases and transport failures are separate outcomes.
+Diagnostic output stays inside the publisher. Git's source lease protects the
+write against a concurrent source writer. Target evidence is checked immediately
+before the push and remains subject to forge merge policy.
+
+The [Feature delivery contract](feature/DESIGN.md#delivered-repair-and-publication-recovery)
+defines when the admitted merge, owner resolution or Task delivery is eligible
+for publication. Its separate verifier is bound to the delivered material.
+The shared exact candidate validator and cumulative incident receipts apply to
+each lane. The corrected source and settled receipt are recorded in the
+registry with the original review identity and accountable repair generation.
+
+```mermaid
+flowchart TD
+    Owner[Retained owner and current repair] --> Local[Prove the clean candidate and acceptance evidence]
+    Local --> Validate[Run or reuse exact candidate validation]
+    Validate --> Fence[Recheck authority and original review pair]
+    Fence -->|Changed or unavailable| Wait[Preserve checkout and report the prerequisite]
+    Fence -->|Original source still advertised| Lease[Lease-push the exact source]
+    Fence -->|Exact attempted candidate already advertised| Resume[Match fresh review and Git evidence to the receipt]
+    Lease --> Receipt[Record original-review publication]
+    Resume --> Receipt
+    Receipt --> Observe[Observe forge checks and acceptance separately]
+```
+
 Historical completed review actions replay their durable result only after
 owner and kind authentication, without mutable authorization or new spending.
 Neither historical replay nor a terminal board row proves independent repair
@@ -231,8 +252,13 @@ Live owners are never reclaimed merely because a nominal lease expired. Unknown
 legacy owners and unreadable process identity remain untouched, requiring operator
 inspection. This is intentionally not a time-based automatic retry.
 
-The team must re-evaluate local/remote heads, remaining validators and validation
-results before publishing again. A new attempt gets a new owner-decision identity;
+Before retry, [publication reconciliation](team_review_recovery.py) joins the
+attempted source checkpoint, matching green validator receipt, fresh original
+forge review and advertised Git refs. An observed push settles the original
+attempt without a second write or validation charge. A proven-dead validator
+reservation is charged conservatively against the original claim and follows
+the bounded transient retry policy. The team must re-evaluate local and remote
+heads, remaining validators and validation results before publishing again. A new attempt gets a new owner-decision identity;
 resolved decisions from previous attempts cannot strand the action. Existing source
 lease, remote-target revalidation, authorization and approval gates remain in force.
 The supervisor may report publication completed only from actual publication or

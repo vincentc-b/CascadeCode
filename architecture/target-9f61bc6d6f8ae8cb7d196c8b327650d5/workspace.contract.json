@@ -1,5 +1,12 @@
 {
   "elements": [
+    {"dsl_identifier": "code_feature_start_bounded_resolution", "semantic_id": "element.code.feature.start-bounded-resolution", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_publication_authority", "semantic_id": "element.code.feature.publication-authority", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_mechanical_repair", "semantic_id": "element.code.feature.mechanical-repair", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_retry_health", "semantic_id": "element.code.teams.retry-review-health", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_leased_source", "semantic_id": "element.code.teams.leased-source", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_publication_reconcile", "semantic_id": "element.code.teams.publication-reconcile", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_resolution_ready", "semantic_id": "element.code.teams.owned-resolution-ready", "fragment": "model.dsl"},
     {"dsl_identifier": "code_agent_owner_directive", "semantic_id": "element.code.agent.owner-directive", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_bounded_session", "semantic_id": "element.code.feature.bounded-session", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_open_scope", "semantic_id": "element.code.feature.open-review-scope", "fragment": "model.dsl"},
@@ -632,6 +639,18 @@
     {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_teams_owned_resolution_to_feature_start_bounded", "semantic_id": "relationship.code-teams-owned-resolution-to-feature-start-bounded", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_feature_start_bounded_resolution"},
+    {"dsl_identifier": "code_feature_mechanical_repair_to_code_feature_publication_authority", "semantic_id": "relationship.code-feature-mechanical-repair-to-code-feature-publication-authority", "fragment": "model.dsl", "source": "code_feature_mechanical_repair", "destination": "code_feature_publication_authority"},
+    {"dsl_identifier": "code_boss_review_to_code_feature_publication_authority", "semantic_id": "relationship.code-boss-review-to-code-feature-publication-authority", "fragment": "model.dsl", "source": "code_boss_review", "destination": "code_feature_publication_authority"},
+    {"dsl_identifier": "code_boss_review_to_code_feature_mechanical_repair", "semantic_id": "relationship.code-boss-review-to-code-feature-mechanical-repair", "fragment": "model.dsl", "source": "code_boss_review", "destination": "code_feature_mechanical_repair"},
+    {"dsl_identifier": "code_boss_review_to_code_teams_leased_source", "semantic_id": "relationship.code-boss-review-to-code-teams-leased-source", "fragment": "model.dsl", "source": "code_boss_review", "destination": "code_teams_leased_source"},
+    {"dsl_identifier": "code_teams_validate_publish_to_code_teams_leased_source", "semantic_id": "relationship.code-teams-validate-publish-to-code-teams-leased-source", "fragment": "model.dsl", "source": "code_teams_validate_publish", "destination": "code_teams_leased_source"},
+    {"dsl_identifier": "code_teams_publication_to_code_teams_retry_health", "semantic_id": "relationship.code-teams-publication-to-code-teams-retry-health", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_retry_health"},
+    {"dsl_identifier": "code_teams_publication_to_code_teams_publication_reconcile", "semantic_id": "relationship.code-teams-publication-to-code-teams-publication-reconcile", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_publication_reconcile"},
+    {"dsl_identifier": "code_teams_publication_to_code_teams_resolution_ready", "semantic_id": "relationship.code-teams-publication-to-code-teams-resolution-ready", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_resolution_ready"},
+    {"dsl_identifier": "code_teams_publication_to_code_boss_review", "semantic_id": "relationship.code-teams-publication-to-code-boss-review", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_boss_review"},
+    {"dsl_identifier": "code_feature_owned_resolution_to_code_teams_publication", "semantic_id": "relationship.code-feature-owned-resolution-to-code-teams-publication", "fragment": "model.dsl", "source": "code_feature_owned_resolution", "destination": "code_teams_publication"},
+    {"dsl_identifier": "code_epic_owned_resolution_to_code_teams_publication", "semantic_id": "relationship.code-epic-owned-resolution-to-code-teams-publication", "fragment": "model.dsl", "source": "code_epic_owned_resolution", "destination": "code_teams_publication"},
     {"dsl_identifier": "agent_planning_to_owner_directive", "semantic_id": "relationship.agent-planning-to-owner-directive", "source": "code_agent_planning", "destination": "code_agent_owner_directive", "fragment": "model.dsl"},
     {"dsl_identifier": "feature_runtime_to_bounded_session", "semantic_id": "relationship.feature-runtime-to-bounded-session", "source": "code_feature_runtime", "destination": "code_feature_bounded_session", "fragment": "model.dsl"},
     {"dsl_identifier": "agent_planning_to_bounded_session", "semantic_id": "relationship.agent-planning-to-bounded-session", "source": "code_agent_planning", "destination": "code_feature_bounded_session", "fragment": "model.dsl"},

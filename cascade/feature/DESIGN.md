@@ -691,13 +691,17 @@ The original claim and budget remain bound to the existing action. An open-revie
 child requires its explicit repair linkage and introduction ancestry.
 
 
-A bounded semantic owner resolution with an authorized path set follows the
-same repair action without reserving a Task. [`_bounded_owner_delivery`](repair.py)
+[`continue_mechanical_review_repair`](repair.py) materializes a clean admitted
+merge in the registered owner checkout without launching a provider. A bounded
+semantic repair consumes its admitted owner session and retains the same
+action without reserving a Task. The registered tool can
+[start that merge](repair.py) with the persisted path allowance. [`_owner_reconciliation_delivery`](repair.py)
 requires the exact committed pair and uses the isolated merge preview to
-compare all nonconflicting paths. The stage receipt records the resolution
+compare all nonconflicting paths. The mechanical lane also matches the admitted
+merge tree. The stage receipt records the resolution
 material and the admitted authority. A changed source, dirty checkout or
-changed approval or policy withholds further delivery. When the request explicitly
-requires independent Task acceptance, the repair remains delivery-pending until
+changed approval or policy withholds further delivery. When the admitted request
+requires a separate independent verifier, the repair remains delivery-pending until
 a separate verifier is reserved and its exact completed delivery is joined.
 The owning Feature roles can select the separate verifier slot through
 `mint_task` with the original `repair_request_id`, `repair_verifier` and assigned
@@ -730,12 +734,15 @@ review generation can take place while the child is still running. Once the
 delivery is receipted, a missing exact candidate proof still requires
 publication on that generation. If a push was interrupted after delivery and
 successful validation, the
-publisher rechecks the retained history and reuses the exact settled material
-receipt before resuming. An owner resolution
-retains the exact merged source and passes the same exact-candidate and
-terminal-history checks. [`mark_feature_repair_publication`](repair.py) joins
+publisher rechecks the retained history, completed verifier delivery, approval
+scope and material check policy. It reuses the exact settled validation receipt
+and requires the original forge review and advertised refs to agree before
+recording the candidate. The owner repair tool and supervisor use this same
+path. The [shared publication safeguards](../DESIGN.md#review-publication-safeguards)
+describe the source lease and refusal behavior. [`mark_feature_repair_publication`](repair.py) joins
 the observed candidate proof to its original action and records the verifying
-stage, leaving independent acceptance to Watchdog.
+stage. Watchdog checks forge restoration separately from Task acceptance and
+the forge's approval and merge gates.
 
 The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-task-code`, `cascade-feature-code`, `cascade-teams-code` and `cascade-boss-code`

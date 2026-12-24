@@ -238,6 +238,7 @@ def exact_review_identity(
             "target_ref": target_ref,
             "observed_source_sha": source_sha,
             "observed_target_sha": target_sha,
+            **({"check_generation": request["check_generation"]} if request.get("check_generation") else {}),
         }
     )
     return {
@@ -358,6 +359,26 @@ def reserve_review_validation(
         else None
     )
     return decision, operation
+
+
+def reconcile_interrupted_review_validation(incident_id: str, claim_id: str, *, root: Path) -> None:
+    """Settle a proven dead validator conservatively against its original claim."""
+    from cascade.review_owner import review_owner_exited
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    with task_lifecycle_lock(root=root):
+        budget = read_incident_budget(incident_id, root=root) or {}
+        for operation in (budget.get("operations") or {}).values():
+            if (operation.get("kind") == "review_validator"
+                and operation.get("claim_id") == claim_id
+                and operation.get("state") == "reserved"
+                and review_owner_exited(operation.get("owner_process"))):
+                settle_incident_operation(
+                    incident_id, operation["operation_id"],
+                    {"outcome": "error", "failure_class": "transient",
+                     "validation_status": "interrupted", "quality": "unavailable", "usage": {}},
+                    root=root,
+                )
 
 
 def settle_unused_review_validation(operation: ReviewValidationOperation) -> None:

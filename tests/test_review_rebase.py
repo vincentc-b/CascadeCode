@@ -340,6 +340,8 @@ def test_end_to_end_clean_owned_rebase_records_evidence_and_updates_only_review_
     assert (
         "git",
         "push",
+        "--porcelain",
+        "--no-follow-tags",
         "origin",
         f"--force-with-lease=refs/heads/{turn.source_ref}:{turn.observed_source_sha}",
         f"{publication.source_head}:refs/heads/{turn.source_ref}",
@@ -557,7 +559,7 @@ def test_publication_rechecks_effective_scoped_validation_policy(tmp_path: Path,
     assert _git(root, "rev-parse", "origin/feat/feat_035_001") == rebased.source_head
 
 @pytest.mark.parametrize("kind", ["epic", "feature"])
-@pytest.mark.parametrize("interrupted", [False, True])
+@pytest.mark.parametrize("interrupted", [False, "validated", "published"])
 def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monkeypatch):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
@@ -691,7 +693,10 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
     assert owner_call()["reason"] == "local_resolution_not_ready"
     _git(root, "push", "origin", f"{target_sha}:refs/heads/{target}", "--force")
     if interrupted:
-        from cascade import team_review_recovery
+        import multiprocessing
+        import os
+
+        from cascade import team_review_recovery, tracking
         from cascade.task.action_recovery import load_action
         from cascade.task.incident_budget import read_incident_budget
         original_publish = team_review_recovery.check_and_publish_review_rebase
@@ -699,18 +704,36 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
         def stop_after_push(*args, **kwargs):
             result = original_publish(*args, **kwargs)
             assert result.published, result
-            raise RuntimeError("interrupted after remote effect")
+            os._exit(73)
 
-        monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", stop_after_push)
-        owner_call()
-        monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", original_publish)
+        with monkeypatch.context() as crash:
+            if interrupted == "validated":
+                def stop_before_push(*_args, **_kwargs):
+                    os._exit(73)
+                crash.setattr(tracking, "publish_leased_review_source", stop_before_push)
+            else:
+                crash.setattr(team_review_recovery, "check_and_publish_review_rebase", stop_after_push)
+            owner_process = multiprocessing.get_context("fork").Process(target=owner_call)
+            owner_process.start()
+            owner_process.join(timeout=90)
+            if owner_process.is_alive():
+                owner_process.kill()
+                owner_process.join()
+            assert owner_process.exitcode == 73
         before = load_action(action.action_id, root=root)
+        assert before["recovery_state"] == "running"
         budget = read_incident_budget(action.action_id, root=root)
         observed = owner_call()
-        assert observed["reason"] == "remote_publication_observed", observed
-        assert observed["published_head"] == resolved
-        assert load_action(action.action_id, root=root)["attempt_count"] == before["attempt_count"]
-        assert read_incident_budget(action.action_id, root=root) == budget
+        assert observed["recovery_state"] == "completed", observed
+        if interrupted == "published":
+            assert observed["reason"] == "remote_publication_observed", observed
+            assert observed["published_head"] == resolved
+        assert load_action(action.action_id, root=root)["attempt_count"] == (
+            before["attempt_count"] + int(interrupted == "validated")
+        )
+        resumed_budget = read_incident_budget(action.action_id, root=root)
+        assert resumed_budget["operations"] == budget["operations"]
+        assert resumed_budget["charged"]["tool_attempts"] == budget["charged"]["tool_attempts"]
     else:
         published = owner_call()
         assert published["recovery_state"] == "completed", published

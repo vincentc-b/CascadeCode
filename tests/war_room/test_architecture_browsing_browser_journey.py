@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
     "war-room-refresh", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
@@ -1183,7 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1207,7 +1207,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit"}:
+            if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
                 _capture(page, f"{symbol}-pinned-source.png")
             page.locator("#architecture-document-preview-close").click()
             if leave:
@@ -1319,6 +1319,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("feature-team", "feature", "feature.mandatory-gates", "_open_review_admission_gates"),
                 ("feature-team", "feature", "feature.repair-classification", "classify_open_review_repair"),
                 ("epic-team", "epic", "epic.supervise", "supervise_child"),
+            )
+            war_room_nodes = ()
+        elif family == "review-publication":
+            nodes = (
+                ("epic-team", "epic", "epic.owned-resolution", "publish_review_resolution"),
+                ("feature-team", "feature", "feature.mechanical-repair", "continue_mechanical_review_repair"),
+                ("feature-team", "feature", "feature.owned-resolution", "publish_review_resolution"),
+                ("teams", "teams", "teams.leased-source", "publish_leased_review_source"),
+                ("teams", "teams", "teams.publication-reconcile", "reconcile_review_publication"),
             )
             war_room_nodes = ()
         elif family == "mandatory-review":
@@ -1441,7 +1450,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family in {"visual-context", "scoped-skills", "ui-audit"}:
+        if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
             _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,

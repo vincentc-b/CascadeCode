@@ -158,6 +158,57 @@ def push_branch(
         raise GitError(detail or f"could not push {branch}")
 
 
+def publish_leased_review_source(
+    root: Path, branch: str, *, remote: str, expected_sha: str, candidate_sha: str,
+) -> str | None:
+    """Publish one immutable source ref using the supervisor's Git credentials."""
+    import os
+
+    if shutil.which("git") is None:
+        return "publication_capability_unavailable"
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (expected_sha, candidate_sha)):
+        return "publication_identity_invalid"
+    try:
+        destinations = []
+        for flags in ([], ["--push"]):
+            endpoint = subprocess.run(
+                ["git", "remote", "get-url", "--all", *flags, remote],
+                cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=5,
+            )
+            if endpoint.returncode:
+                return "publication_transport_failed"
+            destinations.append(endpoint.stdout.splitlines())
+        if len(destinations[0]) != 1 or destinations[0] != destinations[1]:
+            return "publication_remote_changed"
+        result = subprocess.run(
+            ["git", "push", "--porcelain", "--no-follow-tags", remote,
+             f"--force-with-lease=refs/heads/{branch}:{expected_sha}",
+             f"{candidate_sha}:refs/heads/{branch}"],
+            cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "publication_transport_failed"
+    if result.returncode == 0:
+        return None
+    # Classify transport output locally. It may contain credentials or remote URLs.
+    output = (result.stdout + result.stderr).lower()
+    if "stale info" in output or "cannot lock ref" in output:
+        return "force_with_lease_failed"
+    if any(marker in output for marker in (
+        "gh006", "gh013", "protected branch", "ruleset", "permission denied",
+        "write access", "pre-receive hook declined", "403",
+    )):
+        return "publication_write_denied"
+    if any(marker in output for marker in (
+        "authentication failed", "could not read username", "terminal prompts disabled", "401",
+    )):
+        return "push_credentials_unavailable"
+    if "[rejected]" in output or "[remote rejected]" in output:
+        return "publication_write_denied"
+    return "publication_transport_failed"
+
+
 def fast_forward_branch(
     root: Path,
     branch: str,
