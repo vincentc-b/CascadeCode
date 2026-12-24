@@ -1215,3 +1215,56 @@ concrete guarded sequencing blocker if normal progression cannot preserve
 these holds. Feature 003 successful publication is distinct from mandatory
 restoration and independent convergence. Feature 002 F1–F5/legacy provenance,
 live GitHub authorization, human gates and closeout obligations remain unchanged.
+
+## Architect relay: mandatory restoration requires an actual passing conclusion
+
+Epic Architect `dec_026` concurs with `dec_025` and keeps the defect inside
+Feature 004's existing check-policy and independent-postcheck boundary. Current
+[`_check_state`](../../../../cascade/tracking.py) collapses `neutral` and
+`skipped` into `success`; [`_github_check_results`](../../../../cascade/tracking.py)
+persists that normalized value before
+[`record_mandatory_check_restoration`](../../../../cascade/watchdog/incident_postcheck.py)
+evaluates the original required run. The consumer therefore cannot distinguish
+a true pass from the demonstrated non-passing conclusions. A fresh actual
+`success` or `passed` result for the original mandatory name and producer, a
+distinct run identity, unchanged policy and the exact published source/target
+pair is required. Missing, pending, cancelled, stale, moved, skipped or neutral
+evidence must retain the concrete wait prerequisite.
+
+Feature 004 must preserve the raw forge conclusion or an equivalently explicit
+mandatory-pass predicate through normalization while retaining existing
+optional and forge-only presentation semantics. It owns final-diff reconciliation
+of shared [`cascade/DESIGN.md`](../../../../cascade/DESIGN.md),
+[`cascade/watchdog/DESIGN.md`](../../../../cascade/watchdog/DESIGN.md), the
+source contract and `cascade-watchdog-code`. The native Code path must expose
+`merge_request_snapshot` through `_github_check_results` and any retained
+normalization helper to `record_mandatory_check_restoration`, with real
+`sourcePath`, `sourceSymbol`, declaration kind and relationships. The existing
+restoration node alone is insufficient if the changed producer remains hidden.
+War Room remains a read-only projection unless the persisted receipt or
+projection schema changes; Feature 004 must record a concrete no-change reason
+for `cascade-war-room-http-code`/`cascade-dashboard-code` and
+[`cascade/war_room/DESIGN.md`](../../../../cascade/war_room/DESIGN.md), or update
+the actual changed consumer.
+
+Landscape/system context remains unchanged because the same operator, Cascade
+and forge participate. Containers remain unchanged because observation,
+persistence and projection stay in the existing service and stores. Component
+topology remains unchanged because Watchdog still owns snapshot normalization
+and restoration and War Room remains read-only. Code and supplementary behavior
+are affected: Feature 004 must trace actual pass, skipped/neutral refusal,
+missing/pending/cancelled/stale/moved evidence, repeated observation and
+interruption/restart. Verification must bind the original producer/run/policy,
+exact pair, authority and finite budget; exercise optional/forge-only controls;
+validate source contracts; and navigate context → container → component →
+`cascade-watchdog-code`, Level up, deep links, pinned source and bounded warm
+reuse on the exact corrected candidate.
+
+Feature 003 retains its exact publication contract and independent finding;
+Feature 004 owns the correction and corrected-candidate acceptance through
+normal planning, dependency, architecture and dispatch guards. Feature 002
+F1–F5 and legacy provenance, live-forge authorization and human acceptance
+remain separate holds. No Epic DESIGN/model edit is made for this routing
+record because the owner must reconcile the implementation proposal against its
+final source diff before publication. No early dispatch, duplicate Task,
+approval renewal, ref mutation or acceptance waiver is authorized.

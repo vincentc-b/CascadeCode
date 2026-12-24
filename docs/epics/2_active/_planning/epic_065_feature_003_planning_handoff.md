@@ -450,3 +450,34 @@ paths were inspected for ownership, not certified as a corrected implementation.
 No runtime tests or render/browser checks were rerun. Existing live GitHub
 authorization, Feature 002 F1–F5/legacy provenance and Feature 004 convergence
 and closeout holds remain. Planning whitespace is checked with `git diff --check`.
+
+## Architect disposition: mandatory-pass evidence remains distinct from publication
+
+Epic Architect `dec_026` accepts Task 003's skipped-result finding as a defect in
+the shared normalized-check to Watchdog-restoration interface, not as a failure
+of Feature 003's exact publisher contract. Feature 003 must preserve the exact
+Task 002 publication/policy inputs and Task 003 evidence at
+`7ce3174e8a239f6c1cbcdba27cf7bf45d08d2c44` for Feature 004. It must not rewrite
+the completed independent finding, mint a duplicate correction or claim
+mandatory restoration from successful publication alone.
+
+Feature 004 owns the correction. Current `_check_state`/`_github_check_results`
+normalization hides `neutral` and `skipped` from
+`record_mandatory_check_restoration`; the corrected contract must require a fresh
+actual `success` or `passed` conclusion for the original mandatory producer and
+distinct run on the exact published pair. Optional and forge-only presentation
+semantics, exact authority, incident budget and publication receipts remain
+unchanged. Missing, pending, cancelled, stale, moved, skipped and neutral
+evidence remain non-restoring.
+
+The full-stack architecture boundary is recorded in the
+[closeout handoff](epic_065_stacked_closeout_handoff.md#architect-relay-mandatory-restoration-requires-an-actual-passing-conclusion).
+No landscape/context, container or component topology changes are required.
+Feature 004 must reconcile shared and Watchdog designs plus the native
+`cascade-watchdog-code` producer-to-restoration path; War Room requires either
+an actual projection update or a final-diff no-change reason. Exact corrected-
+candidate source-contract, normal/refusal/restart and browser navigation evidence
+remain Feature 004 acceptance. Feature 002 F1–F5 and legacy provenance,
+Feature 003 live-forge authorization, human review and dependency order remain
+separate gates. No Epic implementation, DESIGN/model edit, early dispatch,
+approval change or acceptance waiver is made here.
