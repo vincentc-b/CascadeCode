@@ -4,6 +4,13 @@ Purpose: run one bounded implementation team in an isolated worktree with superv
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, and delivery-collaborator sections below.
 
+The execution ledger can hold a `dispatch_blocker` before the first Task
+attempt. The Watchdog records the owning Feature, plan revision, material
+generation, observed time, accountable role and required planning evidence.
+The Task remains in its backlog lane until canonical admission succeeds.
+`mark_queued` retains the previous record in attempt history and creates the
+first actual execution lease only when dispatch succeeds.
+
 Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
 
 `REQ-TASK-MODEL-001`: [`boot_task`](boot.py) validates the inherited accepted
