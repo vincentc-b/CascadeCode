@@ -613,3 +613,67 @@ Decisions `dec_036/037` still establish readiness of the exact planning tuple.
 Recovery actor/authorization remains an unverified runtime-owner audit gap.
 F1–F5, authenticated legacy provenance/current authority, live GitHub authority,
 verified UI evidence, human acceptance and accepted-CI holds remain open.
+
+
+## Architect reconciliation: Task 001 integrated architecture
+
+Epic Architect decision `dec_038` reconciles merge
+`b35bb427dc0fd643d88fe343c32793784099fa11` as a partial implementation of
+the reviewed Feature 004 architecture. Its tree is identical to delivered
+revision `a78068bc7285fad379122c175ad0b02ac25fb318`.
+
+The integrated source and designs establish the following current behavior:
+
+- `cascade/review.py::reconcile_feature_review_completions` performs bounded
+  forge reads and passes their results to `_apply_review_observations`, which
+  rechecks each registry row and applies lifecycle writes in Feature ID order
+  under the tracking lock.
+- Exact accepted source, merge, target and required-check evidence gate direct
+  integration and accepted-parent-squash handling. Missing or changed evidence
+  persists a per-child prerequisite rather than completing delivery.
+- `cascade/boss/epic_complete.py::confirm_epic_complete_result` persists the
+  authorized Epic and sorted child scope. A changed scope refuses replay, while
+  restart reconciliation rejoins the ordinary completion fence.
+- `cascade/feature/repair.py::retire_obsolete_review_request` binds only a
+  proven native Epic retarget to the original passive request, then delegates
+  owner, generation, authority, claim, child and writer absence checks to the
+  guarded disposition owner.
+- `cascade/watchdog/incident_postcheck.py::reconcile_open_review_repair`
+  preserves the accepted-generation prerequisite and rechecks current repair
+  identity before recording verification.
+
+Reviewed `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`,
+`cascade/feature/DESIGN.md` and `cascade/watchdog/DESIGN.md` against those
+symbols and the merged diff. Their requirements, source/test links, persistence
+and restart/refusal diagrams describe current behavior without delivery-history
+attribution. The model adds real Function nodes for
+`_apply_review_observations` and `retire_obsolete_review_request` to the
+existing native `cascade-boss-code` and `cascade-feature-code` views and keeps
+the source contract synchronized. Landscape/context actors, supervisor/Git/
+durable-state container boundaries and component ownership are unchanged
+because this scope refines existing closeout and repair responsibilities rather
+than adding an actor, deployment boundary or component.
+
+Independent Epic verification on the integrated Feature tree ran:
+
+```text
+/opt/conda/bin/python3.12 -m pytest -q \
+  tests/workspace/test_c4_source.py \
+  tests/test_stacked_review_recovery.py \
+  tests/boss/test_epic_complete.py::test_authorized_close_request_replays_one_scope_after_restart
+207 passed in 58.28s
+```
+
+The merge diff and current worktree also pass `git diff --check`. Task 001 is
+therefore architecturally reconciled for its owned boundary, not accepted as
+the final Feature candidate. Task 002 still owns the mandatory-result
+correction and may require another Watchdog/design/model reconciliation. Task
+004 retains rendered context-to-Code and Level-up navigation, deep-link and
+pinned-source opening, warm reuse, exact corrected-candidate refusal/restart
+checks and paired causal disposition of the 15 reported Boss failures.
+
+Publication recovery actor/authorization evidence remains an audit gap. F1–F5,
+authenticated legacy provenance/current authority, live GitHub authority,
+verified UI evidence, human review/merge and accepted-revision CI remain open.
+No scope, approval, dependency, lifecycle, dispatch or acceptance change
+follows from this architecture reconciliation.

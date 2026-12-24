@@ -1534,3 +1534,26 @@ integrated acceptance, final design/native Code navigation and paired
 attribution of the 15 Boss failures. Recovery authorization, F1–F5, provenance,
 live GitHub, UI, human and accepted-CI holds remain. No new decision, scope,
 approval, dependency or lifecycle change is required by this merge report.
+
+
+## Architect relay: Feature 004 Task 001 reconciled
+
+Epic Architect `dec_038` reconciles Task 001 merge `b35bb427d` with the
+reviewed architecture and its delivered tree `a78068bc7`. The merged source,
+four owning designs and native Boss/Feature Code views agree on bounded review
+observation, owner-ordered lifecycle writes, exact accepted-merge evidence,
+persisted human close scope, guarded passive-request retirement and
+generation-bound restart replay. Context actors, container boundaries and
+component ownership remain unchanged.
+
+The Epic independently ran the integrated C4 source contract, stacked-review
+recovery suite and authorized close-request restart test: `207 passed in
+58.28s`. The merge diff and current worktree pass `git diff --check`.
+
+This is partial implementation reconciliation only. Task 002 retains the
+mandatory-result correction and Task 004 retains final rendered native-Code
+navigation, source pins, refusal/restart behavior, exact-candidate acceptance
+and causal disposition of the 15 Boss failures. Recovery-actor authorization,
+F1–F5, provenance/current authority, live GitHub, UI, human and accepted-CI
+holds remain open. No scope, approval, dependency, lifecycle, dispatch or
+acceptance change is made.
