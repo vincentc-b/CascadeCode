@@ -1,0 +1,757 @@
+# Stacked accepted-review closeout finding
+
+## Evidence and disposition
+
+Feature 001 reported Task 002 delivery `4722f9cd7` and the evidence in
+`docs/task_artifacts/task_065_001_002/README.md`. That record reports these
+failures on both baseline `bcfc7b451` and candidate, with baseline reproduction
+in an isolated directory:
+
+- `tests/test_stacked_review_recovery.py::test_reconciled_stacked_review_completes_and_releases_dependent_once`
+- `tests/test_stacked_review_recovery.py::test_stacked_merge_carried_by_accepted_parent_squash_is_finalized`
+
+The Epic Manager inspected the delivery record and test scenarios; this handoff
+does not claim a fresh test run or a diagnosis of their root cause. A baseline
+failure is unresolved evidence, not permission to waive acceptance.
+
+Feature 004 is accountable within its existing accepted-child reconciliation,
+independent postcheck and Epic closeout scope. Its planning team must carry both
+named regressions into the accepted-child closeout implementation Task and
+independent acceptance assignment when that Feature is admitted. Determine
+whether the cause is production behavior or stale fixture evidence before
+changing either; preserve fail-closed accepted identity, exact CI, intended-target
+and independent acceptance gates. Do not substitute document completion or a
+matching tree alone for the required provenance.
+
+The first scenario requires completion and dependent release exactly once only
+after delivery to the intended Epic is proven. The second requires the existing
+accepted-parent squash proof to be reconciled without losing accepted child
+identity or treating unproven ancestry as delivery. Re-run both against the
+delivered candidate, with independent acceptance, repeat/restart coverage and
+negative wrong-target, missing-proof and red/unknown-CI controls as applicable.
+Record the final disposition and revision in Feature 004's audit. Unresolved
+supported-path failures block its acceptance and Epic closeout.
+
+Feature 001 retains open-review evidence, classification and actual-target
+admission. Its Task 003 independently assesses that integrated contract and
+must retain these known closeout findings in its evidence. This handoff neither
+claims Feature 001 acceptance nor expands Task 003 into closeout implementation.
+Epic 066 coordination is needed only if diagnosis exposes an owned shared
+ancestry/external-Git boundary; route that concrete finding through the authorized
+supervisor channel before assigning cross-Epic work. No direct cross-Epic
+assignment or duplicate implementation is authorized here.
+
+## Design impact review
+
+Reviewed the existing Feature 004 scope, `cascade/boss/DESIGN.md` accepted-review
+and closeout gates, and the two source scenarios. The existing architecture
+proposal assigns Feature 004 the shared review, Boss, Watchdog and Feature
+boundaries and native Code reconciliation. This evidence-routing artifact adds
+no actor, container, component, persistent state, source symbol or behavior, so
+landscape/context, containers, components, native Code and behavioral diagrams
+need no change for this handoff. Feature 004 must reconcile those views and owning
+designs with its eventual implementation, normal and failure/restart evidence.
+Existing design and planning evidence remain preserved; no new architecture
+publication or plan sign-off is asserted here.
+
+Architect reconciliation traces the reported scenarios through
+`cascade/review.py::_reconcile_stacked_acceptance`,
+`cascade/review.py::reconcile_feature_review_completions`,
+`cascade/completion_reconcile.py::reconcile_completion` and the existing Boss
+completion/dependency gates. Feature 004 planning must name the symbols it
+actually changes, keep `cascade-boss-code` as the owner of accepted-review
+completion, and add or revise a focused native Code node only when the final
+implementation makes a currently hidden helper a significant lifecycle entry
+point. Its closeout Task must verify the accepted-child-to-Epic flow and the
+accepted-parent-squash flow through normal completion, repeat/restart, and
+fail-closed wrong-target or missing-proof paths. This is source-level routing
+inside the already approved component boundary, not an implemented-design claim.
+
+The approved Epic scope, four Feature identities and sequential dependencies
+remain unchanged. This records an existing acceptance obligation; no plan
+amendment, branch synchronization, implementation dispatch or live-ref change
+is made.
+
+## Task 003 downstream audit finding and parent link correction
+
+Feature 001 reported independent candidate `72746ec6995e30728494db3315b9a18b8cc86557`
+passing its targeted admission, direct-parent receipt, retarget/exact-source,
+classification and Chromium checks. It reproduced the two closeout failures
+above. These are reported results, not a new Epic test run.
+
+The new finding is
+`tests/test_late_repair_convergence.py::test_watchdog_owner_repair_delivers_and_independently_verifies_once[split-roots]`:
+after `parent_lifecycle_mismatch` and incident-budget binding, the assertion at
+line 1042 found `dispatch_audit_recovery(..., timeout_seconds=10)` false. The
+broader run was interrupted; baseline attribution and root cause are unknown.
+Feature 004 owns diagnosis and independent convergence acceptance through its
+existing Watchdog/postcheck and integrated-audit boundary. Compare the exact test
+on the pre-Feature baseline and delivered candidate under equivalent bounded
+runtime conditions, retaining dispatch diagnostics and budget/claim/lifecycle
+receipts. Distinguish timeout/environment, fixture and production causes; do not
+raise the timeout or weaken lifecycle/authority gates merely to obtain green.
+If diagnosis identifies an admission regression caused by Feature 001, return
+the exact causal evidence and correction to that owner before its acceptance.
+No Feature 001 correction is established by this report alone. An unresolved
+supported convergence failure blocks downstream acceptance, not an invented
+claim of successful convergence.
+
+The candidate's `cascade/DESIGN.md:1105` links to the nonexistent
+`feature/DESIGN.md#feature-repair-admission`. The actual owning heading is
+`cascade/feature/DESIGN.md#Generation-bound-late-repair` (Markdown anchor
+`#generation-bound-late-repair`). The incorrect link is absent from the current
+Epic checkout, so a parent-side edit here would not fix the candidate. The Epic
+Manager grants Feature 001 explicit correction scope for that single parent
+DESIGN.md link through its ordinary fixer/independent-review workflow, before
+final architecture publication/sign-off. This grants no other parent design or
+product edits. Verify the link against the delivered candidate and retain the
+fix revision in its closeout evidence.
+
+Reviewed the reported test assertion, `cascade/watchdog/audit_recovery.py::dispatch_audit_recovery`,
+the current Feature design heading and the candidate link. This handoff changes
+no behavior, persistence or architecture boundary. Landscape/context, container,
+component and native Code views remain unchanged for evidence routing; eventual
+implementation must reconcile Watchdog lifecycle/dispatch views and owning
+designs against actual changes. Existing scope, sequential dependencies,
+approvals and prior architecture evidence are preserved. No tests were rerun,
+implementation dispatched, or branch synchronization attempted in this turn.
+
+### Architect routing and acceptance boundary
+
+The failing journey enters the existing Watchdog recovery boundary after
+`project_audit_observation` has classified the incident and the original incident
+budget has been bound. Trace diagnosis through
+`dispatch_audit_recovery` → `_bounded_admission` → `_incident_contract` /
+`_bind_original_incident` → claim acceptance → `_execute_reservation`, then
+through the existing owner adapter and independent incident postcheck. The native
+`cascade-watchdog-code` view already owns `dispatch_audit_recovery`,
+`_incident_contract`, `_bind_original_incident` and `_execute_reservation`, under
+`cascade-supervisor-components`. If causal evidence reaches the Feature owner
+adapter, reconcile that edge with `cascade-feature-code`; do not move the
+Watchdog admission or budget contract into Feature scope.
+
+Feature 004's diagnosis and independent acceptance must:
+
+1. run the exact split-root case on the named pre-Feature baseline and delivered
+   candidate with equivalent runtime bounds, retaining admission-process exit,
+   timeout, reservation, claim, incident-generation and budget evidence;
+2. distinguish an environmental timeout or fixture defect from a production
+   refusal before changing code or tests, without extending the bound as the
+   asserted fix;
+3. on the successful path, prove one preserved original incident/budget, one
+   accepted claim, one owner execution, queued-delivery completion and a fresh
+   independent postcheck, with restart/replay introducing no duplicate claim,
+   owner turn or budget reset; and
+4. retain fail-closed controls for changed generation, stale owner evidence,
+   interrupted admission and unavailable postcheck evidence.
+
+Only causal evidence that Feature 001 changed this flow warrants an admission
+correction there. Independently, Feature 001 must replace the candidate's single
+broken parent-design link with
+`feature/DESIGN.md#generation-bound-late-repair` and verify that the target
+heading and checkout-relative link resolve. Before either Feature closes, review
+the changed owning designs against actual source and reconcile the model, source
+contract and native Code nodes only if the implementation changes their symbols
+or relationships. Context and container views remain unchanged because this
+finding introduces no actor, system, runtime, store, credential path or deployed
+boundary.
+
+### Feature acknowledgement of the link correction
+
+Feature 001 reports reservation of `task_065_001_004`, sequenced after independent
+Task 003, at contract revision `83f557f143d330e788c63d117a88c3908f6b5a00`
+and decision `dec_003`. Its reported planning record is commit `868c196c6`,
+`docs/feature_artifacts/feat_065_001/architecture-planning.md`. This is the
+previously authorized single-link correction and its anchor-resolution,
+focused source-contract and independent-review evidence; it adds no scope.
+The Task document is outside the Epic Manager's content access (`read_doc`
+returned `content_access_denied`), so these reservation details are attributed
+to the Feature's message, not independently verified Task metadata.
+
+The Feature must return the delivered correction revision and actual anchor and
+review evidence before final architecture publication/sign-off. Reservation is
+not delivery or acceptance. Both stacked-closeout failures and the split-root
+Watchdog failure remain outstanding with Feature 004; baseline attribution of
+the latter remains unknown and the broader run was interrupted. No new tests,
+implementation, approval or synchronization action follows from this acknowledgement.
+
+### Independent Task delivery acknowledgement
+
+Feature 001 reports Task 003 delivered and completed at merge
+`f8860244760eb0613c677cf7f50ccac78934488c`, with Lead review recorded at
+`5c80e4545`. The reported production/design/model bytes match independent
+candidate `72746ec6995e30728494db3315b9a18b8cc86557`; canonical completed
+delivery is reported bound to `f0cb1115a` and base `12bf0393c`.
+The Lead reviewed real-Git reservation/receipt preservation, lane/refusal,
+retarget and restart evidence, Chromium navigation through four Code views,
+nine pinned source opens, deep links, Level up and bounded render reuse.
+The verifier reported an earlier 266-test supervised green run; the final
+historical evidence did not expose the receipt count. These are attributed
+Feature delivery and review results, not an Epic rerun or a newly established
+receipt count.
+
+Task 004 is now reported eligible for normal dispatch under the existing
+single-link authorization. Its actual delivered correction revision,
+anchor-resolution proof, focused source-contract result and independent review
+remain prerequisites for final Feature architecture republication and sign-off.
+Task 003 completion does not discharge those obligations or establish full
+downstream convergence. Feature 004 retains both stacked-closeout failures and
+the split-root audit-dispatch finding, whose baseline attribution remains
+unknown and whose broader run was interrupted. Return causal admission evidence
+to Feature 001 if diagnosis establishes a regression there.
+
+This acknowledgement changes no scope, sequencing, approvals, design or C4
+artifact. The previously reviewed design/view ownership and correction boundary
+above remain applicable; no current architecture claim changes from receiving
+delivery evidence. No implementation, branch update or test rerun is performed
+by the Epic Manager for this acknowledgement.
+
+### Delivered link correction and final Feature publication
+
+Feature 001 reports independent Lead acceptance of Task 004, delivered as
+`e948696a8ca4e15dd0437d1a1d4975fb543d5d19` and integrated at
+`934c0825222d5e9df4b1c6e87361d7ab2f52ae9e`. The fix commit is
+`8b4f7d37d0a7e768dfd07b9478e265f7d9f970fa`. Epic Manager inspection of that
+merge against its first parent confirms exactly the authorized parent-design
+fragment replacement plus `docs/task_artifacts/task_065_001_004/README.md`.
+The corrected relative target exists, with the owning heading at
+`cascade/feature/DESIGN.md:102`. The delivered and reported published revision
+`2d2abd55be1ce52c206b27d11f4a44c69ecafb79` have identical `cascade/` and
+`architecture/` trees. These are read-only Git checks, not an Epic integration
+or a new runtime acceptance run.
+
+The Lead reports 150 source-contract tests passing in 23.09 seconds on that
+published tree and registration of PR #377. The Feature Architect subsequently
+reports final guarded architecture publication ready for completed Feature plan
+`2b5f159b30b5a719f55557cbcceeb7472e99e6aa`, review unit
+`architecture-review-a5572a7f44deb0eaa41d35564daf32f2f0e1bcddb98e711b7dced8c4686d018e`,
+150 source-contract tests passing in 49.54 seconds, and successful pinned-model
+rendering. These publication and test outcomes are attributed to the Feature
+owners; this acknowledgement does not substitute for guarded publication or
+accepted architecture promotion. Prior staged evidence and Task 003's original
+real-Git/browser evidence remain preserved with their original attribution.
+
+The single-link delivery and final Feature publication are no longer awaiting a
+Feature report. Review and merge of the original PR and any parent-level exact
+tuple reconciliation remain normal guarded lifecycle obligations. No new parent
+sign-off, approval or accepted promotion is asserted. The reviewed design passage
+and owning heading agree; landscape/context, containers, components, native Code
+and behavioral views require no change for this acknowledgement because it
+changes only evidence routing, with no implementation or architecture change.
+
+### Epic Architect reconciliation of the published Feature tuple
+
+The Epic Architect independently inspected the canonical Feature record, Git
+lineage, guarded architecture history and current forge review. Feature 001 is
+canonically completed at plan `2b5f159b30b5a719f55557cbcceeb7472e99e6aa`.
+Its final architecture unit
+`architecture-review-a5572a7f44deb0eaa41d35564daf32f2f0e1bcddb98e711b7dced8c4686d018e`
+is present as staged evidence for that exact plan and design revision; it is not
+an accepted promotion. PR #377 remains open, clean and mergeable at forge head
+`60e4361b0e722e8c43c7369128ad0b18b2a793fe`, with a successful current Recovery
+contract check. The review registry records the later local lifecycle revision
+`2d2abd55be1ce52c206b27d11f4a44c69ecafb79`. A direct tree comparison proves
+that `cascade/`, `architecture/` and `tests/` are identical between those two
+revisions; their difference is work-record relocation after Feature completion.
+
+At the forge head, the corrected `cascade/DESIGN.md` fragment resolves to the
+actual `Generation-bound late repair` heading in `cascade/feature/DESIGN.md`.
+The parent Epic checkout and `origin/main` also have identical product, design,
+model and test bytes, although the existing guarded synchronization action has
+not yet established ancestry. These facts preserve the Feature evidence and make
+the remaining gates explicit: accept and integrate the original Feature review
+through its normal lifecycle, resume the single existing guarded main update,
+then reconcile the exact integrated Epic tuple. Neither tree equivalence nor a
+green open review substitutes for accepted merge identity, current architecture
+promotion or the downstream convergence work assigned to Feature 004.
+
+This reconciliation changes no requirement owner, component boundary, view or
+source declaration. The implemented Feature/Watchdog/shared/Epic relationships
+are already represented by the published native Code views; the final integrated
+review must still verify their exact source anchors and navigation after merge.
+No Epic-level architecture republication is warranted solely for this evidence
+record, and no manual ref update or duplicate synchronization is authorized.
+
+Feature 004 retains both named stacked-closeout regressions and the split-root
+Watchdog dispatch finding. The latter's baseline attribution remains unknown and
+the broader run interrupted. Its planning and independent acceptance must retain
+the diagnosis and negative/restart controls above; neither the link correction
+nor architecture publication establishes downstream convergence. Return causal
+Feature 001 admission evidence to that owner if diagnosis establishes it. Scope,
+sequential dependencies and human approval authority remain unchanged.
+
+## Feature 002 pre-history-change Watchdog evidence
+
+Feature 002 reports Task 002 reproduced both owner-repair journey failures on
+integration input `5dde5649a`, which includes Task 001 delivery and precedes
+history change `6c5927694`. Reported command:
+`PYTHONPATH=<baseline checkout> python -m pytest -q tests/test_late_repair_convergence.py -k watchdog_owner_repair_delivers --tb=short`.
+Result: two failed, twelve deselected, 102.08 seconds; recorded in Feature
+decision `dec_003`. This is Feature-reported evidence, not an Epic rerun.
+
+The split-roots case returned from `try_complete_feature` before the injected
+post-push receipt interruption. The colocated case's independent postcheck
+returned `pending:repair_generation_verified` rather than the expected
+`pending:loaded_runtime_current`. Both warn that current obligation admission
+is not persisted. These results isolate the symptoms from the reported history
+change; they establish neither pre-Task-001 origin nor causal ownership. They
+also do not establish that the earlier split-root dispatch failure has the same
+cause.
+
+Feature 002 Task 003 must independently rerun against its exact integrated
+candidate and retain stage diagnostics, durable obligations, generation,
+claim/budget, publisher and postcheck receipts. Feature 002 retains any causal
+durable-continuation defect. Feature 003 owns triage and correction of proven
+execution, publisher or verifier-admission defects within its existing contract.
+Feature 004 retains closeout/Watchdog postcheck diagnosis and independent
+end-to-end acceptance, including the earlier findings above. Compare baseline
+and candidate under equivalent bounds; return causal evidence to the proper
+owner before assigning a correction. No duplicate corrective Task, relaxed
+timeout, fabricated obligation or acceptance waiver follows from these reports.
+Supported-path failures remain unresolved until independently dispositioned.
+
+This routes existing acceptance work without changing the canonical plan,
+Feature dependencies, approvals or implementation ownership. Existing Feature,
+Watchdog and shared publication/postcheck design and native Code owners remain
+applicable. Landscape/context, containers, components, Code and behavioral views
+need no edit for this evidence-only handoff: it introduces no implementation,
+interface, state or architecture change. Implementing owners must reconcile
+actual changed symbols and normal/refusal/restart behavior before delivery.
+No new architecture publication, sign-off, test run or branch update is claimed.
+
+### Architect disposition for the pre-history-change failures
+
+The two failures cross an existing lifecycle boundary rather than establishing
+a new architecture boundary. The split-root early return is owned initially by
+the Boss/Watchdog seam at `cascade/boss/rollup.py::try_complete_feature` and
+`cascade/watchdog/incident_postcheck.py::reconcile_open_review_repair`. The
+colocated reason mismatch is likewise postcheck evidence until a trace proves
+that an earlier continuation or publisher stage failed to persist its current
+obligation. The earlier `dispatch_audit_recovery` timeout remains a separate
+Watchdog scheduling symptom; do not infer a common cause from the shared test
+module or scenario name.
+
+Feature 002 Task 003 must identify the first divergent durable record on the
+exact integrated candidate. Its evidence must compare the persisted action,
+generation, current runtime identity, candidate/publication receipt and
+postcheck input before and after restart. If those records are missing or stale
+before `try_complete_feature` invokes the postcheck, Feature 002 owns the
+continuation correction. If they are current and the postcheck or closeout
+consumes them incorrectly, Feature 004 owns the correction and independent
+acceptance. Feature 003 receives work only when the trace proves that ordinary
+owner execution, scoped publication or independent-verifier admission produced
+the incorrect or absent record. This routing preserves one writer and prevents
+a speculative corrective Task in three Features.
+
+The affected native Code-view inventory is `cascade-boss-code` and
+`cascade-watchdog-code` for the currently observed symptoms. Add
+`cascade-feature-code`, `cascade-task-code`, `cascade-teams-code` or the
+publisher view only when the causal trace reaches those owners. Any delivered
+fix must reconcile the corresponding owning DESIGN.md, model and source
+contract with real changed symbols and declaration kinds, and must prove the
+normal, refusal and restart sequence. Exact-candidate verification must retain
+both expected pending stages as distinct facts: a verified repair generation
+does not establish a current loaded runtime, and neither fact alone establishes
+closeout. The negative suite must preserve generation, claim/budget, work and
+human review authority when evidence is unavailable.
+
+Landscape/context, containers and components remain unchanged for this routing:
+the same supervisor, Boss, Watchdog, runtime identity, action/receipt stores and
+forge boundary participate. The existing `cascade-supervisor-components` and
+`cascade-team-components` views already show those collaborations. No current
+DESIGN.md or C4 edit is justified until diagnosis changes implemented behavior;
+the implementing Feature must reconcile the exact final diff and Feature 004
+must independently verify context-to-Code navigation, Level up, deep links,
+pinned source opening and warm reuse for every view actually changed.
+
+## Feature 002 causal correction and approval-admission disposition
+
+Feature 002 reports independent Task 003 findings against `b0cd00909`, recorded
+in its `dec_005`. Both reported Watchdog journey failures first diverge in Task
+001 receipt continuation, before Boss invokes publication or postcheck. The
+original queued action completed with an immutable tested pair but lacks
+`feature_repair` metadata because it was queued before parent admission; legacy
+generation 1 remains `parent_enabled`. The reported causal points are replacement
+in `_resume_queued_merge`, the strict `completed_repair_delivery` link/introduction
+requirement and the empty-queue skip. This supersedes the earlier unknown causal
+attribution for these two failures only. The earlier split-root audit-dispatch
+timeout and both stacked-closeout findings retain their separate dispositions.
+No Epic rerun or independent source-level confirmation of the child candidate is
+claimed here.
+
+Feature 002 owns the existing corrective `task_065_002_004`, dependent on Tasks
+001/002, and independent re-verification of its corrected integrated candidate.
+No second corrective Task is requested. Preserve original action, generation,
+tested pair, authority, claim and budget; prove normal receipt continuation,
+empty queue, restart and concurrent sweep behavior through production paths.
+Feature 004 retains independent integrated convergence acceptance, rather than
+implementing this now-attributed continuation defect.
+
+The separate three Task-shaped production journeys reportedly stop at
+`feature_approval_stale` after main change `6a96d5bfa` (compatibility
+`75510751a`). Existing `approved_at` is unchanged, while the repair marker and
+ordinary Closeout remain within `_scope_body`; the report retains the exact
+admitted introduction and reserved child. A fixture-only operator renewal lets
+the advanced-target journey reach generation 2 verification with one validator.
+That experiment isolates a gate interaction; it is not authorized production
+renewal, a supported repair path or independent acceptance of the journey.
+
+Feature 003 owns this ordinary runtime/repair-dispatch authority interaction
+within its existing effective-runtime Task boundary. Before implementation,
+compare the actual approval record and scope digest before/after admitted repair,
+the admission authority and reserved-child evidence, and dispatch's reason on
+the exact candidate. Determine whether existing guarded repair authority can
+admit only the reserved repair child without invalidating unchanged accepted
+scope, or whether a genuine material scope change requires normal approval.
+Do not globally exclude Closeout or arbitrary sections from scope, synthesize
+renewal, alter `approved_at`, disable approval checks, or relax unrelated dispatch.
+Require positive admitted-repair and negative changed-scope, stale/lost authority,
+wrong child/generation, missing provenance and restart controls. Feature 003 must
+return the causal disposition and exact supported prerequisite to Feature 002;
+execution remains subject to its existing dependency and planning gates.
+
+Missing exact legacy provenance must remain fail-closed. This is an acceptable
+safety refusal, not a waiver of required supported recovery acceptance. Feature
+002 must distinguish irrecoverably absent evidence from an old record whose exact
+action, introduction, child, tested pair and authority can be independently
+established from existing immutable records. If those records suffice, reconcile
+through an existing guarded boundary with preserved history and negative controls;
+do not infer authority from a lone recovery pin, ancestry or current green CI.
+If they do not suffice, retain the refusal and report the specific missing record,
+responsible authority and supported next operation. A required regression still
+blocked by that gap remains an acceptance blocker. Any new migration mechanism
+outside the approved continuation/admission scope requires an explicit proposal
+through the owning Feature/Epic amendment workflow before implementation.
+
+Reviewed the canonical Epic and Feature 003 contracts through Cascade MCP and
+the local `_scope_body` and Task-dispatch approval gate. The source review
+confirms that Closeout and unknown sections remain approval scope and dispatch
+checks approval freshness; it does not prove the child-reported candidate cause.
+No canonical scope, approval, dependency or Task contract is changed by this
+disposition. No tests were rerun, product files edited, branch update retried,
+architecture evidence republished or acceptance granted.
+
+This evidence/routing-only change leaves current DESIGN.md and all C4 levels
+unchanged: actors, runtime/stores, component ownership and implemented source
+are unchanged. Implementing Feature 002/003 owners must reconcile changed
+Feature/Task/Agent/Watchdog/shared designs and relevant native Code views against
+their final diffs, tracing persistence, refusal and restart; Feature 004 retains
+independent integrated acceptance. Prior architecture and planning evidence is
+preserved without claiming it certifies a future correction.
+
+## Feature 002 failed independent execution and comparative baseline
+
+Feature 002 reports Task 003's first independent execution failed acceptance
+under its `dec_005`, with evidence commit `f3c4c04ed`. Its scoped supervised
+seven-pass receipt validates the evidence deliverable only; it does not establish
+Feature acceptance or successful end-to-end recovery. The reported comparative
+real-Git owner journeys both pass on pre-Task-001 input `9f1ce9d44` and both
+reproduce continuation failures on integrated `b0cd00909`, using the same
+enlarged fixture waits. This strengthens the reported Task 001 attribution for
+those two journeys. It does not establish default-budget performance, resolve
+the separate earlier audit-dispatch timeout, or close the stacked-review findings.
+The Epic has not rerun these checks or independently inspected that child evidence.
+
+Task 004 remains the sole active continuation correction. Feature 002 reports
+canonical supervision already has Task 003 attempt 2 running; rejoin that existing
+execution through normal supervision. Do not mint another verifier, corrective
+Task or retry from this acknowledgement. Independent acceptance must bind to the
+actual integrated post-Task-004 revision, retain the before/after comparison,
+exercise repeat repair with retained history, and disposition exact legacy
+provenance and Feature 003's external approval-authority prerequisite. If the
+running attempt predates correction delivery, its evidence cannot certify the
+later candidate; the Feature owner must use the existing verification lifecycle
+to obtain the required exact-candidate evidence.
+
+Feature 002 retains continuation correction and its independent Feature gate;
+Feature 003 retains the already-routed approval/repair-dispatch interaction;
+Feature 004 retains independent integrated convergence and the separate unresolved
+closeout/Watchdog findings. No acceptance waiver, operator approval renewal,
+scope expansion, duplicate Task or new synchronization is authorized here.
+Existing human approval and planning evidence remain unchanged.
+
+Design closeout review: this acknowledgement adds comparative execution evidence
+to the existing routing record only. The previously identified Feature/Task,
+Boss/Watchdog and shared DESIGN.md owners and landscape/context, containers,
+components and native Code views have no changed implementation, interface,
+persistence or recovery contract in this diff. No design/model edit or fresh
+architecture publication is warranted for the acknowledgement. Implementing
+owners still owe final-diff reconciliation and exact-candidate verification.
+Validation here is limited to `git diff --check`; no product tests were rerun.
+
+### Architect closeout for the failed independent execution
+
+The failed Task 003 execution does not change the causal architecture routing.
+Its comparative result is consistent with the reported first divergence in the
+Task/Feature/Boss receipt-continuation chain: the pre-Task-001 journeys pass and
+the integrated `b0cd00909` journeys fail before publisher or postcheck
+admission. Evidence commit `f3c4c04ed` proves only that the verifier recorded
+and supervised its failed gate; it does not certify the integrated candidate.
+Task 004 remains the one implementation owner for that continuation defect, and
+the already-running Task 003 attempt remains the one independent verification
+lane. If that attempt does not consume the delivered Task 004 revision, it must
+not be promoted as exact-candidate acceptance.
+
+The final-diff architecture inventory for the correction begins with
+`cascade-task-code`, `cascade-feature-code` and `cascade-boss-code`, together
+with `cascade/task/DESIGN.md`, `cascade/feature/DESIGN.md` and
+`cascade/boss/DESIGN.md`. Add `cascade-watchdog-code` only if Task 004 changes a
+postcheck consumer rather than merely its input receipt. Reconcile the actual
+declarations for `completed_repair_delivery`, `_resume_queued_merge`, the
+delivery-link scan and `current_feature_obligation`; source links and
+declaration kinds must match the delivered implementation. The normal trace
+must carry the immutable tested pair and original generation from a completed
+pre-admission queue action into the existing repair. Refusal and restart traces
+must preserve claim, budget, authority and work when the introduction, child,
+pair or provenance cannot be proved. Feature 004 still owns independent
+cross-component convergence after the corrected Feature candidate exists.
+
+Feature 003's `feature_approval_stale` report remains a separate authority
+interaction within its effective-runtime boundary. Its implementation owner
+must first compare the stored approval mode/digest, admitted repair authority,
+reserved child and exact dispatch reason. Any correction may authorize only the
+already-reserved child under independently proven unchanged accepted scope; it
+must not synthesize a renewal, alter `approved_at`, weaken ordinary dispatch or
+exclude additional acceptance sections globally. The affected inventory is
+`cascade-feature-code`, `cascade-task-code` and the runtime dispatch component,
+plus their owning designs, only if the causal trace proves those interfaces
+change. Feature 004 retains the successful and refusal-path integrated
+acceptance.
+
+Legacy single-pin evidence remains deliberately fail-closed. That is the
+correct safety behavior but not proof that the required recovery journey is
+supported. Existing immutable action, introduction, reserved-child, tested-pair
+and authority records may be joined only through an existing guarded boundary.
+If any required record is absent, the owner must report the exact missing
+prerequisite and leave acceptance blocked. A general provenance migration or
+automatic authority upgrade is outside the current plan and requires an
+explicit amendment before implementation.
+
+This closeout changes no implemented interface, state store or deployment
+boundary. Landscape/context, containers and components therefore remain
+unchanged; the existing supervisor/team components already show the Feature,
+Task, Boss, Watchdog, ledger and forge collaborations. Native Code and owning
+DESIGN.md updates are conditional on the actual Task 004 and Feature 003 diffs,
+and their owners must verify context-to-Code navigation, Level up, restored deep
+links, pinned source opening, warm artifact reuse and existing render bounds.
+No fresh architecture publication is warranted for this evidence-only routing
+record. Epic acceptance remains blocked on exact corrected-candidate evidence
+and the separate authority/provenance dispositions.
+
+## Legacy publication checkpoint prerequisite disposition
+
+Epic decision `dec_011` responds to Feature 002 message
+`feat_065_002:feat_065_002:legacy-checkpoint-missing-provenance-20261224`.
+The Feature reports a completed `task_001:queued_merge`, green tested pair
+`4ff3d671e41458572915c84213eda29d13a6908d` /
+`2976985e604675835f54c53a57ba22fba42fd45e`, merge
+`1377783bbbd0d23fcce24334ca69c8db40e001b2`, TaskMerged and scope approval.
+It reports no repair introduction/review record and no durable binding of the
+pre-normalization source and normalized tip to the publication lease. The lone
+pin `0b7cd5934555ffbdcc8ee983ae43dbb0f9cc748e`, reflog tip
+`64f110eed5681ceb2839bbee983d7c44235651a8`, normalized tip
+`7dc09548d49413cfa4cc6947e224dd8f6781f0fb` and equal trees do not supply that
+missing binding. These are child-reported findings, not an Epic rerun.
+
+No supported authenticated original-boundary record has been established by the
+evidence available to this turn. This does not assert that no backup exists.
+Feature 002's history owner must identify the authenticated checkpoint/backup,
+its immutable provenance and the existing safeguarded prepare operation that
+can consume it under current operator/review authority, with independent
+verification. Historical ordinary publication is not made into an admitted
+repair by synthesizing an introduction or approval.
+
+If no such record is available, Feature 002 must submit an evidence-backed,
+bounded guarded recovery proposal through its existing amendment workflow.
+Name the missing binding, authenticated evidence source, authority, supported
+operation, immutable records, refusal/restart controls, independent review and
+affected designs/native Code views. A new migration mechanism or broader
+authority requires explicit amendment before implementation. This requests a
+reviewable proposal; it does not authorize migration, operator ref restoration,
+another Task, fixture approval renewal or relaxation of publication guards.
+
+The fail-closed refusal is correct safety behavior, but the required legacy
+recovery journey remains an acceptance blocker. Feature 002 Task 004 remains
+the sole continuation correction; its reported `f7f686852` candidate was not
+integrated at reported input `c41bd654b`. Existing Task 003 must independently
+verify the actual corrected integrated candidate and repeat retained-history
+repair. Feature 003 retains the separate approval/repair-dispatch disposition;
+Feature 004 retains integrated convergence and closeout acceptance. No new
+retry or duplicate Task is requested, and existing approvals remain intact.
+
+Design review: read `cascade/feature/DESIGN.md`'s publication/provenance contract
+and the existing architecture routing above. This disposition changes no
+implementation, actors, runtime/store boundaries, component interfaces, source
+symbols or recovery algorithm. Landscape/context, containers, components,
+native Code and behavioral diagrams therefore need no edit for this record.
+Any proposed recovery mechanism must carry its own impact inventory and owning
+DESIGN.md reconciliation before approval. No architecture publication or plan
+sign-off is performed here. Validation is `git diff --check`; product checks and
+the child fixture are not rerun, and no authenticated backup is claimed.
+
+### Architect disposition of the legacy publication boundary
+
+Read-only review of Feature 002's reported evidence and the available Task 002
+candidate establishes no authenticated record that binds the legacy invocation's
+remote checkpoint, pre-normalization source and normalized result. The recovery
+pin and reflog can identify commits, and equal trees can establish content
+equivalence, but neither proves that those commits belonged to the same guarded
+publication invocation or that the remote checkpoint was its authorized lease.
+No repository record or authenticated backup supplying that missing binding is
+available to this review. This is an evidence statement, not a claim that an
+external backup cannot exist.
+
+The inspected Task 002 candidate makes future retries durable by updating the
+checkpoint lease, original-source pin, normalized-result pin and source branch
+in one verified ref transaction. That is the correct prospective contract, but
+it cannot retroactively authenticate a publication attempt that predates the
+transaction. The candidate is not integrated into this Epic branch and this
+inspection is not independent acceptance of it.
+
+An existing safeguarded retry is supported without a scope amendment only if
+Feature 002 obtains an immutable, authenticated record created at or before the
+legacy normalization that binds all of the following to one Feature and one
+publication invocation:
+
+- the registered publication base and exact remote checkpoint used as the push
+  lease;
+- the exact pre-normalization local source and normalized result;
+- the complete completed-Task identity set and accepted terminal-history proof;
+- the owning review/action identity, current publication authority and absence
+  of an intervening review, remote movement or competing writer.
+
+The owner must then recheck those pins and trees through the existing guarded
+prepare/validate boundary and obtain independent exact-candidate verification.
+An authenticated backup or durable action/audit receipt may supply the record;
+a reflog entry, tree equality, ancestry, current green CI or a human assertion
+without bound evidence may not.
+
+No such record is currently established. Feature 002 therefore needs the
+bounded guarded-recovery proposal requested by `dec_011` before this required
+journey can pass. The proposal may remain inside the accepted Epic outcome and
+Feature 002 history ownership if it is limited to this missing publication
+boundary and uses explicit current authority, exact evidence and fail-closed
+refusal. It must go through the Feature amendment/corrective-plan workflow before
+implementation. Any automatic one-pin upgrade, synthesized approval, inferred
+lease or general legacy migration is outside the accepted mechanism and requires
+an explicit Epic amendment as well.
+
+The proposal must name the evidence source and actor, the durable binding to be
+written, one-time mutation and lease fences, idempotent replay after interruption,
+and negative controls for absent or changed evidence, remote movement, wrong
+Feature/action, dirty work and competing writers. It must reconcile
+`cascade/feature/DESIGN.md`, the shared publication-safety contract in
+`cascade/DESIGN.md`, and `cascade-feature-code` source anchors for
+`prepare_feature_publication`, `_build_publication_tail` and
+`validate_feature_publication`; add shared review-validation views only if the
+proposal changes that boundary. Landscape/context and containers remain
+unchanged unless the proposal introduces a new actor, system or store. Components,
+native Code and the publication restart flow must be reconciled against the
+actual approved diff, with context-to-Code navigation and exact normal,
+refusal and restart evidence.
+
+Task 004 remains the sole receipt-continuation correction and Task 003 remains
+the independent exact-candidate lane after integration. Feature 003 retains the
+separate `feature_approval_stale` authority interaction, and Feature 004 retains
+integrated convergence and closeout acceptance. No new Task, migration, approval
+renewal, ref mutation, acceptance waiver or Epic scope change is authorized by
+this disposition.
+
+## Completed verifier and post-correction acceptance lane
+
+Feature 002 reports Task 003 completed at merge `0f97f2ae4`, delivering
+independent evidence before correction `f7f686852` was integrated. Its reviewed
+report retains F1–F5; completion of that evidence deliverable does not certify
+future corrected bytes. The reported Feature head `50c37ade3` lacks the
+correction. These child identities and findings remain Feature-reported; this
+Epic turn did not rerun the child checks or establish a newer delivery state.
+
+Manager decision `dec_012` preserves Task 003 completion and all failed-acceptance
+evidence. Read-only source inspection of `cascade/feature/recovery.py`
+(`recovery_status`, `retry_task`, `revise_task`) confirms completed children have
+`task_completed`, no retry action and no supported specification revision.
+`cascade/task/supervisor_recovery.py` likewise preserves an already-delivered
+completed Task. Do not reopen, retry, rewrite its receipts or portray a historical
+green evidence-delivery check as Feature acceptance.
+
+Feature 002 may plan exactly one successor independent verification Task for the
+remaining post-correction acceptance work, through its normal guarded Feature
+planning/amendment, architecture publication and dispatch gates. First check the
+canonical child inventory for an existing equivalent pending lane and reuse it
+if present. Depend on Tasks 003 and 004; dispatch only after Task 004 integrates,
+pin the actual integrated candidate and relevant approval/material inputs, and
+retain independent reviewer separation. This is a successor for changed bytes,
+not another implementation correction. Task 004 remains the sole continuation
+correction. The Feature owns its Task specification and ordinary admission;
+this Epic decision neither mints nor dispatches a Task or overrides a refusal.
+Report any guarded refusal with its exact prerequisite rather than fabricating
+approval renewal or resetting a lifecycle.
+
+The successor must independently verify corrected receipt continuation, repeat
+repair over settled retained history, normal/refusal/restart behavior and final
+architecture/source navigation. Carry forward F1–F5 with exact dispositions.
+Feature 003 retains dispatch-approval authority; Feature 004 retains independent
+integrated convergence/closeout acceptance. Conditional fixture renewal is not
+production authority. External acceptance remains a distinct prerequisite.
+
+No authenticated original-source/normalized-result/lease binding or backup has
+been established. `dec_011` continues to hold the required legacy journey:
+obtain authenticated evidence and current authority for existing safeguarded
+prepare, or submit the bounded guarded-recovery proposal through approval.
+Automatic one-pin inference or broader migration requires Epic amendment.
+Safe refusal alone does not satisfy required recovery acceptance.
+
+Design review: inspected `cascade/feature/DESIGN.md` delivery, generation-bound
+repair and child-recovery boundaries against the lifecycle source above.
+This planning disposition changes no runtime actor, store, component interface,
+source symbol or recovery algorithm; landscape/context, containers, components,
+native Code and behavioral views need no edit. Final implemented-diff review,
+exact source links and applicable navigation checks remain the Feature's
+acceptance obligations. No architecture republication or sign-off occurs here.
+Validation: `git diff --check`; no product tests rerun. Existing Epic scope,
+human approval and all earlier evidence remain preserved.
+
+### Architect disposition
+
+The Architect concurs with `dec_012`. Task 003 is a completed evidence child
+whose report remains valid for the bytes and failures it inspected; it is not a
+reusable acceptance receipt for a later corrected candidate. Reopening or
+retrying that child would contradict the completed-child lifecycle and would
+discard useful negative evidence. One successor independent verifier is the
+smallest supported lane for the changed candidate, provided Feature 002 first
+checks that no equivalent pending verifier already exists and follows its normal
+planning, architecture-publication, approval and dispatch guards.
+
+Read-only inspection during this review found Feature 002 active and found that
+neither the local nor registered remote Feature branch contained correction
+`f7f686852`. The successor therefore is not yet eligible to dispatch. It must
+depend on the completed Task 003 and integrated Task 004, pin the resulting
+candidate and material authority inputs, retain reviewer separation, and carry
+F1–F5 to explicit dispositions. A refusal at any guard remains a prerequisite to
+resolve, not authority to renew approval, rewrite receipts or create another
+implementation Task.
+
+This planning disposition does not change an actor, runtime boundary, durable
+store, component relationship, public interface or implementation symbol.
+Accordingly the current landscape/system-context, container, component and
+native Code views remain applicable and require no edit for the disposition
+itself. When Task 004 and the successor verifier complete, Feature 002 must
+reconcile the actual diff against `cascade-feature-components`,
+`cascade-feature-code` and the owning Feature/shared designs, including receipt
+continuation, restart/refusal behavior, exact source links and context-to-Code
+navigation. Any approved legacy-boundary implementation must separately
+reconcile `prepare_feature_publication`, `_build_publication_tail`,
+`validate_feature_publication`, their persistent binding and the publication
+restart flow before architecture publication.
+
+Architect verification: `tests/architecture/test_reconstructed_design.py`
+passed all 5 tests; `git diff --check` passed. No product test or child acceptance
+journey was rerun.
+
+The legacy journey remains blocked exactly as recorded by `dec_011`: no
+authenticated binding or backup is established. Existing safeguarded recovery
+may proceed only from authenticated exact provenance plus current authority; a
+new bounded recovery mechanism requires its approved proposal. Automatic
+one-pin inference, generalized migration or synthesized authority remains an
+Epic amendment. Feature 003 retains the separate dispatch-approval interaction,
+and Feature 004 retains integrated convergence and closeout acceptance.
