@@ -710,3 +710,48 @@ exact source links and applicable navigation checks remain the Feature's
 acceptance obligations. No architecture republication or sign-off occurs here.
 Validation: `git diff --check`; no product tests rerun. Existing Epic scope,
 human approval and all earlier evidence remain preserved.
+
+### Architect disposition
+
+The Architect concurs with `dec_012`. Task 003 is a completed evidence child
+whose report remains valid for the bytes and failures it inspected; it is not a
+reusable acceptance receipt for a later corrected candidate. Reopening or
+retrying that child would contradict the completed-child lifecycle and would
+discard useful negative evidence. One successor independent verifier is the
+smallest supported lane for the changed candidate, provided Feature 002 first
+checks that no equivalent pending verifier already exists and follows its normal
+planning, architecture-publication, approval and dispatch guards.
+
+Read-only inspection during this review found Feature 002 active and found that
+neither the local nor registered remote Feature branch contained correction
+`f7f686852`. The successor therefore is not yet eligible to dispatch. It must
+depend on the completed Task 003 and integrated Task 004, pin the resulting
+candidate and material authority inputs, retain reviewer separation, and carry
+F1–F5 to explicit dispositions. A refusal at any guard remains a prerequisite to
+resolve, not authority to renew approval, rewrite receipts or create another
+implementation Task.
+
+This planning disposition does not change an actor, runtime boundary, durable
+store, component relationship, public interface or implementation symbol.
+Accordingly the current landscape/system-context, container, component and
+native Code views remain applicable and require no edit for the disposition
+itself. When Task 004 and the successor verifier complete, Feature 002 must
+reconcile the actual diff against `cascade-feature-components`,
+`cascade-feature-code` and the owning Feature/shared designs, including receipt
+continuation, restart/refusal behavior, exact source links and context-to-Code
+navigation. Any approved legacy-boundary implementation must separately
+reconcile `prepare_feature_publication`, `_build_publication_tail`,
+`validate_feature_publication`, their persistent binding and the publication
+restart flow before architecture publication.
+
+Architect verification: `tests/architecture/test_reconstructed_design.py`
+passed all 5 tests; `git diff --check` passed. No product test or child acceptance
+journey was rerun.
+
+The legacy journey remains blocked exactly as recorded by `dec_011`: no
+authenticated binding or backup is established. Existing safeguarded recovery
+may proceed only from authenticated exact provenance plus current authority; a
+new bounded recovery mechanism requires its approved proposal. Automatic
+one-pin inference, generalized migration or synthesized authority remains an
+Epic amendment. Feature 003 retains the separate dispatch-approval interaction,
+and Feature 004 retains integrated convergence and closeout acceptance.
