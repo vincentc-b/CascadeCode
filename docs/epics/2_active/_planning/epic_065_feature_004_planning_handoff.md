@@ -677,3 +677,47 @@ authenticated legacy provenance/current authority, live GitHub authority,
 verified UI evidence, human review/merge and accepted-revision CI remain open.
 No scope, approval, dependency, lifecycle, dispatch or acceptance change
 follows from this architecture reconciliation.
+
+## Architect disposition: admission timing and stale-target fixture
+
+Epic Architect decision `dec_039` separates the two results reported by Task
+002. At `72746ec6995e30728494db3315b9a18b8cc86557`, both instrumented root layouts
+reached incident construction, original-budget binding, probe and reservation,
+then exhausted the same 10-second absolute admission deadline during the final
+claim-acceptance process before `_execute_reservation`. Split-root timing was
+5.826 + 4.299 seconds and colocated timing was 6.677 + 3.453 seconds. A passing
+uninstrumented split-root run prevents treating instrumentation-sensitive cold
+spawn time as a proven deterministic product regression.
+
+At `3bdaf9af4e1c44a57f3c2f648617c9a263a3043b`, the 60-second controls reached
+owner execution, preserved the original incident budget, replayed interrupted
+publication and pushed once. They then failed closed because the fixture
+registered the pre-merge target rather than the current accepted target. Task
+002 must correct that fixture provenance without relaxing the registry or review
+pair checks, then rerun the current-target journey under the original production
+bound and return stage timings and exact paired baseline/candidate results.
+
+The original timeout remains unchanged; increasing it would mask the unresolved
+cause and violate this Task's acceptance contract. Feature 001 remains the
+accepted owner of admission through reservation, but it is completed and is not
+reopened. A demonstrated production defect in that boundary requires a guarded
+accepted-work impact disposition before correction. Task 004 retains independent
+verification of the exact integrated candidate and must keep timeout, stale
+target, changed generation, interrupted claim and unavailable-postcheck controls
+distinct.
+
+Architecture review covered `cascade/watchdog/audit_recovery.py` entry points
+`dispatch_audit_recovery`, `_bounded_admission`, `_incident_contract`,
+`_bind_original_incident`, `_bounded_accept_claim` and `_execute_reservation`,
+the Watchdog recovery design, and the context/container/component/native Code
+stack. No product or architecture diff accompanies this handoff. Existing views
+already show the Watchdog owner, durable reservation/incident stores, exact claim
+and executor boundary; the reported fixture target is test data rather than a
+new runtime interface. No DESIGN.md, model, source-contract, rendered-view or
+publication update is warranted now. Task 002/004 must reconcile any later
+production correction against `cascade-watchdog-code`, normal/refusal/restart
+flow and pinned source navigation.
+
+All recovery-authorization, F1–F5, provenance/current authority, live GitHub,
+verified UI, human review/merge, accepted-CI and final architecture gates remain
+open. This disposition changes no approval, scope, dependency or lifecycle state.

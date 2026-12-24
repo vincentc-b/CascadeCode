@@ -70,6 +70,44 @@ execution or recovery contract; DESIGN.md, landscape/context, containers,
 components, native Code views and behavioral diagrams therefore need no edits.
 No new architecture publication or runtime verification is claimed.
 
+### Architect disposition: separate shared-deadline pressure from target provenance
+
+Epic Architect decision `dec_039` keeps the existing bounded admission contract
+unchanged. The reported instrumented runs consumed one absolute deadline across
+two process boundaries: split roots used approximately 5.826 seconds before
+final claim acceptance and another 4.299 seconds there; colocated roots used
+approximately 6.677 and 3.453 seconds. In both cases the deadline expired before
+`_execute_reservation`. The passing uninstrumented split-root run means this is
+evidence of cold-spawn/shared-deadline pressure, not yet proof of a deterministic
+production defect or of baseline/candidate causation.
+
+The 60-second runs establish a distinct fact: admission, original incident-budget
+binding, owner handoff, interrupted publication replay and one push completed.
+Their later registry refusal used a pre-merge target while the accepted review
+had moved to the merge target. That refusal is an exact-target provenance gate,
+not an admission-timeout result, and must not be weakened or combined with the
+timing diagnosis.
+
+Because this Feature is completed, this handoff does not reopen it or authorize
+new work. Feature 004 must first correct only the fixture's current-target
+evidence and rerun the same journey at the original bound, retaining per-stage
+timing, exact revisions, commands, root layout and baseline/candidate pairing.
+If equivalent evidence then proves a production admission defect in Feature
+001's accepted admission-through-reservation boundary, route it through the
+guarded accepted-work impact protocol before changing source or architecture.
+No timeout increase, duplicate Task, relaxed registry check or acceptance waiver
+is authorized.
+
+Architecture review: `dispatch_audit_recovery` still gives
+`_bounded_admission` and `_bounded_accept_claim` one finite deadline, and calls
+`_execute_reservation` only after exact claim acceptance. The Watchdog design
+already describes bounded observation, reservation, claim, execution and
+restart; `cascade-context`, `cascade-containers`,
+`cascade-supervisor-components` and native `cascade-watchdog-code` retain the
+same actors, persistence boundaries, component owner and real source anchors.
+No production source or design/model bytes are proposed by this evidence-only
+disposition, so no DESIGN.md, C4 or architecture-publication change is warranted.
+
 ## Verification and limits
 
 Reviewed the canonical Epic and active Feature 001 through Cascade MCP, plus the committed architecture proposal and full-stack impact inventory. No new architecture claim or design/model edit is made: this handoff only restates existing work ownership and identifies an unresolved baseline prerequisite. Existing architecture test/browser receipts are historical evidence; no new test or browser execution is claimed. No product code, delegated worktree, dependencies, live refs or canonical plan content changed.

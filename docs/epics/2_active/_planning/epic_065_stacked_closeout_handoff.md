@@ -1557,3 +1557,29 @@ and causal disposition of the 15 Boss failures. Recovery-actor authorization,
 F1–F5, provenance/current authority, live GitHub, UI, human and accepted-CI
 holds remain open. No scope, approval, dependency, lifecycle, dispatch or
 acceptance change is made.
+
+## Architect relay: admission timing remains diagnostic, target refusal remains exact
+
+Epic Architect `dec_039` reviewed Feature 004 Task 002's admission timing relay.
+The instrumented 10-second runs exhausted the single absolute deadline across
+spawned admission and claim-acceptance phases before executor entry; their
+5.826 + 4.299 second split-root and 6.677 + 3.453 second colocated measurements
+do not establish deterministic baseline/candidate causation because an
+uninstrumented split-root run passed. The timeout and finite incident budget
+remain unchanged.
+
+The separate 60-second controls reached execution, retained the original budget,
+replayed publication and pushed once, then correctly refused a registry pair
+whose fixture target was still the pre-merge target. Feature 004 must correct
+only that fixture provenance and rerun at the original bound with exact stage
+timing and paired revisions. A proven defect in completed Feature 001's
+admission-through-reservation boundary must use the guarded accepted-work impact
+route; completed work is not reopened by this relay.
+
+No production source, persistence or interface change is proposed. The existing
+Watchdog design and `cascade-watchdog-code` already cover bounded observation,
+incident binding, reservation, claim, executor and restart. Landscape/context,
+containers and component ownership are unchanged, so no DESIGN.md/C4 edit,
+render or publication is warranted. Task 004 retains independent exact-candidate
+acceptance and all existing authority, provenance, GitHub, UI, human, CI and
+F1–F5 gates.
