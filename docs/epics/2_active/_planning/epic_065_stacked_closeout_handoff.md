@@ -2406,3 +2406,42 @@ GitHub, UI/navigation, human and accepted-CI holds remain. Epic PR remains
 gated; ETA depends on admitted Task execution and passing evidence. No runtime
 tests were rerun for this evidence-only checkpoint. Verification:
 `git diff --check`. Release the parent turn for supervised child progress.
+
+## Manager checkpoint: original corrective attempt running
+
+Feature 005 reports Task 001 has one running original attempt, owner `2599014`,
+action `none`, no incident, with Task 002 awaiting integration. Its reported
+integration pin is `e2e402e67f7e8670e1af3f2590651dd2b4f3d0e6`, tree
+`43308f261da4221ff0ddaa111e16492af16e6bb1`; no corrected-candidate result is
+claimed. Canonical `read_doc` confirms the unchanged Feature plan
+`46c3593869c3c6798a45f2a25006042cdfece41a`, active status and populated
+`approved_at`; `supervise_child(inspect)` reports no incidents.
+
+Rechecked `cascade/board/validate.py::_check_approval_frontmatter` and
+`cascade/approvals.py::canonical_feature_approval_state`: null Feature
+`plan_approved_at` is expected, while the separate receipt determines current
+approval evidence. The reported historical `feature_approval_stale` is not a
+current refusal. Feature 005 was notified to preserve the running original path,
+avoid duplicate dispatch, and return either exact delivery evidence or a current
+guarded refusal. No fresh approval request or receipt-currency certification is
+inferred from dispatch alone. Task 002 remains separately owned, read-only and
+dependent on the integrated correction.
+
+The new Feature 001 completion event agrees with canonical completed lifecycle;
+it does not establish the earlier pending recovery outcome. Follow-ups to
+Features 001/002 request durable reconciliation receipts and exact pins or the
+remaining prerequisite. Retry after the independently verified correction still
+preserves original repair identities. Existing duplicate inventory and sole
+Feature 005 corrective ownership remain unchanged.
+
+Epic Manager owns closure coordination; Feature 005 Lead/Architect own active
+delivery. Next checkpoint is Task 001 delivery or a specific refusal, then Task
+002 exact-candidate results. No credible fixed closure ETA exists yet. All shared
+Boss, contention, F1–F5, authority/provenance, recovery authorization, live GitHub,
+UI/native navigation, human and accepted-CI holds remain; Epic PR stays gated.
+No new scope or architecture decision is needed under `dec_045/046`.
+
+Only this owned handoff changed. No runtime, DESIGN.md or C4 bytes changed, so
+the existing fixture-only architecture disposition remains applicable and no
+runtime tests were rerun. Verification: `git diff --check`. Release this parent
+turn for supervised child delivery.
