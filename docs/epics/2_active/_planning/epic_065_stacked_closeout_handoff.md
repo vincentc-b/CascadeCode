@@ -2088,3 +2088,57 @@ The existing landscape/context, container, component, persistence/restart and
 native Code views remain accurate; no architecture publication is warranted.
 Final exact-candidate navigation remains assigned to independent verification.
 No runtime tests were rerun because the candidate bytes are unchanged.
+
+## Manager Feature 005 planning-start handoff
+
+Canonical `read_doc` and `list_children` now confirm Feature 005 active with
+Tasks 001 and 002; `supervise_child(inspect)` confirms no incidents. This
+supersedes the earlier dispatch prerequisite only. Features 001–004 remain
+completed. Activation does not establish correction, independent verification,
+reconciliation of original-review recovery, or Epic acceptance.
+
+The existing Feature scope already records the required fixture-only correction
+and separate exact-candidate verification under `dec_042/045/046`; no Epic
+contract amendment or new decision is needed. The current Feature plan still
+contains TBD data/API sections, a placeholder flow and empty-task text despite
+its two Task identities. A planning handoff was enqueued to the Feature team to
+replace those placeholders, name separate owners and sequence verification after
+integration before publishing its plan. Epic Manager has not signed off that
+unfinished Feature plan or edited delegated implementation.
+
+The correction must preserve missing/current merged-observation refusal before
+accepted identity, applicable exact merge-SHA CI, intended-target inclusion and
+once-only completion across replay. Require stale generation, wrong target,
+missing identity, wrong SHA and missing/failed-check negative controls. The
+independent verifier must return exact implementation and integrated commit/tree
+pins, commands/outcomes, the first causal divergence and bounded related Boss
+results, keeping the fifteen shared failures distinct from the candidate-only
+fixture finding. Existing canonical duplicate inventory remains clear for this
+exact scope; no competing correction is assigned by this handoff.
+
+Feature 005 must name `cascade-boss-code` and `cascade-watchdog-code`, their
+actual source anchors and owning designs in its impact inventory. Fixture-only
+work leaves landscape/context actors, runtime/container and persistence
+boundaries, component interfaces and native Code symbols unchanged. Existing
+Boss/Watchdog designs cover reconciliation and restart; no new design/model
+proposal is made by this handoff. Any production change requires fresh guarded
+architecture disposition. Final source/navigation evidence and broader audit
+gaps remain open rather than inferred from unchanged architecture.
+
+Feature 001/002 follow-ups were enqueued for their existing recovery identities,
+conflict-fix and source/target pins, durable result, accountable owner and ETA or
+specific prerequisite. No recovery retry, generation reset or replacement work
+was performed without new reconciliation evidence. Feature 005 was asked for
+the same owner/action/ETA checkpoint and a remaining-gates matrix. F1–F5,
+provenance/current authority, recovery authorization, live GitHub, human,
+accepted-CI and native navigation/UI obligations remain separately gated.
+
+Current owner: Epic Manager for closure coordination; Feature 005 Lead/Architect
+for the active corrective plan and supervisor-managed Task sequencing. Dispatch
+is no longer the required operator decision. Closure ETA awaits the Feature's
+delivery estimate and passing independent evidence. This turn releases the
+integration branch for child delivery; proceed to the Epic PR lane when current
+acceptance and publication guards pass.
+
+Only this planning relay changed. No runtime tests were rerun because runtime,
+test, DESIGN and C4 bytes are unchanged. Verification: `git diff --check`.
