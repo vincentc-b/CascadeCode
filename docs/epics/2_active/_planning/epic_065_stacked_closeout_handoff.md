@@ -2476,3 +2476,39 @@ not a plan sign-off or architecture acceptance. No product, DESIGN.md or C4
 bytes changed, and the current fixture-only architecture disposition remains
 applicable. No runtime tests were rerun. Verification: `git diff --check`.
 Release the parent turn for supervised child integration.
+
+## Manager checkpoint: corrective fixture merged in Feature candidate
+
+Feature 005 reports Task 001 merged at
+`040300c05055a0a154ffe97011f703e537acac2e`, tree
+`788db7f6fe9443aad7361af9f5b1b683fd9f0923`, and separate read-only Task 002
+active. Git object inspection confirms both pins. The first-parent diff changes
+only `tests/boss/test_completion_reconcile.py`: fixture setup supplies a current
+merged observation and exact merge CI evidence through the acceptance helper,
+uses a registered Epic integration worktree, and retains pending, once-only
+completion and empty replay assertions. Production, DESIGN.md and C4 bytes are
+unchanged in that merge. This is the Feature candidate, not an assertion that
+the corrective delivery has reached the Epic branch or passed independent review.
+
+Canonical `list_children` confirms Features 001–004 completed and Feature 005
+active; `supervise_child(inspect)` reports no incidents. Feature 005
+Lead/Architect own obtaining Task 002's exact integrated tested commit/tree,
+bounded commands/results, negative controls and replay evidence, baseline
+attribution and explicit gaps. Acknowledgment and that evidence request were
+queued to Feature 005. No duplicate correction or recovery dispatch is needed.
+Feature 001/002 reconciliation remains sequenced after independently verified
+integrated evidence, preserving the original repair identities.
+
+Epic Manager owns closure coordination. Next checkpoint is Task 002's bounded
+independent result or specific refusal; closure ETA depends on that evidence and
+remaining acceptance prerequisites. All shared Boss, original-bound contention,
+F1–F5, authority/provenance, recovery authorization, live GitHub, UI/native
+navigation, human and accepted-CI holds remain open. Epic PR remains gated.
+
+This checkpoint applies unchanged `dec_042` and `dec_045/046`; no new scope or
+architecture decision is needed. Existing fixture-only no-diagram-change review
+remains applicable because the merge changes no runtime boundary, source symbol,
+persistence or recovery behavior. No runtime tests were duplicated during the
+independent Task's execution. Only this owned planning handoff changed;
+verification: Git pin and scoped-diff inspection, `git diff --check`. Release
+the parent turn for independent child delivery and supervisor integration.
