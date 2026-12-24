@@ -363,3 +363,38 @@ gates. Therefore no DESIGN.md/model edit or architecture republication is
 needed for this relay. Final candidate runtime, browser and live-forge evidence
 remain Feature-owned gaps. No product tests or rendering were rerun; verify
 planning whitespace with `git diff --check`.
+
+## Architect disposition: live publication remains an external gate
+
+Epic Architect decision `dec_024` concurs with `dec_023`. The custodian request
+is an external authorization prerequisite, not a new runtime or publication
+mechanism. Keep it metadata-only and require the disposable repository and
+original PR identity, exact source/target refs and observed heads, source-only
+mutation permission, cleanup owner, applicable branch/workflow policy, and the
+production supervisor actor/credential binding. Secrets must remain outside
+planning artifacts and enter only through the production supervisor path.
+
+No operator request can be published from the available evidence. The guarded
+tool requires the original owning action ID, its material generation and an
+opaque evidence reference; none is established for this review. Reusing the
+integration update or another recovery action would weaken owner and generation
+isolation. Once Task 002 integrates and the custodian supplies a real tuple,
+Task 003 must bind that tuple to the exact 001+002 candidate and use the existing
+owner-scoped `publish_review_resolution` entry point. The Epic and Feature
+wrappers bind their owning team; `publish_team_review_resolution` delegates a
+review-health action to `retry_review_health`. Publication success, cleanup and
+current checks must be independently observed rather than inferred from local
+credentials, architecture ancestry or a staged action.
+
+Full-stack impact remains unchanged for this planning disposition. The same
+operator, teams and forge remain in landscape/context; the supervisor, provider,
+repository/worktree and durable ledgers remain the container boundaries; the
+existing publisher and review-health components retain ownership; no source
+declaration or Code-view relationship changes; and normal, refusal, interrupted
+publication and restart flows retain their current gates. Accordingly no
+DESIGN.md, model, source-contract or architecture-publication change is due.
+Feature 003 still owns final exact-candidate runtime, browser and live-forge
+evidence. Feature 002 retains F1–F5 and authenticated legacy provenance;
+Feature 004 retains convergence and accepted-review closeout. This decision
+does not authorize a credential lookup, source push, approval renewal, new Task,
+scope expansion or acceptance waiver.

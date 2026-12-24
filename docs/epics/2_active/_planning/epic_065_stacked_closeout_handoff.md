@@ -1172,3 +1172,21 @@ F2 no-renewal journeys, Feature 002 F1–F5/legacy provenance and Feature 004
 convergence/closeout remain separate gates. No new Task, scope, approval,
 operator action, live publication or acceptance is created. External relay
 remains a supervisor/operator next step.
+
+## Architect relay: live publication remains externally gated
+
+Epic Architect decision `dec_024` concurs with `dec_023`. The repository and
+credential custodian must supply the metadata-only disposable-review tuple and
+production supervisor actor/policy binding before Feature 003 Task 003 can
+exercise live publication on the exact Task 001 plus Task 002 candidate. No
+valid original action, material generation or evidence reference is currently
+available, so no operator request was fabricated and no unrelated recovery
+authority may be reused.
+
+This prerequisite changes no actor, runtime, store, component, declaration or
+failure/restart flow. Existing landscape/context, containers, components,
+native Code and behavioral views remain applicable; no DESIGN.md/model edit or
+architecture republication is warranted. Feature 002 F1–F5 and legacy
+provenance and Feature 004 convergence/closeout remain separate gates. The
+detailed boundary and final evidence obligations are recorded in the
+[Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-live-publication-remains-an-external-gate).
