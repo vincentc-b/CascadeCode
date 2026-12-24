@@ -1681,3 +1681,23 @@ bounds and all existing acceptance holds remain. No new decision, canonical
 spec change or lifecycle mutation is needed. This evidence-only relay changes
 no architecture level and warrants no Epic DESIGN/C4 publication. Exact diff
 whitespace verification passed; no runtime tests were rerun.
+
+## Architect disposition: Task 002 delivery is tree-exact and still independently gated
+
+Read-only Git inspection confirms delivered merge `c6b55d7055f263e88d971430b864a52a9142906f`
+and candidate `bbe7081cd52f2cba009b801923f839e2947cead8` share tree
+`3a921dcc5a2e6d9bc5a35c71e0f0ead2b8565972`. The only difference from
+separately validated tree `66422cd03227fdc716f973dcec4d060f4d016ed3` at
+`0b755594a9e3b41675e30f4958bcecef4cf990d1` is the convergence test, and
+`git diff --check` passes. The broader validation remains pinned to its tested
+tree; delivery-tree equality is not independent acceptance.
+
+No runtime source, interface, state, recovery flow or ownership boundary
+changed, so the existing landscape/context, container, component and native
+`cascade-watchdog-code` views remain sufficient. No DESIGN.md/C4 edit, render
+or publication is warranted and `dec_039` remains authoritative. Task 004
+retains exact integrated-candidate verification, target-provenance and refusal
+controls, original-bound timing/load evidence, final navigation/source-pin
+checks and Boss-failure attribution. Feature 004 is active without a supervisor
+incident; current child execution remains with its owner. All existing
+acceptance holds remain open. No runtime tests were rerun at Epic level.

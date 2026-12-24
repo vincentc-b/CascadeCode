@@ -898,3 +898,30 @@ delivery delta changes no landscape/context, container, component, code
 interface, persistence or recovery behavior. No Epic DESIGN/C4 update or
 publication is warranted. Owning Feature final architecture reconciliation
 remains required. No runtime tests were rerun.
+
+## Architect disposition: delivered tree preserves the reviewed test-only boundary
+
+Epic Architect independently confirmed that delivered merge
+`c6b55d7055f263e88d971430b864a52a9142906f` and reviewed candidate
+`bbe7081cd52f2cba009b801923f839e2947cead8` both resolve to tree
+`3a921dcc5a2e6d9bc5a35c71e0f0ead2b8565972`. Relative to separately tested
+revision `0b755594a9e3b41675e30f4958bcecef4cf990d1`, only
+`tests/test_late_repair_convergence.py` differs and the exact diff passes
+`git diff --check`. Tree equality proves the delivered bytes, but does not
+transfer the 184-check and scripted-forge results from the other tree.
+
+This delivery does not change runtime source, interfaces, ownership,
+persistence or recovery behavior. Landscape/context responsibilities,
+container boundaries, components and the native `cascade-watchdog-code` view
+therefore remain accurate; no DESIGN.md, source-contract, C4 model, render or
+architecture-publication update is warranted. Epic `dec_039` remains
+authoritative without amendment and Feature 001 remains completed.
+
+Task 004 retains independent verification of the exact final integrated SHA in
+both root layouts at the original bound, including remote/persisted target
+provenance, timeout and stale-target refusals, changed generation, interrupted
+claim, replay, unavailable postcheck, rendered Code navigation, source pins and
+Boss-failure attribution. Feature 004 remains active with no supervisor
+incident. Task 003 execution stays with the Feature and supervisor. All
+existing authority, provenance, recovery-actor, F1–F5, GitHub, UI, human and
+accepted-CI gates remain open. No runtime tests were rerun at Epic level.
