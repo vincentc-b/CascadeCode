@@ -2936,3 +2936,49 @@ receipt and the previously recorded F1–F5, provenance/current-authority,
 recovery-authorization, UI/native-navigation, live GitHub, human-review and
 accepted-CI gates. No new human decision is currently actionable. Release this
 parent turn for owner delivery.
+
+## Architect checkpoint: original disposition evidence replay
+
+The abbreviated evidence replay for
+`feature_repair:feat_065_002:9092515cdfd27a2eda079e79`, generation 2, refused
+with `disposition_evidence_changed` and
+`next_action=use_original_disposition_evidence`. Read-only inspection of the
+canonical action record identified the original terminal evidence digest
+`164c668e6e50bfa1955b57a1e1b151b409c3168eaea11209e0d2fb72b115d89c`.
+Its evidence binds PR #378, accepted review generation 0, accepted source
+`ad06305d3600b3e10d6364f56c83a10b07085e01`, accepted merge
+`c23d13b0b3d3c3cf322e9c6699e267c330407742`, exact successful Recovery
+contract result, accepted-record anchor, external-source evidence digest and
+observed target `e0e26957c41da280ee3d63051e524eac1b27bef6`.
+
+Replaying the direct-parent disposition with that complete original evidence
+returned `ok=true`, `phase=superseded_unexecuted`, `replayed=true`,
+`refused=false`, `admitted=false`, `executed=false`, `verified=false`, and
+`next_prerequisite=reconcile_original_review_acceptance`. The terminal
+disposition is therefore unchanged and idempotently confirmed. It retires only
+the never-executed repair intent; it does not establish accepted-review
+reconciliation or waive any Epic gate.
+
+Request
+`epic_065:epic_065:architect-original-evidence-replay-164c668e` was queued
+to Feature 002 for the durable original PR #378 acceptance-reconciliation
+receipt or the exact unavailable/refused guarded operation and prerequisite.
+Do not retry completion rollup or publish the Epic review until that result is
+integrated. Feature 002 remains canonically completed and incident-free.
+
+Decision `dec_048` remains authoritative. Since that decision, only planning
+records and lifecycle-tool evidence changed. No runtime, interface, persistence,
+recovery-algorithm, source-symbol, DESIGN.md or C4 bytes changed. The reviewed
+shared, Epic, Feature, Boss and Watchdog designs and the landscape/context,
+container, component and native Code views continue to cover the fail-closed
+disposition and independent original-review reconciliation path. No architecture
+amendment, publication or repeated runtime test is warranted.
+
+Owner: Feature 002/supervisor for original-review acceptance reconciliation;
+Epic Manager for closure. Epic PR publication remains blocked by that receipt
+and the existing F1–F5, provenance/current-authority, recovery-authorization,
+UI/native-navigation, live GitHub, human-review and accepted-CI gates. No new
+human decision is currently needed. Verification: canonical action record,
+exact idempotent disposition replay, historical Feature/review evidence,
+canonical child inspection, affected design/source anchors, changed-path
+inventory and `git diff --check`. Release this parent turn for owner delivery.
