@@ -1190,3 +1190,28 @@ architecture republication is warranted. Feature 002 F1–F5 and legacy
 provenance and Feature 004 convergence/closeout remain separate gates. The
 detailed boundary and final evidence obligations are recorded in the
 [Feature 003 Architect disposition](epic_065_feature_003_planning_handoff.md#architect-disposition-live-publication-remains-an-external-gate).
+## Manager relay: mandatory restoration cannot accept skipped results
+
+Epic `dec_025` assigns Feature 003's `dec_018` finding to Feature 004's
+existing independent-postcheck/check-policy implementation boundary, including
+the shared `cascade/tracking.py` producer and Watchdog restoration consumer.
+Feature 003 retains Task 002 contract input and Task 003 independent evidence
+at `7ce3174e8a239f6c1cbcdba27cf7bf45d08d2c44`. The reported skipped-result
+control incorrectly restored Watchdog and War Room; Epic source inspection
+confirms skipped/neutral normalization to success. No Epic runtime rerun occurred.
+
+Require an actual fresh passing original project-mandatory run on the exact
+published pair even with known-empty forge policy. Preserve optional/forge-only
+semantics, producer/run/policy, budget and authority; independently verify
+skipped/neutral, missing/pending/cancelled/stale, true success, replay and restart
+on the corrected candidate. Feature 004 must reconcile shared/Watchdog designs,
+snapshot/restoration Code nodes and any changed War Room consumer. Full impact
+and evidence requirements are in the
+[Feature 003 disposition](epic_065_feature_003_planning_handoff.md#manager-disposition-mandatory-check-conclusion-finding).
+
+Feature 004 remains backlog with its existing dependency: no early dispatch,
+duplicate correction/verifier or dependency bypass is authorized. Return a
+concrete guarded sequencing blocker if normal progression cannot preserve
+these holds. Feature 003 successful publication is distinct from mandatory
+restoration and independent convergence. Feature 002 F1–F5/legacy provenance,
+live GitHub authorization, human gates and closeout obligations remain unchanged.

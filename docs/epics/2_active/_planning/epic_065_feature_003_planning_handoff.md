@@ -398,3 +398,55 @@ evidence. Feature 002 retains F1–F5 and authenticated legacy provenance;
 Feature 004 retains convergence and accepted-review closeout. This decision
 does not authorize a credential lookup, source push, approval renewal, new Task,
 scope expansion or acceptance waiver.
+
+## Manager disposition: mandatory-check conclusion finding
+
+Epic `dec_025` retains Feature 003 `dec_018` (`97b3a9260`) and exact
+independent candidate `7ce3174e8a239f6c1cbcdba27cf7bf45d08d2c44`.
+The reported disposable `test_normalized_epic_conflict_routes_once[True-False]`
+control changed only the post-publication conclusion from success to skipped,
+yet Watchdog and War Room still reported restoration. The ordinary success
+control passed. These are Feature-reported runtime results, not Epic reruns.
+Read-only Epic inspection confirms `cascade/tracking.py::_check_state` maps
+skipped and neutral to success and `_github_check_results` consumes that mapping;
+`cascade/watchdog/incident_postcheck.py::record_mandatory_check_restoration`
+consumes normalized current-check evidence. Predating Task 002 does not waive
+the supported-path defect.
+
+Feature 004 owns the shared producer/check-policy correction and restoration
+consumer within its existing independent-postcheck boundary. Feature 003 supplies
+Task 002's exact publication/policy contract and preserves Task 003's finding
+and independent verification. No duplicate correction or verifier is authorized
+here. Feature 004 remains backlog, dependent on Feature 003: use ordinary
+planning, architecture and dispatch guards. Report any resulting sequencing
+deadlock through the owning workflow; no dependency bypass or successful
+mandatory-restoration acceptance may be inferred from child completion.
+
+Require a fresh actual passing original project-mandatory result on the exact
+published source/target pair, even with known-empty forge policy. Preserve
+optional/forge-only behavior, original policy/producer/run identity, authority,
+lease and incident budget. Independently test skipped and neutral, missing,
+pending, cancelled and stale results alongside true success, repeat observation
+and restart on the exact corrected integrated candidate. War Room must project
+the same durable unverified/restored result as Watchdog. Publication delivery,
+mandatory restoration, accepted-merge CI and closeout remain separate gates.
+
+Design impact for Feature 004 planning: review shared `cascade/DESIGN.md` and
+`cascade/watchdog/DESIGN.md` against `tracking.py` and `incident_postcheck.py`;
+reconcile snapshot/restoration source symbols, declaration kinds, relationships
+and contract in `cascade-watchdog-code`. Inspect the existing War Room consumer
+and update its design/Code ownership if behavior changes. Landscape/context
+keeps the same operator, teams and forge; containers keep the same supervisor,
+repository and ledger because no new runtime or persistent boundary is proposed.
+Components retain their owners while producer-to-postcheck evidence semantics
+change. Behavioral coverage must trace observation, durable restoration/refusal,
+repeat sweep and restart. The delivering Tasks own concrete proposal edits,
+final source links, contract checks and Code/Level up/deep-link/pinned-source
+navigation evidence through normal revision-pinned publication.
+
+This routing changes no current implementation; no speculative DESIGN.md/model
+edit or architecture publication is made in the Epic checkout. Source/design
+paths were inspected for ownership, not certified as a corrected implementation.
+No runtime tests or render/browser checks were rerun. Existing live GitHub
+authorization, Feature 002 F1–F5/legacy provenance and Feature 004 convergence
+and closeout holds remain. Planning whitespace is checked with `git diff --check`.
