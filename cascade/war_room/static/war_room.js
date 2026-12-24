@@ -1306,7 +1306,16 @@
       };
     }
     const approval = item.readiness && item.readiness.approval;
+    if (approval && approval.revision && state.approvedRevision &&
+        approval.revision !== state.approvedRevision && approval.state !== "approved" &&
+        state.phase.indexOf("saved") === 0) {
+      state.phase = "idle";
+      state.result = null;
+      state.reviewContext = null;
+      state.withoutContext = false;
+    }
     if (approval && approval.state === "approved" && state.phase.indexOf("saved") !== 0) {
+      state.approvedRevision = approval.revision;
       state.phase = (item.readiness.blockers || []).length ? "saved_waiting" : "saved";
       state.retryAllowed = false;
       state.result = {
@@ -1420,11 +1429,14 @@
       }
 
       state.phase = "pending";
+      state.approvedRevision = item.readiness.approval.revision;
       state.retryAllowed = false;
       state.result = null;
       renderBoard(lastBoardView);
       apiPost("/api/approve_feature", {
         id: item.id,
+        ...(item.status === "active" && item.readiness.approval.revision
+          ? {expected_scope_revision: item.readiness.approval.revision} : {}),
         ...(state.reviewContext ? {review_context: state.reviewContext} : {}),
       }, LIFECYCLE_ACTION_DEADLINE_MS)
         .then(function (response) {
@@ -2512,6 +2524,11 @@
   }
 
   function taskExecutionStatus(item) {
+    const dispatchBlocker = item.execution && item.execution.dispatch_blocker;
+    if (dispatchBlocker && (item.status === "backlog" || item.status === "ready_to_plan")) {
+      const detail = dispatchBlocker.detail || dispatchBlocker.reason;
+      return {kind: "blocked", label: "Dispatch blocked", detail: detail, title: detail};
+    }
     if (item.status === "blocked") {
       return {
         kind: "blocked",

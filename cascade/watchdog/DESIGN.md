@@ -46,6 +46,22 @@ evidence.
 
 ## Current recovery progress publication
 
+### Task planning evidence recovery
+
+At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
+Feature's current planning architecture and, for a previously approved Feature,
+its current approval receipt. Dependencies, capacity, provider and comment gates
+remain independent. When architecture is missing or stale, the Task stays in
+backlog and [`_record_task_planning_wait`](dispatch.py) retains the refusal in
+the execution ledger before an execution attempt exists. A durable
+`TaskPlanningEvidenceRefreshRequested` event routes the exact plan revision and
+completed child inventory to the owning Feature Architect. Repeated sweeps or
+restart reuse the generation already present in the Feature queue. A pending
+render or operator approval wait does not start another team turn. The War Room
+shows the dispatch refusal and allows explicit active Feature approval renewal.
+The next eligible supervisor sweep re-enters canonical dispatch, and successful
+admission archives the prior refusal with the execution attempt history.
+
 The significant producer, its SQLite projection state, fenced transcript mapping
 protocol, pending behavior and restart replay are owned by the
 [Recovery progress design](../recovery_progress/DESIGN.md). Watchdog calls

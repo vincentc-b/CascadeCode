@@ -431,7 +431,7 @@ Feature's scope approval is current.
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. Renewal retains earlier exact receipts. `_revision` hashes body,
+scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
@@ -439,8 +439,8 @@ does.
 
 [`_set_feature_approved`](../approvals.py) writes the document before the receipt.
 A crash between these writes leaves unknown evidence. For an open backlog
-Feature, a subsequent explicit approval rechecks gates and rewrites matching
-evidence. [`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
+Feature or an ordinary active Feature, a subsequent explicit approval rechecks gates and writes matching
+evidence. Active renewal is serialized with the Task lifecycle lock and does not revalidate retired Task runtime selections. [`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
 supervisor action boundary and requires proof from the approved document or
 bounded owning-path Git history; read-only projections cannot mint receipts.
 

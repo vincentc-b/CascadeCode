@@ -88,10 +88,14 @@ def _approval_timestamp(meta: WorkMeta) -> str | None:
     return meta.approved_at.astimezone(timezone.utc).isoformat() if meta.approved_at else None
 
 
-def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
+def write_approval_evidence(
+    meta: WorkMeta, *, root: Path, renewal_revision: str | None = None
+) -> None:
     try:
         doc = read_doc(meta.id, root=root)
     except (OSError, ValueError, KeyError, BoardError):
+        if renewal_revision is not None:
+            raise
         return
     from cascade.epic.change_dispositions import is_corrective_feature
 
@@ -104,12 +108,20 @@ def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
     else:
         record["approval_mode"] = "scope"
         record["scope_revision"] = _revision(doc, scope=True)
+    if renewal_revision is not None:
+        if (_revision(doc) != renewal_revision or doc.meta.status != "active"
+                or doc.meta.approved_at is None or record["approval_mode"] != "scope"):
+            raise ValueError("feature scope changed before approval renewal")
+        record["renewal"] = {
+            "approved_at": datetime.now(timezone.utc).isoformat(),
+            "document_revision": doc.sha,
+        }
     path = _state_dir(root) / "feature_approvals.json"
     with _locked(path):
         payload = _read_json(path, {"version": 1, "features": {}})
         features = payload.setdefault("features", {})
         previous = features.get(meta.id)
-        if isinstance(previous, dict) and previous.get("approval_mode") == "exact":
+        if isinstance(previous, dict):
             history = list(previous.get("prior_approvals", []))
             prior = {key: value for key, value in previous.items() if key != "prior_approvals"}
             if prior != record and prior not in history:
