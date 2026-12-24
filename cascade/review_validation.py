@@ -238,6 +238,7 @@ def exact_review_identity(
             "target_ref": target_ref,
             "observed_source_sha": source_sha,
             "observed_target_sha": target_sha,
+            **({"check_generation": request["check_generation"]} if request.get("check_generation") else {}),
         }
     )
     return {
@@ -262,6 +263,8 @@ def match_review_validation_receipt(
     if not isinstance(operations, Mapping):
         return "unavailable", None
     saw_legacy = False
+    if exact_material_fingerprint(material.identity) != material.fingerprint:
+        return "unavailable", None
     for value in operations.values():
         if not isinstance(value, Mapping) or value.get("kind") != "review_validator":
             continue
@@ -356,6 +359,26 @@ def reserve_review_validation(
         else None
     )
     return decision, operation
+
+
+def reconcile_interrupted_review_validation(incident_id: str, claim_id: str, *, root: Path) -> None:
+    """Settle a proven dead validator conservatively against its original claim."""
+    from cascade.review_owner import review_owner_exited
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    with task_lifecycle_lock(root=root):
+        budget = read_incident_budget(incident_id, root=root) or {}
+        for operation in (budget.get("operations") or {}).values():
+            if (operation.get("kind") == "review_validator"
+                and operation.get("claim_id") == claim_id
+                and operation.get("state") == "reserved"
+                and review_owner_exited(operation.get("owner_process"))):
+                settle_incident_operation(
+                    incident_id, operation["operation_id"],
+                    {"outcome": "error", "failure_class": "transient",
+                     "validation_status": "interrupted", "quality": "unavailable", "usage": {}},
+                    root=root,
+                )
 
 
 def settle_unused_review_validation(operation: ReviewValidationOperation) -> None:
@@ -801,7 +824,25 @@ def _candidate_runtime_identity(candidate: ExactMergeCandidate) -> dict[str, obj
         "dependency_revision": dependency_revision,
         "import_roots": ["."],
         "source_tree": candidate.result_tree,
+        "effective_policy_revision": _optional_file_revision(candidate.checkout / "cascade.toml"),
     }
+
+
+def _retains_required_source_paths(
+    candidate: ExactMergeCandidate, review_identity: Mapping[str, object],
+) -> bool:
+    """Compare the exact source Feature and Task records through the merge."""
+    paths = review_identity.get("required_source_paths", [])
+    if not isinstance(paths, list):
+        return False
+    for path in paths:
+        if not isinstance(path, str) or not path or Path(path).is_absolute() or ".." in Path(path).parts:
+            return False
+        source = _candidate_git(candidate.checkout, "rev-parse", f"{candidate.source_sha}:{path}")
+        result = _candidate_git(candidate.checkout, "rev-parse", f"{candidate.result_commit}:{path}")
+        if source.returncode or result.returncode or source.stdout != result.stdout:
+            return False
+    return True
 
 
 def inspect_exact_validation_material(
@@ -849,6 +890,11 @@ def inspect_exact_validation_material(
                 history_refusal=history,
                 reason=f"board_history_{history.kind}",
                 owner_action=history.owner_action,
+            )
+        if not _retains_required_source_paths(result, review_identity):
+            return ExactMaterialInspection(
+                reason="candidate_source_history_changed",
+                owner_action="Restore the approved Feature and completed Task records in the exact merge.",
             )
         unconfined = _unconfined_candidate_source(result.checkout)
         if unconfined is not None:
@@ -988,6 +1034,14 @@ def validate_exact_merge_candidate(
 
         _remove_candidate_bytecode(candidate.checkout)
         policy_revision = _optional_file_revision(candidate.checkout / "cascade.toml")
+        initial_diff = _candidate_git(candidate.checkout, "diff", "--binary", "HEAD")
+        if initial_diff.returncode:
+            return ExactCandidateValidation(
+                "unavailable", "checks", candidate, None, command, None, "", "",
+                dependency_revision, runtime,
+                "Restore Git access to the exact candidate working tree.",
+                "candidate_worktree_unavailable",
+            )
         if operation is not None:
             admitted_candidate = operation.material.get("candidate")
             admitted_runtime = operation.material.get("runtime")
@@ -1007,6 +1061,9 @@ def validate_exact_merge_candidate(
                 admitted_candidate != observed_candidate
                 or admitted_runtime != runtime
                 or operation.material.get("board_history") != observed_history
+                or not _retains_required_source_paths(
+                    candidate, operation.material.get("review") or {},
+                )
             ):
                 return ExactCandidateValidation(
                     "unavailable", "checks", candidate, None, command, None, "", "",
@@ -1083,6 +1140,16 @@ def validate_exact_merge_candidate(
                 result.returncode, stdout, stderr, dependency_revision, runtime,
                 "Restore the approved profile/dependency bytes and rerun the exact pair.",
                 "validation_policy_changed",
+            )
+
+        final_diff = _candidate_git(candidate.checkout, "diff", "--binary", "HEAD")
+        if final_diff.returncode or initial_diff.stdout != final_diff.stdout:
+            settle_completed("error", "deterministic")
+            return ExactCandidateValidation(
+                "fixture_environment", "checks", candidate, None, command,
+                result.returncode, stdout, stderr, dependency_revision, runtime,
+                "Discard validator changes to tracked candidate files and rerun the exact pair.",
+                "candidate_worktree_changed",
             )
 
         if result.returncode == 0:

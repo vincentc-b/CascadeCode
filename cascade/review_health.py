@@ -256,7 +256,26 @@ def _reconcile_open_review_health(
             )
             continue
         if owner.tier == "epic":
+            from cascade.team_review_recovery import reconcile_review_publication
+            from cascade.task.action_recovery import recovery_actions
             from cascade.watchdog.incident_postcheck import reconcile_epic_check_publication
+
+            if (snapshot.get("state") == "open" and snapshot.get("source_revision")
+                and snapshot.get("source_revision") != record.get("source_head")):
+                for action in recovery_actions(root=trunk):
+                    observed = reconcile_review_publication(
+                        action["action_id"], team_kind="epic_team", team_id=owner_id,
+                        root=trunk, snapshot=snapshot,
+                    )
+                    if observed:
+                        from cascade.review import record_epic_check_publication
+
+                        updated = record_epic_check_publication(
+                            trunk, owner_id, record, source_head=observed["published_head"],
+                            action_id=observed["action_id"],
+                        )
+                        record = updated or record
+                        break
             record = reconcile_epic_check_publication(owner_id, record, snapshot, root=trunk)
         snapshot = reconcile_review_observation(
             snapshot, record,
@@ -549,6 +568,23 @@ def _reconcile_accepted_review_health(
         )
     state = str(post_merge.get("state") or "unknown")
     reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
+    if getattr(owner, "tier", None) == "feature" and owner.parent:
+        from cascade.boss.epic_complete import resume_requested_closeout
+        from cascade.review import reconcile_feature_review_completions, review_record_for_feature
+        from cascade.workspace.integration_worktree import merged_board
+
+        current = review_record_for_feature(owner_id, root=root)
+        if current and all(current.get(key) == record.get(key) for key in (
+            "url", "current_generation", "source_branch", "target_branch", "source_head", "target_head",
+        )):
+            siblings = {
+                child.id for child in merged_board(root).by_id.values()
+                if child.tier == "feature" and child.parent == owner.parent
+            }
+            reconcile_feature_review_completions(
+                root, feature_ids=siblings, observed={owner_id: (current, dict(snapshot))},
+            )
+            resume_requested_closeout(owner.parent, root=root)
     if state == "green":
         return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha,
                 "post_merge_ci": "green"}
@@ -615,6 +651,41 @@ def _json_identity(value: object) -> object:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return str(value)
+
+
+def review_check_obligations(policy: object) -> object:
+    """Compare material obligations across raw forge and stored observations."""
+    if not isinstance(policy, Mapping):
+        return None
+    return _json_identity({
+        "available": policy.get("available") is True,
+        **{key: policy.get(key) for key in
+           ("forge_policy", "project_policy", "project_config_identity")},
+        **{key: policy.get(key) or [] for key in ("required", "forge_required", "project_required")},
+        "producer_constraints": policy.get("producer_constraints") or {},
+    })
+
+
+def original_check_failure_current(snapshot: Mapping[str, object], request: Mapping[str, object]) -> bool:
+    """Check that the originally admitted failing runs still govern this pair."""
+    from cascade.review import _review_evidence_identity
+
+    runs = request.get("mandatory_runs") or {}
+    evidence = snapshot.get("required_check_results") or {}
+    rows = evidence.get("checks") or {}
+    if not runs or evidence.get("available") is not True:
+        return False
+    try:
+        for name, run in runs.items():
+            row = rows.get(name) or {}
+            if (row.get("status") != "failure"
+                or row.get("source_head") != snapshot.get("source_revision")
+                or _review_evidence_identity(row.get("identity"), fallback=name) != run.get("identity")
+                or any(row.get(key) != run.get(key) for key in ("generation", "binding"))):
+                return False
+    except (AttributeError, ValueError, TypeError):
+        return False
+    return True
 
 
 def _actionable_evidence_identity(
@@ -899,6 +970,19 @@ def _route_epic_conflict(
         return _health_wait(owner.id, "review_admission_refused", str(blocker.get("code") or "unknown"))
     _reconcile_completed_review(owner.id, root, reason="review_recovery_admitted",
                                 health_only=True, successor=admission.action_id)
+    from cascade.team_review_recovery import resolve_owned_review_conflict
+
+    resolved = resolve_owned_review_conflict(
+        admission.action_id, team_kind="epic_team", team_id=owner.id, root=root,
+        authorized_paths=[], mechanical=True,
+    )
+    if resolved.get("recovery_state") == "local_resolution_ready":
+        result = publish_team_review_resolution(
+            admission.action_id, team_kind="epic_team", team_id=owner.id, root=root,
+        )
+        return {"owner_id": owner.id, "action_id": admission.action_id,
+                "outcome": "published" if result["recovery_state"] == "completed" else "blocked",
+                "reason": result.get("reason")}
     capture_and_route_action_failure(
         admission.action_id, "review_rebase", affected_work_id=owner.id,
         intended_target_ref=target, root=root, failure_code="review_conflict",

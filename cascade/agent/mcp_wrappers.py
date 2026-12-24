@@ -200,6 +200,18 @@ def dispatch_planning_tool(
         allowed = {"recipient_id", "body", "request_id"} if name == "message_team" else {"child_id", "action"}
         if set(args) - allowed:
             raise PermissionError("team controls do not accept caller scope overrides")
+    if name == "mint_task" and ("repair_request_id" in args or "repair_verifier" in args):
+        if tier != "feature" or role not in {"feature_lead", "feature_architect"} or not scope_id:
+            raise PermissionError("owning Feature planning role required for repair assignment")
+        if set(args) - {"title", "depends_on", "skills", "body_stub", "repair_request_id", "repair_verifier"}:
+            raise PermissionError("repair assignment does not accept caller scope overrides")
+    if name == "publish_review_resolution":
+        roles = {"epic": {"epic_manager", "epic_architect"},
+                 "feature": {"feature_lead", "feature_architect"}}
+        if role not in roles.get(tier, set()) or not scope_id:
+            raise PermissionError("owning planning role required for review resolution")
+        if set(args) - {"action_id", "authorized_paths"}:
+            raise PermissionError("review resolution does not accept caller scope overrides")
     if tier in ("epic", "feature") and name in ("dispatch_feature", "dispatch_task"):
         raise ValueError(f"{name} is not available during {tier} planning turns")
     tool_args = _normalize_planning_tool_args(
@@ -702,6 +714,8 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "depends_on": {"type": "array", "items": {"type": "string"}},
             "skills": {"type": "array", "items": {"type": "string"}},
             "body_stub": {"type": "string"},
+            "repair_request_id": {"type": "string", "description": "Admitted repair request identity"},
+            "repair_verifier": {"type": "boolean", "description": "Reserve the distinct independent verifier after implementation delivery"},
         },
         "required": ["title"],
     },

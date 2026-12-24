@@ -316,9 +316,11 @@ def _assert_same_incident_budget(
     assert set(dict(original["operations"])) <= set(dict(current["operations"]))
 
 
-@pytest.mark.parametrize("mandatory", [False, True], ids=["parent-request", "periodic-mandatory"])
+@pytest.mark.parametrize(("mandatory", "target_conflict", "independent"),
+                         [(False, False, False), (True, False, False), (False, True, False), (False, False, True)],
+                         ids=["parent-request", "periodic-mandatory", "advanced-target-conflict", "independent-verifier"])
 def test_parent_requested_open_review_repair_reuses_identity_until_verified_retirement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mandatory: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mandatory: bool, target_conflict: bool, independent: bool
 ) -> None:
     """Follow one real Feature repair from parent request through retirement.
 
@@ -365,6 +367,12 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
 
     prepare_feature_publication("feat_001", root=root)
     original_source = _git(feature_entry.path, "rev-parse", "HEAD")
+    if target_conflict:
+        (epic_entry.path / "product.py").write_text("VALUE = 3\n")
+        (epic_entry.path / "unrelated.py").write_text("UNRELATED = True\n")
+        _git(epic_entry.path, "add", "product.py", "unrelated.py")
+        _git(epic_entry.path, "commit", "-m", "Epic advances independently")
+        _git(epic_entry.path, "push", "origin", "epic/epic_001")
     original_target = _git(epic_entry.path, "rev-parse", "HEAD")
     _git(feature_entry.path, "push", "-u", "origin", "feat/feat_001")
     original_review = MergeRequest(
@@ -419,6 +427,8 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         "observed_target_head": original_target,
         "observed_review_generation": 0,
     }
+    if independent:
+        request["evidence"]["repair_scope"] = {"independent_task_acceptance": True}
     if mandatory:
         from cascade import automation, review_health, tracking
         from cascade.agent import adapter
@@ -519,6 +529,14 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         tick()
         assert provider_turns == ["feature_lead", "feature_architect"]
     else:
+        from cascade.feature.repair import admit_open_review_repair
+
+        stale_request = {**request, "observed_source_head": "0" * 40}
+        refused = admit_open_review_repair(
+            "feat_001", "stale-review-observation", root=root,
+            requesting_parent_id="epic_001", **stale_request,
+        )
+        assert refused["waiting"] and refused["generation"] == 1
         request_id = "review-fix:thread-7"
         admitted = request_feature_review_repair(
             "feat_001",
@@ -544,20 +562,45 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             **request,
         )
         assert replay["action_id"] == admitted["action_id"]
-        assert replay["generation"] == admitted["generation"] == 1
+        assert replay["generation"] == admitted["generation"] == 2
         assert provider_turns == ["feature_lead", "feature_architect"]
         checkpoint = ensure_feature_graph("feat_001", root=root).get_state(
             feature_thread_config("feat_001")
         )
         assert list((checkpoint.values or {}).get("messages", [])) == admitted_history
 
+    from cascade.agent.mcp_wrappers import ToolEffectCollector, build_planning_mcp_servers
+    from cascade.agent.mcp_stdio import _handle_message
+    from cascade.agent.planning_sandbox import PlanningSandbox
+
+    scratch = tmp_path / "owner-mcp"
+    scratch.mkdir()
+    server = build_planning_mcp_servers(PlanningSandbox(
+        scratch_dir=scratch, repo_root=root, tier="feature", scope_id="feat_001",
+        role="feature_lead", workspace_dir=feature_entry.path,
+    ))["cascade"]
+    config = json.loads(Path(server["env"]["CASCADE_MCP_CONFIG"]).read_text())
+    assert config["role"] == "feature_lead"
+    assert "mint_task" in config["tool_names"] and "dispatch_task" not in config["tool_names"]
+
+    def owner_mint(*, expected_error=None, **arguments):
+        result = _handle_message(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "mint_task", "arguments": arguments,
+            }}, "feature", "feat_001", root, config["tool_names"],
+            ToolEffectCollector(), role=config["role"],
+        )["result"]
+        if expected_error is not None:
+            assert result["isError"] and expected_error in result["content"][0]["text"], result
+            return None
+        assert not result["isError"], result
+        return json.loads(result["content"][0]["text"])
+
     def mint_repair() -> str:
-        return mint_task(
-            "Repair current review checks",
+        return owner_mint(
+            title="Repair current review checks",
             body_stub="Change product.py to VALUE = 2 and validate test_product.py.",
             repair_request_id=request_id,
-            feature_id="feat_001",
-            root=root,
         )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -567,6 +610,13 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     feature = read_doc("feat_001", root=feature_entry.path)
     assert feature.meta.children.count(repair_task_id) == 1
     assert original_task_id in feature.meta.children
+
+    if not mandatory:
+        early_forge = DeterministicForge(original_review, "open", historical_is_current=True)
+        early_forge.current_source_head = original_source
+        early_forge.current_target_head = original_target
+        monkeypatch.setattr(review, "review_enabled", lambda _root: True)
+        monkeypatch.setattr(review, "merge_request_snapshot", early_forge.snapshot)
 
     from dataclasses import replace
     from cascade.feature.readiness_evidence import approval_evidence
@@ -578,12 +628,91 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert repair_task_authorized(repair_task, feature.meta, root=root)
     assert not repair_task_authorized(original_task, feature.meta, root=root)
     assert not repair_task_authorized(repair_task, replace(feature.meta, approved_at=None), root=root)
+    approval_path = root / ".cascade/feature_approvals.json"
+    original_approval = approval_path.read_bytes()
+    receipt = json.loads(original_approval)["features"]["feat_001"]
+    assert receipt["approval_mode"] == "scope"
+    assert receipt["scope_revision"] != approval_evidence(feature.meta, root=root)[1]
+    if not mandatory and not target_conflict and not independent:
+        # Actual dispatch must reject a lost receipt, changed governing scope,
+        # and lost generation authority even after the graph session is reset.
+        approval_path.unlink()
+        try:
+            assert dispatch_task(repair_task_id, "human", root=root).reason == "feature_approval_unavailable"
+        finally:
+            approval_path.write_bytes(original_approval)
+        # Even an apparently current receipt must not replace the independent
+        # proof of the originally approved scope and committed introduction.
+        changed_receipt = json.loads(original_approval)
+        changed_receipt["features"]["feat_001"]["scope_revision"] = approval_evidence(feature.meta, root=root)[1]
+        approval_path.write_text(json.dumps(changed_receipt))
+        try:
+            assert approval_evidence(feature.meta, root=root)[0] == "current"
+            assert dispatch_task(repair_task_id, "human", root=root).reason == "feature_repair_authority_unavailable"
+        finally:
+            approval_path.write_bytes(original_approval)
+        original_doc = feature.meta.path.read_text()
+        for original, changed in (
+            ("In: this contract.", "In: expanded contract."),
+            ("Implemented product.py through the supervised Task delivery path.", "Material closeout changed."),
+        ):
+            assert original in original_doc
+            try:
+                feature.meta.path.write_text(original_doc.replace(original, changed))
+                assert dispatch_task(repair_task_id, "human", root=root).reason == "feature_approval_stale"
+            finally:
+                feature.meta.path.write_text(original_doc)
+        registry = root / ".cascade/reviews.json"
+        original_registry = registry.read_bytes()
+        review._update_record(root, "feat_001", {"current_generation": admitted["generation"] + 1})
+        try:
+            assert dispatch_task(repair_task_id, "human", root=root).reason == "feature_approval_stale"
+        finally:
+            registry.write_bytes(original_registry)
+        from cascade.board.parse import render_doc
+
+        unrelated = read_doc(repair_task_id, root=feature_entry.path)
+        unrelated.meta.id = "task_001_000_099"
+        unrelated.meta.path = unrelated.meta.path.with_name("task_001_000_099_unrelated.md")
+        unrelated.meta.path.write_text(render_doc(unrelated))
+        try:
+            assert dispatch_task(unrelated.meta.id, "human", root=root).reason == "feature_approval_stale"
+        finally:
+            unrelated.meta.path.unlink()
+        ledger = root / ".cascade/executions.json"
+        original_ledger = ledger.read_bytes()
+        altered = json.loads(original_ledger)
+        altered["actions"][admitted["action_id"]]["authority_event_id"] = "lost-authority"
+        ledger.write_text(json.dumps(altered))
+        try:
+            clear_feature_graph_sessions()
+            assert dispatch_task(repair_task_id, "human", root=root).reason == "feature_approval_stale"
+        finally:
+            ledger.write_bytes(original_ledger)
+    assert approval_path.read_bytes() == original_approval
 
     validations: list[dict[str, object]] = []
     physical_task_turns: list[str] = []
 
     async def scripted_swe_provider(_turn: object) -> RoleResult:
         physical_task_turns.append(repair_task_id)
+        if not mandatory:
+            assert review.ensure_feature_review("feat_001", root=root).url == original_review.url
+            bound = review.review_record_for_feature("feat_001", root=root)
+            assert bound["current_generation"] == admitted["generation"] == 2
+            assert not bound.get("exact_candidate_proof")
+            assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == original_source
+        if target_conflict:
+            run = get_task_run(repair_task_id)
+            conflict = subprocess.run(
+                ["git", "merge", "--no-ff", original_target],
+                cwd=run.worktree, capture_output=True, text=True,
+            )
+            assert conflict.returncode != 0
+            assert "product.py" in _git(run.worktree, "diff", "--name-only", "--diff-filter=U")
+            (run.worktree / "product.py").write_text("VALUE = 1\n")
+            _git(run.worktree, "add", "product.py")
+            _git(run.worktree, "commit", "-m", "Resolve Epic product conflict")
         invoke_tool(
             repair_task_id,
             "swe_write",
@@ -699,6 +828,118 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     if not mandatory:
         assert repair_action["approval_reference"] == "approved-feature-plan"
 
+    # The merge command may finish before the queue consumer persists the
+    # Feature receipt. Replay concurrent sweeps with the scheduling index gone.
+    from cascade.task_rollup import completed_repair_delivery, invalidate_task_merge, pending_task_merges
+    from cascade.feature.repair import reconcile_feature_repair_delivery
+    invalidate_task_merge(repair_task_id, root=root)
+    assert repair_task_id not in pending_task_merges(root)
+    assert completed_repair_delivery(
+        repair_task_id, {**repair_action, "generation": repair_action["generation"] + 1}, root=root
+    ) is None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        completed = list(pool.map(lambda _: retry_pending_task_merges(root), range(2)))
+    assert all(repair_task_id not in row for row in completed)
+    receipt = current_feature_repair_record("feat_001", root=root)
+    assert receipt["delivery_receipt"]["final_validation"] == current_validation
+    if independent:
+        assert reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+        with monkeypatch.context() as scoped_review:
+            scoped_review.setattr(review, "review_enabled", lambda _: True)
+            with pytest.raises(GitError, match="exact_completed_verifier_delivery"):
+                review.ensure_feature_review("feat_001", root=root)
+        assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == original_source
+        immutable_reservation = {key: receipt[key] for key in ("reserved_task_id", "reserved_task_spec_digest", "reserved_mint_request_digest")}
+        verifier_args = dict(title="Independently verify delivered product", repair_request_id=request_id,
+                             repair_verifier=True, depends_on=[repair_task_id],
+                             skills=["skills/roles/software_developer/SKILL.md"],
+                             body_stub="Verify the delivered product with an independent acceptance check.")
+        verifier_id = owner_mint(**verifier_args)
+        assert verifier_id not in {original_task_id, repair_task_id}
+        clear_feature_graph_sessions()
+        assert owner_mint(**verifier_args) == verifier_id
+        owner_mint(expected_error="reserved repair child specification changed", **{
+            **verifier_args, "body_stub": "Changed verifier contract",
+        })
+        verifier_doc = read_doc(verifier_id, root=feature_entry.path)
+        assert verifier_doc.meta.depends_on == [repair_task_id]
+        skill = Path("skills/roles/software_developer/SKILL.md")
+        assert verifier_doc.meta.skills == [skill]
+        assert str(skill) in verifier_doc.body.split("## Skills")[1]
+        assert (feature_entry.path / skill).is_file()
+        assert reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+        product = feature_entry.path / "product.py"
+        original_product = product.read_text()
+        product.write_text("VALUE = 99\n")
+        _git(feature_entry.path, "add", "product.py")
+        _git(feature_entry.path, "commit", "-m", "Change relevant verifier input")
+        changed = dispatch_task(verifier_id, "human", root=root)
+        assert not changed.ok, changed
+        product.write_text(original_product)
+        _git(feature_entry.path, "add", "product.py")
+        _git(feature_entry.path, "commit", "-m", "Restore exact delivered input")
+        async def independent_provider(_turn):
+            run = get_task_run(verifier_id)
+            assert run is not None
+            assert (run.worktree / "product.py").read_text() == original_product
+            (run.worktree / "test_independent.py").write_text("from product import VALUE\n\ndef test_acceptance():\n    assert VALUE == 99\n")
+            invoke_tool(verifier_id, "swe_commit", {"message": "independent acceptance"}, root=root, feature_id="feat_001")
+            red = invoke_tool(verifier_id, "swe_run_tests", {"cmd": ["pytest", "test_independent.py", "-q"]}, root=root, feature_id="feat_001")
+            assert red["exit_code"] == 1
+            assert reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+            (run.worktree / "test_independent.py").write_text("from product import VALUE\n\ndef test_acceptance():\n    assert VALUE == 2\n")
+            invoke_tool(verifier_id, "swe_commit", {"message": "verify delivered product"}, root=root, feature_id="feat_001")
+            green = invoke_tool(verifier_id, "swe_run_tests", {"cmd": ["pytest", "test_independent.py", "-q"]}, root=root, feature_id="feat_001")
+            assert green["exit_code"] == 0 and green["final_validation"]
+            return RoleResult(text="independent acceptance passed", status="finished")
+        set_task_run_role_fn(independent_provider)
+        with deferred_kickoffs():
+            assert dispatch_task(verifier_id, "human", root=root).ok
+        assert wait_for_background_kickoffs(90)
+        assert merge_task_branch(verifier_id, root=root).ok
+        receipt = reconcile_feature_repair_delivery("feat_001", root=root)
+        assert receipt["verifier_delivery_receipt"]["final_validation"]["task_id"] == verifier_id
+        assert {key: receipt[key] for key in immutable_reservation} == immutable_reservation
+        assert receipt["delivery_receipt"]["final_validation"] == current_validation
+        assert receipt["verifier_final_validation"] == receipt["verifier_delivery_receipt"]["final_validation"]
+        assert receipt["verifier_final_validation"]["feature_base_sha"] != current_validation["feature_base_sha"]
+        assert receipt["phase"] == "review_pending"
+        product.write_text("VALUE = 99\n")
+        try:
+            stale = reconcile_feature_repair_delivery("feat_001", root=root)
+            assert stale["delivery_prerequisite"] == "exact_completed_verifier_delivery"
+            assert current_feature_repair_record("feat_001", root=root)["phase"] == "delivery_pending"
+        finally:
+            product.write_text(original_product)
+        reused = reconcile_feature_repair_delivery("feat_001", root=root)
+        assert reused["phase"] == "review_pending"
+        assert reused["verifier_delivery_receipt"] == receipt["verifier_delivery_receipt"]
+        assert reused["delivery_receipt"] == receipt["delivery_receipt"]
+        receipt = reused
+        assert approval_path.read_bytes() == original_approval
+    assert receipt == reconcile_feature_repair_delivery("feat_001", root=root)
+    assert receipt["phase"] == "review_pending"
+    delivery = review.feature_delivery_view("feat_001", root=root)
+    assert delivery["next_prerequisite"] == "publish_repair_review", delivery
+    delivered_head = _git(feature_entry.path, "rev-parse", "HEAD")
+    delivered_tree = _git(feature_entry.path, "rev-parse", "HEAD^{tree}")
+    if target_conflict:
+        assert _git(feature_entry.path, "merge-base", original_target, delivered_head) == original_target
+        product = feature_entry.path / "product.py"
+        product.write_text("VALUE = 99\n")
+        with pytest.raises(GitError, match="tracked changes"):
+            prepare_feature_publication("feat_001", root=root)
+        _git(feature_entry.path, "add", "product.py")
+        _git(feature_entry.path, "commit", "-m", "Unvalidated post-delivery edit")
+        with pytest.raises(GitError, match="exact_delivered_product_tree"):
+            prepare_feature_publication("feat_001", root=root)
+        _git(feature_entry.path, "reset", "--hard", delivered_head)
+        history = prepare_feature_publication("feat_001", root=root)
+        assert history.tip_sha == delivered_head
+        assert set(history.task_ids) == {original_task_id, repair_task_id}
+        assert current_feature_repair_record("feat_001", root=root) == receipt
+    assert read_doc(repair_task_id, root=root).meta.status == "completed"
+
     forge = DeterministicForge(
         original_review, "open", historical_is_current=True
     )
@@ -712,14 +953,54 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
     monkeypatch.setattr(review, "find_merge_request", forge.find)
     monkeypatch.setattr(review, "create_merge_request", forge.create)
-    published = review.ensure_feature_review("feat_001", root=root)
+    if not mandatory:
+        from cascade import tracking
+
+        with monkeypatch.context() as interrupted:
+            def fail_before_push(*args, **kwargs):
+                raise GitError("interrupted before push")
+            interrupted.setattr(tracking, "publish_leased_review_source", fail_before_push)
+            with pytest.raises(GitError, match="interrupted before push"):
+                review.ensure_feature_review("feat_001", root=root)
+        assert not review.review_record_for_feature("feat_001", root=root).get("exact_candidate_proof")
+        pushes = []
+        real_push = tracking.publish_leased_review_source
+
+        def count_push(*args, **kwargs):
+            pushes.append((args, kwargs))
+            return real_push(*args, **kwargs)
+
+        with monkeypatch.context() as concurrent:
+            concurrent.setattr(tracking, "publish_leased_review_source", count_push)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(lambda _: review.poll_feature_reviews(root), range(2)))
+        assert len(pushes) == 1
+        forge.current_source_head = _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0]
+        assert forge.current_source_head != original_source
+        with monkeypatch.context() as replayed:
+            replayed.setattr(tracking, "publish_leased_review_source", lambda *_a, **_kw: pytest.fail("duplicate repair push"))
+            published = review.ensure_feature_review("feat_001", root=root)
+    else:
+        published = review.ensure_feature_review("feat_001", root=root)
     assert published is not None and published.url == original_review.url
     current_review = review.review_record_for_feature("feat_001", root=root)
     assert current_review is not None
     corrected_source = str(current_review["source_head"])
     assert corrected_source != original_source
+    if target_conflict:
+        assert _git(feature_entry.path, "rev-parse", f"{corrected_source}^{{tree}}") == delivered_tree
+        assert _git(feature_entry.path, "merge-base", original_target, corrected_source) == original_target
+        assert _git(feature_entry.path, "merge-base", receipt["introduction_commit"], corrected_source) == receipt["introduction_commit"]
+        assert _git(feature_entry.path, "show", f"{corrected_source}:unrelated.py") == "UNRELATED = True"
+        assert read_doc("feat_001", root=feature_entry.path).meta.status == "active"
+        assert current_review["exact_candidate_proof"]["identity"]["candidate"]["result_tree"] == delivered_tree
     assert current_review["action_id"] == admitted["action_id"]
     assert len(forge.created) == 0
+    if independent:
+        authority = current_review["exact_candidate_proof"]["identity"]["review"]["repair_authority"]
+        assert authority["verifier_delivery_receipt"] == receipt["verifier_delivery_receipt"]
+        assert authority["delivery_receipt"] == receipt["delivery_receipt"]
+        assert _git(feature_entry.path, "show", f"{corrected_source}:test_independent.py").endswith("assert VALUE == 2")
     if mandatory:
         observed.update(source=corrected_source, conclusion="success")
         tick()
@@ -807,8 +1088,8 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     }
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
     assert _git(epic_entry.path, "status", "--porcelain") == ""
-    # The first forge observation persists acceptance.  That write is not
-    # retroactive authority for the postcheck that preceded it.
+    # The accepted merge and independent postcheck precede owner retirement.
+    # Replaying the ledger after retirement must not require a second owner.
     assert review.reconcile_feature_review_completions(root) == []
     accepted_pending = review.review_record_for_feature("feat_001", root=root)
     assert accepted_pending is not None and accepted_pending["closed"] is True
@@ -819,16 +1100,23 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     forge.required_check_policy["target_head"] = forge.current_target_head
     forge.required_check_results["target_head"] = forge.current_target_head
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
-    verified = reconcile_open_review_repair("feat_001", root=root)
-    assert verified["verified"] is True, verified
+    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
+    refreshed = review.review_record_for_feature("feat_001", root=root)
+    assert refreshed["observed_target_sha"] == forge.current_target_head
+    assert refreshed["accepted_merge_sha"] == forge.current_merge_sha
+    verified = max(feature_repair_actions("feat_001", root=root), key=lambda row: row["generation"])["verification_postcheck"]
+    assert verified["verified"] is True
     assert verified["repair_action_id"] == admitted["action_id"]
     assert verified["checked_source_head"] == corrected_source
-    assert verified["target_head"] == forge.current_target_head
-    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
+    assert verified["required_check_results"]["source_head"] == corrected_source
+    assert verified["accepted_merge_sha"] == forge.current_merge_sha
+    assert verified["target_head"] == accepted_pending["observed_target_sha"]
+    assert verified["post_merge_ci"]["required_check_results"]["source_head"] == forge.current_merge_sha
+    assert review.reconcile_feature_review_completions(root) == []
 
     retire_terminal_registered_worktrees(root)
     assert get_integration_worktree(root, "feature", "feat_001") is None
-    assert len(feature_repair_actions("feat_001", root=root)) == 1
+    assert len(feature_repair_actions("feat_001", root=root)) == 2
     assert current_feature_repair_record("feat_001", root=root) is None
     accepted = review.review_record_for_feature("feat_001", root=root)
     assert accepted is not None and accepted["closed"] is True
@@ -991,7 +1279,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         assert run is not None and run.state != "booting"
     # This journey performs two real pytest subprocesses in the background;
     # allow scheduler contention without turning the wait into a latency SLA.
-    assert wait_for_background_kickoffs(30)
+    assert wait_for_background_kickoffs(90)
     assert physical_turns == [task_id]
     assert [result["exit_code"] for result in task_validations] == [1, 0]
     red_target = task_validations[0]["final_validation"]
@@ -1075,11 +1363,100 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     assert owner_result["refusal"]["code"] in {
         "incident_no_longer_matches", "authoritative_generation_changed"
     }
-    delivered = resume_action(
-        f"{task_id}:queued_merge", root=root,
-        execute=lambda _context: _resume_queued_merge(task_id, root),
+    from cascade.feature import repair as repair_module
+    from cascade.task.action_recovery import _read_payload, _write_payload
+    from cascade.task.lifecycle_lock import lifecycle_root
+    from cascade.task_rollup import (
+        completed_repair_delivery, invalidate_task_merge, pending_task_merges,
     )
+
+    # Lose the receipt write after the real merge and before the next sweep.
+    # The original action still settles; no second merge claim is needed.
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(
+            repair_module, "reconcile_feature_repair_delivery",
+            repair_module.current_feature_repair_record,
+        )
+        delivered = resume_action(
+            f"{task_id}:queued_merge", root=root,
+            execute=lambda _context: _resume_queued_merge(task_id, root),
+        )
     assert delivered["recovery_state"] == "completed"
+    assert delivered["metadata"]["final_validation"] == green_target
+    assert "feature_repair" not in delivered["metadata"]
+    admitted = current_feature_repair_record("feat_001", root=root)
+    assert admitted["phase"] == "parent_enabled"
+    assert admitted["next_action"] == "resume_original_task_delivery"
+    assert not admitted.get("delivery_receipt")
+    invalidate_task_merge(task_id, root=root)
+    assert task_id not in pending_task_merges(root)
+    assert completed_repair_delivery(task_id, admitted, root=root)
+    for change in (
+        {"task_id": "task_999"},
+        {"generation": admitted["generation"] + 1},
+        {"repair_route": "open_review"},
+        {"request_id": "different:queued_merge"},
+        {"scope_reference": "different-admission"},
+    ):
+        assert completed_repair_delivery(task_id, {**admitted, **change}, root=root) is None
+
+    ledger_root = lifecycle_root(root)
+    original_ledger = _read_payload(ledger_root)
+    for mutation in ("missing_mismatch", "wrong_pair", "wrong_merge", "missing_authority",
+                     "wrong_route", "wrong_generation", "wrong_task", "wrong_request"):
+        changed = json.loads(json.dumps(original_ledger))
+        action = changed["actions"][original_incident_id]
+        if mutation == "missing_mismatch":
+            del action["metadata"]["parent_lifecycle_mismatch"]
+        elif mutation == "wrong_pair":
+            action["metadata"]["final_validation"]["deliverable_sha"] = green_target["feature_base_sha"]
+        elif mutation == "wrong_merge":
+            action["attempts"][-1]["completion_metadata"]["merge_sha"] = green_target["feature_base_sha"]
+        elif mutation == "missing_authority":
+            del changed["actions"][admitted["action_id"]]["authority_event_id"]
+        else:
+            field, value = {
+                "wrong_route": ("repair_route", "open_review"),
+                "wrong_generation": ("generation", admitted["generation"] + 1),
+                "wrong_task": ("task_id", "task_999"),
+                "wrong_request": ("request_id", "different:queued_merge"),
+            }[mutation]
+            changed["actions"][admitted["action_id"]][field] = value
+        _write_payload(ledger_root, changed)
+        try:
+            current = current_feature_repair_record("feat_001", root=root)
+            assert completed_repair_delivery(task_id, current, root=root) is None
+            assert repair_module.reconcile_feature_repair_delivery("feat_001", root=root)["delivery_prerequisite"]
+            assert not current_feature_repair_record("feat_001", root=root).get("delivery_receipt")
+        finally:
+            _write_payload(ledger_root, original_ledger)
+
+    event_file = root / "docs/_queue/feat_001.jsonl"
+    event_bytes = event_file.read_bytes()
+    rows = [json.loads(line) for line in event_bytes.splitlines()]
+    merged_event = next(row for row in rows if row["type"] == "TaskMerged")
+    for changed_rows in (
+        [row for row in rows if row is not merged_event],
+        rows + [merged_event],
+        [{**row, "payload": {**row["payload"], "merge_sha": green_target["feature_base_sha"]}}
+         if row is merged_event else row for row in rows],
+    ):
+        event_file.write_text("".join(json.dumps(row) + "\n" for row in changed_rows))
+        try:
+            assert completed_repair_delivery(task_id, admitted, root=root) is None
+        finally:
+            event_file.write_bytes(event_bytes)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(lambda _: retry_pending_task_merges(root), range(2))) == [[], []]
+    reconciled = current_feature_repair_record("feat_001", root=root)
+    assert reconciled["phase"] == "review_pending"
+    assert reconciled["action_id"] == admitted["action_id"]
+    assert reconciled["generation"] == admitted["generation"]
+    assert reconciled["delivery_receipt"]["final_validation"] == green_target
+    assert load_action(original_incident_id, root=root) == delivered
+    assert repair_module.reconcile_feature_repair_delivery("feat_001", root=root) == reconciled
+
     forge = DeterministicForge(
         MergeRequest("https://forge.example/pulls/old", "0", "github",
                      "feat/feat_001", "epic/epic_001", False),
@@ -1138,6 +1515,9 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     forge.current_source_head = interrupted_source_head
     forge.current_target_head = _git(epic_entry.path, "rev-parse", "HEAD")
     authoritative_forge = forge.snapshot(root, forge.created[0])
+    assert forge.current_target_head == _git(
+        root, "ls-remote", "origin", "refs/heads/epic/epic_001"
+    ).split()[0]
     assert authoritative_forge["state"] == "open"
     assert authoritative_forge["source_revision"] == interrupted_source_head
     assert authoritative_forge["target_revision"] == forge.current_target_head
@@ -1212,6 +1592,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     record = review.review_record_for_feature("feat_001", root=root)
     assert record is not None
     assert record["source_head"] == interrupted_source_head
+    assert record["target_head"] == forge.current_target_head
     publication_pushes = push_log.read_text(encoding="utf-8").splitlines()
     assert sum(
         line.split()[1] == interrupted_source_head
@@ -1234,11 +1615,26 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         "integrate repair",
     )
     forge.current_merge_sha = _git(epic_entry.path, "rev-parse", "HEAD")
+    forge.current_target_head = forge.current_merge_sha
+    forge.required_check_policy = {
+        "available": True, "source_head": interrupted_source_head,
+        "target_head": forge.current_target_head, "required": ["product"],
+    }
+    forge.required_check_results = {
+        "available": True, "source_head": interrupted_source_head,
+        "target_head": forge.current_target_head, "statuses": {"product": "success"},
+        "checks": {"product": {"status": "success", "source_head": interrupted_source_head,
+                               "generation": 2}},
+    }
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
 
     # A pre-existing premature completion event cannot substitute for closing
     # the accepted target copy; repeated reconciliation is effect-idempotent.
     reconcile_feature_review_completions(root)
+    if not split_roots:
+        forge.current_target_head = _git(epic_entry.path, "rev-parse", "HEAD")
+        forge.required_check_policy["target_head"] = forge.current_target_head
+        forge.required_check_results["target_head"] = forge.current_target_head
     pushes_after_acceptance = push_log.read_text(encoding="utf-8").splitlines()
     reconcile_feature_review_completions(root)
     reconcile_feature_review_completions(root)
@@ -1463,7 +1859,6 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         )
         is False
     )
-    assert retry_pending_task_merges(root) == [task_id]
     assert retry_pending_task_merges(root) == []
     assert len(forge.created) == 1
     assert physical_turns == [task_id]
@@ -1476,8 +1871,8 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         # publication and the accepted merge, not a spurious retry or closeout.
         epic_updates = [entry[:2] for entry in pushed if entry[2] == "refs/heads/epic/epic_001"]
         assert epic_updates == [
-            ["0" * 40, forge.current_target_head],
-            [forge.current_target_head, forge.current_merge_sha],
+            ["0" * 40, record["target_head"]],
+            [record["target_head"], forge.current_merge_sha],
         ]
     else:
         assert refs.count("refs/heads/epic/epic_001") == 3
@@ -1999,3 +2394,74 @@ def test_completed_stacked_recovery_reserves_mandatory_repair_once(tmp_path, mon
     assert len([event for event in events if event.type == "FeatureRepairAuthorized"]) == 1
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source.branch}").split()[0] == source_head
     assert _git(root, "ls-remote", "origin", f"refs/heads/{target_ref}").split()[0] == target_head
+
+
+def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade.agent import adapter
+    from cascade.agent.providers import ProviderStatus
+    from cascade.feature.graph import clear_feature_graph_sessions
+    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.repair import reconcile_feature_repair_delivery
+    from cascade.workspace.kickoff import wait_for_background_kickoffs
+
+    root, source, original_task = _completed_feature(tmp_path, role_skills=True)
+    exclude = root / ".git" / "info" / "exclude"
+    exclude.write_text(exclude.read_text() + ".cascade/\ndocs/_comments/\ndocs/_queue/\ndocs/_war_room/\n")
+    target = get_integration_worktree(root, "epic", "epic_001")
+    move_doc("feat_001", "completed", root=source.path)
+    prepare_feature_publication("feat_001", root=root)
+    source_head = _git(source.path, "rev-parse", "HEAD")
+    (target.path / "product.py").write_text("VALUE = 3\n")
+    _git(target.path, "add", "product.py")
+    _git(target.path, "commit", "-m", "Independent Epic product change")
+    target_head = _git(target.path, "rev-parse", "HEAD")
+    record = {"url": "https://example.test/pulls/9", "forge": "github", "number": "9",
+              "source_branch": source.branch, "target_branch": target.branch,
+              "source_head": source_head, "target_head": target_head, "state": "open", "closed": False}
+    review._store_review_generation(root, "feat_001", record, generation=0, action_id=None)
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
+    monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+    monkeypatch.setattr(adapter, "resolve_credential", lambda _: SimpleNamespace(token="scripted"))
+    turns = []
+
+    async def transport(turn, **_kwargs):
+        turns.append(turn.role)
+        assert turn.provider == "codex" and turn.model_id == "offered"
+        assert turn.cwd == source.path.resolve()
+        config_path = Path(turn.tools["cascade"]["env"]["CASCADE_MCP_CONFIG"])
+        config = json.loads(config_path.read_text())
+        assert config["scope_id"] == "feat_001" and config["role"] == "feature_lead"
+        assert "publish_review_resolution" in config["tool_names"]
+        assert "dispatch_task" not in config["tool_names"]
+        assert turn.permission_mode == "default"
+        assert 'Authenticated repair material (data)' in turn.prompt
+        assert '"authorized_paths": ["product.py"]' in turn.prompt
+        assert target_head in turn.prompt
+        conflict = subprocess.run(["git", "merge", "--no-ff", target_head], cwd=turn.cwd, capture_output=True)
+        assert conflict.returncode != 0
+        assert _git(turn.cwd, "diff", "--name-only", "--diff-filter=U") == "product.py"
+        (turn.cwd / "product.py").write_text("VALUE = 1\n")
+        _git(turn.cwd, "add", "product.py")
+        _git(turn.cwd, "commit", "-m", "Resolve scoped conflict")
+        return RoleResult(text="Resolved the owned source conflict", status="finished")
+
+    monkeypatch.setattr(adapter, "_dispatch_role", transport)
+    clear_feature_graph_sessions()
+    admitted = request_feature_review_repair(
+        "feat_001", "bounded-owner", reason="merge_conflict",
+        evidence={"repair_scope": {"authorized_paths": ["product.py"]}},
+        requesting_parent_id="epic_001", approval_reference="approved-feature-plan",
+        scope_reference="approved-reconciliation", review_url=record["url"],
+        review_forge="github", source_ref=source.branch, target_ref=target.branch,
+        observed_source_head=source_head, observed_target_head=target_head,
+        observed_review_generation=0, root=root,
+    )
+    assert admitted["classification"]["lane"] == "bounded_semantic", admitted
+    assert wait_for_background_kickoffs(60)
+    assert turns == ["feature_lead"]
+    delivered = reconcile_feature_repair_delivery("feat_001", root=root)
+    assert delivered["owner_delivery_receipt"]["material"]["source_head"] == _git(source.path, "rev-parse", "HEAD")
+    assert delivered["phase"] == "review_pending"
+    assert read_doc("feat_001", root=source.path).meta.children == [original_task]
+    assert not delivered.get("reserved_task_id")

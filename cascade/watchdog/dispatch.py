@@ -777,14 +777,29 @@ def _dispatch_task(
     except WorkspaceError as exc:
         return _fail("architecture_evidence_unavailable", detail=str(exc))
 
-    if parent.approved_at is not None:
-        from cascade.feature.repair import repair_task_authorized
-        from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.feature.repair import current_feature_repair_record, repair_task_authorized
+    from cascade.feature.readiness_evidence import approval_evidence
 
+    # A current ordinary receipt cannot substitute for lost repair authority.
+    # Retain the marker as a refusal signal even if the action ledger is lost.
+    repair = current_feature_repair_record(parent.id, root=root)
+    repair_required = (repair is not None and repair.get("repair_route") == "open_review") or (
+        "<!-- cascade-feature-repair:" in read_doc_resolved(parent.id, root=root).body
+    )
+    if parent.approved_at is not None or repair_required:
         approval_state, _ = approval_evidence(parent, root=root)
-        if approval_state != "current" and not repair_task_authorized(meta, parent, root=root):
-            reason = "feature_approval_stale" if approval_state == "stale" else "feature_approval_unavailable"
+        if (repair_required or approval_state != "current") and not repair_task_authorized(meta, parent, root=root):
+            reason = {
+                "stale": "feature_approval_stale",
+                "unknown": "feature_approval_unavailable",
+                "current": "feature_repair_authority_unavailable",
+            }[approval_state]
             detail = "Review and renew the current Feature scope approval before dispatch."
+            if repair_required:
+                detail = (
+                    "Restore the saved Feature approval receipt and current repair authority. "
+                    "Renew approval when the governing scope has changed."
+                )
             _record_task_planning_wait(meta, parent, board, reason, detail, root=root)
             return _fail(reason, detail=detail)
 

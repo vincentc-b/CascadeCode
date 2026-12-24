@@ -40,6 +40,8 @@ def mint_task(
     skills-assigned verification Task dependent on the delivered repair Task.
     """
 
+    if type(repair_verifier) is not bool or (repair_request_id is not None and not isinstance(repair_request_id, str)):
+        raise FeatureToolDenied("invalid repair assignment arguments")
     trunk = Path(root).resolve()
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
@@ -133,6 +135,10 @@ def _mint_task(
             for event in events
         ):
             raise FeatureToolDenied("repair verifier requires the original Task merge receipt")
+        from cascade.feature.repair import repair_verifier_candidate
+
+        if not repair_verifier_candidate(repair_action, root=trunk):
+            raise FeatureToolDenied("repair verifier requires the exact delivered implementation candidate")
 
     reservation = "reserved_verifier" if repair_verifier else "reserved"
     today = date.today()

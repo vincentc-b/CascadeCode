@@ -12,6 +12,39 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ### Child completion evidence
 
+**REQ-BOSS-ACCEPTED-INVENTORY**. A human request through
+[confirm_epic_complete_result](epic_complete.py) atomically records the Epic,
+approval and sorted child scope under `.cascade/close_requests/` on the
+operator trunk. A changed scope requires human renewal. [Restart reconciliation](../completion_reconcile.py)
+and a current accepted observation rejoin the lifecycle fence. The ordinary
+Epic gate checks the union of declared and parent-linked children, the pinned
+review tree, current delivery and repair obligations. A child blocker retains
+the affected IDs. A verified terminal Epic follows its existing retirement
+receipt. Only the Epic publication path may create or reuse a leased review.
+
+```mermaid
+flowchart TD
+    Human[Authorized close] --> Intent[Atomic close scope]
+    Intent --> Sweep[Observe all owned reviews]
+    Restart[Lifecycle recovery] --> Sweep
+    Sweep --> Fence[Recheck generation and evidence under lock]
+    Fence --> Proof{Exact merge CI and intended integration}
+    Proof -->|Missing or changed| Hold[Keep per-child prerequisite]
+    Hold --> Restart
+    Proof -->|Direct or proven parent squash| Verify[Independent acceptance and repair postcheck]
+    Verify -->|Pending| Hold
+    Verify -->|Verified| Delivery[Canonical target and one completion event]
+    Delivery --> Gate{All children eligible and scope current}
+    Gate -->|No| Hold
+    Gate -->|Yes| Publish[Ordinary preflight and leased Epic review]
+    Publish --> Approval[Human merge and independent landed CI]
+    Approval --> Retirement[Guarded worktree retirement]
+```
+
+The [stacked recovery tests](../../tests/test_stacked_review_recovery.py)
+exercise Git ancestry and duplicate release. [Epic closeout](../../tests/boss/test_epic_complete.py)
+exercises pending CI, concurrent requests and restart.
+
 Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),
@@ -95,7 +128,11 @@ In split-root operation, a completed tracking projection with an exact
 delivery-pending repair can still enter guarded review publication; it is not
 mistaken for terminal delivery merely because the tracking copy is completed.
 For the legacy repair route, the active delivery generation may exist before its
-review is published.
+review is published. [`current_feature_obligation`](rollup.py) consumes the
+Feature's admission-bound receipt for an original queued request before the
+admission and publication gates. A missing exact receipt retains the delivery
+prerequisite even for a completed child. The supervisor completion sweep
+consumes the settled original merge action, including after queue removal.
 Once the exact repair child is delivered and all current gates pass, a missing
 or older published generation is `review_not_published`, selecting idempotent
 review publication/recovery even for a completed-path Feature (including split
@@ -155,7 +192,7 @@ own forge state. These functions collaborate within the local supervisor.
 | [try_complete_feature](rollup.py) | Serialize rollup; stage completed document for review and reconcile accepted closeout. |
 | [_complete_verified_repair_source](rollup.py) | After the fresh closeout gate, persist the retained active source document as completed before retirement; absent or already terminal source is an idempotent no-op. |
 | [reconcile_open_review_repair](../watchdog/incident_postcheck.py) | Collect fresh forge/check evidence before the lifecycle lock and persist an unchanged exact-generation verification receipt. |
-| [current_feature_obligation](rollup.py) | Fence completed closeout and retirement to the current repair and review generation. |
+| [current_feature_obligation](rollup.py) | Join the current repair delivery prerequisite under the lifecycle lock and fence closeout and retirement to the current review generation. |
 | [_current_open_review_postcheck_matches](rollup.py) | Bind the fresh postcheck result to the greatest scoped repair action before any closeout side effect. |
 | [feature_delivery_view](../review.py) | Derive retained Feature ownership and delivery phase from current local review, repair, completion, and target evidence without polling the forge. |
 | [feature_review_generation](../review.py) | Read immutable per-generation review facts; top-level fields remain the current compatibility projection. |
@@ -166,8 +203,32 @@ own forge state. These functions collaborate within the local supervisor.
 | [_actual_accepted_merge_identity](../review.py) | Require forge URL, route, source, actual merge SHA and observed target head for the current review generation without substituting ancestry or the prospective candidate. |
 | [_accept_current_review_generation](../review.py) | Admit closeout only when the current candidate receipt, accepted identity and exact-SHA post-merge CI green observation agree, then atomically recheck generation, URL, evidence revision, route and observed heads before closing the row. A proven lifecycle-only source move uses the ordinary review gates, not an additional approval of unchanged content. |
 | [ensure_feature_review / reconcile_feature_review_completions](../review.py) | Publish and observe current forge evidence; call closeout after acceptance. |
+| [poll_feature_reviews](../review.py) | Reconcile the scoped action from durable delivery, select publication while its bound generation lacks a candidate proof, and join the observed proof before independent verification. |
 | [task_lifecycle_lock](../task/lifecycle_lock.py) | Reentrant process lock then tracking-trunk `flock`; synchronizes execution, actions and lifecycle mutation. |
 | [prove_terminal_retirement](../workspace/integration_worktree.py) | Recheck terminal shared Feature delivery, then verify and canonically persist every terminal descendant before best-effort checkout retirement. |
+
+A lifecycle push can advance the observed target after acceptance.
+For the same accepted source and merge, [`_accept_current_review_generation`](../review.py)
+refreshes the target and its exact merge CI together after local ancestry and
+registry generation checks. The independent postcheck requires that current
+pair. [`try_complete_feature`](rollup.py) obtains a fresh receipt before its
+locked closeout gate. The gate joins the corrected source to the accepted
+merge and current target, including the exact merge CI head pair. A stale pair keeps the completed Task history and leaves
+the repair awaiting verification.
+
+The [completion sweeper](../completion_reconcile.py) calls
+`reconcile_feature_review_completions` before reevaluating Feature and Epic
+lifecycle gates. The stacked acceptance path in [review.py](../review.py)
+records the original review identity and accepted source and merge SHAs.
+A review merged into a predecessor Feature can remain pending until the
+intended Epic target contains the child merge. For a squash of the predecessor,
+the predecessor's accepted source must contain the child merge and its accepted
+integration anchor must be on the Epic line. The current accepted-generation
+gate checks exact accepted CI before finalization. Replay reads the registry and
+target, checks durable completion evidence, and emits a transition only when a
+completion is newly recorded. The native `cascade-boss-code` view links the
+sweep, stacked acceptance and accepted-generation gates.
+
 
 ```mermaid
 flowchart TD

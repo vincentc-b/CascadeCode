@@ -144,7 +144,12 @@ from implementation ownership. An Epic or Feature team may author its assigned
 planning artifacts, inspect committed child changes and run review checks. It
 must not implement or patch scope delegated to a child team, including while
 recovering a merge. Corrections go through the existing child recovery or
-fixer-Task path; competing local work is preserved rather than overwritten.
+fixer-Task path; competing local work is preserved rather than overwritten. For
+an authenticated bounded semantic Feature repair, the Feature-owned conflict
+material authorizes the owner to reconcile the exact pair and commit only the
+admitted resolution. The planning directive conveys the pins and conflict paths,
+leaves project sandbox policy intact, and routes unavailable capability to its
+accountable owner.
 The [planning directive](graph_turn.py) supplies this rule at each role turn.
 This is a coordination rule; it does not claim OS-level enforcement against
 arbitrary provider shell access. The independent merge cleanliness gate remains
@@ -159,8 +164,20 @@ formats their paths and text into the role prompt using the admitted planning
 checkout selected by [planning_skill_root](../watchdog/role_skills.py). [mcp_tool_catalog and
 build_planning_custom_tools](mcp_wrappers.py) expose planning schemas through
 the MCP and Cursor transports respectively, including the optional `skills`
-string array for `mint_task`. Their guarded dispatch still
-uses the owning tier tool. A playbook is prompt context; tool authority
+string array for `mint_task` and the optional `repair_request_id` and
+`repair_verifier` arguments. The authenticated Feature Lead or Feature Architect
+may supply these repair arguments; the dispatcher binds the invoking Feature
+and repository and rejects caller authority overrides. `publish_review_resolution`
+requires a role of the invoking Epic or Feature tier and accepts only the action
+identity and optional authorized paths. The implementation and
+verification reservation checks remain in the [Feature owner](../feature/DESIGN.md#delivered-repair-and-publication-recovery).
+Their guarded dispatch uses the owning tier tool. The ordinary Epic and Feature
+CLI turns use their registered checkout as cwd and receive an MCP configuration
+built from the current tier registry. The default Codex adapter provides
+explicit workspace-write for SWE turns. Planning turns retain the provider's
+default sandbox policy or the configured explicit yolo mode. Provider credential
+resolution and tool-host support are separate from the supervisor's forge access;
+review mutation authority follows the shared review recovery boundary. A playbook is prompt context; tool authority
 remains governed by the tier catalog and existing guards. The
 `cascade-agent-code` view identifies these transport entry points.
 See [Watchdog skill resolution](../watchdog/DESIGN.md#architecture-authoring-skill-delivery),

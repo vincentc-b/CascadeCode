@@ -406,3 +406,104 @@ subprocess.run(['git', '-c', 'user.name=Test User', '-c', 'user.email=test@examp
     expected = 'source_head_changed' if race == 'source' else 'validation_policy_changed'
     assert action['attempts'][0]['completion_metadata']['reason'] == expected
     assert _git(root, 'ls-remote', 'origin', 'refs/heads/feat/feat_035_001').split()[0] == turn.observed_source_sha
+
+
+def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monkeypatch):
+    from cascade import review
+    from cascade.feature import repair
+    from cascade.feature.readiness_evidence import write_approval_evidence
+    from cascade.board.store import read_doc
+    from cascade.watchdog.events import read_events
+    from cascade.workspace.integration_worktree import (
+        IntegrationWorktree, integration_worktree_path, save_registry,
+    )
+    from tests.feature.test_repair import _completed_feature
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    feature, epic = "feat_001", "epic_001"
+    source, target = f"feat/{feature}", f"epic/{epic}"
+    write_approval_evidence(read_doc(feature, root=root).meta, root=root)
+    for tier, owner, branch, text in (
+        ("epic", epic, target, "target"), ("feature", feature, source, "source"),
+    ):
+        checkout = integration_worktree_path(tier, owner, trunk=root)
+        _git(root, "worktree", "add", "-b", branch, str(checkout))
+        (checkout / f"{text}.txt").write_text(text)
+        _git(checkout, "add", f"{text}.txt")
+        _git(checkout, "commit", "-m", text)
+        if tier == "epic":
+            target_checkout = checkout
+        else:
+            source_checkout = checkout
+    source_sha = _git(source_checkout, "rev-parse", "HEAD")
+    target_sha = _git(target_checkout, "rev-parse", "HEAD")
+    _git(tmp_path, "init", "--bare", str(tmp_path / "origin.git"))
+    _git(root, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    _git(root, "push", "origin", source, target)
+    save_registry(root, [
+        IntegrationWorktree("feature", feature, source, source_checkout, source_sha),
+        IntegrationWorktree("epic", epic, target, target_checkout, target_sha),
+    ])
+    _policy(root, [sys.executable, "-c",
+                   "from pathlib import Path; assert Path('source.txt').read_text() == 'source';"
+                   "assert Path('target.txt').read_text() == 'target'"], 10)
+    url = "https://github.com/example/project/pull/7"
+    review._store_review_generation(root, feature, {
+        "url": url, "number": "7", "forge": "github", "source_branch": source,
+        "target_branch": target, "source_head": source_sha, "target_head": target_sha,
+        "seen_comments": ["original-comment"], "closed": False,
+    }, generation=0, action_id=None)
+
+    def observe(_root, mr):
+        assert mr.url == url
+        head = _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0]
+        return {"state": "open", "url": url, "source_branch": source,
+                "target_branch": target, "source_revision": head, "target_revision": target_sha}
+
+    monkeypatch.setattr(review, "merge_request_snapshot", observe)
+    monkeypatch.setattr(review, "forge_ready", lambda *_: True)
+    admitted = repair.admit_open_review_repair(
+        feature, "mechanical-advance", root=root, requesting_parent_id=epic,
+        reason="merge_reconciliation", evidence={}, approval_reference="approved-feature",
+        scope_reference="original-review", review_url=url, review_forge="github",
+        source_ref=source, target_ref=target, observed_source_head=source_sha,
+        observed_target_head=target_sha, observed_review_generation=0,
+    )
+    assert admitted["classification"]["lane"] == "mechanical", admitted
+    action_id = admitted["action_id"]
+    store = review._store_review_generation
+
+    def interrupt_after_push(*args, **kwargs):
+        assert observe(root, review._record_to_mr(review.review_record_for_feature(feature, root=root)))["source_revision"] != source_sha
+        raise RuntimeError("supervisor stopped after source publication")
+
+    load_feature_tools()
+    hook = tmp_path / "origin.git" / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'protected branch: fixture credential text' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    denied = invoke_feature_tool(feature, "publish_review_resolution", {"action_id": action_id}, root=root)
+    assert denied["reason"] == "publication_write_denied", denied
+    assert "fixture credential text" not in json.dumps(denied)
+    assert observe(root, review._record_to_mr(review.review_record_for_feature(feature, root=root)))["source_revision"] == source_sha
+    hook.unlink()
+    with monkeypatch.context() as crash:
+        crash.setattr(review, "_store_review_generation", interrupt_after_push)
+        with pytest.raises(RuntimeError, match="stopped after source publication"):
+            review.ensure_feature_review(feature, root=root)
+    assert review._store_review_generation is store
+    candidate = _git(source_checkout, "rev-parse", "HEAD")
+    assert _git(source_checkout, "show", "-s", "--format=%P", candidate).split() == [source_sha, target_sha]
+    budget_id = f"{action_id}:publication-budget"
+    budget = read_incident_budget(budget_id, root=root)
+    assert budget["charged"]["tool_attempts"] == 1
+    published = invoke_feature_tool(feature, "publish_review_resolution", {"action_id": action_id}, root=root)
+    assert published["recovery_state"] == "completed", published
+    assert published["published_head"] == candidate
+    assert read_incident_budget(budget_id, root=root) == budget
+    record = review.review_record_for_feature(feature, root=root)
+    assert (record["url"], record["seen_comments"], record["source_head"], record["target_head"]) == (
+        url, ["original-comment"], candidate, target_sha,
+    )
+    assert not any(event.type == "FeatureRepairAuthorized" for event in read_events(feature, 0, root=root)[0])

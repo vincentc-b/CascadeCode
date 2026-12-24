@@ -137,6 +137,61 @@
     return state + (next ? " · Next: " + next : "");
   }
 
+  function recoveryObligation(review) {
+    const repair = review.repair || {};
+    const evidence = review.evidence || {};
+    const check = review.periodic_check || {};
+    const restoration = check.restoration || {};
+    const recovery = review.recovery || {};
+    const owner = review.delivery?.accountable_owner || review.accountable_feature_id ||
+      review.accountable_epic_id || check.owner_id || "unknown";
+    const pending = restoration.state === "pending" || restoration.state === "stale";
+    let next = recovery.operation || review.next_prerequisite || check.next_prerequisite || "unknown";
+    if (pending) next = restoration.reason || "verify_original_mandatory_checks";
+    if (check.outcome === "unavailable" && check.next_prerequisite) next = check.next_prerequisite;
+    if (review.next_prerequisite === "refresh_review_observation") next = review.next_prerequisite;
+    const stage = repair.phase === "verified" && !repair.verified ?
+      "verification_unavailable" : repair.phase || review.delivery_status;
+    const operations = {
+      publish_repair_review: "Publish the repair to the original review",
+      independent_review_repair_postcheck_pending: "Independently verify the published repair",
+      refresh_exact_merge_checks: "Refresh checks for the accepted merge",
+      verify_current_review_repair: "Verify the current repair against the accepted merge",
+      refresh_review_observation: "Refresh the original review evidence",
+      refresh_check_restoration: "Refresh mandatory checks for the published head",
+      refresh_exact_published_review_pair: "Refresh the published source and target heads",
+      refresh_current_mandatory_policy_and_runs: "Refresh mandatory policy and runs for the current heads",
+      refresh_changed_mandatory_policy: "Refresh the changed mandatory check policy",
+      wait_for_fresh_mandatory_runs: "Wait for fresh mandatory check runs",
+      wait_for_fresh_passing_original_mandatory_run: "Wait for a fresh pass of the original mandatory check",
+      verify_original_mandatory_checks: "Verify the original mandatory checks",
+      unknown: "Prerequisite unavailable",
+    };
+    const lines = [
+      "Owner: " + owner + " · Stage: " + (stage || "unknown").replaceAll("_", " "),
+      "Next: " + (Object.hasOwn(operations, next) ? operations[next] : next),
+      "Last evidence: " + (evidence.observed_at || check.observed_at || "unavailable") +
+        " · " + (evidence.freshness || check.freshness || "unknown"),
+    ];
+    if (repair.waiting || pending || check.outcome === "passive_wait" ||
+        ["review_pending", "integration_pending"].includes(repair.phase)) {
+      const since = pending || !recovery.updated_at ? check.observed_at : recovery.updated_at;
+      const seconds = Math.floor((Date.now() - Date.parse(since)) / 1000);
+      lines.push("Waiting since last update: " + (seconds >= 0 ?
+        Math.floor(seconds / 3600) + "h " + Math.floor(seconds % 3600 / 60) + "m" : "unknown"));
+    }
+    return lines;
+  }
+
+  function appendReviewDecision(host, review, requests) {
+    const action = review.repair?.action_id;
+    if (!action || review.next_prerequisite === "refresh_review_observation") return;
+    const current = (requests || []).filter(row => row.action_id === action &&
+      row.outcome !== "disposition_applied" &&
+      row.current === true && row.saved === false && !row.queued && row.request_id && row.owner_id);
+    if (current.length) globalThis.OperatorDecisionUi?.appendDecisionLinks(host, {operator_requests: current});
+  }
+
   function recoverySummary(review) {
     const identity = review.repair_identity || {};
     const repair = review.repair || {};
@@ -194,6 +249,27 @@
       " · Repair generation: " + String((review.repair && review.repair.generation) || 0);
     li.appendChild(lifecycle);
 
+    const prerequisite = document.createElement("p");
+    prerequisite.className = "open-review-prerequisite";
+    const [stage, operation, ...timing] = recoveryObligation(review);
+    const next = document.createElement("strong");
+    next.textContent = operation;
+    prerequisite.appendChild(next);
+    const detail = document.createElement("span");
+    detail.textContent = [stage, ...timing].join(" · ");
+    prerequisite.appendChild(detail);
+    li.appendChild(prerequisite);
+
+    if (review.url) {
+      li.appendChild(actionLink("Open review", review.url));
+    } else {
+      const missing = document.createElement("p");
+      missing.className = "open-review-missing-url";
+      missing.textContent = "Review URL unavailable.";
+      li.appendChild(missing);
+    }
+
+    appendReviewDecision(li, review, options.requests);
     const health = document.createElement("p");
     health.className = "open-review-evidence";
     health.textContent = evidenceSummary(review);
@@ -208,20 +284,6 @@
     deliveryEvidence.className = "open-review-delivery-evidence";
     deliveryEvidence.textContent = deliverySummary(review);
     li.appendChild(deliveryEvidence);
-
-    const prerequisite = document.createElement("p");
-    prerequisite.className = "open-review-prerequisite";
-    prerequisite.textContent = "Next: " + (review.next_prerequisite || "unknown");
-    li.appendChild(prerequisite);
-
-    if (review.url) {
-      li.appendChild(actionLink("Open review", review.url));
-    } else {
-      const missing = document.createElement("p");
-      missing.className = "open-review-missing-url";
-      missing.textContent = "Review URL unavailable.";
-      li.appendChild(missing);
-    }
 
     appendPeriodicCheck(li, review);
     const check = review.periodic_check || {};
@@ -369,6 +431,7 @@
     if (!listEl) return;
     const focused = document.activeElement;
     const focusKey = focused && listEl.contains?.(focused) && focused.dataset.reviewFocus;
+    const focusedUrl = focused && listEl.contains?.(focused) && focused.tagName === "A" && focused.href;
     listEl.innerHTML = "";
     const reviews = (data && data.reviews) || [];
     if (!reviews.length) {
@@ -377,8 +440,11 @@
       empty.textContent = "No open merge requests.";
       listEl.appendChild(empty);
     }
+    const checks = (data && data.team_checks) || [];
+    const requests = new Map(checks.map(row => [row.id, row.operator_requests]));
     reviews.forEach(function (review) {
       listEl.appendChild(renderOpenReviewCard(review, {
+        requests: requests.get(review.id),
         onRepair: options && options.onRepair,
         onRecheck: options && options.onRecheck,
         recheckPending: options && options.recheckPending && options.recheckPending[review.id],
@@ -386,7 +452,6 @@
         actionResult: options && options.actionResults && options.actionResults[review.id],
       }));
     });
-    const checks = (data && data.team_checks) || [];
     if (checks.length) {
       const heading = document.createElement("li");
       heading.textContent = "Stored team delivery obligations";
@@ -398,7 +463,14 @@
       omitted.textContent = data.team_checks_omitted + " team obligations omitted";
       listEl.appendChild(omitted);
     }
-    if (focusKey) {
+    if (focusedUrl) {
+      const replacement = Array.from(listEl.querySelectorAll("a")).find(link => link.href === focusedUrl);
+      if (replacement) replacement.focus();
+      else {
+        listEl.tabIndex = -1;
+        listEl.focus();
+      }
+    } else if (focusKey) {
       const result = Array.from(listEl.querySelectorAll('[role="status"][data-review-focus]'))
         .find(node => node.dataset.reviewFocus === focusKey);
       const control = Array.from(listEl.querySelectorAll('button[data-review-focus]'))
@@ -555,6 +627,8 @@
     createOpenReviewsPane,
     renderOpenReviews,
     recoverySummary,
+    recoveryObligation,
+    appendReviewDecision,
     periodicSummary,
     appendPeriodicCheck,
     renderOpenReviewCard,

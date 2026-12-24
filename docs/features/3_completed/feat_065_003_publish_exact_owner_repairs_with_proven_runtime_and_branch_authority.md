@@ -2,18 +2,21 @@
 id: feat_065_003
 title: Publish exact owner repairs with proven runtime and branch authority
 tier: feature
-status: backlog
+status: completed
 parent: epic_065
-children: []
+children:
+- task_065_003_001
+- task_065_003_002
+- task_065_003_003
 depends_on:
 - feat_065_002
 owners:
 - feature_lead
 - feature_architect
 skills: []
-parent_rev: null
+parent_rev: 834c95b61d501080cc22a600bf4284ec968bf11b
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-24'
 provider: codex
 flex_mode: false
 models:
@@ -91,27 +94,61 @@ Run focused real-Git journeys and production-path integration checks. Script onl
 
 ## Data structures
 
-TBD.
+Reuse the canonical Feature repair action, approval receipt, authority event, immutable implementation and verifier reservation, exact candidate and validation receipt, incident claim/budget and original review. Current checkout `92f9d78fe40944a635c3d6bd73b5c52e4ea55ff8` contains the source-equivalent `repair_task_authorized` fallback from `fe822f7da` via the completed predecessor. Keep ordinary scope-mode/exact-mode approval semantics. Compare the saved accepted scope digest with authenticated pre-introduction material and current material after accounting only for the exact authorized lifecycle introduction. Missing provenance, a material scope difference or lost authority must refuse. No automatic receipt renewal or broader scope exclusion. Reuse the separate persisted verifier reservation; bind it to the exact delivered candidate and all relevant material inputs.
 
 ## API contracts
 
-TBD.
+Runtime Task owns actual Epic/Feature registry, MCP schema and guarded dispatch, including repair request and verifier arguments reaching `_mint_task`, `_mint_repair_action`, `reserve_repair_child`, `repair_task_authorized` and `_dispatch_task`. The existing backend supports `repair_verifier`; the advertised `mint_task` schema omits both repair arguments. Trace the real owner call, prove refusal or success and change only remaining gaps. The `repair_task_authorized` fallback checks the live action, original timestamp, direct named/persisted child, event and introduction, but has no direct comparison against the accepted scope receipt or later material changes. Verify positive and negative controls against actual source and receipt mode before correcting. Preserve named legacy continuation only within its existing authorized contract. Publisher Task owns exact local resolution, validation and lease publication through tier wrappers and shared service. Independent verification Task executes the delivered integrated candidate via production entry points, records exact candidate/authority/check evidence and dispositions, and routes proven defects to the owning Task.
 
 ## Logic flow
 
 ```mermaid
 flowchart TD
-  A[Start] --> B[End]
+  A[Retained owner and exact review action] --> B{Authority, accepted scope and current pins proven?}
+  B -->|No| R[Typed refusal or existing approval route]
+  B -->|Yes| C{Admitted repair lane}
+  C -->|Mechanical| P[Exact validation and scoped publisher]
+  C -->|Bounded semantic| O[One scoped owner session]
+  C -->|Task-shaped| T[Immutable reserved implementation Task]
+  T --> V[Distinct verifier bound to delivered candidate]
+  O --> P
+  V --> P
+  P --> L{Fresh authority, acceptance, source lease and target match?}
+  L -->|No| R
+  L -->|Yes| H[Original source publication and durable receipt]
+  H --> J[Restart reconciles fresh exact forge evidence]
 ```
 
 ## Task breakdown
+- task_065_003_003
+- task_065_003_002
+- task_065_003_001
 
-_(empty — Feature Team mints tasks after dispatch)_
+Planned sequence: effective runtime and guarded repair/verifier authority; exact leased publisher and crash recovery; independent integrated production-path verification. Architect must publish pinned proposal prior to execution. No extra corrective Task for predecessor history/provenance or Watchdog convergence.
 
 ## Risks & upward questions
 
-Implementation remains unapproved. Feature planning must assess current-main fixes, name exact implementation/independent verification Tasks and reconcile architecture before dispatch. External live-ref/credential authority and any unavailable UI evidence remain explicit acceptance prerequisites.
+Architecture proposal/signoff remains outstanding before Task execution. Diagram-impact inventory: landscape/context unchanged (same actors, forge and responsibility boundary); containers unchanged (existing supervisor, provider, repository and durable action ledger); `cascade-team-components` and `cascade-supervisor-components` verify existing Agent/Feature/Epic/Task/Watchdog/shared-team edges support guarded assignment/publication; update only missing collaborator edges. Runtime Task owns `cascade-agent-code`, `cascade-feature-code`, `cascade-epic-code`, `cascade-task-code`, and `cascade-watchdog-code` (`repair_task_authorized`, `repair_event_authorizes`, `_dispatch_task`), with Agent/Feature/Epic/Task/Watchdog and shared designs. Publisher owns `cascade-teams-code`, tier wrapper views and shared/tier designs; trace `resolve_owned_review_conflict`, `local_review_resolution_ready`, `publish_team_review_resolution`, `retry_review_health`, `validate_exact_merge_candidate` and registered wrappers. Existing Feature repair flow, approval evidence and bounded delivery sections, shared owned review resolution and Watchdog authority flow reviewed against current source. Reconcile supplementary normal, refusal and crash/restart sequences with actual persistence and owner boundaries; validate model/views/contract, source symbols/kinds, local render and context-to-Code/Level up/deep links/pinned source UI navigation with warm reuse bounds. Architect owns proposal and review before execution; Tasks own final source/diagram reconciliation; independent Task verifies exact candidate. External live disposable GitHub ref/credential/workflow authority must be current and exact; report actual prerequisite if unavailable. The three parent-request, mandatory and advanced-target-conflict Task-shaped journeys must run with original approval unchanged and no fixture renewal. Separate Feature 002 legacy provenance and Feature 004 convergence remain their owners' responsibilities.
 
 ## Decision log
 
 None yet.
+
+- `dec_001` · 2026-12-24 · Feature Lead · **Task breakdown**
+  Chose Retain the two approved implementation slices and add one dependent independent verification Task. Incorporate generation-bound approval/dispatch and verifier-tool admission into the runtime slice..
+  Rationale: Integrated source contains prior repair authority and separate reservations. _scope_body retains repair introduction/Closeout and approval_evidence reports stale in existing production-path fixtures. repair_task_authorized checks the live action, timestamp, named or persisted child, event and introduction; it does not independently compare approved material scope or reject missing receipt. The backend exposes repair_request_id and repair_verifier but actual MCP schema omits them. Verify the exact gates and correct only proven gaps. Actual independent integrated journey evidence is still required.
+  Honors: Epic routing dec_015/dec_016; unchanged approval and unrelated dispatch; no duplicate correction, no legacy provenance mechanism, no scope renewal or global exclusions; architecture publication before execution and independent product acceptance before human review..
+
+- `dec_017` · 2026-12-24 · Feature Architect · **Architecture review**
+  Chose Publish the guarded mint and verifier reservation design and native Feature Code proposal at d7ee369b6. Use the three existing Tasks and their recorded architecture acceptance criteria..
+  Rationale: The Feature design and Code view now trace the locked Python mint, separate implementation and verifier slots, digest replay and refusal. The owner MCP schema omits both repair arguments. The dispatch fallback joins the live action, approved_at, event, owner and recorded introduction but lacks an independent comparison with approved material scope. Task 001 owns proving and closing these runtime gaps. Task 002 owns exact leased publication and interrupted-push reconciliation. Task 003 verifies the integrated candidate independently.
+  Honors: Existing scope approval, parent review identity and child reservations. Preserve material-scope and provenance refusal. The scoped authority disposition is conditional on exact production journeys without fixture renewal..
+
+- `dec_018` · 2026-12-24 · Feature Lead · **Independent acceptance and mandatory check restoration**
+  Chose Withhold the mandatory Recovery contract restoration acceptance on candidate 7ce3174e8a239f6c1cbcdba27cf7bf45d08d2c44. Route the shared check-policy defect to Epic 065 for an accountable correction owner, with Task 002 providing the publisher contract and Task 003 preserving independent evidence..
+  Rationale: Task 003 reported that replacing only the post-publication GitHub conclusion with skipped in test_normalized_epic_conflict_routes_once[True-False] still produced restored=True and a restored War Room projection. A direct current-run check confirmed that cascade/tracking.py normalizes skipped and neutral to success, and the normalization is present before the Task 002 merge. record_mandatory_check_restoration consumes normalized status after exact identity, policy and head checks. This locates the loss of execution evidence at the shared forge/policy boundary. Publication evidence alone cannot establish restoration. Require a fresh passing result for the original project-mandatory check, including known-empty forge policy. Retain the skipped negative and a true-success control on the corrected integrated candidate, and cover missing, pending, cancelled, stale and neutral outcomes while preserving forge-only and optional check semantics. The shared review evidence and Watchdog restoration contracts and existing cascade-watchdog-code nodes are the architecture reconciliation points for any correction.
+  Honors: Existing Feature scope and approval, completed Task 002 delivery, verification-only Task 003, original review and exact publication safeguards. Retain the separate live GitHub authorization prerequisite and Feature 004 convergence boundary..
+
+## Closeout
+
+Completed child work: `task_065_003_001` (Prove effective retained-owner runtime and guarded repair and verifier authority), `task_065_003_002` (Publish exact leased owner repairs and reconcile interrupted publication), `task_065_003_003` (Independently verify integrated retained-owner authority and exact publication).

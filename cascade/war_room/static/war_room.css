@@ -1266,6 +1266,12 @@ button:disabled {
   padding: 0.35rem 0;
 }
 
+.open-review-card,
+.feature-review-accountability {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
 .open-review-card {
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1295,6 +1301,7 @@ button:disabled {
 .open-review-lifecycle,
 .open-review-evidence,
 .open-review-periodic-check,
+.open-review-recovery,
 .open-review-prerequisite,
 .feature-review-accountability p {
   margin: 0.2rem 0;
@@ -1305,6 +1312,16 @@ button:disabled {
 .open-review-periodic-check,
 .feature-review-accountability {
   color: var(--muted);
+}
+
+.open-review-prerequisite strong,
+.open-review-prerequisite span {
+  display: block;
+}
+
+.open-review-prerequisite span {
+  color: var(--muted);
+  margin-top: 0.2rem;
 }
 
 .open-review-periodic-check {

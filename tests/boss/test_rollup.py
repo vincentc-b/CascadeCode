@@ -386,7 +386,7 @@ def _feature_completed_events(root: Path) -> list[Event]:
     return [event for event in events if event.type == "FeatureCompleted"]
 
 
-def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
+def test_explicit_legacy_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
@@ -411,7 +411,7 @@ def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monk
     )
     commit_board(root)
     admit_feature_repair(
-        "feat_001", "task_001:queued_merge", task_id="task_001", root=root
+        "feat_001", "explicit-repair:task_001", task_id="task_001", root=root
     )
     mark_feature_repair_delivery_pending(
         "task_001",
@@ -596,3 +596,27 @@ def test_superseded_unexecuted_is_not_a_repair_obligation_but_external_acceptanc
         },
         root=tmp_path,
     )
+
+
+def test_closeout_consumes_only_the_locked_repair_and_exact_merge_pair(tmp_path, monkeypatch):
+    import cascade.boss.rollup as subject
+
+    action = {"repair_route": "open_review", "action_id": "repair:1", "generation": 1,
+              "phase": "verified", "review_url": "https://example.test/p/1", "target_ref": "epic/epic_001"}
+    record = {"action_id": "repair:1", "current_generation": 1, "accepted_merge_sha": "merge",
+              "accepted_source_head": "source", "observed_target_sha": "target",
+              "target_branch": action["target_ref"], "url": action["review_url"]}
+    check = {"verified": True, "repair_generation": 1, "repair_action_id": "repair:1",
+             "source_head": "source", "checked_source_head": "source",
+             "target_head": "target", "accepted_merge_sha": "merge",
+             "post_merge_ci": {"merge_sha": "merge", "observed_target_sha": "target", "state": "green"}}
+    monkeypatch.setattr("cascade.feature.repair.feature_repair_actions", lambda *_a, **_kw: [action])
+    monkeypatch.setattr("cascade.review.review_record_for_feature", lambda *_a, **_kw: record)
+
+    matches = subject._current_open_review_postcheck_matches
+    assert matches("feat_001", check, root=tmp_path)
+    for field in ("merge_sha", "observed_target_sha", "state"):
+        changed = {**check, "post_merge_ci": {**check["post_merge_ci"], field: "changed"}}
+        assert not matches("feat_001", changed, root=tmp_path)
+    record["observed_target_sha"] = "advanced"
+    assert not matches("feat_001", check, root=tmp_path)

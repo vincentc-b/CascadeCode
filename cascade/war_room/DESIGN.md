@@ -163,7 +163,35 @@ malformed observation is unavailable as a periodic check even when a legacy
 review-health summary remains inspectable. A successful run awaiting approval is
 a passive wait, and restored checks do not establish delivery acceptance.
 Restoration requires the current publication action, pair and material generation;
-the repair and delivery gates remain independently visible.
+the repair and delivery gates remain independently visible. A legacy positive
+receipt without explicit pass evidence projects as stale until the next poll.
+The shared delivery prerequisite distinguishes publication, exact merge checks
+and independent verification while retaining the completed implementation status.
+
+`DEC-WARROOM-REVIEW-OBLIGATION`: [feature_review_views](../review.py) reads
+the stored generation, action update time and bounded operation alongside the
+independent restoration receipt. [recoveryObligation](static/open_reviews_pane.js)
+keeps implementation completion visible through original publication, mandatory
+run restoration, accepted merge checks and independent closeout. Elapsed time
+measures age since the displayed stage update or check observation. Missing
+times remain unknown. The [board and room](static/war_room.js) and open list
+recompute the display on reload. The open card joins the current unsaved
+[operator request](static/operator_decision_ui.js) by work and action identity.
+The authenticated owner plan validates the request again before accepting an
+answer. A waiting or refused action alone supplies no decision link.
+
+```mermaid
+flowchart TD
+    Reload[Board, room or open list refresh] --> Read[Stored review and repair generation]
+    Read -->|Missing or stale evidence| Refresh[Show observation prerequisite]
+    Read -->|Current| Step[Show publication or independent postcheck]
+    Step -->|Matching live request| Plan[Open owner decision]
+    Plan -->|Authenticated answer| Gate{Still current?}
+    Gate -->|Yes| Save[Store response]
+    Gate -->|No| Refresh
+    Save --> Reload
+    Refresh --> Reload
+```
 
 `DEC-WARROOM-CHECK-001`: [The periodic review projection](../review.py)
 (`_periodic_review_projection`) uses the existing review registry and action

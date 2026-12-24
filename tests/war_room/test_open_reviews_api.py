@@ -313,6 +313,7 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
         "generation": 2,
         "phase": "delivery_pending",
         "next_action": "deliver_reserved_task",
+        "updated_at": "2026-11-27T12:01:00+00:00",
         "request_evidence": {
             "review_health": {
                 "observed_at": "2026-11-27T12:00:00+00:00",
@@ -370,6 +371,9 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
         "next_prerequisite": "deliver_reserved_task",
     }
     assert row["next_prerequisite"] == "deliver_reserved_task"
+    assert row["recovery"] == {
+        "updated_at": action["updated_at"], "operation": "deliver_reserved_task",
+    }
 
     _status, board = _get_json(f"{base}/api/board")
     board_row = next(
@@ -378,12 +382,22 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
         for item in column
         if item["id"] == "feat_001"
     )
+    assert board_row["review"]["recovery"] == row["recovery"]
     assert board_row["review"]["repair"]["generation"] == 2
     assert board_row["review"]["delivery_status"] == "repair_in_progress"
 
     _status, room = _get_json(f"{base}/api/doc/feat_001")
     assert room["meta"]["review"]["evidence"]["health_state"] == "failed"
     assert room["meta"]["review"]["next_prerequisite"] == "deliver_reserved_task"
+    assert room["meta"]["review"]["recovery"] == row["recovery"]
+
+    action.update(phase="review_pending", next_action="publish_repair_review")
+    _write_repair(root, action)
+    _, publishing = _get_json(f"{base}/api/open-reviews")
+    original = next(item for item in publishing["reviews"] if item["id"] == "feat_001")
+    assert original["implementation_complete"] is True
+    assert original["recovery"]["operation"] == "publish_repair_review"
+    assert original["url"] == row["url"]
 
     action.update(
         phase="verified",
@@ -403,6 +417,7 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
     verified = {
         item["id"]: item for item in verified_payload["reviews"]
     }["feat_001"]
+    assert "operation" not in verified["recovery"]
     assert verified["repair"]["verified"] is True
     assert verified["repair"]["executing"] is False
     assert verified["evidence"]["source"] == "verification_postcheck"

@@ -1134,8 +1134,8 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "original-review",
+    "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "war-room-refresh", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1183,7 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1196,6 +1196,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.http.operator-answer", "element.code.dashboard.cancellation-ui",
                 "element.code.dashboard.board-gate", "element.code.workspace.queue-ahead",
                 "element.code.http.json-response",
+                "element.code.dashboard.review-obligation", "element.code.dashboard.review-detail",
             }:
                 link = page.url
                 page.reload(wait_until="domcontentloaded")
@@ -1207,7 +1208,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit"}:
+            if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
                 _capture(page, f"{symbol}-pinned-source.png")
             page.locator("#architecture-document-preview-close").click()
             if leave:
@@ -1280,6 +1281,34 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.cancellation", "project_cancellation_feedback"),
                 ("dashboard", "dashboard", "dashboard.cancellation-ui", "appendCancellationEvidence"),
             )
+        elif family == "repair-history":
+            nodes = (
+                ("feature-team", "feature", "feature.delivered-history", "_prepare_delivered_repair"),
+                ("teams", "teams", "teams.required-source-paths", "_retains_required_source_paths"),
+                ("teams", "teams", "teams.candidate-materialize", "materialize_exact_merge_candidate"),
+            )
+            war_room_nodes = ()
+        elif family == "retained-repair-authority":
+            nodes = (
+                ("agent", "agent", "agent.owner-directive", "_append_planning_tool_directive"),
+                ("epic-team", "epic", "epic.supervise", "supervise_child"),
+                ("watchdog", "watchdog", "watchdog.repair-task-authority", "repair_task_authorized"),
+                ("feature-team", "feature", "feature.open-review-scope", "open_review_scope_authorized"),
+                ("feature-team", "feature", "feature.bounded-session", "bounded_owner_turn_material"),
+                ("feature-team", "feature", "feature.verifier-candidate", "repair_verifier_candidate"),
+                ("task-team", "task", "task.completed-repair-delivery", "completed_repair_delivery"),
+            )
+            war_room_nodes = ()
+        elif family == "repair-continuation":
+            nodes = (
+                ("task-team", "task", "task.completed-repair-delivery", "completed_repair_delivery"),
+                ("task-team", "task", "task.resume-queued-merge", "_resume_queued_merge"),
+                ("feature-team", "feature", "feature.late-original-delivery", "late_original_delivery_base"),
+                ("feature-team", "feature", "feature.reconcile-delivery", "reconcile_feature_repair_delivery"),
+                ("boss", "boss", "boss.current-obligation", "current_feature_obligation"),
+                ("boss", "boss", "boss.poll-feature-reviews", "poll_feature_reviews"),
+            )
+            war_room_nodes = ()
         elif family == "original-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.open-source-observation", "_open_source_observation"),
@@ -1293,6 +1322,21 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("epic-team", "epic", "epic.supervise", "supervise_child"),
             )
             war_room_nodes = ()
+        elif family == "review-publication":
+            nodes = (
+                ("epic-team", "epic", "epic.owned-resolution", "publish_review_resolution"),
+                ("feature-team", "feature", "feature.mechanical-repair", "continue_mechanical_review_repair"),
+                ("feature-team", "feature", "feature.owned-resolution", "publish_review_resolution"),
+                ("teams", "teams", "teams.leased-source", "publish_leased_review_source"),
+                ("teams", "teams", "teams.publication-reconcile", "reconcile_review_publication"),
+            )
+            war_room_nodes = ()
+        elif family == "review-obligation":
+            nodes = ()
+            war_room_nodes = (
+                ("dashboard", "dashboard", "dashboard.review-obligation", "recoveryObligation"),
+                ("dashboard", "dashboard", "dashboard.review-detail", "appendAccountableReviewState"),
+            )
         elif family == "mandatory-review":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
@@ -1413,7 +1457,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         assert operation["settings"] == C4RenderSettings().cache_payload()
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family in {"visual-context", "scoped-skills", "ui-audit"}:
+        if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
             _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,

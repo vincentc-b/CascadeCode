@@ -168,7 +168,13 @@ transitions, including managed Epic activation pointers, do not require byte
 equality. Unrelated accepted specifications remain retained.
 `inspect_exact_validation_material` binds the fresh history-proof fingerprint,
 accepted revision and retained/terminal IDs into the immutable publication
-material before budget reservation. The spawned validator must match the admitted history proof as well as the candidate and runtime. Post-check refresh recomputes the proof; a
+material before budget reservation. For a scoped repair,
+[`_retains_required_source_paths`](review_validation.py) also checks that the
+candidate preserves the exact source Feature and completed Task record blobs.
+The effective validation policy file digest participates in runtime identity,
+and a scoped repair also pins the owner policy file.
+The spawned validator must match the admitted history proof, source record
+blobs, candidate and runtime. Post-check refresh recomputes the proof; a
 changed target, repaired tree or unavailable split-root inventory requires new
 materialization and admission, so a prior green receipt cannot cross revisions.
 This check establishes document consistency, not full Epic acceptance. It
@@ -178,10 +184,37 @@ publication or forge merge alone does not prove that the actual merged target
 has unique board IDs or passes its own configured CI. An independent target
 check and local/remote trunk convergence remain separate evidence.
 
-Scoped Feature repair publication uses the same exact candidate validator and
-cumulative incident receipts before a lease-push. The corrected source and
-settled receipt are recorded atomically with the original review URL and the
-accountable repair generation; a generic refresh cannot bypass that writer.
+The supervisor uses [the scoped Git publisher](tracking.py) to send the exact
+validated commit to the original source ref under an explicit lease.
+Immediately before push, Teams recheck the registered checkout, authority,
+review generation, effective acceptance obligations, exact candidate receipt and
+the actual remote source and target. Git transport uses the supervisor's
+existing credentials with prompting disabled. Capability, authentication,
+denied writes, stale leases and transport failures are separate outcomes.
+Diagnostic output stays inside the publisher. Git's source lease protects the
+write against a concurrent source writer. Target evidence is checked immediately
+before the push and remains subject to forge merge policy.
+
+The [Feature delivery contract](feature/DESIGN.md#delivered-repair-and-publication-recovery)
+defines when the admitted merge, owner resolution or Task delivery is eligible
+for publication. Its separate verifier is bound to the delivered material.
+The shared exact candidate validator and cumulative incident receipts apply to
+each lane. The corrected source and settled receipt are recorded in the
+registry with the original review identity and accountable repair generation.
+
+```mermaid
+flowchart TD
+    Owner[Retained owner and current repair] --> Local[Prove the clean candidate and acceptance evidence]
+    Local --> Validate[Run or reuse exact candidate validation]
+    Validate --> Fence[Recheck authority and original review pair]
+    Fence -->|Changed or unavailable| Wait[Preserve checkout and report the prerequisite]
+    Fence -->|Original source still advertised| Lease[Lease-push the exact source]
+    Fence -->|Exact attempted candidate already advertised| Resume[Match fresh review and Git evidence to the receipt]
+    Lease --> Receipt[Record original-review publication]
+    Resume --> Receipt
+    Receipt --> Observe[Observe forge checks and acceptance separately]
+```
+
 Historical completed review actions replay their durable result only after
 owner and kind authentication, without mutable authorization or new spending.
 Neither historical replay nor a terminal board row proves independent repair
@@ -202,7 +235,8 @@ files and removes candidate bytecode. The child receives the candidate as its so
 `PYTHONPATH`, a fresh private bytecode prefix, disabled user-site imports, and hashes
 of the prospective tree and candidate dependency declarations. Validation runs
 without a shell in its own process group, with file-backed output and bounded,
-path-sanitized 64 KiB diagnostic tails. Timeout or cancellation
+path-sanitized 64 KiB diagnostic tails. A validator that changes tracked
+candidate bytes cannot establish a green receipt. Timeout or cancellation
 kills the check group and reaps its leader. Failure preserves the checkout and
 returns a typed blocker; it never falls back to weaker checks or publishes anyway.
 A hard kill of the hosting process can still orphan validator children; the owning
@@ -218,8 +252,13 @@ Live owners are never reclaimed merely because a nominal lease expired. Unknown
 legacy owners and unreadable process identity remain untouched, requiring operator
 inspection. This is intentionally not a time-based automatic retry.
 
-The team must re-evaluate local/remote heads, remaining validators and validation
-results before publishing again. A new attempt gets a new owner-decision identity;
+Before retry, [publication reconciliation](team_review_recovery.py) joins the
+attempted source checkpoint, matching green validator receipt, fresh original
+forge review and advertised Git refs. An observed push settles the original
+attempt without a second write or validation charge. A proven-dead validator
+reservation is charged conservatively against the original claim and follows
+the bounded transient retry policy. The team must re-evaluate local and remote
+heads, remaining validators and validation results before publishing again. A new attempt gets a new owner-decision identity;
 resolved decisions from previous attempts cannot strand the action. Existing source
 lease, remote-target revalidation, authorization and approval gates remain in force.
 The supervisor may report publication completed only from actual publication or
@@ -453,6 +492,23 @@ owns that distinction. [The real publication journey](../tests/test_review_recov
 exercises timeout, restart, exhausted decisions and immutable publication.
 
 ### Historical review reconciliation and queue retention
+
+**REQ-REVIEW-ACCEPTED-INVENTORY**. [The completion sweep](review.py)
+joins the canonical Feature owner to each registered original review, including
+a closed row. It reads forge snapshots with at most four threads and applies
+them in Feature ID order under the tracking lifecycle lock. A changed registry
+row discards the observation. Only reads run concurrently. The initial review
+URL, generation and source route remain the identity. A native stack retarget
+retains the original target alongside the live Epic target. An earlier merge or
+source pin that conflicts with the current identity blocks acceptance.
+
+[Exact acceptance](review.py) joins the actual accepted source, merge and
+observed target to green results for that merge under the observed policy.
+A stale observation records a retry prerequisite on the closed generation.
+The delivery projection withholds integration until the [Boss replay
+gate](boss/DESIGN.md#child-completion-evidence) resolves it. Registry state
+and the physical integration tree survive a process restart. The forge and
+Git reads grant no new repair or publication authority.
 
 Requirement: pruning a terminal Epic's queue must not trigger replay of all its
 closed Feature reviews. Queue absence is not evidence that accepted work needs
@@ -697,7 +753,17 @@ MR resource and current branch.
 generation, producer and explicit source binding. GitHub uses the latest-only
 check-run result and exact check-run ID or status ID and producer; GitLab uses
 the MR head pipeline and exact pipeline/job ID, or an unambiguous single
-source pipeline. Qualified forge app constraints are retained. An ambiguous
+source pipeline. For project-mandatory restoration, persisted results carry explicit actual-pass
+evidence from the forge alongside normalized health. GitHub
+[`_github_check_results`](tracking.py) collects run or status evidence and uses
+[`_check_state`](tracking.py) for normalized health. For open reviews, GitHub completed runs and commit statuses and GitLab
+[`_add_gitlab_review_evidence`](tracking.py) pipelines and jobs carry a boolean
+`actual_pass`. [`record_feature_review_evidence`](review.py) persists only literal
+true as proof and includes the current run in the material generation.
+A normalized green result
+alone cannot prove an actual pass. Optional and forge-only checks retain their
+effective-policy semantics. See [Watchdog restoration](watchdog/DESIGN.md#owner-handoff-restart-and-verification).
+Qualified forge app constraints are retained. An ambiguous
 duplicate, malformed identity, stale source, or incomplete bounded result page
 cannot authorize repair or health. A source-only result does not establish a
 merge candidate pair; a moved target requires proven pair evidence or a newly
@@ -1023,7 +1089,10 @@ that observed OID to equal the generation's recorded source head, so a moving
 source branch is refused before publication.
 Late delivery can carry a superseded completed Feature path back onto the source
 branch. Review preparation restores only the exact active path named by the
-durable repair receipt before pinning the tested publication SHA. After forge
+durable repair receipt before pinning the tested publication SHA. The
+[Feature delivery contract](feature/DESIGN.md#delivered-repair-and-publication-recovery)
+joins the late-admitted original queued request across tracking authority and
+product merge evidence before Boss can select publication. After forge
 acceptance, target closeout mutates the Epic checkout directly; an accepted
 stacked-review projection cannot bypass that target postcondition. Boss consumes
 the same delivery projection before its completed-document fast path: only exact

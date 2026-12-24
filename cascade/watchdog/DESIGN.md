@@ -427,6 +427,28 @@ requirement for responsive architecture rendering.
 
 ## Open-review observation
 
+**REQ-WATCHDOG-ACCEPTED-REPLAY**. [Accepted health](../review_health.py)
+passes the current observation to the [Boss sweep](../review.py) only while
+the registry route, heads and generation match. Siblings share a bounded
+read pass. [reconcile_open_review_repair](incident_postcheck.py) consumes
+fresh independent original or repaired delivery evidence. A pending acceptance
+prerequisite invalidates replay even when an earlier verification succeeded.
+The registry and action ledger retain outstanding work across restarts.
+
+```mermaid
+flowchart LR
+    Read[Forge observation] --> Record[Persist normalized evidence]
+    Record --> Match{Current generation and original route}
+    Match -->|Changed| Refresh[Wait for new observation]
+    Match -->|Current| Boss[Reconcile owned siblings]
+    Boss --> Checks{Independent postcheck current}
+    Checks -->|No| Refresh
+    Checks -->|Yes| Receipt[Generation-bound proof]
+```
+
+[Parent lifecycle verification](../../tests/watchdog/test_parent_lifecycle_postcheck.py)
+covers exact review proof and generation drift.
+
 `REQ-WATCHDOG-REVIEW-001`: A registered open review is healthy only when its
 normalized current-head evidence is green. Failed required checks, actionable
 feedback and a confirmed merge conflict are actionable even when the forge
@@ -563,10 +585,34 @@ validator receipt and observed remote pair to
 advance that preserves the previous pins. Feature uses the scoped publication
 receipt naming its current repair generation. The restoration receipt binds the
 original mandatory name, producer, distinct run identity, unchanged policy and
-exact published source/target; stale runs, target movement, unavailable evidence
-and continued failure retain an explicit prerequisite. This receipt has
+exact published source/target. It requires explicit actual success or passed
+evidence from the fresh run in both the observed and persisted results, including
+with known-empty forge policy. Skipped, neutral, missing, pending, cancelled,
+stale, moved and malformed results leave a prerequisite. A stored row without
+actual-pass evidence requires a fresh observation. Publication and validation
+receipts establish their respective stages. This receipt has
 `delivery_verified = false`; approval-only waits do not prevent check restoration,
 and it does not release dependent Task fences, closeout or retirement.
+
+Both copies must bind the same named row, source, identity, generation and
+status. A passing ledger receipt also carries `actual_pass: true` so replay
+cannot upgrade a legacy receipt during an interrupted refresh.
+The registry retains the observed pair and producer/run evidence across
+restart. The restoration check re-reads the registry under the lifecycle lock
+before writing the action ledger. A changed record or publication generation
+requires a fresh join. Interruption before the ledger write leaves the postcheck
+eligible for re-observation. After the write, repeated observations reuse an
+identical receipt. The War Room reads the stored postcheck state after reload.
+
+```mermaid
+flowchart TD
+    A[Observe original review and current run] --> B[Persist exact review evidence]
+    B --> C{Current publication and original mandatory run proof}
+    C -->|Fresh actual pass| D[Store restoration receipt]
+    C -->|Unavailable or insufficient| E[Retain postcheck prerequisite]
+    E --> A
+    D --> F[Watchdog and War Room read persisted outcome]
+```
 
 
 The Epic [admit_resolution_action](../resolution_actions.py) stores the exact
@@ -805,6 +851,12 @@ stages. Restart reuses the committed sequence and a missed notification is
 replayed from it; missing capability retains one executable handoff or the
 probe's precise operator prerequisite.
 
+The [Feature repair continuation](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+uses the same stage receipt builder in its existing action ledger. Committed
+resolution and exact candidate publication advance its delivery obligation.
+The independent Watchdog postcheck retains its exact review and required-check
+verification authority.
+
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-context` → `cascade-containers` →
@@ -860,6 +912,14 @@ claim/budget identities. An arbitrary active-path move or replay for changed
 review evidence therefore lacks recovery authority. Only the greatest live
 generation is eligible; mutation-owner changes and an introduction commit/blob
 that is no longer on the current owner head also refuse the event.
+[`_dispatch_task`](dispatch.py) additionally calls the Feature-owned
+[repair Task authority](../feature/DESIGN.md#generation-bound-late-repair) for a
+repair-marked Feature or an open-review repair action. This requires the direct
+named or persisted child, current open-review route, independent original
+approval receipt comparison, and verifier candidate proof when applicable. A
+current ordinary receipt alone grants no repair dispatch. Refusals persist the
+planning wait before any Task branch is cut. The `cascade-watchdog-code` view
+links dispatch to the exact event, receipt and verifier checks.
 
 `REQ-WATCHDOG-REPAIR-POSTCHECK-001`: An open-review repair remains verification
 pending until fresh forge evidence names the original URL and route, the current
