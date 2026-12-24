@@ -2897,3 +2897,42 @@ interface, persistence schema or architecture bytes changed, so existing C4
 landscape/context, container, component and native Code views need no update.
 No runtime tests were rerun for this tool-driven lifecycle disposition.
 Release the parent turn for supervisor reconciliation and owner delivery.
+
+## Architect reconciliation after unexecuted repair disposition
+
+Recorded `dec_048` after reviewing the direct-parent disposition and the first
+post-disposition recovery attempt. The action
+`feature_repair:feat_065_002:9092515cdfd27a2eda079e79`, generation 2, remains
+terminal `superseded_unexecuted`: it retires only the never-executed repair
+intent and carries no admission, execution, verification or acceptance. The
+next prerequisite remains `reconcile_original_review_acceptance`.
+
+Canonical historical evidence identifies original PR #378, accepted source
+`ad06305d3600b3e10d6364f56c83a10b07085e01` and merge
+`c23d13b0b3d3c3cf322e9c6699e267c330407742`. After the disposition, the
+completion rollup cleared the child-repair blocker but returned
+`pending_feature_review`. A fresh parent `recover_feature` call returned
+`pending_feature_result`, with no durable acceptance receipt. Request
+`epic_065:feat002-original-acceptance-after-repair-disposition` was queued to
+Feature 002 for the exact accepted-review reconciliation receipt or specific
+refusal. The completion rollup must not be retried until that durable owner or
+supervisor result arrives.
+
+Reviewed `cascade/epic/DESIGN.md`, `cascade/feature/DESIGN.md`,
+`cascade/boss/DESIGN.md`, `cascade/watchdog/DESIGN.md`, `cascade/DESIGN.md`, and
+the landscape/context/container plus native `cascade-epic-code`,
+`cascade-feature-code`, `cascade-boss-code` and `cascade-watchdog-code` model,
+view and source-contract declarations. They already cover the direct-parent
+disposition, independent original-review recheck, fail-closed Feature/Epic
+completion, persistence and restart behavior, and the real
+`dispose_unexecuted_feature_review_repair` source anchor. No production,
+interface, persistence, recovery-algorithm, source-symbol, DESIGN or C4 bytes
+changed. No amendment, architecture publication or redundant runtime rerun is
+warranted.
+
+Owner: Feature 002/supervisor for the original accepted-review receipt; Epic
+Manager for closure coordination. Epic publication remains blocked by that
+receipt and the previously recorded F1–F5, provenance/current-authority,
+recovery-authorization, UI/native-navigation, live GitHub, human-review and
+accepted-CI gates. No new human decision is currently actionable. Release this
+parent turn for owner delivery.
