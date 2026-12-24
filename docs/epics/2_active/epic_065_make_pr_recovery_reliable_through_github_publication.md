@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-13'
-updated: '2026-12-23'
+updated: '2026-12-24'
 provider: codex
 flex_mode: false
 models:
@@ -378,6 +378,11 @@ acceptance gates even when deterministic tests pass.
   Chose Correct the expanded architecture impact inventory to include the existing cascade-war-room-components view, for 15 cited views total, without changing the no-diagram-change disposition..
   Rationale: Feature 004 changes the evidence operators see during accepted-child reconciliation and closeout. The existing War Room component boundary therefore belongs in the affected-view inventory alongside Dashboard and HTTP Code views, even though the proposal adds no new component and current diagrams remain accurate. This correction aligns the plan record with the committed proposal and publication citations; it does not alter Feature scope, sequencing, ownership or human approval.
   Honors: Expanded success criteria 5 and 6; full-stack component and UI presentation review; one-owner design contract; exact revision-pinned architecture publication..
+
+- `dec_011` · 2026-12-24 · Epic Manager · **Decision log**
+  Chose Retain the exact legacy publication-provenance acceptance hold; request an evidence-backed guarded recovery proposal if no authenticated checkpoint can restore the original boundary..
+  Rationale: Feature 002 reports its exact legacy fixture has a completed queued merge, tested pair, TaskMerged and scope approval but lacks a durable binding of the pre-normalization source and normalized tip to the publication lease. A lone pin, reflog and equal trees do not establish that binding. No supported authenticated checkpoint or backup has been established in the evidence available to this Epic turn; this is not proof none exists. Feature 002 history owner must identify and independently validate an authenticated original-boundary record and the existing safeguarded operation that can consume it under current operator/review authority. Otherwise submit a bounded recovery proposal through the owning Feature/Epic amendment workflow before implementing a new mechanism; specify provenance source, authority, immutable bindings, refusal/restart controls, independent review and affected designs/Code views. Until resolved, the required legacy journey remains blocked. Task 004 and the existing Task 003 verification lifecycle continue normally; exact post-integration evidence, retained-history repeat repair and Feature 003 authority disposition remain required. This disposition changes no product scope or approval.
+  Honors: Preserves the approved Feature 002 publication-history scope, original repair/review identity, immutable receipts, current approvals, independent acceptance and Feature 003/004 ownership. No migration, fabricated authority, ref rewrite, duplicate Task or acceptance waiver is authorized..
 ## Amendment log
 
 - 2026-12-23 · Operator · Incorporated accepted Epic 065 brief amendments from PRs #367, #368, #372 and #373 into the active Epic scope during main integration. Existing plan and Feature identities are retained for owner reconciliation with the updated scope before plan approval.
