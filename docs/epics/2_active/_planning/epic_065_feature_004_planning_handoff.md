@@ -579,3 +579,37 @@ flows therefore retain their existing reviewed pins. Final source/design/model
 reconciliation remains with delivery and independent verification. No DESIGN
 or C4 edit, render or runtime rerun is warranted for this coordination update.
 Scope, approvals, dependency order and lifecycle state are unchanged.
+
+## Manager relay: Task 001 integrated; independent acceptance retained
+
+Feature message `feat_065_004:feat004-merged-b35bb427d` reports Task 001
+merged at `b35bb427dc0fd643d88fe343c32793784099fa11` and Task 002 active
+at board commit `af6277e52`. Read-only Git comparison confirms the merge tree
+is identical to delivered revision `a78068bc7285fad379122c175ad0b02ac25fb318`.
+The Feature reports 17 passing integrated C4 documentation/stacked-recovery
+checks. The Epic Manager did not independently rerun those checks.
+
+Existing ownership remains: Task 002 supplies the sole mandatory-result
+correction; Task 004 independently verifies the actual integrated candidate,
+including retained journeys and paired attribution of the 15 Boss failures.
+Require exact revisions, test nodes, commands/environment, paired results and
+causal dispositions. Neither the merge nor the reported checks establish
+baseline attribution or final acceptance. Execution remains with the Feature
+and supervisor; no new Task, dispatch or lifecycle change is requested.
+
+Design closeout: read the merge diff for `cascade/DESIGN.md`,
+`cascade/boss/DESIGN.md`, `cascade/feature/DESIGN.md` and
+`cascade/watchdog/DESIGN.md`. The additions describe current accepted-review
+inventory, durable close intent, passive-request refusal and replay, lifecycle
+fences and restart persistence, with source/test links and behavioral diagrams;
+they contain no delivery-history attribution. Final source-contract validation,
+native Code navigation and pinned source checks remain with delivery review
+and Task 004. Landscape/context responsibilities and container boundaries need
+no new Epic proposal for this evidence relay; component and Code changes in
+the delivered model require final reconciliation by the owning Feature. No
+Epic DESIGN/model edit or render is warranted for this coordination update.
+
+Decisions `dec_036/037` still establish readiness of the exact planning tuple.
+Recovery actor/authorization remains an unverified runtime-owner audit gap.
+F1–F5, authenticated legacy provenance/current authority, live GitHub authority,
+verified UI evidence, human acceptance and accepted-CI holds remain open.

@@ -1520,3 +1520,17 @@ No DESIGN.md or C4 update, republish or additional render is warranted for this
 ledger-only outcome. F1–F5, authenticated legacy provenance/current authority,
 live GitHub authorization, verified UI evidence, human review/merge and
 accepted-CI remain separate acceptance gates.
+
+## Manager relay: Feature 004 Task 001 integrated
+
+Feature 004 reports merge `b35bb427dc0fd643d88fe343c32793784099fa11`,
+Task 002 active at `af6277e52`, and 17 passing integrated C4 documentation/
+stacked-recovery checks. Read-only Git comparison confirms the merge tree
+matches `a78068bc7285fad379122c175ad0b02ac25fb318`; the checks remain reported
+Feature evidence, not an independent Epic rerun. The detailed review and
+unchanged gates are recorded in the [Feature 004 handoff](epic_065_feature_004_planning_handoff.md#manager-relay-task-001-integrated-independent-acceptance-retained).
+Task 002 retains the mandatory-result correction and Task 004 retains exact
+integrated acceptance, final design/native Code navigation and paired
+attribution of the 15 Boss failures. Recovery authorization, F1–F5, provenance,
+live GitHub, UI, human and accepted-CI holds remain. No new decision, scope,
+approval, dependency or lifecycle change is required by this merge report.
