@@ -656,3 +656,57 @@ separate `feature_approval_stale` authority interaction, and Feature 004 retains
 integrated convergence and closeout acceptance. No new Task, migration, approval
 renewal, ref mutation, acceptance waiver or Epic scope change is authorized by
 this disposition.
+
+## Completed verifier and post-correction acceptance lane
+
+Feature 002 reports Task 003 completed at merge `0f97f2ae4`, delivering
+independent evidence before correction `f7f686852` was integrated. Its reviewed
+report retains F1–F5; completion of that evidence deliverable does not certify
+future corrected bytes. The reported Feature head `50c37ade3` lacks the
+correction. These child identities and findings remain Feature-reported; this
+Epic turn did not rerun the child checks or establish a newer delivery state.
+
+Manager decision `dec_012` preserves Task 003 completion and all failed-acceptance
+evidence. Read-only source inspection of `cascade/feature/recovery.py`
+(`recovery_status`, `retry_task`, `revise_task`) confirms completed children have
+`task_completed`, no retry action and no supported specification revision.
+`cascade/task/supervisor_recovery.py` likewise preserves an already-delivered
+completed Task. Do not reopen, retry, rewrite its receipts or portray a historical
+green evidence-delivery check as Feature acceptance.
+
+Feature 002 may plan exactly one successor independent verification Task for the
+remaining post-correction acceptance work, through its normal guarded Feature
+planning/amendment, architecture publication and dispatch gates. First check the
+canonical child inventory for an existing equivalent pending lane and reuse it
+if present. Depend on Tasks 003 and 004; dispatch only after Task 004 integrates,
+pin the actual integrated candidate and relevant approval/material inputs, and
+retain independent reviewer separation. This is a successor for changed bytes,
+not another implementation correction. Task 004 remains the sole continuation
+correction. The Feature owns its Task specification and ordinary admission;
+this Epic decision neither mints nor dispatches a Task or overrides a refusal.
+Report any guarded refusal with its exact prerequisite rather than fabricating
+approval renewal or resetting a lifecycle.
+
+The successor must independently verify corrected receipt continuation, repeat
+repair over settled retained history, normal/refusal/restart behavior and final
+architecture/source navigation. Carry forward F1–F5 with exact dispositions.
+Feature 003 retains dispatch-approval authority; Feature 004 retains independent
+integrated convergence/closeout acceptance. Conditional fixture renewal is not
+production authority. External acceptance remains a distinct prerequisite.
+
+No authenticated original-source/normalized-result/lease binding or backup has
+been established. `dec_011` continues to hold the required legacy journey:
+obtain authenticated evidence and current authority for existing safeguarded
+prepare, or submit the bounded guarded-recovery proposal through approval.
+Automatic one-pin inference or broader migration requires Epic amendment.
+Safe refusal alone does not satisfy required recovery acceptance.
+
+Design review: inspected `cascade/feature/DESIGN.md` delivery, generation-bound
+repair and child-recovery boundaries against the lifecycle source above.
+This planning disposition changes no runtime actor, store, component interface,
+source symbol or recovery algorithm; landscape/context, containers, components,
+native Code and behavioral views need no edit. Final implemented-diff review,
+exact source links and applicable navigation checks remain the Feature's
+acceptance obligations. No architecture republication or sign-off occurs here.
+Validation: `git diff --check`; no product tests rerun. Existing Epic scope,
+human approval and all earlier evidence remain preserved.
