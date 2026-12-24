@@ -231,3 +231,52 @@ No Epic DESIGN/model update is required for this acknowledgement: it changes
 neither architecture nor accepted scope, and proposal ownership/publication
 remains with the Feature. Epic spec already contains the Task 002/004 routing;
 only the authoritative decision log and planning handoffs are updated.
+
+## Corrected Watchdog proposal: Architect disposition
+
+Epic Architect decision `dec_032` accepts the shared review-evidence and
+Watchdog architecture direction only at corrected revision
+`54332f7fc096af3ea1c9112a88933dbbc1d90719`. The earlier proposal revision
+`0d2c934840fc48016b93ca7c4ec1d943c662812e` declares the new
+snapshot-to-restoration relationship before the restoration element. The
+corrected revision preserves the reviewed semantics while moving that
+relationship below the existing restoration declaration so the pinned
+Structurizr model has a valid declaration order.
+
+The Feature plan at
+`78e05a5e70dca7d95601bb3f8f3542956edc2650` still names `0d2c934840fc...`
+as the additive Watchdog proposal. The durable publication artifact in the
+Feature branch is also the earlier Boss-only request for plan `1b8a184b...`.
+Neither may be reused: Feature 004 must update its guarded plan/reference and
+publish one exact current plan, shared/Boss/Watchdog design and corrected model
+tuple through the authenticated Feature Architect gate before dispatch.
+
+Architect review of `54332f7fc096...` covered `cascade/DESIGN.md`,
+`cascade/watchdog/DESIGN.md`, model, views and source contract. The model retains
+the existing landscape/context actors, container boundaries and Watchdog
+component ownership. Its native `cascade-watchdog-code` view adds real Function
+anchors for `cascade/tracking.py::_github_check_results` and `_check_state`, and
+links review snapshot, raw forge normalization and
+`cascade/watchdog/incident_postcheck.py::record_mandatory_check_restoration`.
+The designs trace the persisted review pair and producer/run evidence, explicit
+actual-pass gate, insufficient-evidence refusal, interruption before/after the
+action-ledger write, replay and War Room reload. War Room remains a read-only
+consumer; Task 002 must reconcile the final receipt/projection schema and Task
+004 retains exact-candidate navigation and restart verification.
+
+Verification on a detached exact-revision checkout:
+
+- source contract: 634 elements, 888 relationships and 25 views;
+- `tests/workspace/test_c4_source.py`: 196 passed in 64.98 seconds;
+- `tests/workspace/test_c4_documentation.py`: 7 passed;
+- isolated pinned cold render/cache test: 1 passed in 100.78 seconds;
+- `git diff --check`: passed.
+
+One concurrent cold-render attempt exceeded the 180-second render bound while
+the source suite was also running; the isolated rerun passed without changing
+the candidate. Record the timeout as measured host contention, not a latency
+promise or a waived render limit. Feature 002 F1-F5, authenticated legacy
+provenance/current authority, live disposable GitHub authority, human merge and
+accepted-CI gates, and independent UI evidence remain unchanged acceptance
+holds. No product, delegated Feature file, lifecycle state, ref, approval or
+dependency was changed by this review.
