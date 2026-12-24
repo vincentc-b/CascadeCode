@@ -3097,3 +3097,40 @@ closure coordination. Next checkpoint is Feature 006 planning activation and
 its architecture publication, followed by the implementation and independent
 verification deliveries. No credible closure ETA exists before those results.
 No runtime tests were rerun because no candidate implementation bytes changed.
+
+
+## Manager checkpoint: corrective Feature activation prerequisite
+
+Canonical inspection confirms Features 001–005 completed and Feature 006
+backlog with no children or incidents. `supervise_child` inspect and recover
+both returned backlog without an activation receipt. A direct guarded
+`restore_feature_dispatch(feature_id="feat_065_006")` returned exactly
+`Epic recovery action is no longer admitted`. No dispatch or acceptance is
+inferred. Normal Human/Boss activation of Feature 006 is the specific next
+prerequisite; no authenticated replacement action/generation was supplied.
+
+Queued `epic_065:epic065-feat006-manager-sequencing-20261224` to Feature 006:
+complete its planning stub, obtain normal approval and current architecture
+disposition, sequence implementation before distinct independent verification,
+and return exact integrated commit/tree evidence or the specific refusal plus
+owner and estimate. Preserve terminal generation 2, the generation-1 superseded
+refusal and accepted-original-review provenance. Feature 006 remains the sole
+corrective owner; no completed Feature or Task was reopened.
+
+Reviewed the scoped generation/fallback contracts in cascade/boss/DESIGN.md,
+cascade/feature/DESIGN.md and cascade/watchdog/DESIGN.md against the existing
+Feature 006 impact inventory and dec_049. This checkpoint changes only the
+planning handoff. No actors, external systems, runtime/data boundaries,
+components, source symbols, persistence or execution behavior changed, so
+landscape/context, containers, components, native Code views and supplementary
+behavior need no new edits or publication for this checkpoint. Implementation
+conformance and the Feature architecture review remain the delegated owners'
+obligations. No runtime tests were rerun because candidate bytes did not change.
+
+Owner: Human/Boss for normal activation; Feature 006 Lead/Architect afterward;
+Epic Manager for closure coordination. ETA depends on activation, correction
+and independent delivery. Epic MR publication remains ineligible; no publication
+retry was attempted while the corrective child is backlog. All exact approval,
+verification, provenance/current-authority, F1–F5, recovery-authorization,
+UI/native-navigation, live GitHub, human-review and accepted-CI gates remain.
+Release this planning turn for supervisor action.
