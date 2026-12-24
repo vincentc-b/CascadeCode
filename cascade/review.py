@@ -2038,6 +2038,16 @@ def _external_review_approval_is_exact(
     )
 
 
+def _scoped_repair_authority(repair: Mapping[str, object]) -> dict[str, object]:
+    """Material scope and approval pinned by a scoped validation operation."""
+    return {
+        field: repair.get(field) for field in (
+            "generation", "request_digest", "approval_reference", "scope_reference",
+            "approved_at", "introduction_commit", "classification",
+        )
+    }
+
+
 def matching_exact_result_receipt(
     record: Mapping[str, object], snapshot: Mapping[str, object], *, root: Path
 ) -> dict[str, object] | None:
@@ -2073,6 +2083,38 @@ def matching_exact_result_receipt(
     }
     if any(review_identity.get(key) != value for key, value in expected_route.items()):
         return None
+    repair_authority = review_identity.get("repair_authority")
+    if repair_authority is not None:
+        from cascade.feature.repair import feature_repair_actions
+        from cascade.review_validation import approved_review_validation_profile, review_validation_environment
+
+        feature_id = str(record.get("source_branch") or "").removeprefix("feat/")
+        repair = next((action for action in feature_repair_actions(feature_id, root=root)
+                       if action.get("action_id") == review_identity.get("action_id")
+                       and action.get("generation") == record.get("current_generation")), None)
+        if repair is None or _scoped_repair_authority(repair) != repair_authority:
+            return None
+        try:
+            profile = approved_review_validation_profile(root)
+            approved_at = read_doc(feature_id, root=root).meta.approved_at
+        except (BoardError, OSError, ValueError):
+            return None
+        if repair.get("approved_at") and (
+            approved_at is None or approved_at.isoformat() != repair["approved_at"]
+        ):
+            return None
+        if identity.get("profile") != {
+            "id": profile.profile_id, "argv": list(profile.command),
+            "coverage_class": profile.coverage_class, "policy_owner": profile.policy_owner,
+            "approval_revision": profile.approval_version, "timeout_seconds": profile.timeout_seconds,
+            "attempt_budget": profile.attempt_budget,
+        }:
+            return None
+        runtime = identity.get("runtime")
+        if not isinstance(runtime, Mapping) or any(
+            runtime.get(key) != value for key, value in review_validation_environment().items()
+        ):
+            return None
     if any(
         snapshot.get(observed) != record.get(stored)
         for observed, stored in (
@@ -2152,7 +2194,7 @@ def record_exact_candidate_proof(
     candidate = identity.get("candidate")
     if repair and repair.get("repair_route") == "open_review":
         if (not isinstance(candidate, Mapping) or current.get("closed")
-            or not repair.get("final_validation") or not repair.get("reserved_task_id")):
+            or not repair.get("final_validation") or not (repair.get("reserved_task_id") or repair.get("task_id"))):
             return False
         try:
             _require_open_review_repair_identity(repair, current, _record_to_mr(current))
@@ -4385,8 +4427,8 @@ def _scoped_repair_publication_pending(
     """Distinguish binding the repair generation from publishing its candidate."""
     return bool(
         repair.get("repair_route") == "open_review"
-        and repair.get("final_validation")
-        and repair.get("reserved_task_id")
+        and not repair.get("delivery_prerequisite")
+        and (repair.get("delivery_receipt") or repair.get("owner_delivery_receipt"))
         and (
             record.get("current_generation") != repair.get("generation")
             or (
@@ -4406,9 +4448,9 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         return None
     state = _load(trunk)
     existing = state.get(feature_id)
-    from cascade.feature.repair import current_feature_repair_record
+    from cascade.feature.repair import reconcile_feature_repair_delivery
 
-    repair = current_feature_repair_record(feature_id, root=trunk)
+    repair = reconcile_feature_repair_delivery(feature_id, root=trunk)
     generation = int(repair.get("generation") or 0) if repair else 0
     action_id = str(repair.get("action_id")) if repair else None
     existing_generation = (
@@ -4417,6 +4459,11 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     publication_pending = bool(
         existing and repair and _scoped_repair_publication_pending(existing, repair)
     )
+    if (repair and repair.get("repair_route") == "open_review"
+            and not (existing or {}).get("exact_candidate_proof")
+            and (repair.get("final_validation") or repair.get("owner_delivery_receipt"))
+            and repair.get("delivery_prerequisite")):
+        raise GitError(f"scoped repair prerequisite: {repair['delivery_prerequisite']}")
     if existing and existing_generation == generation and not publication_pending:
         if "schema_version" not in existing:
             existing = _store_review_generation(
@@ -4436,6 +4483,10 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
                     repair, existing, mr, snapshot=snapshot
                 )
             _require_repair_review_route(existing, snapshot, mr)
+            if repair and repair.get("repair_route") == "open_review" and existing.get("exact_candidate_proof"):
+                from cascade.feature.repair import mark_feature_repair_publication
+
+                mark_feature_repair_publication(feature_id, existing, snapshot, root=trunk)
             if snapshot.get("state") not in {"open", "opened"}:
                 if repair and repair.get("repair_route") == "open_review":
                     raise GitError("scoped repair review is no longer open")
@@ -4444,10 +4495,61 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
                 raise GitError("current repair review is not open or merged")
         _ensure_opened_toast(feature_id, mr, existing, root=trunk)
         return mr
+    if publication_pending and repair and repair.get("delivery_prerequisite"):
+        raise GitError(f"scoped repair prerequisite: {repair['delivery_prerequisite']}")
+    if publication_pending and repair and not (repair.get("delivery_receipt") or repair.get("owner_delivery_receipt")):
+        raise GitError("scoped repair prerequisite: exact_completed_task_delivery")
+    if publication_pending and repair and repair.get("reserved_verifier_task_id") and not repair.get("verifier_delivery_receipt"):
+        raise GitError("scoped repair prerequisite: exact_completed_verifier_delivery")
+    if repair and repair.get("repair_route") == "open_review" and (
+        not repair.get("owner_delivery_receipt")
+        and (not repair.get("final_validation") or not (repair.get("reserved_task_id") or repair.get("task_id")))
+    ):
+        # Binding the still-open original review to the admitted generation is
+        # a persistence step, not repair publication. No source push, candidate
+        # proof, or execution claim occurs until the child is validated.
+        if existing is None:
+            raise GitError("scoped repair requires its recorded original review")
+        reuse = _record_to_mr(existing)
+        _require_open_review_repair_identity(repair, existing, reuse)
+        snapshot = merge_request_snapshot(trunk, reuse)
+        _require_open_review_repair_identity(repair, existing, reuse, snapshot=snapshot)
+        if snapshot.get("state") not in {"open", "opened"}:
+            raise GitError("scoped repair review is no longer open")
+        _require_repair_review_route(existing, snapshot, reuse)
+        projection = {
+            **_generation_projection(existing),
+            "route": "refresh",
+            "previous_generation": existing_generation,
+            "previous_review_url": reuse.url,
+            "source_head": repair["source_head"],
+            "target_head": repair["target_head"],
+            "closed": False,
+        }
+        # An earlier generation's proof cannot authorize the new candidate.
+        projection.pop("exact_candidate_proof", None)
+        projection.pop("candidate_proof_required", None)
+        refreshed = _store_review_generation(
+            trunk,
+            feature_id,
+            projection,
+            generation=generation,
+            action_id=action_id,
+            expected_record=existing,
+        )
+        _ensure_opened_toast(feature_id, reuse, refreshed, root=trunk)
+        return reuse
+
     entry = get_integration_worktree(trunk, "feature", feature_id)
     if entry is None:
         raise GitError(f"feature worktree missing: {feature_id}")
-    if repair:
+    scoped = bool(repair and repair.get("repair_route") == "open_review")
+    owner_delivery = repair.get("owner_delivery_receipt") if scoped else None
+    if scoped:
+        from cascade.feature.publication import _require_clean
+
+        _require_clean(entry.path)
+    if repair and not owner_delivery:
         # A validated Task cut from the superseded completed generation can
         # carry that old parent path back onto the repaired Feature branch.
         # Normalize the exact paths named by the durable repair receipt before
@@ -4471,6 +4573,10 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     ready_for_review = (
         doc.meta.status == "completed" and doc.meta.path.parent.name == "3_completed"
     )
+    if scoped and repair.get("approved_at") and (
+        doc.meta.approved_at is None or doc.meta.approved_at.isoformat() != repair["approved_at"]
+    ):
+        raise GitError("scoped repair prerequisite: feature_approval_changed")
     if not ready_for_review:
         if doc.meta.status != "active" or doc.meta.path.parent.name != "2_active":
             raise GitError(
@@ -4478,13 +4584,15 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
             )
         from cascade.boss.rollup import _rollup_gates_pass
 
-        if not _rollup_gates_pass(feature_id, doc.body, merged_board(trunk), trunk):
+        if not owner_delivery and not _rollup_gates_pass(
+            feature_id, doc.body, merged_board(trunk), trunk,
+            repair_delivery=bool(scoped and repair.get("delivery_receipt")),
+        ):
             raise GitError(f"{feature_id} is not ready for review publication")
     source = integration_branch("feature", feature_id)
     from cascade.stacked_dispatch import review_target_branch
 
     target = review_target_branch(feature_id, doc.meta.parent, root=trunk)
-    scoped = bool(repair and repair.get("repair_route") == "open_review")
     if scoped:
         target = str(repair["target_ref"])
     # The target must exist remotely for a stacked feature MR.
@@ -4519,36 +4627,6 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         elif state_name != "merged":
             raise GitError("historical review state is unknown or conflicting")
 
-    if scoped and (
-        not repair.get("final_validation") or not repair.get("reserved_task_id")
-    ):
-        # Binding the still-open original review to the admitted generation is
-        # a persistence step, not repair publication. No source push, candidate
-        # proof, or execution claim occurs until the child is validated.
-        assert repair is not None and existing is not None and reuse is not None
-        projection = {
-            **_generation_projection(existing),
-            "route": "refresh",
-            "previous_generation": existing_generation,
-            "previous_review_url": reuse.url,
-            "source_head": repair["source_head"],
-            "target_head": repair["target_head"],
-            "closed": False,
-        }
-        # An earlier generation's proof cannot authorize the new candidate.
-        projection.pop("exact_candidate_proof", None)
-        projection.pop("candidate_proof_required", None)
-        refreshed = _store_review_generation(
-            trunk,
-            feature_id,
-            projection,
-            generation=generation,
-            action_id=action_id,
-            expected_record=existing,
-        )
-        _ensure_opened_toast(feature_id, reuse, refreshed, root=trunk)
-        return reuse
-
     if scoped and repair.get("reserved_verifier_task_id"):
         verifier_id = repair["reserved_verifier_task_id"]
         from cascade.watchdog.events import read_events
@@ -4568,13 +4646,34 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         ):
             raise GitError("scoped repair independent verifier delivery is pending")
 
-    publication = prepare_feature_publication(feature_id, root=trunk)
+    # After a stopped push the already-normalized source may no longer
+    # contain the original Task commits. Resume its exact green candidate
+    # rather than trying to build the same tail from those old commits again.
     proof = None
+    publication = None
+    if scoped and not owner_delivery:
+        assert repair is not None
+        proof = _scoped_repair_candidate_proof(
+            feature_id, repair, entry.path, head_sha(entry.path),
+            str(repair["target_head"]), root=trunk, reuse_only=True,
+        )
+        if proof is not None:
+            from cascade.feature.publication import _completed_task_ids, validate_feature_publication
+
+            publication = validate_feature_publication(
+                feature_id, source_root=entry.path, source_ref=source,
+                base_ref=entry.base_sha,
+                expected_task_ids=_completed_task_ids(feature_id, planning_root, root=trunk),
+            )
+    if publication is None and not owner_delivery:
+        publication = prepare_feature_publication(feature_id, root=trunk)
     source_head = head_sha(entry.path)
     target_head = head_sha(epic_entry.path)
     if scoped:
         assert repair is not None and existing is not None and reuse is not None
         target_head = str(repair["target_head"])
+        if owner_delivery and owner_delivery["material"]["source_head"] != source_head:
+            raise GitError("scoped repair prerequisite: exact_bounded_owner_delivery")
         if (
             snapshot.get("url") != reuse.url
             or snapshot.get("source_branch") != source
@@ -4586,105 +4685,121 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         proof = _scoped_repair_candidate_proof(
             feature_id, repair, entry.path, source_head, target_head, root=trunk
         )
-        # No automatic push of the Epic owner's local commits. The original
-        # remote target and source lease are the exact validated review pair.
-        fresh = merge_request_snapshot(trunk, reuse)
-        if any(fresh.get(k) != snapshot.get(k) for k in (
-            "state", "url", "source_branch", "target_branch", "source_revision", "target_revision"
-        )) or head_sha(entry.path) != source_head:
-            raise GitError("scoped repair heads changed after exact validation")
-        from cascade.feature.repair import current_feature_repair_record
-        if current_feature_repair_record(feature_id, root=trunk) != repair:
-            raise GitError("scoped repair owner changed after exact validation")
-        if snapshot.get("source_revision") != source_head:
-            push_branch(entry.path, source, force_with_lease=str(repair["source_head"]))
-    else:
-        push_branch(epic_entry.path, target)
-    remote_lease_sha = getattr(publication, "remote_lease_sha", None)
-    if not scoped and remote_lease_sha is not None:
-        push_branch(entry.path, source, force_with_lease=remote_lease_sha)
-    elif not scoped:
-        push_branch(entry.path, source)
-    found = (
-        find_merge_request(entry.path, source_branch=source, target_branch=target)
-        if reuse is None
-        else None
-    )
-    mr = reuse or found
-    if mr is None:
-        mr = create_merge_request(
-            entry.path,
-            title=f"{feature_id}: {doc.meta.title}",
-            body=(
-                f"Implements `{feature_id}` for `{doc.meta.parent}`. This review is managed by "
-                "Cascade; review comments are delivered to the Feature Team."
-            ),
-            source_branch=source,
-            target_branch=target,
-            draft=False,
+        if proof is None:
+            raise GitError("scoped repair exact candidate proof unavailable")
+    from contextlib import nullcontext
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    # The costly validation runs before the final publication fence. Re-read
+    # the registry and lease under the existing lifecycle lock to serialize the
+    # source push with its receipt across concurrent supervisor sweeps.
+    with task_lifecycle_lock(root=trunk) if scoped else nullcontext():
+        if scoped:
+            # No automatic push of the Epic owner's local commits. The original
+            # remote target and source lease are the exact validated review pair.
+            latest = review_record_for_feature(feature_id, root=trunk)
+            if latest and latest.get("current_generation") == generation and latest.get("action_id") == action_id:
+                if latest.get("exact_candidate_proof") == proof:
+                    return _record_to_mr(latest)
+                if latest.get("exact_candidate_proof"):
+                    raise GitError("scoped repair publication proof changed")
+            if latest is None or latest.get("closed"):
+                raise GitError("scoped repair review registry changed")
+            fresh = merge_request_snapshot(trunk, reuse)
+            _require_open_review_repair_identity(repair, latest, reuse, snapshot=fresh)
+            _require_clean(entry.path)
+            if any(fresh.get(k) != snapshot.get(k) for k in (
+                "state", "url", "source_branch", "target_branch", "source_revision", "target_revision",
+                "required_check_policy",
+            )) or head_sha(entry.path) != source_head:
+                raise GitError("scoped repair heads changed after exact validation")
+            from cascade.feature.repair import current_feature_repair_record
+            if current_feature_repair_record(feature_id, root=trunk) != repair:
+                raise GitError("scoped repair owner changed after exact validation")
+            if snapshot.get("source_revision") != source_head:
+                push_branch(entry.path, source, force_with_lease=str(repair["source_head"]))
+        else:
+            push_branch(epic_entry.path, target)
+        remote_lease_sha = getattr(publication, "remote_lease_sha", None)
+        if not scoped and remote_lease_sha is not None:
+            push_branch(entry.path, source, force_with_lease=remote_lease_sha)
+        elif not scoped:
+            push_branch(entry.path, source)
+        found = (
+            find_merge_request(entry.path, source_branch=source, target_branch=target)
+            if reuse is None
+            else None
         )
-    projection = {
-        "url": mr.url,
-        "number": mr.number,
-        "forge": mr.forge,
-        "source_branch": source,
-        "target_branch": target,
-        "draft": False,
-        "seen_comments": list(existing.get("seen_comments") or []) if scoped and existing else [],
-        "toast_notified": False,
-        "source_head": source_head,
-        "target_head": target_head,
-        "accepted_merge_sha": None,
-        "closed": False,
-        "route": route,
-        "previous_generation": (
-            existing.get("previous_generation")
-            if existing and existing_generation == generation
-            else existing_generation
-        ),
-        "previous_review_url": prior.get("url") if prior is not None else None,
-    }
-    if proof is not None:
-        projection.update(candidate_proof_required=True, exact_candidate_proof=proof)
-    if found is not None:
-        # A prior process may have published the exact ref and opened the
-        # review before it could persist this generation. Re-read both forge
-        # heads before converting that remote effect into a local receipt;
-        # finding a route-shaped review is not authoritative evidence that its
-        # source and target still match this publication attempt.
-        snapshot = merge_request_snapshot(trunk, found)
-        _require_repair_review_route(projection, snapshot, found)
-        if snapshot.get("state") not in {"open", "opened"}:
-            raise GitError("recovered review is not open")
-        if snapshot.get("target_revision") != projection["target_head"]:
-            raise GitError("recovered review target changed before receipt persistence")
-    record = _store_review_generation(
-        trunk,
-        feature_id,
-        projection,
-        generation=generation,
-        action_id=action_id,
-        expected_record=existing if scoped else None,
-    )
+        mr = reuse or found
+        if mr is None:
+            mr = create_merge_request(
+                entry.path,
+                title=f"{feature_id}: {doc.meta.title}",
+                body=(
+                    f"Implements `{feature_id}` for `{doc.meta.parent}`. This review is managed by "
+                    "Cascade; review comments are delivered to the Feature Team."
+                ),
+                source_branch=source,
+                target_branch=target,
+                draft=False,
+            )
+        projection = {
+            "url": mr.url,
+            "number": mr.number,
+            "forge": mr.forge,
+            "source_branch": source,
+            "target_branch": target,
+            "draft": False,
+            "seen_comments": list(existing.get("seen_comments") or []) if scoped and existing else [],
+            "toast_notified": False,
+            "source_head": source_head,
+            "target_head": target_head,
+            "accepted_merge_sha": None,
+            "closed": False,
+            "route": route,
+            "previous_generation": (
+                existing.get("previous_generation")
+                if existing and existing_generation == generation
+                else existing_generation
+            ),
+            "previous_review_url": prior.get("url") if prior is not None else None,
+        }
+        if proof is not None:
+            projection.update(candidate_proof_required=True, exact_candidate_proof=proof)
+        if found is not None:
+            # A prior process may have published the exact ref and opened the
+            # review before it could persist this generation. Re-read both forge
+            # heads before converting that remote effect into a local receipt;
+            # finding a route-shaped review is not authoritative evidence that its
+            # source and target still match this publication attempt.
+            snapshot = merge_request_snapshot(trunk, found)
+            _require_repair_review_route(projection, snapshot, found)
+            if snapshot.get("state") not in {"open", "opened"}:
+                raise GitError("recovered review is not open")
+            if snapshot.get("target_revision") != projection["target_head"]:
+                raise GitError("recovered review target changed before receipt persistence")
+        record = _store_review_generation(
+            trunk,
+            feature_id,
+            projection,
+            generation=generation,
+            action_id=action_id,
+            expected_record=existing if scoped else None,
+        )
     recorded_mr = _record_to_mr(record)
     if scoped and proof is not None:
-        from cascade.task.action_recovery import load_action, resume_action
+        from cascade.feature.repair import mark_feature_repair_publication
 
-        incident_id = str(proof["incident_id"])
-        anchor = load_action(incident_id, root=trunk)
-        if anchor and anchor.get("action_kind") == "review_repair_validation":
-            resume_action(incident_id, root=trunk, execute=lambda _context: {
-                "metadata": {"published_head": source_head, "repair_generation": generation,
-                             "operation_id": proof["operation_id"]}
-            })
+        published_snapshot = merge_request_snapshot(trunk, recorded_mr)
+        mark_feature_repair_publication(feature_id, record, published_snapshot, root=trunk)
     _ensure_opened_toast(feature_id, recorded_mr, record, root=trunk)
     return mr if recorded_mr.url == mr.url else recorded_mr
 
 
 def _scoped_repair_candidate_proof(
     feature_id: str, repair: Mapping[str, object], checkout: Path,
-    source_head: str | None, target_head: str, *, root: Path,
-) -> dict[str, object]:
+    source_head: str | None, target_head: str, *, root: Path, reuse_only: bool = False,
+) -> dict[str, object] | None:
     """Validate a scoped repair once per exact material under durable allowance."""
     from cascade.review_validation import (
         approved_review_validation_profile, exact_review_identity,
@@ -4696,8 +4811,19 @@ def _scoped_repair_candidate_proof(
     from cascade.task.action_recovery import create_or_load_action, admit_review_publication_generation, load_action
     from cascade.task.incident_budget import bind_incident_budget, read_incident_budget
 
-    if not repair.get("final_validation") or not repair.get("reserved_task_id"):
+    if not repair.get("owner_delivery_receipt") and (
+        not repair.get("final_validation") or not (repair.get("reserved_task_id") or repair.get("task_id"))
+    ):
         raise GitError("scoped repair has not delivered its validated child")
+    incident_id = repair.get("incident_budget_id")
+    if reuse_only:
+        lookup_id = incident_id or f"{repair['action_id']}:publication-budget"
+        existing_budget = read_incident_budget(str(lookup_id), root=root)
+        if not existing_budget or not any(
+            operation.get("kind") == "review_validator"
+            for operation in (existing_budget.get("operations") or {}).values()
+        ):
+            return None
     identity = exact_review_identity(
         str(repair["action_id"]), str(repair["review_url"]),
         str(repair["source_ref"]), str(repair["target_ref"]),
@@ -4705,15 +4831,27 @@ def _scoped_repair_candidate_proof(
     )
     if identity is None:
         raise GitError("scoped repair review identity unavailable")
+    identity["repair_authority"] = _scoped_repair_authority(repair)
     profile = approved_review_validation_profile(root)
     inspection = inspect_exact_validation_material(
         checkout, source_head, target_head, profile=profile, review_identity=identity,
     )
     material = inspection.material
     if material is None:
+        if reuse_only:
+            return None
         raise GitError(f"scoped repair candidate unavailable: {inspection.reason}")
     incident_id = repair.get("incident_budget_id")
     claim_id = repair.get("claim_id")
+    if reuse_only:
+        lookup_id = incident_id or f"{repair['action_id']}:publication-budget"
+        existing_state, existing_receipt = match_review_validation_receipt(
+            str(lookup_id), material, root=root,
+        )
+        if existing_state == "matching_green" and existing_receipt is not None:
+            return {"incident_id": lookup_id, "operation_id": existing_receipt["operation_id"],
+                    "fingerprint": material.fingerprint, "identity": material.identity}
+        return None
     if incident_id is None:
         # Use one stable accounting action per repair generation; the exact
         # operation ledger, not admission of the accounting action, proves success.
@@ -5398,15 +5536,19 @@ def poll_feature_reviews(root: Path) -> None:
             current = review_record_for_feature(feature_id, root=trunk)
             if current is None or current.get("closed"):
                 continue
-            from cascade.feature.repair import current_feature_repair_record
+            from cascade.feature.repair import reconcile_feature_repair_delivery
 
-            repair = current_feature_repair_record(feature_id, root=trunk)
+            repair = reconcile_feature_repair_delivery(feature_id, root=trunk)
             if repair and repair.get("repair_route") == "open_review":
                 # The generic refresh must never publish a corrected source
                 # under the old review generation. The scoped publisher owns
                 # exact validation, source lease, and the generation receipt.
                 from cascade.workspace.kickoff import graph_turn_owner_is_live
 
+                if current.get("exact_candidate_proof"):
+                    from cascade.feature.repair import mark_feature_repair_publication
+
+                    mark_feature_repair_publication(feature_id, current, snapshot, root=trunk)
                 if (
                     _scoped_repair_publication_pending(current, repair)
                     and not graph_turn_owner_is_live(feature_id)

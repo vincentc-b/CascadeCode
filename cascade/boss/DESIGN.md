@@ -155,7 +155,7 @@ own forge state. These functions collaborate within the local supervisor.
 | [try_complete_feature](rollup.py) | Serialize rollup; stage completed document for review and reconcile accepted closeout. |
 | [_complete_verified_repair_source](rollup.py) | After the fresh closeout gate, persist the retained active source document as completed before retirement; absent or already terminal source is an idempotent no-op. |
 | [reconcile_open_review_repair](../watchdog/incident_postcheck.py) | Collect fresh forge/check evidence before the lifecycle lock and persist an unchanged exact-generation verification receipt. |
-| [current_feature_obligation](rollup.py) | Fence completed closeout and retirement to the current repair and review generation. |
+| [current_feature_obligation](rollup.py) | Join the current repair delivery prerequisite under the lifecycle lock and fence closeout and retirement to the current review generation. |
 | [_current_open_review_postcheck_matches](rollup.py) | Bind the fresh postcheck result to the greatest scoped repair action before any closeout side effect. |
 | [feature_delivery_view](../review.py) | Derive retained Feature ownership and delivery phase from current local review, repair, completion, and target evidence without polling the forge. |
 | [feature_review_generation](../review.py) | Read immutable per-generation review facts; top-level fields remain the current compatibility projection. |
@@ -166,6 +166,7 @@ own forge state. These functions collaborate within the local supervisor.
 | [_actual_accepted_merge_identity](../review.py) | Require forge URL, route, source, actual merge SHA and observed target head for the current review generation without substituting ancestry or the prospective candidate. |
 | [_accept_current_review_generation](../review.py) | Admit closeout only when the current candidate receipt, accepted identity and exact-SHA post-merge CI green observation agree, then atomically recheck generation, URL, evidence revision, route and observed heads before closing the row. A proven lifecycle-only source move uses the ordinary review gates, not an additional approval of unchanged content. |
 | [ensure_feature_review / reconcile_feature_review_completions](../review.py) | Publish and observe current forge evidence; call closeout after acceptance. |
+| [poll_feature_reviews](../review.py) | Reconcile the scoped action from durable delivery, select publication while its bound generation lacks a candidate proof, and join the observed proof before independent verification. |
 | [task_lifecycle_lock](../task/lifecycle_lock.py) | Reentrant process lock then tracking-trunk `flock`; synchronizes execution, actions and lifecycle mutation. |
 | [prove_terminal_retirement](../workspace/integration_worktree.py) | Recheck terminal shared Feature delivery, then verify and canonically persist every terminal descendant before best-effort checkout retirement. |
 

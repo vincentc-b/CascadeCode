@@ -2915,7 +2915,7 @@ code_boss_lock = element "task_lifecycle_lock" "Function" "Tracking-root cross-p
     }
 }
 
-code_boss_obligation = element "current_feature_obligation" "Function" "Separate unpublished repair obligations from accepted delivery; admit idempotent publication after child gates and fence completion and retirement on exact accepted target evidence." {
+code_boss_obligation = element "current_feature_obligation" "Function" "Join durable repair delivery and fence completion and retirement on exact accepted target evidence." {
     properties {
         "cascade.semanticId" "element.code.boss.current-obligation"
         "cascade.parent" "element.component.boss"
@@ -10305,5 +10305,176 @@ code_teams_owned_resolution_to_merge_material = code_teams_owned_resolution -> c
 code_watchdog_actionable_to_feature_classification = code_watchdog_actionable_review -> code_feature_repair_classification "Projects the admitted lane and proof through the guarded Feature request" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-actionable-to-feature-classification"
+    }
+}
+
+code_feature_delivery_pending = element "mark_feature_repair_delivery_pending" "Function" "Records the exact validated Task pair on the live repair generation under the lifecycle lock." {
+    properties {
+        "cascade.semanticId" "element.code.feature.delivery-pending"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "mark_feature_repair_delivery_pending"
+    }
+}
+
+code_feature_publication_tail = element "_build_publication_tail" "Function" "Orders completed deliveries by ancestry and builds the final review tree through an isolated Git index." {
+    properties {
+        "cascade.semanticId" "element.code.feature.publication-tail"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_build_publication_tail"
+    }
+}
+
+code_boss_publication_pending = element "_scoped_repair_publication_pending" "Function" "Detects a bound repair generation whose Task or owner delivery still needs exact candidate publication." {
+    properties {
+        "cascade.semanticId" "element.code.boss.publication-pending"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_scoped_repair_publication_pending"
+    }
+}
+
+code_queue_to_repair_delivery = code_task_delivery_queue -> code_feature_delivery_pending "Binds validated delivery to the repair before advertising the queue entry" {
+    properties {
+        "cascade.semanticId" "relationship.code-queue-to-repair-delivery"
+    }
+}
+
+code_feature_prepare_to_tail = code_feature_publication_retirements -> code_feature_publication_tail "Builds the normalized tail from integrated deliverables and the final tree" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-prepare-to-tail"
+    }
+}
+
+code_boss_review_to_publication_pending = code_boss_review -> code_boss_publication_pending "Checks whether the original review still needs publication on its bound generation" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-to-publication-pending"
+    }
+}
+
+code_task_repair_link = element "_feature_repair_delivery_link" "Function" "Binds the reserved repair or verifier child to its original generation in queue metadata." {
+    properties {
+        "cascade.semanticId" "element.code.task.repair-link"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task_rollup.py"
+        "cascade.sourceSymbol" "_feature_repair_delivery_link"
+    }
+}
+
+code_task_completed_repair_delivery = element "completed_repair_delivery" "Function" "Joins completed Task, exact queue pair, introduction ancestry and TaskMerged Git merge evidence." {
+    properties {
+        "cascade.semanticId" "element.code.task.completed-repair-delivery"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task_rollup.py"
+        "cascade.sourceSymbol" "completed_repair_delivery"
+    }
+}
+
+code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "Function" "Consumes durable delivery independent of scheduling under the lifecycle lock; preserves the original repair identity." {
+    properties {
+        "cascade.semanticId" "element.code.feature.reconcile-delivery"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "reconcile_feature_repair_delivery"
+    }
+}
+
+code_feature_bounded_delivery = element "_bounded_owner_delivery" "Function" "Verifies the committed owner resolution against the admitted exact pair and authorized paths." {
+    properties {
+        "cascade.semanticId" "element.code.feature.bounded-delivery"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "_bounded_owner_delivery"
+    }
+}
+
+code_feature_publication_receipt = element "mark_feature_repair_publication" "Function" "Records the matching publication proof and advances to independent acceptance." {
+    properties {
+        "cascade.semanticId" "element.code.feature.publication-receipt"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/repair.py"
+        "cascade.sourceSymbol" "mark_feature_repair_publication"
+    }
+}
+
+code_boss_poll_feature_reviews = element "poll_feature_reviews" "Function" "Reconciles scoped repair delivery and resumes exact candidate publication on safe review sweeps." {
+    properties {
+        "cascade.semanticId" "element.code.boss.poll-feature-reviews"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "poll_feature_reviews"
+    }
+}
+
+code_task_queue_repair_link = code_task_delivery_queue -> code_task_repair_link "Pins action and generation before indexing delivery" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-queue-repair-link"
+    }
+}
+
+code_task_retry_repair_receipt = code_boss_retry -> code_feature_reconcile_delivery "Reconciles completed deliveries even when the scheduling index is empty" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-retry-repair-receipt"
+    }
+}
+
+code_feature_reconcile_task_receipt = code_feature_reconcile_delivery -> code_task_completed_repair_delivery "Verifies the immutable completed Task delivery" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-reconcile-task-receipt"
+    }
+}
+
+code_feature_reconcile_owner_receipt = code_feature_reconcile_delivery -> code_feature_bounded_delivery "Recognizes bounded owner resolution without a Task" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-reconcile-owner-receipt"
+    }
+}
+
+code_feature_resume_delivery = code_feature_admit_resume -> code_feature_reconcile_delivery "Resumes admitted action from durable delivery" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-resume-delivery"
+    }
+}
+
+code_boss_poll_repair_delivery = code_boss_poll_feature_reviews -> code_feature_reconcile_delivery "Consumes current durable delivery before selecting publication" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-poll-repair-delivery"
+    }
+}
+
+code_boss_poll_publisher = code_boss_poll_feature_reviews -> code_boss_review "Resumes the existing original review publisher" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-poll-publisher"
+    }
+}
+
+code_boss_obligation_delivery = code_boss_obligation -> code_feature_reconcile_delivery "Checks exact delivery prerequisite before independent closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-obligation-delivery"
+    }
+}
+
+code_boss_review_publication_receipt = code_boss_review -> code_feature_publication_receipt "Records candidate proof after publication and on replay" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-review-publication-receipt"
+    }
+}
+
+code_feature_bounded_preview = code_feature_bounded_delivery -> code_teams_merge_material "Compare owner resolution to the isolated exact merge preview" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-bounded-preview"
+    }
+}
+
+code_feature_owner_stage = code_feature_bounded_delivery -> code_watchdog_stage_receipt "Record exact owner resolution material as a durable stage" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-owner-stage"
+    }
+}
+
+code_feature_publication_stage = code_feature_publication_receipt -> code_watchdog_stage_receipt "Record matching published proof before independent verification" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-stage"
     }
 }

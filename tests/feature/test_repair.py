@@ -653,8 +653,8 @@ def test_review_poll_routes_scoped_repair_without_generic_push(tmp_path: Path, m
     )
     ledger.write_text(json.dumps(payload))
     review.poll_feature_reviews(root)
-    assert calls == ["feat_001"]
-    # Binding the original review before delivery must not suppress polling.
+    assert calls == []
+    # Generation binding and a queued pair still cannot authorize publication.
     original = review.review_record_for_feature("feat_001", root=root)
     generation = original["current_generation"] + 1
     payload["actions"][admitted["action_id"]]["generation"] = generation
@@ -664,7 +664,7 @@ def test_review_poll_routes_scoped_repair_without_generic_push(tmp_path: Path, m
         generation=generation, action_id=admitted["action_id"],
     )
     review.poll_feature_reviews(root)
-    assert calls == ["feat_001", "feat_001"]
+    assert calls == []
 
 
 def test_merged_callback_cannot_close_under_old_generation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1192,7 +1192,13 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
 
     root = make_repo(tmp_path)
     _completed_feature(root)
+    if mode == "bounded":
+        from cascade.board.store import move_doc
+        move_doc("feat_001", "active", root=root)
     (root / "shared.txt").write_text("base\n")
+    if mode == "bounded":
+        (root / "test_product.py").write_text("def test_resolution():\n    assert True\n")
+        git(root, "add", "test_product.py")
     git(root, "add", "shared.txt")
     git(root, "commit", "-m", "base")
     base = git(root, "rev-parse", "HEAD")
@@ -1202,6 +1208,8 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         checkout = integration_worktree_path(tier, owner, trunk=root)
         checkout.parent.mkdir(parents=True, exist_ok=True)
         git(root, "worktree", "add", "-b", branch, str(checkout), base)
+        if mode == "bounded" and tier == "feature":
+            move_doc("feat_001", "completed", root=checkout)
         path = checkout / (f"{tier}.txt" if mode == "clean" else "shared.txt")
         path.write_text("same\n" if mode == "equivalent" else tier + "\n")
         git(checkout, "add", path.name)
@@ -1314,3 +1322,51 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
     if lane in {"mechanical", "bounded_semantic"}:
         with pytest.raises(FeatureRepairError, match="cannot reserve"):
             repair.reserve_repair_child(action["action_id"], task_id="task_001", spec_digest="spec", request_digest="request", root=root)
+    if mode == "bounded":
+        # The owner finishes the admitted merge in its existing checkout.
+        # The durable action must advance without minting or merging a Task.
+        merge = subprocess.run(["git", "merge", "--no-ff", target_head],
+                               cwd=source.path, capture_output=True)
+        assert merge.returncode != 0
+        (source.path / "shared.txt").write_text("resolved\n")
+        git(source.path, "add", "shared.txt")
+        git(source.path, "commit", "-m", "Resolve admitted conflict")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            rows = list(pool.map(
+                lambda _: repair.reconcile_feature_repair_delivery("feat_001", root=root),
+                range(2),
+            ))
+        assert rows[0] == rows[1]
+        assert rows[0]["phase"] == "review_pending"
+        assert rows[0]["stage_receipts"][-1]["result"] == "owner_resolution_committed"
+        assert rows[0]["owner_delivery_receipt"]["material"]["source_head"] == git(source.path, "rev-parse", "HEAD")
+        assert rows[0]["action_id"] == action["action_id"]
+        assert not rows[0].get("reserved_task_id")
+        (source.path / "shared.txt").write_text("later edit\n")
+        refused = repair.reconcile_feature_repair_delivery("feat_001", root=root)
+        assert refused["delivery_prerequisite"] == "exact_bounded_owner_delivery"
+        assert repair.current_feature_repair_record("feat_001", root=root) == rows[0]
+        git(source.path, "restore", "shared.txt")
+        remote = tmp_path / "owner-review.git"
+        git(root, "init", "--bare", str(remote))
+        git(root, "remote", "add", "origin", str(remote))
+        git(root, "push", "origin", f"{source_head}:refs/heads/{source.branch}",
+            f"{target_head}:refs/heads/{target.branch}")
+        monkeypatch.setattr(review, "review_enabled", lambda _: True)
+
+        def snapshot(_root, mr):
+            return {"state": "open", "url": mr.url, "source_branch": source.branch,
+                    "target_branch": target.branch,
+                    "source_revision": git(root, "ls-remote", "origin", f"refs/heads/{source.branch}").split()[0],
+                    "target_revision": target_head, "comments": []}
+
+        monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+        review.poll_feature_reviews(root)
+        published = review.review_record_for_feature("feat_001", root=root)
+        assert published["exact_candidate_proof"]["identity"]["candidate"]["source_sha"] == git(source.path, "rev-parse", "HEAD")
+        resumed = repair.current_feature_repair_record("feat_001", root=root)
+        assert resumed["phase"] == "integration_pending"
+        assert resumed["stage_receipts"][-1]["result"] == "candidate_published"
+        assert resumed["action_id"] == action["action_id"]
+        review.poll_feature_reviews(root)
+        assert repair.current_feature_repair_record("feat_001", root=root) == resumed

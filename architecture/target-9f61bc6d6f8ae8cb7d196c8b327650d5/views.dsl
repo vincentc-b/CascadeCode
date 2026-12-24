@@ -52,12 +52,15 @@ custom "cascade-feature-code" {
     }
     include code_feature_receipt_write code_feature_receipt_read code_feature_revision code_feature_readiness code_feature_approval_eligibility
     include code_feature_owned_resolution code_feature_boot code_feature_graph code_feature_state code_feature_checkpoint code_feature_wiring code_feature_registry code_feature_guard code_feature_runtime code_feature_provider
-    include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify
+    include code_feature_mint code_feature_recover code_feature_retry code_feature_mismatch_result code_feature_repair code_feature_open_review_repair code_feature_inspect_open_review_repair code_feature_unexecuted_disposition code_feature_latest_open_review_repair code_feature_reserve code_feature_repair_verify code_feature_delivery_pending
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates code_feature_repair_classification code_feature_admit_resume code_feature_prepare_open_review
     include code_feature_supersede_task
-    include code_feature_publication_retirements code_feature_checkpoint_proof
+    include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail
     include code_feature_validate_skills
+    include code_feature_reconcile_delivery
+    include code_feature_bounded_delivery
+    include code_feature_publication_receipt
     autoLayout lr
 }
 
@@ -83,6 +86,8 @@ custom "cascade-task-code" {
     include code_task_load_playbooks
     include code_task_restore_runs code_task_refresh_playbooks
     include code_task_prompt_playbooks
+    include code_task_repair_link
+    include code_task_completed_repair_delivery
     autoLayout lr
 }
 
@@ -194,7 +199,7 @@ custom "cascade-boss-code" {
         "cascade.codeComponent" "element.component.boss"
     }
     include code_boss_trunk_preflight code_boss_publish_epic code_boss_merged_epic code_boss_epic_finalization code_boss_epic_resolution_receipt code_boss_epic_refresh code_boss_epic_snapshot_write code_boss_queue code_boss_order code_boss_retry code_boss_merge code_boss_epic_promote code_boss_feature code_boss_epic
-    include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate
+    include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate code_boss_publication_pending
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
     include code_boss_lifecycle_source_equivalence
     include code_boss_current_epic_acceptance
@@ -202,6 +207,7 @@ custom "cascade-boss-code" {
     include code_boss_cancelled_feature_proof
     include code_boss_feature_child_gate
     include code_boss_epic_review_children code_boss_epic_tracking_pin
+    include code_boss_poll_feature_reviews
     autoLayout lr
 }
 

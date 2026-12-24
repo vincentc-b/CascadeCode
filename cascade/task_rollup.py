@@ -124,6 +124,12 @@ def _queued_merge_action(
     # merge) but make its persisted validation evidence describe the latest
     # green validation.
     if delivery_evidence is not None and action.get("metadata") != metadata:
+        stored = action.get("metadata") or {}
+        if action.get("recovery_state") == "completed" and stored.get("feature_repair"):
+            if (stored.get("final_validation") == delivery_evidence
+                    and stored.get("feature_repair") == metadata.get("feature_repair")):
+                return action
+            raise ActionRecoveryError("completed repair delivery cannot be replaced")
         action = replace_action_metadata(
             _queued_merge_action_id(task_id), metadata, root=root
         )
@@ -159,6 +165,8 @@ def _feature_repair_delivery_link(
     repair = current_feature_repair_record(feature_id, root=root)
     if repair is None or (
         repair.get("task_id") != task_id
+        and repair.get("reserved_task_id") != task_id
+        and repair.get("reserved_verifier_task_id") != task_id
         and repair.get("request_id") != _queued_merge_action_id(task_id)
     ):
         return None
@@ -186,6 +194,8 @@ def queue_task_merge(
     # but can never leave an advertised delivery without its queue record.
     # Existing queue files remain a plain list for compatibility.
     action = _queued_merge_action(task_id, repo, delivery_evidence=delivery_evidence)
+    if action.get("recovery_state") == "completed" and (action.get("metadata") or {}).get("feature_repair"):
+        return
     # Bind the original incident allowance before publishing the scheduling
     # index.  Otherwise the first merge refusal becomes an unaccounted legacy
     # attempt and the later Watchdog owner handoff must fail closed even though
@@ -229,15 +239,94 @@ def queued_delivery_evidence(task_id: str, *, root: Path) -> dict[str, str] | No
         "task_id", "deliverable_sha", "feature_base_sha"
     }:
         return None
-    if not all(isinstance(value, str) and value for value in evidence.values()):
+    if evidence.get("task_id") != task_id or not all(
+        isinstance(value, str) and value for value in evidence.values()
+    ):
         return None
     return dict(evidence)
+
+
+def completed_repair_delivery(
+    task_id: str, repair: Mapping[str, Any], *, root: Path
+) -> dict[str, Any] | None:
+    """Join canonical completion, the original queue pair and exact Git merge."""
+    from cascade.watchdog.events import read_events
+
+    repo = resolve_root(root)
+    evidence = queued_delivery_evidence(task_id, root=repo)
+    action = load_action(_queued_merge_action_id(task_id), root=repo)
+    if (evidence is None or evidence["task_id"] != task_id or action is None
+            or action.get("action_kind") != _QUEUED_MERGE_KIND):
+        return None
+    feature_id = repair["feature_id"]
+    if (action.get("metadata") or {}).get("feature_repair") != {
+        "action_id": repair["action_id"],
+        "generation": repair["generation"],
+        "feature_id": feature_id,
+    }:
+        return None
+    try:
+        task = read_doc(task_id, root=repo).meta
+    except NotFound:
+        return None
+    if (task.parent != feature_id or task.status != "completed"
+            or task.path.parent.name != "3_completed"):
+        return None
+    source = evidence["deliverable_sha"]
+    base = evidence["feature_base_sha"]
+    if not all(len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
+               for sha in (source, base)):
+        return None
+    target_ref = f"feat/{feature_id}"
+    intro = repair.get("introduction_commit")
+    if not isinstance(intro, str) or _run(
+        ["merge-base", "--is-ancestor", intro, base], repo, check=False
+    ).returncode != 0:
+        return None
+    events, _ = read_events(feature_id, 0, root=repo)
+    for event in reversed(events):
+        payload = event.payload
+        merge = payload.get("merge_sha")
+        if (event.type != "TaskMerged" or payload.get("task_id") != task_id
+                or payload.get("branch") != f"task/{task_id}"
+                or payload.get("target_branch") != target_ref
+                or not isinstance(merge, str) or len(merge) != 40
+                or any(c not in "0123456789abcdef" for c in merge)):
+            continue
+        receipt = {"final_validation": evidence, "merge_sha": merge,
+                   "feature_repair": dict(action["metadata"]["feature_repair"])}
+        stored_key = ("verifier_delivery_receipt"
+                      if repair.get("reserved_verifier_task_id") == task_id
+                      else "delivery_receipt")
+        # Publication may rewrite the Feature tail after this receipt is
+        # persisted. The historical merge remains immutable; the publisher
+        # independently validates the resulting candidate and accepted history.
+        stored = repair.get(stored_key)
+        if stored is not None and stored != receipt:
+            continue
+        if stored is None and _run(
+            ["merge-base", "--is-ancestor", merge, target_ref], repo, check=False
+        ).returncode != 0:
+            continue
+        if merge == base and _run(
+            ["merge-base", "--is-ancestor", source, base], repo, check=False
+        ).returncode == 0:
+            return receipt
+        history = _run(
+            ["rev-list", "--first-parent", "--parents", f"{base}..{merge}"],
+            repo, check=False,
+        )
+        if history.returncode == 0 and any(
+            row.split()[1:] == [base, source] for row in history.stdout.splitlines()
+        ):
+            return receipt
+    return None
 
 
 def delivery_evidence_is_current(
     task_id: str, evidence: dict[str, str], *, root: Path
 ) -> bool:
-    """Whether evidence still names the current, unmodified delivery snapshot."""
+    """Check the live pre-merge pair; completed delivery uses its immutable receipt."""
 
     from cascade.task.worktree import task_worktree_has_changes
 
@@ -423,14 +512,28 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
     repo = resolve_root(root)
     from cascade.task.action_recovery import recovery_actions, reconcile_completed_task_delivery
     for historical in recovery_actions(root=repo):
-        if historical.get("action_kind") != _QUEUED_MERGE_KIND or historical.get("recovery_state") == "completed":
+        if historical.get("action_kind") != _QUEUED_MERGE_KIND:
             continue
-        task_id = (historical.get("metadata") or {}).get("task_id")
+        metadata = historical.get("metadata") or {}
+        task_id = metadata.get("task_id")
+        if not isinstance(task_id, str):
+            continue
+        if historical.get("recovery_state") == "completed" and not metadata.get("feature_repair"):
+            continue
         if feature_id is not None and not _owned_by_feature(task_id, feature_id, repo):
             continue
         if task_id and _already_completed_equivalent(task_id, repo):
-            reconcile_completed_task_delivery(task_id, root=repo)
-            _clear_delivery_blockers(task_id, repo)
+            from cascade.feature.repair import reconcile_feature_repair_delivery
+
+            parent = read_doc(task_id, root=repo).meta.parent
+            repair = reconcile_feature_repair_delivery(parent, root=repo) if parent else None
+            if metadata.get("feature_repair") and (
+                repair is None or repair.get("delivery_prerequisite")
+            ):
+                continue
+            if historical.get("recovery_state") != "completed":
+                reconcile_completed_task_delivery(task_id, root=repo)
+                _clear_delivery_blockers(task_id, repo)
         elif task_id and historical.get("recovery_state") == "blocked":
             from cascade.task.action_recovery import rearm_clean_target_task_action
             if rearm_clean_target_task_action(task_id, root=repo):
@@ -441,6 +544,10 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         pending = _read(repo)
     for task_id in pending:
         if feature_id is not None and not _owned_by_feature(task_id, feature_id, repo):
+            continue
+        if _already_completed_equivalent(task_id, repo):
+            completed.append(task_id)
+            removable.append(task_id)
             continue
         # A live parent/source turn is a scheduling wait, not a failed repair.
         # Keep the queue and finite action-attempt budget intact until idle.
@@ -463,13 +570,6 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
             # ledger as history, but cannot authorize this new head pair.
             if _request_delivery_revalidation(task_id, evidence, repo):
                 removable.append(task_id)
-            continue
-        if _already_completed_equivalent(task_id, repo):
-            from cascade.task.action_recovery import reconcile_completed_task_delivery
-            reconcile_completed_task_delivery(task_id, root=repo)
-            _clear_delivery_blockers(task_id, repo)
-            completed.append(task_id)
-            removable.append(task_id)
             continue
         state = action.get("recovery_state")
         # A supervisor can be interrupted after recording success but before it
@@ -642,9 +742,11 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
             # A Feature repair may be admitted after this delivery was first
             # queued.  Persist the exact tested pair again at successful merge
             # so the repair can advance from parent admission to publication.
-            from cascade.feature.repair import mark_feature_repair_delivery_pending
+            from cascade.feature.repair import reconcile_feature_repair_delivery
 
-            mark_feature_repair_delivery_pending(task_id, evidence, root=root)
+            parent = read_doc(task_id, root=root).meta.parent
+            if parent:
+                reconcile_feature_repair_delivery(parent, root=root)
         _clear_delivery_blockers(task_id, root)
         if result.ok:
             from cascade.boss.rollup import on_task_merged
@@ -1220,6 +1322,13 @@ def _clear_delivery_blockers(task_id: str, root: Path) -> None:
     if not matching_incidents and not legacy_completed:
         return
     parent = read_doc(child.meta.parent, root=root)
+    from cascade.feature.repair import current_feature_repair_record
+
+    repair = current_feature_repair_record(parent.meta.id, root=root) or {}
+    delivered_repair = repair.get("repair_route") == "open_review" and any(
+        (repair.get(key) or {}).get("final_validation", {}).get("task_id") == task_id
+        for key in ("delivery_receipt", "verifier_delivery_receipt")
+    )
     for blocker in list(parent.meta.monitoring_blockers):
         if blocker.child_id != task_id:
             continue
@@ -1234,7 +1343,7 @@ def _clear_delivery_blockers(task_id: str, root: Path) -> None:
 
         event_type = "TaskDeliveryBlockageCleared"
         events, _ = read_events(parent.meta.id, 0, root=root)
-        if not any(e.type == event_type and e.payload.get("incident_id") == blocker.incident_id
+        if not delivered_repair and not any(e.type == event_type and e.payload.get("incident_id") == blocker.incident_id
                    and e.payload.get("task_id") == task_id for e in events):
             append_event(parent.meta.id, Event(
                 type=event_type, ts=datetime.now(timezone.utc), dest=parent.meta.id,

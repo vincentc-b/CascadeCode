@@ -785,6 +785,12 @@ stages. Restart reuses the committed sequence and a missed notification is
 replayed from it; missing capability retains one executable handoff or the
 probe's precise operator prerequisite.
 
+The [Feature repair continuation](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+uses the same stage receipt builder in its existing action ledger. Committed
+resolution and exact candidate publication advance its delivery obligation.
+The independent Watchdog postcheck retains its exact review and required-check
+verification authority.
+
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect `cascade-context` → `cascade-containers` →

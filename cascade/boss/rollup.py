@@ -490,10 +490,12 @@ def current_feature_obligation(
     delivery = feature_delivery_view(feature_id, root=repo)
     delivery_generation = int(delivery.get("generation") or 0)
     actions = feature_repair_actions(feature_id, root=root)
+    latest_generation = max((int(action.get("generation") or 0) for action in actions), default=0)
     live = [
         action
         for action in actions
-        if action.get("phase") not in {"verified", "blocked", "superseded"}
+        if not (action.get("phase") == "waiting" and int(action.get("generation") or 0) < latest_generation)
+        and action.get("phase") not in {"verified", "blocked", "superseded"}
         and not str(action.get("phase") or "").startswith(("blocked", "superseded"))
     ]
     if not live:
@@ -523,11 +525,15 @@ def current_feature_obligation(
     current = max(live, key=lambda row: int(row.get("generation") or 0))
     generation = int(current.get("generation") or 0)
     if current.get("repair_route") == "open_review":
+        from cascade.feature.repair import reconcile_feature_repair_delivery
+
+        current = reconcile_feature_repair_delivery(feature_id, root=repo) or current
         return CurrentFeatureObligation(
             False,
             generation,
             str(
-                current.get("next_action")
+                current.get("delivery_prerequisite")
+                or current.get("next_action")
                 or "independent_review_repair_postcheck_pending"
             ),
         )
@@ -558,8 +564,15 @@ def current_feature_obligation(
         return CurrentFeatureObligation(
             False, generation, "repair child is not canonical"
         )
-    events, _ = read_events(feature_id, 0, root=repo)
     repair_task_id = str(obligation_task_id)
+    from cascade.task.action_recovery import load_action
+    from cascade.task_rollup import completed_repair_delivery
+
+    queued = load_action(f"{repair_task_id}:queued_merge", root=repo)
+    if queued and (queued.get("metadata") or {}).get("feature_repair"):
+        if completed_repair_delivery(repair_task_id, current, root=repo) is None:
+            return CurrentFeatureObligation(False, generation, "exact_completed_task_delivery")
+    events, _ = read_events(feature_id, 0, root=repo)
     if not any(
         event.type == "TaskMerged" and event.payload.get("task_id") == repair_task_id
         for event in events
@@ -669,8 +682,10 @@ def _rollup_gates_pass(
     body: str,
     board,
     repo: Path,
+    *,
+    repair_delivery: bool = False,
 ) -> bool:
-    if _delivery_recovery_planning_pending(feature_id, repo):
+    if not repair_delivery and _delivery_recovery_planning_pending(feature_id, repo):
         return False
     if not _all_child_tasks_completed(feature_id, board, repo=repo):
         return False

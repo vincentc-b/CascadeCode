@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import cascade.review as review
 import pytest
+from cascade.board.errors import GitError
 from cascade.board.store import read_doc, write_doc
 from cascade.board.types import CancellationFeedback
 from cascade.tracking import MergeRequest
@@ -725,25 +726,11 @@ def test_open_historical_review_is_refreshed_for_repair_generation(
         "cascade.feature.repair.current_feature_repair_record",
         lambda *_a, **_k: repair,
     )
-    proof = {"incident_id": "test-publication", "operation_id": "test-validation"}
-    monkeypatch.setattr(
-        review, "_scoped_repair_candidate_proof", lambda *_a, **_k: proof
-    )
-    pushes = []
-    monkeypatch.setattr(
-        review, "push_branch", lambda *args, **kwargs: pushes.append((args, kwargs))
-    )
-    published = review.ensure_feature_review("feat_001", root=root)
-    assert published.url == mr.url
-    assert len(pushes) == 1
-    assert pushes[0][1]["force_with_lease"] == "source-head"
+    with pytest.raises(GitError, match="exact_completed_task_delivery"):
+        review.ensure_feature_review("feat_001", root=root)
     current = review.review_record_for_feature("feat_001", root=root)
     assert current["current_generation"] == 1
-    assert current["previous_generation"] == 0
-    assert current["source_head"] == review.head_sha(root)
-    assert current["exact_candidate_proof"] == proof
-    review.ensure_feature_review("feat_001", root=root)
-    assert len(pushes) == 1
+    assert not current.get("exact_candidate_proof")
 
 
 def test_changed_review_source_head_is_refused_before_repair_publication(

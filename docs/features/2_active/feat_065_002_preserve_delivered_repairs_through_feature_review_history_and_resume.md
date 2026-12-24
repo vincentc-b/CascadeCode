@@ -2,16 +2,19 @@
 id: feat_065_002
 title: Preserve delivered repairs through Feature review history and resume
 tier: feature
-status: backlog
+status: active
 parent: epic_065
-children: []
+children:
+- task_065_002_001
+- task_065_002_002
+- task_065_002_003
 depends_on:
 - feat_065_001
 owners:
 - feature_lead
 - feature_architect
 skills: []
-parent_rev: null
+parent_rev: 834c95b61d501080cc22a600bf4284ec968bf11b
 created: '2026-12-22'
 updated: '2026-12-23'
 provider: codex
@@ -54,6 +57,8 @@ epic_065
 
 ## Scope
 
+Feature repair continuation, review history preparation and independent candidate verification.
+
 ## Outcome
 A completed validated repair survives Feature history preparation and lifecycle normalization and advances the existing original-review action even when the Task is already delivered and the merge queue is empty.
 
@@ -90,22 +95,41 @@ Run focused real-Git journeys and production-path integration checks. Script onl
 
 ## Data structures
 
-TBD.
+Join the original action ID and generation to the approved introduction, review route, claim, budget and validated pair. Task delivery also binds the reserved child and completed merge receipt. Bounded owner actions supply a completed stage receipt. Keep scheduling state independent from delivery proof.
 
 ## API contracts
 
-TBD.
+Each sweep consumes the durable receipt and returns one next stage or a typed prerequisite. Re-read exact material inputs under the existing claim before writing the transition. Candidate readiness carries the normalized source, current target, resolved tree, accepted terminal history and matching validation result.
 
 ## Logic flow
 
 ```mermaid
 flowchart TD
-  A[Start] --> B[End]
+  Receipt[Delivered Task or completed owner stage] --> Join[Join current repair action and generation]
+  Join --> Tail[Shape history from validated deliveries]
+  Tail --> Proof{Exact candidate and terminal history valid?}
+  Proof -->|yes| Publisher[Resume original review]
+  Proof -->|no| Hold[Retain work and typed prerequisite]
 ```
 
 ## Task breakdown
+- task_065_002_003
+- task_065_002_002
+- task_065_002_001
 
-_(empty — Feature Team mints tasks after dispatch)_
+## Diagram impact and planning verification
+
+Proposal commit `8ae2057355eb2b2c6cb85357eb55ffb6dd2f86ef` pins `cascade/feature/DESIGN.md` and `model.dsl`, `views.dsl`, and `workspace.contract.json` under `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/`.
+
+| Views and owning design | Planning decision and implementation verification |
+|---|---|
+| cascade-landscape, cascade-context, cascade-containers (shared design) | Original operator, forge, supervisor, Git repositories and ledger retain their interfaces. Recovery consumes existing evidence without adding a runtime or store. Inspect context-to-container navigation. |
+| cascade-supervisor-components, cascade-team-components (shared and team designs) | Task delivers, Feature shapes the candidate, Boss coordinates review and Watchdog independently verifies. Trace the same component boundaries to source. |
+| cascade-task-code, cascade-feature-code, cascade-boss-code (Task 001) | The proposal links queue_task_merge to mark_feature_repair_delivery_pending and ensure_feature_review to _scoped_repair_publication_pending. Trace poll_feature_reviews, empty-queue delivery and same-generation restart. Reconcile actual bounded owner-action symbols and cascade-watchdog-code if its receipt consumer changes. |
+| cascade-feature-code, cascade-teams-code (Task 002) | The proposal links prepare_feature_publication to _build_publication_tail. Trace normalized-tree validation to materialize_exact_merge_candidate and prove_accepted_terminal_history. Verify preserved bytes, active scope, all completed Tasks and exact ancestry or equivalent pair proof. |
+| Feature behavior and cross-team evidence (Task 003) | Independently verify the integrated production path for both delivery shapes. Check source links and declaration kinds including renamed symbols, Level up, deep links, pinned source, warm artifact reuse and render limits. Interrupt after delivery, normalization and candidate-proof persistence. |
+
+Reviewed `cascade/DESIGN.md` and the Feature, Task, Boss and Watchdog child designs. The Feature design owns REQ-FEATURE-REPAIR-HISTORY-001 and traces the delivery-to-publication sequence. Shared exact-history proof, Task delivery, Boss closeout and Watchdog acceptance retain their owners. Source-contract validation passed for 604 elements, 827 relationships and 25 views. Three focused real-Git mixed-checkpoint tests passed for receipted history, unreceipted trailers and an existing review. Implementation and integrated candidate acceptance remain with the three named Tasks.
 
 ## Risks & upward questions
 
@@ -113,4 +137,12 @@ Implementation remains unapproved. Feature planning must assess current-main fix
 
 ## Decision log
 
-None yet.
+- `dec_001` · 2026-12-23 · Feature Lead · **Task breakdown**
+  Chose Sequence durable continuation (task_065_002_001), repair-preserving history and exact candidate preparation (task_065_002_002), then independent integrated-candidate verification (task_065_002_003)..
+  Rationale: Inspected current checkout fc3a8bdb29243467e7a643cc29d57ad0c374bb3a: cascade/review.py already provides poll_feature_reviews, _scoped_repair_publication_pending and ensure_feature_review for same-generation continuation; cascade/feature/publication.py already has _is_ordinary_checkpoint and completed queue-merge provenance checks. Existing tests/feature/test_publication.py includes receipted mixed-checkpoint, unreceipted and existing-review refusals. Treat merged behavior as required regression evidence, extend only demonstrated gaps. Reviewed cascade/feature/DESIGN.md, cascade/task/DESIGN.md, cascade/boss/DESIGN.md and the existing architecture view/model/contract entries. Landscape/context and container boundaries remain the same actors, forge, supervisor/team runtime, repositories and ledger; cascade-team-components retains existing component ownership; implementation updates native cascade-task-code, cascade-feature-code, cascade-boss-code, cascade-teams-code and affected Watchdog Code/receipt interfaces as assigned, then verifies full-stack navigation, source anchors and normal/refusal/restart. Feature Architect owns revision-pinned proposal and evidence prior to dispatch; current backlog minting is planning only. No product implementation or design/model edits made, no test execution or rendering claimed. Independent Task requires exact candidate, production-path real-Git and architecture verification before integration acceptance.
+  Honors: Existing Feature scope, accepted same-generation continuation and mixed checkpoint handoff; Feature 001 dependency satisfied; original action, approved scope, finite budgets, and existing publication safeguards retained..
+
+- `dec_002` · 2026-12-23 · Feature Architect · **Diagram impact and planning verification**
+  Chose Publish the Feature history and restart proposal at 8ae2057355eb2b2c6cb85357eb55ffb6dd2f86ef with native Feature and Boss Code views. The three existing Task records own implementation and independent verification..
+  Rationale: Traced queue_task_merge through durable validation, publication tail construction and same-generation review resumption. Checked the three new Function anchors against Python declarations and resolved the design links. Source contract validated 604 elements, 827 relationships and 25 views. Three real-Git mixed-checkpoint controls passed. The first concurrent cold renders timed out at bindings. A bounded retry rendered the exact closure. Browser traversal on the proposal commit verified context, container, component, Code, Level up, restored deep links and pinned source for all three nodes, with one render operation and standard limits. Measured 95.35 seconds to load and 64.25 seconds for the warm three-node traversal. Final integrated delivery, refusal and restart remain Task acceptance.
+  Honors: REQ-FEATURE-REPAIR-HISTORY-001, REQ-FEATURE-REPAIR-002 and DEC-FEATURE-REPAIR-001; existing Task, Boss, Watchdog and shared history-proof ownership, original review authority and recovery budget..

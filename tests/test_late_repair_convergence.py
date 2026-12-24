@@ -519,6 +519,14 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         tick()
         assert provider_turns == ["feature_lead", "feature_architect"]
     else:
+        from cascade.feature.repair import admit_open_review_repair
+
+        stale_request = {**request, "observed_source_head": "0" * 40}
+        refused = admit_open_review_repair(
+            "feat_001", "stale-review-observation", root=root,
+            requesting_parent_id="epic_001", **stale_request,
+        )
+        assert refused["waiting"] and refused["generation"] == 1
         request_id = "review-fix:thread-7"
         admitted = request_feature_review_repair(
             "feat_001",
@@ -544,7 +552,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             **request,
         )
         assert replay["action_id"] == admitted["action_id"]
-        assert replay["generation"] == admitted["generation"] == 1
+        assert replay["generation"] == admitted["generation"] == 2
         assert provider_turns == ["feature_lead", "feature_architect"]
         checkpoint = ensure_feature_graph("feat_001", root=root).get_state(
             feature_thread_config("feat_001")
@@ -568,11 +576,23 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert feature.meta.children.count(repair_task_id) == 1
     assert original_task_id in feature.meta.children
 
+    if not mandatory:
+        early_forge = DeterministicForge(original_review, "open", historical_is_current=True)
+        early_forge.current_source_head = original_source
+        early_forge.current_target_head = original_target
+        monkeypatch.setattr(review, "review_enabled", lambda _root: True)
+        monkeypatch.setattr(review, "merge_request_snapshot", early_forge.snapshot)
     validations: list[dict[str, object]] = []
     physical_task_turns: list[str] = []
 
     async def scripted_swe_provider(_turn: object) -> RoleResult:
         physical_task_turns.append(repair_task_id)
+        if not mandatory:
+            assert review.ensure_feature_review("feat_001", root=root).url == original_review.url
+            bound = review.review_record_for_feature("feat_001", root=root)
+            assert bound["current_generation"] == admitted["generation"] == 2
+            assert not bound.get("exact_candidate_proof")
+            assert _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0] == original_source
         invoke_tool(
             repair_task_id,
             "swe_write",
@@ -688,6 +708,24 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     if not mandatory:
         assert repair_action["approval_reference"] == "approved-feature-plan"
 
+    # The merge command may finish before the queue consumer persists the
+    # Feature receipt. Replay concurrent sweeps with the scheduling index gone.
+    from cascade.task_rollup import completed_repair_delivery, invalidate_task_merge, pending_task_merges
+    from cascade.feature.repair import reconcile_feature_repair_delivery
+    invalidate_task_merge(repair_task_id, root=root)
+    assert repair_task_id not in pending_task_merges(root)
+    assert completed_repair_delivery(
+        repair_task_id, {**repair_action, "generation": repair_action["generation"] + 1}, root=root
+    ) is None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        completed = list(pool.map(lambda _: retry_pending_task_merges(root), range(2)))
+    assert all(repair_task_id not in row for row in completed)
+    receipt = current_feature_repair_record("feat_001", root=root)
+    assert receipt == reconcile_feature_repair_delivery("feat_001", root=root)
+    assert receipt["delivery_receipt"]["final_validation"] == current_validation
+    assert receipt["phase"] == "review_pending"
+    assert read_doc(repair_task_id, root=root).meta.status == "completed"
+
     forge = DeterministicForge(
         original_review, "open", historical_is_current=True
     )
@@ -701,7 +739,33 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
     monkeypatch.setattr(review, "find_merge_request", forge.find)
     monkeypatch.setattr(review, "create_merge_request", forge.create)
-    published = review.ensure_feature_review("feat_001", root=root)
+    if not mandatory:
+        with monkeypatch.context() as interrupted:
+            def fail_before_push(*args, **kwargs):
+                raise GitError("interrupted before push")
+            interrupted.setattr(review, "push_branch", fail_before_push)
+            with pytest.raises(GitError, match="interrupted before push"):
+                review.ensure_feature_review("feat_001", root=root)
+        assert not review.review_record_for_feature("feat_001", root=root).get("exact_candidate_proof")
+        pushes = []
+        real_push = review.push_branch
+
+        def count_push(*args, **kwargs):
+            pushes.append((args, kwargs))
+            return real_push(*args, **kwargs)
+
+        with monkeypatch.context() as concurrent:
+            concurrent.setattr(review, "push_branch", count_push)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(lambda _: review.poll_feature_reviews(root), range(2)))
+        assert len(pushes) == 1
+        forge.current_source_head = _git(root, "ls-remote", "origin", "refs/heads/feat/feat_001").split()[0]
+        assert forge.current_source_head != original_source
+        with monkeypatch.context() as replayed:
+            replayed.setattr(review, "push_branch", lambda *_a, **_kw: pytest.fail("duplicate repair push"))
+            published = review.ensure_feature_review("feat_001", root=root)
+    else:
+        published = review.ensure_feature_review("feat_001", root=root)
     assert published is not None and published.url == original_review.url
     current_review = review.review_record_for_feature("feat_001", root=root)
     assert current_review is not None
@@ -817,7 +881,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
 
     retire_terminal_registered_worktrees(root)
     assert get_integration_worktree(root, "feature", "feat_001") is None
-    assert len(feature_repair_actions("feat_001", root=root)) == 1
+    assert len(feature_repair_actions("feat_001", root=root)) == 2
     assert current_feature_repair_record("feat_001", root=root) is None
     accepted = review.review_record_for_feature("feat_001", root=root)
     assert accepted is not None and accepted["closed"] is True
