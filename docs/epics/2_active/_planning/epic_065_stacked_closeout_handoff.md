@@ -363,3 +363,78 @@ DESIGN.md or C4 edit is justified until diagnosis changes implemented behavior;
 the implementing Feature must reconcile the exact final diff and Feature 004
 must independently verify context-to-Code navigation, Level up, deep links,
 pinned source opening and warm reuse for every view actually changed.
+
+## Feature 002 causal correction and approval-admission disposition
+
+Feature 002 reports independent Task 003 findings against `b0cd00909`, recorded
+in its `dec_005`. Both reported Watchdog journey failures first diverge in Task
+001 receipt continuation, before Boss invokes publication or postcheck. The
+original queued action completed with an immutable tested pair but lacks
+`feature_repair` metadata because it was queued before parent admission; legacy
+generation 1 remains `parent_enabled`. The reported causal points are replacement
+in `_resume_queued_merge`, the strict `completed_repair_delivery` link/introduction
+requirement and the empty-queue skip. This supersedes the earlier unknown causal
+attribution for these two failures only. The earlier split-root audit-dispatch
+timeout and both stacked-closeout findings retain their separate dispositions.
+No Epic rerun or independent source-level confirmation of the child candidate is
+claimed here.
+
+Feature 002 owns the existing corrective `task_065_002_004`, dependent on Tasks
+001/002, and independent re-verification of its corrected integrated candidate.
+No second corrective Task is requested. Preserve original action, generation,
+tested pair, authority, claim and budget; prove normal receipt continuation,
+empty queue, restart and concurrent sweep behavior through production paths.
+Feature 004 retains independent integrated convergence acceptance, rather than
+implementing this now-attributed continuation defect.
+
+The separate three Task-shaped production journeys reportedly stop at
+`feature_approval_stale` after main change `6a96d5bfa` (compatibility
+`75510751a`). Existing `approved_at` is unchanged, while the repair marker and
+ordinary Closeout remain within `_scope_body`; the report retains the exact
+admitted introduction and reserved child. A fixture-only operator renewal lets
+the advanced-target journey reach generation 2 verification with one validator.
+That experiment isolates a gate interaction; it is not authorized production
+renewal, a supported repair path or independent acceptance of the journey.
+
+Feature 003 owns this ordinary runtime/repair-dispatch authority interaction
+within its existing effective-runtime Task boundary. Before implementation,
+compare the actual approval record and scope digest before/after admitted repair,
+the admission authority and reserved-child evidence, and dispatch's reason on
+the exact candidate. Determine whether existing guarded repair authority can
+admit only the reserved repair child without invalidating unchanged accepted
+scope, or whether a genuine material scope change requires normal approval.
+Do not globally exclude Closeout or arbitrary sections from scope, synthesize
+renewal, alter `approved_at`, disable approval checks, or relax unrelated dispatch.
+Require positive admitted-repair and negative changed-scope, stale/lost authority,
+wrong child/generation, missing provenance and restart controls. Feature 003 must
+return the causal disposition and exact supported prerequisite to Feature 002;
+execution remains subject to its existing dependency and planning gates.
+
+Missing exact legacy provenance must remain fail-closed. This is an acceptable
+safety refusal, not a waiver of required supported recovery acceptance. Feature
+002 must distinguish irrecoverably absent evidence from an old record whose exact
+action, introduction, child, tested pair and authority can be independently
+established from existing immutable records. If those records suffice, reconcile
+through an existing guarded boundary with preserved history and negative controls;
+do not infer authority from a lone recovery pin, ancestry or current green CI.
+If they do not suffice, retain the refusal and report the specific missing record,
+responsible authority and supported next operation. A required regression still
+blocked by that gap remains an acceptance blocker. Any new migration mechanism
+outside the approved continuation/admission scope requires an explicit proposal
+through the owning Feature/Epic amendment workflow before implementation.
+
+Reviewed the canonical Epic and Feature 003 contracts through Cascade MCP and
+the local `_scope_body` and Task-dispatch approval gate. The source review
+confirms that Closeout and unknown sections remain approval scope and dispatch
+checks approval freshness; it does not prove the child-reported candidate cause.
+No canonical scope, approval, dependency or Task contract is changed by this
+disposition. No tests were rerun, product files edited, branch update retried,
+architecture evidence republished or acceptance granted.
+
+This evidence/routing-only change leaves current DESIGN.md and all C4 levels
+unchanged: actors, runtime/stores, component ownership and implemented source
+are unchanged. Implementing Feature 002/003 owners must reconcile changed
+Feature/Task/Agent/Watchdog/shared designs and relevant native Code views against
+their final diffs, tracing persistence, refusal and restart; Feature 004 retains
+independent integrated acceptance. Prior architecture and planning evidence is
+preserved without claiming it certifies a future correction.
