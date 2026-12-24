@@ -2726,3 +2726,38 @@ remains applicable; no architecture publication is warranted. Verification:
 canonical child/rollup/recovery receipts, immutable artifact and fixture diff,
 changed-path inventory, and `git diff --check`. Runtime tests were not duplicated.
 Release this parent turn for owner reconciliation and supervisor delivery.
+
+## Architect checkpoint: integrated evidence retried against child reconciliation
+
+Epic HEAD `5031f36f0` contains the independently verified fixture and Feature 005
+report. Canonical inspection still reports all five Features completed and
+incident-free. A new `reconcile_completion_rollup` attempt returned generation
+`sha256:12db48c4791165e2a68376e28e227ccee1c4fb2c81d5906ddcd28db5a0b9fe6`,
+`pending_or_retryable`, with non-durable reason
+`child_repair_verification_pending`; `feat_065_002` remains the sole blocker.
+
+Guarded `recover_feature` retries for both `feat_065_001` and `feat_065_002`
+returned `pending_feature_result`, `durable_result=false`, with completed status
+and no incidents. Exact-generation requests were queued to both owners for a
+durable reconciliation receipt or the precise refusal and prerequisite. The
+Feature 002 request also preserves the shared pulled-Epic failure and
+generation-zero freshness question for authorized Boss/Watchdog disposition.
+These retries do not establish acceptance, reopen completed Tasks, or authorize
+duplicate correction work.
+
+Decision `dec_047` remains authoritative. Since its review, no product,
+DESIGN.md, C4 model, interface, persistence, recovery, or source-symbol bytes
+changed; the existing full-stack and native Code views remain accurate, so no
+new architecture decision or publication is warranted. Verification covered
+the integrated report and fixture ancestry, canonical child state, current
+rollup and recovery receipts, changed-path inventory, and `git diff --check`.
+Runtime tests were not duplicated because the exact fixture candidate already
+has independent evidence and the current blocker is durable reconciliation.
+
+Current owner is the Epic Manager for closure coordination, with Features
+001/002 responsible for reconciliation receipts and the supervisor plus
+authorized Boss/Watchdog lane responsible for the shared finding disposition.
+No credible closure ETA exists until those receipts and the recorded contention,
+F1-F5, provenance/authority, recovery-authorization, UI/native-navigation, live
+GitHub, human-review, and accepted-CI gates are resolved. Epic PR publication
+remains gated. Release this parent turn for routed owner delivery.
