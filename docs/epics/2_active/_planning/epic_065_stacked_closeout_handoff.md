@@ -1838,3 +1838,22 @@ container, component, persistence/recovery and native Code views already cover
 the refusal and replay contract. No DESIGN.md/C4 edit, publication, new
 architecture decision or acceptance change is warranted; every recorded hold
 remains open.
+
+## Manager relay: reserved Boss fixture correction
+
+Under `dec_042`, Feature 004 Lead reserves local guarded correction routing for
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+at audit candidate `d2339462d`. Task 001 is the reported completed Boss scope
+owner; Task 004 remains independent. No correction dispatch, reopening or
+acceptance is established.
+
+Supervisor/operator relay to Epics 061/066/070 remains required because direct
+cross-Epic delivery was denied. Include the exact node/candidate above and
+request duplicate IDs and current statuses before Feature assignment. External
+delivery and duplicate inventory are unconfirmed. Task 004 remains sole F1–F5
+fallback; metadata-only authority and every existing hold remain open.
+
+See the [ownership handoff](epic_065_feature_004_planning_handoff.md#manager-acknowledgment-local-correction-routing-reserved).
+No new decision, canonical spec, lifecycle, implementation or architecture
+change is needed. No runtime tests rerun for this planning-only relay;
+`git diff --check` is the applicable verification.

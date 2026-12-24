@@ -1175,3 +1175,27 @@ interfaces, persistence/recovery behavior and native Boss/Watchdog Code views
 remain accurate. No architecture publication or new decision is warranted.
 All existing Boss, admission, authority, provenance, UI, human, CI and F1-F5
 holds remain open.
+
+## Manager acknowledgment: local correction routing reserved
+
+Feature 004 request `feat_065_004:dec042-owner-reservation` reserves local routing
+under `dec_042` for
+`tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`
+on audit candidate `d2339462d`. Completed Task 001 is the reported Boss scope
+owner; this identifies ownership, not an authorization to reopen or dispatch
+completed work. Feature Lead retains guarded assignment routing. Task 004
+retains independent controls and exact integrated-candidate verification.
+
+The pending supervisor/operator relay to Epics 061/066/070 must include that
+exact test node and candidate, request duplicate correction IDs and current
+statuses, and return the inventory to Feature 004 before guarded assignment.
+Earlier direct cross-Epic messages were denied by the immediate-family guard;
+this acknowledgment establishes no external delivery or duplicate inventory.
+Feature 004 reports no correction dispatched and no acceptance granted.
+
+Existing `dec_039–042`, observation-before-CI ordering, original bounds,
+metadata-only authority and all acceptance holds remain unchanged. This is an
+ownership/evidence handoff only: no canonical spec, lifecycle, source, DESIGN
+or C4 change and no new decision is needed. The planning-only diff leaves all
+architecture levels and source interfaces unchanged; no runtime test rerun or
+architecture publication is warranted. Verification: `git diff --check`.
