@@ -1701,3 +1701,21 @@ controls, original-bound timing/load evidence, final navigation/source-pin
 checks and Boss-failure attribution. Feature 004 is active without a supervisor
 incident; current child execution remains with its owner. All existing
 acceptance holds remain open. No runtime tests were rerun at Epic level.
+## Manager disposition: UI input gap remains explicit (`dec_040`)
+
+The canonical dependency manifest revision 1 does not bind the Impeccable
+archive or engine. Epic Manager `dec_040` applies the existing repository
+adapter fallback for Feature 004: permitted direct product/visual source and
+browser review continues, with unavailable references and actual native-context
+evidence recorded as missing. Synthetic 390/1280 observations and the reported
+component-selection timeout do not complete independent UI acceptance.
+
+Feature 004 must return candidate-pinned identities, attempted commands and
+diagnostics, delivered-product interactions/states and Task 004 independent
+findings/dispositions. See the [Feature 004 UI disposition](epic_065_feature_004_planning_handoff.md#manager-disposition-unavailable-ui-inputs-dec_040).
+No download, install, replacement pin, adapter change or acceptance waiver is
+authorized. Verified inputs require the normal dependency-owner workflow and
+any installation requires exact human authorization. Existing acceptance holds
+remain. This guidance-only disposition changes no architecture level, runtime
+interface, persistence or recovery behavior, so no DESIGN/C4 change is warranted.
+No runtime tests were rerun.

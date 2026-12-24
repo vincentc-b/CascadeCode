@@ -925,3 +925,40 @@ Boss-failure attribution. Feature 004 remains active with no supervisor
 incident. Task 003 execution stays with the Feature and supervisor. All
 existing authority, provenance, recovery-actor, F1–F5, GitHub, UI, human and
 accepted-CI gates remain open. No runtime tests were rerun at Epic level.
+## Manager disposition: unavailable UI inputs (`dec_040`)
+
+Feature request `feat004-ui-gap-epic_065` reports unavailable Impeccable
+4.13.16 and engine 0.1.51, synthetic Chromium observations at 390/1280 widths,
+and a component-selection timeout. These are child reports, not Epic-rendered
+or independently verified evidence. Epic read the canonical spec, repository
+UI adapter and current handoffs. Authoritative `read_dependency_manifest`
+confirms revision 1 declares twelve runtime/tool dependencies and contains no
+Impeccable archive or engine binding. Declared dependency readiness does not
+establish the missing inputs or authorize their acquisition.
+
+Epic Manager `dec_040` applies the adapter's existing Maintenance and recovery
+fallback: continue permitted direct product/visual source and browser checks,
+record unavailable references and actual native context evidence as missing,
+and preserve independent exact-candidate acceptance. No acquisition, install,
+pin substitution or adapter change is authorized. Supplying these inputs later
+requires verified artifact locations and identities through the normal owning
+dependency workflow; installation additionally requires exact human approval.
+
+Feature 004 owns the next concrete evidence handoff. Record the candidate SHA,
+adapter identity, explicit product/visual/token paths and digests, unavailable
+input identities, attempted locations/commands and timeout diagnostics. Inspect
+available actual inputs directly. Distinguish synthetic fixture observations
+from delivered-product rendering. Complete the component-selection interaction
+and relevant loading, pending, error/refusal, recovery and keyboard/focus states
+on the delivered candidate at the declared viewports. Task 004 must independently
+reproduce the integrated experience and disposition material findings; Task 003
+self-review cannot satisfy that obligation. Missing native-context/input
+evidence remains open and must be reported in acceptance, not silently waived.
+
+This disposition changes no product contract, runtime module, state or recovery
+flow. Landscape/context actors, containers, components and native Code views
+are unaffected; no DESIGN/C4 edit or publication is warranted. The owning
+Feature still reconciles its final implementation and architecture. All existing
+F1–F5, provenance/current authority, recovery-actor, live GitHub, UI, human and
+accepted-CI holds remain. No runtime tests were rerun for this planning-only
+disposition; whitespace validation is recorded in the turn closeout.
