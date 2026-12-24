@@ -611,8 +611,41 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
     else:
         from cascade.feature.review_recovery import publish_review_resolution
     kwargs = {f"{kind}_id": owner, "root": root}
+    from cascade.agent.mcp_stdio import _handle_message
+    from cascade.agent.mcp_wrappers import ToolEffectCollector, build_planning_mcp_servers
+    from cascade.agent.planning_sandbox import PlanningSandbox
+
+    scratch = tmp_path / "owner-mcp"
+    scratch.mkdir()
+    role = "epic_manager" if kind == "epic" else "feature_lead"
+    server = build_planning_mcp_servers(PlanningSandbox(
+        scratch_dir=scratch, repo_root=root, tier=kind, scope_id=owner,
+        role=role, workspace_dir=checkout,
+    ))["cascade"]
+    config = json.loads(Path(server["env"]["CASCADE_MCP_CONFIG"]).read_text())
+    assert config["scope_id"] == owner and config["role"] == role
+    assert "publish_review_resolution" in config["tool_names"]
+    assert "dispatch_task" not in config["tool_names"]
+
+    def owner_call(*, caller_role=role, expected_error=None, **arguments):
+        result = _handle_message(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "publish_review_resolution", "arguments": {
+                    "action_id": action.action_id, **arguments,
+                },
+            }}, kind, owner, root, config["tool_names"], ToolEffectCollector(), role=caller_role,
+        )["result"]
+        if expected_error is not None:
+            assert result["isError"] and expected_error in result["content"][0]["text"], result
+            return None
+        assert not result["isError"], result
+        return json.loads(result["content"][0]["text"])
+
     def resolve(paths):
-        return publish_review_resolution(action.action_id, authorized_paths=paths, **kwargs)
+        return owner_call(authorized_paths=paths)
+    wrong_role = "feature_lead" if kind == "epic" else "epic_manager"
+    owner_call(caller_role=wrong_role, expected_error="owning planning role required")
+    owner_call(expected_error="caller scope overrides", **{f"{kind}_id": "other"})
     assert publish_review_resolution(action.action_id, authorized_paths=["shared.txt"],
                                      **{**kwargs, f"{kind}_id": "other"})["reason"] == "owner_authority_changed"
     (checkout / "dirty.txt").write_text("preserve")
@@ -655,7 +688,7 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
         'review_timeout_seconds = 10\n'
     )
     _git(root, "push", "origin", f"{source_sha}:refs/heads/{target}", "--force")
-    assert publish_review_resolution(action.action_id, **kwargs)["reason"] == "local_resolution_not_ready"
+    assert owner_call()["reason"] == "local_resolution_not_ready"
     _git(root, "push", "origin", f"{target_sha}:refs/heads/{target}", "--force")
     if interrupted:
         from cascade import team_review_recovery
@@ -669,19 +702,19 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
             raise RuntimeError("interrupted after remote effect")
 
         monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", stop_after_push)
-        publish_review_resolution(action.action_id, **kwargs)
+        owner_call()
         monkeypatch.setattr(team_review_recovery, "check_and_publish_review_rebase", original_publish)
         before = load_action(action.action_id, root=root)
         budget = read_incident_budget(action.action_id, root=root)
-        observed = publish_review_resolution(action.action_id, **kwargs)
+        observed = owner_call()
         assert observed["reason"] == "remote_publication_observed", observed
         assert observed["published_head"] == resolved
         assert load_action(action.action_id, root=root)["attempt_count"] == before["attempt_count"]
         assert read_incident_budget(action.action_id, root=root) == budget
     else:
-        published = publish_review_resolution(action.action_id, **kwargs)
+        published = owner_call()
         assert published["recovery_state"] == "completed", published
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
     assert _git(root, "ls-remote", "origin", f"refs/heads/{target}").split()[0] == target_sha
     if not interrupted:
-        assert publish_review_resolution(action.action_id, **kwargs)["replayed"] is True
+        assert owner_call()["replayed"] is True

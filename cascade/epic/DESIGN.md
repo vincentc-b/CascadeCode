@@ -348,7 +348,11 @@ delegates admission to Feature's content-addressed action, and wakes the queue
 only after that receipt and stable event exist. A live graph owner is joined or
 deferred without a competing kickoff. Its result exposes the accountable owner,
 selected operation, action/generation, request, admission, acknowledgement,
-execution, wait/refusal and verification states separately.
+execution, wait/refusal and verification states separately. The parent request
+pins the original review and approved scope reference. The Feature owner
+continues the admitted lane, including a single bounded semantic owner session
+or distinct implementation and verification Task assignments. Feature and
+Watchdog recheck the saved scope approval independently of the Epic request.
 For ordinary recovery of a completed Feature with a registered open review,
 `supervise_child` also reads the canonical owner document and invokes the
 shared [review-health observation](../watchdog/DESIGN.md#owner-handoff-restart-and-verification).

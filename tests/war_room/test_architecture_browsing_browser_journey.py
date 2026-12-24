@@ -1135,7 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "original-review", "repair-continuation", "repair-history",
+    "war-room-refresh", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1183,7 +1183,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1285,6 +1285,17 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("feature-team", "feature", "feature.delivered-history", "_prepare_delivered_repair"),
                 ("teams", "teams", "teams.required-source-paths", "_retains_required_source_paths"),
                 ("teams", "teams", "teams.candidate-materialize", "materialize_exact_merge_candidate"),
+            )
+            war_room_nodes = ()
+        elif family == "retained-repair-authority":
+            nodes = (
+                ("agent", "agent", "agent.owner-directive", "_append_planning_tool_directive"),
+                ("epic-team", "epic", "epic.supervise", "supervise_child"),
+                ("watchdog", "watchdog", "watchdog.repair-task-authority", "repair_task_authorized"),
+                ("feature-team", "feature", "feature.open-review-scope", "open_review_scope_authorized"),
+                ("feature-team", "feature", "feature.bounded-session", "bounded_owner_turn_material"),
+                ("feature-team", "feature", "feature.verifier-candidate", "repair_verifier_candidate"),
+                ("task-team", "task", "task.completed-repair-delivery", "completed_repair_delivery"),
             )
             war_room_nodes = ()
         elif family == "repair-continuation":

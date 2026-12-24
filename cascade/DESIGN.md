@@ -188,6 +188,12 @@ Scoped Feature repair publication uses the same exact candidate validator and
 cumulative incident receipts before a lease-push. The corrected source and
 settled receipt are recorded atomically with the original review URL and the
 accountable repair generation; a generic refresh cannot bypass that writer.
+[Feature dispatch authority](feature/DESIGN.md#generation-bound-late-repair)
+joins the original approval receipt, committed introduction, current review and
+immutable child before allowing Task execution. The same action can retain a
+separate independent verifier and its exact candidate evidence. Watchdog's
+post-publication verification consumes the resulting review evidence as a
+separate lifecycle boundary.
 Historical completed review actions replay their durable result only after
 owner and kind authentication, without mutable authorization or new spending.
 Neither historical replay nor a terminal board row proves independent repair
