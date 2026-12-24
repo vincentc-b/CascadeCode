@@ -18,6 +18,7 @@ from cascade.board.errors import GitError
 from cascade.board.gitutil import head_sha, last_commit_touching, read_blob
 from cascade.board.parse import parse_doc, render_doc
 from cascade.board.store import save_doc
+from cascade.board.types import WorkMeta
 from cascade.comments.gate import blocking_threads_for, refusal_if_blocked
 from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.feature.registry import register_feature_tool
@@ -2082,6 +2083,33 @@ def repair_event_authorizes(meta, event: Event, *, root: Path) -> bool:
     except (GitError, OSError, KeyError, ValueError):
         return False
     return True
+
+
+def repair_task_authorized(task: WorkMeta, parent: WorkMeta, *, root: Path) -> bool:
+    """Prove dispatch authority for the specific child of a live repair action."""
+    if task.parent != parent.id or parent.status != "active" or parent.approved_at is None:
+        return False
+    repo = lifecycle_root(root)
+    action = current_feature_repair_record(parent.id, root=repo)
+    if (action is None or action.get("phase") not in {"parent_enabled", "delivery_pending"}
+            or action.get("epic_id") != parent.parent
+            or action.get("approved_at") != parent.approved_at.isoformat()):
+        return False
+    reserved = (
+        action.get("reserved_task_id") == task.id and action.get("child_persisted") is True
+    ) or (
+        action.get("reserved_verifier_task_id") == task.id
+        and action.get("verifier_child_persisted") is True
+    )
+    if action.get("task_id") != task.id and not (reserved and task.id in parent.children):
+        return False
+    events, _ = read_events(parent.id, 0, root=repo)
+    return any(
+        event.type == "FeatureRepairAuthorized"
+        and event.payload.get("action_id") == action.get("action_id")
+        and repair_event_authorizes(parent, event, root=repo)
+        for event in events
+    )
 
 
 register_feature_tool("feature_repair", feature_repair)

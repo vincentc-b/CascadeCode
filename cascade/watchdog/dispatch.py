@@ -778,10 +778,11 @@ def _dispatch_task(
         return _fail("architecture_evidence_unavailable", detail=str(exc))
 
     if parent.approved_at is not None:
+        from cascade.feature.repair import repair_task_authorized
         from cascade.feature.readiness_evidence import approval_evidence
 
         approval_state, _ = approval_evidence(parent, root=root)
-        if approval_state != "current":
+        if approval_state != "current" and not repair_task_authorized(meta, parent, root=root):
             reason = "feature_approval_stale" if approval_state == "stale" else "feature_approval_unavailable"
             detail = "Review and renew the current Feature scope approval before dispatch."
             _record_task_planning_wait(meta, parent, board, reason, detail, root=root)
