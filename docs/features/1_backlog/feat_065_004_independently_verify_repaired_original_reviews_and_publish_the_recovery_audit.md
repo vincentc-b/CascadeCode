@@ -13,7 +13,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-24'
 provider: codex
 flex_mode: false
 models:
@@ -65,6 +65,12 @@ All required journeys finish at a newly observed exact original PR head with cle
 - War Room shows accountable team, last check/evidence freshness, current stage, original review URL and specific next prerequisite. Use User input needed only for a concrete human decision/permission with a response link. Do not expose sensitive forge logs.
 - Denied/stale authority, dirty/unavailable worktrees and external waits preserve all work. Live disposable-review proof must use the publication feature's production policy/credential path; scripted integration is necessary but cannot replace it.
 - Run the documented bounded Recovery contract selection against final committed revision and meaningful focused additions. Coordinate Epic 070 integrated multi-Epic evidence without claiming its orchestration delivered here. Deliver repeatable setup/commands and sanitized receipts; any missing external acceptance proof blocks Epic completion.
+
+## Mandatory-restoration prerequisite boundary
+
+Feature 003 owns the bounded shared check-conclusion correction and exact corrected-candidate independent acceptance before its completion, through its normal corrective-plan and architecture guards. Feature 004 must not duplicate that correction or dispatch before its existing Feature 003 dependency completes. Consume the delivered correction and independently verify actual passing original mandatory runs versus skipped/neutral, missing/pending/cancelled/stale/moved evidence and persisted Watchdog/War Room agreement in integrated convergence/audit coverage. Retain all existing closeout, accepted-merge, Feature 002 F1–F5, legacy-provenance and external-authorization acceptance holds.
+
+The implementation routing in Epic dec_025/dec_026 is superseded only for this prerequisite. The snapshot/normalization/restoration shared and Watchdog DESIGN/native Code reconciliation travels with Feature 003's correction; this Feature reviews the delivered evidence against its own integrated candidate and reconciles any further changes it implements.
 
 ## Planned Task boundaries and architecture
 1. Independent postcheck and operator evidence Task: cascade/watchdog/incident_postcheck.py::reconcile_epic_check_publication and record_mandatory_check_restoration; cascade/feature/repair.py::mark_feature_repair_verified; cascade/boss/epic_complete.py and cascade/review.py::feature_delivery_view. Extend existing War Room projection/HTTP/UI at its current owner. Own cascade-watchdog-code, cascade-boss-code and cascade-dashboard-code with cascade/watchdog/DESIGN.md, cascade/boss/DESIGN.md and cascade/war_room/DESIGN.md.
