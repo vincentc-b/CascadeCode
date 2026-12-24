@@ -813,3 +813,59 @@ source verification remain prerequisites of any approved implementation.
 No DESIGN/model change, architecture publication or sign-off is claimed here.
 Validation: `git diff --check`; no product or child acceptance tests rerun.
 Existing scope, human approval and prior evidence remain preserved.
+
+### Architect disposition
+
+Epic decision `dec_014` accepts Feature 002 `dec_012` at `7b9333d72` as a
+bounded conditional corrective-planning direction within existing publication-
+history architecture. It does not approve implementation, provenance restoration,
+authority expansion, a recovery operation or Feature acceptance. No Epic scope
+amendment is required for the proposal as written.
+
+The actual legacy case remains blocked. No contemporaneous authenticated record,
+custodian, immutable evidence identity or supported consuming operation currently
+binds the repository/Feature/base, remote lease, original source, normalized
+result, completed delivery/history evidence and applicable original identity.
+Reflog, a lone pin, equal trees, ancestry, green CI, a newly signed assertion or
+a synthetic positive fixture cannot supply that missing historic provenance.
+Current scoped authority must also be established separately from the historic
+record.
+
+Prefer the existing safeguarded `prepare_feature_publication` path when proven
+evidence can restore or resume the authenticated original boundary. If that path
+cannot consume the evidence, Feature 002 must submit a concrete case-bound
+corrective plan through normal Feature and Architect approval before assigning
+implementation. The plan must define the trust and authority checks, exact tuple,
+single-writer and compare-and-set fences, durable receipt/ref ordering, refusal
+and restart behavior, independently verified positive and negative controls and
+the owning design/model change. Automatic one-pin inference, generalized
+migration, fabricated historic binding or expanded authority requires an Epic
+amendment. Without the real evidence and authority, the safe refusal stands and
+the required recovery journey remains unsatisfied.
+
+The conditional decision itself changes no actor, system, container, store,
+component edge, public interface or source symbol. The current landscape and
+system-context, container, component, native Code and behavioral views therefore
+remain applicable without edit. Any approved implementation must reconcile
+`cascade/feature/DESIGN.md`, `cascade-feature-components` and
+`cascade-feature-code` for `prepare_feature_publication`,
+`_build_publication_tail`, `validate_feature_publication`, any new symbols and
+the persistent normal/refusal/restart flow. Shared `cascade/DESIGN.md` and
+`cascade-teams-code` change only if the implementation changes their exact-
+candidate or terminal-history contract. Exact source links, context-to-Code,
+Level up, deep-link restoration, pinned source and bounded warm navigation remain
+implementation acceptance requirements.
+
+Epic `dec_012` already owns the verifier disposition: preserve completed Task 003
+and its findings, deduplicate the canonical inventory and plan at most one
+successor independent verifier after Task 004 integrates through ordinary guards.
+Task 004 remains the sole continuation correction. Feature 003 retains the
+dispatch-authority interaction, and Feature 004 retains integrated convergence
+and closeout acceptance.
+
+Architect verification: reviewed `cascade/feature/publication.py`,
+`cascade/feature/DESIGN.md`, shared `cascade/DESIGN.md`, the existing Feature Code
+view anchors and the Feature proposal. The architecture contract passed all five
+tests in `tests/architecture/test_reconstructed_design.py`; `git diff --check`
+passed. No product or child-acceptance tests were rerun. No DESIGN.md, C4,
+implementation, approval or scope change is made by this disposition.
