@@ -543,3 +543,39 @@ No DESIGN.md or C4 update, republish or additional render is warranted for this
 ledger-only outcome. F1–F5, authenticated legacy provenance/current authority,
 live GitHub authorization, verified UI evidence, human review/merge and
 accepted-CI remain separate acceptance gates.
+
+
+## Manager relay: Boss failure attribution remains unverified
+
+Feature message `feat_065_004:feat004-boss-baseline-accepted-proof-1` reports
+two stacked failures reproduced on historical exports and the admitted tree,
+with evidence-complete real-Git controls passing. It separately reports 15
+failures in `tests/boss/test_completion_reconcile.py` and
+`tests/boss/test_merge_targets.py`, including `provider_preflight_blocked`,
+`existing_child_work` and Epic receipts. These are reported observations; the
+Epic Manager has not independently established baseline attribution for all 15.
+
+The existing Task 004 independent acceptance boundary retains the integrated
+rerun and disposition. Require exact baseline/candidate revisions, test node
+IDs, commands/environment, paired outcomes and causal disposition before
+classifying failures as pre-existing. Unchanged source alone does not establish
+attribution or waive acceptance. Preserve Task 001 evidence and real-Git
+controls; route demonstrated material gaps through existing guarded Feature
+planning without duplicate correction or verifier work. Execution remains with
+the Feature and supervisor.
+
+Acknowledgment was queued through `message_team` as
+`epic_065:epic065-feat004-boss-baseline-proof-disposition-1`. No new decision is
+needed: dec_036/037 and existing independent-verification ownership apply.
+Publication readiness remains established for that exact tuple. Recovery
+actor/authorization evidence remains a separate runtime-owner audit gap; F1–F5,
+provenance/current authority, live GitHub, UI, human and accepted-CI holds remain.
+
+Design closeout: reviewed this report against the Feature 004 planning handoff.
+It supplies no new implementation diff or architecture proposal. Landscape and
+context responsibilities, container persistence boundaries, component
+interfaces, native Boss/Watchdog Code views and documented execution/restart
+flows therefore retain their existing reviewed pins. Final source/design/model
+reconciliation remains with delivery and independent verification. No DESIGN
+or C4 edit, render or runtime rerun is warranted for this coordination update.
+Scope, approvals, dependency order and lifecycle state are unchanged.
