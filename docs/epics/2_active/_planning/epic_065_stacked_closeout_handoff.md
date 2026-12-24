@@ -2180,3 +2180,57 @@ GitHub, UI, human, accepted-CI, F1–F5, recovery-authorization and navigation
 evidence. No runtime test was rerun because this review changed no candidate
 byte. Planning verification is `git diff --check`; the next checkpoint is the
 Feature team's corrected Task revisions and publication receipt.
+
+## Manager Feature 005 architecture-publication checkpoint
+
+Canonical `read_doc` confirms Feature 005 active at plan revision
+`46c3593869c3c6798a45f2a25006042cdfece41a`, with two Task identities and
+`plan_approved_at` unset. `supervise_child(inspect)` reports no incidents.
+Features 001–004 remain completed. The architect reports review unit
+`architecture-review-4ad5c732074619ec3be9b2a7a1d8763b7ae9f00e1e7f9a922829086045ec4db6`
+and source-contract validation of 639 elements, 900 relationships and 25 views.
+These are reported planning receipts, not independent implementation acceptance
+or proof that a linked publication/render is ready.
+
+The revised Feature plan replaces its earlier placeholders with the ordered
+merged-observation, exact accepted-identity/CI, intended-target and once-only
+replay contract. It assigns the fixture to Task 001 and dependent independent
+integrated verification to Task 002. Direct canonical reads of both Tasks
+returned `content_access_denied`; no filesystem workaround was used. The
+Feature team was asked to provide corrected Task revisions and confirmation
+that the prior TBD acceptance, paths, test-plan and scope sections are complete,
+plus the exact ready publication/render receipt, before normal approval and
+guarded dispatch. This request does not assert that those sections remain TBD
+or reopen the cleared activation blocker.
+
+Reviewed the Feature impact inventory against existing `cascade/DESIGN.md`,
+`cascade/boss/DESIGN.md`, `cascade/watchdog/DESIGN.md` and native view
+declarations in the target architecture `views.dsl`. The fixture-only plan
+adds no actors, runtime/data boundaries, component contracts, persistent state
+or implementation symbols. Existing Boss closeout requirements and decisions,
+normal reconciliation, observation refusal and restart/replay coverage remain
+the owners; `cascade-boss-code` and `cascade-watchdog-code` remain the named
+Code views. No DESIGN/model proposal or new Epic decision is required under
+`dec_045/046`. Final source-pin and actual UI navigation evidence remain open;
+this static review does not satisfy them.
+
+Feature 005 was asked for the accountable owner, next action and ETA or exact
+approval blocker. Feature 001/002 follow-ups were enqueued for current original
+recovery identities, conflict-fix/source/target pins and durable reconciliation
+results after the earlier `pending_feature_result` responses. No recovery
+success, new action, generation reset or acceptance is inferred. Existing
+duplicate inventory remains the last confirmed disposition; this checkpoint
+creates no competing assignment.
+
+Epic Manager owns closure coordination; Feature 005 Lead/Architect own Task
+contracts, plan approval and supervised correction/verifier sequencing. The
+next checkpoint is approved planning evidence and corrected Task pins, followed
+by the independently verified integrated candidate. No credible closure ETA is
+available before that evidence. F1–F5, provenance/current authority, live
+GitHub, human merge, accepted CI, recovery authorization, shared Boss failures,
+contention and native navigation/UI gaps remain separately open. Proceed to
+the Epic PR lane only when the applicable gates pass.
+
+Only this planning handoff changed. No runtime tests were rerun because no
+runtime, fixture, DESIGN or C4 bytes changed. Verification: `git diff --check`.
+The turn releases the integration checkout for supervised child progress.
