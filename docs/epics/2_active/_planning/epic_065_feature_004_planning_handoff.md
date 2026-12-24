@@ -999,3 +999,73 @@ design edit, model change, render or architecture publication is warranted.
 Final Feature architecture reconciliation and all existing F1–F5,
 provenance/current-authority, recovery-actor, live GitHub, UI, human and
 accepted-CI gates remain open. No product tests were rerun at Epic level.
+
+## Manager relay: independent audit findings and guarded correction
+
+Request `feat004-audit-d233-epic_065` reports `audit065004004-holds` on
+candidate `d2339462d3f344e442d36ded8ddec412fda9c2fd` against baseline
+`6258ab3f471ad27a9efcefdb02dfd1c031a540c9`. Epic Git inspection confirms
+distinct trees `e8c0fd23cdd0ad5f4c411400b631babd349e8ec4` and
+`ef18ee5b4f070c919657166652024c13657e348c`, respectively. Test outcomes
+below remain child-reported; Epic did not rerun them or infer acceptance.
+
+- Fifteen Boss failures are reported on both revisions, plus candidate-only
+  `tests/boss/test_completion_reconcile.py::test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`.
+  That test file is unchanged between these revisions. Its fixture stores
+  accepted SHA metadata and advances the target branch; source inspection
+  alone does not establish the first causal divergence or a valid correction.
+- Both revised stacked controls reportedly pass. Both loaded original-10-second
+  admissions reportedly return false before push, with measured elapsed times
+  15.282/15.289 seconds. Preserve the command, stage boundaries, load conditions
+  and paired results; these elapsed values neither extend the bound nor establish
+  a deterministic production cause. Epic `dec_039` remains authoritative.
+- Architecture snapshot waiting expires before component selection. This does
+  not verify native Code navigation or the delivered UI interaction. Missing
+  Impeccable/native-context evidence and independent UI acceptance remain open
+  under `dec_040/041`.
+
+Feature Lead/Architect must disposition the candidate-only finding through the
+ordinary guarded correction workflow. Return the first causal divergence and
+exact evidence contract. If the fixture omits required accepted-merge/CI proof,
+correct it using real applicable evidence and retain missing-proof, wrong-target,
+stale-generation and failed-check controls. Do not weaken the production closeout
+predicate to accept SHA metadata alone. Any production correction requires owned
+scope and impact review, with final DESIGN/native Code reconciliation. Deduplicate
+against existing work, name the authorized correction Task and candidate/tree,
+and retain Task 004 as independent verifier rather than implementer of its own
+finding. Task 004 reruns the exact final integrated candidate and records explicit
+dispositions for the candidate-only failure and all fifteen shared failures.
+No new Task, accepted-work reopening or correction implementation is authorized
+by this evidence relay.
+
+Canonical `list_children` confirms Features 001–003 completed and Feature 004
+active. The Epic contract retains Feature 004 Task 004 as the sole integrated
+Feature 002 F1–F5 fallback. Feature 002 was asked to confirm any existing
+successor/duplicate IDs and lifecycle state; no reply or fresh duplicate inventory
+is established in this turn. Completed state does not discharge F1–F5 acceptance.
+F3 authenticated historical provenance and separate current authority, F5 live
+GitHub/human acceptance, recovery authorization and accepted-merge CI remain open.
+
+Messages to Features 002 and 004 were queued. Relays to `epic_061`, `epic_066`
+and `epic_070` each returned `communication is scoped to direct parent or child`;
+external delivery is not established. Epic has no parent in its canonical
+metadata. The supervisor/operator must relay this handoff and obtain exact
+overlapping Feature/Task IDs, lifecycle state, owners and dispositions before
+any duplicate work is assigned. Preserve the existing boundaries: 061 owns
+delivery/review simplification, 066 ancestry/external-Git reconciliation, 070
+multi-Epic coordination, and 065 original-review recovery/publication.
+
+Live-authority requests remain metadata-only through the supervisor and
+repository/credential custodian: authorized disposable original PR, exact refs
+and SHAs, source-only permission, cleanup owner and production actor/credential/
+policy binding. No credentials belong in messages; no live action or external
+custodian acknowledgement is established here.
+
+This relay applies existing decisions and changes no canonical contract, source,
+architecture or lifecycle state. Reviewed the Epic sequencing/fallback contract,
+the Boss closeout predicate in `cascade/boss/DESIGN.md`, the repository UI adapter
+and existing full-stack handoffs. Landscape/context responsibilities, containers,
+components, native Code declarations and normal/refusal/restart behavior are
+unchanged by this evidence-only record, so no DESIGN/model edit or architecture
+publication is warranted. Final implementation reconciliation remains with the
+Feature. No new decision or spec revision was needed; no runtime tests rerun.

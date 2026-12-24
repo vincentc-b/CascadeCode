@@ -1742,3 +1742,36 @@ C4 and native Code views remain accurate, so no architecture publication is
 warranted. Feature 004 is active without a supervisor incident; all F1–F5,
 provenance/current-authority, recovery-actor, live GitHub and accepted-CI gates
 also remain open. No product tests were rerun at Epic level.
+
+## Manager relay: candidate-only audit failure and cross-Epic delivery blocker
+
+Feature 004 reports `audit065004004-holds` at `d2339462d` against `6258ab3f4`:
+fifteen shared Boss failures plus candidate-only
+`test_reconcile_completes_only_after_accepted_merge_reaches_epic_target`, two
+passing revised stacked controls, loaded original-bound admission refusals
+before push and an architecture snapshot timeout before component selection.
+Epic verified distinct Git trees and that the candidate-only test file is
+unchanged; test results and causal attribution remain child evidence.
+
+Feature 004 Lead/Architect owns guarded correction/disposition, deduplication
+and exact corrected pins. Task 004 independently reruns the final integrated
+candidate and dispositions every material finding. Preserve actual accepted
+merge/CI proof and negative controls; neither SHA metadata nor a fixture repair
+waives closeout. Existing `dec_039–041`, original bounds, UI gaps and all
+provenance/authority/live/human/CI holds remain. No new Task or accepted-work
+reopening is authorized. See the [full audit relay](epic_065_feature_004_planning_handoff.md#manager-relay-independent-audit-findings-and-guarded-correction).
+
+Canonical children confirm Features 001–003 completed and Feature 004 active.
+Feature 004 Task 004 remains the single integrated Feature 002 F1–F5 fallback;
+Feature 002 was asked for exact successor/duplicate IDs and state. Messages to
+Features 002/004 were queued. Direct relays to Epics 061/066/070 were denied by
+the immediate-family communication guard. Supervisor/operator relay and those
+owners' duplicate inventories remain outstanding; external delivery is not
+claimed. The required metadata-only disposable-review authority tuple and
+custodian acknowledgement remain external prerequisites, with credentials
+retained in the production path.
+
+This evidence-only relay changes no architecture level, implementation,
+canonical spec or lifecycle state. Existing Boss closeout design, UI adapter
+and Epic contract were reviewed; no DESIGN/C4 publication or new decision is
+warranted. No runtime tests rerun; whitespace verification belongs in closeout.
