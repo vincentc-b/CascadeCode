@@ -39,6 +39,13 @@ itself, use `python -m pip install -e '.[dev]'` from this checkout instead.
 
 ### Run the recovery contract locally
 
+For a quick delivery check, run
+`python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py`.
+The [scripted two-Feature journey](tests/lifecycle/README.md) uses a disposable
+Git repository, real validation and a simulated forge. It requires no provider
+credentials. Each Task must fail a check, fix it and reach the temporary
+main branch through automatic delivery.
+
 The `Recovery contract` check exercises the real-repository owner journey,
 cumulative incident budgets, provider admission, review publication and
 independent postchecks. From a fresh checkout, reproduce the CI selection with
@@ -62,6 +69,9 @@ timeout --kill-after=10s 8m \
     tests/watchdog/test_audit_investigation.py \
     tests/watchdog/test_parent_lifecycle_postcheck.py \
     tests/feature/test_publication.py::test_review_recovers_remote_creation_before_local_registry_write \
+    tests/lifecycle/test_approval_to_rollup_scenario.py \
+    tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
+    tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \
     --tb=short
 ```
 

@@ -78,8 +78,12 @@ def seed_lifecycle_scenario(
     reset_epic_close_prompt_surfaces()
 
     root = make_repo(tmp_path, git=git, parallelism=4)
+    (root / ".gitignore").write_text(
+        ".cascade/\ndocs/_queue/\ndocs/_war_room/chat/\n__pycache__/\n.pytest_cache/\n",
+        encoding="utf-8",
+    )
     enable_scenario_automation(root)
-    configure_dispatch_provider(monkeypatch, root)
+    selection = configure_dispatch_provider(monkeypatch, root)
     add_doc(
         root,
         id=ids.epic,
@@ -88,7 +92,12 @@ def seed_lifecycle_scenario(
         status="ready_to_plan",
     )
     commit_board(root, message="lifecycle scenario seed")
-    assert activate_epic(ids.epic, "human", root=root).ok
+    activated = activate_epic(
+        ids.epic, "human", root=root, accepted_selection=selection,
+        expected_document_revision=read_doc(ids.epic, root=root).sha,
+    )
+    assert activated.ok, activated.reason
+    assert read_doc(ids.epic, root=root).meta.models == selection.models
     write_stacked_pr_enabled(ids.epic, False, root=root)
     # Activation scrubs inherited child specs. Seed the plan in the live Epic
     # checkout, where approval and subsequent dispatch expect its owner.

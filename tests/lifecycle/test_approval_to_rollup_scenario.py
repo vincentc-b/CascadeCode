@@ -10,7 +10,11 @@ import pytest
 
 from cascade.automation import advance_work, reconcile_approval_dispatch, reset_automation_memory
 from cascade.board.store import read_doc
-from cascade.boss.merge import merge_task_branch
+from cascade.task.execution import execution_view
+from cascade.task.io_tools import swe_write
+from cascade.task.git_tools import swe_commit, swe_run_tests
+from cascade.task.wiring import on_tests_finished
+from cascade.task_rollup import pending_task_merges, queued_delivery_evidence
 from cascade.boss.rollup import try_complete_feature
 from cascade.boss.epic_complete import reset_epic_close_prompt_surfaces
 from cascade.completion_reconcile import reconcile_completion_with_prompts
@@ -22,7 +26,6 @@ from cascade.watchdog import dispatch_feature, read_events
 from cascade.workspace.integration_worktree import integration_worktree_path
 from tests.test_epic_review_state import _green_post_merge_ci
 from tests.lifecycle.scenario import (
-    commit_task_run,
     epic_ready_to_close_toast_count,
     feature_completed_count,
     follow_feature_blocked_in_backlog,
@@ -54,7 +57,7 @@ def _assert_rollup_blocked(scenario, feature_id: str, blocker: str) -> None:
         assert task_dispatched_count(ids.task_follow, root=root) == 0
 
 
-def _close_feature_review_and_rollup(scenario, feature_id: str) -> dict[str, list[str]]:
+def _close_feature_review_and_rollup(scenario, feature_id: str, forge) -> dict[str, list[str]]:
     root, ids = scenario.root, scenario.ids
     # Preserve the original closed-only fixture as a negative contract.
     write_scenario_open_review(scenario, feature_id, closed=True)
@@ -100,7 +103,7 @@ def _close_feature_review_and_rollup(scenario, feature_id: str) -> dict[str, lis
         "source_revision": source,
         "target_revision": merge,
         "merge_sha": merge,
-        "post_merge_ci": {"state": "green", "merge_sha": merge, "observed_target_sha": merge},
+        "post_merge_ci": _green_post_merge_ci(merge, merge),
     }
     # A delayed callback and a current callback with mismatched identity
     # must both leave the current generation unaccepted.
@@ -119,6 +122,8 @@ def _close_feature_review_and_rollup(scenario, feature_id: str) -> dict[str, lis
         assert dispatch_feature(ids.feature_follow, "boss", root=root).reason == "feature_awaiting_merge"
     assert feature_completed_count(ids.epic, feature_id, root=root) == 0
 
+    # Every subsequent observation must see the same accepted generation.
+    forge[current["url"]] = snapshot
     assert review.record_feature_review_evidence(feature_id, snapshot, root=root)
     current = review.review_record_for_feature(feature_id, root=root)
     assert review._accept_current_review_generation(feature_id, current, snapshot, root=root)
@@ -137,14 +142,16 @@ def _close_feature_review_and_rollup(scenario, feature_id: str) -> dict[str, lis
     _git(epic_checkout, "merge", "--ff-only", merge)
     _git(root, "merge-base", "--is-ancestor", merge, target_branch)
     _git(root, "merge-base", "--is-ancestor", source, target_branch)
-    assert review.feature_delivery_view(feature_id, root=root)["blocker"] == "completion_event_missing"
+    # Synchronizing Git alone cannot clear the durable wait. Re-observe before release.
+    assert review.review_record_for_feature(feature_id, root=root)["acceptance_wait"] == "verify_epic_integration"
+    assert feature_completed_count(ids.epic, feature_id, root=root) == 0
     result = reconcile_completion_with_prompts(root=root)
     assert review.feature_delivery_view(feature_id, root=root)["phase"] == "verified_integrated"
     return result
 
 
 
-def _install_epic_review_observation(monkeypatch, scenario) -> None:
+def _install_epic_review_observation(monkeypatch, scenario) -> dict[str, dict]:
     """Accept the actual published Epic through a disposable local forge remote."""
     root, ids = scenario.root, scenario.ids
     mr = MergeRequest(
@@ -154,8 +161,10 @@ def _install_epic_review_observation(monkeypatch, scenario) -> None:
     live = {"state": "open", "merge_sha": None}
     ensure_epic_review = review.ensure_epic_review
 
+    forge = {mr.url: live}
+
     def snapshot(_root, observed, **_kwargs):
-        return live if observed.url == mr.url else {"state": "open"}
+        return forge.get(observed.url, {"state": "open"})
 
     def create_review(*_args, **_kwargs):
         reviewer = root.parent / "epic-reviewer"
@@ -179,10 +188,6 @@ def _install_epic_review_observation(monkeypatch, scenario) -> None:
         return mr
 
     remote = root.parent / "epic-forge.git"
-    # Runtime queues and checkpoint files belong to the isolated supervisor,
-    # and must be excluded from the operator/reviewer checkout inspection.
-    with (root / ".git/info/exclude").open("a", encoding="utf-8") as exclude:
-        exclude.write("\n.cascade/\ndocs/_queue/\n")
 
     def publish_and_observe(epic_id, *, root):
         # Only create the remote once the ordinary Epic readiness gate permits
@@ -203,10 +208,47 @@ def _install_epic_review_observation(monkeypatch, scenario) -> None:
     monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
     monkeypatch.setattr(review, "ensure_epic_review", publish_and_observe)
 
-def _merge_scenario_task(scenario, task_id: str, *, rel: str) -> None:
-    commit_task_run(task_id, rel=rel, content=f"{task_id}\n")
-    result = merge_task_branch(task_id, root=scenario.root)
-    assert result.ok, result.reason
+    return forge
+
+
+def _scripted_swe(scenario, task_id: str, *, rel: str) -> None:
+    """Replace only the SWE decisions. Use real commits, validation and queued delivery."""
+    root = scenario.root
+    run = get_task_run(task_id)
+    assert run is not None
+
+    def write(path: str, content: str) -> None:
+        swe_write(path, content, task_id=task_id, task_run=run, root=root)
+
+    write(
+        f"test_{task_id}.py",
+        "from pathlib import Path\n\n"
+        f"def test_delivery():\n    assert Path('{rel}').read_text().strip() == '{task_id}'\n",
+    )
+
+    def validate():
+        result = swe_run_tests(task_id=task_id, task_run=run, root=root)
+        on_tests_finished(task_id, result, root=root)
+        return result
+
+    write(rel, "unfinished\n")
+    swe_commit("Add a failing delivery check", task_id=task_id, task_run=run, root=root)
+    red = validate()
+    assert red["exit_code"] == 1 and "test_delivery" in red["output"], red
+    assert task_id not in pending_task_merges(root)
+    assert queued_delivery_evidence(task_id, root=root) is None
+
+    write(rel, task_id + "\n")
+    head = swe_commit("Implement the tiny delivery", task_id=task_id, task_run=run, root=root)
+    green = validate()
+    assert green["exit_code"] == 0, green
+    assert green["final_validation"]["deliverable_sha"] == head
+    assert queued_delivery_evidence(task_id, root=root) == green["final_validation"]
+    assert task_id in pending_task_merges(root)
+    advance_work(root)
+    assert task_id not in pending_task_merges(root)
+    assert read_doc(task_id, root=root).meta.status == "completed"
+    assert execution_view(task_id, root=root)["outcome"] == "succeeded"
 
 
 def test_lifecycle_approval_to_rollup_system_scenario(
@@ -218,7 +260,10 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     ids = scenario.ids
     root = scenario.root
     install_scenario_review_recording(monkeypatch, scenario)
-    _install_epic_review_observation(monkeypatch, scenario)
+    forge = _install_epic_review_observation(monkeypatch, scenario)
+    # Both scripted Tasks only need pytest core. All pushes stay on disk.
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
     reset_epic_close_prompt_surfaces()
 
     # Seeded approvals: gate feature is active; dependency-gated follow stays undispatched.
@@ -229,7 +274,7 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert task_dispatched_count(ids.task_follow, root=root) == 0
     assert get_task_run(ids.task_gate) is not None
 
-    with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board") as resp:
+    with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board", timeout=30) as resp:
         board_payload = json.loads(resp.read().decode())
     active_feature_ids = {
         row["id"] for row in board_payload["features"].get("2_active", [])
@@ -241,7 +286,7 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert ids.feature_follow in backlog_feature_ids
 
     # Task merge opens review; terminal feature rollup stays blocked on the open MR.
-    _merge_scenario_task(scenario, ids.task_gate, rel="gate.txt")
+    _scripted_swe(scenario, ids.task_gate, rel="gate.txt")
     reconcile_completion_with_prompts(root=root)
     gate = read_doc(ids.feature_gate, root=root)
     assert gate.meta.status == "completed"
@@ -251,7 +296,7 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert follow_feature_blocked_in_backlog(scenario)
     assert ready_to_plan_event_count(ids.feature_follow, root=root) == 0
 
-    gate_rollup = _close_feature_review_and_rollup(scenario, ids.feature_gate)
+    gate_rollup = _close_feature_review_and_rollup(scenario, ids.feature_gate, forge)
     assert gate_rollup["features"] == [ids.feature_gate]
     assert feature_completed_count(ids.epic, ids.feature_gate, root=root) == 1
 
@@ -267,12 +312,12 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert task_dispatched_count(ids.task_follow, root=root) == 1
 
     # Follow feature: same task-then-review ordering and merge-gated rollup.
-    _merge_scenario_task(scenario, ids.task_follow, rel="follow.txt")
+    _scripted_swe(scenario, ids.task_follow, rel="follow.txt")
     reconcile_completion_with_prompts(root=root)
     assert feature_review_pending(ids.feature_follow, root=root)
     assert feature_completed_count(ids.epic, ids.feature_follow, root=root) == 0
 
-    follow_rollup = _close_feature_review_and_rollup(scenario, ids.feature_follow)
+    follow_rollup = _close_feature_review_and_rollup(scenario, ids.feature_follow, forge)
     assert follow_rollup["features"] == [ids.feature_follow]
     assert follow_rollup["epics"] == [ids.epic]
     assert feature_completed_count(ids.epic, ids.feature_follow, root=root) == 1
@@ -280,6 +325,19 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert epic.meta.status == "completed"
     assert epic.meta.path.parent.name == "3_completed"
     assert epic_ready_to_close_toast_count(ids.epic, root=root) == 0
+
+    assert _git(root, "rev-parse", "main") == _git(root, "rev-parse", "origin/main")
+    with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board", timeout=30) as response:
+        final = json.load(response)
+    for tier, expected in (
+        ("epics", {ids.epic}),
+        ("features", {ids.feature_gate, ids.feature_follow}),
+        ("tasks", {ids.task_gate, ids.task_follow}),
+    ):
+        assert {row["id"] for row in final[tier]["3_completed"]} == expected
+        assert not final[tier]["2_active"]
+    for name, task in (("gate", ids.task_gate), ("follow", ids.task_follow)):
+        assert _git(root, "show", f"main:{name}.txt") == task
 
     # Simulated restart: reconciliation stays idempotent.
     reset_automation_memory()

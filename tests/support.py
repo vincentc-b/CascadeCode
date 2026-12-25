@@ -367,19 +367,20 @@ def accepted_activation_selection(monkeypatch, root: Path):
     )
 
 
-def configure_dispatch_provider(monkeypatch, root: Path) -> None:
-    """Add a provider default and discovery to a fresh fixture's configuration."""
+def configure_dispatch_provider(monkeypatch, root: Path):
+    """Configure deterministic discovery and return the matching team selection."""
     with (root / "cascade.toml").open("a", encoding="utf-8") as config:
         config.write(
             '\n[providers]\ndefault = "codex"\n[providers.codex]\n'
             'epic = "accepted-model"\nfeature = "accepted-model"\ntask = "accepted-model"\n'
         )
-    accepted_activation_selection(monkeypatch, root)
+    selection = accepted_activation_selection(monkeypatch, root)
     from cascade.agent.discovery.inventory import get_provider_inventory
 
     monkeypatch.setattr(
         "cascade.war_room.serialize.get_provider_inventory", get_provider_inventory
     )
+    return selection
 
 
 def configure_planning_selection(doc, *, root: Path, selection) -> None:

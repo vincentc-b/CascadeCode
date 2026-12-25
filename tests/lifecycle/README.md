@@ -1,6 +1,10 @@
-# Lifecycle sandbox scenario (feat_004)
+# Scripted Feature delivery test
 
-Repeatable, disposable pytest coverage for approval → dependency gating → dispatch → task merge → open review → feature rollup → restart reconciliation → epic rollup. Implemented in tasks **task_009** (fixtures) and **task_010** (end-to-end scenario).
+The [Recovery contract](../../.github/workflows/recovery-contract.yml) runs
+the two-Feature journey on pull requests and pushes to main and Epic branches.
+It also runs the War Room activation and interrupted local delivery tests.
+The latter interrupts the handoff between a completed Feature and the Epic
+branch and checks that reconciliation announces completion exactly once.
 
 ## Prerequisites
 
@@ -41,26 +45,31 @@ Pytest uses disposable directories under `tmp_path`; fixtures tear down automati
 | `feat_091` | Follow feature (`depends_on: feat_090`) |
 | `task_090` / `task_091` | Tasks under each feature |
 
-Public entry points used: `activate_epic`, `approve_feature`, `reconcile_approval_dispatch`, `merge_task_branch`, `reconcile_completion_with_prompts`, `advance_work`, and War Room `GET /api/board`.
+## What must happen
 
-Agent boot and real forge I/O are **not** invoked: `quiet_lifecycle_dispatch` stubs dispatch, and review MRs are recorded in `.cascade/reviews.json` via test helpers.
+1. Activation saves the deterministic team models. Both Features are approved.
+   Only the first Task starts. The War Room HTTP board shows the waiting Feature.
+2. The scripted SWE uses `swe_write`, `swe_commit` and `swe_run_tests` inside
+   the real Task worktree. Its tiny file initially contains the wrong value.
+   Pytest must report an assertion failure. The result handler must leave the
+   merge queue empty.
+3. The SWE fixes the file and runs the same check. The queue must identify
+   the tested commit and Feature base. A production `advance_work` pass must
+   consume it and the execution must succeed.
+4. The fake forge models an open review, a closed flag without proof, an old
+   generation, mismatched evidence and an accepted merge. The second Feature
+   must wait for the correct merge on the Epic branch and fresh verification.
+5. The second Task makes its own change through the same gates. A local
+   reviewer clone merges the Epic into a disposable bare remote. The operator
+   checkout and remote main must match, contain both files and show the Epic,
+   both Features and both Tasks completed on the HTTP board.
+6. Clear automation memory and reconcile again. Each Task dispatch, Feature
+   completion and Epic completion must still have exactly one event.
 
-## Lifecycle checkpoints
-
-The system scenario test (`test_lifecycle_approval_to_rollup_system_scenario`) asserts behavior at these boundaries:
-
-1. **Approval** — Both features are approved; gate feature is **active**, follow stays in backlog.
-2. **Dependency gating** — Follow feature has **no** `FeatureReadyToPlan` / `TaskDispatched` events; manual dispatch of blocked follow is refused.
-3. **Dispatch (gate)** — Gate task was dispatched exactly once; an active task run exists.
-4. **War Room board** — `/api/board` lists gate under active features and follow under backlog.
-5. **Task merge (gate)** — Merging `task_090` completes the gate feature on disk; **open feature review** blocks epic feature rollup until the MR is closed.
-6. **Review close + rollup (gate)** — Closing the recorded review rolls gate completion into the epic (`FeatureCompleted` on the epic stream).
-7. **Dispatch (follow)** — `reconcile_approval_dispatch` releases follow feature and task **once**; repeated reconcile after `reset_automation_memory()` does not duplicate dispatch.
-8. **Task merge + review (follow)** — Same merge-then-review ordering; rollup blocked until review closes.
-9. **Epic rollup** — After follow review closes, both features count toward the epic and an `epic_ready_to_close` toast is emitted once.
-10. **Restart reconciliation** — After `reset_automation_memory()`, `advance_work` and `reconcile_completion_with_prompts` are **idempotent** (no extra dispatch or rollup).
-
-Setup-only tests in `test_scenario_setup.py` cover seed/teardown safety, blocked dispatch, dependency release, War Room reads, and review-registry idempotence.
+The fixture scripts the plan, approvals, agent choices and forge responses.
+It drives automation passes directly. It does not launch a model, use real
+GitHub credentials, rely on wall-clock polling or restart a supervisor process.
+The test checks the server through HTTP. Browser controls have separate tests.
 
 ## Cleanup and troubleshooting
 
@@ -72,14 +81,6 @@ Setup-only tests in `test_scenario_setup.py` cover seed/teardown safety, blocked
 | Import errors for `cascade` | Package not installed | `pip install -e ".[dev]"` from repo root |
 
 Fixtures always call `teardown_lifecycle_scenario()` after each test; no manual cleanup is required for CI or local pytest runs.
-
-## Known limitations (by design)
-
-- **No live agent or Cursor boot** — dispatch is stubbed so CI stays deterministic and fast.
-- **No real GitHub/GitLab forge** — merge requests are simulated in `.cascade/reviews.json`.
-- **Open merge requests browser flow** — `test_open_reviews_browser_flow.py` drives the shared `open_reviews_pane.js` helpers against the lifecycle War Room (empty → open review with link/context → close → empty), plus a local failure-state case. No Playwright driver.
-- **No full-browser walkthrough** — board state is still checked via HTTP API and store/events outside the open-reviews pane flow.
-- **Single scripted path** — one gate/follow dependency chain, not an exhaustive lifecycle matrix.
 
 ## Related code
 
