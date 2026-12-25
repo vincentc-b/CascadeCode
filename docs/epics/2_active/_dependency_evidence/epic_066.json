@@ -175,6 +175,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_87ad4374f9752a1dbba0ac016dd7c7e935f1d9a3fd9ec5af50ad799c493cd2ef",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:741807885354fadc1e883eb205c34d9dff92a8800503f9e9a5d249d090c85ace",
+      "recipe_revision": "sha256:29419abd4c1921cff5d9b9868e4bb3c7861d0415c292ba2be66c0eeedf3e40a1",
+      "exact_operation": "/opt/conda/bin/python3.12 -c \"from importlib.metadata import version; print(version('pyyaml'))\"",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-25T22:30:53.355014+00:00",
+      "completed_at": "2026-12-25T22:30:55.659833+00:00",
+      "result": "succeeded",
+      "redacted_output": "6.0.3\n",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
