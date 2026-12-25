@@ -5246,6 +5246,26 @@ def _proven_acceptance(record: dict[str, object], trunk: Path) -> bool:
     )
 
 
+def _retired_feature_review(
+    trunk: Path, board: BoardIndex, registered: set[str], feature_id: str, record: dict,
+) -> bool:
+    """Skip polling only closed, directly targeted history already on operator trunk."""
+    if record.get("closed") is not True or feature_id in registered:
+        return False
+    feature = board.by_id.get(feature_id)
+    epic = board.by_id.get(feature.parent) if feature and feature.parent else None
+    if (not epic or epic.tier != "epic" or epic.id in registered
+            or record.get("target_branch") != integration_branch("epic", epic.id)
+            or _review_target_epic(record) != epic.id
+            or record.get("source_branch") != integration_branch("feature", feature_id)):
+        return False
+    return all(
+        meta.status == "completed" and meta.path.parent.name == "3_completed"
+        and meta.path.parents[3].resolve() == trunk and not is_trunk_pointer(meta)
+        for meta in (feature, epic)
+    )
+
+
 def reconcile_feature_review_completions(
     root: Path, *, feature_ids: set[str] | None = None,
     observed: dict[str, tuple[dict[str, object], dict[str, object]]] | None = None,
@@ -5265,6 +5285,16 @@ def reconcile_feature_review_completions(
         and (feature_ids is None or fid in feature_ids)
     }
     observed = observed or {}
+    if feature_ids is None and rows:
+        from cascade.workspace.integration_worktree import load_registry_readonly
+
+        registered = {entry.work_id for entry in load_registry_readonly(trunk)}
+        rows = {
+            fid: row for fid, row in rows.items()
+            if fid in observed or not _retired_feature_review(trunk, inventory, registered, fid, row)
+        }
+    if not rows:
+        return []
     with ThreadPoolExecutor(max_workers=4) as pool:
         observations = {
             fid: pool.submit(_read_merge_observation, trunk, row)

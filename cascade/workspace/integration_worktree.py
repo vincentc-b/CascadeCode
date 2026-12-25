@@ -400,6 +400,32 @@ def cancel_integration_worktree(
     return CancellationTeardownResult(True, "complete")
 
 
+def _verified_epic_planning_tip(trunk: Path, epic_id: str, branch: str) -> str | None:
+    """Permit only a linear, notes-only tail above the actual reviewed merge parent."""
+    from cascade.review import epic_review_snapshot
+
+    review = epic_review_snapshot(epic_id, root=trunk)
+    if not review or not review.verified_closure or review.source_branch != branch:
+        return None
+    merge = review.accepted_merge_sha
+    if not merge or _git(trunk, "merge-base", "--is-ancestor", merge, "HEAD", check=False).returncode:
+        return None
+    parents = _git(trunk, "show", "-s", "--format=%P", merge).stdout.split()
+    if len(parents) != 2:
+        return None
+    source = parents[1]
+    tip = _git(trunk, "rev-parse", "--verify", f"refs/heads/{branch}").stdout.strip()
+    if _git(trunk, "merge-base", "--is-ancestor", source, tip, check=False).returncode:
+        return None
+    tail = f"{source}..{tip}"
+    if _git(trunk, "rev-list", "--merges", "-1", tail).stdout.strip():
+        return None
+    files = _git(trunk, "log", "--format=", "--no-renames", "--name-only", "-z", tail)
+    paths = [path for path in files.stdout.split("\0") if path]
+    note = rf"docs/epics/2_active/_planning/{re.escape(epic_id)}_[a-zA-Z0-9_-]+\.md"
+    return tip if paths and all(re.fullmatch(note, path) for path in paths) else None
+
+
 def retire_integration_worktree(
     kind: IntegrationKind,
     work_id: str,
@@ -438,8 +464,13 @@ def retire_integration_worktree(
         kind, work_id
     ):
         return False
+    planning_tip = None
     if not merge_confirmed and not _branch_merged_into(trunk, entry.branch, merged_into):
-        return False
+        if kind != "epic" or merged_into != "HEAD":
+            return False
+        planning_tip = _verified_epic_planning_tip(trunk, work_id, entry.branch)
+        if not planning_tip:
+            return False
 
     present, locked = _listed_worktree_state(trunk, entry.path)
     if locked:
@@ -478,6 +509,12 @@ def retire_integration_worktree(
         return False
 
     def remove_checkout_and_registration() -> None:
+        if planning_tip:
+            # Preserve the unreviewed notes on the original branch. Never reset it.
+            if (_git(trunk, "rev-parse", entry.branch).stdout.strip() != planning_tip
+                    or head_sha(entry.path) != planning_tip
+                    or _git(entry.path, "branch", "--show-current").stdout.strip() != entry.branch):
+                raise RuntimeError("Epic planning checkout changed during retirement")
         if entry.path.exists():
             removed = _git(trunk, "worktree", "remove", str(entry.path), check=False)
             if removed.returncode != 0:

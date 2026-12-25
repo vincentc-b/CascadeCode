@@ -1977,6 +1977,33 @@ code_dashboard_router = element "WarRoomRequestHandler.do_GET" "Method" "Routes 
     }
 }
 
+code_dashboard_changes = element "checkLocalChanges" "Function" "Polls a local revision hint in visible tabs and coalesces changed revisions through the ordinary board loader." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.changes"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "checkLocalChanges"
+    }
+}
+
+code_dashboard_revision = element "board_revision" "Function" "Fingerprints local ledger and directory metadata without contacting the forge or acquiring lifecycle locks." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.revision"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/local_changes.py"
+        "cascade.sourceSymbol" "board_revision"
+    }
+}
+
+code_dashboard_close_worker = element "WarRoomHTTPServer.start_close" "Method" "Joins repeated requests to one drain-tracked close worker. Only canonical lifecycle evidence authorizes completion." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.close-worker"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomHTTPServer.start_close"
+    }
+}
+
 code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time, briefly waits for a finishing read and returns 503 with Retry-After when busy. Holds the slot through disconnect and response completion." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-gate"
@@ -2247,6 +2274,30 @@ dashboard_chat_compose_to_post = code_dashboard_chat_compose -> code_dashboard_p
 dashboard_chat_compose_to_transcript_ui = code_dashboard_chat_compose -> code_dashboard_transcript_ui "Refreshes Historical after the write is acknowledged" {
     properties {
         "cascade.semanticId" "relationship.dashboard-chat-compose-to-transcript-ui"
+    }
+}
+
+dashboard_changes_to_revision = code_dashboard_changes -> code_dashboard_revision "Reads a local change hint through the loopback API" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-changes-to-revision"
+    }
+}
+
+dashboard_changes_to_board_refresh = code_dashboard_changes -> code_dashboard_board_refresh "Requests a current projection after a change" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-changes-to-board-refresh"
+    }
+}
+
+dashboard_post_to_close_worker = code_dashboard_post -> code_dashboard_close_worker "Submits a human close request" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-post-to-close-worker"
+    }
+}
+
+dashboard_changes_to_close_worker = code_dashboard_changes -> code_dashboard_close_worker "Rejoins current close progress using a bounded receipt" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-changes-to-close-worker"
     }
 }
 

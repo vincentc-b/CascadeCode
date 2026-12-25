@@ -190,3 +190,23 @@ def test_fresh_lease_fences_restart_even_when_owner_pid_is_dead(tmp_path: Path) 
 
     assert execution_lease_is_live("task_001", root=root, now=started + timedelta(seconds=30))
     assert not execution_lease_is_live("task_001", root=root, now=started + timedelta(minutes=3))
+
+
+def test_validation_activity_is_attempt_scoped_and_cleared_on_failure(tmp_path):
+    from cascade.task.execution import validation_activity
+
+    root = make_repo(tmp_path, git=False)
+    mark_running("task_001", root=root)
+    try:
+        with validation_activity("task_001", root=root):
+            assert execution_view("task_001", root=root)["validation_started_at"]
+            raise OSError("check interrupted")
+    except OSError:
+        pass
+    after = execution_view("task_001", root=root)
+    assert "validation_started_at" not in after
+    assert after["last_validation_seconds"] >= 0
+    with validation_activity("task_001", root=root):
+        mark_terminal("task_001", "failed", root=root)
+        mark_queued("task_001", root=root)
+    assert "last_validation_seconds" not in execution_view("task_001", root=root)

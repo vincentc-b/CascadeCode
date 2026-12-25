@@ -1,5 +1,62 @@
 # War Room design
 
+## Local progress and long-running closeout
+
+**REQ-WARROOM-PROGRESS-001**. The selected Task shows the recorded phase,
+attempt and last heartbeat age. A live lease indicates worker availability.
+Only an observed [validation interval](../task/DESIGN.md#validation-activity)
+identifies a running check. The board names unmet dependencies, merge conflicts,
+parent-turn waits and local edits separately. An operator can draft a request
+to the owning Feature without sending it or changing retry eligibility.
+
+**DEC-WARROOM-PROGRESS-001**. [checkLocalChanges](static/war_room.js) samples
+[board_revision](local_changes.py) on a visible tab after a 750 ms delay.
+The hint covers atomic ledger replacements, board column moves and loose branch
+ref updates, plus [process-local team activity](../workspace/kickoff.py). It carries no command authority. A change requests one focused
+board projection through the existing shared reader. Ordinary polling catches
+missed changes, elapsed time and in-place edits. The server probes lifecycle
+lock availability before admitting an expensive board scan. A busy response
+keeps the last rendered board visible. GitHub observation stays with the
+existing review workers.
+
+**REQ-WARROOM-CLOSE-001**. A human close with `background: true` returns a
+receipt. [WarRoomHTTPServer.start_close](server.py) joins repeated requests for
+the same Epic and reports a busy worker for another Epic. Drain tracking includes
+the worker. The latest 16 receipts are process-local. Reloading the board can
+rejoin the running request through `GET /api/local-changes`. A missing receipt
+requires a fresh board read. Durable recovery starts when the
+[canonical close command](../boss/epic_complete.py) records scoped human intent.
+
+```mermaid
+sequenceDiagram
+    participant UI as War Room
+    participant HTTP as Loopback server
+    participant Worker as Close worker
+    participant Boss
+    UI->>HTTP: Confirm close
+    HTTP->>Worker: Start once or join
+    HTTP-->>UI: Accepted with job ID
+    Worker->>Boss: Recheck children, review and retirement
+    loop While running
+        UI->>HTTP: Read receipt
+        HTTP-->>UI: Current status
+    end
+    Boss-->>Worker: Completion or outstanding prerequisite
+    UI->>HTTP: Read result and refresh board
+```
+
+The dashboard Code view links the browser check, local revision reader and
+worker admission. [HTTP concurrency tests](../../tests/war_room/test_http_read.py)
+and [browser journeys](../../tests/war_room/test_ui_render.py) cover this boundary.
+
+### Pinned architecture selections
+
+[The architecture tab](static/architecture_tab.js) waits 180 ms for drill-down
+navigation to settle. [Documentation lookup](architecture_routes.py) verifies
+the selected view and level against the pinned snapshot directly. It does
+not build previous navigation pages to locate the selection. The ordinary
+paged navigation response keeps its metadata limits.
+
 ## Provider-neutral brief authoring
 
 `REQ-WARROOM-BRIEF-001`: New brief templates and submissions use an exact

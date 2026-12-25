@@ -6,6 +6,7 @@
   root.BranchSyncUi = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const REASON_LABELS = {
+    not_a_git_repo: "Branch updates require a Git checkout",
     dirty_index: "Staged changes block update",
     local_changes: "Local changes block update",
     branch_conflict: "Branch conflict",
@@ -80,7 +81,7 @@
       }
     } else {
       summary.classList.add("branch-sync-summary-error");
-      summary.textContent = REASON_LABELS[sync.reason] || sync.reason || "Branch sync unavailable";
+      summary.textContent = REASON_LABELS[sync.reason] || String(sync.reason || "Branch sync unavailable").replaceAll("_", " ");
       if (sync.guidance) summary.title = sync.guidance;
     }
     wrap.appendChild(summary);

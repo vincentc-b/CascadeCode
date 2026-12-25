@@ -60,8 +60,9 @@ function render(review) {
   assert.equal(result.actions.children[0].href, "https://forge.example/pull/17");
   assert.equal(result.actions.children[0].target, "_blank");
   assert.match(result.actions.children[0].rel, /noopener/);
-  assert.match(result.row.children[1].textContent, /Merge CI: green/);
-  assert.match(result.row.children[1].textContent, /Closure: verified/);
+  const facts = result.row.children.find(node => node.tagName === "details").children[1];
+  assert.match(facts.textContent, /Merge CI: green/);
+  assert.match(facts.textContent, /Closure: verified/);
   assert.equal(result.row.innerHTML, undefined);
 }
 
@@ -83,9 +84,11 @@ function render(review) {
   const blocker = result.row.children.find((item) => item.className === "epic-close-blocker");
   assert.equal(blocker.textContent, hostile);
   assert.equal(blocker.innerHTML, undefined);
-  assert.match(result.row.children[1].textContent, /Merge CI: red/);
-  assert.match(result.row.children[1].textContent, /Trunk: failed/);
-  assert.match(result.row.children[2].textContent, /authorize_corrective_scope/);
+  const facts = result.row.children.find(node => node.tagName === "details").children[1];
+  assert.match(result.row.children[1].textContent, /required check failed/);
+  assert.match(facts.textContent, /Merge CI: red/);
+  assert.match(facts.textContent, /Trunk: failed/);
+  assert.match(result.row.children[3].textContent, /Authorize the repair/);
   const finish = result.actions.children.find((item) => item.textContent === "Finish close");
   assert.ok(finish);
   finish.callback();

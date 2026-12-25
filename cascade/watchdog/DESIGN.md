@@ -122,7 +122,11 @@ without accepted current-generation heads, a later generation than the accepted
 one, or an accepted commit absent from the intended target returns
 `feature_awaiting_merge`. [`dispatch_task`](dispatch.py) performs this check for
 ordinary and recovery dispatch because [`retry_task`](../feature/recovery.py)
-re-enters the same canonical boundary. Planning status is unchanged and does not
+re-enters the same canonical boundary. Under the dispatch lock, a retry must
+still refer to the blocked attempt observed during admission. A stale request
+returns `not_retryable` even if a later attempt has also blocked.
+[Concurrent retry tests](../../tests/war_room/test_dispatch_routes.py) exercise
+this race. Planning status is unchanged and does not
 claim that delivery is verified.
 
 In projects requiring planning architecture evidence, Task dispatch also

@@ -690,7 +690,7 @@ def on_task_merged(task_id: WorkId, *, root: Path | None = None) -> None:
         return
     from cascade.completion_reconcile import reconcile_completion_with_prompts
 
-    reconcile_completion_with_prompts(root=repo)
+    reconcile_completion_with_prompts(root=repo, owner_id=task.meta.parent)
 
 
 def _rollup_gates_pass(

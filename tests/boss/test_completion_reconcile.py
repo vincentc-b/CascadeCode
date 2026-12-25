@@ -255,6 +255,25 @@ def test_reconcile_pulled_epic_only_after_its_review_merges(
     assert [row["id"] for row in board["epics"]["2_active"]] == ["epic_001"]
 
     forge_state = "merged"
+    # A forge merge alone cannot authorize completion. Replay the durable
+    # receipt that survives retirement of the integration checkout.
+    assert reconcile_completion(root)["epics"] == []
+    from dataclasses import replace
+    from tests.test_epic_review_state import _green_post_merge_ci
+
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    persist_epic_review_snapshot(
+        "epic_001",
+        replace(
+            review, stage="completed", forge_state="merged", verified_closure=True,
+            generation=1, observation_identity="merged-17", board_fingerprint="board",
+            accepted_merge_sha=sha, observed_target_sha=sha,
+            post_merge_ci=_green_post_merge_ci(sha, sha),
+            sync_receipt={"ok": True, "local_sha": sha, "remote_sha": sha,
+                          "board_fingerprint": "board"},
+        ),
+        root=root,
+    )
     assert reconcile_completion(root)["epics"] == ["epic_001"]
     assert epic_review_snapshot("epic_001", root=root).stage == "completed"
     board = board_view_from_index(list_board(root), root=root)
@@ -335,3 +354,32 @@ def test_try_complete_feature_review_merged_is_idempotent(tmp_path: Path) -> Non
 
     epic_events, _ = read_events("epic_001", 0, root=root)
     assert len([e for e in epic_events if e.type == "FeatureCompleted"]) == 1
+
+
+def test_sweep_skips_retired_reviews_and_task_hook_observes_only_owner(tmp_path, monkeypatch):
+    from cascade.boss.rollup import on_task_merged
+
+    root = make_repo(tmp_path, git=False)
+    for number in (1, 2, 3):
+        epic = f"epic_{number:03}"
+        feature = f"feat_{number:03}"
+        state = "completed" if number == 1 else "active"
+        add_doc(root, id=epic, title="Epic", tier="epic", status=state)
+        add_doc(root, id=feature, title="Feature", tier="feature", parent=epic, status=state)
+        review._store_review_generation(root, feature, {
+            "url": f"https://example.test/pulls/{number}",
+            "source_branch": f"feat/{feature}", "target_branch": f"epic/{epic}",
+            "closed": True,
+        }, generation=1, action_id=None)
+    add_doc(root, id="task_002", title="Task", tier="task", parent="feat_002", status="completed")
+    seen = []
+    monkeypatch.setattr(review, "_read_merge_observation",
+                        lambda trunk, row: seen.append(row["source_branch"]))
+    review.reconcile_feature_review_completions(root)
+    assert sorted(seen) == ["feat/feat_002", "feat/feat_003"]
+    seen.clear()
+    on_task_merged("task_002", root=root)
+    assert seen == ["feat/feat_002"]
+    seen.clear()
+    review.reconcile_feature_review_completions(root, feature_ids={"feat_001"})
+    assert seen == ["feat/feat_001"]

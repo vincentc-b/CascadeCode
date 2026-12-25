@@ -194,7 +194,7 @@ def _write_payload(root: Path, payload: Mapping[str, Any]) -> None:
     )
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump(dict(payload), handle, indent=2, sort_keys=True)
+            handle.write(json.dumps(payload, separators=(",", ":")))
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
@@ -1331,7 +1331,9 @@ def recovery_actions(*, root: Path) -> list[dict[str, Any]]:
     repo = resolve_root(root)
     with task_lifecycle_read_lock(root=repo):
         actions = _actions(_read_payload(repo))
-    return [_copy(action) for action in actions.values()]
+    # _read_payload decodes a fresh private tree for every call. No shared
+    # object escapes, so a second JSON round trip per historical action is redundant.
+    return list(actions.values())
 
 
 def record_repair_precondition(

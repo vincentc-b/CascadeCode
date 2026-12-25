@@ -1925,3 +1925,51 @@ def test_retirement_recovers_task_deliveries_from_repaired_feature_history(tmp_p
     assert _accepted_publication_tasks(root, "feat_001", review) == ("task_001",)
     git("branch", "-f", "epic/epic_002", base)
     assert _accepted_publication_tasks(root, "feat_001", {**review, "target_branch": "epic/epic_002"}) == ()
+
+
+def test_verified_epic_retains_late_planning_notes_only(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade.workspace.integration_worktree import TerminalRetirementProof
+
+    monkeypatch.setattr(
+        "cascade.workspace.integration_worktree.prove_terminal_retirement",
+        lambda *_args, **_kwargs: TerminalRetirementProof(True),
+    )
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    branch = integration_branch("epic", "epic_001")
+    wt = ensure_integration_worktree(
+        "epic", "epic_001", branch=branch, base_ref="HEAD", trunk=root
+    ).path
+
+    def git(path, *args):
+        return subprocess.check_output(["git", *args], cwd=path, text=True).strip()
+
+    def commit(path):
+        change = wt / path
+        change.parent.mkdir(parents=True, exist_ok=True)
+        change.write_text("change\n")
+        git(wt, "add", path)
+        git(wt, "commit", "-m", "record change")
+
+    def retire():
+        return retire_integration_worktree("epic", "epic_001", merged_into="HEAD", trunk=root)
+
+    commit("implementation.py")
+    git(root, "merge", "--no-ff", "-m", "accepted", branch)
+    receipt = SimpleNamespace(verified_closure=False, source_branch=branch,
+                              accepted_merge_sha=git(root, "rev-parse", "HEAD"))
+    monkeypatch.setattr("cascade.review.epic_review_snapshot", lambda *a, **kw: receipt)
+    commit("docs/epics/2_active/_planning/epic_001_stacked_closeout_handoff.md")
+    tip = git(wt, "rev-parse", "HEAD")
+    assert not retire()
+    receipt.verified_closure = True
+    commit("implementation_2.py")
+    assert not retire()
+    git(wt, "reset", "--hard", tip)
+    (wt / "untracked").touch()
+    assert not retire()
+    (wt / "untracked").unlink()
+    assert retire()
+    assert not wt.exists()
+    assert git(root, "rev-parse", branch) == tip

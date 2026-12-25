@@ -823,7 +823,7 @@ body {
 
 .task-execution-status {
   display: inline-block;
-  margin: 0 0 0.15rem;
+  margin: 0 0 0.15rem 0.25rem;
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -889,8 +889,15 @@ body {
   color: var(--muted);
 }
 
+.task-activity {
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .task-merge-blocker {
-  color: #fecaca;
+  color: var(--error-color);
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
@@ -1648,4 +1655,15 @@ button {
   .room-setting-toggle input[type="checkbox"]::after {
     transition: none;
   }
+}
+
+
+#board-load-status:empty,
+#epic-close-status:empty {
+  display: none;
+}
+
+.task-delivery-review pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

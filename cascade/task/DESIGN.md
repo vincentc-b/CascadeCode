@@ -4,6 +4,24 @@ Purpose: run one bounded implementation team in an isolated worktree with superv
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, and delivery-collaborator sections below.
 
+## Validation activity
+
+**REQ-TASK-ACTIVITY-001**. [swe_run_tests](git_tools.py) brackets supervised
+checks with [validation_activity](execution.py). A running execution records
+its UTC start marker and the last elapsed duration measured with a monotonic
+clock. The lifecycle lock covers only the writes. Cleanup checks the original
+marker before updating an attempt. A delayed result cannot overwrite the next
+attempt. The activity signal grants no delivery evidence. Only the existing
+exact commit and base checks can authorize delivery.
+
+**DEC-TASK-ACTIVITY-001**. Execution and recovery writers keep the atomic
+ledger compact. A board read passes its existing execution and action snapshots
+to [recovery_status](../feature/recovery.py). Dispatch and recovery commands
+reread authority. See the [execution tests](../../tests/task/test_execution.py).
+
+## Dispatch blockers
+
+
 The execution ledger can hold a `dispatch_blocker` before the first Task
 attempt. The Watchdog records the owning Feature, plan revision, material
 generation, observed time, accountable role and required planning evidence.

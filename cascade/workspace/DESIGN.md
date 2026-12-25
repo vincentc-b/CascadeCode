@@ -1618,3 +1618,16 @@ and the [browser journey](../../tests/war_room/test_architecture_browsing_browse
 exercise ownership, pinned source declaration validation and Code navigation.
 The [local usage guide](../../README.md#advisory-static-ui-audit) defines
 the reproducible invocation and evidence interpretation.
+
+## Late Epic planning notes
+
+**REQ-WORKSPACE-PLANNING-RETIREMENT**. After [verified closure](../boss/epic_complete.py),
+[retire_integration_worktree](integration_worktree.py) can preserve an unmerged
+tail on the original Epic branch. The accepted two-parent merge must be reachable
+on trunk. Its second parent must lead directly to the checkout tip through a
+linear history changing only `docs/epics/2_active/_planning/<epic_id>_*.md`.
+Every commit is checked with rename detection disabled. Branch and checkout
+tips are rechecked before removal. The clean checkout, descendant proof, locks
+and discussion transfer remain mandatory. Other divergence requires recovery.
+The [Git retirement tests](../../tests/workspace/test_integration_worktrees.py)
+cover preserved notes, unrelated changes and dirty checkouts.

@@ -29,7 +29,8 @@ def swe_run_tests(
 ) -> dict[str, object]:
     """Run repository checks in the Task worktree and bind evidence to tested heads."""
 
-    _ = root
+    from cascade.task.execution import validation_activity
+
     _assert_task_run(task_id, task_run)
     wt = task_run.worktree.resolve()
     from cascade.validation_command import validation_command
@@ -42,13 +43,14 @@ def swe_run_tests(
         if not synchronization["ok"]:
             return {"exit_code": 1, "output": synchronization["output"], "recovery": synchronization}
     final_validation = _validation_target(task_id, task_run, root=Path(root).resolve())
-    result = subprocess.run(
-        argv,
-        cwd=wt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
+    with validation_activity(task_id, root=root):
+        result = subprocess.run(
+            argv,
+            cwd=wt,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
     outcome: dict[str, object] = {
         "exit_code": result.returncode,
         "output": _output_summary(result.stdout, result.stderr),

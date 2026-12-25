@@ -29,7 +29,6 @@ from cascade.boss.epic_complete import reset_epic_close_prompt_surfaces
 from cascade.boss.epic_complete import EpicCompleteResult
 from cascade.boss.rollup import write_closeout
 from cascade.task.worktree import clear_task_runs, create_task_worktree, get_task_run
-from cascade.task.execution import mark_terminal
 from cascade.war_room.server import serve
 from cascade.watchdog import activate_epic, dispatch_feature, dispatch_task, read_events
 from cascade.watchdog.hooks import clear_hooks
@@ -100,6 +99,7 @@ def dispatch_board(tmp_path):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+        clear_hooks()
 
 
 def test_activate_epic_human_success(dispatch_board):
@@ -352,13 +352,25 @@ def _board_task(board: dict, task_id: str) -> dict:
     )
 
 
-def test_retry_task_resumes_only_retryable_terminal_blockers(dispatch_board):
+@pytest.fixture
+def retry_board(dispatch_board, monkeypatch):
+    from tests.support import configure_dispatch_provider
+
     base, root = dispatch_board
+    configure_dispatch_provider(monkeypatch, root)
+    monkeypatch.setattr("cascade.watchdog.dispatch.invoke_boot", lambda *_args: None)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
     assert dispatch_feature("feat_001", "human", root=root).ok
     assert dispatch_task("task_001", "human", root=root).ok
-    mark_terminal("task_001", "failed", root=root, error="forge connection timeout")
+    return base, root
+
+
+def test_retry_task_resumes_only_retryable_terminal_blockers(retry_board):
+    from cascade.task.failure import fail_task
+
+    base, root = retry_board
+    fail_task("task_001", "forge connection timeout", root=root)
 
     _status, board = _get(f"{base}/api/board")
     recovery = _board_task(board, "task_001")["recovery"]
@@ -386,13 +398,11 @@ def test_retry_task_resumes_only_retryable_terminal_blockers(dispatch_board):
     assert resumed["recovery"]["action"] == "none"
 
 
-def test_retry_task_does_not_bypass_permission_blockers(dispatch_board):
-    base, root = dispatch_board
-    assert activate_epic("epic_001", "human", root=root).ok
-    approve_board_feature(root, "feat_001")
-    assert dispatch_feature("feat_001", "human", root=root).ok
-    assert dispatch_task("task_001", "human", root=root).ok
-    mark_terminal("task_001", "failed", root=root, error="permission denied by forge")
+def test_retry_task_does_not_bypass_permission_blockers(retry_board):
+    from cascade.task.failure import fail_task
+
+    base, root = retry_board
+    fail_task("task_001", "permission denied by forge", root=root)
 
     _status, board = _get(f"{base}/api/board")
     recovery = _board_task(board, "task_001")["recovery"]
@@ -411,13 +421,11 @@ def test_retry_task_does_not_bypass_permission_blockers(dispatch_board):
     assert read_doc("task_001", root=root).meta.status == "blocked"
 
 
-def test_concurrent_retry_requests_resume_once_and_board_converges(dispatch_board):
-    base, root = dispatch_board
-    assert activate_epic("epic_001", "human", root=root).ok
-    approve_board_feature(root, "feat_001")
-    assert dispatch_feature("feat_001", "human", root=root).ok
-    assert dispatch_task("task_001", "human", root=root).ok
-    mark_terminal("task_001", "failed", root=root, error="forge unavailable")
+def test_concurrent_retry_requests_resume_once_and_board_converges(retry_board):
+    from cascade.task.failure import fail_task
+
+    base, root = retry_board
+    fail_task("task_001", "forge unavailable", root=root)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         responses = list(
@@ -759,6 +767,7 @@ def test_confirm_epic_complete_success_and_refusal(dispatch_board, tmp_path):
             {"id": "epic_001", "by": "boss"},
         )
         assert status == HTTPStatus.OK
+        assert ok_body.pop("delivery")["accepted_merge"]["state"] == "pending"
         assert ok_body == {
             "ok": True,
             "epic_id": "epic_001",
@@ -903,6 +912,7 @@ def test_confirm_epic_complete_serializes_canonical_blocked_review(dispatch_boar
         code, body = _post(f"{base}/api/confirm_epic_complete", {"id": "epic_001"})
 
     assert code == HTTPStatus.OK
+    assert body.pop("delivery")["accepted_merge"]["state"] == "pending"
     assert body == {
         "ok": False,
         "reason": "pending_epic_review",

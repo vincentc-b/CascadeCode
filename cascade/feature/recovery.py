@@ -152,7 +152,10 @@ def _typed_reason(error: object, *, blocked: bool) -> str:
     return "blocked_execution" if blocked else "in_progress"
 
 
-def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, object]:
+def recovery_status(
+    task_id: str, *, feature_id: str, root: Path,
+    execution: dict | None = None, delivery_actions: dict | None = None,
+) -> dict[str, object]:
     """Return the recovery contract for one Feature-owned Task.
 
     Approval and review requirements remain distinct lifecycle actions; neither
@@ -171,7 +174,8 @@ def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, o
         integration_branch,
     )
 
-    execution = execution_view(task_id, root=trunk) or {}
+    if execution is None:
+        execution = execution_view(task_id, root=trunk) or {}
     recorded_phase = str(
         execution.get("phase")
         or ("terminal" if task.meta.status == "blocked" else "unknown")
@@ -266,7 +270,7 @@ def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, o
         next_safe_step = "Wait for the original execution path to report progress."
         action = "none"
 
-    incident = recovery_incident(task_id, root=trunk)
+    incident = recovery_incident(task_id, root=trunk, execution=execution)
     response: dict[str, object] = {
         "phase": phase,
         "reason": typed_reason,
@@ -286,6 +290,7 @@ def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, o
         feature_id=feature_id,
         root=trunk,
         operation="inspect",
+        delivery_actions=delivery_actions,
     )
     if mismatch is not None:
         response["parent_lifecycle_mismatch"] = mismatch
@@ -310,7 +315,10 @@ def retry_task(task_id: str, *, feature_id: str, root: Path) -> dict[str, object
     from cascade.workspace.kickoff import deferred_kickoffs
 
     with deferred_kickoffs():
-        result = dispatch_task(task_id, "boss", root=trunk, expected_parent=feature_id)
+        result = dispatch_task(
+            task_id, "boss", root=trunk, expected_parent=feature_id,
+            retry_attempt=int(status["attempt_count"]),
+        )
     response: dict[str, object] = {
         **dispatch_result_to_dict(result),
         "task_id": task_id,
@@ -390,6 +398,7 @@ def _parent_lifecycle_mismatch_recovery(
     root: Path,
     operation: str,
     expected_generation: str | None = None,
+    delivery_actions: dict | None = None,
 ) -> dict[str, object] | None:
     """Route an exact completed-parent incident through ``feature_repair``.
 
@@ -404,7 +413,8 @@ def _parent_lifecycle_mismatch_recovery(
     from cascade.task.action_recovery import load_action
 
     action_id = f"{task_id}:queued_merge"
-    action = load_action(action_id, root=root)
+    action = (delivery_actions.get(action_id) if operation == "inspect" and delivery_actions is not None
+              else load_action(action_id, root=root))
     metadata = action.get("metadata") if isinstance(action, dict) else None
     mismatch = (
         metadata.get("parent_lifecycle_mismatch")

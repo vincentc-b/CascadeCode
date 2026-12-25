@@ -23,9 +23,29 @@
     var sync = delivery.trunk_sync || {};
     var physicalBoard = delivery.physical_board || {};
     var closure = delivery.verified_closure || {};
-    var evidence = document.createElement("div");
+    var summary = document.createElement("div");
+    summary.className = "task-activity";
+    if (closure.verified === true) {
+      summary.textContent = "Merge checks, local checkout and board verified.";
+    } else if (mergeCi.state === "red") {
+      summary.textContent = "A required check failed on the merged commit. Review the failing check.";
+    } else if (mergeCi.state === "pending") {
+      summary.textContent = "Waiting for required checks on the merged commit.";
+    } else if (sync.state === "failed") {
+      summary.textContent = "The local checkout could not be updated. Check the files and branch below.";
+    } else if (review.forge_state === "open") {
+      summary.textContent = "Waiting for review and merge. Cascade will check the merged commit next.";
+    } else if (stage !== "completed" && !review.blocker) {
+      summary.textContent = "Waiting for current delivery evidence.";
+    }
+    if (summary.textContent) row.appendChild(summary);
+    var evidence = document.createElement("details");
     evidence.className = "epic-close-delivery-evidence";
-    evidence.textContent =
+    var heading = document.createElement("summary");
+    heading.textContent = "Delivery evidence";
+    evidence.appendChild(heading);
+    var facts = document.createElement("div");
+    facts.textContent =
       "Accepted: " + (accepted.merge_sha || accepted.state || "pending") +
       " · Merge CI: " + (mergeCi.state || "unavailable") +
       " · Operator-local Trunk: " + (sync.state || "pending") +
@@ -33,6 +53,7 @@
       ", remote " + (sync.remote_sha || "unavailable") + ")" +
       " · Board: " + (physicalBoard.state || "pending") +
       " · Closure: " + (closure.state || "pending");
+    evidence.appendChild(facts);
     row.appendChild(evidence);
     if (sync.inspection && globalThis.OpenReviewsPane) {
       globalThis.OpenReviewsPane.trunkInspectionSummary(delivery).slice(2).forEach(function (value) {
@@ -54,7 +75,12 @@
     if (delivery.next_prerequisite) {
       var next = document.createElement("div");
       next.className = "epic-close-next-prerequisite";
-      next.textContent = "Next: " + delivery.next_prerequisite;
+      var requirement = delivery.next_prerequisite;
+      var instruction = requirement === "authorize_corrective_scope_on_current_target"
+        ? "Authorize the repair against the current target branch."
+        : String(requirement).replaceAll("_", " ");
+      next.textContent = "Next step · " + instruction;
+      next.title = String(requirement);
       row.appendChild(next);
     }
 

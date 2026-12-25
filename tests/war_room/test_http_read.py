@@ -529,3 +529,77 @@ def test_board_retry_does_not_duplicate_timed_out_projection(war_room_server, mo
 
     assert _get(base + "/api/board")[1] == {"ok": True}
     assert len(calls) == 2
+
+
+def test_background_close_joins_and_local_changes_remain_readable(war_room_server, monkeypatch):
+    from cascade.boss.epic_complete import EpicCompleteResult
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    base, root, server = war_room_server
+    entered = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def close(epic, by, *, root):
+        with task_lifecycle_lock(root=root):
+            calls.append((epic, by))
+            entered.set()
+            assert release.wait(8)
+            return EpicCompleteResult(ok=False, reason="child_features_incomplete",
+                                      blocker_ids=("feat_001",))
+
+    def submit(epic):
+        req = urllib.request.Request(
+            base + "/api/confirm_epic_complete",
+            data=json.dumps({"id": epic, "background": True}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=3) as response:
+            return response.status, json.load(response)
+
+    monkeypatch.setattr("cascade.war_room.server.confirm_epic_complete_result", close)
+    try:
+        status, receipt = submit("epic_001")
+        assert status == 202 and entered.wait(2)
+        assert submit("epic_001") == (202, receipt)
+        assert submit("epic_002")[1]["reason"] == "close_busy"
+        assert any(t.name == "war-room-close" for t in server.snapshot_handler_threads())
+        hint = _get(base + "/api/local-changes")[1]
+        assert hint["close"] == receipt
+        assert _get_expect_error(base + "/api/board")[0] == 503
+        (root / ".cascade" / "reviews.json").write_text("{}")
+        assert _get(base + "/api/local-changes")[1]["revision"] != hint["revision"]
+    finally:
+        release.set()
+    for _ in range(100):
+        result = _get(base + "/api/local-changes?close=" + receipt["job"])[1]
+        if not result.get("running"):
+            break
+        time.sleep(0.01)
+    assert result["blocker_ids"] == ["feat_001"]
+    assert calls == [("epic_001", "human")]
+    assert _get(base + "/api/local-changes")[1]["close"] is None
+
+
+def test_board_revision_tracks_local_owner_without_a_ledger_write(tmp_path):
+    from cascade.war_room.local_changes import board_revision
+    from cascade.workspace.kickoff import _graph_lock
+
+    before = board_revision(tmp_path)
+    running = threading.Event()
+    release = threading.Event()
+
+    def turn():
+        with _graph_lock("feat_123"):
+            running.set()
+            release.wait(5)
+
+    worker = threading.Thread(target=turn)
+    worker.start()
+    try:
+        assert running.wait(2)
+        assert board_revision(tmp_path) != before
+    finally:
+        release.set()
+        worker.join(2)
+    assert board_revision(tmp_path) == before

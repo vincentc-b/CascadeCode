@@ -203,6 +203,7 @@ def _snapshot_projection(
     level: str | None = None,
     semantic_target: str | None = None,
     complete_for_comparison: bool = False,
+    documentation_only: bool = False,
 ) -> dict[str, object]:
     descriptor = snapshot.descriptor
     payload: dict[str, object] = {
@@ -266,6 +267,18 @@ def _snapshot_projection(
     levels = _view_levels(workspace, render.view_keys)
     rows = {row["view_key"]: row for row in manifest["views"]}
     targets = _semantic_targets(workspace)
+    if documentation_only:
+        # Membership and kind are the only fields the context resolver uses.
+        # Validate the same pinned artifact once, even for a late-page view.
+        if view_key not in rows or levels.get(view_key) != level:
+            raise ArchitectureHTTPError(400, "invalid snapshot view selection")
+        target_ids = {str(item["semantic_id"]) for item in rows[view_key]["targets"]}
+        if semantic_target is not None and semantic_target not in targets:
+            raise ArchitectureHTTPError(400, "invalid semantic target")
+        return {
+            "views": [{"key": view_key, "target_ids": target_ids}],
+            "targets": [{"semantic_id": key, "kind": targets[key].kind} for key in target_ids],
+        }
     export_semantics = {}
     def index_elements(value):
         if isinstance(value, list):
@@ -766,32 +779,14 @@ def snapshot_documentation_projection(
                     "documentation_ref_required": True,
                     "reason": snapshot.message,
                 }
-            projected = _snapshot_projection(
-                store,
-                snapshot,
-                cursor=0,
-                limit=MAX_BROWSING_VIEWS,
-                view_key=view_key,
-                level=level,
-                semantic_target=semantic_target,
-            )
             if snapshot.state != "ready":
                 raise ArchitectureHTTPError(409, "architecture snapshot is not ready")
-            view = next(
-                (row for row in projected["views"] if row["key"] == view_key), None
+            projected = _snapshot_projection(
+                store, snapshot, cursor=0, limit=MAX_BROWSING_VIEWS,
+                view_key=view_key, level=level, semantic_target=semantic_target,
+                documentation_only=True,
             )
-            while view is None and projected["pagination"]["next_cursor"] is not None:
-                projected = _snapshot_projection(
-                    store, snapshot,
-                    cursor=projected["pagination"]["next_cursor"],
-                    limit=MAX_BROWSING_VIEWS,
-                    view_key=view_key, level=level, semantic_target=semantic_target,
-                )
-                view = next(
-                    (row for row in projected["views"] if row["key"] == view_key), None
-                )
-            if view is None:
-                raise ArchitectureHTTPError(400, "invalid documentation snapshot view")
+            view = projected["views"][0]
             if selection_kind != "view":
                 target = next(
                     (

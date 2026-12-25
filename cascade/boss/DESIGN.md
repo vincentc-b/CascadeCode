@@ -10,6 +10,23 @@ Known gaps: publication remains dependent on exact accepted architecture lineage
 
 ## Delivery and closeout
 
+### Scoped reconciliation and release checks
+
+**DEC-BOSS-SWEEP-001**. [on_task_merged](rollup.py) limits immediate completion
+work to the owning Feature and its Epic. Periodic and startup
+[reconciliation](../completion_reconcile.py) still covers other owners and
+stack retargeting. A global [review sweep](../review.py) skips a closed direct
+review only when both documents are physically completed on trunk, match the
+original route, and neither checkout remains registered. Explicit observations
+and scoped recovery still run. A verified terminal receipt missing its
+`EpicCompleted` event re-enters the ordinary idempotent completion gate.
+
+**REQ-BOSS-CHECKS-001**. The [forge adapter](../tracking.py) combines project
+and forge requirements for the exact accepted merge. A missing mandatory check
+keeps delivery pending even on an unprotected target. Malformed policy or
+unavailable evidence prevents verification. [Adapter tests](../../tests/test_tracking_find.py)
+cover this decision independently of source-branch results.
+
 ### Child completion evidence
 
 **REQ-BOSS-ACCEPTED-INVENTORY**. A human request through

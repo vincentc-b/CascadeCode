@@ -334,7 +334,7 @@ def test_war_room_js_renders_toast_body():
     assert '"View closed review"' in source
     assert "EPIC_CLOSE_DEADLINE_MS = 60000" in source
     assert 'setCloseStatus("Closing epic " + epicId + "…", false)' in source
-    assert '"Epic close timed out after 60s"' in source
+    assert '"Close outcome unconfirmed for "' in source
 
 
 def test_feature_readiness_ui_cases():
@@ -1078,5 +1078,50 @@ def test_team_obligation_and_operator_sync_in_real_browser(ui_server):
             playwright.expect(card).to_contain_text("Independent check restoration: restored")
             playwright.expect(card).to_contain_text("Not delivery acceptance")
             assert len(posts) == 1
+        finally:
+            browser.close()
+
+
+def test_live_task_progress_in_real_browser(ui_server):
+    """A local lifecycle write updates the selected task without a page reload."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    from cascade.task.execution import mark_running, validation_activity, mark_awaiting_merge, mark_terminal
+
+    base, root = ui_server
+    mark_running("task_001", root=root)
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page(viewport={"width": 1366, "height": 850})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(base)
+            page.get_by_role("button", name="Show features for epic_002").click(timeout=15000)
+            page.get_by_role("button", name="Show tasks for feat_001").click(timeout=15000)
+            task = page.locator('.board-row[data-id="task_001"]')
+            playwright.expect(task).to_contain_text("Running", timeout=15000)
+            with validation_activity("task_001", root=root):
+                playwright.expect(task).to_contain_text("Validating", timeout=6000)
+                playwright.expect(task).to_contain_text("repository checks")
+                playwright.expect(task).to_contain_text("Heartbeat")
+
+            mark_awaiting_merge("task_001", root=root)
+            playwright.expect(task).to_contain_text("Awaiting merge", timeout=6000)
+            from cascade.board.store import read_doc, write_doc
+
+            doc = read_doc("task_001", root=root)
+            doc.meta.status = "blocked"
+            write_doc(doc, root=root)
+            mark_terminal("task_001", "failed", root=root,
+                          error="accepted_selection_invalid:swe: inventory fingerprint drift")
+            playwright.expect(task).to_contain_text("available models changed", timeout=6000)
+            playwright.expect(task.get_by_text("Draft request to Feature team")).to_be_visible()
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert task.evaluate("(node) => node.scrollWidth <= node.clientWidth + 1")
+            playwright.expect(page.locator("body")).not_to_contain_text("[object Object]")
+            assert not errors
         finally:
             browser.close()

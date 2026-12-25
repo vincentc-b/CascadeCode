@@ -725,6 +725,7 @@ def _effective_review_policy(root: Path, out: dict[str, object]) -> None:
         policy.update(project_policy="declared", project_required=list(project.names),
                       project_config_identity=project.config_identity,
                       required=sorted(set(names or []) | set(project.names)))
+    policy["confirmed_empty"] = known and policy.get("available") is True and not policy.get("required")
     out["required_check_policy"] = policy
 
 
@@ -1253,6 +1254,8 @@ def _add_github_review_evidence(
     out["review_feedback"] = feedback
     if str(out.get("state") or "") != "merged":
         return
+    _effective_review_policy(root, out)
+    policy = out["required_check_policy"]
     merge_sha = out.get("merge_sha")
     if not isinstance(merge_sha, str):
         out["post_merge_ci"] = _post_merge_ci(
@@ -1642,6 +1645,7 @@ def _add_gitlab_review_evidence(
                 "source_head": merge_sha,
                 "target_head": confirmed_target,
             }
+        _effective_review_policy(root, out)
         policy_raw = out.get("required_check_policy")
         policy = (
             dict(policy_raw)

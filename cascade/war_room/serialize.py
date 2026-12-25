@@ -149,7 +149,8 @@ def work_meta_to_dict(
             from cascade.feature.recovery import recovery_status
 
             value["recovery"] = recovery_status(
-                meta.id, feature_id=meta.parent, root=root
+                meta.id, feature_id=meta.parent, root=root,
+                execution=value["execution"] or {}, delivery_actions=delivery_actions,
             )
         else:
             value["recovery"] = None
@@ -1376,7 +1377,7 @@ def board_view_from_index(
     from cascade.task.action_recovery import recovery_actions
     from cascade.task_rollup import pending_task_merges
 
-    actions = recovery_actions(root=root)
+    actions = recovery_actions(root=root) if executions else []
     delivery_actions = {action["action_id"]: action for action in actions}
     # Keep global recovery notifications even when their cards are off-screen.
     progress_ids = [meta.id for meta in metas]
@@ -1388,7 +1389,7 @@ def board_view_from_index(
         work_id: board_recovery_projection(result)
         for work_id, result in progress.items()
     }
-    pending_deliveries = pending_task_merges(root)
+    pending_deliveries = pending_task_merges(root) if executions else set()
 
     # A board render is one projection boundary.  Acquire the bounded cache
     # once and reuse that immutable evidence for every backlog/active row so a
@@ -1432,6 +1433,10 @@ def board_view_from_index(
             epic_snapshots=epic_snapshots,
         )
         item.update(team_views.get(meta.id, {}))
+        if meta.tier == "task" and meta.depends_on and meta.status in {"backlog", "ready_to_plan", "blocked"}:
+            from cascade.dependency_projection import project_dependency_status
+
+            item["dependency_status"] = project_dependency_status(meta, root=root, board=board).to_dict()
         if meta.tier in {"epic", "feature"}:
             readiness = item.get("plan_readiness")
             if isinstance(readiness, dict) and isinstance(
@@ -1500,6 +1505,8 @@ def board_view_from_index(
             compatibility_cache=compatibility_cache,
         )
         review = item.get("review")
+        if meta.tier == "epic" and meta.status == "active":
+            item["team_turn_live"] = graph_turn_owner_is_live(meta.id)
         if meta.tier == "feature":
             team_live = graph_turn_owner_is_live(meta.id)
             item["team_turn_live"] = team_live

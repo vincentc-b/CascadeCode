@@ -372,6 +372,10 @@
       el.documentationStatus.textContent = "Loading verified requirements and decisions…";
       el.documentationStatus.classList.remove("error");
       try {
+        // A drill-down can change several selections in one gesture. Avoid
+        // starting expensive pinned-context reads for transient ancestors.
+        await new Promise(function (resolve) { setTimeout(resolve, 180); });
+        if (requestId !== state.contextRequest || state.view !== view) return;
         var payload = await json(documentationContextUrl(snapshotId, view, selection));
         if (requestId !== state.contextRequest || !state.payload ||
             state.payload.snapshot_id !== snapshotId || state.view !== view) return;

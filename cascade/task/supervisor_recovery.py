@@ -267,7 +267,7 @@ def delivery_incident_ids(task_id: str, *, root: Path) -> set[str]:
     }
 
 
-def recovery_incident(task_id: str, *, root: Path) -> RecoveryResult | None:
+def recovery_incident(task_id: str, *, root: Path, execution: dict | None = None) -> RecoveryResult | None:
     """Return the durable result for the Task's current recovery attempt.
 
     This is intentionally read-only so the War Room can show the same
@@ -277,9 +277,9 @@ def recovery_incident(task_id: str, *, root: Path) -> RecoveryResult | None:
 
     repo = resolve_root(root)
     ledger = _read_ledger(repo)
-    current = _result_from_row(
-        ledger.get(_incident_id(task_id, _execution_attempt(task_id, repo)))
-    )
+    attempt = (_optional_int(execution.get("attempt")) if execution is not None
+               else _execution_attempt(task_id, repo))
+    current = _result_from_row(ledger.get(_incident_id(task_id, attempt)))
     # A resumed execution advances its attempt after recording the incident
     # that triggered it.  Keep that incident visible until a later attempt
     # records its own decision.

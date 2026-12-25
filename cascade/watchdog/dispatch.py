@@ -139,6 +139,7 @@ def dispatch_task(
     *,
     root: Path | None = None,
     expected_parent: str | None = None,
+    retry_attempt: int | None = None,
 ) -> DispatchResult:
     """Human or Boss starts a task when dependencies are done and a slot is free.
 
@@ -154,7 +155,8 @@ def dispatch_task(
         if by in ("human", "boss") and (refusal := _supersession_refusal(work_id, repo)):
             return refusal
         result = _dispatch_task(
-            work_id, by, skills, repo, expected_parent=expected_parent
+            work_id, by, skills, repo, expected_parent=expected_parent,
+            retry_attempt=retry_attempt,
         )
         if result.ok:
             from cascade.task.execution import _read, _write
@@ -694,6 +696,7 @@ def _dispatch_task(
     root: Path,
     *,
     expected_parent: str | None = None,
+    retry_attempt: int | None = None,
 ) -> DispatchResult:
     if by not in ("human", "boss"):
         return _fail("unauthorized")
@@ -711,6 +714,9 @@ def _dispatch_task(
         return _fail("not_found")
     if expected_parent is not None and meta.parent != expected_parent:
         return _fail("task_parent_changed")
+    # A competing UI request may already have claimed the blocked attempt.
+    if retry_attempt is not None and meta.status != "blocked":
+        return _fail("not_retryable")
     if not _task_can_start(meta):
         return _fail("bad_state")
     from cascade.task.execution import execution_lease_is_live
@@ -722,6 +728,8 @@ def _dispatch_task(
         from cascade.feature.recovery import recovery_status
 
         execution = execution_view(work_id, root=root) or {}
+        if retry_attempt is not None and int(execution.get("attempt") or 0) != retry_attempt:
+            return _fail("not_retryable")
         if (
             execution.get("phase") == "terminal"
             and recovery_status(work_id, feature_id=meta.parent, root=root)["action"]

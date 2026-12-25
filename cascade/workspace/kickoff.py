@@ -134,6 +134,13 @@ def graph_turn_owner_is_live(work_id: str) -> bool:
     return True
 
 
+def live_graph_owners() -> tuple[str, ...]:
+    """Snapshot process-local activity for board invalidation without opening graphs."""
+    with _registry_lock:
+        known = set(_graph_locks) | set(_graph_queues)
+    return tuple(sorted(work_id for work_id in known if graph_turn_owner_is_live(work_id)))
+
+
 def _graph_lock(work_id: str) -> threading.RLock:
     with _registry_lock:
         lock = _graph_locks.get(work_id)

@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import os
 import stat
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -111,7 +113,7 @@ def _write(root: Path, records: dict[str, dict[str, Any]]) -> None:
     temp = path.with_suffix(".tmp")
     try:
         with temp.open("w", encoding="utf-8") as handle:
-            handle.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+            handle.write(json.dumps(payload, separators=(",", ":")) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
         temp.replace(path)
@@ -177,6 +179,7 @@ def mark_running(
                 "owner_start_token": _process_start_token(os.getpid()),
             }
         )
+        record.pop("validation_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
@@ -202,6 +205,7 @@ def mark_awaiting_merge(
             owner_pid=None,
             owner_start_token=None,
         )
+        record.pop("validation_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
@@ -249,6 +253,33 @@ def mark_merge_blocked(
         records[task_id] = record
         _write(repo, records)
         return True
+
+
+@contextmanager
+def validation_activity(task_id: str, *, root: Path):
+    """Show supervised checks without holding a lease lock across the subprocess."""
+    repo = resolve_root(root)
+    started = _iso(_now())
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = records.get(task_id)
+        observed = record is not None and record.get("phase") == "running"
+        if observed:
+            record["validation_started_at"] = started
+            _write(repo, records)
+    begin = time.monotonic()
+    try:
+        yield
+    finally:
+        duration = round(time.monotonic() - begin, 3)
+        if observed:
+            with task_lifecycle_lock(root=repo):
+                records = _read(repo)
+                record = records.get(task_id)
+                if record and record.get("validation_started_at") == started:
+                    del record["validation_started_at"]
+                    record["last_validation_seconds"] = duration
+                    _write(repo, records)
 
 
 def heartbeat(task_id: str, *, root: Path, now: datetime | None = None) -> None:
@@ -324,6 +355,7 @@ def mark_validation_retry(task_id: str, error: str, *, root: Path) -> int:
                 "owner_start_token": None,
             }
         )
+        record.pop("validation_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
@@ -359,6 +391,7 @@ def mark_terminal(
                 "owner_start_token": None,
             }
         )
+        record.pop("validation_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
@@ -392,6 +425,9 @@ def execution_views(
     stale_after: timedelta = DEFAULT_STALE_AFTER,
 ) -> dict[str, dict[str, Any] | None]:
     """Build multiple execution views from one sidecar read."""
+
+    if not task_ids:
+        return {}
 
     repo = resolve_root(root)
     with task_lifecycle_read_lock(root=repo):

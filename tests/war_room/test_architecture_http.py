@@ -400,6 +400,14 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
             assert complete["pagination"]["next_cursor"] is None
             assert complete["views"] == payload["views"]
             assert complete["targets"] == payload["targets"]
+            reads = []
+            real_projection = architecture_routes._snapshot_projection
+
+            def count_projection(*args, **kwargs):
+                reads.append(kwargs.get("cursor"))
+                return real_projection(*args, **kwargs)
+
+            bounded.setattr(architecture_routes, "_snapshot_projection", count_projection)
             # Documentation resolves a selected view beyond the first bounded
             # page as well. Its independent final response cap still applies.
             status, raw, _ = _get(
@@ -407,6 +415,7 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
                 "?view=cascade-context&level=systemContextViews"
             )
             assert status in {200, 413}
+            assert reads == [0]
             if status == 413:
                 assert json.loads(raw)["error"] == "architecture context exceeds 256 KiB"
             bounded.setattr(architecture_routes, "MAX_METADATA_BYTES", 1)

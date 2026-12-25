@@ -14,6 +14,7 @@ from cascade.automation import advance_work, poll_reviews, reset_automation_memo
 from cascade.board.store import move_doc, read_doc, write_doc
 from cascade.boss.rollup import on_task_merged
 from cascade.watchdog.events import read_events
+from cascade.workspace.integration_worktree import ensure_integration_worktree
 from tests.support import add_doc, commit_board, make_repo
 
 
@@ -95,7 +96,7 @@ def test_task_merge_leaves_open_review_without_feature_completed_event(
 def test_forge_merged_flag_without_exact_heads_stays_pending(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     _enable_automation(root)
     reset_automation_memory()
     _single_task_feature(root)
@@ -117,7 +118,7 @@ def test_forge_merged_flag_without_exact_heads_stays_pending(
 
     assert _feature_completed_events("epic_001", root=root) == []
     state = json.loads((root / ".cascade" / "reviews.json").read_text(encoding="utf-8"))
-    assert state["feat_001"]["closed"] is True
+    assert state["feat_001"]["closed"] is False
 
 
 def test_closed_unverified_review_does_not_converge_on_task_hook(
@@ -172,32 +173,26 @@ def test_task_hook_reconciles_exact_integrated_review_once(
         ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
     ).stdout.strip()
     subprocess.run(["git", "branch", "feat/feat_001", accepted], cwd=root, check=True)
-    subprocess.run(["git", "branch", "epic/epic_001", accepted], cwd=root, check=True)
-    review._store_review_generation(
-        root,
-        "feat_001",
-        {
-            "url": "https://example.test/pulls/3",
-            "source_branch": "feat/feat_001",
-            "target_branch": "epic/epic_001",
-            "source_head": accepted,
-            "target_head": base,
-            "closed": True,
-        },
-        generation=1,
-        action_id="repair:1",
+    from tests.test_stacked_review_recovery import _accepted, _review
+
+    ensure_integration_worktree(
+        "epic", "epic_001", branch="epic/epic_001", base_ref="HEAD", trunk=root
     )
-    review._update_record(
-        root,
-        "feat_001",
-        {
-            "accepted_merge_sha": accepted,
-            "accepted_source_head": accepted,
-            "accepted_target_head": base,
-            "reconciliation_status": "accepted",
-        },
-    )
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "clone", "--bare", str(root), str(origin)], check=True)
+    subprocess.run(["git", "remote", "add", "origin", str(origin)], cwd=root, check=True)
+    row = _review("feat_001", "epic/epic_001")
+    row.update(source_head=accepted, target_head=base)
+    review._store_review_generation(root, "feat_001", row, generation=1, action_id="repair:1")
+    snapshot = _accepted(row, accepted, accepted)
+    snapshot["accepted_merge_identity"] = {
+        "available": True, "review_url": row["url"], "source_branch": row["source_branch"],
+        "target_branch": row["target_branch"], "source_revision": accepted,
+        "merge_sha": accepted, "observed_target_head": accepted,
+    }
     monkeypatch.setattr(review, "review_enabled", lambda _root: True)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_a, **_k: snapshot)
+    monkeypatch.setattr("cascade.tracking.merge_request_snapshot", lambda *_a, **_k: snapshot)
 
     on_task_merged("task_001", root=root)
     on_task_merged("task_001", root=root)
@@ -208,7 +203,7 @@ def test_task_hook_reconciles_exact_integrated_review_once(
 def test_advance_work_completes_epic_when_all_children_terminal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     _enable_automation(root)
     reset_automation_memory()
     monkeypatch.setattr(
@@ -234,6 +229,7 @@ def test_advance_work_completes_epic_when_all_children_terminal(
         parent="epic_001",
     )
 
+    commit_board(root, "baseline")
     advance_work(root)
 
     assert read_doc("epic_001", root=root).meta.status == "completed"
@@ -243,7 +239,7 @@ def test_advance_work_completes_epic_when_all_children_terminal(
 def test_incomplete_persisted_follow_up_blocks_epic_via_advance_work(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     _enable_automation(root)
     reset_automation_memory()
     monkeypatch.setattr(
@@ -269,6 +265,7 @@ def test_incomplete_persisted_follow_up_blocks_epic_via_advance_work(
         parent="epic_001",
     )
 
+    commit_board(root, "baseline")
     advance_work(root)
 
     assert read_doc("epic_001", root=root).meta.status == "active"
@@ -314,7 +311,7 @@ def test_unminted_follow_up_suggestion_allows_epic_via_on_task_merged(
 def test_repeated_advance_work_does_not_duplicate_completion_events(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     _enable_automation(root)
     reset_automation_memory()
     monkeypatch.setattr(
@@ -323,6 +320,9 @@ def test_repeated_advance_work_does_not_duplicate_completion_events(
     )
     monkeypatch.setattr("cascade.task_rollup.retry_pending_task_merges", lambda _root: [])
     _single_task_feature(root)
+    commit_board(root, "baseline")
+    ensure_integration_worktree("epic", "epic_001", branch="epic/epic_001", base_ref="HEAD", trunk=root)
+    ensure_integration_worktree("feature", "feat_001", branch="feat/feat_001", base_ref="HEAD", trunk=root)
     from cascade.boss.rollup import write_closeout
 
     write_closeout("feat_001", "Done.", root=root)

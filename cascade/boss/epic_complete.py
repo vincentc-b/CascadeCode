@@ -657,7 +657,9 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
     with workspace:
         checkout = workspace.path
         try:
-            snapshot = merge_request_snapshot(checkout, review)
+            # Forge policy belongs to the operator project. The detached
+            # history checkout can omit its local cascade.toml.
+            snapshot = merge_request_snapshot(trunk, review)
             if snapshot.get("state") != "merged":
                 return None
         except GitError:
@@ -717,7 +719,9 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
                 (
                     "Authorize a supported corrective scope on the current target."
                     if post_state == "red"
-                    else f"Wait for fresh green checks on the accepted merge SHA ({reason})."
+                    else "Checks passed, but the merge, target or check policy could not be verified. Refresh the review."
+                    if post_state == "green"
+                    else f"Waiting for required checks on the merged commit ({reason.replace('_', ' ')})."
                 ),
                 snapshot=snapshot,
                 owner=f"epic:{epic_id}",
@@ -860,14 +864,16 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
             )
         except GitError:
             current_board = None
-        if (
-            current_board != board_fingerprint
-            or not _current_accepted_epic_review(observed_review, review, checkout)
-            or not retired_children_current(synchronized=True)
-        ):
+        changed = None
+        if current_board != board_fingerprint:
+            changed = "The completed board could not be verified again. Refresh the Epic and check its history."
+        elif not _current_accepted_epic_review(observed_review, review, trunk):
+            changed = "The merged review, target or required checks could not be confirmed again. Refresh the review."
+        elif not retired_children_current(synchronized=True):
+            changed = "Child delivery could not be verified after sync. Check the completed Features and Tasks."
+        if changed:
             _persist_epic_verification_blocker(
-                epic_id, repo, "acceptance_evidence_changed",
-                "Refresh the accepted review, exact merge checks, target and physical board.",
+                epic_id, repo, "acceptance_evidence_changed", changed,
                 snapshot=snapshot, board_fingerprint=board_fingerprint, sync=sync,
                 owner="operator", prerequisite="refresh_current_epic_acceptance",
                 expected=observed_review,
@@ -952,7 +958,7 @@ def _merged_epic_review_landed(epic_id: WorkId, review, repo: Path):
 
 
 def _current_accepted_epic_review(
-    expected: EpicReviewSnapshot, review: MergeRequest, checkout: Path,
+    expected: EpicReviewSnapshot, review: MergeRequest, trunk: Path,
 ) -> bool:
     """Observe the same accepted merge and exact CI again after local effects."""
     from cascade.review import (
@@ -962,7 +968,7 @@ def _current_accepted_epic_review(
     if not expected.observation_identity or not epic_post_merge_ci_evidence_complete(expected):
         return False
     try:
-        current = merge_request_snapshot(checkout, review)
+        current = merge_request_snapshot(trunk, review)
         return (
             current.get("state") == "merged"
             and current.get("url") == expected.review_url
@@ -1189,7 +1195,7 @@ def _epic_finalization_blocker(
                         url=review.review_url or "", number=None, forge=forge,
                         source_branch=review.source_branch or "",
                         target_branch=review.target_branch or "", draft=False,
-                    ), workspace.path,
+                    ), trunk,
                 ):
                     reason = "acceptance_evidence_changed"
         except (GitError, OSError):

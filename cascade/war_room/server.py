@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import gzip
 import json
+import logging
 import mimetypes
 import socket
 import sys
 import threading
 import time
 import urllib.parse
+import uuid
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -325,6 +327,41 @@ def assert_loopback_host(host: str) -> str:
     return host
 
 
+def _close_payload(epic_id: str, root: Path) -> dict[str, Any]:
+    result = confirm_epic_complete_result(epic_id, "human", root=root)
+    review_state = _epic_complete_review_state(result)
+    if result.ok:
+        payload: dict[str, Any] = {"ok": True, "epic_id": epic_id}
+        if review_state is not None:
+            payload.update(review_state)
+        return payload
+    from cascade.war_room.branch_sync import actionable_sync_failure_payload
+
+    payload: dict[str, Any] = {
+        "ok": False,
+        "reason": result.reason or "close_failed",
+        "epic_id": epic_id,
+    }
+    if result.blocker_ids:
+        payload["blocker_ids"] = list(result.blocker_ids)
+    if review_state is not None:
+        payload.update(review_state)
+    elif result.review_url:
+        # Compatibility for older callers/results that predate close_stage.
+        payload["review_url"] = result.review_url
+    if result.reason == "open_human_comments":
+        payload["plan_url"] = f"/plan/{epic_id}#plan-comments"
+    sync_payload = actionable_sync_failure_payload(
+        reason=result.reason,
+        conflict_paths=result.conflict_paths,
+        product_trunk=True,
+    )
+    for key in ("guidance", "conflict_paths", "merge_aborted"):
+        if key in sync_payload:
+            payload[key] = sync_payload[key]
+    return payload
+
+
 class WarRoomHTTPServer(ThreadingHTTPServer):
     """HTTPServer scoped to a repo root. One request cannot block the rest."""
 
@@ -367,12 +404,53 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         self.attachment = AttachmentState()
         self._request_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
         self._board_read_lock = threading.Lock()
+        self._close_lock = threading.Lock()
+        self._active_close: dict[str, Any] | None = None
+        self._close_jobs: dict[str, dict[str, Any]] = {}
         self._draining = draining if draining is not None else threading.Event()
         self._handler_threads: set[threading.Thread] = set()
         self._handler_threads_lock = threading.Lock()
         self._architecture_scheduler = None
         self._architecture_scheduler_lock = threading.Lock()
         super().__init__(server_address, RequestHandlerClass)
+
+    def start_close(self, epic_id: str) -> dict[str, Any]:
+        """Join repeat clicks and track the single worker through server drain."""
+        with self._close_lock:
+            if self._active_close:
+                if self._active_close["epic_id"] == epic_id:
+                    return self._active_close
+                return {"ok": False, "reason": "close_busy", "busy_epic": self._active_close["epic_id"]}
+            job = uuid.uuid4().hex
+            receipt = {"running": True, "job": job, "epic_id": epic_id}
+            worker = threading.Thread(target=self._run_close, args=(job, epic_id),
+                                      name="war-room-close", daemon=False)
+            with self._handler_threads_lock:
+                if self.is_draining():
+                    return {"ok": False, "reason": "updating"}
+                self._handler_threads.add(worker)
+                try:
+                    worker.start()
+                except RuntimeError:
+                    self._handler_threads.discard(worker)
+                    return {"ok": False, "reason": "close_worker_unavailable"}
+            self._active_close = self._close_jobs[job] = receipt
+            if len(self._close_jobs) > 16:
+                del self._close_jobs[next(iter(self._close_jobs))]
+            return receipt
+
+    def _run_close(self, job: str, epic_id: str) -> None:
+        result = {"ok": False, "reason": "close_failed", "epic_id": epic_id}
+        try:
+            result = _close_payload(epic_id, self.root)
+        except Exception:
+            logging.exception("Epic close failed for %s", epic_id)
+        finally:
+            with self._close_lock:
+                self._close_jobs[job] = result
+                self._active_close = None
+            with self._handler_threads_lock:
+                self._handler_threads.discard(threading.current_thread())
 
     def enable_work(self) -> None:
         """Initialize mutating startup/recovery wiring after worker admission."""
@@ -609,7 +687,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     deadline = PLAN_PREVIEW_DEADLINE_S
                 elif path == "/api/activate_epic":
                     deadline = ACTIVATION_DEADLINE_S
-                elif path in {"/api/attach", "/api/detach"} or path.startswith("/api/chat/"):
+                elif path in {"/api/attach", "/api/detach", "/api/retry_task"} or path.startswith("/api/chat/"):
                     deadline = TEAM_ACTION_DEADLINE_S
                 elif path in _APPROVAL_POST_PATHS:
                     deadline = APPROVAL_DEADLINE_S
@@ -777,6 +855,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
     @classmethod
     def _exact_get_routes(cls) -> dict[str, GetRoute]:
         routes = {
+            "/api/local-changes": lambda h: h._handle_local_changes(),
             "/api/board": lambda h: h._handle_board(),
             "/api/recovery/progress": lambda h: h._handle_recovery_progress(),
             "/api/brief/template": lambda h: h._handle_brief_template(),
@@ -1246,42 +1325,23 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         epic_id = self._require_work_id(body)
         if epic_id is None:
             return
-        result = confirm_epic_complete_result(epic_id, "human", root=self.server.root)
-        review_state = _epic_complete_review_state(result)
-        if result.ok:
-            payload: dict[str, Any] = {"ok": True, "epic_id": epic_id}
-            if review_state is not None:
-                payload.update(review_state)
-            self._json_response(HTTPStatus.OK, payload)
+        if body.get("background") is True:
+            result = self.server.start_close(epic_id)
+            self._json_response(HTTPStatus.ACCEPTED if result.get("running") else HTTPStatus.OK, result)
             return
-        from cascade.war_room.branch_sync import actionable_sync_failure_payload
+        self._json_response(HTTPStatus.OK, _close_payload(epic_id, self.server.root))
 
-        payload: dict[str, Any] = {
-            "ok": False,
-            "reason": result.reason or "close_failed",
-            "epic_id": epic_id,
-        }
-        if result.blocker_ids:
-            payload["blocker_ids"] = list(result.blocker_ids)
-        if review_state is not None:
-            payload.update(review_state)
-        elif result.review_url:
-            # Compatibility for older callers/results that predate close_stage.
-            payload["review_url"] = result.review_url
-        if result.reason == "open_human_comments":
-            payload["plan_url"] = f"/plan/{epic_id}#plan-comments"
-        sync_payload = actionable_sync_failure_payload(
-            reason=result.reason,
-            conflict_paths=result.conflict_paths,
-            product_trunk=True,
-        )
-        for key in ("guidance", "conflict_paths", "merge_aborted"):
-            if key in sync_payload:
-                payload[key] = sync_payload[key]
-        self._json_response(
-            HTTPStatus.OK,
-            payload,
-        )
+    def _handle_local_changes(self) -> None:
+        from cascade.war_room.local_changes import board_revision
+
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        job = query.get("close", [None])[0]
+        with self.server._close_lock:
+            if job:
+                result = self.server._close_jobs.get(job, {"ok": False, "reason": "close_status_expired"})
+            else:
+                result = {"close": self.server._active_close}
+        self._json_response(HTTPStatus.OK, {**result, "revision": board_revision(self.server.root)})
 
     def _handle_return_epic_to_backlog(self, body: dict[str, Any]) -> None:
         """Return the complete preserved Epic graph through the human command."""
@@ -1710,6 +1770,20 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             )
             return
         try:
+            # A disconnected client cannot cancel a projection waiting behind
+            # an active writer. Probe admission without holding locks across I/O.
+            from cascade.task.lifecycle_lock import task_lifecycle_read_lock
+
+            try:
+                with task_lifecycle_read_lock(root=self.server.root, deadline=time.monotonic() + 0.5):
+                    pass
+            except TimeoutError:
+                self._json_response_with_headers(
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                    {"error": "A lifecycle update is in progress. The board will refresh automatically."},
+                    headers={"Retry-After": "3"},
+                )
+                return
             self._build_board_response()
         finally:
             self.server._board_read_lock.release()
@@ -1720,6 +1794,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
 
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             focused = query.get("view") == ["focused"]
+            from cascade.war_room.local_changes import board_revision
+
+            revision = board_revision(self.server.root) if focused else None
             with board_scan_snapshot():
                 board = merged_board(self.server.root)
                 with merged_board_snapshot(self.server.root, board):
@@ -1729,6 +1806,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                         feature_id=query.get("feature", [None])[0],
                         room_feature_id=query.get("room_feature", [None])[0],
                     )
+                    if revision:
+                        payload["local_revision"] = revision
                     priorities = read_backlog_priorities(board, root=self.server.root)
                     payload["backlog_feature_priorities"] = {
                         epic_id: _backlog_priority_to_dict(priority)

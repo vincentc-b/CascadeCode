@@ -235,7 +235,8 @@
   }
 
   function setStatus(msg, isError) {
-    el.chatStatus.textContent = msg || dispatchBanner;
+    el.chatStatus.textContent = typeof msg === "object" && msg ?
+      msg.message || msg.detail || "The request could not be completed." : msg || dispatchBanner;
     el.chatStatus.classList.toggle("error", !!isError);
   }
 
@@ -366,7 +367,8 @@
       }
     }
     if (evidenceUnavailable) {
-      parts.push("Upgrade evidence unavailable: " + String(upgrade.reason || "unknown"));
+      if (upgrade.reason === "no_transition") parts.push("No upgrade has been recorded.");
+      else parts.push("Upgrade evidence unavailable: " + String(upgrade.reason || "unknown"));
     }
     if (upgrade.compatibility) {
       parts.push("Compatibility: " + String(upgrade.compatibility));
@@ -378,7 +380,11 @@
       ", work " + (admission.work_admitted === true ? "admitted" : "not admitted")
     );
     if (upgrade.safe_next_step && upgrade.safe_next_step !== "none") {
-      parts.push("Next: " + String(upgrade.safe_next_step));
+      const steps = {
+        prepare_candidate: "Prepare the next version before starting work.",
+        refresh_health: "Waiting for a fresh supervisor status.",
+      };
+      parts.push("Next: " + (steps[upgrade.safe_next_step] || String(upgrade.safe_next_step).replaceAll("_", " ")));
     } else if (health.next_action) {
       parts.push("Next: " + String(health.next_action));
     }
@@ -471,7 +477,7 @@
       body = text;
     }
     if (!resp.ok) {
-      const err = new Error(typeof body === "object" && body.error ? body.error : resp.statusText);
+      const err = new Error(body?.error?.message || body?.error || resp.statusText);
       err.status = resp.status;
       err.body = body;
       throw err;
@@ -497,7 +503,7 @@
       body = { error: text || resp.statusText };
     }
     if (!resp.ok) {
-      const err = new Error(body.error || resp.statusText);
+      const err = new Error(body?.error?.message || body?.error || resp.statusText);
       err.status = resp.status;
       err.body = body;
       throw err;
@@ -2140,13 +2146,31 @@
       status.setAttribute("aria-label", "Execution status: " + execution.label);
       row.appendChild(status);
 
-      if (execution.kind === "blocked" && execution.detail) {
+      if (execution.detail || item.status === "active") {
         const detail = document.createElement("div");
-        detail.className = "task-merge-blocker";
-        detail.textContent = execution.detail;
+        detail.className = execution.kind === "blocked" ? "task-merge-blocker" : "task-activity";
+        detail.textContent = execution.detail || execution.title;
         row.appendChild(detail);
       }
 
+      const run = item.execution || {};
+      if (item.status === "active" || item.status === "blocked") {
+        const observations = [];
+        if (run.attempt) observations.push("Attempt " + run.attempt);
+        if (Number.isFinite(run.last_validation_seconds)) observations.push("Last check " + Math.round(run.last_validation_seconds) + "s");
+        if (run.validation_failures) observations.push("Failed validations " + run.validation_failures);
+        if (Number.isFinite(run.heartbeat_age_seconds)) {
+          const seconds = Math.floor(run.heartbeat_age_seconds);
+          observations.push((run.phase === "queued" ? "Queue update " : "Heartbeat ") +
+            (seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m") + " ago");
+        }
+        if (observations.length) {
+          const timing = document.createElement("div");
+          timing.className = "task-recovery-feedback";
+          timing.textContent = observations.join(" · ");
+          row.appendChild(timing);
+        }
+      }
       appendRecoveryFeedback(row, item.recovery);
 
       const branch = document.createElement("div");
@@ -2155,6 +2179,13 @@
       row.appendChild(branch);
     }
 
+    if ((tier === "features" || tier === "epics") && column === "2_active" &&
+        typeof item.team_turn_live === "boolean") {
+      const activity = document.createElement("div");
+      activity.className = item.team_turn_live ? "task-activity" : "task-recovery-feedback";
+      activity.textContent = item.team_turn_live ? "Team working" : "Team idle · No local turn is running.";
+      row.appendChild(activity);
+    }
     if (tier === "epics" && column === "2_active") {
       appendEpicReturnFeedback(row, item.return_to_backlog);
       if (item.software_dependency_status && DependencyReviewUi) {
@@ -2308,7 +2339,7 @@
         appendFeatureAttention(row, actions, item);
       }
       appendFeatureReadinessUi(row, actions, item);
-      if (item.team_turn_live) {
+      if (item.team_turn_live && column !== "2_active") {
         const live = document.createElement("span");
         live.className = "feature-review-status";
         live.textContent = "Team working";
@@ -2343,6 +2374,21 @@
           });
           retry.classList.add("task-retry-action");
           actions.appendChild(retry);
+        }
+        if (item.parent && (item.status === "blocked" || recovery.delivery_wait === "feature_checkout_dirty")) {
+          actions.appendChild(actionButton("Draft request to Feature team", async function () {
+            if (el.chatBody.value.trim()) {
+              setStatus("Finish your current chat draft before preparing another request.", true);
+              el.chatBody.focus();
+              return;
+            }
+            await attach(item.parent, "feature");
+            if (attachedGraphId !== item.parent || el.chatBody.value.trim()) return;
+            el.chatBody.value = "Please investigate " + item.id + " and resolve its blocker. " +
+              "Preserve existing work, check the current recovery evidence and resume through the supervised path when safe.";
+            el.chatBody.focus();
+            setStatus("Review the request for " + item.parent + " before sending.", false);
+          }));
         }
       }
     }
@@ -2525,17 +2571,37 @@
   }
 
   function taskExecutionStatus(item) {
+    if (item.status === "completed" || item.status === "cancelled") {
+      return {kind: "idle", label: item.status === "completed" ? "Complete" : "Cancelled", title: "Execution ended."};
+    }
+    const unmet = (item.dependency_status?.dependencies || []).filter(function (dep) {
+      return dep.outcome !== "satisfied";
+    });
+    if (unmet.length) {
+      const reason = unmet.map(function (dep) { return dep.work_id + " · " + dep.explanation; }).join(" ");
+      return {kind: "blocked", label: "Waiting for dependencies", title: reason, detail: reason};
+    }
     const dispatchBlocker = item.execution && item.execution.dispatch_blocker;
     if (dispatchBlocker && (item.status === "backlog" || item.status === "ready_to_plan")) {
-      const detail = dispatchBlocker.detail || dispatchBlocker.reason;
+      const detail = dispatchBlocker.detail || String(dispatchBlocker.reason || "Waiting for dispatch prerequisites").replaceAll("_", " ");
       return {kind: "blocked", label: "Dispatch blocked", detail: detail, title: detail};
     }
-    if (item.status === "blocked") {
-      return {
-        kind: "blocked",
-        label: "Blocked",
-        title: "Execution stopped and can be retried.",
+    if (item.status === "blocked" && item.execution?.phase !== "merge_blocked") {
+      const error = String((item.execution || {}).last_error || "");
+      const reasons = {
+        permission_refused: "The worker needs access to a required resource.",
+        transient_forge_failure: "The worker lost its connection or a service timed out.",
+        background_error: "The background worker stopped unexpectedly.",
+        tests_red: "Validation tests failed.",
+        spec_error: "The task instructions could not be applied.",
+        no_task_changes: "The worker finished without delivering changes.",
+        forbidden_commit_paths: "The changes included files outside the task scope.",
+        execution_failure: "The worker could not validate its changes.",
       };
+      const detail = error.includes("inventory fingerprint drift") ?
+        "The available models changed after selection. Check the provider and model for this task." :
+        reasons[error] || reasons[(item.recovery || {}).reason] || "Execution stopped without a specific cause. Check the Feature team’s latest update.";
+      return { kind: "blocked", label: "Blocked", detail: detail, title: detail };
     }
 
     const execution = item.execution || {};
@@ -2557,51 +2623,66 @@
       };
     }
     if (runtime === "awaiting_merge") {
+      const wait = (item.recovery || {}).delivery_wait;
+      if (wait === "feature_checkout_dirty") {
+        return {kind: "blocked", label: "Merge paused", detail: "Local edits in " + item.parent + " prevent integration.", title: "Feature checkout has local changes."};
+      }
+      if (wait === "parent_turn_boundary") {
+        return {kind: "queued", label: "Awaiting merge", title: "Validated. The supervisor can merge when the Feature team finishes its current turn."};
+      }
       return { kind: "queued", label: "Awaiting merge", title: "Validated task is waiting to merge into its Feature branch." };
     }
     if (
       runtime === "stale" || runtime === "stuck" || runtime === "stalled" ||
       runtime === "unhealthy"
     ) {
-      return { kind: "stuck", label: "Stuck", title: "Execution needs attention." };
+      return { kind: "stuck", label: "Heartbeat overdue", title: "The worker has stopped checking in. The supervisor must verify its state before retrying." };
     }
     if (runtime === "queued") {
       return { kind: "queued", label: "Queued", title: "Waiting for an execution slot." };
     }
-    if (runtime === "healthy" || runtime === "succeeded") {
-      return { kind: "healthy", label: "Healthy", title: "Execution is healthy." };
+    if (runtime === "succeeded") {
+      return {kind: "healthy", label: "Run complete", title: "The worker succeeded. Waiting for the board to confirm delivery."};
     }
-    if (runtime === "running") {
-      return { kind: "running", label: "Running", title: "Execution is in progress." };
+    if (runtime === "idle") {
+      return {kind: "idle", label: "Idle", title: "No worker is running. Waiting for dispatch."};
+    }
+    if (runtime === "running" || runtime === "healthy") {
+      if (execution.validation_started_at) {
+        return {kind: "running", label: "Validating", title: "Running repository checks in the task checkout."};
+      }
+      const turn = execution.in_flight_turn;
+      if (turn && turn.pending_provider_await) {
+        return {kind: "queued", label: "Waiting for model", title: "The worker is connected and waiting for a response."};
+      }
+      if (execution.last_error === "final_validation_required") {
+        return {kind: "running", label: "Validation needed", title: "Tests passed. The worker still needs to validate the committed changes."};
+      }
+      return { kind: "running", label: "Running", title: execution.validation_failures || execution.last_error === "tests_red" ?
+        "Worker is revising the task after validation failed." : turn ? "The coding agent is working through the task instructions." : "Worker is active. Waiting for its next progress update." };
     }
     if (runtime === "failed") {
       return { kind: "stuck", label: "Failed", title: "Execution failed and needs attention." };
     }
     if (item.status === "active") {
-      return { kind: "idle", label: "No signal", title: "No live execution record is available." };
+      return { kind: "idle", label: "No signal", title: "No worker has reported activity for this task." };
+    }
+    if (item.status === "backlog" || item.status === "ready_to_plan") {
+      return {kind: "idle", label: "Idle", detail: "Waiting for dispatch.", title: "No worker has started."};
     }
     return { kind: "idle", label: item.status || "Unknown", title: "No active execution." };
   }
 
   function appendRecoveryFeedback(row, recovery) {
     if (!recovery || typeof recovery !== "object") return;
-    const details = document.createElement("div");
-    details.className = "task-recovery-feedback";
-    const affected = recovery.affected || {};
-    const owner = recovery.owner === null || recovery.owner === undefined || recovery.owner === ""
-      ? "unassigned" : String(recovery.owner);
-    const target = affected.checkout || affected.branch || "not recorded";
-    details.textContent = "Recovery: " + (recovery.phase || "unknown") +
-      " · reason: " + (recovery.reason || "unknown") +
-      " · attempt " + String(recovery.attempt_count || 0) +
-      " · owner: " + owner +
-      " · affected: " + target;
-    row.appendChild(details);
-
+    if (recovery.phase !== "terminal" && recovery.reason !== "permission_refused" &&
+        recovery.delivery_wait !== "feature_checkout_dirty" && !recovery.terminal_blocker?.retryable) return;
     if (recovery.next_safe_step) {
       const next = document.createElement("div");
       next.className = "task-recovery-next-step";
-      next.textContent = "Next safe step: " + recovery.next_safe_step;
+      next.textContent = recovery.action === "retry" ? "Retry execution is available." :
+        recovery.delivery_wait === "feature_checkout_dirty" ? "Ask the Feature team to preserve its edits and finish the turn." :
+        recovery.next_safe_step;
       row.appendChild(next);
     }
   }
@@ -2643,6 +2724,13 @@
         target: incident.target && incident.target.href,
       } : null);
     if (!primary && !incident && !progress.error) return;
+    if (!primary && progress.error?.code === "evidence_missing") {
+      const pending = document.createElement("div");
+      pending.className = "task-recovery-feedback";
+      pending.textContent = "No recovery report yet.";
+      row.appendChild(pending);
+      return;
+    }
 
     const state = incident && typeof incident.state === "string"
       ? incident.state : "investigating";
@@ -3064,7 +3152,7 @@
     setStatus("Retrying " + id + " through its original execution path…", false);
     let failureContext = null;
     try {
-      const { body } = await apiPost("/api/retry_task", { id: id });
+      const { body } = await apiPost("/api/retry_task", { id: id }, LIFECYCLE_ACTION_DEADLINE_MS);
       if (body.ok) {
         setStatus("Retry started for " + id + ".", false);
       } else {
@@ -3110,24 +3198,47 @@
     }
   }
 
-  async function confirmEpicComplete(epicId) {
+  async function confirmEpicComplete(epicId, receipt) {
     function setCloseStatus(message, isError) {
       el.epicCloseStatus.textContent = message;
       el.epicCloseStatus.classList.toggle("error", !!isError);
     }
-    setCloseStatus("Closing epic " + epicId + "…", false);
+    setCloseStatus("Closing " + epicId + "…", false);
     try {
-      const { body } = await apiPost(
+      let body = receipt || (await apiPost(
         "/api/confirm_epic_complete",
-        { id: epicId },
+        { id: epicId, background: true },
         EPIC_CLOSE_DEADLINE_MS
-      );
+      )).body;
+      if (body.running) {
+        if (watchingClose === body.job) return;
+        watchingClose = body.job;
+        const started = Date.now();
+        try {
+          while (body.running) {
+            const elapsed = Math.floor((Date.now() - started) / 1000);
+            setCloseStatus("Closing " + epicId + " · Checking delivery and review evidence · " + elapsed + "s elapsed", false);
+            await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+            try {
+              body = await apiGet("/api/local-changes?close=" + encodeURIComponent(watchingClose));
+            } catch (error) {
+              if (error.status !== 503) throw error;
+            }
+          }
+        } finally {
+          watchingClose = null;
+        }
+      }
       if (body.ok) {
         dispatchBanner = "";
-        setCloseStatus("Epic " + epicId + " closed.", false);
+        setCloseStatus("Closed " + epicId + ".", false);
       } else {
         const blockers = (body.blocker_ids || []).join(", ");
-        if (body.reason === "open_human_comments") {
+        if (body.reason === "close_busy") {
+          setCloseStatus("Already closing " + body.busy_epic + ". Try again when it finishes.", true);
+        } else if (body.reason === "close_status_expired") {
+          setCloseStatus("The server lost this close receipt. Check the refreshed Epic review before retrying.", true);
+        } else if (body.reason === "open_human_comments") {
           setCloseStatus(
             "Epic close refused: resolve open human comments " + blockers +
               " in " + (body.plan_url || ("/plan/" + epicId + "#plan-comments")),
@@ -3141,6 +3252,9 @@
           setCloseStatus("Epic close refused: this epic has no child features.", true);
         } else if (body.reason === "pending_feature_review") {
           setCloseStatus("Epic close refused: a child feature review is still pending.", true);
+        } else if (body.blocker && body.blocker.message) {
+          const next = body.blocker.next_prerequisite || body.blocker.prerequisite;
+          setCloseStatus(epicId + " · " + body.blocker.message + (next ? " Next step · " + String(next).replaceAll("_", " ") : ""), true);
         } else if (body.reason === "pending_epic_review") {
           setCloseStatus("Epic implementation review is pending: " + (body.review_url || "open the review and retry after merge"), false);
         } else if (body.reason === "pending_close_review") {
@@ -3148,7 +3262,7 @@
         } else {
           const syncMsg = epicCloseFailureMessage(body);
           setCloseStatus(
-            syncMsg || ("Epic close refused: " + (body.reason || "not_ready")),
+            syncMsg || ("Unable to close " + epicId + " · " + String(body.reason || "not ready").replaceAll("_", " ")),
             true
           );
         }
@@ -3157,8 +3271,8 @@
       // when completion was refused. Always redraw from canonical server state.
       await refreshBoard();
     } catch (err) {
-      const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
-      setCloseStatus(timedOut ? "Epic close timed out after 60s" : err.message || "Epic close failed", true);
+      setCloseStatus("Close outcome unconfirmed for " + epicId + ". Checking the board for updates.", true);
+      await refreshBoard({refreshRelated: false});
     }
   }
 
@@ -3827,6 +3941,7 @@
     boardRefreshInFlight = Promise.all([
       apiGet("/api/board?_=" + Date.now() + scope, BOARD_LOAD_DEADLINE_MS).then(function (view) {
         if (scope !== boardScopeQuery()) return view;
+        if (view.local_revision) localRevision = view.local_revision;
         adoptInitialRoom(view);
         renderLoadedBoard(view);
         boardRendered = true;
@@ -3886,6 +4001,33 @@
     return refreshBoard({ refreshRelated: false, forceFresh: false });
   }
 
+  let watchingClose = null;
+  let localRevision = null;
+  let localTimer = null;
+  let readingChanges = false;
+
+  async function checkLocalChanges() {
+    if (document.hidden || readingChanges) return;
+    readingChanges = true;
+    let delay = 750;
+    try {
+      const hint = await apiGet("/api/local-changes", 3000);
+      if (document.hidden) return;
+      if (hint.close && !watchingClose) confirmEpicComplete(hint.close.epic_id, hint.close);
+      if (!localRevision) localRevision = hint.revision;
+      if (hint.revision !== localRevision && !boardRefreshInFlight && !hint.close && !watchingClose) {
+        const previous = localRevision;
+        if (!await pollBoard()) delay = boardPollDelayMs;
+        else if (localRevision === previous) localRevision = hint.revision;
+      }
+    } catch (_error) {
+      delay = 5000; // The regular board refresh remains authoritative.
+    } finally {
+      readingChanges = false;
+      if (!document.hidden) localTimer = setTimeout(checkLocalChanges, delay);
+    }
+  }
+
   const BOARD_POLL_BASE_MS = 10000;
   const BOARD_POLL_MAX_MS = 60000;
   let boardPollDelayMs = BOARD_POLL_BASE_MS;
@@ -3896,7 +4038,7 @@
     boardPollTimer = setTimeout(async function () {
       boardPollTimer = null;
       if (document.hidden) return;
-      const loaded = await pollBoard();
+      const loaded = watchingClose ? true : await pollBoard();
       boardPollDelayMs = loaded
         ? BOARD_POLL_BASE_MS
         : Math.min(BOARD_POLL_MAX_MS, boardPollDelayMs * 2);
@@ -3905,6 +4047,7 @@
   }
 
   function handleVisibilityChange() {
+    clearTimeout(localTimer);
     if (document.hidden) {
       supervisorHealthPollToken += 1;
       if (supervisorHealthFreshnessTimer !== null) clearTimeout(supervisorHealthFreshnessTimer);
@@ -3916,6 +4059,7 @@
     }
     boardPollDelayMs = BOARD_POLL_BASE_MS;
     scheduleBoardPoll(0);
+    checkLocalChanges();
     updateSupervisorBanner(unavailableSupervisorHealth("awaiting_health_refresh"));
     pollSupervisorHealth();
   }
@@ -4701,6 +4845,7 @@
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     if (!document.hidden) scheduleBoardPoll(boardPollDelayMs);
+    checkLocalChanges();
     setInterval(function () {
       if (!document.hidden) pollSupervisorHealth();
     }, 3000);

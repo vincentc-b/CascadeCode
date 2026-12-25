@@ -689,6 +689,15 @@ def test_github_merged_ci_pages_exact_merge_and_ignores_source_green(
     assert exact["generation"] == 3
     assert exact["source_head"] == merge_sha
 
+    (tmp_path / "cascade.toml").write_text(
+        '[automation]\nmandatory_review_checks = ["Recovery contract"]\n'
+    )
+    ci = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)["post_merge_ci"]
+    assert ci["state"] == "pending"
+    assert ci["checks"] == ["Recovery contract"]
+    assert ci["required_check_policy"]["required"] == ["Recovery contract", "tests"]
+    assert ci["required_check_policy"]["confirmed_empty"] is False
+
 
 def test_github_incomplete_exact_merge_pagination_is_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

@@ -483,7 +483,10 @@ def _candidate_repo(tmp_path: Path) -> tuple[Path, str, str]:
     return root, _git(root, "rev-parse", "HEAD"), target
 
 
-def test_exact_candidate_real_git_red_then_equal_size_same_second_green(tmp_path):
+def test_exact_candidate_real_git_red_then_equal_size_same_second_green(tmp_path, monkeypatch):
+    # This standalone candidate uses only pytest core. Importing host plugins
+    # with a cold bytecode cache can exhaust the candidate timeout at startup.
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     root, source, target = _candidate_repo(tmp_path)
     command = (sys.executable, "-m", "pytest", "-q", "tests/test_boot.py")
     source_only = subprocess.run(

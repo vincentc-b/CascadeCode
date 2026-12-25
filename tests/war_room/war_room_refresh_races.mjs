@@ -238,6 +238,7 @@ async function testSlowOptionalPanelsDoNotBlockStartupPolling() {
     pollSupervisorHealth() { return slow.promise; }, pollAuditStatus() { return slow.promise; },
     el: {}, lastBoardView: {},
     document: { hidden: false, addEventListener() {} }, handleVisibilityChange() {},
+    checkLocalChanges() { calls.push('changes'); },
     scheduleBoardPoll() { calls.push('polling'); }, boardPollDelayMs: 3000,
     setInterval() { calls.push('interval'); }, pollChatSidecar() {},
   };
@@ -247,6 +248,7 @@ async function testSlowOptionalPanelsDoNotBlockStartupPolling() {
   `, context);
   await bootstrap();
   assert.ok(calls.includes('related'));
+  assert.ok(calls.includes('changes'));
   assert.ok(calls.includes('polling'), 'board polling starts despite pending optional panels');
   assert.equal(calls.filter(c => c === 'interval').length, 4);
   slow.resolve();
