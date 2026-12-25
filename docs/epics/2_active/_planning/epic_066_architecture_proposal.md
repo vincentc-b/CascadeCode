@@ -124,3 +124,10 @@ checkout; source-contract validation itself passed. Browser navigation and
 source opening for the new Code nodes remain a delivery verification task.
 Architecture publication of the exact plan, design and model tuple is pending
 its independent bounded render; its pending operation is durable.
+
+Manager review traced the successful branch retry and its conflict return to the
+original action in `cascade/team_branch_recovery.py`, and the persisted completion
+blocker in `cascade/stacked_review_recovery.py`. The package design now distinguishes
+the branch retry’s Workspace call from the classifier’s action-ledger write. Both
+functions appear in the Teams Code view. The architect must publish the corrected
+design and proposal with the current plan and model before approval.

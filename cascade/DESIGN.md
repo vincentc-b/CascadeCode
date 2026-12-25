@@ -1344,8 +1344,9 @@ sequenceDiagram
 ```
 
 The [native Teams Code view](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-links both entry points to the existing Workspace branch update, with source
-ownership in the [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+includes both entry points. The branch retry invokes the Workspace update.
+The stacked-gap classifier persists the Epic decision through the action ledger.
+Their source ownership is recorded in the [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [source contract](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
 Verification: [branch synchronization](../tests/workspace/test_branch_synchronization.py),
 [stacked review recovery](../tests/test_stacked_review_recovery.py), and the
