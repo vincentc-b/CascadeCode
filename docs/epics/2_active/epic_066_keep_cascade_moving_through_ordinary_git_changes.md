@@ -89,7 +89,9 @@ Check the blocked state in persisted evidence and War Room, including reason, ow
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The [architecture proposal](_planning/epic_066_architecture_proposal.md) assigns equivalence checks to the gate that consumes each input. The existing Watchdog and team action ledger recheck canonical owners and persisted obligations; Workspace proves physical Git ancestry, trees, branch identity, checkout cleanliness and writer status; Feature publication preserves Task receipts and the original review; Boss independently verifies accepted source, merge, current checks and terminal records before closeout. A supported equivalent rewrite may reuse the original approval or action only when its decision inputs still match. Changed material re-enters the affected gate. An uncertain result remains blocked with affected heads, accountable owner and next prerequisite. No new runtime or persistence store is planned.
+
+The diagram-impact inventory in the proposal covers landscape/context, containers, components, native Code views and normal and failure/restart flows. Each Feature owns exact source links, source-contract reconciliation and a mock end-to-end regression before delivery.
 
 ## Cross-module constraints
 
@@ -97,15 +99,20 @@ Build on Epic 064's operator checkout preservation and recovery and Epic 065's o
 
 ## Core dependencies
 
-To be identified during epic planning.
+The canonical dependency manifest revision 1 pins the existing Git 2.34.1, Python 3.12.8, pytest 9.0.3, PyYAML 6.0.3, LangGraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1 and cursor-sdk 1.0.37 in the identified host environment. Bounded read-only checks passed; no installation was performed. Informational package review remains incomplete because native Ubuntu and Conda tools are outside its PyPI-wheel resolver. Feature execution must use the canonical dependency gates and must not infer installation authority from this plan.
 
 ## Feature breakdown
 
-The Epic Team will create and sequence feature plans here.
+1. **Cross-lineage equivalence.** Compare plan, approval, dispatch, architecture and delivery decision inputs across pulls, merges, rebases and cherry-picks. Retain provenance through restart and invalidate only changed material. Deliver source-linked gate updates and an isolated system journey.
+2. **Managed-stack convergence.** Reconcile lifecycle-only divergence and unique covering bases; preserve all dependencies and both predecessor histories through Task delivery and Feature publication. Exercise the four-Feature journey, interruptions, active writers, dirty work and product conflicts.
+3. **Original stacked-review target recovery.** Prove the original forge acceptance, exact source/merge, native target retargeting, local and remote ancestry and canonical completion under deleted refs and target races. Reuse the original PR and release once.
+4. **Concurrent Epic convergence.** Coordinate the Epic 070 shared journey: one accepted Epic merge while another has active descendants, then later trunk movement. Reconcile supported bases, protect operator bytes and ownership, and route material conflicts to the owning team.
+
+Feature plans must mint implementation plus independent mock journey Tasks before dispatch. The later Features may use earlier acceptance evidence, but each retains its own current-head gates.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+None. The first Feature resolves equivalence proof boundaries before stack and concurrent-Epic work uses them.
 
 ## Decision log
 
