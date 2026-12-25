@@ -1,0 +1,25 @@
+# Independent verification · task_065_006_002
+
+## Candidate
+
+Clean supervisor checkout feat/feat_065_006 before and after testing, commit and tree from git log -1 --format='%H %T' and git status -sb
+
+    4e60e0d01c59b8212686d45c6f2fa1b3479f259c ca0f7868a155de9bcf27f10bca149a27f463c9bb
+
+Integration merge 9b2efb1cfada23b22d781aea2d40e5c2b8806c70. Task base 466eeed0390854f7195c8a255f20be27f9559eb8 differs by one dispatch document. Python resolved /home/ubuntu/dev/CascadeCode/.cascade/worktrees/feat_feat_065_006/cascade/boss/rollup.py and the loaded file matched git show HEAD:cascade/boss/rollup.py byte for byte. SHA-256 c1349cd30206e8d2a2c746a83c40026068efd43e69cec2a900d229d2060ad031. Invalidate on drift.
+
+## Results
+
+- python -m pytest -q tests/boss/test_rollup.py tests/watchdog/test_parent_lifecycle_postcheck.py — 39 passed. The old postcheck removed terminal rows before max. Obligation already guarded older waiting rows but could revive admitted work. Both now select numeric max first with open-review scope on the postcheck. Verified repair still binds action, generation, URL, route, checked head and exact merge CI. Ordinary no-action completion passed.
+- Both persisted row orders and both older waiting and admitted phases refused generation 1 twice as repair_generation_superseded under terminal 2. Ledger bytes and event feed stayed unchanged. Latest waiting, admitted and refused retain generation 2 gates. Blocked uses delivery and fails original proof. Terminal disposition grants neither generation queue, execution, publication, delivery nor verification authority. Restart coverage uses disk rereads in one process. The mixed fixture stubs delivery and original proof.
+- Watchdog independently rejects changed URL, source branch, target route and source revision at identity, missing or stale approval, unreachable merge, absent CI, wrong merge or target and red checks at their respective gates. Boss requires accepted_original_review_proven for external original closure. Missing receipt and individual stale reason, Feature, generation, action, source, target, merge and CI mutations fail before effects.
+- python - via runpy on the replay fixture through its proof loop, waiting 1 in both orders. Two cases passed. Changed acceptance wait and nested CI state, merge and target separately. Each failed matching. Injected accepted current delivery missing its completion event, confirmed recovery eligibility with an empty feed, called _emit_feature_completed twice and counted one event with unchanged ledger. This exercises the emitter in isolation. The focused target test also repeats ordinary closeout.
+- python -m pytest -q tests/workspace/test_c4_render.py::test_real_pinned_renderer_publishes_one_validated_handoff_and_cache tests/test_feature_delivery_consumer_gates.py tests/test_completion_rollup_integration.py::test_repeated_advance_work_does_not_duplicate_completion_events — 10 passed including native rendering, cache and delivery gates. One failure in the last test. Its make_repo(git=False) fixture raises GitError resolving the Epic worktree before its duplicate-event assertion. Route the fixture gap to Feature Lead.
+
+## Architecture
+
+Reviewed cascade/DESIGN.md and cascade/{boss,feature,watchdog}/DESIGN.md against architecture/target-*/workspace.dsl, model.dsl, views.dsl and workspace.contract.json. validate_c4_workspace passed. Landscape and context retain forge and operator roles. Containers retain repository persistence and supervisor execution. Team components retain Feature action ownership, Watchdog observations and Boss consumption. In cascade-boss-code both code_boss_obligation and code_boss_repair_postcheck_gate belong to element.component.boss and resolve to Function declarations current_feature_obligation and _current_open_review_postcheck_matches in cascade/boss/rollup.py. Feature and Watchdog Code interfaces remain valid. Existing disposition, recheck and restart flows cover fresh proof after terminal disposition and refusal before effects. The ordering fix changes no entry point, library, isolation boundary, wiring or state format.
+
+python -m pytest -q -rs tests/war_room/test_architecture_browsing_browser_journey.py -k "mandatory_review_code_navigation and repair-continuation" passed once in 270.43 s with 19 deselected. Chromium traversed context, containers, supervisor components and Boss Code, restored deep links, opened pinned current obligation source in a temporary model copy and returned via Level up. One render attempt served the journey. The private matcher was checked statically. A disconnected HTTP client logged a broken pipe after the pass. No live publication or recovery exercised.
+
+Focused selector verification passes for the recorded pair only. Refer the supplemental failure to Feature Lead before wider sign-off. Preserve UI/native navigation, live forge, human review, accepted CI, provenance and current authority, F1–F5 and explicit recovery holds. Repeat verification on candidate change.
