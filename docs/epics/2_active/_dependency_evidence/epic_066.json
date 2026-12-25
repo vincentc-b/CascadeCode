@@ -19,6 +19,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c921ea5ea15380deef0cacae811b135e1cd880fa10be9aea11206a34734c0c3e",
+      "dependency_id": "dep_git",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:0562be47869538407927495c13e1b8eaa838cc8520a93f731830ea447b0740e7",
+      "recipe_revision": "sha256:6287d47417b20a6d347bbb164a223835471cb71428fa3d3e465a2c37304b7499",
+      "exact_operation": "/usr/bin/git --version",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2026-12-25T22:30:43.619933+00:00",
+      "completed_at": "2026-12-25T22:30:44.772538+00:00",
+      "result": "succeeded",
+      "redacted_output": "git version 2.34.1\n",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
