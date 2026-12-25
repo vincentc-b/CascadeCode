@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_architect",
+      "plan_revision": "48629abb0e2e0b75ebd09ed3319ecbcc13cf4c9a",
+      "signed_at": "2026-12-25T22:47:47.793931+00:00",
+      "evidence_snapshot_id": "evidence_c006a46c9007415397496b8a9e33f60c",
+      "architecture_review_unit_id": "architecture-review-d3b7a5fbd53041444a0b054c233944142b16d2dcaf71b6fb13257161beaca35a"
+    }
+  ]
+}
