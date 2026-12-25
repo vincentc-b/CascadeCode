@@ -1304,6 +1304,53 @@ Service container. War Room reads stored team observations. Its authenticated
 recheck uses the displayed token to refresh the observation. Periodic admission
 owns queue authority for a role inquiry.
 
+## Branch and stacked-review recovery boundaries
+
+`REQ-CASCADE-GIT-RECOVERY-001`: An integration-branch retry belongs to the team
+named by its original action. [The team retry entry point](team_branch_recovery.py)
+checks the action kind, owner and affected work ID before recording a decision
+and resuming the original action. [Workspace's guarded update](workspace/branch_synchronization.py)
+rechecks the selected base, checkout, active owner, dirty state and concurrent
+writer under its lifecycle lock. A refusal retains the action and reports its
+reason and conflict paths; it does not grant a new branch writer.
+
+`DEC-CASCADE-GIT-RECOVERY-001`: Keep the Task action ledger as the restart and
+idempotency boundary for an owned branch retry. The team wrapper delegates Git
+mutation to Workspace instead of maintaining a second branch state store. Git
+refs and the registered checkout remain the physical history authority.
+
+An accepted dependent review on a completed predecessor has a distinct route.
+[Stacked gap classification](stacked_review_recovery.py) binds the original
+review and intended Epic to one durable Epic decision action. Its completion
+blocker prevents generic rollup from treating acceptance on the predecessor as
+integration into the Epic. [Boss's delivery gate](boss/DESIGN.md#child-completion-evidence)
+still requires current merge and intended-target proof. The original review
+identity remains the reference for subsequent observation.
+
+```mermaid
+sequenceDiagram
+    participant Team as Owning team
+    participant Action as Durable action ledger
+    participant Git as Workspace guarded update
+    Team->>Action: Load original action and check owner
+    Team->>Git: Retry selected branch update
+    alt Exact base and clean owner checkout
+        Git-->>Action: Verified merge SHA or no-op
+        Action-->>Team: Completed original action
+    else Conflict, writer or changed authority
+        Git-->>Action: Reason and affected paths
+        Action-->>Team: Await owner decision on same action
+    end
+```
+
+The [native Teams Code view](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links both entry points to the existing Workspace branch update, with source
+ownership in the [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [source contract](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
+Verification: [branch synchronization](../tests/workspace/test_branch_synchronization.py),
+[stacked review recovery](../tests/test_stacked_review_recovery.py), and the
+[scripted delivery journey](../tests/lifecycle/test_approval_to_rollup_scenario.py).
+
 ## Unpublished stacked review selection
 
 **REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews

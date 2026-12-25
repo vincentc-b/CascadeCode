@@ -99,7 +99,7 @@ custom "cascade-teams-code" {
     properties {
         "cascade.codeComponent" "element.component.teams"
     }
-    include code_teams_retry_health
+    include code_teams_retry_health code_teams_branch_retry code_teams_stacked_gap
     include code_teams_leased_source
     include code_teams_publication_reconcile
     include code_teams_resolution_ready

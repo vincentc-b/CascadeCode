@@ -11466,3 +11466,27 @@ rel_code_workspace_swe_session = code_workspace_invoke -> code_workspace_swe_ses
         "cascade.semanticId" "relationship.rel-code-workspace-swe-session"
     }
 }
+
+code_teams_branch_retry = element "retry_team_integration_branch_update" "Function" "Authenticates the owning team and original action, then retries the guarded integration update through the durable action ledger." {
+    properties {
+        "cascade.semanticId" "element.code.teams.branch-retry"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_branch_recovery.py"
+        "cascade.sourceSymbol" "retry_team_integration_branch_update"
+    }
+}
+
+code_teams_stacked_gap = element "persist_if_stacked_review_integration_gap" "Function" "Classifies an accepted review stranded on a completed predecessor and persists one Epic-owned decision action." {
+    properties {
+        "cascade.semanticId" "element.code.teams.stacked-gap"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/stacked_review_recovery.py"
+        "cascade.sourceSymbol" "persist_if_stacked_review_integration_gap"
+    }
+}
+
+rel_code_teams_branch_retry_workspace = code_teams_branch_retry -> code_workspace_branch_update "Retries the original guarded branch update" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-branch-retry-workspace"
+    }
+}
