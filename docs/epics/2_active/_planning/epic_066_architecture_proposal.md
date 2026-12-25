@@ -122,12 +122,15 @@ The current-owner assertion in the broader reconstructed-design test fails
 because the `feat_067_002` C4 fragment owner record is absent from this Epic
 checkout; source-contract validation itself passed. Browser navigation and
 source opening for the new Code nodes remain a delivery verification task.
-Architecture publication of the exact plan, design and model tuple is pending
-its independent bounded render; its pending operation is durable.
+Architecture publication of the exact plan, corrected design and model tuple is
+ready as `architecture-review-d3b7a5fbd53041444a0b054c233944142b16d2dcaf71b6fb13257161beaca35a`.
+The earlier operation was superseded after the design correction. The corrected
+operation reused the completed independent render and returned ready.
 
 Manager review traced the successful branch retry and its conflict return to the
 original action in `cascade/team_branch_recovery.py`, and the persisted completion
 blocker in `cascade/stacked_review_recovery.py`. The package design now distinguishes
 the branch retry’s Workspace call from the classifier’s action-ledger write. Both
-functions appear in the Teams Code view. The architect must publish the corrected
-design and proposal with the current plan and model before approval.
+functions appear in the Teams Code view. The architect signed plan revision
+`48629abb0e2e0b75ebd09ed3319ecbcc13cf4c9a` after the corrected publication.
+Epic Manager sign-off remains a separate planning prerequisite.
