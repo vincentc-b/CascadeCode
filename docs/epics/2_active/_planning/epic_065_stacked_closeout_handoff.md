@@ -3134,3 +3134,48 @@ retry was attempted while the corrective child is backlog. All exact approval,
 verification, provenance/current-authority, F1–F5, recovery-authorization,
 UI/native-navigation, live GitHub, human-review and accepted-CI gates remain.
 Release this planning turn for supervisor action.
+
+## Manager checkpoint: Feature 006 planning activated
+
+Canonical `read_doc` confirms Feature 006 is active at plan revision
+`2213a148fe42f959a8247868f7d1ad050a139ae8`, with no children at inspection.
+The activation prerequisite is cleared. Its data/API sections still contain
+TBD and its flow is a placeholder; the Feature Lead/Architect own completing
+those contracts and minting implementation followed by separate dependent
+independent verification before normal dispatch. No new approval requirement
+is inferred from a null Feature `plan_approved_at` field.
+
+Queued `epic_065:epic065-feat006-active-planning-20261225` through
+`message_team`, preserving dec_049 scope, terminal generation-2 history,
+generation-1 superseded refusal, original-review provenance and all existing
+acceptance gates. Requested plan/Task revisions, current architecture receipt,
+exact integrated commit/tree and independent report, or a specific refusal,
+owner and delivery estimate. The independent verifier contract should permit
+its report artifact so read-only verification can produce a durable delivery.
+
+Read-only source review at Epic HEAD
+`aa44cec3fe74ddf4ee3c30a4efcf0c66afb6b9ce` confirms the postcheck selector filters
+terminal actions before selecting max. `current_feature_obligation` already
+excludes older waiting actions using `latest_generation`, while selecting from
+filtered live actions. A separate queued baseline-nuance message requests that
+the Feature reproduce the exact behavior against its candidate, include older
+nonwaiting-action and terminal-fallback cases as applicable, and avoid treating
+the reported production behavior as independently reproduced here.
+
+Reviewed scoped Boss source and the Boss/Feature/Watchdog DESIGN generation
+and fallback contracts, plus the native Code-view contract reference. This
+planning handoff changes no actors, systems, runtime/data boundaries,
+components, symbols, persistence or execution/restart behavior. Landscape,
+context, container, component, Code and supplementary behavior need no edits
+for this checkpoint. Feature-level architecture publication, source-contract
+validation and implementation reconciliation remain with the Feature owners;
+this is not plan sign-off or a claim of navigation verification. No runtime
+tests were rerun because this checkpoint changes no candidate bytes.
+
+Owner: Feature 006 Lead/Architect for planning and delivery; Epic Manager for
+closure coordination after integrated independent evidence. No human decision
+is currently requested. ETA awaits the Feature's delivery estimate. Epic MR
+publication remains gated by corrective delivery and the existing exact
+approval, verification, F1-F5, provenance/current-authority, recovery-authority,
+UI/native-navigation, live-GitHub, human-review and accepted-CI obligations.
+Release this turn for child planning and supervisor execution.
