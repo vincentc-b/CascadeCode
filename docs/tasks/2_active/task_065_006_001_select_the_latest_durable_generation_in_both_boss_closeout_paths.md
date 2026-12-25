@@ -2,7 +2,7 @@
 id: task_065_006_001
 title: Select the latest durable generation in both Boss closeout paths
 tier: task
-status: blocked
+status: active
 parent: feat_065_006
 children: []
 depends_on: []
