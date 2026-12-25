@@ -12,7 +12,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-21'
-updated: '2026-12-21'
+updated: '2026-12-25'
 model_preferences:
   epic_manager:
     size: large
@@ -38,6 +38,12 @@ flex_preference: true
 Make Epic, Feature and Task plan pages open quickly and remain usable while the owning teams work, including when accessed through SSH forwarding. Load the selected work item's Markdown immediately, with its usual navigation and review threads available independently of expensive design comparisons. When a reviewer opens the design tree, discover added, removed, modified and unchanged documents efficiently from Git metadata. Retrieve and calculate an individual file comparison only when the reviewer selects it. Apply the same principle to C4: present a compact, accurate overview of the affected views and obtain the detailed comparison for the selected view on demand.
 
 The regression is `/plan/epic_067#plan-comments` on 2026-12-21. The page shell and health endpoint answered in less than one second, but `/api/doc/epic_067` intermittently exceeded its ten-second deadline and the browser displayed Timed out after 10s even when accessed directly on the server. One successful response took 6.56 seconds and returned about 347 KB, of which about 276 KB was the comparison payload. The current `plan_comparison` enumerates both trees, reads both versions of every DESIGN.md and computes changed documents eagerly. The plan page waits for that response before revealing the comments. Reproduce the failure and address the amount of work in the initial request rather than masking it with a longer timeout.
+
+### Existing behavior and remaining scope
+
+Use the War Room improvements in `79869f16b` and `5563e244b` as the starting point for measurement. The server already negotiates gzip for large JSON responses. Architecture documentation lookup checks membership in the selected pinned view without building the entire comparison. Board updates from local writes use an event stream. Reuse these paths and keep their regression coverage.
+
+The document handler still calls `plan_comparison` while preparing the initial response. Measure time to readable Markdown separately from transfer size, time to the comment anchor, tree discovery, first selected diff and first selected C4 view. Include an assertion that delaying or failing comparison work cannot hold up the document. Confirm that a revision change during a delayed response cannot attach stale comparison data or comments to the new revision. Report cold and warm results for the same fixture with compression enabled on both sides.
 
 ### Success criteria
 
@@ -73,4 +79,4 @@ The Epic Team will create and sequence feature plans here.
 
 ## Amendment log
 
-_(none)_
+- 2026-12-25 · Clarified existing transport and architecture lookup improvements, the synchronous read still on the critical path and the comparison measurements. All five acceptance criteria remain in scope.
