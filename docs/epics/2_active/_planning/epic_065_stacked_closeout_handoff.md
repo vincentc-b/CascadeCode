@@ -3578,3 +3578,52 @@ for the obligation function. The private matcher has static source coverage.
 PR #383 passed Recovery contract run 51811388350. These results address the
 implementation pin and fixture diagnosis only. Forge acceptance, post-merge
 checks and Epic review remain separate.
+
+## Architect checkpoint: Feature 006 architecture acceptance complete
+
+Recorded Epic architecture decision `dec_050`. Canonical lifecycle inspection
+reports Feature 006 completed with no incidents. GitHub PR #383 is merged into
+`epic/epic_065` as `4cbff7febbdcf9a9e0875cae15d3f24fdc2fc3d4` from accepted
+source `3863d020ce86a7acc8ddad81cc225cced266de10`; Recovery contract run
+51811388350 completed successfully. The Epic checkout contains that merge and
+the completed Feature record. Canonical historical evidence still reports the
+Feature reconciliation receipt unavailable, so this checkpoint does not
+substitute architecture review for Boss closeout reconciliation.
+
+The operator's clean detached-worktree rerun independently pins the original
+implementation merge `9b2efb1cfada23b22d781aea2d40e5c2b8806c70` and tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`. Git comparison shows no
+differences under `cascade`, `tests` or `architecture` between that
+implementation and the accepted PR head. Forty-nine focused checks pass,
+including mixed-generation input order, terminal supersession, stale/refusal
+controls and isolated once-only completion replay. The supported browser
+journey reaches the obligation Function's pinned source through the native Code
+view. The private postcheck matcher retains static source-contract coverage.
+
+The original supplemental completion-rollup test continues to fail on both
+`main` and the candidate before its assertion because the fixture enables
+automation without a Git repository or destination branches. Its isolated
+repository-backed form passes and emits one Feature completion across two
+advances. Preserve the original file for separately authorized fixture
+maintenance; do not count its setup failure as a production-selector failure or
+silently rewrite it in this closeout.
+
+Final diff reconciliation confirms both selectors choose the greatest repair
+generation before phase interpretation. The accepted source retains the
+existing `cascade-boss-code` Function anchors
+`current_feature_obligation` and `_current_open_review_postcheck_matches`.
+`cascade/boss/DESIGN.md` already owns greatest-generation selection, terminal
+`superseded_unexecuted` fencing, fresh original-review proof, restart and
+fail-closed behavior. Landscape/context actors, external systems, containers,
+stores, component interfaces, persistent schema, recovery sequence and source
+symbols are unchanged. The existing Feature-level `no_diagram_change`
+publication remains accurate; no Epic DESIGN.md or C4 amendment or replacement
+publication is warranted. Runtime and navigation checks were not duplicated.
+
+Feature 006's implementation-pin and architecture obligations are satisfied.
+Current owner is the Epic Manager/Boss for canonical accepted-review and
+completion-rollup reconciliation, followed by any eligible Epic publication
+attempt. Preserve the separate Epic-wide provenance/current-authority, exact
+accepted merge-SHA CI, intended-target reachability, completion-event,
+Watchdog, F1-F5, recovery-authorization, UI/native-navigation, live-forge,
+human-review and accepted-CI gates. No new human decision is requested.
