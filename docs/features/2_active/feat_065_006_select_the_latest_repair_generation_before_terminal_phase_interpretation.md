@@ -4,7 +4,8 @@ title: Select the latest repair generation before terminal-phase interpretation
 tier: feature
 status: active
 parent: epic_065
-children: []
+children:
+- task_065_006_001
 depends_on:
 - feat_065_002
 - feat_065_005
@@ -102,6 +103,7 @@ Keep both signatures and bool/CurrentFeatureObligation outputs. The postcheck sc
 3. Reopen durable state and replay stale callbacks in both input orders. Refuse mismatched proof before effects. Check idempotent completion and unchanged action history.
 
 ## Task breakdown
+- task_065_006_001
 
 1. Implementation owner corrects both projections in place and adds focused regression tests.
 2. Independent verifier depends on integrated implementation and records exact candidate evidence. Any candidate change invalidates that evidence.
