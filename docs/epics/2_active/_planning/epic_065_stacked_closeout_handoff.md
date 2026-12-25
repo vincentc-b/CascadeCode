@@ -3351,3 +3351,40 @@ approval, provenance/current-authority, merge-SHA CI, target-reachability,
 completion-event, Watchdog, F1-F5, recovery-authorization, UI/native-navigation,
 live-GitHub, human-review and accepted-CI obligations. No fixed ETA is available.
 Release the parent turn for child progress; no spec or acceptance change.
+
+
+## Manager checkpoint: Feature 006 original attempt awaits supervisor integration
+
+Canonical `read_doc` confirms Epic plan `2c2353d518196b1ed90c965484051360061cc423`
+and active Feature 006 plan `b9420311c2003faa77906724a35f841fda01b2c7`.
+`supervise_child(action=inspect)` confirms Feature 006 is active with no incidents.
+The latest Feature Architect message reports Task 001 attempt 3 awaiting_merge,
+reason in_progress, action none and delivery_wait parent_turn_boundary, with a
+clean Feature checkout at `8221a3aef`. This is a child-reported delivery state;
+no integrated implementation candidate or passing independent results are claimed.
+Earlier stale-approval and provider transport failures are historical and do not
+justify another execution or recovery request.
+
+Queued `epic_065:epic_065:feat006-awaiting-merge-attempt3-checkpoint` to Feature
+006; message_team returned status enqueued. Requested exact integrated commit/tree,
+scoped diff and subsequent dependent independent Task 002 evidence with refusal
+controls. The original supervisor owns integration between parent turns. No
+closure or publication retry is eligible before correction integration and review
+of independent exact-candidate verification.
+
+Reviewed Feature 006's canonical architecture inventory and the Boss DESIGN
+postcheck/original-proof, restart and once-only-completion contract. This checkpoint
+changes no implementation, source symbols, model, interface, persistence or
+recovery contract. The prior full-stack no_diagram_change disposition remains
+applicable to landscape/context, containers, components, native Code and
+supplementary flows; DESIGN needs no edit for this coordination-only checkpoint.
+No new C4 validation, render, UI navigation or runtime test result is claimed.
+The implementation and verifier must reconcile any actual symbol/contract changes.
+
+Current owner: supervisor for Task 001 integration, then Feature 006 Lead/Architect
+and independent Task 002 verifier. All exact approval, provenance/current-authority,
+merge-SHA CI, target-reachability, completion-event, Watchdog, F1-F5,
+recovery-authorization, UI/native-navigation, live-GitHub, human-review and
+accepted-CI gates remain open. No spec, acceptance or dependency scope changed.
+Release the parent turn for child delivery; ETA depends on integration and
+independent results. `git diff --check` passed before the checkpoint edit.
