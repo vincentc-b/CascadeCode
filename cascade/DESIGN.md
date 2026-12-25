@@ -4,6 +4,14 @@ Purpose: expose the Python package and CLI composition root for repository-local
 
 Evidence: the [authoritative C4 source](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/README.md), package-local source links below, and the corresponding paths under [`tests/`](../tests/) provide inspectable architecture and behavior references. A delivery record binds any test result or reconstructed export to its exact revision; these durable links do not claim that a historical run proves the current checkout.
 
+[Local change notifications](board_changes.py) connect execution, review,
+board and team writers to the [War Room stream](war_room/server.py).
+The stream only invalidates a projection. Existing lifecycle gates still own
+activation, retry and [completion](boss/DESIGN.md#delivering-local-feature-completion).
+The [dashboard](war_room/static/war_room.js) reads authoritative state on
+each change and retains a slower fallback for external writes. The dashboard
+Code view traces this path within the existing worker and browser components.
+
 The CLI's Workspace boundary includes `cascade upgrade prepare --root ROOT
 --request-id ID --recipe FILE`. It returns a machine-readable exact prepared
 candidate or typed prerequisite and performs no installation, drain, activation

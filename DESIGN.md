@@ -76,6 +76,14 @@ flowchart LR
   DRAFT -->|current acceptance and intended Epic integration proved| CLOSE[Feature closes; Epic continues]
 ```
 
+At activation the operator confirms a provider, role-specific models and
+reasoning, and a team Flex setting. The [activation transaction](cascade/watchdog/dispatch.py)
+validates and saves those choices before work starts. [War Room](cascade/war_room/DESIGN.md#local-progress-and-long-running-closeout)
+requests fresh state after lifecycle actions and listens for local worker
+changes. The board distinguishes active checks, blocked delivery and idle work.
+Upgrade verification and permission to work are separate supervisor facts.
+A healthy local launch without an upgrade requires no operator action.
+
 After activation the Epic Team starts planning immediately. Its Feature documents remain queued until the human selects **Approve plan** on the active Epic. The Epic document records `plan_approved_at`; each included Feature records `approved_at` and a matching receipt in the tracking repository’s `.cascade/feature_approvals.json`. A human may separately approve reviewed Feature scope while a known, legally incomplete predecessor keeps execution waiting; unknown, cancelled, missing, or structurally invalid dependency evidence refuses before either durable approval fact is written. Approval triggers the existing dependency-ordered reconciliation path. Execution still requires current approval evidence and all dispatch gates. See [approval authority](cascade/DESIGN.md#feature-approval-authority) and [approval evidence](cascade/feature/DESIGN.md#approval-evidence-and-readiness).
 
 ### Software dependency review and approval

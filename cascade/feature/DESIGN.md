@@ -81,6 +81,15 @@ resolved; the independent Watchdog postcheck owns that terminal receipt.
 
 Verification: [graph and lifecycle tests](../../tests/feature/).
 
+## Retry and terminal delivery
+
+[Task recovery](recovery.py) uses the current board execution and delivery
+action snapshot when available. A retry carries the observed blocked attempt
+into [dispatch](../watchdog/dispatch.py) for a locked recheck. In local Git
+delivery, [Feature rollup](../boss/rollup.py) verifies the completed record on
+the Epic branch before announcing completion. [Route tests](../../tests/war_room/test_dispatch_routes.py)
+exercise concurrent retry and interrupted delivery.
+
 ## Delegated Task delivery ownership
 
 `REQ-FEATURE-DELIVERY-OWNERSHIP-001`: A Task owns its delegated source and

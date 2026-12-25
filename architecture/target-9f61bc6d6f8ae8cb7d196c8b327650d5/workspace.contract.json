@@ -1119,6 +1119,8 @@
     {"dsl_identifier": "dashboard_refresh_to_scope_query", "semantic_id": "relationship.dashboard-refresh-to-scope-query", "source": "code_dashboard_board_refresh", "destination": "code_dashboard_scope_query", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_bootstrap_to_refresh", "semantic_id": "relationship.dashboard-bootstrap-to-refresh", "source": "code_dashboard_bootstrap", "destination": "code_dashboard_board_refresh", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_bootstrap_to_health", "semantic_id": "relationship.dashboard-bootstrap-to-health", "source": "code_dashboard_bootstrap", "destination": "code_dashboard_health_poll", "fragment": "model.dsl"},
+    {"dsl_identifier": "dashboard_bootstrap_to_changes", "semantic_id": "relationship.dashboard-bootstrap-to-changes", "source": "code_dashboard_bootstrap", "destination": "code_dashboard_changes", "fragment": "model.dsl"},
+
     {"dsl_identifier": "dashboard_bootstrap_to_poll", "semantic_id": "relationship.dashboard-bootstrap-to-poll", "source": "code_dashboard_bootstrap", "destination": "code_dashboard_board_poll", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_poll_to_refresh", "semantic_id": "relationship.dashboard-poll-to-refresh", "source": "code_dashboard_board_poll", "destination": "code_dashboard_board_refresh", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_board_refresh_to_router", "semantic_id": "relationship.code-dashboard-board-refresh-to-router", "source": "code_dashboard_board_refresh", "destination": "code_dashboard_router", "fragment": "model.dsl"},

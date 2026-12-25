@@ -1573,7 +1573,7 @@ code_boss_epic_promote = element "promote_epic_to_trunk" "Function" "Promotes an
     }
 }
 
-code_boss_feature = element "try_complete_feature" "Function" "Allows scoped repair publication after child delivery while requiring independent verification before any terminal Feature mutation." {
+code_boss_feature = element "try_complete_feature" "Function" "Checks child delivery and independent repair verification. Local delivery integrates the terminal Feature record into the Epic before announcing completion." {
     properties {
         "cascade.semanticId" "element.code.boss.feature"
         "cascade.parent" "element.component.boss"
@@ -2049,7 +2049,7 @@ code_dashboard_render = element "render_war_room_page" "Function" "Renders the d
     }
 }
 
-code_dashboard_supervisor_banner = element "supervisorBannerText" "Function" "Formats active, refused, unavailable and deployment-unverified supervisor evidence for text-only banner rendering." {
+code_dashboard_supervisor_banner = element "supervisorBannerText" "Function" "Distinguishes active upgrades and degraded service from a healthy local start. Keeps deployment verification separate from permission to work." {
     properties {
         "cascade.semanticId" "element.code.dashboard.supervisor-banner"
         "cascade.parent" "element.component.dashboard"
@@ -2238,7 +2238,7 @@ code_dashboard_bootstrap = element "bootstrapWarRoom" "Function" "Starts health 
     }
 }
 
-code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Schedules one visible-tab board poll after ten seconds on success, backing off to sixty seconds after failures." {
+code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes external changes and missed events every ten seconds in visible tabs, backing off to sixty seconds on failures." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-poll"
         "cascade.parent" "element.component.dashboard"
@@ -2455,6 +2455,12 @@ dashboard_bootstrap_to_refresh = code_dashboard_bootstrap -> code_dashboard_boar
 dashboard_bootstrap_to_health = code_dashboard_bootstrap -> code_dashboard_health_poll "Starts health independently of board latency" {
     properties {
         "cascade.semanticId" "relationship.dashboard-bootstrap-to-health"
+    }
+}
+
+dashboard_bootstrap_to_changes = code_dashboard_bootstrap -> code_dashboard_changes "Subscribes to local updates after the first board read" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-bootstrap-to-changes"
     }
 }
 
@@ -2852,7 +2858,7 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Move team comments and child Feature transcripts to their surviving owner before removing a clean, verified checkout." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Verifies clean terminal history and preserves discussions. A proven planning-only Epic tail stays on its original branch." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"
@@ -2996,7 +3002,7 @@ code_boss_reconcile = element "reconcile_feature_review_completions" "Function" 
     }
 }
 
-code_boss_completion_sweep = element "reconcile_completion" "Function" "Resumes persisted Feature and Epic completion through their lifecycle gates." {
+code_boss_completion_sweep = element "reconcile_completion" "Function" "Scopes Task-triggered reconciliation to the owning Feature and Epic. Replays missing completion events through verified lifecycle gates." {
     properties {
         "cascade.semanticId" "element.code.boss.completion-sweep"
         "cascade.parent" "element.component.boss"
@@ -3275,7 +3281,7 @@ code_feature_recover = element "recover_task" "Function" "Recover the existing d
     }
 }
 
-code_feature_retry = element "retry_task" "Function" "Claims one eligible Task retry and re-enters canonical dispatch so current dependency delivery evidence is rechecked." {
+code_feature_retry = element "retry_task" "Function" "Carries the blocked attempt into canonical dispatch for locked identity and dependency checks." {
     properties {
         "cascade.semanticId" "element.code.feature.retry"
         "cascade.parent" "element.component.feature-team"
@@ -3533,7 +3539,7 @@ code_task_execution_view = element "execution_view" "Function" "Projects executi
     }
 }
 
-code_task_validation = element "swe_run_tests" "Function" "Run scoped pytest and bind a clean committed Task head to its Feature base." {
+code_task_validation = element "swe_run_tests" "Function" "Records supervised validation activity and duration while binding scoped pytest results to a clean committed Task head and Feature base." {
     properties {
         "cascade.semanticId" "element.code.task.validation"
         "cascade.parent" "element.component.task-team"
@@ -6096,7 +6102,7 @@ code_watchdog_forge_pages = element "_paged_rows" "Function" "Read every explici
     }
 }
 
-code_watchdog_post_merge_ci = element "_post_merge_ci" "Function" "Classify policy and newest-generation check identities only when results are bound to the exact accepted merge SHA and fresh target observation." {
+code_watchdog_post_merge_ci = element "_post_merge_ci" "Function" "Classifies project and forge requirements using exact accepted merge checks and fresh target evidence." {
     properties {
         "cascade.semanticId" "element.code.watchdog.post-merge-ci"
         "cascade.parent" "element.component.watchdog"
@@ -9928,7 +9934,7 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Requires current Feature planning architecture and approval evidence before cutting the Task branch; records material planning refusals." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning refusals." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
