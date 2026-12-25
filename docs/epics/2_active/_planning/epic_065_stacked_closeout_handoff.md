@@ -3538,3 +3538,43 @@ existing acceptance obligations remain open. Preserve exact approval, provenance
 current authority, merge-SHA CI, target reachability, completion-event, Watchdog,
 F1-F5, recovery authorization, UI/native navigation, live forge and human gates.
 No new human decision is requested. Release the parent turn for owner delivery.
+
+## Independent exact implementation rerun, 2026-12-25
+
+The operator's recovery session independently checked out the original Task 001
+integration commit `9b2efb1cfada23b22d781aea2d40e5c2b8806c70` with tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85` in a detached worktree. The loaded
+Boss module resolved to that checkout's cascade/boss/rollup.py. Git status was
+clean and the commit and tree matched before testing, after the focused suite
+and after browser navigation. Comparing the implementation to the verifier
+candidate 4e60e0d01, publication commit e01366871 and PR #383 head
+3863d020ce86a7acc8ddad81cc225cced266de10 showed no differences under
+cascade, tests or architecture. The three commit identities remain distinct.
+
+The following pytest selections passed together in 24.52 seconds, 49 tests
+including the isolated fixture rerun described below.
+
+- tests/boss/test_rollup.py
+- tests/watchdog/test_parent_lifecycle_postcheck.py
+- tests/test_feature_delivery_consumer_gates.py
+- A temporary copy of tests/test_completion_rollup_integration.py selecting
+  test_repeated_advance_work_does_not_duplicate_completion_events
+
+The original supplemental test also failed on main fe822f7da before reaching
+the assertion. It enabled automation with a non-Git root. Enabling Git alone
+still left no destination branches. In the isolated copy, use make_repo(tmp_path)
+and after _single_task_feature(root) call commit_board(root, "baseline").
+Call ensure_integration_worktree with base_ref="HEAD" and trunk=root for
+("epic", "epic_001", branch="epic/epic_001") and then
+("feature", "feat_001", branch="feat/feat_001"). No production code, event
+assertion or other test behavior changed. Two advance_work passes produced
+exactly one FeatureCompleted event. The original fixture needs separate
+maintenance and remains unchanged in this delivery.
+
+The real browser journey in tests/war_room/test_architecture_browsing_browser_journey.py
+with -k "mandatory_review_code_navigation and repair-continuation" passed once
+in 245.14 seconds with 19 deselected. This checks navigation and pinned source
+for the obligation function. The private matcher has static source coverage.
+PR #383 passed Recovery contract run 51811388350. These results address the
+implementation pin and fixture diagnosis only. Forge acceptance, post-merge
+checks and Epic review remain separate.
