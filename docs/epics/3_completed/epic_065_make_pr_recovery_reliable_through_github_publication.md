@@ -2,7 +2,7 @@
 id: epic_065
 title: Make PR recovery reliable through GitHub publication
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_065_001
