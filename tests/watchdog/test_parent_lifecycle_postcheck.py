@@ -404,6 +404,16 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
     assert forge_calls == ["read", "read"]
     assert len(git_calls) == 8
 
+    # A verifier change between observation and the locked re-read fences
+    # even an otherwise identical green replay.
+    with monkeypatch.context() as changed:
+        versions = iter(([action], [{**action, "reserved_verifier_task_id": "task_003"}]))
+        changed.setattr("cascade.feature.repair.feature_repair_actions",
+                        lambda *_a, **_k: next(versions))
+        refused = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
+        assert refused["reason"] == "repair_generation_changed"
+        assert refused["verified"] is False
+
     # A cached verified repair must not survive a missing exact-merge generation.
     merge_generation = None
     stale = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
@@ -606,6 +616,18 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
         "cascade.tracking.merge_request_snapshot",
         lambda *_args, **_kwargs: snapshot,
     )
+    from cascade.review import _actual_accepted_merge_identity
+
+    source = "a" * 40
+    identity = dict(url=record["url"], source_branch=record["source_branch"],
+                    target_branch=record["target_branch"], source_revision=source,
+                    target_revision="b" * 40, merge_sha="c" * 40)
+    pinned = {**record, "source_head": source}
+    assert _actual_accepted_merge_identity(pinned, {**snapshot, **identity}, root=tmp_path)
+    for field in ("url", "source_branch", "target_branch", "source_revision"):
+        changed = {**snapshot, **identity, field: "d" * 40}
+        assert _actual_accepted_merge_identity(pinned, changed, root=tmp_path) is None
+
     monkeypatch.setattr(
         "cascade.review._actual_accepted_merge_identity",
         lambda *_args, **_kwargs: {
@@ -628,6 +650,25 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
     verified = subject._recheck_original_review_acceptance("feat_001", tmp_path)
     assert verified["verified"] is True
     assert verified["reason"] == "accepted_original_review_proven"
+
+    def refusal():
+        result = subject._recheck_original_review_acceptance("feat_001", tmp_path)
+        assert result["verified"] is False
+        return result["reason"]
+
+    with monkeypatch.context() as patch:
+        patch.delitem(snapshot, "review_feedback")
+        assert refusal() == "approval_revision_stale"
+    with monkeypatch.context() as patch:
+        patch.setattr(subject, "_intended_target_contains", lambda *a, **kw: False)
+        assert refusal() == "intended_target_not_integrated"
+    with monkeypatch.context() as patch:
+        patch.delitem(snapshot, "post_merge_ci")
+        assert refusal() == "post_merge_evidence_stale"
+    for field in ("merge_sha", "observed_target_sha"):
+        with monkeypatch.context() as patch:
+            patch.setitem(snapshot["post_merge_ci"], field, "stale")
+            assert refusal() == "post_merge_evidence_stale"
 
     snapshot["review_feedback"]["approval_source_head"] = "stale-source"
     stale = subject._recheck_original_review_acceptance("feat_001", tmp_path)

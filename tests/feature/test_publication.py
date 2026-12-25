@@ -93,6 +93,13 @@ def _completed_feature(
             "refs/remotes/origin/feat/feat_001",
             "feat/feat_001",
         )
+    if remote_state == "mixed_checkpoint":
+        epic = get_integration_worktree(root, "epic", "epic_001")
+        assert epic is not None
+        (epic.path / "epic-only.txt").write_text("unrelated Epic history\n")
+        _git(epic.path, "add", "epic-only.txt")
+        _git(epic.path, "commit", "-m", "Epic-only historical checkpoint")
+        _git(feature_entry.path, "merge", "--no-ff", "--no-edit", epic.branch)
     assert dispatch_task("task_001", "human", root=root).ok
     run = get_task_run("task_001")
     assert run is not None
@@ -313,10 +320,11 @@ def test_publication_reuses_integration_resolution_for_conflicting_task_patch(
     assert _git(root, "rev-parse", f"{tip}^{{tree}}") == _git(root, "rev-parse", f"{final}^{{tree}}")
 
 
+@pytest.mark.parametrize("remote_state", ["prepublication", "mixed_checkpoint"])
 def test_review_force_pushes_normalized_history_with_exact_lease(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch, remote_state
 ) -> None:
-    root, feature_entry = _completed_feature(tmp_path, remote_state="prepublication")
+    root, feature_entry = _completed_feature(tmp_path, remote_state=remote_state)
     remote_tip = _git(feature_entry.path, "rev-parse", "origin/feat/feat_001")
     remote = tmp_path / "remote.git"
     subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
@@ -354,6 +362,8 @@ def test_review_force_pushes_normalized_history_with_exact_lease(
         expected_task_ids=["task_001"],
     )
     assert history.task_ids == ("task_001",)
+    if remote_state == "mixed_checkpoint":
+        assert _git(feature_entry.path, "show", f"{published_tip}:epic-only.txt") == "unrelated Epic history"
 
 
 def test_prepare_feature_publication_replaces_ancestor_prepublication_remote(
@@ -387,6 +397,7 @@ def test_prepare_feature_publication_replaces_receipted_mixed_checkpoint(tmp_pat
     monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
     root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
     remote_tip = _git(entry.path, "rev-parse", "refs/remotes/origin/feat/feat_001")
+    original = _git(entry.path, "rev-parse", "HEAD")
     final_tree = _git(entry.path, "rev-parse", "HEAD^{tree}")
     history = prepare_feature_publication("feat_001", root=root)
 
@@ -394,6 +405,15 @@ def test_prepare_feature_publication_replaces_receipted_mixed_checkpoint(tmp_pat
     assert history.remote_lease_sha == remote_tip
     assert _git(entry.path, "rev-parse", "HEAD^{tree}") == final_tree
     assert prepare_feature_publication("feat_001", root=root) == history
+    assert _git(entry.path, "rev-parse", "refs/cascade/publication-recovery/feat_001-source") == original
+    assert _git(entry.path, "rev-parse", "refs/cascade/publication-recovery/feat_001-normalized") == history.tip_sha
+    # A same-tree, same-trailer replacement cannot borrow a previous lease.
+    replacement = _git(entry.path, "commit-tree", final_tree, "-p", entry.base_sha,
+                       "-m", "replacement", "-m", "Cascade-Task: task_001")
+    _git(entry.path, "update-ref", "refs/heads/feat/feat_001", replacement)
+    with pytest.raises(GitError, match="exact checkpoint provenance"):
+        prepare_feature_publication("feat_001", root=root)
+    _git(entry.path, "update-ref", "refs/heads/feat/feat_001", history.tip_sha)
 
     moved = _git(entry.path, "commit-tree", f"{remote_tip}^{{tree}}", "-p", remote_tip,
                  "-m", "remote moved during publication")
@@ -415,6 +435,30 @@ def test_prepare_feature_publication_rejects_unreceipted_tag_on_mixed_checkpoint
     with pytest.raises(GitError):
         prepare_feature_publication("feat_001", root=root)
     assert _git(entry.path, "rev-parse", "HEAD") == checkpoint
+
+
+
+def test_prepare_feature_publication_rejects_ambiguous_mixed_checkpoint(tmp_path, monkeypatch):
+    from cascade.task.action_recovery import load_action
+
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
+    original = _git(entry.path, "rev-parse", "HEAD")
+    action = load_action("task_001:queued_merge", root=root)
+    completed = next(attempt for attempt in action["attempts"] if attempt["outcome"] == "succeeded")
+    # Another successful receipt claiming a distinct descendant of the same
+    # validation pair makes the checkpoint's merge provenance ambiguous.
+    later = _git(entry.path, "commit-tree", f"{original}^{{tree}}", "-p", original, "-m", "later checkpoint")
+    _git(entry.path, "update-ref", "refs/heads/feat/feat_001", later)
+    _git(entry.path, "update-ref", "refs/remotes/origin/feat/feat_001", later)
+    action["attempts"].append({
+        **completed, "completion_metadata": {**completed["completion_metadata"], "merge_sha": later},
+    })
+    monkeypatch.setattr("cascade.feature.publication.load_action", lambda *_a, **_kw: action)
+    with pytest.raises(GitError):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(entry.path, "rev-parse", "HEAD") == later
+    assert _git(entry.path, "rev-parse", f"{original}^{{tree}}") == _git(entry.path, "rev-parse", f"{later}^{{tree}}")
 
 
 def test_prepare_feature_publication_rejects_mixed_checkpoint_with_existing_review(tmp_path, monkeypatch):

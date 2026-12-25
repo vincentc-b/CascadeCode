@@ -386,7 +386,7 @@ def _feature_completed_events(root: Path) -> list[Event]:
     return [event for event in events if event.type == "FeatureCompleted"]
 
 
-def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
+def test_explicit_legacy_repair_task_is_the_current_closeout_child(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
@@ -411,7 +411,7 @@ def test_original_repair_task_is_the_current_closeout_child(tmp_path: Path, monk
     )
     commit_board(root)
     admit_feature_repair(
-        "feat_001", "task_001:queued_merge", task_id="task_001", root=root
+        "feat_001", "explicit-repair:task_001", task_id="task_001", root=root
     )
     mark_feature_repair_delivery_pending(
         "task_001",
@@ -572,6 +572,7 @@ def test_superseded_unexecuted_is_not_a_repair_obligation_but_external_acceptanc
     record = {
         "accepted_merge_sha": "merge",
         "accepted_source_head": "external-source",
+        "observed_target_sha": "target",
         "external_source_observations": [{"evidence_digest": "proof"}],
     }
     monkeypatch.setattr(
@@ -593,6 +594,94 @@ def test_superseded_unexecuted_is_not_a_repair_obligation_but_external_acceptanc
             "repair_action_id": None,
             "accepted_merge_sha": "merge",
             "source_head": "external-source",
+            "reason": "accepted_original_review_proven",
+            "feature_id": "feat_001",
+            "repair_generation": 0,
+            "target_head": "target",
+            "post_merge_ci": {"merge_sha": "merge", "observed_target_sha": "target", "state": "green"},
         },
         root=tmp_path,
     )
+
+
+def test_closeout_consumes_only_the_locked_repair_and_exact_merge_pair(tmp_path, monkeypatch):
+    import cascade.boss.rollup as subject
+
+    action = {"repair_route": "open_review", "action_id": "repair:1", "generation": 1,
+              "phase": "verified", "review_url": "https://example.test/p/1", "target_ref": "epic/epic_001"}
+    record = {"action_id": "repair:1", "current_generation": 1, "accepted_merge_sha": "merge",
+              "accepted_source_head": "source", "observed_target_sha": "target",
+              "target_branch": action["target_ref"], "url": action["review_url"]}
+    check = {"verified": True, "repair_generation": 1, "repair_action_id": "repair:1",
+             "source_head": "source", "checked_source_head": "source",
+             "target_head": "target", "accepted_merge_sha": "merge",
+             "post_merge_ci": {"merge_sha": "merge", "observed_target_sha": "target", "state": "green"}}
+    monkeypatch.setattr("cascade.feature.repair.feature_repair_actions", lambda *_a, **_kw: [action])
+    monkeypatch.setattr("cascade.review.review_record_for_feature", lambda *_a, **_kw: record)
+
+    matches = subject._current_open_review_postcheck_matches
+    assert matches("feat_001", check, root=tmp_path)
+    for field in ("merge_sha", "observed_target_sha", "state"):
+        changed = {**check, "post_merge_ci": {**check["post_merge_ci"], field: "changed"}}
+        assert not matches("feat_001", changed, root=tmp_path)
+    record["observed_target_sha"] = "advanced"
+    assert not matches("feat_001", check, root=tmp_path)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("older_phase", ["waiting", "admitted"])
+def test_latest_disposition_fences_replayed_closeout(tmp_path, monkeypatch, reverse, older_phase):
+    import json
+
+    from cascade.boss.rollup import _current_open_review_postcheck_matches
+    from cascade.team_supervision import dispose_unexecuted_feature_review_repair
+    from cascade.watchdog.incident_postcheck import reconcile_open_review_repair
+
+    root = _rollup_board(tmp_path)
+    older = dict(kind="feature_repair", feature_id="feat_001", repair_route="open_review",
+                 action_id="old", generation=1, phase=older_phase)
+    latest = dict(older, action_id="latest", generation=2, phase="superseded_unexecuted")
+    rows = [latest, older] if reverse else [older, latest]
+    ledger = root / ".cascade/executions.json"
+    ledger.parent.mkdir(exist_ok=True)
+    payload = json.dumps({"actions": {row["action_id"]: row for row in rows}})
+    ledger.write_text(payload)
+    record = dict(current_generation=0, accepted_merge_sha="merge", accepted_source_head="source",
+                  observed_target_sha="target", external_source_observations=[{"evidence_digest": "proof"}])
+    monkeypatch.setattr(review, "review_record_for_feature", lambda *a, **kw: record)
+    monkeypatch.setattr(review, "feature_delivery_view", lambda *a, **kw: {"phase": "verified_integrated"})
+    monkeypatch.setattr("cascade.feature.repair.reconcile_feature_repair_delivery", lambda *a, **kw: None)
+    proof = dict(verified=True, reason="accepted_original_review_proven", feature_id="feat_001",
+                 repair_action_id=None, repair_generation=0, source_head="source", target_head="target",
+                 accepted_merge_sha="merge", post_merge_ci=dict(state="green", merge_sha="merge",
+                                                               observed_target_sha="target"))
+    monkeypatch.setattr("cascade.watchdog.incident_postcheck._recheck_original_review_acceptance",
+                        lambda *a, **kw: proof)
+
+    def matches(receipt):
+        return _current_open_review_postcheck_matches("feat_001", receipt, root=root)
+
+    for _ in range(2):
+        refused = dispose_unexecuted_feature_review_repair(
+            "feat_001", "old", 1, expected_action=older, evidence_references={"work": "feat_001"},
+            requesting_parent_id="epic_001", root=root,
+        )
+        assert refused["blocker"] == "repair_generation_superseded"
+        assert matches(reconcile_open_review_repair("feat_001", root=root))
+        assert current_feature_obligation("feat_001", root=root, review_generation=1).satisfied
+        assert ledger.read_text() == payload
+        assert read_events("feat_001", 0, root=root)[0] == []
+
+    assert not matches(None)
+    for field in ("reason", "feature_id", "repair_generation", "repair_action_id",
+                  "source_head", "target_head", "accepted_merge_sha", "post_merge_ci"):
+        assert not matches({**proof, field: "stale"}), field
+
+    for phase in ("waiting", "admitted", "blocked", "refused"):
+        latest["phase"] = phase
+        ledger.write_text(json.dumps({"actions": {row["action_id"]: row for row in rows}}))
+        assert not matches(proof)
+        obligation = current_feature_obligation("feat_001", root=root)
+        assert obligation.satisfied == (phase == "blocked")
+        if not obligation.satisfied:
+            assert obligation.generation == 2

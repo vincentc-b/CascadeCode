@@ -52,7 +52,9 @@ flowchart LR
 flowchart LR
     Start --> Ingest
     Ingest --> Lead
-    Lead --> Architect
+    Lead --> Lane{Authorized bounded repair?}
+    Lane -->|Yes| End
+    Lane -->|No| Architect
     Architect --> End
     End["End of this invocation"]
 ```
@@ -102,8 +104,8 @@ and [parent-turn yield](../../tests/feature/test_delivery_yield_guidance.py).
 ## Generation-bound late repair
 
 `REQ-FEATURE-REPAIR-002`: [feature_repair](repair.py) records each request in the
-existing action ledger before it emits `FeatureRepairAuthorized`. The event and
-receipt bind one generation to the exact owner, active path, source/target refs,
+existing action ledger before it grants repair authority. For owner-turn lanes,
+it emits `FeatureRepairAuthorized`. The event and receipt bind one generation to the exact owner, active path, source/target refs,
 and document digest. [Watchdog authorization](../watchdog/loop.py) admits the
 active introduction only while all of those bindings and, after checkpointing,
 the introducing commit and blob still agree.
@@ -127,11 +129,11 @@ a competing generation. Completed/open review records without an explicit
 current generation use generation zero as their observed identity and follow
 the same admission path.
 [The shared request adapter](../team_supervision.py) supplies either the exact
-direct Epic parent or an `AuthenticatedHuman`, then schedules the already-durable
-event through Workspace. It does not infer work from acknowledgement: the
+direct Epic parent or an `AuthenticatedHuman`. For owner-turn lanes it schedules
+the already-durable event through Workspace. It does not infer work from acknowledgement: the
 action projection independently reports admission, queue acknowledgement,
 execution and authoritative verification. Replay after an adapter crash reuses
-this action ID, generation and event. When the Feature graph already owns the
+this action ID and generation, and any recorded owner event. When the Feature graph already owns the
 turn, [inspect_open_review_repair](repair.py) reads the canonical action under
 the lifecycle read lock and compares the complete request digest before the
 adapter joins that owner. An identical request reuses the action; changed
@@ -146,15 +148,21 @@ sequenceDiagram
     participant Board as Feature document
     participant Watchdog
     Feature->>Ledger: persist prepared generation
-    Feature->>Queue: append FeatureRepairAuthorized once (exact bindings)
-    Feature->>Board: commit exact active document
-    Feature->>Ledger: checkpoint commit and blob
+    alt mechanical lane
+        Feature->>Ledger: persist exact merge proof and exclusive reservation
+    else bounded semantic or substantial Task lane
+        Feature->>Queue: append FeatureRepairAuthorized once (exact bindings)
+        Feature->>Board: commit exact active document
+        Feature->>Ledger: checkpoint commit and blob
+    end
     alt live owner replay
         Feature->>Ledger: inspect canonical request digest
         Ledger-->>Feature: join identical action or refuse changed content
     end
     Watchdog->>Ledger: rejoin live generation
-    Watchdog->>Board: verify path, digest, commit and blob
+    opt owner-turn introduction
+        Watchdog->>Board: verify path, digest, commit and blob
+    end
     Note over Ledger,Queue: Restart joins the stable event ID before appending
 ```
 
@@ -165,15 +173,56 @@ live action, current registered mutation owner and exact committed introduction;
 the event is not independently executable authority. A stale event cannot
 authorize an older generation even when its marker and commit remain in history.
 
-For automated confirmed merge conflicts, `feature_repair` binds the observed
-remote source/target pair independently of the local source/target pins carried
-by the health request. Admission checks exact current local pins and, when a
-pin differs from the remote SHA, requires a clean checkout and Git ancestry
-from that remote SHA. This preserves local owner commits without authorizing
-publication of them. A superseded unadmitted waiting generation cannot resume
-after a newer one is recorded; an authority-bearing or budget-bound wait remains
-single-writer fenced. Publication and independent postcheck still require the
+For all open-review repair reasons, the action binds the observed remote pair
+independently of clean local source and actual-target pins. The shared
+[registered checkout and content proof](../DESIGN.md#owned-review-conflict-resolution)
+resolves a predecessor Feature or owning Epic. Parent approval stays with
+the direct Epic. Admission rechecks the local pins, dependencies, comments
+and approval under the lifecycle fence. A newer observation can reserve a
+generation for a stale unadmitted request while retaining its original pins
+and request digest. Authority-bearing, claim-bound and budget-bound work
+joins the current writer. Publication and independent postcheck require the
 current exact review identity and heads.
+
+[classify_open_review_repair](repair.py) records the selected lane and reason,
+exact local source and actual-target pair, merge bases, tree proof and conflict
+paths on the existing action. The original observed remote heads, authority,
+request digest, approval and scope references remain immutable. A scoped parent
+or authenticated human may provide `repair_scope.authorized_paths`,
+`independent_task_acceptance` and `material_approval_required` in the request
+evidence. A missing conflict-path scope requires an accountable owner decision;
+explicitly out-of-scope paths or a material approval change wait for approval.
+Mandatory red checks, actionable feedback and other work requiring independent
+Task acceptance use the existing Task-shaped lane. A clean reconciliation or
+identical trees with a single proven merge base admits a mechanical reservation.
+It uses the existing live action generation and continuation prerequisite
+without introducing an active Feature document or emitting a model-turn event.
+A bounded semantic reservation uses the stable owner wakeup and active document
+checkpoint. [`bounded_owner_turn_material`](repair.py) authenticates the exact
+event, original scope and current review authority before exposing the admitted
+conflict paths to the owner. For an exact event with authorized conflict paths,
+the [Feature graph](graph.py) completes the owner session after the Feature Lead
+through [`_after_feature_lead`](graph.py). Substantial work retains the ordinary
+Lead and Architect planning round. The child-reservation gate refuses repair
+Tasks in both reconciliation lanes. The retained lane material includes the required-check
+policy, mandatory request, independent Task acceptance obligation and intended
+Epic target. Continuation must consume the same generation and exact material.
+
+```mermaid
+flowchart TD
+    A[Existing action under lifecycle fence] --> G{Current approval, registry and pins}
+    G -->|Unavailable or stale| W[Typed prerequisite]
+    G -->|Current| P[Inspect merge in disposable clone]
+    P -->|Unavailable| W
+    P --> C{Scope and acceptance obligations}
+    C -->|Clean or equivalent| M[Mechanical reservation]
+    C -->|Semantic choice| O[One owner wakeup]
+    C -->|Independent Task acceptance| T[Existing Task reservation]
+    C -->|Material approval| W
+    M --> J[Rejoin exact generation on repeat]
+    O --> J
+    T --> J
+```
 
 For a mandatory-check repair, [`_open_review_admission_gates`](repair.py)
 compares the request material against the persisted current mandatory
@@ -184,6 +233,12 @@ the authority event. A prepared or authority-recorded action can resume
 with the exact stored request content after interruption; unchanged active
 authority joins rather than allocates a new child. The existing reserved Task
 and scoped publisher use the same allowance and original review generation.
+The native Code view also exposes [the request snapshot](repair.py) through
+`_prepare_open_review_action` and the lifecycle-locked `_admit_or_resume`
+entry point. The snapshot preserves the original request digest, approval
+reference, review pair and intended document introduction before the ledger
+permits an authority event.
+
 The [Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 `cascade-feature-code` links the admission gate to the Watchdog request contract;
 [Task](../task/DESIGN.md#interrupted-review-publication-attempts) owns the
@@ -214,6 +269,29 @@ projection; the review and delivery projections remain explicit rather than
 manufacturing an action from browser state.
 
 ### Never-authorized repair disposition
+
+**DEC-FEATURE-OBSOLETE-REQUEST**. [retire_obsolete_review_request](repair.py)
+binds the parent, original URL, forge, source route and generation to the
+accepted native Epic retarget. The exact candidate and independent source
+approval must still resolve. [supersede_unexecuted_feature_repair](repair.py)
+owns the ledger transition. Its owner, authority, execution, child, claim and
+writer absence checks run under the lifecycle fence. Retries read the terminal
+disposition. Admitted delivery retains its generation and requires a live
+[Watchdog postcheck](../watchdog/DESIGN.md#open-review-observation).
+
+```mermaid
+flowchart LR
+    Request[Parent request] --> Route{Proven original retarget}
+    Route -->|No| Keep[Preserve generation]
+    Route -->|Yes| Guard[Recheck complete absence evidence]
+    Guard -->|Unknown or active| Keep
+    Guard -->|Proven passive| History[Retain unexecuted disposition]
+    History --> Original[Original delivery gates]
+    Keep -->|Published repair| Postcheck[Independent postcheck]
+```
+
+[Repair tests](../../tests/feature/test_repair.py) exercise native retarget
+replay and conflicting authority.
 
 `REQ-FEATURE-REPAIR-003`: A direct Epic parent or authenticated human may call
 [supersede_unexecuted_feature_repair](repair.py) only for the original
@@ -253,7 +331,7 @@ flowchart LR
     Persist -. no event .-> Queue[Feature queue]
 ```
 
-The two roles run sequentially within each invocation. Their durable context survives child work turnover; the graph does not spawn a parallel role process for each node.
+Ordinary planning runs the two roles sequentially. An authorized bounded repair completes after the Lead turn. Their durable context survives child work turnover, and the graph uses the existing turn ownership fence.
 
 In a split project, Feature and Task lifecycle documents remain in the tracking
 checkout while their implementation branches and worktrees remain in the product
@@ -365,6 +443,32 @@ its existing owner and incident budget, and its independent verification receipt
 must include exact accepted-merge CI green evidence.
 
 
+### Implementation and verifier reservations
+
+The [Feature Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+shows the guarded mint path in `cascade-feature-code`. The
+[owner MCP schema](../agent/mcp_wrappers.py) advertises title, dependencies,
+skills and body. The Python [`_mint_task` entry point](mint.py) additionally
+accepts a repair request and verifier selector. A repair-marked Feature
+requires the current request. Verifier minting requires the validated,
+completed implementation Task as a dependency, its merge event and assigned
+skills. [`reserve_repair_child`](repair.py) stores the child ID and request
+and spec digests in the selected slot on the action.
+
+```mermaid
+flowchart LR
+    Request[Guarded mint] --> Gate{Current request and eligible child?}
+    Gate -->|No| Refuse[Refuse before reservation]
+    Gate -->|Implementation| Primary[Implementation slot]
+    Gate -->|Independent verification| Verify[Verifier slot]
+    Primary --> Persist[Persist child and parent]
+    Verify --> Persist
+    Persist --> Mark[Mark selected child persisted]
+```
+
+Restart rejoins the same slot under the lifecycle lock. A changed spec or
+request digest refuses replay before another child can be allocated.
+
 ## Approval evidence and readiness
 
 `REQ-FEATURE-APPROVAL-001`: Dispatch requires a matching owning-document approval
@@ -392,9 +496,38 @@ does.
 [`repair_task_authorized`](repair.py) supplies dispatch authority for a direct
 Task explicitly named or durably reserved and persisted by the currently live
 repair generation. It binds the original approval timestamp, owning Epic and
-repair authorization event to the recorded introduction. Ordinary Tasks still
-require a current Feature scope receipt; the repair-specific check never rewrites
-that receipt or authorizes a different child.
+repair authorization event to the recorded introduction. The open-review route
+also requires the original review registry and any active incident budget to
+match through [`open_review_scope_authorized`](repair.py). The committed introduction's parent contains the exact prepared
+pre-introduction document. [`repair_scope_approved`](readiness_evidence.py)
+requires the saved approval mode, timestamp and digest to authenticate that
+material and compares the current retained material after reversing the exact
+introduction marker. A terminal Closeout already present in the originally
+reviewed completed document can be accounted for only when its preceding scope
+matches the accepted scope digest. Changes to that Closeout or other retained
+material refuse repair dispatch. Exact mode compares the full approved revision.
+Ordinary Tasks require current approval. A repair-marked Feature also requires
+live repair authority even when normal approval is current. Missing receipts,
+modified scope or stale authority withhold dispatch across restarts. The receipt
+and original approval timestamp remain immutable during this check. Named
+legacy queued-delivery continuation retains its existing authority contract.
+
+```mermaid
+flowchart TD
+    A[Dispatch a direct child] --> B{Current repair event and immutable child?}
+    B -->|No| R[Refuse repair dispatch]
+    B -->|Yes| I[Read committed introduction and predecessor]
+    I --> S{Saved approval matches prior and current retained material?}
+    S -->|No| R
+    S -->|Yes| V{Verifier assignment?}
+    V -->|Yes| C{Exact delivered implementation candidate?}
+    C -->|No| R
+    C -->|Yes| D[Ordinary Task dispatch gates]
+    V -->|No| D
+```
+
+The `cascade-feature-code` view traces the receipt comparison and verifier base
+check. The `cascade-watchdog-code` view traces their dispatch caller.
 
 [`_set_feature_approved`](../approvals.py) writes the document before the receipt.
 A crash between these writes leaves unknown evidence. For an open backlog
@@ -525,5 +658,123 @@ checkpoint. An existing managed review, an unreceipted trailer or divergent
 remote history prevents this classification. The checkpoint must be an ancestor
 of the current Feature before the original remote SHA is retained as the
 publication recovery ref and exact push lease. A retry after local normalization
-reuses that recorded lease only if the complete normalized Task list validates.
+requires the same lease, original tree, exact normalized revision and complete
+validated Task list.
 The final review tree and accepted Task deliveries remain identical.
+
+### Delivered repair and publication recovery
+
+`REQ-FEATURE-REPAIR-HISTORY-001` binds the review tree to the resolved
+delivery, the approved Feature document and the complete set of completed Tasks.
+The [shared history and exact-candidate checks](../DESIGN.md#review-publication-safeguards)
+own the proof against the current target. The Feature owns the selection and
+ordering of Task deliverables in that tree.
+
+```mermaid
+flowchart TD
+    Pair[Validated Task pair] --> Action[Record final validation on the repair action]
+    Action --> Delivery[Task merge and durable delivery receipt]
+    Owner[Bounded owner resolution] --> Stage[Exact committed merge and authorized paths]
+    Delivery --> Reconcile[Reconcile original action under lifecycle lock]
+    Stage --> Reconcile
+    Reconcile -->|Task delivery| Tail[Verify historical prefix and exact completed merges]
+    Reconcile -->|Owner delivery| Proof[Check board history and exact source and target]
+    Tail --> Proof
+    Proof -->|current and green| Publisher[Resume original review on bound generation]
+    Proof -->|stale or red| Hold[Retain work and outstanding prerequisite]
+    Publisher --> Acceptance[Independent review and check verification]
+```
+
+[Task rollup](../task_rollup.py) calls
+[`mark_feature_repair_delivery_pending`](repair.py) before adding a Task to the
+merge queue. The action records its validated pair separately from the scheduling
+entry. [`reconcile_feature_repair_delivery`](repair.py) joins the completed
+child's exact merge evidence to the same action and generation, including the
+reserved verifier when required. The lifecycle lock serializes receipt
+persistence and leaves completed child status intact even when publication is
+pending. Missing or mismatched evidence leaves the action at its outstanding
+prerequisite.
+
+Queue admission order matters during original Task recovery.
+[`late_original_delivery_base`](repair.py) joins the original queued request to
+the admitted parent-lifecycle mismatch fingerprint, including its original
+validated source and base, owner, approval and completed-parent observation.
+Only the current unique legacy generation with the original Task and
+introduction authority can supply this join. For colocated roots the exact
+admitted introduction head is the merge target; its difference from the tested
+base is limited to the Feature's lifecycle paths. For split roots, the tracking
+introduction is proven in its owning repository and the original product target
+observation supplies the merge target. The Task delivery consumer verifies the
+canonical completed child, unique exact merge event and ordered Git parents.
+The receipt, including the original pair and repair identity, is persisted under
+the lifecycle lock. A replay after merge or queue removal finds the same
+receipt without a new merge claim. A missing or ambiguous admission, a changed
+pair or generation, or a missing exact merge keeps the prerequisite pending.
+The original claim and budget remain bound to the existing action. An open-review
+child requires its explicit repair linkage and introduction ancestry.
+
+
+[`continue_mechanical_review_repair`](repair.py) materializes a clean admitted
+merge in the registered owner checkout without launching a provider. A bounded
+semantic repair consumes its admitted owner session and retains the same
+action without reserving a Task. The registered tool can
+[start that merge](repair.py) with the persisted path allowance. [`_owner_reconciliation_delivery`](repair.py)
+requires the exact committed pair and uses the isolated merge preview to
+compare all nonconflicting paths. The mechanical lane also matches the admitted
+merge tree. The stage receipt records the resolution
+material and the admitted authority. A changed source, dirty checkout or
+changed approval or policy withholds further delivery. When the admitted request
+requires a separate independent verifier, the repair remains delivery-pending until
+a separate verifier is reserved and its exact completed delivery is joined.
+The owning Feature roles can select the separate verifier slot through
+`mint_task` with the original `repair_request_id`, `repair_verifier` and assigned
+skills. [`repair_verifier_candidate`](repair.py) authenticates the implementation
+merge and compares the live product tree at assignment and dispatch. At receipt
+reconciliation it compares the verifier's tested base to the implementation merge
+and the current product tree to the verifier's delivered merge, with lifecycle
+checkpoints accounted for. The review target and check policy remain bound.
+Missing or failed verification and changed relevant bytes withhold readiness.
+Changed verifier inputs return the same unpublished action to delivery pending.
+Replay of identical material joins the persisted reservation and green validation
+pair through [`reconcile_feature_repair_delivery`](repair.py).
+The exact publication proof binds the verifier receipt through
+[`_scoped_repair_authority`](../review.py). Watchdog includes verifier assignment,
+validation and publication evidence in the lifecycle-lock comparison before
+writing a verification receipt.
+
+Ordinary publication uses [`_build_publication_tail`](publication.py) to
+replay integrated deliverables in ancestry order and preserve the final tree.
+The remote checkpoint, original local source and normalized result are pinned
+in the same Git ref transaction as the source-branch update. A retry compares
+the exact normalized commit and original tree with the pinned checkpoint.
+
+Scoped Task repair publication uses [`_prepare_delivered_repair`](publication.py)
+to retain the original review source and the delivered merge ancestry, including
+the repair introduction and any merged Epic target. It checks the current
+introduction authority, approved Feature, historical published Task set,
+completed merge receipts and final physical board. Product edits after the
+last validated merge require fresh delivery. The exact candidate identity binds
+the complete Task history and Feature/Task record paths. This also permits a
+subsequent repair to recover a prior retained history from its settled receipt.
+
+[`ensure_feature_review`](../review.py) checks
+`_scoped_repair_publication_pending` on restart. Early binding of the original
+review generation can take place while the child is still running. Once the
+delivery is receipted, a missing exact candidate proof still requires
+publication on that generation. If a push was interrupted after delivery and
+successful validation, the
+publisher rechecks the retained history, completed verifier delivery, approval
+scope and material check policy. It reuses the exact settled validation receipt
+and requires the original forge review and advertised refs to agree before
+recording the candidate. The owner repair tool and supervisor use this same
+path. The [shared publication safeguards](../DESIGN.md#review-publication-safeguards)
+describe the source lease and refusal behavior. [`mark_feature_repair_publication`](repair.py) joins
+the observed candidate proof to its original action and records the verifying
+stage. Watchdog checks forge restoration separately from Task acceptance and
+the forge's approval and merge gates.
+
+The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect `cascade-task-code`, `cascade-feature-code`, `cascade-teams-code` and `cascade-boss-code`
+to the delivery join, stage receipt consumer and review poller. The [Boss
+closeout gates](../boss/DESIGN.md) maintain the independent acceptance and
+retirement obligations.

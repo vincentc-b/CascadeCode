@@ -141,6 +141,22 @@ def test_exact_material_inspection_precedes_admission_and_binds_complete_identit
     assert identity["board_history"]["accepted_revision"] == target
     assert identity["board_history"]["fingerprint"]
 
+    # The repository policy overlay is effective input even when the approved
+    # argv and the Git pair are unchanged.
+    (root / "cascade.toml").write_text("# effective policy revision\n")
+    revised = inspect_exact_validation_material(
+        root, source, target, profile=profile, review_identity=review
+    )
+    assert revised.material is not None
+    assert revised.material.identity["candidate"] == identity["candidate"]
+    assert revised.material.identity["profile"] == identity["profile"]
+    assert revised.material.fingerprint != inspected.material.fingerprint
+    refused = inspect_exact_validation_material(
+        root, source, target, profile=profile,
+        review_identity={**review, "required_source_paths": ["tests/test_boot.py"]},
+    )
+    assert refused.reason == "candidate_source_history_changed"
+
 
 def test_exact_material_inspection_refuses_missing_accepted_history(tmp_path: Path) -> None:
     root, _source, _target = _candidate_repo(tmp_path)
@@ -513,6 +529,14 @@ def test_exact_candidate_real_git_red_then_equal_size_same_second_green(tmp_path
     assert green.dependency_revision == green.environment_revision["dependency_revision"]
     assert not green.candidate.checkout.exists()
     assert bytecode.exists()
+
+    mutated = validate_exact_merge_candidate(
+        root, corrected, target,
+        command=(sys.executable, "-c", "from pathlib import Path; Path('product.py').write_text('VALUE = 99')"),
+        timeout=20,
+    )
+    assert mutated.outcome == "fixture_environment"
+    assert mutated.reason == "candidate_worktree_changed"
 
 
 @pytest.mark.parametrize("configured_identity", [True, False])

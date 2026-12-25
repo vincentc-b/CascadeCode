@@ -32,6 +32,28 @@ def _review(feature_id: str, target_branch: str, *, closed: bool = False) -> dic
     }
 
 
+def _accepted(record, source, merge):
+    return {
+        "state": "merged", "comments": [], "url": record["url"],
+        "source_branch": record["source_branch"], "target_branch": record["target_branch"],
+        "source_revision": source, "merge_sha": merge, "target_revision": merge,
+        "post_merge_ci": {
+            "state": "green", "merge_sha": merge, "observed_target_sha": merge,
+            "required_check_policy": {
+                "available": True, "source_head": merge, "target_head": merge,
+                "required": ["Recovery contract"],
+            },
+            "required_check_results": {
+                "available": True, "source_head": merge, "target_head": merge,
+                "statuses": {"Recovery contract": "success"},
+                "checks": {"Recovery contract": {
+                    "status": "success", "generation": "run-1", "source_head": merge,
+                }},
+            },
+        },
+    }
+
+
 def _stacked_board(root: Path) -> None:
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
@@ -221,7 +243,7 @@ def test_reconciled_stacked_review_completes_and_releases_dependent_once(
 ) -> None:
     """The feat_029_002 race stays pending until its Epic review lands."""
 
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path)
     _stacked_board(root)
     add_doc(
         root,
@@ -265,12 +287,16 @@ def test_reconciled_stacked_review_completes_and_releases_dependent_once(
     monkeypatch.setattr(
         "cascade.review.get_integration_worktree", lambda *_args: SimpleNamespace(path=root)
     )
-    monkeypatch.setattr("cascade.review._sync_merged_target", lambda *_a, **_k: None)
+    monkeypatch.setattr("cascade.review._sync_merged_target", lambda *_a, **_k: review.head_sha(root))
     monkeypatch.setattr("cascade.review.push_branch", lambda *_a, **_k: None)
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_args, **_kwargs: {"state": "merged", "comments": []},
-    )
+    import subprocess
+
+    subprocess.run(["git", "add", "docs"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "accepted delivery"], cwd=root, check=True)
+    merge = review.head_sha(root)
+    record = review._update_record(root, "feat_002", {"source_head": merge})
+    snapshot = _accepted(record, merge, merge)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_a, **_k: snapshot)
 
     first = reconcile_completion(root)
     second = reconcile_completion(root)
@@ -328,12 +354,12 @@ def test_stacked_merge_carried_by_accepted_parent_squash_is_finalized(tmp_path, 
     child_merge = git("commit-tree", tree, "-p", base, "-m", "child accepted")
     parent_source = git("commit-tree", tree, "-p", child_merge, "-m", "parent source")
     epic_merge = git("commit-tree", tree, "-p", base, "-m", "parent squash")
-    review._update_record(root, "feat_001", {
-        "closed": True, "accepted_merge_sha": epic_merge, "accepted_source_head": parent_source,
-    })
-    record = review.review_record_for_feature("feat_002", root=root)
-    snapshot = {"state": "merged", "comments": [], "merge_sha": child_merge,
-                "source_revision": child_merge, "target_branch": "feat/feat_001"}
+    parent = review._update_record(root, "feat_001", {"source_head": parent_source})
+    assert review._accept_current_review_generation(
+        "feat_001", parent, _accepted(parent, parent_source, epic_merge), root=root
+    )
+    record = review._update_record(root, "feat_002", {"source_head": child_merge})
+    snapshot = _accepted(record, child_merge, child_merge)
     monkeypatch.setattr(review, "get_integration_worktree", lambda *a: SimpleNamespace(path=root))
     monkeypatch.setattr(review, "head_sha", lambda *a: epic_merge)
     targets = []
@@ -363,3 +389,56 @@ def test_merged_direct_review_pending_closeout_not_shown_as_open_review(tmp_path
     assert review.feature_review_pending("feat_002", root=root)
     assert not review.list_open_reviews(root=root)
     assert not review.review_record_for_feature("feat_002", root=root)["closed"]
+
+
+def test_owned_inventory_replays_open_and_closed_originals_under_contention(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    merge = review.head_sha(root)
+    rows = {}
+    for number in (352, 354, 357, 366):
+        fid = f"feat_{number}"
+        add_doc(root, id=fid, title=f"Child {number}", tier="feature",
+                status="active", parent="epic_001")
+        rows[fid] = {
+            **_review(fid, "epic/epic_001", closed=number in (354, 366)),
+            "url": f"https://github.example/o/r/pull/{number}", "source_head": merge,
+        }
+    path = root / ".cascade" / "reviews.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(dict(reversed(list(rows.items())))), encoding="utf-8")
+    reads = []
+    lock = Lock()
+
+    def observe(_repo, mr):
+        fid = mr.source_branch.split("/")[-1]
+        with lock:
+            reads.append(fid)
+        snapshot = _accepted(rows[fid], merge, merge)
+        if fid == "feat_352":
+            snapshot["target_branch"] = "epic/epic_999"
+        elif fid == "feat_354":
+            snapshot["post_merge_ci"]["state"] = "red"
+        elif fid == "feat_357":
+            snapshot["post_merge_ci"]["required_check_results"]["source_head"] = "a" * 40
+        else:
+            snapshot["post_merge_ci"].pop("required_check_policy")
+        return snapshot
+
+    monkeypatch.setattr(review, "merge_request_snapshot", observe)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        passes = list(pool.map(lambda _: review.reconcile_feature_review_completions(root), range(2)))
+    assert passes == [[], []]
+    assert sorted(reads) == sorted(list(rows) * 2)
+    for fid, original in rows.items():
+        stored = review.review_record_for_feature(fid, root=root)
+        assert stored["url"] == original["url"]
+        assert stored["target_branch"] == original["target_branch"]
+        assert stored["closed"] == original["closed"]
+        assert not stored.get("accepted_merge_sha")
+        assert not stored.get("completion_receipt")
+        if original["closed"]:
+            assert stored["acceptance_wait"] == "restore_exact_merge_evidence"

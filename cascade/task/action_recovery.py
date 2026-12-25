@@ -2469,6 +2469,41 @@ def _review_owner_identity() -> dict | None:
     return current_review_owner()
 
 
+def record_observed_review_publication(
+    action_id: str, operation_id: str, source_head: str, *, root: Path,
+) -> bool:
+    """Record a witnessed publication without charging another action attempt."""
+    from cascade.review_owner import review_owner_exited
+
+    with task_lifecycle_lock(root=root):
+        payload = _read_payload(root)
+        action = _actions(payload).get(action_id) or {}
+        checkpoint = action.get("checkpoint") or {}
+        if (action.get("action_kind") != "review_rebase"
+            or checkpoint.get("checkpoint_id") != f"source-publication:{operation_id}"
+            or (checkpoint.get("shas") or {}).get("candidate") != source_head):
+            return False
+        state = action.get("recovery_state")
+        if state == "completed":
+            return True
+        metadata = {"reason": "remote_publication_observed", "published_head": source_head,
+                    "operation_id": operation_id}
+        if state == "running":
+            claim = action.get("execution_claim") or {}
+            if not review_owner_exited(claim.get("owner_process")):
+                return False
+            finalize_attempt(action_id, action["attempt_count"], root=root, outcome="succeeded",
+                             classification=None, recovery_state="completed", completion_metadata=metadata)
+            return True
+        if state not in {"blocked", "awaiting_owner_decision"}:
+            return False
+        action.update(recovery_state="completed", failure_classification=None,
+                      completion_reconciliation=metadata, updated_at=_iso(None))
+        _refresh_incident(action)
+        _write_payload(root, payload)
+        return True
+
+
 def reconcile_abandoned_review_publications(*, root: Path) -> int:
     """Fail proven-dead publication claims back to their owner, never retry Git.
 

@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_architect",
+      "plan_revision": "0fefa7d1f2569ca143cfbc0248f9f7e87603cd70",
+      "signed_at": "2026-12-22T19:16:49.484199+00:00",
+      "evidence_snapshot_id": "evidence_a5e8139e44d540208d37a5ee8d91295c",
+      "architecture_review_unit_id": "architecture-review-7b95e952efbe8fff675f2abdceecae3f27eb4295908aa7a7762db97d23264387"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "0fefa7d1f2569ca143cfbc0248f9f7e87603cd70",
+      "signed_at": "2026-12-22T22:47:15.590907+00:00",
+      "evidence_snapshot_id": "evidence_3ca565bffcd34e0ab2672270ceecc591",
+      "architecture_review_unit_id": "architecture-review-bcde928f32c91c3db7d8330352ecdc3b51666746825ba415e288c38ac6fbf244"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "0fefa7d1f2569ca143cfbc0248f9f7e87603cd70",
+      "signed_at": "2026-12-22T22:50:34.380026+00:00",
+      "evidence_snapshot_id": "evidence_aec8eaad048143a6a3abc851d5e1ea0a",
+      "architecture_review_unit_id": "architecture-review-bcde928f32c91c3db7d8330352ecdc3b51666746825ba415e288c38ac6fbf244"
+    },
+    {
+      "role": "epic_architect",
+      "plan_revision": "18a6e09e585644f90bcc5ba6b29b57a0dc891bf0",
+      "signed_at": "2026-12-23T06:17:48.132266+00:00",
+      "evidence_snapshot_id": "evidence_90bcc6b2d71a41e590670b02ec9ce9c2",
+      "architecture_review_unit_id": "architecture-review-b32cb9c140067d3ce31e0bc6ffab967a67f240d49115592a62ad01b88127f917"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "18a6e09e585644f90bcc5ba6b29b57a0dc891bf0",
+      "signed_at": "2026-12-23T06:20:42.155881+00:00",
+      "evidence_snapshot_id": "evidence_91ee144c914c4925acab75260d7e3ebb",
+      "architecture_review_unit_id": "architecture-review-b32cb9c140067d3ce31e0bc6ffab967a67f240d49115592a62ad01b88127f917"
+    }
+  ]
+}

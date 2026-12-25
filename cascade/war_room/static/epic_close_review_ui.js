@@ -46,7 +46,7 @@
       recovery.className = "epic-review-recovery";
       recovery.textContent = "Accountable Epic: " + review.recovery.accountable_epic_id +
         " · " + globalThis.OpenReviewsPane.recoverySummary(review.recovery) +
-        " · Next: " + (review.recovery.next_prerequisite || "unknown");
+        " · " + globalThis.OpenReviewsPane.recoveryObligation(review.recovery).join(" · ");
       row.appendChild(recovery);
       globalThis.OpenReviewsPane.appendPeriodicCheck(row, review.recovery);
     }

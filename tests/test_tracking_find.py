@@ -990,6 +990,29 @@ def test_github_project_policy_union(tmp_path, policy, checks, expected):
         assert first["identity"]["producer_id"] == 42
 
 
+@pytest.mark.parametrize("status,conclusion,passed", [
+    ("completed", "success", True),
+    ("completed", "skipped", False),
+    ("completed", "neutral", False),
+    ("completed", "cancelled", False),
+    ("completed", None, False),
+    ("in_progress", "success", False),
+    (None, "success", False),
+    ("completed", {"status": "success"}, False),
+])
+def test_current_run_requires_terminal_pass_independent_of_health(status, conclusion, passed):
+    check = {"id": 57, "name": "Recovery contract", "head_sha": "a" * 40,
+             "app": {"id": 42}, "status": status, "conclusion": conclusion}
+    result = tracking._github_check_results(
+        {"check_runs": [check]}, {"statuses": []},
+        source_head="a" * 40, target_head="b" * 40, current=True,
+    )
+    row = result["checks"]["Recovery contract"]
+    assert row["actual_pass"] is passed
+    if conclusion in ("skipped", "neutral"):
+        assert row["status"] == "success"
+
+
 def test_github_partial_transport_and_invalid_project_policy_refuse(tmp_path):
     mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
                                "github", "feat/x", "main", False)
@@ -1031,6 +1054,8 @@ def test_native_retarget_does_not_stamp_new_pair_on_source_run(tmp_path):
     ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "failed"}], "failed"),
     ("a" * 40, [{"id": 13, "name": "optional", "stage": "test", "status": "failed"}], "missing"),
     ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "running"}], "pending"),
+    ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "skipped"}], "approval_only_wait"),
+    ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "passed"}], "approval_only_wait"),
     ("c" * 40, [], "transient_outage"),
     ("a" * 40, [{"id": 13, "name": "Recovery contract", "stage": "test", "status": "failed"},
                 {"id": 14, "name": "Recovery contract", "stage": "other", "status": "success"}], "transient_outage"),
@@ -1065,6 +1090,11 @@ def test_gitlab_project_requirement_without_forge_requirement(tmp_path, pipeline
     assert observed["required_check_policy"]["forge_policy"] == "known_empty"
     assert observed["required_check_policy"]["required"] == ["Recovery contract"]
     assert observed["review_health"]["state"] == expected
+    if observed["required_check_results"]["available"] and jobs:
+        for job in jobs:
+            check = observed["required_check_results"]["checks"].get(job["name"])
+            if check:
+                assert check["actual_pass"] is (job["status"] in ("success", "passed"))
     if expected == "failed":
         check = observed["required_check_results"]["checks"]["Recovery contract"]
         assert check["generation"] == {"pipeline_id": 10, "job_id": 13}

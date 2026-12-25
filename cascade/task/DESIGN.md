@@ -393,10 +393,31 @@ stores that action ID, generation, and Feature ID. This joins the exact green
 pair to its repair obligation without changing the stable queued-action ID.
 The queue persists and binds the original incident budget before advertising the
 scheduling index, so a first merge refusal cannot become ambiguous legacy use.
-It advances a matching repair receipt to `delivery_pending`; when repair is
-admitted after the queue entry already exists, successful merge reapplies the
-same immutable validation pair to advance that receipt. Replay retains the
-original Task and repair identities.
+It advances a matching repair receipt to `delivery_pending`.
+[`completed_repair_delivery`](../task_rollup.py) joins the canonical completed
+child, the queued validation pair, the repair introduction ancestry and the
+`TaskMerged` event naming the exact Feature merge. For an explicitly linked repair child, the merge must contain the tested
+source and base as its ordered parents on the delivery history. For the original
+queued Task admitted after validation, the Feature's
+[late-admission authority](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+supplies the exact admissible target parent. The tested source and this parent
+must be the ordered merge parents, including a lifecycle-only cleanup when the
+event records that cleanup. The immutable validation remains on the queue
+action. The Feature receipt carries the generation link without changing queue
+metadata. The ordinary supervisor completion sweep can recover the receipt after the
+original merge has settled.
+A merge event or completed status alone cannot authorize repair publication.
+Implementation and independently assigned verifier Tasks carry distinct IDs
+and queue validation pairs for the same repair generation. The Feature-owned
+[verifier material gate](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+uses this exact merge proof to recheck the verifier's implementation base and
+its delivered candidate. A green implementation pair cannot fill the verifier
+slot.
+The [Feature receipt consumer](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+persists that historical join before history normalization may replace the
+Task commits. The scheduler can reconcile a completed child even after its
+queue index entry is removed. A later mismatch retains the completed child and
+the original action history.
 
 `ParentLifecycleMismatch` is stored additively on that same queued action when
 the Boss merge gate returns `not_active` for a completed Feature. Its

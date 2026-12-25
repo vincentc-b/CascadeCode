@@ -1,0 +1,130 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "846984d1da8f3d756786b1f17377e598c3e7feac",
+  "proposal": {
+    "owner_work_id": "feat_065_004",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade/boss",
+    "design_owner_directory": "cascade/boss",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_065",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "tracking",
+      "path": "docs/features/2_active/feat_065_004_independently_verify_repaired_original_reviews_and_publish_the_recovery_audit.md",
+      "revision": "846984d1da8f3d756786b1f17377e598c3e7feac",
+      "content_digest": "a8c82f9eb4dbf6a3571f99ead920d5f36d462bb7110bd1e092d78dbb6faffeac"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade/boss",
+        "design_owner_directory": "cascade/boss",
+        "owning_work": "feat_065_004",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/boss/DESIGN.md",
+        "revision": "54332f7fc096af3ea1c9112a88933dbbc1d90719"
+      },
+      "content_digest": "6d22c15202f82a01db20cb7a65d006c60463c6d76d72b737e398edf9bef89d82"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade/boss",
+          "design_owner_directory": "cascade/boss",
+          "owning_work": "feat_067_002",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "54332f7fc096af3ea1c9112a88933dbbc1d90719"
+        },
+        "content_digest": "631e6a4751a1ff244b946873e7b55e1babd98aaba3512a96c99d3572cc7385e8"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/boss",
+            "design_owner_directory": "cascade/boss",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "54332f7fc096af3ea1c9112a88933dbbc1d90719"
+          },
+          "content_digest": "a03e4558c5fcf7d0bebf1ffe016ad5b26f7c1bd5c036bcd30fbdd18f48073980"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/boss",
+            "design_owner_directory": "cascade/boss",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "54332f7fc096af3ea1c9112a88933dbbc1d90719"
+          },
+          "content_digest": "8c942bfdc1b0b49012b978a3d6123f0ca9fa712b43c5227c8d9e757d174c31ca"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade/boss",
+            "design_owner_directory": "cascade/boss",
+            "owning_work": "feat_067_002",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "54332f7fc096af3ea1c9112a88933dbbc1d90719"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        }
+      ],
+      "source_closure_digest": "da157c5b45bc6a6c7f164cddacb0bf67b0279f596832db136055ceec6352c55a",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "timeout_seconds": 180.0,
+        "memory": "1536m",
+        "cpus": "2",
+        "pids_limit": 256,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "f026579832768278bfd7bc02663c0199d675b7ab7fd730bc79706f98d2c1d474",
+      "render_identity": "54dbf516158e487eb54a78b837339399497698f4ad9acbc2f2b05aee3f645c2f"
+    },
+    "requirement_citations": [
+      "REQ-BOSS-CLOSEOUT-001",
+      "REQ-BOSS-CLOSEOUT-002"
+    ],
+    "decision_citations": [
+      "DEC-BOSS-CLOSEOUT-001",
+      "DEC-BOSS-CLOSEOUT-002"
+    ],
+    "view_citations": [
+      "cascade-boss-code",
+      "cascade-watchdog-code"
+    ],
+    "affected_work_ids": [
+      "feat_065_004"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "The Boss Code view connects the persisted completion sweep to stacked review acceptance and the accepted-generation gate. The design traces direct ancestry, predecessor squash and replay. The Watchdog Code view traces GitHub result collection and normalization from the review snapshot to mandatory restoration. The shared and Watchdog designs at 54332f7fc096af3ea1c9112a88933dbbc1d90719 define the actual-pass contract. The existing supervisor, Boss, Watchdog, Feature teams and dashboard retain their deployment and component boundaries."
+  }
+}

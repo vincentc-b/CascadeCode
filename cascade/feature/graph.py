@@ -92,7 +92,9 @@ def ensure_feature_graph(feature_id: str, *, root: Path):
     builder.add_node("feature_architect", _feature_architect_node)
     builder.add_edge(START, "ingest")
     builder.add_edge("ingest", "feature_lead")
-    builder.add_edge("feature_lead", "feature_architect")
+    builder.add_conditional_edges("feature_lead", _after_feature_lead, {
+        "feature_architect": "feature_architect", "end": END,
+    })
     builder.add_edge("feature_architect", END)
     compiled = builder.compile(checkpointer=checkpointer)
     _graph_cache[key] = compiled
@@ -218,6 +220,34 @@ def _ingest_node(state: FeatureGraphState) -> dict:
 def _feature_lead_node(state: FeatureGraphState) -> dict:
     content = _planning_role_content("feature_lead", state)
     return {"messages": [{"role": "feature_lead", "content": content, "id": uuid.uuid4().hex}]}
+
+
+def _after_feature_lead(state: FeatureGraphState) -> str:
+    """A bounded reconciliation consumes one owner role turn, not a planning round."""
+    from cascade.agent.graph_turn import latest_input
+    from cascade.feature.repair import current_feature_repair_record
+
+    latest = latest_input(state.get("messages") or [])
+    if latest is None or latest["kind"] != "event":
+        return "feature_architect"
+    event, _, raw = latest["text"].partition(" ")
+    if event != "FeatureRepairAuthorized":
+        return "feature_architect"
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return "feature_architect"
+    action = current_feature_repair_record(state.get("feature_id") or "", root=_repo_for_state(state))
+    if action is None or not isinstance(payload, dict):
+        return "feature_architect"
+    classification = action.get("classification") or {}
+    if (payload.get("action_id") == action.get("action_id")
+            and payload.get("generation") == action.get("generation")
+            and payload.get("event_id") == action.get("authority_event_id")
+            and classification.get("lane") == "bounded_semantic"
+            and classification.get("reason") == "authorized_conflict_paths"):
+        return "end"
+    return "feature_architect"
 
 
 def _feature_architect_node(state: FeatureGraphState) -> dict:

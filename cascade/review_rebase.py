@@ -155,7 +155,14 @@ class ReviewRebaseRecovery:
 
 
 def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = None) -> tuple[str, ...] | None:
-    """Inspect conflict paths in a disposable clone, not the owner's index."""
+    material = inspect_owned_merge(turn, resolved_head=resolved_head)
+    return tuple(material["conflict_paths"]) if material is not None else None
+
+
+def inspect_owned_merge(
+    turn: ReviewRebaseTurn, *, resolved_head: str | None = None, fetch_remote: bool = True,
+) -> dict[str, object] | None:
+    """Capture exact merge bases, tree proof and conflicts in a disposable clone."""
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="cascade-owned-merge-") as directory:
@@ -167,20 +174,26 @@ def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = N
         if result.returncode:
             return None
         # The target can be advertised but absent from the owner's local refs.
-        remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
-        if remote_url is None:
-            return None
-        fetched = subprocess.run(
-            ["git", "fetch", "--no-tags", remote_url,
-             f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
-            cwd=clone, capture_output=True,
-        )
-        if fetched.returncode:
-            return None
+        if fetch_remote:
+            remote_url = _git(turn.worktree, "remote", "get-url", turn.remote)
+            if remote_url is None:
+                return None
+            fetched = subprocess.run(
+                ["git", "fetch", "--no-tags", remote_url,
+                 f"refs/heads/{turn.target_ref}", f"refs/heads/{turn.source_ref}"],
+                cwd=clone, capture_output=True,
+            )
+            if fetched.returncode:
+                return None
         if subprocess.run(
             ["git", "checkout", "--detach", turn.observed_source_sha],
             cwd=clone, capture_output=True,
         ).returncode:
+            return None
+        bases = _git(clone, "merge-base", "--all", turn.observed_source_sha, turn.observed_target_sha)
+        source_tree = _git(clone, "rev-parse", f"{turn.observed_source_sha}^{{tree}}")
+        target_tree = _git(clone, "rev-parse", f"{turn.observed_target_sha}^{{tree}}")
+        if not bases or not source_tree or not target_tree:
             return None
         result = subprocess.run(
             ["git", "-c", "user.name=Cascade", "-c", "user.email=cascade@localhost",
@@ -203,7 +216,15 @@ def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = N
             )
             if delta.returncode or not set(delta.stdout.decode("utf-8").split("\0")) - {""} <= set(conflicts):
                 return None
-        return conflicts
+        merged_tree = _git(clone, "write-tree") if not conflicts else None
+        if not conflicts and not merged_tree:
+            return None
+        return {
+            "source_head": turn.observed_source_sha, "target_head": turn.observed_target_sha,
+            "merge_bases": bases.splitlines(), "source_tree": source_tree,
+            "target_tree": target_tree, "merged_tree": merged_tree,
+            "conflict_paths": list(conflicts),
+        }
 
 
 def execute_review_rebase(
@@ -270,6 +291,7 @@ def check_and_publish_review_rebase(
     validation_material: ExactValidationMaterial | None = None,
     reusable_receipt: Mapping[str, object] | None = None,
     authority_current: Callable[[], bool] | None = None,
+    before_push: Callable[[], None] | None = None,
 ) -> ReviewRebasePublication:
     """Run the bounded regression check and lease-protect source publication.
 
@@ -486,34 +508,36 @@ def check_and_publish_review_rebase(
     ):
         return _publication_blocked("credentials", "push_credentials_unavailable", "Push credentials are not explicitly available for this review.", checks=(check,), observed_remote_source_sha=source_remote_sha)
 
-    if authority_current is not None and not authority_current():
-        return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before publication.", worktree, checks=(check,))
-    if (
-        _git(worktree, "rev-parse", "--verify", "HEAD^{commit}") != execution.source_head
-        or _git(worktree, "branch", "--show-current") != turn.source_ref
-        or _dirty_paths(worktree)
-    ):
-        return _publication_blocked("worktree_clean", "source_checkout_changed", "The source checkout changed before publication.", worktree, checks=(check,))
+    from contextlib import nullcontext
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
 
-    if authority_current is not None and (
-        _remote_head(worktree, turn.remote, turn.source_ref) != turn.observed_source_sha
-        or _remote_head(worktree, turn.remote, turn.target_ref) != turn.observed_target_sha
-    ):
-        return _publication_blocked("remote_heads", "remote_heads_changed", "The original remote heads changed before publication.", worktree, checks=(check,))
+    with task_lifecycle_lock(root=trunk) if before_push is not None else nullcontext():
+        if authority_current is not None and not authority_current():
+            return _publication_blocked("authorization", "owner_authority_changed", "The owned resolution authority changed before publication.", worktree, checks=(check,))
+        if (
+            _git(worktree, "rev-parse", "--verify", "HEAD^{commit}") != execution.source_head
+            or _git(worktree, "branch", "--show-current") != turn.source_ref
+            or _dirty_paths(worktree)
+        ):
+            return _publication_blocked("worktree_clean", "source_checkout_changed", "The source checkout changed before publication.", worktree, checks=(check,))
 
-    push = subprocess.run(
-        [
-            "git", "push", turn.remote,
-            f"--force-with-lease=refs/heads/{turn.source_ref}:{source_remote_sha}",
-            f"{execution.source_head}:refs/heads/{turn.source_ref}",
-        ],
-        cwd=worktree, capture_output=True, text=True, encoding="utf-8",
-    )
-    if push.returncode:
-        output = f"{push.stdout}\n{push.stderr}".lower()
-        code = "force_with_lease_failed" if "stale info" in output or "rejected" in output else "publication_failed"
-        return _publication_blocked("publication", code, "The lease-protected source publication failed; local rebased work was preserved.", worktree, checks=(check,), observed_remote_source_sha=source_remote_sha)
-    return ReviewRebasePublication(True, execution.source_head, source_remote_sha, (check,))
+        if authority_current is not None and (
+            _remote_head(worktree, turn.remote, turn.source_ref) != turn.observed_source_sha
+            or _remote_head(worktree, turn.remote, turn.target_ref) != turn.observed_target_sha
+        ):
+            return _publication_blocked("remote_heads", "remote_heads_changed", "The original remote heads changed before publication.", worktree, checks=(check,))
+
+        from cascade.tracking import publish_leased_review_source
+
+        if before_push is not None:
+            before_push()
+        failure = publish_leased_review_source(
+            worktree, turn.source_ref, remote=turn.remote, expected_sha=source_remote_sha,
+            candidate_sha=execution.source_head,
+        )
+        if failure:
+            return _publication_blocked("publication", failure, "The lease-protected source publication failed; local work was preserved.", worktree, checks=(check,), observed_remote_source_sha=source_remote_sha)
+        return ReviewRebasePublication(True, execution.source_head, source_remote_sha, (check,))
 
 
 def recover_and_execute_review_rebase(
@@ -920,7 +944,9 @@ def _review_records(trunk: Path) -> dict[str, Mapping[str, object]]:
 
 
 def _dirty_paths(worktree: Path) -> tuple[str, ...]:
-    output = _git(worktree, "status", "--porcelain", "--untracked-files=all") or ""
+    output = _git(worktree, "status", "--porcelain", "--untracked-files=all")
+    if output is None:
+        return ("<unreadable worktree>",)
     return tuple(line[3:].split(" -> ")[-1] for line in output.splitlines() if len(line) >= 4 and not line[3:].startswith(".cascade/"))
 
 
@@ -952,14 +978,18 @@ def _git_paths(worktree: Path, *args: str) -> tuple[str, ...]:
 def _remote_head(worktree: Path, remote: str, branch: str) -> str | None:
     """Return one advertised branch SHA without updating local refs."""
 
-    result = subprocess.run(
-        ["git", "ls-remote", "--exit-code", "--heads", remote, f"refs/heads/{branch}"],
-        cwd=worktree, capture_output=True, text=True, encoding="utf-8",
-    )
-    if result.returncode:
+    ref = f"refs/heads/{branch}"
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", "--exit-code", "--heads", remote, ref],
+            cwd=worktree, capture_output=True, text=True, encoding="utf-8", timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
         return None
     fields = result.stdout.split()
-    return fields[0] if len(fields) >= 2 else None
+    if result.returncode or len(fields) != 2 or fields[1] != ref:
+        return None
+    return fields[0]
 
 
 def _execution_blocked(
