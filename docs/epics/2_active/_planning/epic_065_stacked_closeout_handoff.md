@@ -3268,3 +3268,47 @@ and all exact approval/provenance, merge-SHA CI, target-reachability,
 completion-event, Watchdog, F1-F5, recovery-authority, UI/native-navigation,
 live-GitHub, human-review and accepted-CI obligations. No Epic spec, lifecycle,
 authority or acceptance change was made. Release this turn for child delivery.
+
+## Architect checkpoint: Feature 006 contracts clean; publication pending
+
+Read-only inspection of the Feature 006 checkout confirms the canonical Task
+cleanup is complete. Feature plan `b9420311c2003faa77906724a35f841fda01b2c7`
+remains unchanged. Task 001 revision `4773bfbbc` and dependent Task 002 revision
+`3c0659bef` each contain one populated acceptance, file-scope, test-plan and
+out-of-scope contract with no duplicate `TBD` scaffold. `git diff --check
+b9420311c..3c0659bef` passed. The Feature remains active and incident-free.
+
+Reviewed `cascade/boss/rollup.py::_current_open_review_postcheck_matches` and
+`current_feature_obligation` against `cascade/boss/DESIGN.md`, the related
+Feature and Watchdog contracts, and the full Structurizr stack. Landscape and
+system context retain the same people, Cascade system and forge responsibility;
+containers retain the same supervisor/repository/registry boundaries;
+components retain Boss consumption of Feature action and Watchdog postcheck
+projections. The native `cascade-boss-code` view already contains Function nodes
+`code_boss_repair_postcheck_gate` and `code_boss_obligation` with exact
+`cascade/boss/rollup.py` source symbols and component ownership. The Boss design
+already specifies greatest-generation selection, terminal
+`superseded_unexecuted` fallback to fresh original-review proof, exact merge-SHA
+CI/target evidence and restart fencing. No supplementary flow, interface,
+persistence or recovery contract changes are proposed.
+
+`validate_c4_workspace` passed with 639 elements, 900 relationships and 25
+views. This validates the source contract and model closure; it is not a claim
+that UI Explore/Level-up/deep-link/source-opening checks or runtime selector
+tests were executed. No render or runtime tests were run because no candidate
+implementation bytes exist. The exact Feature-level `no_diagram_change`
+publication remains the prerequisite before dispatch, with a separate DESIGN
+no-change reason. Any new or moved symbol or behavioral contract deviation must
+reopen DESIGN/model reconciliation.
+
+Queued
+`epic_065:feat006-architect-clean-contracts-publication-b9420311` to Feature
+006 with the clean-contract evidence, full-stack rationale, source-contract
+counts and request for the authenticated Feature Architect's terminal operation
+and review-unit receipt or exact refusal. Current owner: Feature 006
+Lead/Architect for publication and original supervised execution; supervisor
+for dispatch only after the receipt. Epic MR publication remains gated by the
+integrated correction, distinct exact-candidate verification and all existing
+approval, provenance/current-authority, merge-SHA CI, target-reachability,
+completion-event, Watchdog postcheck, F1-F5, recovery-authorization,
+UI/native-navigation, live-GitHub, human-review and accepted-CI obligations.
