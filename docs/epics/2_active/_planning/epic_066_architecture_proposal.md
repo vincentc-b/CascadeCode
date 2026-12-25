@@ -111,5 +111,16 @@ owners must update them at implementation closeout.
 No dependency was installed for this review. Canonical dependency checks are
 satisfied. The informational package review reports an unsupported native-tool
 source; that gap does not establish or waive a software installation decision.
-Local source-contract and focused regression results are recorded with the
-committed proposal revision before architecture publication.
+
+Verification on the planning checkout: `validate_c4_workspace` accepted 27
+views, 663 elements and 929 relationships; both new Function declarations
+resolve by Python AST, and all 36 proposal links and 223 package-design links
+resolve locally. The focused stacked-review recovery suite passed 10 tests.
+The bounded local Structurizr render completed with 27 views and semantic
+artifact SHA-256 `ef2a28004fc1897faf9375f5e1e0a6f8857b97988c65bf49df6bfd385dc9de48`.
+The current-owner assertion in the broader reconstructed-design test fails
+because the `feat_067_002` C4 fragment owner record is absent from this Epic
+checkout; source-contract validation itself passed. Browser navigation and
+source opening for the new Code nodes remain a delivery verification task.
+Architecture publication of the exact plan, design and model tuple is pending
+its independent bounded render; its pending operation is durable.
