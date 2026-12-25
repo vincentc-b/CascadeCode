@@ -3179,3 +3179,46 @@ publication remains gated by corrective delivery and the existing exact
 approval, verification, F1-F5, provenance/current-authority, recovery-authority,
 UI/native-navigation, live-GitHub, human-review and accepted-CI obligations.
 Release this turn for child planning and supervisor execution.
+
+## Architect checkpoint: Feature 006 Task contracts require canonical cleanup
+
+Canonical child inspection confirms Feature 006 is active and incident-free at
+committed plan revision `b9420311c`. The plan correctly scopes the correction to
+`cascade/boss/rollup.py::_current_open_review_postcheck_matches` and
+`current_feature_obligation`, sequences implementation before distinct
+independent exact-candidate verification, and preserves every existing Epic
+acceptance gate.
+
+The current Task records are not dispatch-ready. Both
+`task_065_006_001` and `task_065_006_002` retain the generated top-level
+`Acceptance criteria: TBD`, `Files likely touched: TBD`, trailing
+`Test plan: TBD`, and trailing `Out of scope: TBD` sections alongside their
+populated duplicate contracts. This creates two apparent definitions for each
+Task. Queued
+`epic_065:epic065-arch-feat006-task-contracts-b9420311` to the Feature team,
+requiring canonical Task revisions with one complete contract and zero TBD,
+followed by the exact terminal architecture-publication receipt before
+supervisor dispatch.
+
+Reviewed the implementation selectors at the Epic integration HEAD against
+`cascade/boss/DESIGN.md`, `cascade/feature/DESIGN.md`,
+`cascade/watchdog/DESIGN.md`, the Structurizr model and `cascade-boss-code`.
+The existing native Code view already owns both exact Function nodes with
+source path `cascade/boss/rollup.py`; the Boss design already requires the
+greatest/current repair generation, terminal `superseded_unexecuted` semantics,
+fresh original-review evidence and restart fencing. Landscape/context,
+containers and components are unchanged because the proposal adds no actor,
+external system, runtime, store, authority or interface. Feature and Watchdog
+Code views remain unchanged producer references. A Feature-level
+`no_diagram_change` publication is therefore appropriate only for the exact
+reviewed plan and cleaned Task contracts; any new/moved symbol or changed
+contract requires DESIGN/model reconciliation before delivery.
+
+No runtime tests were rerun because no implementation candidate is integrated.
+No Epic plan revision, design or model was changed. Owner: Feature 006
+Lead/Architect for Task correction and architecture publication; supervisor for
+dispatch only after those receipts. Epic MR publication remains gated by the
+correction, independent verification and all existing exact approval,
+merge-SHA CI, target-reachability, completion-event, Watchdog postcheck,
+UI/native-navigation, live-GitHub, human-review, F1-F5,
+provenance/current-authority, recovery-authorization and accepted-CI gates.
