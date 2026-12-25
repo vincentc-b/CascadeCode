@@ -3388,3 +3388,41 @@ recovery-authorization, UI/native-navigation, live-GitHub, human-review and
 accepted-CI gates remain open. No spec, acceptance or dependency scope changed.
 Release the parent turn for child delivery; ETA depends on integration and
 independent results. `git diff --check` passed before the checkpoint edit.
+
+## Architect checkpoint: Feature 006 correction integrated; independent verification active
+
+Read-only branch inspection establishes that Feature 006 has integrated Task
+001 as merge `9b2efb1cfada23b22d781aea2d40e5c2b8806c70`, tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`. Its first-parent product diff is
+limited to `cascade/boss/rollup.py`, with focused regressions in
+`tests/boss/test_rollup.py` and
+`tests/watchdog/test_parent_lifecycle_postcheck.py`. Task 002 is active on the
+Feature branch and names this integrated candidate as the subject of separate
+read-only verification. No Task 002 result or Feature completion is inferred.
+
+The implementation now selects the maximum scoped repair generation before
+interpreting terminal or actionable phase in both
+`_current_open_review_postcheck_matches` and `current_feature_obligation`. A
+current `superseded_unexecuted` row fences older generations and requires fresh
+`accepted_original_review_proven` evidence with exact accepted source, target,
+merge SHA and green post-merge CI. A current verified action retains its exact
+action/generation/route evidence gate. These are the existing
+`cascade/boss/DESIGN.md` contracts and the existing native `cascade-boss-code`
+anchors `code_boss_repair_postcheck_gate` and `code_boss_obligation`; no actors,
+external systems, container/store boundaries, components, public interfaces,
+persistence formats, recovery sequence or source symbols changed. The published
+Feature-level `no_diagram_change` disposition therefore remains accurate across
+landscape/context, container, component, Code and supplementary behavior. No
+DESIGN.md or C4 edit is warranted.
+
+Queued `epic_065:architect-task002-exact-candidate-9b2efb1c` to Feature 006,
+requesting the exact tested commit/tree, focused counts, mixed-generation and
+restart/replay negative controls, source/model navigation checks and explicit
+limitations. Runtime tests and rendered navigation were not duplicated in this
+Epic checkout while the independent verifier is active. Current owner: Feature
+006's Task 002 verifier, then its Lead/Architect for evidence review and Feature
+completion. Epic publication remains gated by integrated independent evidence
+and every existing exact approval, provenance/current-authority, accepted
+merge-SHA CI, target reachability, completion event, Watchdog postcheck, F1-F5,
+recovery authorization, UI/native-navigation, live-GitHub, human-review and
+accepted-CI obligation. Release the parent turn for verifier delivery.
