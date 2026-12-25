@@ -1552,6 +1552,12 @@ def _graph_has_inflight_turn(
         # still owns the source checkout until the graph checkpoint completes.
         return True
     messages = (snapshot.values or {}).get("messages") or []
+    # The first planning turn can persist tools after consuming its input
+    # and before producing any role reply. Never resume from tool output alone.
+    first_node = {"epic": "manager", "feature": "feature_lead"}.get(tier)
+    if first_node in snapshot.next and messages and messages[-1].get("role") == "tool":
+        if any(m.get("role") in {"event", "human"} for m in messages):
+            return True
     return any(m.get("role") in role_names for m in messages)
 
 

@@ -554,7 +554,13 @@ shorter queue. A completed Feature whose shared delivery projection is
 nonterminal retains its original review and graph identity when it has queued
 input.
 [resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
-interrupted turns, unread events and unanswered staged input. A completed-path
+interrupted turns, unread events and unanswered staged input. The first Epic
+Manager or Feature Lead can checkpoint a tool result after consuming the
+initial event and before any role reply exists. A pending first role node
+with that tool result and the original human or event input resumes under
+the graph lock, even at queue EOF. Tool output alone supplies no authority.
+The [restart journey](../../tests/workspace/test_feat_017_restart_convergence.py)
+checks that a second startup produces no duplicate turns. A completed-path
 Feature with nonterminal review evidence and a physically completed Epic
 parent skips checkpoint inspection when no pending recovery names it, the
 delivery is nonactionable and its queue is empty. The active parent, a nonempty

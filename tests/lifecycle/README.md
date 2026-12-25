@@ -23,6 +23,11 @@ Check restart recovery, an unchanged receipt, one queued inquiry, independent
 verification and no human approval or child dispatch. The test controls
 the publication hold directly. Rendering is tested separately.
 
+The [first planning turn restart test](../workspace/test_feat_017_restart_convergence.py)
+interrupts Feature planning after the queue is consumed and a tool result
+is saved. The Lead and Architect must each run once on recovery, even when
+the queue stays unchanged. A second startup must leave the team idle.
+
 ## Prerequisites
 
 - **Python 3.12+** (see `requires-python` in `pyproject.toml`)

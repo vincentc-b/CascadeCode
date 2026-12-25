@@ -6178,7 +6178,7 @@ code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Filter to
     }
 }
 
-code_workspace_resume = element "resume_inflight_graphs" "Function" "Reconcile saved operator answers and resume eligible graph state. Skip idle completed Features under completed Epics with no pending recovery, actionable delivery or queued bytes." {
+code_workspace_resume = element "resume_inflight_graphs" "Function" "Resume operator answers and interrupted turns, including first planning turns with saved input and tool output before a role reply. Skip idle completed Features under completed Epics with no pending recovery, actionable delivery or queued bytes." {
     properties {
         "cascade.semanticId" "element.code.workspace.resume"
         "cascade.parent" "element.component.workspace"
