@@ -3727,3 +3727,34 @@ Room close operation returned implementation_review_pending for PR #384
 from epic/epic_065 into main. This supersedes the earlier child-review wait.
 Final closure still requires acceptance of that PR, exact merge CI and
 independent verification of the synchronized trunk.
+
+## Manager checkpoint: Epic review published, acceptance pending
+
+After the Feature 002 completion event, canonical `read_doc(epic_065)` returns
+status `completed`, revision `96a300d97f1de6581f6e109fd8b6b67a81e12bcc`.
+This lifecycle projection does not establish verified Epic closure.
+The guarded `reconcile_completion_rollup({})` retry refused exactly:
+`Epic recovery action is no longer admitted`. No alternative lifecycle mutation
+or duplicate publication was attempted.
+
+Live forge inspection confirms PR #384 is open and non-draft, from
+`epic/epic_065` into `main`, with no merge commit or merged timestamp and an
+empty review decision. Both reported Recovery contract checks are in progress:
+runs `51813289621` and `51813285806`. These observations establish publication,
+not approval, passing CI or accepted-merge verification.
+
+Reviewed the current Boss closeout design, including
+`REQ-BOSS-CLOSEOUT-002`, and the guarded Epic recovery entry points. This
+checkpoint changes only the owned handoff. Existing landscape/context,
+container, component, native Code and recovery-flow coverage remains accurate
+because no runtime, interface, state, source symbol, DESIGN or model changes
+are proposed. No DESIGN/C4 edit or additional architecture publication is
+warranted. Runtime/browser tests were not duplicated; `git diff --check` passes.
+
+Current owner: PR reviewer/operator and CI, then supervisor/Boss for accepted
+merge reconciliation and independent synchronized-trunk verification. Preserve
+exact approval, provenance/current authority, accepted merge-SHA CI, target
+reachability, once-only completion, Watchdog, F1-F5, recovery authorization,
+UI/native navigation and live-forge gates. Existing unresolved acceptance
+obligations remain open; neither the completed document nor the published PR
+waives them. Release this parent turn for review and supervisor progress.
