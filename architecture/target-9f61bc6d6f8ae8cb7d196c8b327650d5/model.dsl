@@ -132,6 +132,19 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
     }
 
+    delivery_tests = container "Delivery verification (test only)" "Runs locally or in CI against disposable repositories with scripted agents and forge responses." "pytest + Git" {
+        properties {
+            "cascade.semanticId" "element.container.delivery-tests"
+        }
+
+        delivery_scenario = component "Scripted Feature delivery" "Exercises dependent Features from approved plan through Epic merge and replay." "tests/lifecycle" {
+            properties {
+                "cascade.semanticId" "element.component.delivery-scenario"
+                "cascade.designPath" "DESIGN.md"
+            }
+        }
+    }
+
     repository = container "Repository artifacts" "Git-backed board, designs, queues, and evidence." "Git + Markdown/JSON/DSL" {
         properties {
             "cascade.semanticId" "element.container.repository"
@@ -2579,6 +2592,132 @@ cli_up_to_worker = code_cli_up -> code_cli_worker "Starts the worker process wit
 
 
 // Repository diagnostics — implementation.
+
+code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario" "Function" "Checks dependency order, both files on main, HTTP board state and replay." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.test"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "test_lifecycle_approval_to_rollup_system_scenario"
+    }
+}
+
+code_delivery_fixture = element "lifecycle_scenario" "Function" "Seeds disposable Git state and cleans up automation between runs." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.fixture"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/conftest.py"
+        "cascade.sourceSymbol" "lifecycle_scenario"
+    }
+}
+
+code_delivery_http = element "lifecycle_war_room" "Function" "Serves the isolated board on loopback." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.http"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/conftest.py"
+        "cascade.sourceSymbol" "lifecycle_war_room"
+    }
+}
+
+code_delivery_swe = element "_scripted_swe" "Function" "Writes a failing change, fixes it and checks delivery of the tested commit." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.swe"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "_scripted_swe"
+    }
+}
+
+code_delivery_review = element "_close_feature_review_and_rollup" "Function" "Rejects invalid evidence before verifying the integrated Feature." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.review"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "_close_feature_review_and_rollup"
+    }
+}
+
+code_delivery_forge = element "_install_epic_review_observation" "Function" "Simulates review observations and merges through a local reviewer clone." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.forge"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "_install_epic_review_observation"
+    }
+}
+
+operator_to_delivery_tests = operator -> delivery_tests "Runs the regression suite" {
+    properties {
+        "cascade.semanticId" "relationship.operator-to-delivery-tests"
+    }
+}
+
+delivery_tests_to_war_room = delivery_tests -> war_room "Starts an isolated HTTP server" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-tests-to-war-room"
+    }
+}
+
+delivery_tests_to_supervisor = delivery_tests -> supervisor "Calls automation passes in process" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-tests-to-supervisor"
+    }
+}
+
+delivery_tests_to_repository = delivery_tests -> repository "Uses disposable Git copies" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-tests-to-repository"
+    }
+}
+
+delivery_scenario_to_war_room = delivery_scenario -> war_room "Reads the board over loopback" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-scenario-to-war-room"
+    }
+}
+
+delivery_scenario_to_repository = delivery_scenario -> repository "Checks local and remote main" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-scenario-to-repository"
+    }
+}
+
+delivery_scenario_to_supervisor = delivery_scenario -> supervisor "Exercises queue consumption and reconciliation" {
+    properties {
+        "cascade.semanticId" "relationship.delivery-scenario-to-supervisor"
+    }
+}
+
+code_delivery_fixture_to_code_delivery_test = code_delivery_fixture -> code_delivery_test "Supplies approved plan" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-fixture-to-code-delivery-test"
+    }
+}
+
+code_delivery_http_to_code_delivery_test = code_delivery_http -> code_delivery_test "Supplies board URL" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-http-to-code-delivery-test"
+    }
+}
+
+code_delivery_test_to_code_delivery_swe = code_delivery_test -> code_delivery_swe "Runs once per Task" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-test-to-code-delivery-swe"
+    }
+}
+
+code_delivery_test_to_code_delivery_review = code_delivery_test -> code_delivery_review "Verifies each Feature" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-test-to-code-delivery-review"
+    }
+}
+
+code_delivery_test_to_code_delivery_forge = code_delivery_test -> code_delivery_forge "Installs controlled review responses" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-test-to-code-delivery-forge"
+    }
+}
 
 code_probe_command = element "run_probe_command" "Function" "Dispatches preparation and lifecycle diagnostic modes." {
     properties {

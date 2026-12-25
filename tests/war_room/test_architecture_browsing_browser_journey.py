@@ -1135,7 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
+    "war-room-refresh", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1152,6 +1152,11 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     actual = VERSIONED_MODEL.parents[1]
     shutil.copytree(actual / "cascade", root / "cascade",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if family == "lifecycle-delivery":
+        (root / "tests/lifecycle").mkdir(parents=True, exist_ok=True)
+        for name in ("conftest.py", "test_approval_to_rollup_scenario.py"):
+            shutil.copy2(actual / "tests/lifecycle" / name, root / "tests/lifecycle" / name)
+        shutil.copy2(actual / "DESIGN.md", root / "DESIGN.md")
     revision = _commit(root, "source-linked review check architecture")
     server, thread, base = _start(root)
     try:
@@ -1183,7 +1188,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1217,7 +1222,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
 
         warm = time.monotonic()
         cli_nodes = ()
-        if family == "ui-audit":
+        delivery_nodes = ()
+        if family == "lifecycle-delivery":
+            nodes = war_room_nodes = ()
+            delivery_nodes = (
+                ("delivery-scenario", "delivery", "delivery.fixture", "lifecycle_scenario"),
+                ("delivery-scenario", "delivery", "delivery.swe", "_scripted_swe"),
+            )
+        elif family == "ui-audit":
             nodes = (
                 ("workspace", "workspace", "workspace.ui-audit-main", "main"),
                 ("workspace", "workspace", "workspace.ui-audit-run", "run_ui_audit"),
@@ -1431,7 +1443,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.team-checks", "team_delivery_views"),
             )
         for container, representatives in (
-            ("supervisor", nodes), ("war-room", war_room_nodes), ("cli", cli_nodes),
+            ("supervisor", nodes), ("war-room", war_room_nodes), ("cli", cli_nodes), ("delivery-tests", delivery_nodes),
         ):
             for i, (component, code_view, semantic, symbol) in enumerate(representatives):
                 # Inspect consecutive nodes in the same native view without

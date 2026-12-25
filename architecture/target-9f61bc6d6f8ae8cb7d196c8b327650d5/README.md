@@ -15,6 +15,14 @@ scripts, workspace extension, unassigned or derived relationships, and dynamic
 views fail validation. Dynamic views can be enabled only after their occurrences
 have deterministic source/view/occurrence identities in this contract.
 
+## Scripted Feature delivery
+
+From `cascade-context`, open Cascade in `cascade-containers` and choose
+**Delivery verification (test only)**. In `cascade-delivery-components`,
+open **Scripted Feature delivery** for `cascade-delivery-code`. Select a
+function to inspect its pinned source. The [design](../../DESIGN.md#scripted-feature-delivery)
+explains the test boundary, expected transitions and failure cases.
+
 ## Derived render artifact contract
 
 The renderer accepts a `C4SourceClosure` only when its repository keys, role,

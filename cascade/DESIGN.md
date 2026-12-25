@@ -805,8 +805,10 @@ prospective source validation, the exact forge-accepted merge identity,
 post-merge CI for that merge SHA, and the freshly observed target SHA. GitHub
 check runs/statuses and GitLab pipelines/jobs are read through every result page.
 Each check retains its forge identity and newest generation.
-The Recovery contract workflow runs on pushes to both main and epic branches so
-feature and epic merge commits each receive a check on the integration target. Source-head or a
+The [Recovery contract](../.github/workflows/recovery-contract.yml) runs the
+[scripted delivery scenario](../DESIGN.md#scripted-feature-delivery) on pull
+requests and pushes to main and Epic branches. The push runs check the actual
+integration commits. Source-head or a
 later target-head green result cannot satisfy post-merge CI. Unknown policy,
 offline transport, incomplete pagination, missing merge identity or a changed
 review route remains `unknown`; only all required results bound to the exact

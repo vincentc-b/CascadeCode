@@ -296,6 +296,20 @@ custom "cascade-workspace-commands-code" {
     autoLayout lr
 }
 
+component delivery_tests "cascade-delivery-components" {
+    include *
+    autoLayout lr
+}
+
+custom "cascade-delivery-code" {
+    title "Scripted Feature delivery — Code"
+    properties {
+        "cascade.codeComponent" "element.component.delivery-scenario"
+    }
+    include code_delivery_test code_delivery_fixture code_delivery_http code_delivery_swe code_delivery_review code_delivery_forge
+    autoLayout lr
+}
+
 custom "cascade-diagnostics-code" {
     title "Repository diagnostics — Code"
     properties {

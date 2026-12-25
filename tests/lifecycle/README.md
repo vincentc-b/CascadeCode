@@ -1,5 +1,7 @@
 # Scripted Feature delivery test
 
+See the [requirements, design choices and sequence](../../DESIGN.md#scripted-feature-delivery) for the assertions and coverage limits.
+
 The [Recovery contract](../../.github/workflows/recovery-contract.yml) runs
 the two-Feature journey on pull requests and pushes to main and Epic branches.
 It also runs the War Room activation and interrupted local delivery tests.

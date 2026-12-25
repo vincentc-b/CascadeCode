@@ -1104,6 +1104,80 @@ Orphans are illegal: a Feature without `parent`, a Task whose Feature is complet
 
 Executable evidence lives under [`tests/`](tests/) and is organized by the production boundary it exercises. The board, lifecycle, Task, Feature, Epic, watchdog, workspace, and War Room suites verify the corresponding contracts described above. A delivery record supplies the exact tested revision and result; this design links the durable evidence location rather than copying transient test output or claiming that a historical run proves the current checkout.
 
+#### Scripted Feature delivery
+
+The [system scenario](tests/lifecycle/test_approval_to_rollup_scenario.py)
+checks whether an approved Epic can reach the operator's main branch with both
+changes intact. A completed board card alone cannot prove delivery. The
+[runbook](tests/lifecycle/README.md) describes local execution and cleanup.
+
+| Requirement | Observable evidence |
+|---|---|
+| REQ-LIFECYCLE-001 — Release only eligible work | Activation dispatches the first Task once. The loopback board keeps the dependent Feature in backlog until the first Feature integrates. Reconciliation releases its Task once. |
+| REQ-LIFECYCLE-002 — Deliver only tested work | For each Task, a failing assertion leaves no queued merge or delivery evidence. The corrected run identifies the tested commit and Feature base. Production `advance_work` consumes the queue and the execution succeeds. |
+| REQ-LIFECYCLE-003 — Keep review and integration independent | A closed flag, an old generation or mismatched source evidence cannot announce completion. Even after staging a completed Feature, require current acceptance and fresh proof on the intended Epic branch before emitting `FeatureCompleted`. |
+| REQ-LIFECYCLE-004 — Verify the delivered tree and operator view | Local main and origin/main resolve to the same commit. `gate.txt` and `follow.txt` contain the respective Task IDs. `GET /api/board` shows all five records completed and none active. |
+| REQ-LIFECYCLE-005 — Recover without duplicate effects | Clear automation memory and replay reconciliation. Dispatch and completion counts stay at one. In the separate local delivery case, interrupt the Feature handoff, observe no premature completion and verify a single completion after retry. |
+
+**Design choices**
+
+- **DEC-LIFECYCLE-001** uses two serial Features, each with a Task that writes a tiny file and its test. A single
+  Feature could pass while dependency release was broken. Deliberately failing
+  the same check before fixing each file exposes skipped validation and proves
+  that a failed attempt can recover.
+- **DEC-LIFECYCLE-002** scripts the approved plan, agent decisions and forge
+  observations in [disposable fixtures](tests/lifecycle/scenario.py). The
+  scripted SWE calls the production write, commit and test tools in real Git
+  worktrees. A reviewer clone and local bare remote exercise branch movement
+  without model calls or forge credentials. Controlled observations make stale
+  evidence repeatable. Production [review rules](cascade/DESIGN.md#delivery-and-review-boundaries)
+  still determine whether work advances.
+- **DEC-LIFECYCLE-003** drives automation passes explicitly so each intermediate
+  state can be asserted without timing sleeps. The [HTTP route tests](tests/war_room/test_dispatch_routes.py)
+  separately check activation with model selection and interrupted local
+  delivery. This leaves browser clicks, live GitHub checks, provider behavior,
+  scheduler timing and a full process restart outside the scenario.
+
+```mermaid
+sequenceDiagram
+    participant T as pytest
+    participant A as Cascade automation
+    participant G as Disposable Git
+    participant F as Scripted forge
+    participant W as Loopback War Room
+    T->>A: Activate approved plan
+    T->>W: Check dependent Feature is waiting
+    loop Gate Feature then dependent Feature
+        T->>G: Commit incorrect file and run failing check
+        T->>A: Verify queue stays empty
+        T->>G: Correct file and rerun check
+        T->>A: Verify queued commit and advance work
+        A->>G: Merge tested Task into Feature
+        T->>F: Supply incomplete or stale evidence
+        T->>A: Verify completion is withheld
+        T->>F: Supply accepted merge and matching checks
+        T->>G: Make integrated Epic target observable
+        T->>A: Reconcile completion and release eligible work
+    end
+    F->>G: Merge Epic through reviewer clone
+    T->>G: Compare main refs and both files
+    T->>W: Verify five completed records
+    T->>A: Reset memory and replay without duplicate events
+```
+
+The [Recovery contract](.github/workflows/recovery-contract.yml) runs the
+scenario and both route checks on pull requests and pushes to `main` and
+`epic/**`. The eight-minute test budget and ten-minute job limit turn a stalled
+run into a failure. A passing run establishes the scripted path for that
+revision only.
+
+The [C4 model](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+keeps the system context unchanged. In the [container view](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl),
+**Delivery verification (test only)** represents the pytest process. Follow
+**Scripted Feature delivery** to inspect the fixtures, orchestration, scripted
+SWE, review checks and forge adapter at the selected revision. The sequence
+above explains ordering and replay across these static views.
+
 ### 12.2 Design ownership and revision evidence
 
 The target-owned [design mapping](architecture/design-mappings.json) assigns every
