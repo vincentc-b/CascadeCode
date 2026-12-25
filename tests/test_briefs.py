@@ -23,9 +23,8 @@ from cascade.tracking import (
 from cascade.watchdog.config import read_automation_config
 from cascade.watchdog.events import read_events
 from cascade.review import poll_feature_reviews
-from cascade.task_rollup import queue_task_merge, retry_pending_task_merges
+from cascade.task_rollup import retry_pending_task_merges
 from cascade.automation import _stale_parent_failures
-from cascade.boss.merge import MergeResult
 from tests.support import add_doc, make_repo
 
 
@@ -367,21 +366,34 @@ def test_pull_reports_missing_remote_trunk_clearly(tmp_path: Path, monkeypatch) 
 
 
 def test_pending_task_merge_retries_without_an_operator_click(tmp_path: Path, monkeypatch) -> None:
-    root = make_repo(tmp_path, git=False)
-    merged: list[str] = []
-    monkeypatch.setattr(
-        "cascade.boss.merge.merge_task_branch",
-        lambda task_id, root: MergeResult(ok=True, reason=None, branch="task/" + task_id, merge_sha="abc"),
-    )
-    monkeypatch.setattr(
-        "cascade.boss.rollup.on_task_merged",
-        lambda task_id, root: merged.append(task_id),
-    )
-    queue_task_merge("task_001", root=root)
+    from cascade.board.store import read_doc
+    from cascade.task import invoke_tool
+    from cascade.task.worktree import clear_task_runs
+    from cascade.task.wiring import clear_task_wiring_state
+    from tests.task.test_delivery_blocker_validation import _delivery
 
-    assert retry_pending_task_merges(root) == ["task_001"]
-    assert merged == ["task_001"]
-    assert retry_pending_task_merges(root) == []
+    clear_task_runs()
+    clear_task_wiring_state()
+    try:
+        root, feature, _ = _delivery(tmp_path)
+        from unittest.mock import Mock
+        from cascade.boss import rollup
+
+        merged = Mock(wraps=rollup.on_task_merged)
+        monkeypatch.setattr(rollup, "on_task_merged", merged)
+        result = invoke_tool(
+            "task_001", "swe_run_tests",
+            {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+            root=root, feature_id="feat_001",
+        )
+        assert result["exit_code"] == 0 and result["final_validation"]
+        assert retry_pending_task_merges(root) == ["task_001"]
+        assert read_doc("task_001", root=feature.path).meta.status == "completed"
+        assert retry_pending_task_merges(root) == []
+        merged.assert_called_once_with("task_001", root=root)
+    finally:
+        clear_task_runs()
+        clear_task_wiring_state()
 
 
 def test_only_latest_stale_parent_failure_is_automatically_recoverable(tmp_path: Path) -> None:
