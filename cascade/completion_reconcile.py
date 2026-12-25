@@ -11,9 +11,10 @@ from cascade.boss.epic_complete import epic_completed_recorded, try_complete_epi
 from cascade.boss.rollup import feature_completed_recorded, try_complete_feature
 from cascade.review import (
     epic_close_document_staged,
-    epic_review_snapshot,
+    epic_review_snapshots,
     reconcile_feature_review_completions,
 )
+from cascade.watchdog.events import read_events
 from cascade.workspace.integration_worktree import locate_trunk, merged_board
 
 _LOG = logging.getLogger(__name__)
@@ -54,13 +55,29 @@ def reconcile_completion(root: Path | None = None) -> dict[str, list[str]]:
             features.append(meta.id)
 
     board = merged_board(trunk)
+    snapshots = epic_review_snapshots(
+        (row.id for row in board.by_id.values()
+         if row.tier == "epic" and row.path.parent.name == "3_completed"),
+        root=repo,
+    )
+    recorded = None
     for meta in sorted(board.by_id.values(), key=lambda row: row.id):
         if meta.tier != "epic":
             continue
         if meta.path.parent.name == "3_completed":
-            snapshot = epic_review_snapshot(meta.id, root=repo)
+            snapshot = snapshots[meta.id]
             if snapshot is not None and snapshot.stage == "completed":
-                continue
+                # A crash can separate the verified snapshot from event delivery.
+                if not snapshot.verified_closure:
+                    continue
+                if recorded is None:
+                    recorded = {
+                        event.payload.get("epic_id")
+                        for event in read_events("war_room", 0, root=repo)[0]
+                        if event.type == "EpicCompleted"
+                    }
+                if meta.id in recorded:
+                    continue
             if snapshot is None and not epic_close_document_staged(meta, root=repo):
                 continue
         elif meta.path.parent.name != "2_active":

@@ -255,6 +255,25 @@ def test_reconcile_pulled_epic_only_after_its_review_merges(
     assert [row["id"] for row in board["epics"]["2_active"]] == ["epic_001"]
 
     forge_state = "merged"
+    # A forge merge alone cannot authorize completion. Replay the durable
+    # receipt that survives retirement of the integration checkout.
+    assert reconcile_completion(root)["epics"] == []
+    from dataclasses import replace
+    from tests.test_epic_review_state import _green_post_merge_ci
+
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    persist_epic_review_snapshot(
+        "epic_001",
+        replace(
+            review, stage="completed", forge_state="merged", verified_closure=True,
+            generation=1, observation_identity="merged-17", board_fingerprint="board",
+            accepted_merge_sha=sha, observed_target_sha=sha,
+            post_merge_ci=_green_post_merge_ci(sha, sha),
+            sync_receipt={"ok": True, "local_sha": sha, "remote_sha": sha,
+                          "board_fingerprint": "board"},
+        ),
+        root=root,
+    )
     assert reconcile_completion(root)["epics"] == ["epic_001"]
     assert epic_review_snapshot("epic_001", root=root).stage == "completed"
     board = board_view_from_index(list_board(root), root=root)
