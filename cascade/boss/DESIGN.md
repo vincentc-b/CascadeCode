@@ -247,7 +247,15 @@ the repair awaiting verification.
 
 The [completion sweeper](../completion_reconcile.py) calls
 `reconcile_feature_review_completions` before reevaluating Feature and Epic
-lifecycle gates. The stacked acceptance path in [review.py](../review.py)
+lifecycle gates. A retained checkout can outlive a completed delivery.
+For background scheduling only, a closed direct Feature review can skip a
+forge read when both merged records are complete, both canonical completed
+documents are tracked and clean on trunk, all visible Tasks are terminal
+and the repair ledger confirms no active repair. Missing evidence, dirty
+documents and ledger read errors keep the review eligible. Explicit requests
+and supplied observations bypass this filter. It writes no acceptance state.
+
+The stacked acceptance path in [review.py](../review.py)
 records the original review identity and accepted source and merge SHAs.
 A review merged into a predecessor Feature can remain pending until the
 intended Epic target contains the child merge. For a squash of the predecessor,

@@ -3204,7 +3204,7 @@ code_boss_apply_observations = element "_apply_review_observations" "Function" "
     }
 }
 
-code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact Feature forge acceptance and independent repair verification before moving or publishing terminal target documents. The Epic closeout path owns Epic reviews." {
+code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact Feature forge acceptance and independent repair verification before moving or publishing terminal target documents. Background sweeps skip clean completed direct deliveries with retained checkouts after checking child and repair state. Explicit observations remain eligible. The Epic closeout path owns Epic reviews." {
     properties {
         "cascade.semanticId" "element.code.boss.reconcile"
         "cascade.parent" "element.component.boss"

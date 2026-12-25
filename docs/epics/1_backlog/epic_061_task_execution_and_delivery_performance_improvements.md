@@ -98,4 +98,4 @@ The Epic Team will create and sequence feature plans here.
 
 ## Amendment log
 
-- 2026-12-25 · Task history discovery now uses one Git walk. Execution records distinguish check setup, command time, SWE sessions and the latest merge wait. The War Room exposes attempt history and a per-Feature summary. Full workflow measurements, policy-safe reuse and independent acceptance remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
+- 2026-12-25 · Task history discovery now uses one Git walk. Background sweeps skip verified completed direct deliveries even when checkouts remain registered. Execution records distinguish check setup, command time, SWE sessions and the latest merge wait. The War Room exposes attempt history and a per-Feature summary. Full workflow measurements, policy-safe reuse and independent acceptance remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.

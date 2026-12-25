@@ -383,3 +383,55 @@ def test_sweep_skips_retired_reviews_and_task_hook_observes_only_owner(tmp_path,
     seen.clear()
     review.reconcile_feature_review_completions(root, feature_ids={"feat_001"})
     assert seen == ["feat/feat_001"]
+
+
+def test_retained_checkout_only_skips_clean_terminal_background_reads(tmp_path, monkeypatch):
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    child = add_doc(root, id="feat_001", title="Feature", tier="feature",
+                    parent="epic_001", status="completed")
+    create_integration_worktree("feature", "feat_001", branch="feat/feat_001", base_ref="HEAD", trunk=root)
+    review._store_review_generation(root, "feat_001", {
+        "url": "https://example.test/pulls/1",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "closed": True,
+    }, generation=1, action_id=None)
+    seen = []
+    monkeypatch.setattr(review, "_read_merge_observation",
+                        lambda trunk, row: seen.append(row["source_branch"]))
+    review.reconcile_feature_review_completions(root)
+    assert not seen
+    review.reconcile_feature_review_completions(root, feature_ids={"feat_001"})
+    assert seen == ["feat/feat_001"]
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.feature.repair.current_feature_repair_records",
+                      lambda ids, **kwargs: {"feat_001": {"phase": "active"}})
+        review.reconcile_feature_review_completions(root)
+        assert len(seen) == 2
+    with monkeypatch.context() as patch:
+        from cascade.task.action_recovery import ActionRecoveryUnavailable
+
+        def unreadable(*args, **kwargs):
+            raise ActionRecoveryUnavailable("unreadable ledger")
+
+        patch.setattr("cascade.feature.repair._read_payload", unreadable)
+        review.reconcile_feature_review_completions(root)
+        assert len(seen) == 3
+    child.meta.path.write_text(child.meta.path.read_text() + "\nOperator edit\n")
+    review.reconcile_feature_review_completions(root)
+    assert len(seen) == 4
+    subprocess.run(["git", "add", "--", str(child.meta.path)], cwd=root, check=True)
+    original = subprocess.check_output(
+        ["git", "show", f"HEAD:{child.meta.path.relative_to(root)}"], cwd=root,
+    )
+    child.meta.path.write_bytes(original)
+    review.reconcile_feature_review_completions(root)
+    assert len(seen) == 5
+    subprocess.run(["git", "add", "--", str(child.meta.path)], cwd=root, check=True)
+    add_doc(root, id="task_001", title="Outstanding", tier="task",
+            parent="feat_001", status="active")
+    monkeypatch.setattr(review, "merged_board", list_board)
+    review.reconcile_feature_review_completions(root)
+    assert len(seen) == 6

@@ -5278,6 +5278,63 @@ def _retired_feature_review(
     )
 
 
+def _retained_terminal_reviews(
+    trunk: Path, board: BoardIndex, registered: set[str], rows: dict[str, dict],
+) -> set[str]:
+    """A retained checkout alone does not keep a completed trunk delivery live."""
+    from cascade.feature.repair import current_feature_repair_records
+
+    candidates = set()
+    for fid, record in rows.items():
+        feature = board.by_id[fid]
+        epic = board.by_id.get(feature.parent)
+        if (epic and (fid in registered or epic.id in registered)
+                and feature.status == epic.status == "completed" and record.get("closed") is True):
+            candidates.add(fid)
+    if not candidates or not (trunk / ".git").exists():
+        return set()
+    # Unfinished children and current repairs still need observations. Do
+    # not use the projection as permission to complete or retire anything.
+    candidates.difference_update(
+        meta.parent for meta in board.by_id.values()
+        if meta.tier == "task" and meta.status not in {"completed", "cancelled"}
+    )
+    from cascade.task.action_recovery import ActionRecoveryUnavailable
+
+    try:
+        candidates.difference_update(current_feature_repair_records(candidates, root=trunk, strict=True))
+    except ActionRecoveryUnavailable:
+        return set()
+    if not candidates:
+        return set()
+    try:
+        physical = list_board(trunk)
+        paths = {}
+        for fid in candidates:
+            if not _retired_feature_review(trunk, physical, set(), fid, rows[fid]):
+                continue
+            feature = physical.by_id[fid]
+            if feature.parent != board.by_id[fid].parent:
+                continue
+            paths[fid] = {meta.path.relative_to(trunk).as_posix()
+                          for meta in (feature, physical.by_id[feature.parent])}
+        if not paths:
+            return set()
+
+        def names(*args: str) -> set[str]:
+            raw = subprocess.check_output(
+                ["git", *args, "--", "docs/epics", "docs/features"],
+                cwd=trunk, stderr=subprocess.DEVNULL, timeout=5,
+            )
+            return set(os.fsdecode(raw).split("\0"))
+
+        clean = names("ls-files", "-z") - names("diff", "--name-only", "-z", "HEAD")
+        clean -= names("diff", "--cached", "--name-only", "-z", "HEAD")
+        return {fid for fid, pair in paths.items() if pair <= clean}
+    except (BoardError, OSError, ValueError, subprocess.SubprocessError):
+        return set()
+
+
 def reconcile_feature_review_completions(
     root: Path, *, feature_ids: set[str] | None = None,
     observed: dict[str, tuple[dict[str, object], dict[str, object]]] | None = None,
@@ -5301,9 +5358,12 @@ def reconcile_feature_review_completions(
         from cascade.workspace.integration_worktree import load_registry_readonly
 
         registered = {entry.work_id for entry in load_registry_readonly(trunk)}
+        retained = _retained_terminal_reviews(trunk, inventory, registered, rows)
         rows = {
             fid: row for fid, row in rows.items()
-            if fid in observed or not _retired_feature_review(trunk, inventory, registered, fid, row)
+            if fid in observed or (
+                fid not in retained and not _retired_feature_review(trunk, inventory, registered, fid, row)
+            )
         }
     if not rows:
         return []

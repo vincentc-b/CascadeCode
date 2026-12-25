@@ -937,15 +937,17 @@ def current_feature_repair_record(
 
 
 def current_feature_repair_records(
-    feature_ids: list[str] | tuple[str, ...] | set[str], *, root: Path
+    feature_ids: list[str] | tuple[str, ...] | set[str], *, root: Path, strict: bool = False
 ) -> dict[str, dict[str, Any]]:
-    """Select the greatest live repair per Feature from one ledger read."""
+    """Select live repairs in one read. Strict callers require a readable ledger."""
     wanted = set(feature_ids)
     if not wanted:
         return {}
     try:
         actions = _actions(_read_payload(lifecycle_root(root)))
     except ActionRecoveryUnavailable:
+        if strict:
+            raise
         return {}
     current: dict[str, dict[str, Any]] = {}
     for action in actions.values():

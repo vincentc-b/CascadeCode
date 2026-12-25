@@ -122,3 +122,16 @@ overlap. These results do not represent a full repository suite.
 The concurrent writer regression inserts a commit plus unstaged and
 untracked work immediately after Git aborts a conflict. The update returns
 `target_changed` and preserves the other writer's head and files.
+
+## Background reconciliation
+
+A read-only comparison on the local board found 145 indexed Feature reviews.
+The original sweep selected 60 for observation. The [scheduling
+filter](../../cascade/boss/DESIGN.md) excluded 44 additional closed direct
+deliveries with retained checkouts, leaving 16. This measures selected
+records only. Network traffic and startup time were not measured.
+[Regression coverage](../../tests/boss/test_completion_reconcile.py) includes
+an explicit recheck, live repair, unreadable ledger, unfinished Task and
+staged and unstaged operator edits.
+The combined lifecycle and completion run passed all 14 tests. The expanded
+retained-checkout regression and the native C4 renderer test also passed.
