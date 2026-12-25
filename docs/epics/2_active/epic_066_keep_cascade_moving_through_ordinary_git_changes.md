@@ -8,6 +8,7 @@ children:
 - feat_066_001
 - feat_066_002
 - feat_066_003
+- feat_066_004
 depends_on: []
 owners:
 - epic_manager
@@ -105,6 +106,7 @@ Build on Epic 064's operator checkout preservation and recovery and Epic 065's o
 The canonical dependency manifest revision 1 pins the existing Git 2.34.1, Python 3.12.8, pytest 9.0.3, PyYAML 6.0.3, LangGraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1 and cursor-sdk 1.0.37 in the identified host environment. Bounded read-only checks passed; no installation was performed. Informational package review remains incomplete because native Ubuntu and Conda tools are outside its PyPI-wheel resolver. Feature execution must use the canonical dependency gates and must not infer installation authority from this plan.
 
 ## Feature breakdown
+- feat_066_004
 - feat_066_003
 - feat_066_002
 - feat_066_001
