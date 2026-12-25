@@ -3671,3 +3671,39 @@ Current owner: child owners/supervisor for accepted-review reconciliation, then
 Epic Manager for the next eligible closure/publication attempt. ETA depends on
 durable receipts; no new human decision is identified. Release the parent turn
 for owner delivery rather than polling or issuing duplicate recovery requests.
+
+## Architect checkpoint: accepted-review reconciliation is non-architectural
+
+Canonical inspection reports all six Features completed and incident-free.
+Feature 006 remains covered by `dec_050`: the accepted selector implementation,
+its original implementation tree, focused recovery behavior and native Code
+navigation are architecture-complete. No open architecture amendment exists.
+
+Current historical review evidence links Feature 002 to PR #378 at source
+`ad06305d3600b3e10d6364f56c83a10b07085e01` and Feature 006 to PR #383 at
+source `875ba8ee6db035df8fe3eac7006fb43bddc1e812`. The returned review units are
+the staged architecture reviews; they do not supply the accepted-review receipt
+required by the manager's latest `pending_feature_review` completion rollup.
+Architecture evidence must not be substituted for that lifecycle acceptance.
+
+Reconciled the final Feature 006 diff against `cascade/boss/DESIGN.md` and the
+native `cascade-boss-code` anchors for `current_feature_obligation` and
+`_current_open_review_postcheck_matches`. The change remains internal to those
+existing Boss functions and preserves actors, external systems, runtime and data
+boundaries, component ownership, persistent state, failure/restart behavior and
+source symbols. Landscape/context, container, component, Code and supplementary
+behavior coverage therefore remain current. No DESIGN.md, C4 or replacement
+architecture-publication change is warranted, and no runtime or browser check
+was duplicated.
+
+An architect `sign_off_plan` refresh on current Epic revision `3ac3158af` was
+refused exactly: `epic plan sign-off requires an active epic team`. No sign-off
+receipt is claimed and no alternative lifecycle mutation was attempted.
+
+Current owner: Feature 002/006 lifecycle owners and supervisor for durable
+accepted-review reconciliation, then Epic Manager for another guarded completion
+and publication attempt. Preserve provenance/current-authority, exact accepted
+merge-SHA CI, intended-target reachability, once-only completion, Watchdog,
+F1-F5, recovery authorization, UI/native navigation, live-forge, human-review
+and accepted-CI gates. No new human decision or architecture action is required.
+Release the parent turn at the idle boundary.
