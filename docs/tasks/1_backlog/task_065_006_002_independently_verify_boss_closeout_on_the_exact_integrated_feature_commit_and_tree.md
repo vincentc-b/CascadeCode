@@ -52,25 +52,11 @@ accepted_selection:
 
 ## Acceptance criteria
 
-TBD.
+Independent verifier must identify the supervisor-integrated Feature HEAD and tree before and after testing in a clean matching checkout. Refuse drift or mismatched runtime. Exercise tests/boss/test_rollup.py and tests/watchdog/test_parent_lifecycle_postcheck.py. Compare loaded module path and selector behavior to pinned source. Distinguish the existing older waiting guard from older nonwaiting fallback. Cover latest waiting, active, blocked, refused and superseded phases. Test both row orders, persisted restart and repeated stale callbacks. Waiting 1 plus superseded_unexecuted 2 refuses 1 as repair_generation_superseded. Neither grants queue, execution, publication, delivery or verification. Require independent accepted_original_review_proven for original closure, preserve verified repair and normal no-action cases. Vary missing/stale approval, URL, route, source/target heads, generation/action, unreachable merge, absent or failed exact merge-SHA CI, missing completion event and stale/missing independent postcheck individually. Check refusal at the owning gate, safe event recovery and no duplicate effects. Preserve all Epic holds. Record commands, counts, commit/tree and gaps.
 
 ## Files likely touched
 
-TBD.
-
-## Implementation notes
-
-## Parent Feature
-
-feat_065_006
-
-## Acceptance criteria
-
-Independent verifier must identify the supervisor-integrated Feature HEAD and tree before and after testing in a clean matching checkout. Refuse drift or mismatched runtime. Exercise tests/boss/test_rollup.py and tests/watchdog/test_parent_lifecycle_postcheck.py. Compare loaded module path and selector behavior to pinned source. Test both row orders, persisted restart and repeated stale callbacks. Waiting 1 plus superseded_unexecuted 2 refuses 1 as repair_generation_superseded. Neither grants queue, execution, publication, delivery or verification. Require independent accepted_original_review_proven for original closure, preserve verified repair and normal no-action cases. Vary missing/stale approval, URL, route, source/target heads, generation/action, unreachable merge, absent or failed exact merge-SHA CI, missing completion event and stale/missing independent postcheck individually. Check refusal at the owning gate, safe event recovery and no duplicate effects. Preserve all Epic holds. Record commands, counts, commit/tree and gaps.
-
-## Files likely touched
-
-Read-only candidate. Record results in Task evidence.
+Read-only candidate. Persist Task evidence, allowing a report-only Markdown artifact if required for delivery.
 
 ## Implementation notes
 
@@ -87,11 +73,3 @@ Product edits, snapshot updates, live recovery or publication.
 ## Skills
 
 _(none)_
-
-## Test plan
-
-TBD.
-
-## Out of scope
-
-TBD.
