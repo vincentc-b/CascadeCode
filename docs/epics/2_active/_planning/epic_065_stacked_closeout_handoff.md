@@ -3707,3 +3707,23 @@ merge-SHA CI, intended-target reachability, once-only completion, Watchdog,
 F1-F5, recovery authorization, UI/native navigation, live-forge, human-review
 and accepted-CI gates. No new human decision or architecture action is required.
 Release the parent turn at the idle boundary.
+
+## Accepted Feature receipts and Epic review, 2026-12-25
+
+The earlier pending review was Feature 002. Its original PR #378 was merged
+at c23d13b0b3d3c3cf322e9c6699e267c330407742. The first replay refused a
+stale target observation. After the target advanced, the integrated Epic
+runtime reconciled that Feature through reconcile_feature_review_completions
+with fresh forge evidence. Boss emitted one FeatureCompleted event at
+16:15:54 UTC. Delivery then reported verified_integrated with no blocker.
+The superseded repair was never executed. PR #383 merged at
+4cbff7febbdcf9a9e0875cae15d3f24fdc2fc3d4 and passed merge CI run
+51812004829. Its FeatureCompleted event was recorded at 16:08:50 UTC.
+
+All six Feature reviews now have accepted records. All 19 Task executions
+succeeded. The published Epic tree contains six completed Feature documents,
+19 completed Task documents and matching parent-child inventories. The War
+Room close operation returned implementation_review_pending for PR #384
+from epic/epic_065 into main. This supersedes the earlier child-review wait.
+Final closure still requires acceptance of that PR, exact merge CI and
+independent verification of the synchronized trunk.
