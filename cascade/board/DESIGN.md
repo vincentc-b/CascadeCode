@@ -13,6 +13,15 @@ Implementation: [types](types.py), [parser](parse.py), [schema validation](valid
 [board tests](../../tests/board/) and the
 [physical publication safeguards](../../tests/test_review_publication_safeguards.py).
 
+## Board change notifications
+
+[Invalidating the merged board](../workspace/integration_worktree.py) signals
+[local subscribers](../board_changes.py) after dropping cached views. This
+includes recovery after a failed commit. A notification means the previous
+view may be stale. The [War Room](../war_room/DESIGN.md#local-progress-and-long-running-closeout)
+re-reads canonical state before changing controls. [HTTP tests](../../tests/war_room/test_http_read.py)
+cover multiple subscribers and bounded capacity.
+
 ## Provider-neutral model preferences
 
 `REQ-BOARD-PREFERENCE-001`: Board documents accept either provider-neutral

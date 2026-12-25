@@ -284,7 +284,14 @@ def _try_complete_feature(
     if epic_entry is not None and epic_entry.path.is_dir():
         epic_meta = list_board(epic_entry.path).by_id.get(feature_id)
         if epic_meta is not None and column_for_status(epic_meta.status) != "completed":
-            move_doc(feature_id, "completed", root=epic_entry.path)
+            # move_doc always resolves the Feature owner, even with an
+            # explicit Epic root. Deliver the terminal commit via the same
+            # gated integration path before emitting FeatureCompleted.
+            if not merge_feature_branch(feature_id, root=repo).ok:
+                return False
+            landed = list_board(epic_entry.path).by_id.get(feature_id)
+            if landed is None or landed.status != "completed" or landed.parent != epic_id:
+                return False
     if owner_root.resolve() != trunk.resolve():
         trunk_board = list_board(trunk)
         meta = trunk_board.by_id.get(feature_id)

@@ -14,6 +14,10 @@ marker before updating an attempt. A delayed result cannot overwrite the next
 attempt. The activity signal grants no delivery evidence. Only the existing
 exact commit and base checks can authorize delivery.
 
+Atomic execution and [action](action_recovery.py) ledger replacements signal
+[board subscribers](../board_changes.py) without waiting for a browser. A
+missed notification cannot roll back the write or change retry eligibility.
+
 **DEC-TASK-ACTIVITY-001**. Execution and recovery writers keep the atomic
 ledger compact. A board read passes its existing execution and action snapshots
 to [recovery_status](../feature/recovery.py). Dispatch and recovery commands

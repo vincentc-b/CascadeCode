@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
+from cascade.board_changes import board_changed
 from cascade.board.context import resolve_root
 from cascade.task.lifecycle_lock import (
     lifecycle_root,
@@ -117,6 +118,7 @@ def _write(root: Path, records: dict[str, dict[str, Any]]) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         temp.replace(path)
+        board_changed()
     finally:
         temp.unlink(missing_ok=True)
 

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
+from cascade.board_changes import board_changed
 from cascade.board.errors import BoardError, GitError, NotFound
 from cascade.board.gitutil import head_sha
 from cascade.board.store import (
@@ -2364,6 +2365,7 @@ def _save(root: Path, state: dict[str, dict[str, object]]) -> None:
             os.fsync(handle.fileno())
         os.replace(temp_name, path)
         temp_name = None
+        board_changed()
     finally:
         if temp_name is not None:
             Path(temp_name).unlink(missing_ok=True)

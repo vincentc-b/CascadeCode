@@ -27,6 +27,18 @@ keeps delivery pending even on an unprotected target. Malformed policy or
 unavailable evidence prevents verification. [Adapter tests](../../tests/test_tracking_find.py)
 cover this decision independently of source-branch results.
 
+### Delivering local Feature completion
+
+**DEC-BOSS-LOCAL-TERMINAL-001**. For local delivery without a forge review,
+[Feature rollup](rollup.py) integrates the work before recording completion in
+the owning checkout. If the registered Epic still contains its active copy,
+[merge_feature_branch](merge.py) integrates the new completion commit through
+the same lifecycle checks. The Epic copy must show completion under the
+correct parent before the FeatureCompleted event. A busy merge defers the event
+until reconciliation. This preserves [exact mutation ownership](../board/DESIGN.md#automated-lifecycle-writer-boundary).
+[Route tests](../../tests/war_room/test_dispatch_routes.py) cover both the
+ready-to-close prompt and an interrupted handoff.
+
 ### Child completion evidence
 
 **REQ-BOSS-ACCEPTED-INVENTORY**. A human request through

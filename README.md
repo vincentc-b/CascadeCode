@@ -137,10 +137,10 @@ feature = "<available-model-id>"
 task = "<available-model-id>"
 ```
 
-Blank model settings are intentional in the generated file: they are not an
-automatic model selection. The War Room provides provider/model selection and
-availability feedback. Configure all three tiers, even if the first brief
-overrides its epic models; child work does not simply inherit those selections.
+Blank settings in the generated file leave model selection open. Configure
+all three tiers. New briefs record preferences. At Epic activation, the War
+Room checks provider availability and lets you confirm team assignments.
+Each later dispatch still checks the applicable selection.
 Additional provider tables can remain in the configuration.
 
 Write a short product README describing purpose and local development commands.
@@ -178,10 +178,14 @@ cascade up
 Open **http://127.0.0.1:8765**. Use `--port` to select another port.
 
 1. **Create brief.** Describe the intended outcome, success criteria, constraints,
-   and non-goals. Select the provider and planning models. Brief submission opens
-   a review on a brief branch targeting the product trunk.
-2. **Merge the brief review.** Wait for polling or select **Pull main** to refresh
-   the backlog, then activate the epic.
+   and non-goals. Set role preferences for model size and reasoning, plus the
+   team Flex preference. Brief submission opens a review targeting the product trunk.
+2. **Merge the brief review and activate the team.** Wait for the backlog to
+   update or select **Refresh briefs**. Select **Activate team** and confirm
+   the provider, model and reasoning for the Epic Manager, Epic Architect,
+   Feature Lead, Feature Architect and SWE, plus the team-wide Flex setting.
+   Activation saves those assignments before the team starts. If availability
+   changes, review the refreshed choices and confirm again.
 3. **Review the plan.** The epic team develops its plan and feature breakdown.
    Review requirements, scope, dependencies, proposed architecture, and open
    questions. Ask for revisions through the team's comments. Select **Approve
@@ -207,6 +211,29 @@ focused board uses compressed JSON when the browser accepts gzip, including
 when accessing the loopback port over SSH forwarding. The
 [War Room refresh design](cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections)
 describes the request scope, deadlines and failure behavior.
+
+### Following work in the War Room
+
+After a lifecycle action, the board requests the current state immediately.
+An open, visible tab also receives events when the local worker records a
+Task change, updates a Feature review or starts or finishes a team turn.
+A change may take a board read to appear. While an Epic closes, watch its
+elapsed time and final result. Repeated clicks join the same running close.
+
+- **Validating** means repository checks are running. **Awaiting merge**
+  means the worker has handed off delivery.
+- **Idle** identifies a wait for dispatch or an inactive local team.
+  **No signal** means there is insufficient evidence of worker activity.
+- **Blocked** shows the known obstacle. Use the suggested action or draft
+  a request to the owning Feature team. Review the draft before sending.
+- **Health audit** shows when the supervisor is accepting work without a
+  recorded upgrade. Deployment verification is separate. A missing
+  deployment record alone requires no action when local automation is ready.
+
+Tabs reconnect after transport interruptions. A slower refresh covers
+external edits, changes from other processes and missed notifications.
+GitHub check and review discovery still runs on the existing schedule.
+See [local progress and closeout](cascade/war_room/DESIGN.md#local-progress-and-long-running-closeout).
 
 ### After merging a review
 

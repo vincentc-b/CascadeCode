@@ -603,3 +603,34 @@ def test_board_revision_tracks_local_owner_without_a_ledger_write(tmp_path):
         release.set()
         worker.join(2)
     assert board_revision(tmp_path) == before
+
+
+def test_board_events_push_changes_and_reserve_request_capacity(war_room_server):
+    from contextlib import ExitStack
+    from cascade.board.store import read_doc, write_doc
+    from cascade.task.execution import mark_running, mark_terminal
+
+    base, root, _ = war_room_server
+    url = base + "/api/board-events"
+
+    def event(stream):
+        line = stream.readline()
+        assert line.startswith(b"data: ")
+        assert stream.readline() == b"\n"
+        return json.loads(line[6:])
+
+    with ExitStack() as stack:
+        streams = [stack.enter_context(urllib.request.urlopen(url, timeout=2)) for _ in range(4)]
+        assert all(s.headers.get_content_type() == "text/event-stream" for s in streams)
+        initial = [event(s) for s in streams]
+        assert _get_expect_error(url)[0] == 503
+        assert _get(base + "/api/local-changes")[0] == 200
+        mark_running("task_001", root=root)
+        for stream, first in zip(streams, initial):
+            assert event(stream)["revision"] != first["revision"]
+        mark_terminal("task_001", "succeeded", root=root)
+        terminal = event(streams[0])
+        doc = read_doc("feat_001", root=root)
+        doc.meta.title = "Changed in another turn"
+        write_doc(doc, root=root)
+        assert event(streams[0])["revision"] != terminal["revision"]

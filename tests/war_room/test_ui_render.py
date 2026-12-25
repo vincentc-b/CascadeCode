@@ -333,7 +333,7 @@ def test_war_room_js_renders_toast_body():
     assert '"View merged review"' in source
     assert '"View closed review"' in source
     assert "EPIC_CLOSE_DEADLINE_MS = 60000" in source
-    assert 'setCloseStatus("Closing epic " + epicId + "…", false)' in source
+    assert 'setCloseStatus("Closing " + epicId + "…", false)' in source
     assert '"Close outcome unconfirmed for "' in source
 
 
@@ -1097,8 +1097,19 @@ def test_live_task_progress_in_real_browser(ui_server):
         try:
             page = browser.new_page(viewport={"width": 1366, "height": 850})
             errors = []
+            reads = []
+            page.on("request", lambda req: reads.append(req.url))
+            page.route("**/api/health", lambda route: route.fulfill(json={
+                "state": "serving", "automation": {"ready": True, "degraded_reasons": []},
+                "admission": {"work_admitted": True, "host_observed": True,
+                              "deployment_verified": False, "transport_ready": True},
+                "operator_upgrade": {"state": "unavailable", "stage": "unavailable",
+                                     "reason": "no_transition", "safe_next_step": "prepare_candidate"},
+            }))
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(base)
+            playwright.expect(page.locator("#supervisor-detail")).to_contain_text("accepting work")
+            playwright.expect(page.locator("#supervisor-status-banner")).to_be_hidden()
             page.get_by_role("button", name="Show features for epic_002").click(timeout=15000)
             page.get_by_role("button", name="Show tasks for feat_001").click(timeout=15000)
             task = page.locator('.board-row[data-id="task_001"]')
@@ -1122,6 +1133,8 @@ def test_live_task_progress_in_real_browser(ui_server):
             page.set_viewport_size({"width": 390, "height": 844})
             assert task.evaluate("(node) => node.scrollWidth <= node.clientWidth + 1")
             playwright.expect(page.locator("body")).not_to_contain_text("[object Object]")
+            assert any(url.endswith("/api/board-events") for url in reads)
+            assert not any(url.endswith("/api/local-changes") for url in reads)
             assert not errors
         finally:
             browser.close()

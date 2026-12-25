@@ -24,7 +24,7 @@ assert.equal(refreshed, true);
 let posts = 0;
 let observations = 0;
 Object.assign(context, {
-  watchingClose: null,
+  watchingClose: null, streamedClose: null, boardEvents: null,
   setTimeout: callback => callback(),
   apiPost: async (path, payload) => {
     assert.equal(payload.background, true);
@@ -42,3 +42,17 @@ assert.equal(posts, 1);
 assert.equal(observations, 3);
 assert.equal(status.textContent, "Closed epic_065.");
 assert.equal(context.watchingClose, null);
+
+// A connected stream wakes the waiter. There is no receipt read while active.
+Object.assign(context, {
+  streamedClose: "one", boardEvents: {readyState: 1}, wakeClose: null,
+  setTimeout, clearTimeout,
+});
+const pending = context.confirmEpicComplete("epic_065", {running: true, job: "one"});
+assert.equal(observations, 3);
+context.streamedClose = null;
+context.wakeClose();
+await pending;
+assert.equal(observations, 4);
+assert.equal(posts, 1);
+assert.equal(status.textContent, "Closed epic_065.");

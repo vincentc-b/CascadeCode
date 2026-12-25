@@ -133,6 +133,7 @@
     btnCloseProviderRecovery: document.getElementById("btn-close-provider-recovery"),
     btnCancelProviderRecovery: document.getElementById("btn-cancel-provider-recovery"),
     btnSubmitProviderRecovery: document.getElementById("btn-submit-provider-recovery"),
+    supervisorDetail: document.getElementById("supervisor-detail"),
     supervisorBanner: document.getElementById("supervisor-status-banner"),
     auditStatus: document.getElementById("audit-status"),
     btnRunHealthAudit: document.getElementById("btn-run-health-audit"),
@@ -347,7 +348,14 @@
     const transitionActive = transitionKnown && upgrade.stage !== "admission_acknowledged";
     const evidenceUnavailable = upgrade.state === "unavailable";
     const deploymentUnverified = admission.deployment_verified !== true;
+    const noUpgrade = evidenceUnavailable && upgrade.reason === "no_transition" && !transitionKnown;
+    const automation = health.automation || {};
+    if (noUpgrade && state === "serving" && automation.ready === true &&
+        admission.transport_ready === true && admission.host_observed === true && admission.work_admitted === true &&
+        !admission.prerequisite_code && !health.last_error && !health.next_action && !trunkLock &&
+        !(automation.degraded_reasons || []).length && !(health.recovery?.failures || []).length) return "";
     const show =
+      admission.work_admitted === false ||
       (typeof trunkLock === "string" && trunkLock.length > 0) ||
       (typeof state === "string" && state.length > 0 && state !== "serving") ||
       transitionActive || evidenceUnavailable || deploymentUnverified;
@@ -366,22 +374,34 @@
         parts.push("Starts remaining: " + String(upgrade.remaining_activation_starts));
       }
     }
-    if (evidenceUnavailable) {
-      if (upgrade.reason === "no_transition") parts.push("No upgrade has been recorded.");
-      else parts.push("Upgrade evidence unavailable: " + String(upgrade.reason || "unknown"));
+    if (evidenceUnavailable && !noUpgrade) {
+      const reason = upgrade.reason;
+      if (reason === "browser_observation_stale") return "Supervisor status is out of date. Waiting for a fresh response.";
+      if (reason === "health_poll_failed") return "Cannot reach the supervisor. Retrying automatically.";
+      if (reason === "awaiting_health_refresh" || reason === "tab_hidden") return "Checking supervisor status…";
+      parts.push("Upgrade evidence unavailable: " + String(reason || "unknown").replaceAll("_", " "));
+    }
+    if (noUpgrade) {
+      if (automation.ready === false) parts.push("Automation is " + String(automation.phase || "not ready").replaceAll("_", " "));
+      if (automation.degraded_reasons?.length) parts.push(automation.degraded_reasons.join(", ").replaceAll("_", " "));
+      if (admission.work_admitted !== true) parts.push("The supervisor has not confirmed that new work can start.");
+      if (admission.transport_ready !== true) parts.push("The worker connection is not ready.");
+      if (admission.host_observed !== true) parts.push("The running worker could not be confirmed.");
+      if (admission.prerequisite_code) parts.push(String(admission.prerequisite_code).replaceAll("_", " "));
+      if (health.recovery?.failures?.length) parts.push("Recovery failures · " + health.recovery.failures.length);
     }
     if (upgrade.compatibility) {
       parts.push("Compatibility: " + String(upgrade.compatibility));
     }
-    parts.push(
+    if (!noUpgrade) parts.push(
       "Readiness: transport " + (admission.transport_ready === true ? "ready" : "not ready") +
       ", host " + (admission.host_observed === true ? "observed" : "unobserved") +
       ", deployment " + (admission.deployment_verified === true ? "verified" : "unverified") +
       ", work " + (admission.work_admitted === true ? "admitted" : "not admitted")
     );
-    if (upgrade.safe_next_step && upgrade.safe_next_step !== "none") {
+    if (!noUpgrade && upgrade.safe_next_step && upgrade.safe_next_step !== "none") {
       const steps = {
-        prepare_candidate: "Prepare the next version before starting work.",
+        prepare_candidate: "Prepare the next version to start an upgrade.",
         refresh_health: "Waiting for a fresh supervisor status.",
       };
       parts.push("Next: " + (steps[upgrade.safe_next_step] || String(upgrade.safe_next_step).replaceAll("_", " ")));
@@ -395,6 +415,14 @@
   function updateSupervisorBanner(health) {
     if (!el.supervisorBanner) return;
     const text = supervisorBannerText(health);
+    if (el.supervisorDetail) {
+      const local = health?.operator_upgrade?.reason === "no_transition" && !text;
+      el.supervisorDetail.hidden = !local;
+      el.supervisorDetail.textContent = local
+        ? "Automation is ready and accepting work. No upgrade is in progress. " +
+          (health.admission.deployment_verified ? "Deployment verified." : "This running version has no verified deployment record.")
+        : "";
+    }
     if (!text) {
       el.supervisorBanner.hidden = true;
       el.supervisorBanner.textContent = "";
@@ -3218,11 +3246,22 @@
           while (body.running) {
             const elapsed = Math.floor((Date.now() - started) / 1000);
             setCloseStatus("Closing " + epicId + " · Checking delivery and review evidence · " + elapsed + "s elapsed", false);
-            await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+            if (streamedClose === watchingClose) {
+              await new Promise(function (resolve) {
+                const timer = setTimeout(resolve, 1500);
+                wakeClose = function () { clearTimeout(timer); resolve(); };
+              });
+              wakeClose = null;
+              if (streamedClose === watchingClose) continue;
+            } else if (!boardEvents || boardEvents.readyState !== 1) {
+              await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+            }
             try {
               body = await apiGet("/api/local-changes?close=" + encodeURIComponent(watchingClose));
+              if (body.running && !streamedClose) await new Promise(resolve => setTimeout(resolve, 1500));
             } catch (error) {
               if (error.status !== 503) throw error;
+              await new Promise(resolve => setTimeout(resolve, 1500));
             }
           }
         } finally {
@@ -4003,29 +4042,51 @@
 
   let watchingClose = null;
   let localRevision = null;
-  let localTimer = null;
-  let readingChanges = false;
+  let boardEvents = null;
+  let pendingRevision = null;
+  let applyingRevision = false;
+  let streamedClose = null;
+  let wakeClose = null;
 
-  async function checkLocalChanges() {
-    if (document.hidden || readingChanges) return;
-    readingChanges = true;
-    let delay = 750;
+  async function applyBoardChanges() {
+    if (applyingRevision) return;
+    applyingRevision = true;
     try {
-      const hint = await apiGet("/api/local-changes", 3000);
-      if (document.hidden) return;
-      if (hint.close && !watchingClose) confirmEpicComplete(hint.close.epic_id, hint.close);
-      if (!localRevision) localRevision = hint.revision;
-      if (hint.revision !== localRevision && !boardRefreshInFlight && !hint.close && !watchingClose) {
-        const previous = localRevision;
-        if (!await pollBoard()) delay = boardPollDelayMs;
-        else if (localRevision === previous) localRevision = hint.revision;
+      while (pendingRevision && !watchingClose && !document.hidden) {
+        if (boardRefreshInFlight) await boardRefreshInFlight.catch(function () {});
+        if (watchingClose || document.hidden) break;
+        const revision = pendingRevision;
+        pendingRevision = null;
+        if (revision !== localRevision && !await pollBoard()) {
+          scheduleBoardPoll(3000);
+          break;
+        }
       }
-    } catch (_error) {
-      delay = 5000; // The regular board refresh remains authoritative.
     } finally {
-      readingChanges = false;
-      if (!document.hidden) localTimer = setTimeout(checkLocalChanges, delay);
+      applyingRevision = false;
     }
+  }
+
+  function checkLocalChanges() {
+    if (document.hidden || boardEvents || typeof EventSource === "undefined") return;
+    const stream = new EventSource("/api/board-events");
+    boardEvents = stream;
+    stream.onmessage = function (event) {
+      if (stream !== boardEvents || document.hidden) return;
+      const hint = JSON.parse(event.data);
+      streamedClose = hint.close && hint.close.job;
+      if (wakeClose && watchingClose !== streamedClose) wakeClose();
+      if (hint.close && !watchingClose) confirmEpicComplete(hint.close.epic_id, hint.close);
+      pendingRevision = hint.revision;
+      applyBoardChanges();
+    };
+    stream.onerror = function () {
+      if (stream !== boardEvents) return;
+      streamedClose = null;
+      if (wakeClose) wakeClose();
+      // EventSource reconnects on transport loss. A refused stream is closed.
+      if (stream.readyState === EventSource.CLOSED) boardEvents = null;
+    };
   }
 
   const BOARD_POLL_BASE_MS = 10000;
@@ -4038,6 +4099,7 @@
     boardPollTimer = setTimeout(async function () {
       boardPollTimer = null;
       if (document.hidden) return;
+      checkLocalChanges();
       const loaded = watchingClose ? true : await pollBoard();
       boardPollDelayMs = loaded
         ? BOARD_POLL_BASE_MS
@@ -4047,8 +4109,11 @@
   }
 
   function handleVisibilityChange() {
-    clearTimeout(localTimer);
     if (document.hidden) {
+      if (boardEvents) boardEvents.close();
+      boardEvents = null;
+      pendingRevision = null;
+      streamedClose = null;
       supervisorHealthPollToken += 1;
       if (supervisorHealthFreshnessTimer !== null) clearTimeout(supervisorHealthFreshnessTimer);
       supervisorHealthFreshnessTimer = null;

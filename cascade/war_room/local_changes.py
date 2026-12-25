@@ -6,6 +6,7 @@ from pathlib import Path
 
 def board_revision(root: Path) -> str:
     """Watch atomic ledger replacements and board moves without taking lifecycle locks."""
+    from cascade.board_changes import generation
     from cascade.workspace.kickoff import live_graph_owners
 
     state = root / ".cascade"
@@ -22,6 +23,7 @@ def board_revision(root: Path) -> str:
     paths.extend(root / ".git" / "refs" / "heads" / name
                  for name in ("", "task", "feat", "epic"))
     digest = blake2s(digest_size=16)
+    digest.update(str(generation()).encode())
     digest.update(repr(live_graph_owners()).encode())
     for path in paths:
         try:

@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from http import HTTPStatus
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 import pytest
 
@@ -35,7 +35,8 @@ from cascade.watchdog.hooks import clear_hooks
 from cascade.board.parse import render_doc
 from cascade.board.paths import column_dir, column_for_status, slugify
 from cascade.board.types import WorkDoc, WorkMeta
-from tests.support import FEATURE_BODY, add_doc, make_repo, approve_board_feature
+from cascade.workspace.doc_root import read_doc_resolved
+from tests.support import configure_dispatch_provider, FEATURE_BODY, add_doc, make_repo, approve_board_feature
 
 
 def _free_port() -> int:
@@ -72,7 +73,7 @@ def _post_expect_error(url: str, payload: dict | None = None, *, raw: bytes | No
 
 
 @pytest.fixture
-def dispatch_board(tmp_path):
+def dispatch_board(tmp_path, monkeypatch):
     root = make_repo(tmp_path, git=True, parallelism=4)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
@@ -88,6 +89,9 @@ def dispatch_board(tmp_path):
     add_doc(root, id="task_001", title="Task one", tier="task", parent="feat_001")
     add_doc(root, id="task_002", title="Task two", tier="task", parent="feat_001")
     _initial_commit(root)
+    configure_dispatch_provider(monkeypatch, root)
+    from cascade.agent.discovery.inventory import get_provider_inventory
+    monkeypatch.setattr("cascade.war_room.server.get_provider_inventory", get_provider_inventory)
     port = _free_port()
     server = serve(root=root, host="127.0.0.1", port=port)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -102,12 +106,34 @@ def dispatch_board(tmp_path):
         clear_hooks()
 
 
+def _activation_payload(root):
+    from cascade.agent.activation_readiness import configuration_identity, inventory_identity
+    from cascade.board.types import MODEL_PREFERENCE_ROLES
+    from cascade.war_room.server import get_provider_inventory
+    from cascade.watchdog.config import read_providers_config
+
+    return {
+        "work_id": "epic_001", "document_revision": read_doc_resolved("epic_001", root=root).sha,
+        "inventory_identity": inventory_identity(get_provider_inventory()),
+        "configuration_identity": configuration_identity(read_providers_config(root)),
+        "provider": "codex", "flex_mode": False,
+        "models": {role: "accepted-model" for role in MODEL_PREFERENCE_ROLES},
+        "reasoning": {role: "high" for role in MODEL_PREFERENCE_ROLES},
+    }
+
+
 def test_activate_epic_human_success(dispatch_board):
     base, root = dispatch_board
-    status, body = _post(f"{base}/api/activate_epic", {"id": "epic_001", "by": "boss"})
+    payload = _activation_payload(root)
+    status, body = _post(f"{base}/api/activate_epic", {**payload, "by": "boss"})
     assert status == HTTPStatus.OK
     assert body["ok"] is True
     assert body["reason"] is None
+    assigned = read_doc_resolved("epic_001", root=root).meta
+    assert assigned.provider == payload["provider"]
+    assert assigned.models == payload["models"]
+    assert assigned.reasoning == payload["reasoning"]
+    assert assigned.flex_mode == payload["flex_mode"]
     assert body["event"]["type"] == "EpicActivated"
     assert body["event"]["payload"]["by"] == "human"
     assert "T" in body["event"]["ts"]
@@ -117,14 +143,14 @@ def test_activate_epic_human_success(dispatch_board):
 def test_activation_schema_failure_is_a_json_conflict(dispatch_board, monkeypatch):
     from cascade.board.errors import SchemaError
 
-    base, _root = dispatch_board
+    base, root = dispatch_board
 
     def fail(*args, **kwargs):
         raise SchemaError("Duplicate historical child document")
 
     monkeypatch.setattr("cascade.war_room.server.activate_epic", fail)
     with pytest.raises(urllib.error.HTTPError) as exc:
-        _post(f"{base}/api/activate_epic", {"id": "epic_001"})
+        _post(f"{base}/api/activate_epic", _activation_payload(root))
     assert exc.value.code == HTTPStatus.CONFLICT
     assert json.loads(exc.value.read())["error"] == "Duplicate historical child document"
 
@@ -164,7 +190,7 @@ def test_activation_api_can_finish_after_generic_request_deadline(dispatch_board
 
     base, root = dispatch_board
 
-    def slow_activation(work_id, by, *, root):
+    def slow_activation(work_id, by, *, root, accepted_selection, expected_document_revision):
         time.sleep(0.1)
         move_doc(work_id, "active", root=root)
         return DispatchResult(ok=True, reason=None, event=None)
@@ -172,11 +198,11 @@ def test_activation_api_can_finish_after_generic_request_deadline(dispatch_board
     monkeypatch.setattr("cascade.war_room.server.REQUEST_DEADLINE_S", 0.05)
     monkeypatch.setattr("cascade.war_room.server.ACTIVATION_DEADLINE_S", 0.5)
     with patch("cascade.war_room.server.activate_epic", side_effect=slow_activation) as activate:
-        status, body = _post(f"{base}/api/activate_epic", {"id": "epic_001"})
+        status, body = _post(f"{base}/api/activate_epic", _activation_payload(root))
 
     assert status == HTTPStatus.OK
     assert body["ok"] is True
-    activate.assert_called_once_with("epic_001", "human", root=root)
+    activate.assert_called_once_with("epic_001", "human", root=root, accepted_selection=ANY, expected_document_revision=ANY)
     assert read_doc("epic_001", root=root).meta.path.parent.name == "2_active"
 
 
@@ -194,39 +220,27 @@ def test_activate_epic_provider_refusal_returns_complete_safe_diagnostics(
         "swe": "future-swe",
     }
     write_doc(epic, root=root)
-    inventory = ProviderInventoryResult(
-        providers=(
-            ProviderInventoryItem(
-                provider_id="codex",
-                display_name="Codex",
-                models=(DiscoveredModel(id="offered", display_name="Offered"),),
-            ),
-        ),
-        failures=(),
-        freshness=InventoryFreshness(False, 10.0, 20.0, 10.0),
-    )
-    monkeypatch.setattr(
-        "cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory
-    )
-
-    status, body = _post(f"{base}/api/activate_epic", {"id": "epic_001"})
-
-    assert status == HTTPStatus.OK
+    payload = _activation_payload(root)
+    payload["models"].update(epic_architect="future-architect", swe="future-swe")
+    status, body = _post_expect_error(f"{base}/api/activate_epic", payload)
+    assert status == HTTPStatus.CONFLICT
     assert body["ok"] is False
-    assert body["code"] == "provider_preflight_blocked"
-    assert body["error"] == "The selected model is not offered"
-    assert body["message"] == body["error"]
+    refusal = body["refusal"]
+    assert refusal["code"] == "selection_not_admitted"
+    assert refusal["message"] == "The selected model is not offered"
+    preflight = refusal["admission"]["result"]
+    selections = refusal["admission"]["selections"]
     assert [
         check["role"]
-        for check in body["preflight"]["checks"]
+        for check in preflight["checks"]
         if check["outcome"] != "supported"
     ] == ["epic_architect", "swe"]
-    assert body["preflight"]["inventory_freshness"]["from_cache"] is False
-    assert body["preflight"]["remedies"] == ["choose_configuration"]
-    assert body["selections"]["work_id"] == "epic_001"
+    assert preflight["inventory_freshness"]["from_cache"] is False
+    assert preflight["remedies"] == ["choose_configuration"]
+    assert selections["work_id"] == "epic_001"
     assert all(
         role["document_path"] and role["document_revision"]
-        for role in body["selections"]["roles"]
+        for role in selections["roles"]
     )
     events, _ = read_events("epic_001", 0, root=root)
     assert not any(event.type == "EpicActivated" for event in events)
@@ -354,10 +368,7 @@ def _board_task(board: dict, task_id: str) -> dict:
 
 @pytest.fixture
 def retry_board(dispatch_board, monkeypatch):
-    from tests.support import configure_dispatch_provider
-
     base, root = dispatch_board
-    configure_dispatch_provider(monkeypatch, root)
     monkeypatch.setattr("cascade.watchdog.dispatch.invoke_boot", lambda *_args: None)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
@@ -573,7 +584,7 @@ def test_merge_task_branch_success_200(merge_server):
     assert body["task_id"] == "task_001"
     assert body["branch"] == "task/task_001"
     assert body["merge_sha"]
-    task = read_doc("task_001", root=root)
+    task = read_doc_resolved("task_001", root=root)
     assert task.meta.status == "completed"
     assert task.meta.path.parent.name == "3_completed"
 
@@ -598,7 +609,7 @@ def test_merge_task_branch_success_200(merge_server):
 
 
 @pytest.fixture
-def merge_rollup_server(tmp_path):
+def merge_rollup_server(tmp_path, monkeypatch):
     clear_hooks()
     clear_task_runs()
     root = make_repo(tmp_path, parallelism=4)
@@ -613,6 +624,7 @@ def merge_rollup_server(tmp_path):
         children=["task_001"],
     )
     add_doc(root, id="task_001", title="Task one", tier="task", parent="feat_001")
+    configure_dispatch_provider(monkeypatch, root)
     write_closeout("feat_001", "All tasks merged; feature complete.", root=root)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
@@ -644,9 +656,14 @@ def test_merge_task_branch_rollup_completes_feature_and_surfaces_epic_close(merg
     assert status == HTTPStatus.OK
     assert body["ok"] is True
 
-    feature = read_doc("feat_001", root=root)
+    feature = read_doc_resolved("feat_001", root=root)
     assert feature.meta.status == "completed"
     assert feature.meta.path.parent.name == "3_completed"
+
+    from cascade.workspace.integration_worktree import get_integration_worktree, merged_board_readonly
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    assert read_doc("feat_001", root=epic.path).meta.status == "completed"
+    assert merged_board_readonly(root).by_id["feat_001"].status == "completed"
 
     epic_events, _ = read_events("epic_001", 0, root=root)
     assert any(event.type == "FeatureCompleted" for event in epic_events)
@@ -1056,3 +1073,27 @@ def test_non_post_route_still_method_not_allowed(dispatch_board):
     with pytest.raises(urllib.error.HTTPError) as exc_info:
         urllib.request.urlopen(req)
     assert exc_info.value.code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+def test_interrupted_local_feature_close_retries_terminal_delivery(merge_rollup_server, monkeypatch):
+    from cascade.boss import merge
+    from cascade.completion_reconcile import reconcile_completion_with_prompts
+    from cascade.workspace.integration_worktree import merged_board_readonly
+
+    base, root = merge_rollup_server
+    original = merge.merge_feature_branch
+    attempts = []
+
+    def interrupt_second_merge(feature_id, *, root):
+        attempts.append(feature_id)
+        if len(attempts) == 2:
+            return merge.MergeResult(ok=False, reason="busy")
+        return original(feature_id, root=root)
+
+    monkeypatch.setattr(merge, "merge_feature_branch", interrupt_second_merge)
+    _, result = _post(base + "/api/merge_task_branch", {"id": "task_001"})
+    assert result["ok"] and len(attempts) == 2
+    assert not any(e.type == "FeatureCompleted" for e in read_events("epic_001", 0, root=root)[0])
+    reconcile_completion_with_prompts(root=root)
+    assert merged_board_readonly(root).by_id["feat_001"].status == "completed"
+    assert sum(e.type == "FeatureCompleted" for e in read_events("epic_001", 0, root=root)[0]) == 1

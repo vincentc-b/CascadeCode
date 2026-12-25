@@ -20,6 +20,7 @@ from typing import Callable, Iterator, Literal
 
 import fcntl
 
+from cascade.board_changes import board_changed
 from cascade.board.errors import GitError, NotFound, SchemaError
 from cascade.workspace.errors import MutationOwnerError
 from cascade.board.gitutil import head_sha, path_for_work_id
@@ -1675,6 +1676,7 @@ def invalidate_merged_board(trunk: Path) -> None:
     with _merged_board_cache_lock:
         for root in roots:
             _merged_board_cache.pop(root, None)
+    board_changed()
 
 
 def merged_board(trunk: Path) -> BoardIndex:

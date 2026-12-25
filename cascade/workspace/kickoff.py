@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from cascade.board_changes import board_changed
 from cascade.agent.errors import TurnCancelledForDrain
 from cascade.board.context import resolve_root
 from cascade.board.errors import NotFound
@@ -158,6 +159,7 @@ def _run_kickoff(reason: KickoffReason, repo: Path) -> None:
     # locked eligibility recheck.
     try:
         with lifecycle_gate().turn(reason.work_id), _graph_lock(reason.work_id):
+            board_changed()
             from cascade.epic.return_graph import holds_turn
             if holds_turn(reason.work_id, root=repo):
                 return
@@ -202,6 +204,8 @@ def _run_kickoff(reason: KickoffReason, repo: Path) -> None:
                 _model_turn_authorized.reset(token)
     except LifecycleTurnRejected:
         _log.info("rejecting kickoff while lifecycle transition quiesces %s", reason.work_id)
+    finally:
+        board_changed()
 
 
 def _submit_background(work_id: str, job: Callable[[], None]) -> bool:
@@ -223,6 +227,7 @@ def _submit_background(work_id: str, job: Callable[[], None]) -> bool:
                 daemon=True,
             ).start()
     pending.put(job)
+    board_changed()
     return True
 
 
@@ -241,6 +246,7 @@ def _drain_background(work_id: str, pending: "queue.Queue[Callable[[], None]]") 
             _log.exception("background kickoff job crashed for %s", work_id)
         finally:
             pending.task_done()
+            board_changed()
 
 
 def _run_background_kickoff(reason: KickoffReason, repo: Path) -> None:

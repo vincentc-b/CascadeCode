@@ -1255,6 +1255,8 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.scope-query", "boardScopeQuery"),
                 ("dashboard", "dashboard", "dashboard.board-gate", "_handle_board"),
                 ("dashboard", "dashboard", "dashboard.changes", "checkLocalChanges"),
+                ("dashboard", "dashboard", "dashboard.stream", "_handle_board_events"),
+                ("dashboard", "dashboard", "dashboard.notify", "board_changed"),
                 ("dashboard", "dashboard", "dashboard.revision", "board_revision"),
                 ("dashboard", "dashboard", "dashboard.close-worker", "start_close"),
                 ("dashboard", "dashboard", "dashboard.board-columns", "board_view_from_index"),

@@ -1631,3 +1631,12 @@ tips are rechecked before removal. The clean checkout, descendant proof, locks
 and discussion transfer remain mandatory. Other divergence requires recovery.
 The [Git retirement tests](../../tests/workspace/test_integration_worktrees.py)
 cover preserved notes, unrelated changes and dirty checkouts.
+
+## Live team activity
+
+[Kickoff](kickoff.py) signals the [process-local board channel](../board_changes.py)
+when it enqueues or finishes work and enters or exits a model turn.
+`live_graph_owners` reads the existing lock and queue state. An open
+[War Room](../war_room/DESIGN.md#local-progress-and-long-running-closeout)
+uses that evidence to distinguish team activity from a saved checkpoint.
+The signal never starts a turn or grants dispatch authority.

@@ -9,21 +9,34 @@ identifies a running check. The board names unmet dependencies, merge conflicts,
 parent-turn waits and local edits separately. An operator can draft a request
 to the owning Feature without sending it or changing retry eligibility.
 
-**DEC-WARROOM-PROGRESS-001**. [checkLocalChanges](static/war_room.js) samples
-[board_revision](local_changes.py) on a visible tab after a 750 ms delay.
-The hint covers atomic ledger replacements, board column moves and loose branch
-ref updates, plus [process-local team activity](../workspace/kickoff.py). It carries no command authority. A change requests one focused
-board projection through the existing shared reader. Ordinary polling catches
-missed changes, elapsed time and in-place edits. The server probes lifecycle
-lock availability before admitting an expensive board scan. A busy response
-keeps the last rendered board visible. GitHub observation stays with the
-existing review workers.
+**DEC-WARROOM-PROGRESS-001**. Successful lifecycle commands request a fresh
+board immediately. [checkLocalChanges](static/war_room.js) opens one
+`EventSource` per visible tab on `GET /api/board-events`.
+[The handler](server.py) subscribes before sending the initial revision
+and active close receipt. [Local writers](../board_changes.py) send
+nonblocking wakeups after execution, action and review ledger replacements,
+board cache invalidation, plan approvals, sign-offs, turn changes and close transitions. One worker
+supervises one project. The process-local generation and
+[board_revision](local_changes.py) fingerprint let the client skip an
+already rendered change. Notifications carry no lifecycle authority.
+
+[applyBoardChanges](static/war_room.js) keeps the latest pending revision
+during an in-flight read and checks it again when the read settles. Busy
+responses preserve the old board and schedule a retry. The server limits
+streams to four of sixteen request slots. Only admitted streams bypass
+the ordinary request deadline. Socket writes remain bounded. A three-second
+keepalive checks for drain without recalculating board state. Hidden tabs
+disconnect. Transport reconnects begin with a fresh hint. The existing
+ten-second board refresh covers missed events, external changes, elapsed
+time and browsers without a stream. Forge observation is unchanged.
 
 **REQ-WARROOM-CLOSE-001**. A human close with `background: true` returns a
 receipt. [WarRoomHTTPServer.start_close](server.py) joins repeated requests for
 the same Epic and reports a busy worker for another Epic. Drain tracking includes
 the worker. The latest 16 receipts are process-local. Reloading the board can
-rejoin the running request through `GET /api/local-changes`. A missing receipt
+rejoin the running request from the stream. When the active job clears, the
+browser reads its result from `GET /api/local-changes?close=<job>`. If the
+stream is unavailable the browser checks that receipt while closing. A missing receipt
 requires a fresh board read. Durable recovery starts when the
 [canonical close command](../boss/epic_complete.py) records scoped human intent.
 
@@ -37,16 +50,15 @@ sequenceDiagram
     HTTP->>Worker: Start once or join
     HTTP-->>UI: Accepted with job ID
     Worker->>Boss: Recheck children, review and retirement
-    loop While running
-        UI->>HTTP: Read receipt
-        HTTP-->>UI: Current status
-    end
+    HTTP-->>UI: Active job event
     Boss-->>Worker: Completion or outstanding prerequisite
+    Worker-->>HTTP: Store result and signal change
+    HTTP-->>UI: Job no longer active
     UI->>HTTP: Read result and refresh board
 ```
 
-The dashboard Code view links the browser check, local revision reader and
-worker admission. [HTTP concurrency tests](../../tests/war_room/test_http_read.py)
+The dashboard Code view links the browser subscription, local revision reader,
+event stream, writer notification and worker admission. [HTTP concurrency tests](../../tests/war_room/test_http_read.py)
 and [browser journeys](../../tests/war_room/test_ui_render.py) cover this boundary.
 
 ### Pinned architecture selections
@@ -1089,9 +1101,18 @@ allowlists the expendable supervisor status and joins the receipt-free
 snapshot when the worker serves the request. The
 [`degraded responder`](../workspace/degraded_responder.py) calls the same
 projection with work admission unavailable. [`supervisorBannerText`](static/war_room.js)
-renders active, refused, unavailable and deployment-unverified states solely via
+renders active, refused and unavailable upgrade states via
 `textContent`. [`pollSupervisorHealth`](static/war_room.js) owns the deadline,
-freshness and response ordering; neither function initiates an upgrade action.
+freshness and response ordering. Neither function initiates an upgrade action.
+
+**DEC-WARROOM-UPGRADE-002**. A serving local worker with `no_transition`,
+ready automation, observed host, ready transport and admitted work puts the
+deployment verification detail in **Health audit**. It suppresses the optional
+`prepare_candidate` instruction. A prerequisite, degraded reason, recovery
+failure, next action, error or trunk lock keeps the banner visible. A missing
+expected transition remains a distinct warning. No admission gate, process
+evidence or supervisor health API value changes. [Browser cases](../../tests/war_room/war_room_refresh_races.mjs)
+cover the healthy response, blocked work, stale observations and missing evidence.
 
 ```mermaid
 sequenceDiagram

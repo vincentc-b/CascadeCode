@@ -13,6 +13,7 @@ import gzip
 import json
 import logging
 import mimetypes
+import select
 import socket
 import sys
 import threading
@@ -25,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
+from cascade.board_changes import board_changed
 from cascade.agent.activation_readiness import (
     ActivationReadinessError,
     ActivationSelection,
@@ -404,6 +406,8 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         self.attachment = AttachmentState()
         self._request_slots = threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS)
         self._board_read_lock = threading.Lock()
+        self._stream_slots = threading.BoundedSemaphore(4)
+        self._stop_streams = threading.Event()
         self._close_lock = threading.Lock()
         self._active_close: dict[str, Any] | None = None
         self._close_jobs: dict[str, dict[str, Any]] = {}
@@ -437,6 +441,7 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
             self._active_close = self._close_jobs[job] = receipt
             if len(self._close_jobs) > 16:
                 del self._close_jobs[next(iter(self._close_jobs))]
+            board_changed()
             return receipt
 
     def _run_close(self, job: str, epic_id: str) -> None:
@@ -449,6 +454,7 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
             with self._close_lock:
                 self._close_jobs[job] = result
                 self._active_close = None
+            board_changed()
             with self._handler_threads_lock:
                 self._handler_threads.discard(threading.current_thread())
 
@@ -481,6 +487,8 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
             return self._architecture_scheduler
 
     def server_close(self) -> None:
+        self._stop_streams.set()
+        board_changed()
         with self._architecture_scheduler_lock:
             scheduler = self._architecture_scheduler
             self._architecture_scheduler = None
@@ -675,6 +683,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             if finished.wait(REQUEST_DEADLINE_S):
                 return
             path = getattr(self, "path", "").split("?", 1)[0]
+            if getattr(self, "_streaming", False):
+                return  # Admitted streams have bounded slots and socket write timeouts.
             deadline = REQUEST_DEADLINE_S
             if getattr(self, "command", "") == "GET" and path == "/api/board":
                 deadline = BOARD_READ_DEADLINE_S
@@ -855,6 +865,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
     @classmethod
     def _exact_get_routes(cls) -> dict[str, GetRoute]:
         routes = {
+            "/api/board-events": lambda h: h._handle_board_events(),
             "/api/local-changes": lambda h: h._handle_local_changes(),
             "/api/board": lambda h: h._handle_board(),
             "/api/recovery/progress": lambda h: h._handle_recovery_progress(),
@@ -1113,6 +1124,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         except (ValueError, BoardError, WorkspaceError, OSError) as exc:
             self._json_error(HTTPStatus.CONFLICT, str(exc))
             return
+        board_changed()
         self._json_response(HTTPStatus.OK, payload)
 
     def _handle_sign_off_epic_plan(self, body: dict[str, Any]) -> None:
@@ -1150,6 +1162,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         except (ValueError, BoardError, OSError) as exc:
             self._json_error(HTTPStatus.CONFLICT, str(exc))
             return
+        board_changed()
         self._json_response(HTTPStatus.OK, payload)
 
     def _handle_approve_feature(self, body: dict[str, Any]) -> None:
@@ -1227,6 +1240,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        board_changed()
         self._json_response(HTTPStatus.OK, payload)
 
     def _handle_dispatch_feature(self, body: dict[str, Any]) -> None:
@@ -1330,6 +1344,44 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             self._json_response(HTTPStatus.ACCEPTED if result.get("running") else HTTPStatus.OK, result)
             return
         self._json_response(HTTPStatus.OK, _close_payload(epic_id, self.server.root))
+
+    def _handle_board_events(self) -> None:
+        """Send invalidations only. Subscribers still read the canonical board."""
+        from cascade.board_changes import subscribe
+        from cascade.war_room.local_changes import board_revision
+
+        server = self.server
+        if server.is_draining() or not server._stream_slots.acquire(blocking=False):
+            self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, "Live updates busy")
+            return
+        try:
+            with subscribe() as changes:
+                self._streaming = True
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                send_hint = True
+                while not server.is_draining() and not server._stop_streams.is_set():
+                    if send_hint:
+                        with server._close_lock:
+                            active = server._active_close
+                        hint = {"revision": board_revision(server.root), "close": active}
+                        self.wfile.write(f"data: {json.dumps(hint)}\n\n".encode())
+                    else:
+                        self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+                    ready, _, _ = select.select([changes, self.connection], [], [], 3)
+                    if self.connection in ready:
+                        return
+                    send_hint = changes in ready
+                    if send_hint:
+                        changes.recv(65536)
+        except OSError:
+            pass  # Disconnected tab or expired socket write.
+        finally:
+            server._stream_slots.release()
 
     def _handle_local_changes(self) -> None:
         from cascade.war_room.local_changes import board_revision

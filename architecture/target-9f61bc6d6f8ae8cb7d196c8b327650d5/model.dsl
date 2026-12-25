@@ -1977,12 +1977,30 @@ code_dashboard_router = element "WarRoomRequestHandler.do_GET" "Method" "Routes 
     }
 }
 
-code_dashboard_changes = element "checkLocalChanges" "Function" "Polls a local revision hint in visible tabs and coalesces changed revisions through the ordinary board loader." {
+code_dashboard_changes = element "checkLocalChanges" "Function" "Subscribes visible tabs to board events and coalesces notifications through the ordinary board loader." {
     properties {
         "cascade.semanticId" "element.code.dashboard.changes"
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/static/war_room.js"
         "cascade.sourceSymbol" "checkLocalChanges"
+    }
+}
+
+code_dashboard_stream = element "WarRoomRequestHandler._handle_board_events" "Method" "Streams the current revision and active close receipt to bounded local subscribers." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.stream"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_board_events"
+    }
+}
+
+code_dashboard_notify = element "board_changed" "Function" "Wakes local subscribers after board, execution, review and team activity changes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.notify"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/board_changes.py"
+        "cascade.sourceSymbol" "board_changed"
     }
 }
 
@@ -2277,9 +2295,21 @@ dashboard_chat_compose_to_transcript_ui = code_dashboard_chat_compose -> code_da
     }
 }
 
-dashboard_changes_to_revision = code_dashboard_changes -> code_dashboard_revision "Reads a local change hint through the loopback API" {
+dashboard_changes_to_stream = code_dashboard_changes -> code_dashboard_stream "Subscribes to board events" {
     properties {
-        "cascade.semanticId" "relationship.dashboard-changes-to-revision"
+        "cascade.semanticId" "relationship.dashboard-changes-to-stream"
+    }
+}
+
+dashboard_stream_to_revision = code_dashboard_stream -> code_dashboard_revision "Fingerprints the latest state" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-stream-to-revision"
+    }
+}
+
+dashboard_notify_to_stream = code_dashboard_notify -> code_dashboard_stream "Signals a new local generation" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-notify-to-stream"
     }
 }
 

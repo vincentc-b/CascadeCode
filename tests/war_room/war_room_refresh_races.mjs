@@ -301,7 +301,7 @@ async function testSupervisorHealthExpiresWhileNewerPollIsPending() {
   timers[0].callback();
   assert.match(
     banner.textContent,
-    /Upgrade evidence unavailable: browser_observation_stale/,
+    /Supervisor status is out of date/,
     "a newer pending GET must not extend the last successful observation"
   );
 
@@ -586,3 +586,56 @@ async function testFeatureDispatchWithPendingTranscript() {
 }
 
 await testFeatureDispatchWithPendingTranscript();
+
+function testLocalSupervisorPresentation() {
+  const banner = {}, detail = {};
+  const render = vm.runInNewContext(`
+    ${section("  function supervisorBannerText(", "  async function pollSupervisorHealth(")}
+    updateSupervisorBanner;
+  `, { el: {supervisorBanner: banner, supervisorDetail: detail} });
+  const local = {
+    state: "serving", automation: {ready: true, degraded_reasons: []},
+    admission: {transport_ready: true, host_observed: true, deployment_verified: false, work_admitted: true},
+    operator_upgrade: {state: "unavailable", stage: "unavailable", reason: "no_transition", safe_next_step: "prepare_candidate"}
+  };
+  render(local);
+  assert.equal(banner.hidden, true);
+  assert.match(detail.textContent, /accepting work.*no verified deployment record/);
+  for (const override of [
+    {admission: {...local.admission, work_admitted: false}},
+    {automation: {ready: false, phase: "starting"}},
+    {trunk_lock_warning: "Held by another worker"},
+    {operator_upgrade: {...local.operator_upgrade, reason: "transition_missing", safe_next_step: "inspect_transition_evidence"}}
+  ]) {
+    render({...local, ...override});
+    assert.equal(banner.hidden, false);
+    assert.equal(detail.hidden, true);
+    assert.doesNotMatch(banner.textContent, /prepare_candidate|Prepare the next version/);
+  }
+}
+
+testLocalSupervisorPresentation();
+
+async function testStreamCoalescesChangesDuringBoardRead() {
+  let stream;
+  const first = deferred();
+  let calls = 0;
+  const context = {
+    document: {hidden: false}, boardRefreshInFlight: first.promise,
+    EventSource: class { constructor(url) { assert.equal(url, "/api/board-events"); stream = this; } },
+    pollBoard: async () => { calls++; return true; },
+  };
+  const connect = vm.runInNewContext(`
+    ${section("  let watchingClose = null;", "  const BOARD_POLL_BASE_MS")}
+    checkLocalChanges;
+  `, context);
+  connect();
+  for (const revision of ["one", "two", "three"]) stream.onmessage({data: JSON.stringify({revision})});
+  assert.equal(calls, 0);
+  context.boardRefreshInFlight = null;
+  first.resolve();
+  await waitFor(() => calls === 1);
+  assert.equal(calls, 1);
+}
+
+await testStreamCoalescesChangesDuringBoardRead();

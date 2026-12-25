@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Mapping
 
+from cascade.board_changes import board_changed
 from cascade.board.context import resolve_root
 from cascade.board.work_ids import parse_work_id_parts
 from cascade.task.lifecycle_lock import (
@@ -199,6 +200,7 @@ def _write_payload(root: Path, payload: Mapping[str, Any]) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        board_changed()
     finally:
         Path(temporary).unlink(missing_ok=True)
 

@@ -139,3 +139,15 @@ preserve native keyboard and focus behavior, and inspect responsive populated,
 unavailable, blocked and pending states. Avoid unnecessary ornament, color-only
 status, obscured feedback or implicit authorization. Review target spacing, feedback placement, focus, long identifiers and
 text enlargement across host schemes using rendered states.
+
+## Live status and warnings
+
+Keep the selected work and pointer gesture stable while a live update arrives.
+Show the recorded activity, attempt, heartbeat and known obstacle near the Task.
+Separate idle work from an unknown signal. Keep the action to draft a Feature
+request explicit. Show elapsed time while closing and retain the result.
+
+Use the supervisor warning area for blocked work, degraded service and active
+or uncertain transitions. A healthy local start without an upgrade belongs in
+**Health audit**. Explain deployment verification there without suggesting an
+upgrade is required to work.
