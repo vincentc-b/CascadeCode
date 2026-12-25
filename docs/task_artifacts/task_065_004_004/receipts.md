@@ -132,7 +132,7 @@ Median and maximum seconds across 15 displayed calls 9.230 and 26.040.
 
 Expected values copied from skills/ui-design/SKILL.md. Package clearance and native engine checks remain pending.
 
-`impeccable-source.tar.gz`   `58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73`  
+`impeccable-source.tar.gz`   `58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73`
   `impeccable` executable   `0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8`
 
 - board-1280.png 84f0c13ca3f022bb63dc531441e6cf075e32d0b79fb5d79c28014af8e90d9af1
