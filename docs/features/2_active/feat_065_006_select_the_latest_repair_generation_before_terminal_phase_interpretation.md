@@ -117,3 +117,8 @@ A stale runtime can disagree with the checkout. Report exact source and evidence
 ## Decision log
 
 None yet.
+
+- `dec_001` · 2026-12-25 · Feature Lead · **Architecture impact inventory**
+  Chose no_diagram_change for the in-place Boss selector correction.
+  Rationale: Both native Function nodes resolve to existing rollup entry points. Ordering ledger reads before phase checks implements the documented restart contract with identical actors, stores, interfaces and receipt owners. Boss DESIGN already requires fresh original proof after supersession.
+  Honors: epic_065 dec_049.
