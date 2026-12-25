@@ -51,21 +51,7 @@ None.
 
 ## Acceptance criteria
 
-TBD.
-
-## Files likely touched
-
-TBD.
-
-## Implementation notes
-
-## Parent Feature
-
-feat_065_006
-
-## Acceptance criteria
-
-Exercise tests/boss/test_rollup.py and tests/watchdog/test_parent_lifecycle_postcheck.py. Compare loaded module path and selector behavior to pinned source. Test both row orders, persisted restart and repeated stale callbacks. Waiting 1 plus superseded_unexecuted 2 refuses 1 as repair_generation_superseded. Neither grants queue, execution, publication, delivery or verification. Require independent accepted_original_review_proven for original closure, preserve verified repair and normal no-action cases. Vary missing/stale approval, URL, route, source/target heads, generation/action, unreachable merge, absent or failed exact merge-SHA CI, missing completion event and stale/missing independent postcheck individually. Check refusal at the owning gate, safe event recovery and no duplicate effects. Preserve all Epic holds. Record commands, counts, commit/tree and gaps.
+Exercise tests/boss/test_rollup.py and tests/watchdog/test_parent_lifecycle_postcheck.py. Compare loaded module path and selector behavior to pinned source. Distinguish the existing older waiting guard from older nonwaiting fallback. Cover latest waiting, active, blocked, refused and superseded phases. Test both row orders, persisted restart and repeated stale callbacks. Waiting 1 plus superseded_unexecuted 2 refuses 1 as repair_generation_superseded. Neither grants queue, execution, publication, delivery or verification. Require independent accepted_original_review_proven for original closure, preserve verified repair and normal no-action cases. Vary missing/stale approval, URL, route, source/target heads, generation/action, unreachable merge, absent or failed exact merge-SHA CI, missing completion event and stale/missing independent postcheck individually. Check refusal at the owning gate, safe event recovery and no duplicate effects. Preserve all Epic holds. Record commands, counts, commit/tree and gaps.
 
 ## Files likely touched
 
@@ -77,7 +63,7 @@ Reproduce baseline first. In _current_open_review_postcheck_matches and current_
 
 ## Test plan
 
-Run the focused matrix above before and after. Report exact integrated handoff.
+Validate the C4 source contract and check Explore through Code, Level up, deep links and pinned source. Run the focused matrix above before and after. Report exact integrated handoff.
 
 ## Out of scope
 
@@ -86,11 +72,3 @@ Ledger mutation, production recovery and Epic publication.
 ## Skills
 
 _(none)_
-
-## Test plan
-
-TBD.
-
-## Out of scope
-
-TBD.
