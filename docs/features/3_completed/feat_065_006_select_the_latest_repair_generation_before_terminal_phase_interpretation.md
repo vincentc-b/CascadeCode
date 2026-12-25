@@ -2,7 +2,7 @@
 id: feat_065_006
 title: Select the latest repair generation before terminal-phase interpretation
 tier: feature
-status: active
+status: completed
 parent: epic_065
 children:
 - task_065_006_001
