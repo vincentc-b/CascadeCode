@@ -3627,3 +3627,47 @@ attempt. Preserve the separate Epic-wide provenance/current-authority, exact
 accepted merge-SHA CI, intended-target reachability, completion-event,
 Watchdog, F1-F5, recovery-authorization, UI/native-navigation, live-forge,
 human-review and accepted-CI gates. No new human decision is requested.
+
+
+## Epic Manager checkpoint: accepted-review reconciliation remains pending
+
+Canonical Epic read returns revision `3ac3158af291632fae35de6dbc930d1eb581b55e`.
+Feature 006 inspection reports completed with no incidents. The later independent
+exact-implementation receipt and dec_050 supersede earlier pin-gap messages:
+commit `9b2efb1cfada23b22d781aea2d40e5c2b8806c70`, tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`, 49 focused passes and a passing
+Code-navigation journey. The original supplemental fixture setup failure remains
+separate maintenance; no product or delegated test files were edited here.
+
+The guarded `reconcile_completion_rollup` returned:
+
+```json
+{"ok":false,"generation":"sha256:bd298622ae48e443446f9c88d2baa2394bd941c697fa6d2897357f7ecf5cb992","outcome":"pending_or_retryable","durable_result":false,"reason":"pending_feature_review","review_url":null,"blocker_ids":[],"conflict_paths":[]}
+```
+
+`publish_integration_review` pinned to that generation refused exactly:
+`Epic recovery action is no longer admitted`. No Epic review was published.
+The empty blocker list does not identify a particular child as the sole blocker.
+Read-only source review confirms the pending-review check is separate from the
+child delivery/proven-acceptance check in `cascade/boss/epic_complete.py`.
+
+Requests to Features 002 and 006 were durably enqueued for accepted original
+PR #378 and PR #383 reconciliation receipts or the exact missing operation.
+The request IDs are `epic_065:epic065-feature002-rollup-bd298622` and
+`epic_065:epic065-feature006-completed-rollup-bd298622`. Direct Boss relay
+returned `not found: boss`; no supervisor receipt is claimed. The safe idle
+boundary and supported owner workflow remain the route for reconciliation.
+
+Reviewed the existing owning-design/C4 disposition in dec_050 and its source
+scope. This turn changes only this planning handoff: no runtime, interface,
+persistence, source symbol, DESIGN or model change warrants another architecture
+publication. Runtime and browser checks were not duplicated. `git diff --check`
+passes. Preserve exact approval, provenance/current authority, accepted merge-SHA
+CI, target reachability, completion-event, Watchdog, F1-F5, recovery authorization,
+UI/native navigation, live-forge and human-review gates. No acceptance waiver,
+repair re-admission, direct lifecycle edit or dependency installation occurred.
+
+Current owner: child owners/supervisor for accepted-review reconciliation, then
+Epic Manager for the next eligible closure/publication attempt. ETA depends on
+durable receipts; no new human decision is identified. Release the parent turn
+for owner delivery rather than polling or issuing duplicate recovery requests.
