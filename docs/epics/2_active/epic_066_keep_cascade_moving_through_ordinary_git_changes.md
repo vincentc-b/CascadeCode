@@ -68,6 +68,7 @@ accepted_selection:
   inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:7834c7b2662b98a241ffe467b57450bc268a4d6d30b32fb14139eb57f272a457
+plan_approved_at: '2026-12-25T23:36:27.642531+00:00'
 ---
 # Keep Cascade moving through ordinary Git changes
 
