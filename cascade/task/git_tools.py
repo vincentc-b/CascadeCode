@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from pathlib import Path
 
 from cascade.board.errors import GitError
@@ -31,6 +32,7 @@ def swe_run_tests(
 
     from cascade.task.execution import validation_activity
 
+    preflight_started = time.monotonic()
     _assert_task_run(task_id, task_run)
     wt = task_run.worktree.resolve()
     from cascade.validation_command import validation_command
@@ -43,7 +45,7 @@ def swe_run_tests(
         if not synchronization["ok"]:
             return {"exit_code": 1, "output": synchronization["output"], "recovery": synchronization}
     final_validation = _validation_target(task_id, task_run, root=Path(root).resolve())
-    with validation_activity(task_id, root=root):
+    with validation_activity(task_id, root=root, preflight_started=preflight_started):
         result = subprocess.run(
             argv,
             cwd=wt,
@@ -138,11 +140,17 @@ def _deliverable_commits(task_run: TaskRun) -> list[str]:
     """Find commits that changed implementation, ignoring board lifecycle commits."""
 
     wt = task_run.worktree.resolve()
-    revs = _git(wt, "rev-list", "--reverse", f"{task_run.base_sha}..HEAD")
+    # One history walk instead of one diff-tree subprocess per commit.
+    # Match diff-tree's default merge behavior. NULs delimit filenames,
+    # including names with newlines and paths that resemble commit IDs.
+    history = _git(
+        wt, "log", "--reverse", "--no-merges", "--no-renames", "--no-show-signature",
+        "--format=%x00%H", "--name-only", "-z", f"{task_run.base_sha}..HEAD",
+    ).stdout
     commits: list[str] = []
-    for sha in revs.stdout.splitlines():
-        paths = _git(wt, "diff-tree", "--no-commit-id", "--name-only", "-r", sha)
-        if any(is_deliverable_path(path) for path in paths.stdout.splitlines()):
+    for entry in history.removeprefix("\0").split("\0\0"):
+        sha, _, names = entry.partition("\0")
+        if any(is_deliverable_path(name) for name in names.removeprefix("\n").split("\0")):
             commits.append(sha)
     return commits
 

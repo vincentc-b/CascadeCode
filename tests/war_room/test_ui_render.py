@@ -1087,7 +1087,16 @@ def test_live_task_progress_in_real_browser(ui_server):
     playwright = pytest.importorskip("playwright.sync_api")
     from cascade.task.execution import mark_running, validation_activity, mark_awaiting_merge, mark_terminal
 
+    from datetime import datetime, timedelta, timezone
+    from cascade.task.execution import mark_queued
+
     base, root = ui_server
+    started = datetime.now(timezone.utc) - timedelta(minutes=5)
+    for task_id, seconds in (("task_002", 10), ("task_003", 30), ("task_004", None)):
+        add_doc(root, id=task_id, title="Delivered", tier="task", parent="feat_001", status="completed")
+        if seconds:
+            mark_queued(task_id, root=root, now=started)
+            mark_terminal(task_id, "succeeded", root=root, now=started + timedelta(seconds=seconds))
     mark_running("task_001", root=root)
     with playwright.sync_playwright() as runtime:
         try:
@@ -1114,13 +1123,23 @@ def test_live_task_progress_in_real_browser(ui_server):
             page.get_by_role("button", name="Show tasks for feat_001").click(timeout=15000)
             task = page.locator('.board-row[data-id="task_001"]')
             playwright.expect(task).to_contain_text("Running", timeout=15000)
+            cohort = page.locator("[data-task-cohort]")
+            playwright.expect(cohort).to_be_visible()
+            playwright.expect(cohort).to_contain_text("Last 2 successful attempts")
+            playwright.expect(cohort).to_contain_text("Median 20s")
+            playwright.expect(cohort).to_contain_text("95th percentile 30s")
             with validation_activity("task_001", root=root):
                 playwright.expect(task).to_contain_text("Validating", timeout=6000)
                 playwright.expect(task).to_contain_text("repository checks")
                 playwright.expect(task).to_contain_text("Heartbeat")
 
+            timing = task.locator(".task-timing")
+            timing.locator("summary").focus()
+            page.keyboard.press("Enter")
+            playwright.expect(timing).to_contain_text("Check setup")
             mark_awaiting_merge("task_001", root=root)
             playwright.expect(task).to_contain_text("Awaiting merge", timeout=6000)
+            playwright.expect(timing.locator("div").first).to_be_visible()
             from cascade.board.store import read_doc, write_doc
 
             doc = read_doc("task_001", root=root)

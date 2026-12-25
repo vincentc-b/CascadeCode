@@ -386,3 +386,33 @@ def test_commit_then_validate_produces_exact_head_evidence(board) -> None:
     assert result["exit_code"] == 0
     assert result["final_validation"]["deliverable_sha"] == sha
     assert "next_step" not in result
+
+
+def test_deliverable_history_uses_one_walk_and_preserves_path_boundaries(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade.task import git_tools
+
+    root = make_repo(tmp_path)
+    base = _initial_commit(root)
+    expected = []
+    for name in ("docs/tasks/example.md", None, "work\nfile", "docs/_queue/message", "product.py"):
+        if name:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("test")
+            subprocess.run(["git", "add", "-f", name], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-qm", "change", "--allow-empty"], cwd=root, check=True)
+        if name and not name.startswith("docs/"):
+            expected.append(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip())
+
+    original = git_tools._git
+    calls = []
+
+    def measured(repo, *args, **kwargs):
+        calls.append(args)
+        return original(repo, *args, **kwargs)
+
+    monkeypatch.setattr(git_tools, "_git", measured)
+    run = SimpleNamespace(worktree=root, base_sha=base)
+    assert git_tools._deliverable_commits(run) == expected
+    assert len(calls) == 1

@@ -1858,3 +1858,18 @@ Verification uses the actual [responsive layout tests](../../tests/war_room/test
 [provider dialog tests](../../tests/war_room/test_provider_recovery_dialog_ui.py),
 [plan tests](../../tests/war_room/test_plan_viewer.py) and
 [architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py).
+
+## Attempt timing on the Task board
+
+**REQ-WARROOM-TIMING-001** shows up to five attempts per Task through a
+keyboard-operated disclosure. The selected Feature supplies a cohort of
+up to twenty most recently finished successes with usable queue and finish
+timestamps. Show the median and nearest-rank 95th percentile for two or more
+observations. Missing measurements are unknown. The cohort excludes failed,
+incomplete and untimed attempts.
+
+**DEC-WARROOM-TIMING-001** uses the existing board snapshot in
+[war_room.js](static/war_room.js). Queue, validation, setup and merge wait are
+parts of elapsed time and must never be added to it. No per-row request or
+transcript access is needed. The browser retains expanded rows across a live
+refresh. Active durations reflect the most recent board render.

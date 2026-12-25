@@ -151,3 +151,8 @@ Use the supervisor warning area for blocked work, degraded service and active
 or uncertain transitions. A healthy local start without an upgrade belongs in
 **Health audit**. Explain deployment verification there without suggesting an
 upgrade is required to work.
+
+Keep **Attempt timing** secondary to current work and blockers. Use a native
+disclosure with visible keyboard focus, wrapping text and explicit units.
+Show the sample size beside the selected Feature's timing summary. Preserve
+the open disclosure while a live update replaces a Task row.

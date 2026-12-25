@@ -620,7 +620,7 @@ def _dispatch_feature(
 
     dispatch_plan = ensure_feature_dispatch_selection(work_id, meta, board, root=root)
     if not dispatch_plan.ok:
-        return _fail(dispatch_plan.reason or "bad_state")
+        return _fail(dispatch_plan.reason or "bad_state", detail=dispatch_plan.detail)
     assert dispatch_plan.selection is not None
 
     if not has_git(root):

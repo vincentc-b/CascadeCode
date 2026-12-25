@@ -186,7 +186,8 @@ def reconcile_approval_dispatch(
         return result
 
     from cascade.feature.readiness import compute_feature_readiness
-    from cascade.feature.readiness_evidence import migrate_legacy_approvals
+    from cascade.feature.readiness_evidence import migrate_legacy_approvals, read_dispatch_attempt
+    from cascade.stacked_dispatch import plan_feature_dispatch
 
     board = merged_board(repo)
     migrate_legacy_approvals(board, root=repo)
@@ -198,6 +199,13 @@ def reconcile_approval_dispatch(
         readiness = compute_feature_readiness(feature_id, root=repo, board=board)
         if readiness is None or "epic_inactive" in readiness.blockers:
             continue
+        last = read_dispatch_attempt(feature_id, root=repo)
+        if last and last.get("reason_code") == "unsupported_topology":
+            # Observe actual refs on each sweep. Only repeat admission (and
+            # provider discovery) after the refusal or its evidence changes.
+            plan = plan_feature_dispatch(feature_id, meta, board, root=repo)
+            if plan.reason == "unsupported_topology" and plan.detail == last.get("detail"):
+                continue
         dispatched = dispatch_feature(feature_id, "boss", root=repo)
         if dispatched.ok:
             result["features"].append(feature_id)

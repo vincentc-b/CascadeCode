@@ -4664,9 +4664,8 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     source = integration_branch("feature", feature_id)
     from cascade.stacked_dispatch import review_target_branch
 
-    target = review_target_branch(feature_id, doc.meta.parent, root=trunk)
-    if scoped:
-        target = str(repair["target_ref"])
+    target = (str(repair["target_ref"]) if scoped else
+              review_target_branch(feature_id, doc.meta.parent, root=trunk, refresh=True))
     # The target must exist remotely for a stacked feature MR.
     epic_entry = get_integration_worktree(trunk, "epic", doc.meta.parent)
     if epic_entry is None:
@@ -4860,8 +4859,19 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
                     if failure:
                         raise GitError(f"scoped repair prerequisite: {failure}")
 
-        else:
+        elif target == integration_branch("epic", doc.meta.parent):
             push_branch(epic_entry.path, target)
+        else:
+            # A dependent Feature has no authority to publish or recreate
+            # its predecessor. Pin the original review to the advertised
+            # stack head, never the owning Epic's unrelated worktree HEAD.
+            from cascade.review_rebase import _git as _git_simple, _remote_head
+
+            target_head = _remote_head(entry.path, "origin", target)
+            if not target_head or target_head != _git_simple(
+                entry.path, "rev-parse", "--verify", f"refs/heads/{target}"
+            ):
+                raise GitError(f"Refresh {target} and verify the predecessor review before publication")
         remote_lease_sha = getattr(publication, "remote_lease_sha", None)
         if not scoped and remote_lease_sha is not None:
             push_branch(entry.path, source, force_with_lease=remote_lease_sha)

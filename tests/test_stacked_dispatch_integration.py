@@ -456,6 +456,17 @@ def test_multiple_predecessors_require_a_git_base_containing_their_work(tmp_path
     if shape in ('divergent', 'missing'):
         assert not result.ok
         assert result.reason == 'unsupported_topology'
+        if automatic:
+            assert 'Feature team' in attempt['detail']
+            assert 'feat/feat_001' in attempt['detail']
+            assert 'feat/feat_002' in attempt['detail']
+            reconcile_approval_dispatch(root)
+            assert read_dispatch_attempt('feat_003', root=root) == attempt
+            if shape == 'missing':
+                git('branch', 'feat/feat_001', first)
+                assert reconcile_approval_dispatch(root)['features'] == ['feat_003']
+                assert not reconcile_approval_dispatch(root)['features']
+                return
         assert read_feature_dispatch_selection('feat_003', root=root) is None
     else:
         assert result.ok, result.reason

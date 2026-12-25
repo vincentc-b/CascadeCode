@@ -210,3 +210,29 @@ def test_validation_activity_is_attempt_scoped_and_cleared_on_failure(tmp_path):
         mark_terminal("task_001", "failed", root=root)
         mark_queued("task_001", root=root)
     assert "last_validation_seconds" not in execution_view("task_001", root=root)
+
+
+def test_attempt_timing_survives_retry_and_rejects_late_session(tmp_path):
+    import time
+    from cascade.task.execution import validation_activity
+    from cascade.workspace.in_flight_turn_watchdog import swe_task_turn_context
+
+    root = make_repo(tmp_path, git=False)
+    queued = mark_queued("task_001", root=root)
+    mark_running("task_001", root=root)
+    with swe_task_turn_context("task_001", root=root, provider="fake", model_id="scripted"):
+        with validation_activity("task_001", root=root, preflight_started=time.monotonic() - 1):
+            pass
+    mark_validation_retry("task_001", "tests_red", root=root)
+    row = execution_view("task_001", root=root)
+    assert row["first_queued_at"] == queued["queued_at"]
+    assert row["session_count"] == row["validation_count"] == 1
+    assert row["session_seconds"] >= row["validation_seconds"]
+    assert row["validation_preflight_seconds"] >= 1
+    mark_running("task_001", root=root)
+    with swe_task_turn_context("task_001", root=root, provider="fake", model_id="scripted"):
+        mark_terminal("task_001", "failed", root=root)
+        mark_queued("task_001", root=root)
+    next_run = execution_view("task_001", root=root)
+    assert "session_seconds" not in next_run
+    assert next_run["attempt_history"][-1]["session_count"] == 1

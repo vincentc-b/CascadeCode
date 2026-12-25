@@ -625,3 +625,36 @@ def test_pending_publication_with_stale_plan_releases_its_hold(tmp_path, monkeyp
     assert results[0]["status"] == "superseded"
     assert results[0]["reason_code"] == "stale_revision"
     assert ArchitectureReviewStore(project).acceptance_hold("feat_046_001") is None
+
+
+def test_feature_planning_reuses_restored_bytes_only_at_current_revision(tmp_path):
+    root, project, revision, proposal = _publication_repo(tmp_path)
+    set_project_context(project)
+    (root / "cascade.toml").write_text("[architecture]\nrequire_planning_evidence = true\n")
+    owner = "feat_046_001"
+    result = dispatch_planning_tool(
+        "feature", "publish_architecture_review",
+        {"proposal": proposal.to_dict(), "expected_plan_revision": revision, "expected_generation": None},
+        scope_id=owner, repo_root=root, collector=ToolEffectCollector(), role="feature_architect",
+    )
+    assert result["status"] == "no_diagram_change"
+    unit = require_planning_architecture(owner, root=root)
+    path = root / proposal.plan.path
+    original = path.read_bytes()
+    path.write_bytes(original.replace(b"status: active", b"status: blocked"))
+    assert path.read_bytes() != original
+    subprocess.run(["git", "commit", "-qam", "blocked"], cwd=root, check=True)
+    blocked = read_doc(owner, root=root).sha
+    assert ArchitectureReviewStore(project).refresh(unit.review_unit_id).status == "stale"
+    path.write_bytes(original)
+    subprocess.run(["git", "commit", "-qam", "active again"], cwd=root, check=True)
+    assert read_doc(owner, root=root).sha != revision
+    assert require_planning_architecture(owner, root=root).plan == unit.plan
+    with pytest.raises(ArchitectureProposalError):
+        require_planning_architecture(owner, root=root, plan_revision=blocked)
+    path.write_bytes(original + b"\nNew acceptance criterion\n")
+    with pytest.raises(ArchitectureProposalError):
+        require_planning_architecture(owner, root=root)
+    subprocess.run(["git", "commit", "-qam", "change scope"], cwd=root, check=True)
+    with pytest.raises(ArchitectureProposalError, match="architecture_proposal_stale"):
+        require_planning_architecture(owner, root=root)

@@ -624,3 +624,47 @@ The [Task Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/
 (`cascade-task-code`) connects the boot hook, playbook writer and graph.
 [Checkpoint scenarios](../../tests/task/test_skills_context.py) and
 [path validation scenarios](../../tests/watchdog/test_skills.py) cover these boundaries.
+
+## Task validation timing
+
+**REQ-TASK-TIMING-001** keeps monotonic subprocess duration and preflight
+duration separate per execution attempt. [Execution](execution.py) records
+the check count, last duration, cumulative duration and measured setup on the
+existing completion write. Setup starts at entry to [swe_run_tests](git_tools.py)
+and includes synchronization, evidence preparation and entry into the timing
+context. The command interval includes subprocess launch and output capture.
+Neither interval establishes a successful result. A late completion cannot
+write its timing to a replacement attempt. Merge wait begins when the worker
+hands off or a refusal first blocks integration.
+
+**DEC-TASK-TIMING-001** uses a single Git history walk for deliverable
+discovery. Non-merge commits retain reverse history order. NUL-separated
+names keep unusual filenames distinct from commit boundaries. The runner
+still checks the clean tree, Task head and Feature base immediately before
+validation. Timing carries no authorization to reuse passing tests.
+
+```mermaid
+sequenceDiagram
+    participant S as SWE tool
+    participant G as Git
+    participant E as Execution ledger
+    participant P as Test command
+    S->>G: Check worktree and synchronize Feature
+    S->>G: Inspect deliverable history and pin both heads
+    S->>E: Record active check
+    S->>P: Execute checks
+    P-->>S: Exit or interruption
+    S->>E: Record command and setup if the attempt still owns the check
+    alt Passing committed delivery
+        S->>E: Queue delivery and begin merge wait through result handler
+    else Failure or missing evidence
+        S->>E: Retain failure or request fresh validation
+    end
+```
+
+The first queue timestamp survives retries within one attempt. When an
+architecture or approval refusal precedes dispatch, the next attempt retains
+the first observation of that blocker. This measures only the observed wait.
+The [SWE session](../workspace/in_flight_turn_watchdog.py) includes tool calls.
+A matching context exit records elapsed time and count on the existing
+cleanup write. Missing or interrupted contexts cannot prove a full session.

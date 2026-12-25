@@ -1640,3 +1640,44 @@ when it enqueues or finishes work and enters or exits a model turn.
 [War Room](../war_room/DESIGN.md#local-progress-and-long-running-closeout)
 uses that evidence to distinguish team activity from a saved checkpoint.
 The signal never starts a turn or grants dispatch authority.
+
+## Restored Feature plans
+
+**REQ-WORKSPACE-PLAN-RESTORE-001** permits a Feature planning check to reuse
+the original pinned document when a later commit restores exactly the same
+bytes. The latest commit touching that path in the registered owner checkout
+must be the supplied revision and descend from the pin. The working document
+and index must agree with the checked commit. A changed body, approval field,
+symlink, missing pin or different lineage requires a fresh check.
+
+**DEC-WORKSPACE-PLAN-RESTORE-001** limits the exception to the planning gate
+in [architecture_review.py](architecture_review.py). It compares the whole
+document digest so a transient status change cannot hide a change to scope.
+Artifact validation, child delivery proof, baseline and design checks remain
+independent. The review store retains the original revision and any stale
+status. This permission cannot approve a new review tuple or an Epic plan.
+
+## Preserving plans during branch updates
+
+**REQ-WORKSPACE-SYNC-PLAN-001** keeps a live Epic plan in its owning
+checkout when an otherwise clean trunk merge would install the generated
+operator pointer over it. [Branch synchronization](branch_synchronization.py)
+stages Epic merges before commit, checks the exact branch, owner, generated
+body and staged path, and restores the original plan from the pre-merge
+commit. Unexpected pointer content stops the update. The existing conflict
+and dirty checkout checks still apply. An active copy on another branch
+cannot reopen a completed integration owner for an ordinary lifecycle merge.
+
+**DEC-WORKSPACE-SYNC-PLAN-001** prevents a fast-forward from silently replacing
+the plan. A clean Git merge alone does not distinguish an operator pointer
+from planning content. For dependent Feature updates, verify the unpublished
+target before synchronization. Inspection remains local in Git workspaces.
+
+The [SWE session context](in_flight_turn_watchdog.py) uses a monotonic start
+token on the existing in-flight binding. An exiting session can finalize only
+its own timing. This token provides no evidence of useful worker progress.
+
+An aborted merge must leave the checkout free of merge state. If another
+writer advances HEAD during the abort, return `target_changed` and ask the
+owner to verify the new head. A failed recovery has no authority to reset
+another writer's commit, index or files.

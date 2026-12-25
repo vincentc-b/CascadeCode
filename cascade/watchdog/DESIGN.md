@@ -1165,3 +1165,17 @@ The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c
 (`cascade-watchdog-code`) connects both dispatch entries to the fence.
 [Concurrency and restart tests](../../tests/board/test_child_supersession.py)
 exercise direct entry at both tiers while an admitted child still appears in backlog.
+
+## Dependent Feature retries
+
+**REQ-WATCHDOG-STACK-001** requires a unique declared predecessor branch that
+contains every required head. [Stack selection](../stacked_dispatch.py) reads
+the named refs together and uses Git's independent heads to test coverage.
+A mixed open and integrated stack also requires the Epic head. Missing refs,
+divergent history and ambiguous winners cannot authorize dispatch.
+
+**DEC-WATCHDOG-STACK-001** records the observed branches and revisions with
+the failed admission. The [automation sweep](../automation.py) rechecks
+topology before repeating provider discovery for the same refusal. A changed
+result returns to normal dispatch under the lifecycle lock. The waiting
+Feature cannot prevent the sweep from considering independent work.

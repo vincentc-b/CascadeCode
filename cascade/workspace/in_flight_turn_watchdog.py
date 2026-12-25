@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextvars
+import time
 from contextlib import contextmanager
 from collections.abc import Iterator
 from pathlib import Path
@@ -61,11 +62,13 @@ def swe_task_turn_context(
 ) -> Iterator[None]:
     """Mark the current asyncio SWE invoke as belonging to ``task_id``."""
 
+    started_ns = time.monotonic_ns()
     token = _current_swe_task.set(task_id)
     root_token = _current_swe_task_root.set(Path(root).resolve())
     patch_in_flight_turn(
         task_id,
         {
+            "started_ns": started_ns,
             "provider": provider,
             "model_id": model_id,
             "provider_events": 0,
@@ -80,7 +83,7 @@ def swe_task_turn_context(
     finally:
         _current_swe_task.reset(token)
         _current_swe_task_root.reset(root_token)
-        clear_in_flight_turn(task_id, root=root)
+        clear_in_flight_turn(task_id, root=root, started_ns=started_ns)
 
 
 def notify_turn_registered(live: LiveTurn) -> None:

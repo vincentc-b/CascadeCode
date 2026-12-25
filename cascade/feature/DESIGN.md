@@ -787,3 +787,18 @@ connect `cascade-task-code`, `cascade-feature-code`, `cascade-teams-code` and `c
 to the delivery join, stage receipt consumer and review poller. The [Boss
 closeout gates](../boss/DESIGN.md) maintain the independent acceptance and
 retirement obligations.
+
+## Stacked publication history
+
+**REQ-FEATURE-STACK-001** requires [publication](publication.py) to preserve
+the exact integrated tree and the common history of an unpublished Feature
+and its selected predecessor. The normalization base is the unique merge
+base of the source and current target, provided it descends from the registered
+activation base. A missing target, ambiguous base or rewritten lineage stops
+publication. A later target-only change cannot be imported by normalization.
+
+**DEC-FEATURE-STACK-001** binds source movement, the remote checkpoint lease
+or its absence, and the observed stack target in one Git ref transaction.
+A concurrent change requires retry. Checkpoint inspection reads complete
+commit messages in one Git operation and still validates each Task trailer
+against its receipts. Existing repair publication retains its separate gate.

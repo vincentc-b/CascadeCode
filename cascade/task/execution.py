@@ -132,7 +132,7 @@ def mark_queued(
         records = _read(repo)
         previous = records.get(task_id, {})
         history = list(previous.get("attempt_history", []))
-        if previous:
+        if previous.get("attempt"):
             history.append(
                 {k: v for k, v in previous.items() if k != "attempt_history"}
             )
@@ -152,6 +152,9 @@ def mark_queued(
             "owner_pid": None,
             "owner_start_token": None,
         }
+        wait = previous.get("dispatch_blocker") or {}
+        if wait.get("first_observed_at"):
+            record["dispatch_wait_started_at"] = wait["first_observed_at"]
         records[task_id] = record
         _write(repo, records)
         return dict(record)
@@ -182,6 +185,7 @@ def mark_running(
             }
         )
         record.pop("validation_started_at", None)
+        record.pop("merge_wait_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
@@ -200,6 +204,7 @@ def mark_awaiting_merge(
         record = records.get(task_id)
         if record is None or record.get("phase") == "terminal":
             return
+        record.setdefault("merge_wait_started_at", _iso(current))
         record.update(
             phase="awaiting_merge",
             heartbeat_at=_iso(current),
@@ -244,6 +249,7 @@ def mark_merge_blocked(
         )
         if not changed:
             return False
+        record.setdefault("merge_wait_started_at", _iso(current))
         record.update(
             phase="merge_blocked",
             heartbeat_at=_iso(current),
@@ -258,7 +264,7 @@ def mark_merge_blocked(
 
 
 @contextmanager
-def validation_activity(task_id: str, *, root: Path):
+def validation_activity(task_id: str, *, root: Path, preflight_started: float | None = None):
     """Show supervised checks without holding a lease lock across the subprocess."""
     repo = resolve_root(root)
     started = _iso(_now())
@@ -281,6 +287,12 @@ def validation_activity(task_id: str, *, root: Path):
                 if record and record.get("validation_started_at") == started:
                     del record["validation_started_at"]
                     record["last_validation_seconds"] = duration
+                    record["validation_count"] = record.get("validation_count", 0) + 1
+                    record["validation_seconds"] = round(record.get("validation_seconds", 0) + duration, 3)
+                    if preflight_started is not None:
+                        record["validation_preflight_seconds"] = round(
+                            record.get("validation_preflight_seconds", 0) + max(0, begin - preflight_started), 3
+                        )
                     _write(repo, records)
 
 
@@ -349,6 +361,7 @@ def mark_validation_retry(task_id: str, error: str, *, root: Path) -> int:
                 "phase": "queued",
                 "outcome": None,
                 "queued_at": _iso(current),
+                "first_queued_at": record.get("first_queued_at") or record.get("queued_at") or _iso(current),
                 "heartbeat_at": _iso(current),
                 "finished_at": None,
                 "last_error": error,
@@ -555,7 +568,9 @@ def patch_in_flight_turn(
         return dict(merged)
 
 
-def clear_in_flight_turn(task_id: str, *, root: Path) -> None:
+def clear_in_flight_turn(
+    task_id: str, *, root: Path, started_ns: int | None = None,
+) -> None:
     repo = resolve_root(root)
     with task_lifecycle_lock(root=repo):
         records = _read(repo)
@@ -563,6 +578,13 @@ def clear_in_flight_turn(task_id: str, *, root: Path) -> None:
         if record is None:
             return
         record = dict(record)
+        if started_ns is not None:
+            active = record.get("in_flight_turn") or {}
+            if active.get("started_ns") != started_ns:
+                return
+            elapsed = max(0, time.monotonic_ns() - started_ns) / 1e9
+            record["session_seconds"] = round(record.get("session_seconds", 0) + elapsed, 3)
+            record["session_count"] = record.get("session_count", 0) + 1
         record.pop("in_flight_turn", None)
         records[task_id] = record
         _write(repo, records)
@@ -601,6 +623,7 @@ def mark_stall_recovery_queued(
                 "phase": "queued",
                 "outcome": None,
                 "queued_at": _iso(current),
+                "first_queued_at": record.get("first_queued_at") or record.get("queued_at") or _iso(current),
                 "heartbeat_at": _iso(current),
                 "finished_at": None,
                 "owner_pid": None,

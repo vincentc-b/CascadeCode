@@ -1135,7 +1135,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 @pytest.mark.parametrize("family", [
     "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
+    "war-room-refresh", "delivery-performance", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     tmp_path: Path, real_browser, family,
@@ -1255,6 +1255,16 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.invoke", "_invoke_role_turn"),
             )
             war_room_nodes = ()
+        elif family == "delivery-performance":
+            nodes = (
+                ("watchdog", "watchdog", "watchdog.stack-base", "_covering_predecessor"),
+                ("watchdog", "watchdog", "watchdog.unpublished-target", "_verified_unpublished_target"),
+                ("task-team", "task", "task.deliverable-history", "_deliverable_commits"),
+            )
+            war_room_nodes = (
+                ("dashboard", "dashboard", "dashboard.attempt-timing", "appendTaskTiming"),
+                ("dashboard", "dashboard", "dashboard.cohort", "renderTaskCohort"),
+            )
         elif family == "war-room-refresh":
             nodes = (
                 ("workspace", "workspace", "workspace.queue-ahead", "_queue_is_ahead"),

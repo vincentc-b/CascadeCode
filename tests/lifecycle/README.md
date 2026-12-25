@@ -90,3 +90,17 @@ Fixtures always call `teardown_lifecycle_scenario()` after each test; no manual 
 - `conftest.py` — `lifecycle_scenario`, `lifecycle_war_room` pytest fixtures
 - `test_approval_to_rollup_scenario.py` — full system scenario (task_010)
 - `test_scenario_setup.py` — disposable setup checks (task_009)
+
+## Delivery performance and stack checks
+
+Run `python -m tests.lifecycle.benchmark_delivery` for a paired Git history
+scan on disposable branches with 1, 5, 10 and 20 commits. Each pair alternates
+order over twenty trials after a warm-up. Output includes Git process counts,
+median and nearest-rank p95 milliseconds. This isolates history discovery.
+Measure full delivery and renderer latency separately.
+
+The lifecycle suite also replays an unpublished dependent with an accepted
+predecessor whose closed flag is stale. It refuses incomplete or mismatched
+forge evidence and verifies that changing the dependent target leaves the
+predecessor record intact. The [publication tests](../feature/test_publication.py)
+exercise branch ancestry, missing remote targets and repeated publication.

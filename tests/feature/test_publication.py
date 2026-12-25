@@ -637,3 +637,57 @@ def test_publication_replays_validated_tasks_in_ancestry_order(tmp_path, monkeyp
     assert _git(root, 'rev-parse', 'task-one') == first
     assert _git(root, 'rev-parse', 'task-two') == second
     assert _git(root, 'rev-parse', 'feature') == final
+
+
+def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, monkeypatch):
+    from cascade.stacked_dispatch import FeatureDispatchSelection, persist_feature_dispatch_selection
+
+    root, entry = _completed_feature(tmp_path)
+    feature = entry.path
+    # Two upstream branches advanced after the dependent checkout was created.
+    predecessor = tmp_path / "upstream"
+    _git(root, "worktree", "add", "-b", "feat/feat_002", str(predecessor), entry.base_sha)
+    for name in ("first", "second"):
+        (predecessor / name).write_text(name)
+        _git(predecessor, "add", name)
+        _git(predecessor, "commit", "-m", name)
+        if name == "first":
+            _git(predecessor, "branch", "feat/feat_003")
+    selection = FeatureDispatchSelection("feat_001", "feat/feat_002", "feat_002")
+    persist_feature_dispatch_selection(selection, root=root)
+    _git(feature, "merge", "--no-ff", "--no-edit", selection.base_branch)
+    tree = _git(feature, "rev-parse", "HEAD^{tree}")
+    history = prepare_feature_publication("feat_001", root=root)
+    assert history.base_sha == _git(predecessor, "rev-parse", "HEAD")
+    assert history.task_ids == ("task_001",)
+    assert _git(feature, "rev-parse", "HEAD^{tree}") == tree
+    for branch in ("feat/feat_003", "feat/feat_002"):
+        _git(feature, "merge-base", "--is-ancestor", branch, "HEAD")
+    assert prepare_feature_publication("feat_001", root=root) == history
+
+    # A dependent publication cannot resurrect a deleted target on the forge.
+    from cascade import review
+
+    remote = tmp_path / "stack.git"
+    _git(root, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    created = []
+
+    def create(_root, **kwargs):
+        mr = MergeRequest("https://example.test/review/1", "1", "github",
+                          kwargs["source_branch"], kwargs["target_branch"], False)
+        created.append(mr)
+        return mr
+
+    monkeypatch.setattr(review, "create_merge_request", create)
+    with pytest.raises(GitError, match="verify the predecessor"):
+        ensure_feature_review("feat_001", root=root)
+    assert not created
+    assert not _git(remote, "branch", "--list")
+    _git(predecessor, "push", "origin", selection.base_branch)
+    opened = ensure_feature_review("feat_001", root=root)
+    assert opened.target_branch == selection.base_branch
+    assert review.review_record_for_feature("feat_001", root=root)["target_head"] == history.base_sha
+    assert ensure_feature_review("feat_001", root=root) == opened
+    assert created == [opened]

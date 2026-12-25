@@ -1933,17 +1933,31 @@ def require_planning_architecture(
         work_id.startswith("feat_") and unit.status == "stale"
         and store.get_invalidation_reasons(unit.review_unit_id) == ("artifact_changed",)
     )
-    if unit.plan.revision != plan_revision or (
+    restored = unit.plan.revision != plan_revision
+    if (restored and not work_id.startswith("feat_")) or (
         unit.status not in {"staged", "reviewed", "approved"} and not delivered_staleness
     ):
         raise ArchitectureProposalError(
             "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
         )
+    if restored:
+        # Preserve the original reviewed tuple. Only the execution gate may
+        # compare an equivalent plan against its current owning checkout.
+        repo = _repository(project, unit.plan.repository_role, unit.plan.repository_key)
+        try:
+            _require_commit(repo.root, plan_revision, "current Feature plan")
+            _verify_digest(_git_blob(repo, plan_revision, unit.plan.path, "Feature plan"),
+                           unit.plan.content_digest)
+        except WorkspaceError as exc:
+            raise ArchitectureProposalError(
+                "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
+            ) from exc
     delivered_changes = _validate_store_inputs(
         store, unit, approved_epic_path=approved_epic_path,
+        restored_plan=plan_revision if restored else None,
         allow_task_deliveries=work_id.startswith("feat_"),
     )
-    if delivered_staleness and not delivered_changes:
+    if delivered_staleness and not (delivered_changes or restored):
         raise ArchitectureProposalError(
             "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
         )
@@ -2185,6 +2199,7 @@ def _validate_store_inputs(
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
     allow_task_deliveries: bool = False,
+    restored_plan: str | None = None,
 ) -> bool:
     try:
         store._validate_unit_inputs(unit)
@@ -2195,6 +2210,7 @@ def _validate_store_inputs(
             plan_work_id=plan_work_id,
             approved_epic_path=approved_epic_path,
             allow_task_deliveries=allow_task_deliveries,
+            restored_plan=restored_plan,
         )
     except WorkspaceError as exc:
         detail = str(exc)
@@ -2562,6 +2578,7 @@ def _validate_current_artifacts(
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
     allow_task_deliveries: bool = False,
+    restored_plan: str | None = None,
 ) -> bool:
     """Ensure every reviewed path still has its pinned bytes at the active heads."""
 
@@ -2588,8 +2605,19 @@ def _validate_current_artifacts(
             raise WorkspaceError("Epic approval proof requires the current owning plan path")
         _verify_epic_approval_transition(unit, plan_repository, plan_head, plan_checkout)
     else:
+        if restored_plan:
+            from cascade.board.gitutil import last_commit_touching
+
+            if (not _is_ancestor(plan_repository.root, unit.plan.revision, restored_plan)
+                    or last_commit_touching(plan_checkout, unit.plan.path) != restored_plan
+                    or (plan_checkout / unit.plan.path).is_symlink()
+                    or subprocess.run(
+                        ["git", "diff", "--cached", "--quiet", plan_head, "--", unit.plan.path.as_posix()],
+                        cwd=plan_checkout,
+                    ).returncode):
+                raise WorkspaceError("Feature plan is not a clean restoration on its owning branch")
         _verify_current_blob(
-            plan_repository, unit.plan.revision, plan_head, unit.plan.path,
+            plan_repository, restored_plan or unit.plan.revision, plan_head, unit.plan.path,
             unit.plan.content_digest, "review plan", checkout=plan_checkout,
         )
 

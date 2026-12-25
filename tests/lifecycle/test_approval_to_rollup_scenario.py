@@ -355,3 +355,37 @@ def test_lifecycle_approval_to_rollup_system_scenario(
         event.type == "EpicCompleted" and event.payload.get("epic_id") == ids.epic
         for event in events
     ) == 1
+
+
+def test_unpublished_stack_rechecks_accepted_merge_before_retarget(lifecycle_scenario, monkeypatch):
+    import pytest
+    from cascade.board.errors import GitError
+    from cascade.stacked_dispatch import (
+        FeatureDispatchSelection, persist_feature_dispatch_selection,
+        read_feature_dispatch_selection, review_target_branch,
+    )
+
+    scenario = lifecycle_scenario
+    root, ids = scenario.root, scenario.ids
+    install_scenario_review_recording(monkeypatch, scenario)
+    forge = _install_epic_review_observation(monkeypatch, scenario)
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    _scripted_swe(scenario, ids.task_gate, rel="gate.txt")
+    reconcile_completion_with_prompts(root=root)
+    _close_feature_review_and_rollup(scenario, ids.feature_gate, forge)
+    record = review._update_record(root, ids.feature_gate, {"closed": False})
+    selection = FeatureDispatchSelection(ids.feature_follow, f"feat/{ids.feature_gate}", ids.feature_gate)
+    persist_feature_dispatch_selection(selection, root=root)
+    accepted = forge[record["url"]]
+    for invalid in ({"state": "closed"}, {"state": "open"}, {"target_branch": "main"},
+                    {"merge_sha": "1" * 40}, {"post_merge_ci": {}}):
+        forge[record["url"]] = {**accepted, **invalid}
+        with pytest.raises(GitError):
+            review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True)
+        assert read_feature_dispatch_selection(ids.feature_follow, root=root) == selection
+    forge[record["url"]] = accepted
+    assert review_target_branch(ids.feature_follow, ids.epic, root=root) == selection.base_branch
+    for _ in range(2):
+        assert review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True) == f"epic/{ids.epic}"
+    assert review.review_record_for_feature(ids.feature_gate, root=root) == record

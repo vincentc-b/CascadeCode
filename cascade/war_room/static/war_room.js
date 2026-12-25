@@ -1196,6 +1196,7 @@
       }
       if (tier === "tasks") {
         renderTasksLensEmpty(tierEl, tasksLensEmpty);
+        renderTaskCohort(tierEl, visibleView.tasks["3_completed"] || []);
       }
       ["1_backlog", "2_active"].forEach(function (col) {
         const colEl = tierEl.querySelector('[data-column="' + col + '"]');
@@ -2084,6 +2085,76 @@
     document.getElementById("board-heading")?.focus();
   }
 
+  function taskSpanSeconds(start, end) {
+    const span = Date.parse(end) - Date.parse(start);
+    return Number.isFinite(span) && span >= 0 ? span / 1000 : null;
+  }
+
+  function taskDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "unknown";
+    if (seconds < 1) return Math.round(seconds * 1000) + "ms";
+    if (seconds < 60) return Math.floor(seconds) + "s";
+    return Math.floor(seconds / 60) + "m " + Math.floor(seconds % 60) + "s";
+  }
+
+  function renderTaskCohort(tier, completed) {
+    const summary = tier.querySelector("[data-task-cohort]");
+    if (!summary) return;
+    const sample = completed.map(item => item.execution).filter(run =>
+      run?.outcome === "succeeded" && taskSpanSeconds(run.first_queued_at || run.queued_at, run.finished_at) !== null
+    ).sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at)).slice(0, 20);
+    summary.hidden = sample.length < 2;
+    if (summary.hidden) return;
+    const spans = sample.map(run => taskSpanSeconds(run.first_queued_at || run.queued_at, run.finished_at)).sort((a, b) => a - b);
+    const median = (spans[Math.floor((spans.length - 1) / 2)] + spans[Math.floor(spans.length / 2)]) / 2;
+    summary.textContent = "Last " + spans.length + " successful attempts with timing in this Feature · " +
+      "Queue to finish · Median " + taskDuration(median) +
+      " · 95th percentile " + taskDuration(spans[Math.ceil(spans.length * 0.95) - 1]);
+  }
+
+  const expandedTimings = new Set();
+
+  function appendTaskTiming(row, item) {
+    const current = item.execution;
+    if (!current?.queued_at) return;
+    const details = document.createElement("details");
+    details.className = "task-recovery-feedback task-timing";
+    const summary = document.createElement("summary");
+    summary.textContent = "Attempt timing";
+    summary.setAttribute("aria-label", "Attempt timing for " + item.id);
+    details.appendChild(summary);
+    details.open = expandedTimings.has(item.id);
+    details.addEventListener("click", event => event.stopPropagation());
+    details.addEventListener("toggle", () => {
+      if (!details.isConnected) return;
+      if (details.open) expandedTimings.add(item.id);
+      else expandedTimings.delete(item.id);
+    });
+    const history = Array.isArray(current.attempt_history) ? current.attempt_history : [];
+    const now = new Date().toISOString();
+    for (const run of [current, ...history.slice(-4).reverse()]) {
+      const end = run.finished_at || (run === current && run.phase !== "terminal" ? now : null);
+      const line = document.createElement("div");
+      const queued = run.first_queued_at || run.queued_at;
+      const parts = [
+        "Attempt " + (run.attempt || "?") + " · " + (run.outcome || "in progress"),
+        "Elapsed " + taskDuration(taskSpanSeconds(queued, end)),
+        "Initial queue " + taskDuration(taskSpanSeconds(queued, run.started_at || (run.phase === "queued" ? end : null))),
+        "Sessions including tools " + taskDuration(run.session_seconds),
+        "Checks " + taskDuration(run.validation_seconds),
+        "Check setup " + taskDuration(run.validation_preflight_seconds),
+        "Merge wait " + taskDuration(taskSpanSeconds(run.merge_wait_started_at, end)),
+      ];
+      if (run.dispatch_wait_started_at) {
+        parts.push("Blocked before dispatch " + taskDuration(taskSpanSeconds(run.dispatch_wait_started_at, queued)));
+      }
+      line.textContent = parts.join(" · ");
+      details.appendChild(line);
+    }
+    if (history.length > 4) details.append("Showing the latest five attempts.");
+    row.appendChild(details);
+  }
+
   function buildRow(item, tier, column) {
     const row = document.createElement("div");
     row.className = "board-row";
@@ -2199,6 +2270,7 @@
           row.appendChild(timing);
         }
       }
+      appendTaskTiming(row, item);
       appendRecoveryFeedback(row, item.recovery);
 
       const branch = document.createElement("div");
@@ -2611,7 +2683,10 @@
     }
     const dispatchBlocker = item.execution && item.execution.dispatch_blocker;
     if (dispatchBlocker && (item.status === "backlog" || item.status === "ready_to_plan")) {
-      const detail = dispatchBlocker.detail || String(dispatchBlocker.reason || "Waiting for dispatch prerequisites").replaceAll("_", " ");
+      const reason = dispatchBlocker.detail || String(dispatchBlocker.reason || "Waiting for dispatch prerequisites").replaceAll("_", " ");
+      const since = taskSpanSeconds(dispatchBlocker.first_observed_at, new Date().toISOString());
+      const owner = dispatchBlocker.accountable_role === "operator" ? "operator" : "Feature Architect";
+      const detail = reason + (since === null ? "" : " Waiting " + taskDuration(since) + " for the " + owner + ".");
       return {kind: "blocked", label: "Dispatch blocked", detail: detail, title: detail};
     }
     if (item.status === "blocked" && item.execution?.phase !== "merge_blocked") {

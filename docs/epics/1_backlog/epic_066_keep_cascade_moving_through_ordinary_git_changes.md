@@ -12,7 +12,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-13'
-updated: '2026-12-22'
+updated: '2026-12-25'
 model_preferences:
   epic_manager:
     size: large
@@ -85,4 +85,4 @@ The Epic Team will create and sequence feature plans here.
 
 ## Amendment log
 
-_(none)_
+- 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.

@@ -84,6 +84,19 @@ class OperatorTrunkSyncResult:
     recovery_ref: str | None = None
 
 
+def _owner_lifecycle(meta: WorkMeta, trunk: Path) -> WorkMeta:
+    """An active historical copy cannot authorize a completed owner's merge."""
+    from cascade.board.store import list_board
+
+    if meta.tier in {"feature", "epic"} and meta.status == "active":
+        checkout = _existing_integration_checkout(trunk, meta.tier, meta.id)
+        if checkout and not meta.path.is_relative_to(checkout):
+            owner = list_board(checkout).by_id.get(meta.id)
+            if owner and owner.status == "completed" and owner.parent == meta.parent:
+                return owner
+    return meta
+
+
 def inspect_branch_synchronization(
     work_id: str, *, root: Path | None = None, allow_completed_recovery: bool = False
 ) -> BranchSyncInspection:
@@ -97,7 +110,7 @@ def inspect_branch_synchronization(
     meta_entry = board.by_id.get(work_id)
     if meta_entry is None:
         return BranchSyncInspection(ok=False, reason="not_found")
-    meta = meta_entry
+    meta = _owner_lifecycle(meta_entry, trunk)
 
     kind = _integration_kind(meta.tier)
     if kind is None:
@@ -147,6 +160,22 @@ def _update_integration_branch(
     if not has_git(trunk):
         return BranchSyncUpdateResult(ok=False, reason="not_a_git_repo")
 
+    if work_id.startswith("feat_"):
+        from cascade.stacked_dispatch import read_feature_dispatch_selection
+
+        selection = read_feature_dispatch_selection(work_id, root=trunk)
+        if selection and selection.predecessor_id:
+            owner = merged_board(trunk).by_id.get(work_id)
+            if owner and owner.parent and (owner.status == "active" or
+                                           (allow_completed_recovery and owner.status == "completed")):
+                try:
+                    review_target_branch(work_id, owner.parent, root=trunk, refresh=True)
+                except GitError as exc:
+                    return BranchSyncUpdateResult(
+                        ok=False, reason="predecessor_integration_unverified",
+                        detail=str(exc), owner_action=str(exc),
+                    )
+
     with process_lock:
         inspection = inspect_branch_synchronization(
             work_id, root=trunk, allow_completed_recovery=allow_completed_recovery
@@ -188,10 +217,21 @@ def _update_integration_branch(
         if pre_sha is None:
             return BranchSyncUpdateResult(ok=False, reason="invariant")
 
+        # A pointer can replace an unchanged live plan without a conflict.
+        # Inspect the proposed index before Git can commit or fast-forward.
+        staged = state.tier == "epic"
+        options = ["--no-commit", "--no-ff"] if staged else []
         merge_result = _run(
-            ["merge", state.base_branch, "--no-edit"], checkout, check=False
+            ["merge", *options, state.base_branch, "--no-edit"], checkout, check=False
         )
         if merge_result.returncode == 0:
+            if staged and not _merge_state_clean(checkout):
+                if not _preserve_live_epic(checkout, state, pre_sha):
+                    _run(["merge", "--abort"], checkout, check=False)
+                    return BranchSyncUpdateResult(ok=False, reason="branch_conflict")
+                if _run(["commit", "--no-edit"], checkout, check=False).returncode:
+                    _run(["merge", "--abort"], checkout, check=False)
+                    return BranchSyncUpdateResult(ok=False, reason="invariant")
             if not _prune_stale_completed_epic_pointers(checkout, state.base_branch):
                 return BranchSyncUpdateResult(ok=False, reason="invariant")
             post_sha = head_sha(checkout)
@@ -215,9 +255,12 @@ def _update_integration_branch(
         if not _merge_state_clean(checkout):
             return BranchSyncUpdateResult(ok=False, reason="invariant")
         if head_sha(checkout) != pre_sha:
-            _run(["reset", "--hard", pre_sha], checkout, check=False)
-        if head_sha(checkout) != pre_sha:
-            return BranchSyncUpdateResult(ok=False, reason="invariant")
+            # Another writer may have advanced the branch during conflict
+            # recovery. Never roll that commit or its working files back.
+            return BranchSyncUpdateResult(
+                ok=False, reason="target_changed",
+                owner_action="Refresh the branch and verify the concurrent update before retrying.",
+            )
         return BranchSyncUpdateResult(
             ok=False,
             reason="branch_conflict",
@@ -275,6 +318,46 @@ def _recovery_target_ref(work_id: str, *, root: Path | None) -> str | None:
     if doc.meta.tier == "epic":
         return "trunk"
     return None
+
+
+def _preserve_live_epic(checkout: Path, state: BranchSyncState, original: str) -> bool:
+    """Keep only the exact owner's live plan in place of its generated pointer."""
+    from cascade.board.parse import parse_text
+    from cascade.epic.activation import _POINTER_BODY
+
+    active = checkout / "docs/epics/2_active"
+    for path in active.glob(f"{state.work_id}_*.md"):
+        if path.is_symlink():
+            return False
+        rel = path.relative_to(checkout).as_posix()
+        staged = _run(["show", f":{rel}"], checkout, check=False)
+        if staged.returncode:
+            return False
+        try:
+            pointer = parse_text(staged.stdout, path)
+            if not is_trunk_pointer(pointer.meta):
+                continue
+            old = _run(["show", f"{original}:{rel}"], checkout, check=False)
+            if old.returncode:
+                return False
+            live = parse_text(old.stdout, path)
+        except (SchemaError, ValueError):
+            return False
+        worktree = checkout.relative_to(locate_trunk(checkout)).as_posix()
+        expected = _POINTER_BODY.format(
+            title=pointer.meta.title, branch=state.work_branch, worktree=worktree,
+        )
+        if (pointer.meta.id != state.work_id or live.meta.id != state.work_id
+                or live.meta.status != "active" or is_trunk_pointer(live.meta)
+                or pointer.meta.integration_worktree != worktree
+                or pointer.meta.integration_branch != state.work_branch
+                or pointer.body.strip() != expected.strip()
+                or _run(["diff", "--quiet", "MERGE_HEAD", "--", rel], checkout, check=False).returncode
+                or _run(["diff", "--quiet", "--", rel], checkout, check=False).returncode):
+            return False
+        return _run(["restore", "--source", original, "--staged", "--worktree", "--", rel],
+                    checkout, check=False).returncode == 0
+    return True
 
 
 def _prune_stale_completed_epic_pointers(checkout: Path, base_branch: str) -> bool:
@@ -369,6 +452,21 @@ def _resolve_managed_pointer_conflict(
     if "integration_worktree:" in live.stdout:
         return None
 
+    if state.tier == "epic":
+        from cascade.board.parse import parse_text
+        from cascade.epic.activation import _POINTER_BODY
+
+        try:
+            candidate = parse_text(pointer.stdout, checkout / live_rel)
+        except (SchemaError, ValueError):
+            return None
+        worktree = checkout.relative_to(locate_trunk(checkout)).as_posix()
+        if (candidate.meta.id != state.work_id or candidate.meta.integration_worktree != worktree
+                or candidate.meta.integration_branch != state.work_branch
+                or candidate.body.strip() != _POINTER_BODY.format(
+                    title=candidate.meta.title, branch=state.work_branch, worktree=worktree,
+                ).strip()):
+            return None
     if _run(["checkout", "--ours", "--", live_rel], checkout, check=False).returncode != 0:
         return None
     if _run(["add", "--", live_rel], checkout, check=False).returncode != 0:
@@ -414,6 +512,7 @@ def preflight_lifecycle_merge_target(
     kind = _integration_kind(meta.tier)
     if kind is None:
         return BranchSyncUpdateResult(ok=False, reason="wrong_tier")
+    meta = _owner_lifecycle(meta, trunk)
     # Derived monitoring blockage must not prevent the child integration
     # which resolves it. Manual blockage and unrelated lifecycle gates remain.
     derived = meta.status == "blocked" and any(b.blocked_supervisor for b in meta.monitoring_blockers)

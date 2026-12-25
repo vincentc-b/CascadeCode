@@ -1445,6 +1445,24 @@ code_watchdog_dependency_delivery_gate = element "_dependency_review_pending" "F
     }
 }
 
+code_watchdog_stack_base = element "_covering_predecessor" "Function" "Finds a unique stack head covering every dependency or reports missing and divergent refs." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.stack-base"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "_covering_predecessor"
+    }
+}
+
+code_watchdog_unpublished_target = element "_verified_unpublished_target" "Function" "Refreshes an unpublished selection after exact forge evidence, ancestry and completed Epic delivery agree." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.unpublished-target"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "_verified_unpublished_target"
+    }
+}
+
 code_watchdog_feature_dispatch_gate = element "feature_dispatch_blockers" "Function" "Applies current delivery evidence to serial Feature admission while preserving explicitly enabled stacked execution." {
     properties {
         "cascade.semanticId" "element.code.watchdog.feature-dispatch-gate"
@@ -2260,6 +2278,24 @@ code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes ex
     }
 }
 
+code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bounded attempt history with observed setup, validation and merge wait." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-timing"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "appendTaskTiming"
+    }
+}
+
+code_dashboard_cohort = element "renderTaskCohort" "Function" "Summarizes up to twenty successful timed attempts in the selected Feature." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cohort"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "renderTaskCohort"
+    }
+}
+
 code_dashboard_board_refresh = element "loadBoardView" "Function" "Shares reads for a matching focus, fetches after writes or lens changes, discards superseded responses and renders before cancellation lookup completes with cancellation disabled. Defers row replacement during a pointer gesture. Refreshes Open Reviews only when open." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-refresh"
@@ -3006,6 +3042,42 @@ code_workspace_retire = element "retire_integration_worktree" "Function" "Verifi
     }
 }
 
+code_workspace_owner_lifecycle = element "_owner_lifecycle" "Function" "Checks completion in the registered owner checkout before authorizing integration." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.owner-lifecycle"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "_owner_lifecycle"
+    }
+}
+
+code_workspace_branch_update = element "_update_integration_branch" "Function" "Inspects the selected base and protects the active plan before committing an Epic sync." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.branch-update"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "_update_integration_branch"
+    }
+}
+
+code_workspace_live_epic = element "_preserve_live_epic" "Function" "Keeps the original live Epic document when a generated trunk pointer would replace it." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.live-epic"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "_preserve_live_epic"
+    }
+}
+
+code_workspace_swe_session = element "swe_task_turn_context" "Function" "Fences elapsed session observations against replacement attempts." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.swe-session"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/in_flight_turn_watchdog.py"
+        "cascade.sourceSymbol" "swe_task_turn_context"
+    }
+}
+
 code_workspace_preflight = element "preflight_lifecycle_merge_target" "Function" "Enforce active target and branch synchronization." {
     properties {
         "cascade.semanticId" "element.code.workspace.preflight"
@@ -3675,6 +3747,15 @@ code_task_execution_view = element "execution_view" "Function" "Projects executi
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/execution.py"
         "cascade.sourceSymbol" "execution_view"
+    }
+}
+
+code_task_deliverable_history = element "_deliverable_commits" "Function" "Inspects Task history in one Git walk with NUL-delimited path names." {
+    properties {
+        "cascade.semanticId" "element.code.task.deliverable-history"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/git_tools.py"
+        "cascade.sourceSymbol" "_deliverable_commits"
     }
 }
 
@@ -6547,7 +6628,7 @@ code_approval_save = element "_set_feature_approved" "Function" "Writes initial 
     }
 }
 
-code_approval_reconcile = element "reconcile_approval_dispatch" "Function" "Uses existing Boss ordering and canonical Watchdog dispatch; does not own a second scheduler." {
+code_approval_reconcile = element "reconcile_approval_dispatch" "Function" "Uses Boss ordering and rechecks stack ancestry before repeating an unchanged dispatch refusal." {
     properties {
         "cascade.semanticId" "element.code.approval.reconcile"
         "cascade.parent" "element.component.approval"
@@ -8151,7 +8232,7 @@ code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persist
     }
 }
 
-code_workspace_planning_architecture = element "require_planning_architecture" "Function" "Checks the current owner-published plan, C4 comparison and separate DESIGN.md evidence for planning sign-off." {
+code_workspace_planning_architecture = element "require_planning_architecture" "Function" "Checks pinned planning and design evidence, allowing clean byte-identical Feature plan restorations on the owning lineage." {
     properties {
         "cascade.semanticId" "element.code.workspace.planning-architecture"
         "cascade.parent" "element.component.workspace"
@@ -9822,7 +9903,7 @@ code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_track
     }
 }
 
-code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Proves ordinary checkpoints before atomic leased normalization or retains the exact admitted repair delivery history." {
+code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Preserves the integrated stacked base and tree during atomic Task normalization or retains admitted repair history." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
         "cascade.parent" "element.component.feature-team"
@@ -11329,5 +11410,59 @@ dashboard_review_to_operator_link = code_dashboard_review_ui -> code_dashboard_o
 dashboard_detail_to_operator_link = code_dashboard_review_detail -> code_dashboard_operator_card "Links the matching decision in the Feature room" {
     properties {
         "cascade.semanticId" "relationship.dashboard-detail-to-operator-link"
+    }
+}
+
+rel_code_dashboard_attempt_timing = code_dashboard_board_refresh -> code_dashboard_attempt_timing "Projects Task durations" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-timing"
+    }
+}
+
+rel_code_dashboard_cohort = code_dashboard_board_refresh -> code_dashboard_cohort "Summarizes completed attempts" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-cohort"
+    }
+}
+
+rel_code_watchdog_stack_base = code_watchdog_feature_retirement_dispatch -> code_watchdog_stack_base "Checks stack ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-watchdog-stack-base"
+    }
+}
+
+rel_code_task_deliverable_history = code_task_validation -> code_task_deliverable_history "Checks for product changes" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-task-deliverable-history"
+    }
+}
+
+rel_code_watchdog_unpublished_target = code_watchdog_stack_base -> code_watchdog_unpublished_target "Verifies the selected stack before publication" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-watchdog-unpublished-target"
+    }
+}
+
+rel_code_workspace_owner_lifecycle = code_workspace_preflight -> code_workspace_owner_lifecycle "Rechecks completed owner" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-workspace-owner-lifecycle"
+    }
+}
+
+rel_code_workspace_branch_update = code_workspace_branch_update -> code_workspace_owner_lifecycle "Determines active work" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-workspace-branch-update"
+    }
+}
+
+rel_code_workspace_live_epic = code_workspace_branch_update -> code_workspace_live_epic "Checks staged pointer" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-workspace-live-epic"
+    }
+}
+
+rel_code_workspace_swe_session = code_workspace_invoke -> code_workspace_swe_session "Records SWE session bounds" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-workspace-swe-session"
     }
 }

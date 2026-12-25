@@ -30,6 +30,7 @@ class FeatureDispatchPlan:
     ok: bool
     reason: str | None = None
     selection: FeatureDispatchSelection | None = None
+    detail: str | None = None
 
 
 @dataclass(frozen=True)
@@ -319,14 +320,20 @@ def plan_feature_dispatch(
         # Multiple declarations may describe one existing stack (A -> B,
         # C depends on A and B). Only select a head that actually contains all
         # required work; dependency declarations alone are not Git evidence.
+        heads: dict[str, str] = {}
         covering = _covering_predecessor(
-            open_bases,
+            open_bases, observed=heads,
             epic_branch=integration_branch("epic", epic_id),
             require_epic=len(open_bases) < len(bases),
             root=root,
         )
         if covering is None:
-            return FeatureDispatchPlan(ok=False, reason="unsupported_topology")
+            observed = ", ".join(f"{name} {sha or 'unavailable'}" for name, sha in sorted(heads.items()))
+            return FeatureDispatchPlan(
+                ok=False, reason="unsupported_topology",
+                detail=f"{feature_id} is waiting for the Feature team to integrate all prerequisites "
+                       f"on one branch. Check predecessor heads: {observed}",
+            )
         open_bases = {covering: open_bases[covering]}
 
     if not feature_dependency_ready(meta, board, root=root):
@@ -350,7 +357,8 @@ def plan_feature_dispatch(
 
 
 def _covering_predecessor(
-    branches: dict[str, str], *, epic_branch: str, require_epic: bool, root: Path
+    branches: dict[str, str], *, epic_branch: str, require_epic: bool, root: Path,
+    observed: dict[str, str] | None = None,
 ) -> str | None:
     """Prove one local review head includes every required predecessor head."""
     repo = locate_trunk(root)
@@ -367,16 +375,23 @@ def _covering_predecessor(
             # Closed reviews live on the Epic. Do not pick an open stack that
             # predates accepted work from another declared predecessor.
             required.append(epic_branch)
-        for branch in required:
-            resolved = git("rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}")
-            if resolved.returncode != 0:
-                return None
-            heads[branch] = resolved.stdout.strip()
-        candidates = [
-            pred_id for pred_id, branch in branches.items()
-            if all(git("merge-base", "--is-ancestor", sha, heads[branch]).returncode == 0
-                   for sha in heads.values())
-        ]
+        refs = git("for-each-ref", "--format=%(refname) %(objectname)",
+                   *(f"refs/heads/{name}" for name in required))
+        if refs.returncode:
+            return None
+        found = dict(line.split(" ", 1) for line in refs.stdout.splitlines())
+        heads = {name: found.get(f"refs/heads/{name}", "") for name in required}
+        if observed is not None:
+            observed.update(heads)
+        if not all(heads.values()):
+            return None
+        # Git returns the minimal set of heads unreachable from any other.
+        # Only one independent head can cover the entire declared stack.
+        independent = git("merge-base", "--independent", *heads.values())
+        if independent.returncode or len(independent.stdout.split()) != 1:
+            return None
+        candidates = [pred for pred, name in branches.items()
+                      if heads[name] == independent.stdout.strip()]
     except (OSError, subprocess.TimeoutExpired):
         return None
     return candidates[0] if len(candidates) == 1 else None
@@ -401,17 +416,89 @@ def ensure_feature_dispatch_selection(
     return plan
 
 
-def review_target_branch(feature_id: str, epic_id: str, *, root: Path) -> str:
+def _verified_unpublished_target(
+    selection: FeatureDispatchSelection, epic_id: str, *, root: Path,
+) -> str:
+    """Resolve a direct predecessor without treating a closed flag as merge evidence."""
+    from cascade.board.errors import GitError
+    from cascade.board.parse import parse_text
+    from cascade.review import (
+        _exact_accepted_observation, _git_ancestor, _read_merge_observation,
+        review_record_for_feature,
+    )
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    trunk = locate_trunk(root)
+    predecessor = selection.predecessor_id
+    assert predecessor is not None
+    before = review_record_for_feature(predecessor, root=trunk)
+    if not before or not (before.get("accepted_merge_sha") or before.get("closed")):
+        return selection.base_branch
+    target = integration_branch("epic", epic_id)
+    if before.get("target_branch") != target:
+        raise GitError(f"Verify {predecessor} integration into {target} before changing the review target")
+    observed = _read_merge_observation(trunk, before)
+    identity = _exact_accepted_observation(before, observed, trunk) if observed else None
+    if not identity or before.get("source_branch") != selection.base_branch:
+        raise GitError(f"Refresh the accepted source, merge and checks for {predecessor} on {target}")
+
+    def git(*args: str) -> str:
+        try:
+            return subprocess.check_output(
+                ["git", *args], cwd=trunk, stderr=subprocess.DEVNULL, timeout=5, text=True,
+            ).strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise GitError(f"Refresh the local {target} branch and verify {predecessor} delivery") from exc
+
+    with task_lifecycle_lock(root=trunk):
+        current = read_feature_dispatch_selection(selection.feature_id, root=trunk)
+        if current == FeatureDispatchSelection(selection.feature_id, target, None):
+            return target
+        if (current != selection or feature_pull_request_linked(selection.feature_id, root=trunk)
+                or review_record_for_feature(predecessor, root=trunk) != before):
+            raise GitError("Review selection changed during predecessor verification. Refresh before publishing.")
+        head = git("rev-parse", "--verify", f"refs/heads/{target}")
+        merge = identity["merge_sha"]
+        if not (_git_ancestor(trunk, identity["source_revision"], merge)
+                and _git_ancestor(trunk, merge, head)
+                and _git_ancestor(trunk, merge, identity["observed_target_head"])):
+            raise GitError(f"Verify that {target} includes the accepted {predecessor} source and merge")
+        paths = [
+            Path(name) for name in git("ls-tree", "-r", "--name-only", head, "--", "docs/features").splitlines()
+            if Path(name).name.startswith(predecessor + "_") and name.endswith(".md")
+        ]
+        if len(paths) != 1 or paths[0].parent != Path("docs/features/3_completed"):
+            raise GitError(f"Reconcile the completed {predecessor} document on {target}")
+        meta = parse_text(git("show", f"{head}:{paths[0]}") + "\n", paths[0]).meta
+        if (meta.id != predecessor or meta.parent != epic_id or meta.status != "completed"
+                or git("rev-parse", "--verify", f"refs/heads/{target}") != head):
+            raise GitError(f"Recheck {predecessor} completion against the current {target}")
+        records = _load(trunk)
+        records[selection.feature_id] = {
+            "base_branch": target, "predecessor_id": None,
+            "integrated_predecessor": predecessor, "accepted_merge": merge,
+        }
+        _save(trunk, records)
+        return target
+
+
+def review_target_branch(
+    feature_id: str, epic_id: str, *, root: Path, refresh: bool = False,
+) -> str:
     selection = read_feature_dispatch_selection(feature_id, root=root)
     if selection is not None:
         # Dispatch can precede the upstream merge by hours. If that merge lands
         # before this feature opens its review, GitHub has no open PR to retarget.
         # Refresh only the unpublished choice; an existing PR keeps its own
         # durable target and is handled by native-retarget reconciliation.
-        if (
-            selection.predecessor_id
-            and _predecessor_review_merged(selection.predecessor_id, root=root)
-            and not feature_pull_request_linked(feature_id, root=root)
+        if not selection.predecessor_id or feature_pull_request_linked(feature_id, root=root):
+            return selection.base_branch
+        if refresh:
+            return _verified_unpublished_target(selection, epic_id, root=root)
+        # Inspection cannot observe the forge or authorize retargeting.
+        # Preserve the board-only mode for repositories without Git.
+        if not (locate_trunk(root) / ".git").exists() and _predecessor_review_merged(
+            selection.predecessor_id, root=root
         ):
             base = integration_branch("epic", epic_id)
             persist_feature_dispatch_selection(

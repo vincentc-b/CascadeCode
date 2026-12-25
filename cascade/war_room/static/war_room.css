@@ -1667,3 +1667,14 @@ button {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.task-timing summary {
+  cursor: pointer;
+  min-height: 2rem;
+  line-height: 2rem;
+}
+
+.task-timing div {
+  margin-bottom: 0.35rem;
+  line-height: 1.5;
+}

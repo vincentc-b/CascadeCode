@@ -89,6 +89,29 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             task_ids, target_doc.meta, repair,
         )
 
+    # The branch can integrate a newer stacked target after activation.
+    # Fold Task commits above the common history already present in the
+    # source. Never import work just because the target advanced.
+    from cascade.stacked_dispatch import _dispatch_record, read_feature_dispatch_selection
+
+    selection = read_feature_dispatch_selection(feature_id, root=trunk)
+    publication_base = entry.base_sha
+    target_ref = target_tip = None
+    retargeted = (_dispatch_record(trunk, feature_id) or {}).get("accepted_merge")
+    if selection and (selection.predecessor_id or retargeted):
+        expected_target = (integration_branch("feature", selection.predecessor_id)
+                           if selection.predecessor_id else integration_branch("epic", target_doc.meta.parent))
+        if selection.base_branch != expected_target:
+            raise GitError("stacked publication target does not match its predecessor")
+        target_ref = f"refs/heads/{selection.base_branch}"
+        target_tip = _optional_ref(entry.path, target_ref)
+        if not target_tip:
+            raise GitError("stacked publication target missing, verify predecessor integration")
+        common = _git(entry.path, "merge-base", "--all", target_tip, old_tip).stdout.split()
+        if len(common) != 1 or not _is_ancestor(entry.path, entry.base_sha, common[0]):
+            raise GitError("stacked target has no unique covering publication base")
+        publication_base = common[0]
+
     remote_lease_sha: str | None = None
     recovery_source_ref = f"{_recovery_ref(feature_id)}-source"
     recovery_normalized_ref = f"{_recovery_ref(feature_id)}-normalized"
@@ -100,7 +123,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                 feature_id,
                 source_root=entry.path,
                 source_ref=remote_tip,
-                base_ref=entry.base_sha,
+                base_ref=publication_base,
                 expected_task_ids=None,
             )
         except GitError:
@@ -115,10 +138,10 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                 # already merged into this exact checkpoint before granting a
                 # lease to normalize mixed, otherwise-invalid history.
                 if not _is_ordinary_checkpoint(
-                    entry.path, trunk, feature_id, task_ids, entry.base_sha, remote_tip
+                    entry.path, trunk, feature_id, task_ids, publication_base, remote_tip
                 ):
                     raise
-                base_sha = entry.base_sha
+                base_sha = publication_base
                 new_task_ids = list(task_ids)
                 remote_lease_sha = remote_tip
             elif recorded_tip == remote_tip:
@@ -130,7 +153,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                     or _optional_ref(entry.path, recovery_normalized_ref) != old_tip
                     or not _is_ancestor(entry.path, remote_tip, original_tip)
                     or not _is_ordinary_checkpoint(
-                        entry.path, trunk, feature_id, task_ids, entry.base_sha, remote_tip
+                        entry.path, trunk, feature_id, task_ids, publication_base, remote_tip
                     )
                     or _git(entry.path, "rev-parse", f"{original_tip}^{{tree}}").stdout
                     != _git(entry.path, "rev-parse", f"{old_tip}^{{tree}}").stdout
@@ -140,7 +163,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                     feature_id,
                     source_root=entry.path,
                     source_ref=source,
-                    base_ref=entry.base_sha,
+                    base_ref=publication_base,
                     expected_task_ids=task_ids,
                 )
                 return PublicationHistory(
@@ -165,7 +188,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                     feature_id,
                     source_root=entry.path,
                     source_ref=source,
-                    base_ref=entry.base_sha,
+                    base_ref=publication_base,
                     expected_task_ids=task_ids,
                 )
     else:
@@ -177,12 +200,12 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                 feature_id,
                 source_root=entry.path,
                 source_ref=source,
-                base_ref=entry.base_sha,
+                base_ref=publication_base,
                 expected_task_ids=task_ids,
             )
         except GitError:
             pass
-        base_sha = entry.base_sha
+        base_sha = publication_base
         new_task_ids = list(task_ids)
 
     task_commits = [_task_deliverable_commit(entry.path, task_id) for task_id in new_task_ids]
@@ -203,7 +226,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         feature_id,
         source_root=entry.path,
         source_ref=new_tip,
-        base_ref=entry.base_sha,
+        base_ref=publication_base,
         expected_task_ids=task_ids,
     )
     if _git(entry.path, "rev-parse", f"{new_tip}^{{tree}}").stdout != _git(
@@ -213,24 +236,24 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     _require_clean(entry.path)
     if _optional_ref(entry.path, remote_ref) != remote_tip:
         raise GitError("remote checkpoint moved during publication preparation")
-    if remote_lease_sha is None:
-        _git(entry.path, "update-ref", f"refs/heads/{source}", new_tip, old_tip)
-    else:
-        # One ref transaction binds the exact original source, remote lease
-        # and normalized branch. A stopped process cannot leave a bare lease.
-        commands = (
+    # Bind the stack and checkpoint snapshots to the branch move, including
+    # absence of a remote checkpoint. Never race a concurrent fetch or push.
+    commands = f"verify {remote_ref} {remote_lease_sha or ''}\n"
+    if target_ref:
+        commands += f"verify {target_ref} {target_tip}\n"
+    if remote_lease_sha is not None:
+        commands += (
             f"update {_recovery_ref(feature_id)} {remote_lease_sha}\n"
             f"update {recovery_source_ref} {old_tip}\n"
             f"update {recovery_normalized_ref} {new_tip}\n"
-            f"verify {remote_ref} {remote_lease_sha}\n"
-            f"update refs/heads/{source} {new_tip} {old_tip}\n"
         )
-        result = subprocess.run(
-            ["git", "update-ref", "--stdin"], cwd=entry.path,
-            input=commands, text=True, capture_output=True,
-        )
-        if result.returncode:
-            raise GitError(result.stderr.strip() or "publication ref transaction failed")
+    commands += f"update refs/heads/{source} {new_tip} {old_tip}\n"
+    result = subprocess.run(
+        ["git", "update-ref", "--stdin"], cwd=entry.path,
+        input=commands, text=True, capture_output=True,
+    )
+    if result.returncode:
+        raise GitError(result.stderr.strip() or "publication ref transaction failed")
     if remote_lease_sha is None:
         return history
     return PublicationHistory(
@@ -652,8 +675,14 @@ def _is_ordinary_checkpoint(
     from cascade.review import review_record_for_feature
 
     tagged_commits: dict[str, list[str]] = {}
-    for sha in _git(root, "rev-list", f"{base}..{tip}").stdout.splitlines():
-        trailers = _task_trailers(_git(root, "show", "-s", "--format=%B", sha).stdout)
+    # Fetch identities and full messages together. NUL separates records
+    # even when a Task message contains blank lines or trailer-like text.
+    log = _git(root, "log", "--no-show-signature", "-z", "--format=%H%x00%B", f"{base}..{tip}").stdout
+    fields = log.split("\0")
+    if fields.pop() or len(fields) % 2:
+        return False
+    for sha, message in zip(fields[::2], fields[1::2], strict=True):
+        trailers = _task_trailers(message)
         if not trailers:
             continue
         if len(trailers) != 1 or trailers[0] not in task_ids:

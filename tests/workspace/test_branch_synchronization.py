@@ -26,22 +26,44 @@ from tests.support import add_doc, approve_board_feature, make_repo
 
 
 @pytest.fixture(autouse=True)
-def _isolation() -> None:
+def _isolation(monkeypatch) -> None:
+    from tests.test_approval_selection_gate import _inventory
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+
+    inventory = _inventory("offered")
+    monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.agent.selection_preflight.probe_provider_compatibility",
+                        lambda _: ProviderCompatibilityEvidence(True, True, True))
     clear_task_runs()
     yield
     clear_task_runs()
 
 
 def _initial_commit(root: Path) -> None:
+    with (root / ".git/info/exclude").open("a") as exclude:
+        exclude.write("\ndocs/_war_room/chat/*.jsonl\n")
     (root / "README.md").write_text("board\n", encoding="utf-8")
     subprocess.run(["git", "add", "README.md"], cwd=root, check=True, capture_output=True)
     subprocess.run(["git", "commit", "-m", "init"], cwd=root, check=True, capture_output=True)
 
 
+def _selected_doc(root: Path, **kwargs) -> None:
+    from tests.feature.test_recovery import _select_roles
+
+    doc = add_doc(root, **kwargs)
+    roles = {
+        "epic": ("epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"),
+        "feature": ("feature_lead", "feature_architect", "swe"),
+        "task": ("swe",),
+    }
+    _select_roles(root, doc.meta.id, *roles[doc.meta.tier])
+
+
 def _stacked_board(root: Path) -> None:
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
-    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
-    add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    _selected_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
     assert dispatch_feature("feat_001", "human", root=root).ok
@@ -454,13 +476,14 @@ def test_completed_feature_can_receive_its_active_repair_before_rollup(
 def test_epic_update_keeps_live_spec_over_managed_trunk_pointer(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
 
     assert activate_epic("epic_001", "human", root=root).ok
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
     inspection = inspect_branch_synchronization("epic_001", root=root)
     assert inspection.ok and inspection.state is not None
     assert inspection.state.behind > 0
+    original = (epic_wt / "docs/epics/2_active/epic_001_epic.md").read_bytes()
 
     result = update_integration_branch("epic_001", root=root)
 
@@ -469,6 +492,7 @@ def test_epic_update_keeps_live_spec_over_managed_trunk_pointer(tmp_path: Path) 
     live = (epic_wt / "docs/epics/2_active/epic_001_epic.md").read_text(
         encoding="utf-8"
     )
+    assert live.encode() == original
     assert "integration_worktree:" not in live
     assert "Live epic spec is on branch" not in live
     follow_up = inspect_branch_synchronization("epic_001", root=root)
@@ -476,13 +500,30 @@ def test_epic_update_keeps_live_spec_over_managed_trunk_pointer(tmp_path: Path) 
     assert follow_up.state.behind == 0
 
 
+def test_operator_edits_to_pointer_do_not_replace_or_discard_live_plan(tmp_path):
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    assert activate_epic("epic_001", "human", root=root).ok
+    epic = integration_worktree_path("epic", "epic_001", trunk=root)
+    path = "docs/epics/2_active/epic_001_epic.md"
+    before = (epic / path).read_bytes()
+    edit = (root / path).read_text() + "\nOperator addition\n"
+    _commit_on_branch(root, "main", path, edit, "Edit pointer externally")
+    result = update_integration_branch("epic_001", root=root)
+    assert not result.ok and result.reason == "branch_conflict"
+    assert (epic / path).read_bytes() == before
+    assert (root / path).read_text() == edit
+    assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=epic)
+
+
 def test_epic_update_drops_stale_pointer_when_base_completes_another_epic(
     tmp_path: Path,
 ) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    add_doc(root, id="epic_001", title="First", tier="epic", status="ready_to_plan")
-    add_doc(root, id="epic_002", title="Second", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="epic_001", title="First", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="epic_002", title="Second", tier="epic", status="ready_to_plan")
     assert activate_epic("epic_001", "human", root=root).ok
     assert activate_epic("epic_002", "human", root=root).ok
     # First sync the new Epic's own managed pointer, as normal activation does.
@@ -539,8 +580,8 @@ def _seed_predecessor_review(root: Path, feature_id: str) -> None:
 def test_persisted_feature_base_survives_room_settings_change(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
-    add_doc(root, id="feat_001", title="Feature A", tier="feature", parent="epic_001")
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="feat_001", title="Feature A", tier="feature", parent="epic_001")
     assert activate_epic("epic_001", "human", root=root).ok
     write_stacked_pr_enabled("epic_001", True, root=root)
     approve_board_feature(root, "feat_001")
@@ -548,7 +589,7 @@ def test_persisted_feature_base_survives_room_settings_change(tmp_path: Path) ->
     from cascade.board.store import move_doc
 
     move_doc("feat_001", "completed", root=root)
-    add_doc(
+    _selected_doc(
         root,
         id="feat_002",
         title="Feature B",
@@ -683,7 +724,7 @@ def test_epic_team_can_retry_owned_branch_update_and_complete_incident(
 ) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     assert activate_epic("epic_001", "human", root=root).ok
     assert update_integration_branch("epic_001", root=root).ok
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
@@ -750,3 +791,31 @@ def test_task_update_uses_parent_feature_base(tmp_path: Path) -> None:
     assert inspection.state.behind > 0
 
     assert update_integration_branch("task_001", root=root).ok
+
+
+def test_concurrent_writer_after_merge_abort_keeps_commit_and_edits(tmp_path, monkeypatch):
+    from cascade.workspace import branch_synchronization as sync
+
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _stacked_board(root)
+    epic = integration_worktree_path("epic", "epic_001", trunk=root)
+    feature = integration_worktree_path("feature", "feat_001", trunk=root)
+    _commit_on_branch(epic, "epic/epic_001", "change", "epic", "epic change")
+    _commit_on_branch(feature, "feat/feat_001", "change", "feature", "feature change")
+    run = sync._run
+
+    def interleave(args, repo, **options):
+        result = run(args, repo, **options)
+        if args == ["merge", "--abort"] and result.returncode == 0:
+            _commit_on_branch(feature, "feat/feat_001", "work", "committed", "other writer")
+            (feature / "work").write_text("unstaged")
+            (feature / "notes").write_text("untracked")
+        return result
+
+    monkeypatch.setattr(sync, "_run", interleave)
+    result = update_integration_branch("feat_001", root=root)
+    assert not result.ok and result.reason == "target_changed"
+    assert run(["show", "HEAD:work"], feature).stdout == "committed"
+    assert (feature / "work").read_text() == "unstaged"
+    assert (feature / "notes").read_text() == "untracked"

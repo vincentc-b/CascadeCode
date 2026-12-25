@@ -1303,3 +1303,45 @@ place observation, receipts, synchronization and lifecycle feedback under the
 Service container. War Room reads stored team observations. Its authenticated
 recheck uses the displayed token to refresh the observation. Periodic admission
 owns queue authority for a role inquiry.
+
+## Unpublished stacked review selection
+
+**REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews
+and delegates their target changes to native retarget reconciliation. For an
+unpublished dependent with an accepted merge or closed predecessor, the
+[selection service](stacked_dispatch.py) checks the configured forge before
+branch update or initial publication. Require the original source and intended
+Epic, accepted merge, matching post-merge checks, source ancestry of the merge
+and merge ancestry of both observed targets. The local Epic commit must have
+one canonical completed predecessor document owned by this Epic.
+
+**DEC-STACK-REVIEW-001** performs network observation outside the selection
+write and rechecks the dispatch choice, review state and local head under the
+lifecycle lock. Only the dependent selection moves. The predecessor registry
+and original receipts remain intact. [Review publication](review.py) checks
+the advertised predecessor head against the local branch when the review
+still targets a Feature. The dependent may push its own source. It cannot
+create a missing predecessor branch or record the Epic SHA as the stack head.
+
+```mermaid
+sequenceDiagram
+    participant A as Automation
+    participant S as Stack selection
+    participant F as Forge
+    participant G as Local Git
+    A->>S: Recheck refused dependency set
+    S->>G: Resolve refs and independent heads
+    alt Unchanged divergent heads
+        S-->>A: Retain refusal and skip admission
+    else Unique covering head
+        S-->>A: Retry guarded Feature dispatch
+    end
+    A->>S: Prepare unpublished dependent
+    S->>F: Observe predecessor review and exact checks
+    S->>G: Check merge ancestry and completed document
+    alt Verified direct Epic integration
+        S-->>A: Store Epic target with predecessor receipt
+    else Missing or conflicting evidence
+        S-->>A: Preserve selection and report prerequisite
+    end
+```
