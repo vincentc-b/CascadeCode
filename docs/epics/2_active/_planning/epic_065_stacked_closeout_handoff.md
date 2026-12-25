@@ -3222,3 +3222,49 @@ correction, independent verification and all existing exact approval,
 merge-SHA CI, target-reachability, completion-event, Watchdog postcheck,
 UI/native-navigation, live-GitHub, human-review, F1-F5,
 provenance/current-authority, recovery-authorization and accepted-CI gates.
+
+
+## Manager checkpoint: Feature 006 exact-plan readiness routing
+
+Canonical `read_doc` confirms Feature 006 plan
+`b9420311c2003faa77906724a35f841fda01b2c7` remains active; guarded child
+inspection reports no incidents. The plan retains the two-selector scope,
+implementation followed by distinct independent exact-candidate verification,
+and all existing Epic gates. Its baseline description correctly distinguishes
+the postcheck phase-before-max defect from the obligation selector's existing
+older-waiting mask. Both canonical Task reads returned `content_access_denied`
+to this Epic role; this checkpoint does not claim their scaffold cleanup.
+
+Queued `epic_065:epic_065:feat006-manager-plan-b9420311-readiness` through
+Cascade to Feature 006. Requested Lead-owned canonical Task revisions with one
+populated contract, zero duplicate TBD scaffolds and a permitted verifier report
+artifact. Requested Feature Architect publication of the exact reviewed plan's
+terminal `no_diagram_change` operation/review-unit binding, followed by normal
+approval and original supervised dispatch. Neither Feature architecture
+publication nor Feature sign-off is exposed in this Epic Manager's tool roster;
+the Feature owners must provide the receipt or exact refusal. A terminal
+`no_diagram_change` does not require a separate render receipt. No new approval
+request is inferred from null Feature `plan_approved_at`.
+
+Read-only review reconfirmed the two selectors in `cascade/boss/rollup.py`,
+the greatest-generation/original-proof/restart contract in
+`cascade/boss/DESIGN.md`, and the native `cascade-boss-code` entries
+`code_boss_obligation` and `code_boss_repair_postcheck_gate` in the model and
+view. The existing Feature architecture inventory names the parent and
+Boss/Feature/Watchdog designs and full view stack. No actor, external system,
+runtime/store boundary, component, source symbol, interface, persistence or
+recovery contract changes in this coordination checkpoint; landscape/context,
+container, component, Code and supplementary behavior need no edits. New or
+moved implementation symbols still require Feature-owned design/model
+reconciliation. No render, navigation verification or runtime test is claimed;
+no candidate bytes changed and independent execution evidence is pending.
+
+Current owner: Feature 006 Lead/Architect for contract cleanup, architecture
+publication and normal execution readiness; supervisor for original dispatch
+once prerequisites pass. Feature estimate is two sequential execution turns
+after approval plus integration/review, not a fixed Epic closure ETA. Epic MR
+publication remains gated by integrated correction, independent verification
+and all exact approval/provenance, merge-SHA CI, target-reachability,
+completion-event, Watchdog, F1-F5, recovery-authority, UI/native-navigation,
+live-GitHub, human-review and accepted-CI obligations. No Epic spec, lifecycle,
+authority or acceptance change was made. Release this turn for child delivery.
