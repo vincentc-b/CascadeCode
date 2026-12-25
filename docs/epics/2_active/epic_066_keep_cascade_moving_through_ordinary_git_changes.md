@@ -111,12 +111,12 @@ The canonical dependency manifest revision 1 pins the existing Git 2.34.1, Pytho
 - feat_066_002
 - feat_066_001
 
-1. **Cross-lineage equivalence.** Compare plan, approval, dispatch, architecture and delivery decision inputs across pulls, merges, rebases and cherry-picks. Retain provenance through restart and invalidate only changed material. Deliver source-linked gate updates and an isolated system journey.
-2. **Managed-stack convergence.** Reconcile lifecycle-only divergence and unique covering bases; preserve all dependencies and both predecessor histories through Task delivery and Feature publication. Exercise the four-Feature journey, interruptions, active writers, dirty work and product conflicts.
-3. **Original stacked-review target recovery.** Prove the original forge acceptance, exact source/merge, native target retargeting, local and remote ancestry and canonical completion under deleted refs and target races. Reuse the original PR and release once.
-4. **Concurrent Epic convergence.** Coordinate the Epic 070 shared journey: one accepted Epic merge while another has active descendants, then later trunk movement. Reconcile supported bases, protect operator bytes and ownership, and route material conflicts to the owning team.
+1. **[Cross-lineage equivalence](../../features/1_backlog/feat_066_001_prove_cross_lineage_equivalence_at_lifecycle_gates.md).** Compare plan, approval, dispatch, architecture and delivery decision inputs across pulls, merges, rebases and cherry-picks. Retain provenance through restart and invalidate only changed material. Deliver source-linked gate updates and an isolated system journey.
+2. **[Managed-stack convergence](../../features/1_backlog/feat_066_002_reconcile_managed_stack_divergence_and_preserve_published_delivery.md).** Reconcile lifecycle-only divergence and unique covering bases; preserve all dependencies and both predecessor histories through Task delivery and Feature publication. Exercise the four-Feature journey, interruptions, active writers, dirty work and product conflicts.
+3. **[Original stacked-review target recovery](../../features/1_backlog/feat_066_003_recover_original_stacked_review_targets_under_races.md).** Prove the original forge acceptance, exact source/merge, native target retargeting, local and remote ancestry and canonical completion under deleted refs and target races. Reuse the original PR and release once.
+4. **[Concurrent Epic convergence](../../features/1_backlog/feat_066_004_converge_concurrent_epic_bases_after_accepted_merges.md).** Coordinate the Epic 070 shared journey: one accepted Epic merge while another has active descendants, then later trunk movement. Reconcile supported bases, protect operator bytes and ownership, and route material conflicts to the owning team.
 
-Feature plans must mint implementation plus independent mock journey Tasks before dispatch. The later Features may use earlier acceptance evidence, but each retains its own current-head gates.
+Feature plans must mint implementation plus independent mock journey Tasks before dispatch. The stack Feature depends on equivalence, stacked-review recovery depends on stack convergence, and concurrent-Epic convergence depends on equivalence and stack convergence. Later Features may use earlier acceptance evidence, but each retains its own current-head gates.
 
 ## Open questions
 
