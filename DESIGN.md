@@ -1118,6 +1118,7 @@ changes intact. A completed board card alone cannot prove delivery. The
 | REQ-LIFECYCLE-003 — Keep review and integration independent | A closed flag, an old generation or mismatched source evidence cannot announce completion. Even after staging a completed Feature, require current acceptance and fresh proof on the intended Epic branch before emitting `FeatureCompleted`. |
 | REQ-LIFECYCLE-004 — Verify the delivered tree and operator view | Local main and origin/main resolve to the same commit. `gate.txt` and `follow.txt` contain the respective Task IDs. `GET /api/board` shows all five records completed and none active. |
 | REQ-LIFECYCLE-005 — Recover without duplicate effects | Clear automation memory and replay reconciliation. Dispatch and completion counts stay at one. In the separate local delivery case, interrupt the Feature handoff, observe no premature completion and verify a single completion after retry. |
+| REQ-LIFECYCLE-006 — Finish internal planning | The [paired role journey](tests/watchdog/test_epic_planning_recovery.py) blocks the Manager on architecture publication. A new Architect receipt releases exactly one Manager inquiry, including on restart. Reusing an existing receipt leaves the idle threshold intact. Human approval and child dispatch remain separate. |
 
 **Design choices**
 

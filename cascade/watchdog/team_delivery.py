@@ -331,6 +331,10 @@ def _observe_epic_planning(root, meta, facts, *, action, executing):
     if not (state.values.get("model_ids") or {}).get(role) or not (state.values.get("provider_ids") or {}).get(role):
         return "passive_wait", "role_provider_selection_pending"
     facts["role"] = role
+    snapshot = state.values.get("architect_handoff")
+    if (role == "epic_manager" and snapshot
+            and facts["sign_offs"].get("epic_architect") == snapshot):
+        facts["fresh_handoff"] = True
     return "actionable_failure", _PLANNING_DUE
 
 
@@ -366,7 +370,7 @@ def _inquiry_input(rows, action_id):
 
 
 def _material(facts):
-    return {k: v for k, v in facts.items() if k not in {"cursor", "inquiry_answered"}}
+    return {k: v for k, v in facts.items() if k not in {"cursor", "inquiry_answered", "fresh_handoff"}}
 
 
 def _common(owner_id, outcome, reason, facts, *, now):
@@ -419,7 +423,7 @@ def _lifecycle_progress(previous, outcome, reason, facts, now):
         "progress_reason": reason, "head": facts.get("head"), "input_digest": facts.get("input_digest"),
         "last_progress_at": stamp.isoformat(), "last_progress_source": source, "age_seconds": age,
     }
-    if reason == _PLANNING_DUE and age < LIFECYCLE_INACTIVITY_SECONDS:
+    if reason == _PLANNING_DUE and not facts.get("fresh_handoff") and age < LIFECYCLE_INACTIVITY_SECONDS:
         return progress, "passive_wait", "planning_inactivity_threshold_pending"
     return progress, outcome, reason
 
@@ -504,7 +508,7 @@ def reconcile_team_delivery(root: Path, *, planning_only=None, clock=_utcnow) ->
     return results
 
 
-def reconcile_owner_delivery(root, owner_id, *, deadline=None, clock=_utcnow, admit=True):
+def reconcile_owner_delivery(root, owner_id, *, deadline=None, clock=_utcnow, admit=True, handoff_only=False):
     from cascade.task.incident_budget import bind_incident_budget, read_incident_budget, record_incident_budget_exhaustion
     from cascade.workspace.kickoff import graph_turn_owner_is_live
     from cascade.watchdog.incident_postcheck import record_team_delivery_restoration
@@ -525,6 +529,8 @@ def reconcile_owner_delivery(root, owner_id, *, deadline=None, clock=_utcnow, ad
         now = clock()
         saved = _saved(root, owner_id)
         planning = facts.get("obligation") == _PLANNING_GATE
+        if handoff_only and not planning:
+            return _common(owner_id, outcome, reason, facts, now=now)
         previous = saved.get("lifecycle", {})
         progress, outcome, reason = _lifecycle_progress(
             previous if "clock_high_water" in previous else {}, outcome, reason, facts, now,

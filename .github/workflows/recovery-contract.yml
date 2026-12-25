@@ -66,6 +66,7 @@ jobs:
               tests/watchdog/test_audit_investigation.py \
               tests/watchdog/test_parent_lifecycle_postcheck.py \
               tests/feature/test_publication.py::test_review_recovers_remote_creation_before_local_registry_write \
+              tests/watchdog/test_epic_planning_recovery.py::test_architect_hands_new_receipt_back_to_manager_without_idle_delay \
               tests/lifecycle/test_approval_to_rollup_scenario.py \
               tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
               tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \

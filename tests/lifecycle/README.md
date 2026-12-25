@@ -8,6 +8,21 @@ It also runs the War Room activation and interrupted local delivery tests.
 The latter interrupts the handoff between a completed Feature and the Epic
 branch and checks that reconciliation announces completion exactly once.
 
+## Planning failure before approval
+
+The [Epic 066 regression](../watchdog/test_epic_planning_recovery.py) uses
+the production graph, real Git, a publication hold, a scripted role transport
+and the durable queue. It starts before the two-Feature scenario. Run it with
+
+```sh
+python -m pytest -q tests/watchdog/test_epic_planning_recovery.py::test_architect_hands_new_receipt_back_to_manager_without_idle_delay
+```
+
+Expect Manager, Architect, then only the Manager after a fresh signature.
+Check restart recovery, an unchanged receipt, one queued inquiry, independent
+verification and no human approval or child dispatch. The test controls
+the publication hold directly. Rendering is tested separately.
+
 ## Prerequisites
 
 - **Python 3.12+** (see `requires-python` in `pyproject.toml`)

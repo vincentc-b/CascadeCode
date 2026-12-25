@@ -379,7 +379,7 @@ code_epic_boot = element "epic: boot_epic" "Function" "Validates accepted activa
     }
 }
 
-code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
+code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor, role configuration and the Architect receipt for Manager handoff survive turns." {
     properties {
         "cascade.semanticId" "element.code.epic.state"
         "cascade.parent" "element.component.epic-team"
@@ -8331,7 +8331,7 @@ code_watchdog_team_observe = element "_observe" "Function" "Joins the owner, cur
     }
 }
 
-code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist lifecycle progress and admit one overdue exact role through the original queue and incident allowance." {
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Recheck a new Architect receipt or overdue obligation and admit the exact missing role through the original queue and incident allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-admit"
         "cascade.parent" "element.component.watchdog"
@@ -8841,7 +8841,7 @@ code_watchdog_epic_planning_observation = element "_observe_epic_planning" "Func
     }
 }
 
-code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Carries owner progress and high-water time across restart and delays admission until the inactivity threshold." {
+code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Preserve progress and clock safety across restart. A verified new Architect handoff can proceed before the idle threshold." {
     properties {
         "cascade.semanticId" "element.code.watchdog.lifecycle-progress"
         "cascade.parent" "element.component.watchdog"

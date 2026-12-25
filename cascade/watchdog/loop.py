@@ -127,10 +127,12 @@ def _consume_explicit_events(root: Path, *, force_work_queues: bool) -> None:
         deferred_kickoffs,
         deliver_queue_kickoffs,
         retry_failed_queue_kickoffs,
+        deliver_planning_handoffs,
     )
 
     with deferred_kickoffs():
         retry_failed_queue_kickoffs(root)
+        deliver_planning_handoffs(root)
 
     signature = _work_queue_signature(root)
     previous = _work_queue_signatures.get(root.resolve())

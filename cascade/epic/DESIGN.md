@@ -448,6 +448,13 @@ selects that role through [the Epic graph's input fence](graph.py).
 role's own plan, architecture and dependency-bound receipt. Ordinary graph
 input uses both roles. The scoped inquiry uses the shared provider meter.
 
+The [Architect node](graph.py) compares stored receipt identities before and
+after its turn following the Manager. Exactly one new Architect snapshot
+creates a checkpoint hint in [EpicGraphState](state.py). The Manager's next
+turn clears it. This makes an interrupted handoff recoverable without parsing
+chat or allowing one role to sign for the other. Older checkpoints retain
+the periodic fallback.
+
 ```mermaid
 sequenceDiagram
     participant Watchdog
@@ -456,7 +463,11 @@ sequenceDiagram
     participant Epic as Plan readiness and receipts
     participant Human
     Watchdog->>Epic: Read canonical plan, architecture and current roles
-    Watchdog->>Queue: Route one overdue missing-role inquiry
+    alt New Architect receipt after Manager turn
+        Watchdog->>Queue: Route one immediate Manager inquiry
+    else Idle recovery
+        Watchdog->>Queue: Route one overdue missing-role inquiry
+    end
     Queue->>Manager: Recheck and stage exact role input
     Manager->>Epic: Sign current revision with role authority
     Epic-->>Human: Approve plan is ready

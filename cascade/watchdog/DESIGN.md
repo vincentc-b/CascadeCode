@@ -1065,8 +1065,21 @@ setup, provider, approval, review or delivery prerequisite.
 The action ledger's `periodic_team_checks` collection retains one current
 observation per owner. Its `lifecycle` record identifies the obligation
 classification, last observed progress source, time and age, accountable role or
-blocker, last action and result, and next check. The first complete planning
+blocker, last action and result, and next check. For idle recovery, the first complete planning
 observation and each changed evidence generation start a 30-minute grace period.
+
+**Epic 066 planning handoff.** In a paired turn the Manager can encounter
+`architecture_publication_pending` just before the Architect publishes and
+signs. The Architect checkpoint names a newly written dependency evidence
+snapshot. [Event delivery](../workspace/kickoff.py) requests a recheck when
+the writer is idle, before the unchanged-queue shortcut. If the sole valid
+sign-off matches this snapshot and only the Manager is missing, the handoff
+is eligible immediately. The regular sweep can recover the checkpoint after
+a restart. The hint affects scheduling only and is excluded from the incident
+identity. Admission and execution still recheck ownership, plan, publication,
+dependencies, human gates, queue state, provider and budget. A repeated
+receipt or a role's chat reply cannot initiate a new handoff.
+
 A changed owner commit or ordinary queue input counts as progress. Dirty
 checkout evidence, live ownership and uncertain evidence defer admission. The
 clock high-water mark survives restart and prevents admission after rollback.

@@ -42,6 +42,7 @@ _COMMENT_QUEUE_TYPES = frozenset({"CommentPosted", "CommentReplied", "CommentRes
 _graph_locks: dict[str, threading.RLock] = {}
 _graph_queues: dict[str, "queue.Queue[Callable[[], None]]"] = {}
 _pending_queue_delivery: set[str] = set()
+_planning_handoffs: set[tuple[Path, str]] = set()
 _failed_queue_delivery: dict[tuple[Path, str], tuple[str, str | None, int, float]] = {}
 _registry_lock = threading.Lock()
 
@@ -85,6 +86,7 @@ def clear_kickoff_delivery_state() -> None:
 
     with _registry_lock:
         _pending_queue_delivery.clear()
+        _planning_handoffs.clear()
         _failed_queue_delivery.clear()
 
 
@@ -394,6 +396,30 @@ def kickoff_human_comment(doc_id: str, comment_id: str, *, root: Path) -> bool:
         )
     )
     return True
+
+
+def deliver_planning_handoffs(root: Path) -> None:
+    """Recheck completed planning turns after their graph writers release ownership."""
+    root = root.resolve()
+    with _registry_lock:
+        owners = [owner for repo, owner in _planning_handoffs if repo == root]
+    if not owners:
+        return
+    from cascade.watchdog.config import read_automation_config
+    from cascade.watchdog.team_delivery import reconcile_owner_delivery
+
+    if not read_automation_config(root).enabled:
+        return
+    for owner in sorted(owners):
+        if graph_turn_owner_is_live(owner):
+            continue
+        with _registry_lock:
+            _planning_handoffs.discard((root, owner))
+        try:
+            reconcile_owner_delivery(root, owner, handoff_only=True)
+        except Exception:
+            # The checkpoint remains available to the periodic planning sweep.
+            _log.exception("Unable to recheck planning handoff for %s", owner)
 
 
 def deliver_queue_kickoffs(root: Path) -> None:
@@ -1610,6 +1636,9 @@ def _invoke_role_turn(
         graph.invoke({}, config)
         after_snapshot = graph.get_state(config)
         after = after_snapshot.values or {}
+        if after.get("architect_handoff") or (snapshot.values or {}).get("architect_handoff"):
+            with _registry_lock:
+                _planning_handoffs.add((root.resolve(), work_id))
         new_messages = (after.get("messages") or [])[before:]
         from cascade.war_room.planning_transcript import append_planning_turn_to_chat
 

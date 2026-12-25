@@ -537,6 +537,13 @@ its checkpoint. The absence of a queue also permits the ordinary queue poll
 to bypass checkpoint access. Persisted recovery actions and eligible
 interrupted turns remain resumable through the owning graph.
 
+[deliver_planning_handoffs](kickoff.py) consumes coalesced hints per repository
+and Epic after role execution. The Watchdog event tick checks these even when
+the queue cursor has caught up. Disabled automation and live writers defer
+the check. The durable [Epic checkpoint](../epic/DESIGN.md#periodic-delivery-handoff)
+supports recovery if the process loses a hint. Only the existing owner
+inquiry can authorize a role turn.
+
 [deliver_queue_kickoffs](kickoff.py) selects active teams and teams named by
 pending durable recovery actions when their nonempty queue is ahead of its
 saved cursor. It checks queue sizes first and batches retained-delivery
