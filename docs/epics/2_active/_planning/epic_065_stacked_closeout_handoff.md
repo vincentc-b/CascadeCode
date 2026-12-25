@@ -3493,3 +3493,48 @@ gated by that receipt and every existing approval, provenance/current-authority,
 accepted merge-SHA CI, target-reachability, completion-event, Watchdog, F1-F5,
 recovery-authorization, UI/native-navigation, live-GitHub, human-review and
 accepted-CI obligation. Release the parent turn for child delivery.
+
+
+## Manager checkpoint: completed Feature delivery retains verification gaps
+
+Applied the supplied frugal-engineering, product-manager and design contracts.
+Canonical `read_doc` retains Epic plan
+`2c2353d518196b1ed90c965484051360061cc423`. `supervise_child` now reports
+Feature 006 completed with no incidents. Historical evidence returns completed
+Feature revision `875ba8ee6db035df8fe3eac7006fb43bddc1e812` linked to PR #383;
+its reconciliation receipt is unavailable. Completion establishes child delivery,
+not satisfaction of the outstanding Epic acceptance obligations.
+
+Read-only review of verifier report
+`174d2925436173d125211fd1b2672891aef5e5b6:docs/task_artifacts/task_065_006_002_verification.md`
+confirms tested pair `4e60e0d01c59b8212686d45c6f2fa1b3479f259c` /
+`ca0f7868a155de9bcf27f10bca149a27f463c9bb`, rather than requested implementation
+`9b2efb1cfada23b22d781aea2d40e5c2b8806c70` /
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`. Git confirms only Task records
+differ. The explicit independent exact-pair acceptance remains open. The report
+records 39 focused passes, supplemental 10 passes and one fixture GitError before
+the duplicate-completion assertion, plus one passing browser navigation journey.
+Those are reported results, not checks repeated by this planning role. The
+report commit is not yet an ancestor of the Epic checkout.
+
+Queued `epic_065:epic065-manager-verifier-pin-gap-174d292` to Feature 006.
+The message requests supported independent exact-pair verification, disposition
+of `tests/test_completion_rollup_integration.py::test_repeated_advance_work_does_not_duplicate_completion_events`,
+committed evidence and integration/review receipts, or a precise supported-path
+refusal. Preserve completed records; do not duplicate implementation or weaken
+production. Any material corrective scope follows normal approval.
+
+Architecture review relies on the preceding integrated-diff reconciliation and
+the independent report's source-contract and navigation evidence. This checkpoint
+changes no product or architecture bytes. Existing landscape/context actors,
+container/data boundaries, component interfaces, native Boss Function anchors and
+supplementary persistence/restart flows still describe the in-place selectors.
+No DESIGN/C4 edit is warranted. No runtime checks were duplicated; the delegated
+independent exact-pair check remains with its owner.
+
+Current owner: Feature 006 Lead/Architect and supervisor for evidence disposition
+and integration. Epic publication is ineligible while exact-pair verification and
+existing acceptance obligations remain open. Preserve exact approval, provenance,
+current authority, merge-SHA CI, target reachability, completion-event, Watchdog,
+F1-F5, recovery authorization, UI/native navigation, live forge and human gates.
+No new human decision is requested. Release the parent turn for owner delivery.
