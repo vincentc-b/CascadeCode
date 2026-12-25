@@ -3459,3 +3459,37 @@ F1-F5, recovery-authorization, UI/native-navigation, live-GitHub, human-review
 and accepted-CI gate. No scope or acceptance change. Release the parent turn for
 child delivery; ETA depends on independent results and review. `git diff --check`
 passed before this checkpoint edit.
+
+## Architect checkpoint: exact-candidate architecture reconciliation complete
+
+Canonical inspection still reports Feature 006 active and incident-free while
+its independent Task 002 receipt is pending. The integrated correction remains
+`9b2efb1cfada23b22d781aea2d40e5c2b8806c70`, tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`. Its first-parent product change is
+confined to `cascade/boss/rollup.py`, with focused coverage in
+`tests/boss/test_rollup.py` and
+`tests/watchdog/test_parent_lifecycle_postcheck.py`.
+
+Read-only source reconciliation confirms both affected selectors now choose the
+greatest scoped repair generation before interpreting its phase. A terminal
+`superseded_unexecuted` generation therefore fences older waiting generations,
+while original-review acceptance still requires fresh exact source, target,
+accepted merge and green post-merge CI evidence. This matches
+`cascade/boss/DESIGN.md` requirement `REQ-BOSS-CLOSEOUT-001` and its current
+greatest-generation/restart flow. The native `cascade-boss-code` view already
+contains the unchanged source anchors `current_feature_obligation` and
+`_current_open_review_postcheck_matches`. No actors, systems, runtime or data
+boundaries, component ownership, interface, persistent schema, recovery flow or
+source symbol changed, so the Feature's terminal `no_diagram_change` publication
+remains accurate and neither DESIGN.md nor C4 needs an implementation update.
+
+Queued `epic_065:epic065-architect-feat006-verification-receipt` to Feature 006,
+requesting Task 002's exact tested commit/tree, bounded independent results,
+negative/refusal coverage, report identity and canonical Feature completion
+receipt. Runtime tests, rendering and navigation were not duplicated while that
+independent verifier is active. Current owner is Feature 006's verifier, then its
+Lead/Architect and supervisor for evidence integration. Epic publication remains
+gated by that receipt and every existing approval, provenance/current-authority,
+accepted merge-SHA CI, target-reachability, completion-event, Watchdog, F1-F5,
+recovery-authorization, UI/native-navigation, live-GitHub, human-review and
+accepted-CI obligation. Release the parent turn for child delivery.
