@@ -342,9 +342,6 @@ def _current_open_review_postcheck_matches(
         action
         for action in feature_repair_actions(feature_id, root=root)
         if action.get("repair_route") == "open_review"
-        and not str(action.get("phase") or "").startswith(
-            ("blocked", "refused", "superseded")
-        )
     ]
     from cascade.review import review_record_for_feature
 
@@ -354,47 +351,52 @@ def _current_open_review_postcheck_matches(
         if isinstance(record, dict)
         else None
     )
-    if not candidates and not external:
+    # A terminal row still fences every earlier generation.
+    current = max(candidates, key=lambda row: int(row.get("generation") or 0), default=None)
+    if current is None and not external:
         return True
-    current = (
-        max(candidates, key=lambda row: int(row.get("generation") or 0))
-        if candidates
-        else None
-    )
+    if current is None or current.get("phase") == "superseded_unexecuted":
+        if not isinstance(postcheck, dict) or not isinstance(record, dict):
+            return False
+        ci = postcheck.get("post_merge_ci")
+        return bool(
+            postcheck.get("verified") is True
+            and not record.get("acceptance_wait")
+            and postcheck.get("reason") == "accepted_original_review_proven"
+            and postcheck.get("feature_id") == feature_id
+            and postcheck.get("repair_action_id") is None
+            and postcheck.get("repair_generation") == (record.get("current_generation") or 0)
+            and postcheck.get("source_head")
+            and postcheck["source_head"] == record.get("accepted_source_head")
+            and postcheck.get("target_head")
+            and postcheck["target_head"] == record.get("observed_target_sha")
+            and postcheck.get("accepted_merge_sha")
+            and postcheck["accepted_merge_sha"] == record.get("accepted_merge_sha")
+            and isinstance(ci, Mapping)
+            and ci.get("merge_sha") == postcheck["accepted_merge_sha"]
+            and ci.get("observed_target_sha") == postcheck["target_head"]
+            and ci.get("state") == "green"
+        )
     return bool(
         isinstance(postcheck, dict)
         and postcheck.get("verified") is True
-        and (
-            (
-                current is not None
-                and current.get("phase") == "verified"
-                and postcheck.get("repair_action_id") == current.get("action_id")
-                and postcheck.get("repair_generation") == current.get("generation")
-                and isinstance(record, dict)
-                and record.get("current_generation") == current.get("generation")
-                and record.get("action_id") == current.get("action_id")
-                and postcheck.get("checked_source_head") == record.get("accepted_source_head")
-                and postcheck.get("source_head") == record.get("accepted_source_head")
-                and postcheck.get("target_head") == record.get("observed_target_sha")
-                and isinstance(postcheck.get("post_merge_ci"), Mapping)
-                and postcheck["post_merge_ci"].get("merge_sha") == record.get("accepted_merge_sha")
-                and postcheck["post_merge_ci"].get("observed_target_sha") == record.get("observed_target_sha")
-                and postcheck["post_merge_ci"].get("state") == "green"
-                and not record.get("acceptance_wait")
-                and postcheck.get("accepted_merge_sha") == record.get("accepted_merge_sha")
-                and record.get("url") == current.get("review_url")
-                and record.get("target_branch") == current.get("target_ref")
-            )
-            or (
-                current is None
-                and postcheck.get("repair_action_id") is None
-                and isinstance(record, dict)
-                and postcheck.get("accepted_merge_sha")
-                == record.get("accepted_merge_sha")
-                and postcheck.get("source_head")
-                == record.get("accepted_source_head")
-            )
-        )
+        and current.get("phase") == "verified"
+        and postcheck.get("repair_action_id") == current.get("action_id")
+        and postcheck.get("repair_generation") == current.get("generation")
+        and isinstance(record, dict)
+        and record.get("current_generation") == current.get("generation")
+        and record.get("action_id") == current.get("action_id")
+        and postcheck.get("checked_source_head") == record.get("accepted_source_head")
+        and postcheck.get("source_head") == record.get("accepted_source_head")
+        and postcheck.get("target_head") == record.get("observed_target_sha")
+        and isinstance(postcheck.get("post_merge_ci"), Mapping)
+        and postcheck["post_merge_ci"].get("merge_sha") == record.get("accepted_merge_sha")
+        and postcheck["post_merge_ci"].get("observed_target_sha") == record.get("observed_target_sha")
+        and postcheck["post_merge_ci"].get("state") == "green"
+        and not record.get("acceptance_wait")
+        and postcheck.get("accepted_merge_sha") == record.get("accepted_merge_sha")
+        and record.get("url") == current.get("review_url")
+        and record.get("target_branch") == current.get("target_ref")
     )
 
 
@@ -501,15 +503,10 @@ def current_feature_obligation(
     delivery = feature_delivery_view(feature_id, root=repo)
     delivery_generation = int(delivery.get("generation") or 0)
     actions = feature_repair_actions(feature_id, root=root)
-    latest_generation = max((int(action.get("generation") or 0) for action in actions), default=0)
-    live = [
-        action
-        for action in actions
-        if not (action.get("phase") == "waiting" and int(action.get("generation") or 0) < latest_generation)
-        and action.get("phase") not in {"verified", "blocked", "superseded"}
-        and not str(action.get("phase") or "").startswith(("blocked", "superseded"))
-    ]
-    if not live:
+    current = max(actions, key=lambda row: int(row.get("generation") or 0), default=None)
+    if current is None or current.get("phase") == "verified" or str(
+        current.get("phase") or ""
+    ).startswith(("blocked", "superseded")):
         if delivery.get("phase") in {
             "verified_integrated",
             "terminal_cancelled",
@@ -533,7 +530,6 @@ def current_feature_obligation(
             delivery_generation,
             str(delivery.get("blocker") or "delivery_evidence_missing"),
         )
-    current = max(live, key=lambda row: int(row.get("generation") or 0))
     generation = int(current.get("generation") or 0)
     if current.get("repair_route") == "open_review":
         from cascade.feature.repair import reconcile_feature_repair_delivery
@@ -561,11 +557,7 @@ def current_feature_obligation(
         current = reconcile_feature_repair_delivery(feature_id, root=repo) or current
         if current.get("delivery_prerequisite"):
             return CurrentFeatureObligation(False, generation, current["delivery_prerequisite"])
-        live = [current if action["action_id"] == current["action_id"] else action for action in live]
-    if any(
-        action.get("phase") in {"prepared", "authority_recorded", "parent_enabled"}
-        for action in live
-    ):
+    if current.get("phase") in {"prepared", "authority_recorded", "parent_enabled"}:
         return CurrentFeatureObligation(False, generation, "admission is not persisted")
     board = board or merged_board(repo)
     child_ids = _child_task_ids(feature_id, board)
