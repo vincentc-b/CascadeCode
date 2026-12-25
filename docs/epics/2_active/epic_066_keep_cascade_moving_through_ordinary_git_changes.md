@@ -126,6 +126,10 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
 
 - 2026-12-13 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-25 · Epic Architect · **Macro-architecture**
+  Chose Prove cross-lineage equivalence at each consuming lifecycle gate and retain original approval, action and review identities..
+  Rationale: A single Git ancestry check cannot establish plan scope, Task deliverables, architecture lineage or accepted merge checks. Existing gate owners and durable receipts can compare their own decision inputs without introducing another authority store.
+  Honors: The epic success criteria for equivalent external changes, exact-head publication, restart, preserved operator bytes and smallest necessary revalidation..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
