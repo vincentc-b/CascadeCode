@@ -4,7 +4,8 @@ title: Keep Cascade moving through ordinary Git changes
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_066_001
 depends_on: []
 owners:
 - epic_manager
@@ -102,6 +103,7 @@ Build on Epic 064's operator checkout preservation and recovery and Epic 065's o
 The canonical dependency manifest revision 1 pins the existing Git 2.34.1, Python 3.12.8, pytest 9.0.3, PyYAML 6.0.3, LangGraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1 and cursor-sdk 1.0.37 in the identified host environment. Bounded read-only checks passed; no installation was performed. Informational package review remains incomplete because native Ubuntu and Conda tools are outside its PyPI-wheel resolver. Feature execution must use the canonical dependency gates and must not infer installation authority from this plan.
 
 ## Feature breakdown
+- feat_066_001
 
 1. **Cross-lineage equivalence.** Compare plan, approval, dispatch, architecture and delivery decision inputs across pulls, merges, rebases and cherry-picks. Retain provenance through restart and invalidate only changed material. Deliver source-linked gate updates and an isolated system journey.
 2. **Managed-stack convergence.** Reconcile lifecycle-only divergence and unique covering bases; preserve all dependencies and both predecessor histories through Task delivery and Feature publication. Exercise the four-Feature journey, interruptions, active writers, dirty work and product conflicts.
