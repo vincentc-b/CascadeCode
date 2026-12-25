@@ -2,9 +2,11 @@
 id: feat_065_006
 title: Select the latest repair generation before terminal-phase interpretation
 tier: feature
-status: backlog
+status: active
 parent: epic_065
-children: []
+children:
+- task_065_006_001
+- task_065_006_002
 depends_on:
 - feat_065_002
 - feat_065_005
@@ -12,7 +14,7 @@ owners:
 - feature_lead
 - feature_architect
 skills: []
-parent_rev: null
+parent_rev: 2c2353d518196b1ed90c965484051360061cc423
 created: '2026-12-24'
 updated: '2026-12-25'
 provider: codex
@@ -53,8 +55,6 @@ approved_at: '2026-12-25T01:28:44.886310+00:00'
 
 epic_065
 
-## Scope
-
 ## Objective
 
 Correct Boss closeout selection so the greatest durable open-review repair generation is selected before its phase is interpreted. A terminal `superseded_unexecuted` generation must remain authoritative history and must not allow an older waiting generation to reappear as the current obligation.
@@ -91,27 +91,42 @@ Implementation Task first, independent read-only verification Task second. Do no
 
 ## Data structures
 
-TBD.
+Read feature_repair_actions by Feature within the lifecycle fence. Compare numeric generation across all relevant rows, retaining action_id, repair_route and phase together. Keep review registry pins, delivery view, independent Watchdog receipt and completion event separate. No ledger writes or new fields.
 
 ## API contracts
 
-TBD.
+Keep both signatures and bool/CurrentFeatureObligation outputs. The postcheck scopes to open_review. Preserve other delivery routes in the obligation projection. A terminal disposition removes execution work only. Preserve verified repair identity checks and the existing no-repair path. Only fresh independent original proof can support original closure. Preserve completion-event recovery without treating a missing event as completed.
 
 ## Logic flow
 
-```mermaid
-flowchart TD
-  A[Start] --> B[End]
-```
+1. Capture baseline commit, tree, loaded module path and observed results. Postcheck filters superseded rows before max. Obligation already excludes older waiting rows but filters other phases across history. Document which symptom reproduces in each selector.
+2. Select maximum before testing eligibility. An active latest action retains its own gates. After generation 2 supersedes, refuse generation 1 with repair_generation_superseded and require accepted_original_review_proven for original closure. Exercise ordinary verified repair and original success.
+3. Reopen durable state and replay stale callbacks in both input orders. Refuse mismatched proof before effects. Check idempotent completion and unchanged action history.
 
 ## Task breakdown
+- task_065_006_002
+- task_065_006_001
 
-_(empty — Feature Team mints tasks after dispatch)_
+1. Implementation owner corrects both projections in place and adds focused regression tests.
+2. Independent verifier depends on integrated implementation and records exact candidate evidence. Any candidate change invalidates that evidence.
+
+## Architecture review
+
+Under dec_049 propose no_diagram_change. Reviewed cascade/DESIGN.md and cascade/{boss,feature,watchdog}/DESIGN.md against architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{workspace,model,views}.dsl. cascade-landscape and cascade-context retain actors and external review responsibility. cascade-containers retains repository persistence and service execution. cascade-team-components retains Boss consumption of Feature actions and Watchdog receipts. cascade-boss-code retains code_boss_obligation and code_boss_repair_postcheck_gate as functions in cascade/boss/rollup.py. Feature and Watchdog Code views keep the same producer contracts. Boss DESIGN already specifies fresh original evidence after supersession and restart fencing. Existing Feature disposition and Watchdog proof flows cover replay. Implementation owner reconciles any new or moved symbols with native views, source contract and owning designs before delivery. Independent verifier checks links, component ownership, source validation, supported render and Explore through Code, Level up, deep link and pinned source, recording gaps. Architecture publication belongs to Feature Architect before dispatch.
 
 ## Risks & upward questions
 
-None.
+A stale runtime can disagree with the checkout. Report exact source and evidence to the Epic before recovery. Keep all Epic holds in force.
 
 ## Decision log
 
 None yet.
+
+- `dec_001` · 2026-12-25 · Feature Lead · **Architecture impact inventory**
+  Chose no_diagram_change for the in-place Boss selector correction.
+  Rationale: Both native Function nodes resolve to existing rollup entry points. Ordering ledger reads before phase checks implements the documented restart contract with identical actors, stores, interfaces and receipt owners. Boss DESIGN already requires fresh original proof after supersession.
+  Honors: epic_065 dec_049.
+
+## Closeout
+
+Completed child work: `task_065_006_001` (Select the latest durable generation in both Boss closeout paths), `task_065_006_002` (Independently verify Boss closeout on the exact integrated Feature commit and tree).
