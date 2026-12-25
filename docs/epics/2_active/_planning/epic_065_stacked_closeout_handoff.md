@@ -3426,3 +3426,36 @@ and every existing exact approval, provenance/current-authority, accepted
 merge-SHA CI, target reachability, completion event, Watchdog postcheck, F1-F5,
 recovery authorization, UI/native-navigation, live-GitHub, human-review and
 accepted-CI obligation. Release the parent turn for verifier delivery.
+
+## Manager checkpoint: integrated correction awaits independent receipt
+
+Canonical `read_doc` retains Epic plan
+`2c2353d518196b1ed90c965484051360061cc423`; `supervise_child` confirms Feature
+006 active with no incidents. Read-only Git confirms integration
+`9b2efb1cfada23b22d781aea2d40e5c2b8806c70`, tree
+`36eedd2239ca683d362804d884a5c82c5d7e9d85`, is in Epic ancestry. Its
+first-parent diff changes only `cascade/boss/rollup.py` and the two reported
+Boss/Watchdog regression files (+143/-55). Independent Task 002 remains the
+next evidence owner; this checkpoint does not claim its results.
+
+Queued `epic_065:epic_065:manager-integrated-9b2efb1-independent-checkpoint`
+to Feature 006 with exact-candidate/report requirements, mixed-generation and
+restart/replay controls, missing/stale/wrong-route/failed-CI refusals, limitations
+and subsequent canonical Feature review/completion receipts. The tool returned
+`enqueued`. No duplicate execution, recovery or premature publication requested.
+
+Reviewed the existing Boss DESIGN postcheck, greatest-generation, accepted-review
+and restart contracts and the preceding Architect reconciliation. This handoff
+changes no implementation or architecture. Existing landscape/context,
+containers, components, native Code anchors and supplementary flows still cover
+the correction; no DESIGN/C4 edit is warranted. Runtime tests and rendered
+navigation were not duplicated while independent verification is active.
+
+Current owner: Feature 006 independent verifier, then its Lead/Architect and
+supervisor for reviewed evidence integration. Epic reconciliation/publication
+can be retried when eligible, preserving every exact approval, provenance/current
+authority, accepted merge-SHA CI, target reachability, completion-event, Watchdog,
+F1-F5, recovery-authorization, UI/native-navigation, live-GitHub, human-review
+and accepted-CI gate. No scope or acceptance change. Release the parent turn for
+child delivery; ETA depends on independent results and review. `git diff --check`
+passed before this checkpoint edit.
