@@ -12,7 +12,7 @@ owners:
 - feature_lead
 - feature_architect
 skills: []
-parent_rev: null
+parent_rev: 2c2353d518196b1ed90c965484051360061cc423
 created: '2026-12-24'
 updated: '2026-12-25'
 provider: codex
