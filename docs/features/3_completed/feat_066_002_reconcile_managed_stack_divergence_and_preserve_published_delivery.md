@@ -2,7 +2,7 @@
 id: feat_066_002
 title: Reconcile managed stack divergence and preserve published delivery
 tier: feature
-status: active
+status: completed
 parent: epic_066
 children:
 - task_066_002_001
