@@ -471,7 +471,8 @@ def test_owned_inventory_replays_open_and_closed_originals_under_contention(tmp_
         if original["closed"]:
             assert stored["acceptance_wait"] == "restore_exact_merge_evidence"
 
-def test_stack_remote_move_and_deleted_ref_replay(tmp_path):
+
+def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch):
     import subprocess
 
     root = make_repo(tmp_path)
@@ -499,11 +500,46 @@ def test_stack_remote_move_and_deleted_ref_replay(tmp_path):
     git("push", "origin", f"{merge}:refs/heads/{target}")
     assert reconcile(snapshot)
     saved = review.review_record_for_feature("feat_002", root=root)["stacked_acceptance"]
+    parent = review._update_record(root, "feat_001", {"source_head": merge})
+    epic = "epic/epic_001"
+    git("push", "origin", f"{merge}:refs/heads/{epic}")
+    monkeypatch.setattr(review, "get_integration_worktree", lambda *args: SimpleNamespace(path=root))
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *args: merge)
     git("push", "origin", "--delete", target)
     assert reconcile(snapshot)
-    for change in ({"state": "open"}, {"url": "other"}, {"target_branch": "main"},
-                   {"source_revision": merge}, {"merge_sha": source}, {"target_revision": "f" * 40}):
+    stale = _accepted(child, source, merge)
+    stale["post_merge_ci"]["required_check_results"]["source_head"] = source
+    for change in ({"state": "open"}, {"state": "closed"}, {"url": "other"},
+                   {"target_branch": "main"}, {"source_revision": merge}, {"merge_sha": source},
+                   {"target_revision": "f" * 40}, {"post_merge_ci": None}, stale):
         assert not reconcile({**snapshot, **change})
-    assert review.review_record_for_feature("feat_002", root=root)["stacked_acceptance"] == saved
+        blocked = review.review_record_for_feature("feat_002", root=root)
+        assert blocked["acceptance_wait"] in {
+            "verify_original_merge", "refresh_stack_identity", "verify_stack_merge",
+        }
+        assert blocked["stacked_acceptance"] == saved
+        assert not blocked.get("completion_receipt")
     assert not git("ls-remote", "origin", f"refs/heads/{target}")
     assert not git("branch", "--list", target)
+
+    # The parent forge receipt can arrive before local lifecycle closeout.
+    assert review._accept_current_review_generation(
+        "feat_001", parent, _accepted(parent, merge, merge), root=root
+    )
+    assert not review.review_record_for_feature("feat_001", root=root).get("completion_receipt")
+    git("reset", "--soft", merge)
+    assert reconcile(snapshot)
+    held = review.review_record_for_feature("feat_002", root=root)
+    assert held["acceptance_wait"] == "complete_canonical_feature"
+    assert not review.stacked_release_current(held, "epic_001", root)
+
+    review._close_merged_feature_on_target("feat_002", held, trunk=root)
+    git("push", "origin", f"HEAD:refs/heads/{epic}")
+    assert reconcile(snapshot)
+    current = review.review_record_for_feature("feat_002", root=root)
+    assert current["stacked_acceptance"] == saved
+    assert current["completion_receipt"] == review._completion_identity(current)
+    assert reconcile(snapshot)
+    events, _ = review.read_events("epic_001", 0, root=root)
+    assert [e.payload["feature_id"] for e in events if e.type == "FeatureCompleted"] == ["feat_002"]
+    assert not git("ls-remote", "origin", f"refs/heads/{target}")

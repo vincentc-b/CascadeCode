@@ -129,3 +129,7 @@ The forge can report acceptance while local refs or board closure lag. Keep that
   Chose Propose source-linked stack target and merged-route Code nodes within existing Teams and Boss components; retain the current Watchdog and Workspace boundaries..
   Rationale: The recovery changes how original review evidence is reconciled under ref and target races, while the operator, forge, runtime, persistence owner and component responsibilities stay the same. The native Code views need exact entry points and failure/restart links for review.
   Honors: REQ-STACK-RECOVERY-001; REQ-BOSS-STACK-RECOVERY-001; REQ-WATCHDOG-STACK-OBSERVATION-001; REQ-WORKSPACE-STACK-002.
+
+## Closeout
+
+Completed child work: `task_066_003_001` (Prove original stacked review and reconcile target under ref races), `task_066_003_002` (Fence stacked review observation and release once to Epic), `task_066_003_003` (Verify stacked review recovery through mock forge and restart journey).

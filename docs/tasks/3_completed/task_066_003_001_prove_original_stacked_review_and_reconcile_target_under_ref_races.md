@@ -2,7 +2,7 @@
 id: task_066_003_001
 title: Prove original stacked review and reconcile target under ref races
 tier: task
-status: active
+status: completed
 parent: feat_066_003
 children: []
 depends_on: []

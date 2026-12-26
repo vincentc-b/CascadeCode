@@ -1134,7 +1134,7 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
 
 
 @pytest.mark.parametrize("family", [
-    "managed-stack", "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "stack-recovery", "managed-stack", "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
     "war-room-refresh", "delivery-performance", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
@@ -1188,7 +1188,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"managed-stack", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"stack-recovery", "managed-stack", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1224,7 +1224,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         warm = time.monotonic()
         cli_nodes = ()
         delivery_nodes = ()
-        if family == "managed-stack":
+        if family == "stack-recovery":
+            nodes = (
+                ("teams", "teams", "teams.review-target", "review_target_branch"),
+                ("boss", "boss", "boss.stacked-acceptance", "_reconcile_stacked_acceptance"),
+                ("watchdog", "watchdog", "watchdog.review-health", "reconcile_open_review_health"),
+                ("workspace", "workspace", "workspace.stack-objects", "stack_objects_current"),
+            )
+            war_room_nodes = ()
+        elif family == "managed-stack":
             nodes = (
                 ("teams", "teams", "teams.dispatch", "plan_feature_dispatch"),
                 ("teams", "teams", "teams.review-target", "review_target_branch"),

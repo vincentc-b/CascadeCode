@@ -2,7 +2,7 @@
 id: task_066_003_002
 title: Fence stacked review observation and release once to Epic
 tier: task
-status: backlog
+status: completed
 parent: feat_066_003
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/design/SKILL.md
-parent_rev: fcc1e1b39fffdb02427ff7c513fee3b866356b11
+parent_rev: bf47c266a8a3429823090ebff8a5f03f705d5cce
 created: '2026-12-26'
 updated: '2026-12-26'
 provider: codex
