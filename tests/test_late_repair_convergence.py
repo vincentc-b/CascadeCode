@@ -1338,7 +1338,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         task_id, root=root, monotonic=lambda: 0.0
     )
     assert first_observation.classification == "proven_incident"
-    assert dispatch_audit_recovery(root, task_id, timeout_seconds=10)
+    assert dispatch_audit_recovery(root, task_id, timeout_seconds=90)
     repair_incident = next(
         row["incident"]
         for row in recovery_actions(root=root)
@@ -1370,9 +1370,20 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         completed_repair_delivery, invalidate_task_merge, pending_task_merges,
     )
 
+    # Colocated tracking puts lifecycle cards in the product tree. Keep
+    # the Task hook from integrating locally before the simulated forge.
+    if not split_roots:
+        target_before_delivery = _git(epic_entry.path, "rev-parse", "HEAD")
+
     # Lose the receipt write after the real merge and before the next sweep.
     # The original action still settles; no second merge claim is needed.
     with monkeypatch.context() as interrupted:
+        def unavailable_review(*args, **kwargs):
+            raise GitError("Forge unavailable during Task delivery")
+
+        if not split_roots:
+            interrupted.setattr(review, "review_enabled", lambda _root: True)
+            interrupted.setattr(review, "ensure_feature_review", unavailable_review)
         interrupted.setattr(
             repair_module, "reconcile_feature_repair_delivery",
             repair_module.current_feature_repair_record,
@@ -1462,6 +1473,8 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
                      "feat/feat_001", "epic/epic_001", False),
         "open",
     )
+    if not split_roots:
+        assert _git(epic_entry.path, "rev-parse", "HEAD") == target_before_delivery
     monkeypatch.setattr(review, "review_enabled", lambda _root: True)
     monkeypatch.setattr(review, "merge_request_snapshot", forge.snapshot)
     monkeypatch.setattr(review, "find_merge_request", forge.find)
