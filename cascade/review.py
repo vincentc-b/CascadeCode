@@ -2470,6 +2470,11 @@ def _update_record(
                 and verified.get("merge_sha") == existing.get("accepted_merge_sha")
                 and verified.get("source_revision") == existing.get("accepted_source_head")):
                 changes = {**changes, "accepted_merge_identity": dict(verified)}
+        if (
+            changes.keys() == {"candidate_proof_required", "exact_candidate_proof"}
+            and all(existing.get(key) == value for key, value in changes.items())
+        ):
+            return dict(existing)
         updated = dict(existing)
         updated.update(changes)
         if "external_source_observations" in changes:

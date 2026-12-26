@@ -40,7 +40,7 @@ custom "cascade-epic-code" {
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
     include code_epic_readiness
-    include code_epic_signoff code_epic_current_signoffs
+    include code_epic_signoff code_epic_current_signoffs code_epic_canonical_plan_revision
     include code_epic_supersede_feature
     autoLayout lr
 }
@@ -59,6 +59,8 @@ custom "cascade-feature-code" {
     include code_feature_dirty_target_status
     include code_feature_mandatory_gates code_feature_repair_classification code_feature_admit_resume code_feature_prepare_open_review
     include code_feature_supersede_task
+    include code_feature_validate_feature_publication
+    include code_feature_record_dispatch_attempt
     include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
     include code_feature_validate_skills
     include code_feature_reconcile_delivery code_feature_late_original_delivery
@@ -324,6 +326,7 @@ custom "cascade-workspace-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
+    include code_workspace_same_delivery_commit
     include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
     include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_owner_lifecycle code_workspace_branch_update code_workspace_live_epic code_workspace_swe_session code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
@@ -331,7 +334,7 @@ custom "cascade-workspace-code" {
     include code_workspace_queue_ahead code_workspace_retained_features
     include code_workspace_mandatory_queue_refresh
     include code_workspace_operator_owner
-    include code_workspace_review_store code_workspace_planning_architecture code_workspace_epic_approval_transition
+    include code_workspace_review_store code_workspace_current_blob code_workspace_planning_architecture code_workspace_epic_approval_transition
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse

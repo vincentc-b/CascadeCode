@@ -238,3 +238,25 @@ def test_legacy_terminal_dirty_target_rearmed_only_after_clean_exact_pair(tmp_pa
     assert action["recovery_state"] == "completed"
     assert action["attempt_count"] == 2
     assert action["clean_target_rechecks"][0]["validation"] == evidence
+
+
+def test_rewritten_delivery_rejoins_original_validation(tmp_path):
+    from cascade.task.wiring import enqueue_validated_delivery
+
+    root, _, task = _delivery(tmp_path)
+    receipt = invoke_tool(
+        "task_001", "swe_run_tests",
+        {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+        root=root, feature_id="feat_001",
+    )["final_validation"]
+    _git(task.path, "commit", "--amend", "-m", "Clarify delivery")
+    assert _git(task.path, "rev-parse", "HEAD") != receipt["deliverable_sha"]
+    assert delivery_evidence_is_current("task_001", receipt, root=root)
+
+    assert enqueue_validated_delivery("task_001", root=root)
+    assert queued_delivery_evidence("task_001", root=root) == receipt
+    _git(task.path, "commit", "--amend", "-m", "Reassign\n\nCascade-Task: task_002")
+    assert not delivery_evidence_is_current("task_001", receipt, root=root)
+    (task.path / "implementation.py").write_text("value = 7\n")
+    _git(task.path, "commit", "--amend", "-am", "Changed delivery")
+    assert not delivery_evidence_is_current("task_001", receipt, root=root)

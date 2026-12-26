@@ -1179,3 +1179,13 @@ the failed admission. The [automation sweep](../automation.py) rechecks
 topology before repeating provider discovery for the same refusal. A changed
 result returns to normal dispatch under the lifecycle lock. The waiting
 Feature cannot prevent the sweep from considering independent work.
+
+## Delivery replay
+
+Under the lifecycle lock [dispatch_feature](dispatch.py) records the admitted
+board, approval, dependency, review, provider and base evidence through
+[record_dispatch_attempt](../feature/readiness_evidence.py). Repeated observations
+with complete current identities retain the attempt ID. The existing stacked
+selection binds the predecessor before checkout creation. [dispatch_task](dispatch.py)
+checks parent, lease, retry attempt and planning gates before emitting work.
+An active owner prevents a second boot. See `cascade-watchdog-code`.

@@ -1641,14 +1641,17 @@ when it enqueues or finishes work and enters or exits a model turn.
 uses that evidence to distinguish team activity from a saved checkpoint.
 The signal never starts a turn or grants dispatch authority.
 
-## Restored Feature plans
+## Equivalent planning snapshots
 
-**REQ-WORKSPACE-PLAN-RESTORE-001** permits a Feature planning check to reuse
+**REQ-WORKSPACE-PLAN-RESTORE-001** permits an Epic or Feature planning check to reuse
 the original pinned document when a later commit restores exactly the same
 bytes. The latest commit touching that path in the registered owner checkout
-must be the supplied revision and descend from the pin. The working document
+must be the supplied revision. Both commits must remain readable. The working document
 and index must agree with the checked commit. A changed body, approval field,
-symlink, missing pin or different lineage requires a fresh check.
+symlink or missing pin requires a fresh check.
+For independent histories, `_verify_current_blob` checks the owning HEAD,
+index and working bytes against each pinned design, contract and model source.
+The original review unit remains the restart reference.
 
 **DEC-WORKSPACE-PLAN-RESTORE-001** limits the exception to the planning gate
 in [architecture_review.py](architecture_review.py). It compares the whole
@@ -1681,3 +1684,21 @@ An aborted merge must leave the checkout free of merge state. If another
 writer advances HEAD during the abort, return `target_changed` and ask the
 owner to verify the new head. A failed recovery has no authority to reset
 another writer's commit, index or files.
+
+## Delivery replay
+
+[same_delivery_commit](branch_synchronization.py) uses Git without replacement
+objects to verify full commit IDs and compare trees, Task trailers and ordered parents for ordinary and
+two-parent delivery commits. [delivery_evidence_is_current](../task_rollup.py)
+requires the original Feature target and a clean Task checkout. Restart reads
+the queued receipt again. Missing objects or changed content require renewed
+validation. See `cascade-workspace-code`.
+
+```mermaid
+flowchart LR
+    Retry --> Heads{Clean and target current?}
+    Heads -->|yes| Proof{Exact source or equivalent tree and parents?}
+    Proof -->|yes| Queue[Reuse original queued receipt]
+    Heads -->|no| Wait[Resolve checkout or refresh validation]
+    Proof -->|no| Wait
+```

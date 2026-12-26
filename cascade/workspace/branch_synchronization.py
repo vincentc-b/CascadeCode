@@ -1193,6 +1193,28 @@ def merge_exact_lifecycle_candidate(
         return BranchSyncUpdateResult(ok=True, merge_sha=head_sha(checkout))
 
 
+def same_delivery_commit(repo: Path, original: str, current: str) -> bool:
+    """Prove a metadata rewrite without admitting a different integration history."""
+    import re
+
+    def signature(sha: str) -> tuple[list[str], str] | None:
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+            return None
+        result = _run(
+            ["--no-replace-objects", "show", "-s",
+             "--format=%H %T %P%n%(trailers:key=Cascade-Task,valueonly)", sha],
+            repo, check=False,
+        )
+        header, _, owners = result.stdout.partition("\n")
+        fields = header.split()
+        if result.returncode or len(fields) not in (3, 4) or fields[0] != sha:
+            return None
+        return fields[1:], owners.strip()
+
+    saved = signature(original)
+    return saved is not None and saved == signature(current)
+
+
 def _ref_commit(repo: Path, ref: str) -> str | None:
     result = _run(["rev-parse", "--verify", f"{ref}^{{commit}}"], repo, check=False)
     value = result.stdout.strip()

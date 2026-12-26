@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -24,6 +25,7 @@ from cascade.epic.plan_readiness import (
 from cascade.epic.planning_signoffs import (
     PlanSignOffError,
     canonical_plan_revision,
+    record_plan_sign_off,
     sign_off_epic_plan,
 )
 from tests.support import (
@@ -164,6 +166,30 @@ def test_both_sign_offs_enable_approval_and_read_model(board: Path) -> None:
     require_epic_plan_ready_for_approval("epic_001", root=board)
     approve_epic_plan("epic_001", root=board)
     assert epic_plan_approved("epic_001", root=board)
+
+
+def test_unavailable_plan_pin_identifies_role_and_recovery(board: Path) -> None:
+    missing = "f" * 40
+    record_plan_sign_off("epic_001", "epic_manager", missing, root=board)
+    readiness = compute_epic_plan_readiness("epic_001", root=board)
+    assert not readiness.can_approve_plan
+    blocker = next(b for b in readiness.blockers if b.code == "plan_provenance_unavailable")
+    assert missing in blocker.explanation
+    assert "epic_manager" in blocker.explanation
+    assert readiness.plan_revision in blocker.explanation
+
+
+def test_rewritten_plan_preserves_original_role_receipts(board: Path) -> None:
+    sign_off_both_planning_roles("epic_001", root=board)
+    before = compute_epic_plan_readiness("epic_001", root=board)
+    rewritten = subprocess.check_output(
+        ["git", "commit-tree", "HEAD^{tree}", "-m", "independent history"], cwd=board, text=True,
+    ).strip()
+    subprocess.run(["git", "reset", "--hard", rewritten], cwd=board, check=True)
+    after = compute_epic_plan_readiness("epic_001", root=board)
+    assert after.plan_revision == rewritten != before.plan_revision
+    assert after.sign_offs == before.sign_offs
+    assert after.can_approve_plan
 
 
 def test_revision_change_resets_readiness(board: Path) -> None:

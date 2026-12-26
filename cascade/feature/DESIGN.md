@@ -497,8 +497,9 @@ Feature's scope approval is current.
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
 scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
-parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
-scope mode also hashes the title. Dependency lifecycle state is not hashed, so
+parent, sorted frontmatter `depends_on` IDs, owners, accepted selection and provider/model configuration.
+A repeat write for the same approved time and matching decision digest retains the original receipt.
+Scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 
@@ -802,3 +803,13 @@ or its absence, and the observed stack target in one Git ref transaction.
 A concurrent change requires retry. Checkpoint inspection reads complete
 commit messages in one Git operation and still validates each Task trailer
 against its receipts. Existing repair publication retains its separate gate.
+
+## Delivery replay
+
+[prepare_feature_publication](publication.py) reuses normalized history after
+[validate_feature_publication](publication.py) resolves both commits, requires a
+unique merge base and checks owned trailers. A dirty checkout or moving ref
+requires the Feature owner to stabilize the checkout and retry. The review
+registry rechecks green operation evidence before retaining an identical
+[record_exact_candidate_proof](../review.py) binding. Acceptance still requires
+the observed merge and current checks. See `cascade-feature-code` and `cascade-teams-code`.

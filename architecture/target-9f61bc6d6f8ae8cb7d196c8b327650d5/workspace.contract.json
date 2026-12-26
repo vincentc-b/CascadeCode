@@ -1,5 +1,6 @@
 {
   "elements": [
+    {"dsl_identifier": "code_epic_canonical_plan_revision", "semantic_id": "element.code.epic.canonical-plan-revision", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_branch_retry", "semantic_id": "element.code.teams.branch-retry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_stacked_gap", "semantic_id": "element.code.teams.stacked-gap", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_completion_sweep", "semantic_id": "element.code.boss.completion-sweep", "fragment": "model.dsl"},
@@ -74,6 +75,8 @@
     {"dsl_identifier": "code_workspace_visual_error", "semantic_id": "element.code.workspace.visual-error", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_design_path", "semantic_id": "element.code.workspace.design-path", "fragment": "model.dsl"},
     {"dsl_identifier": "code_board_retain_publication_cancellations", "semantic_id": "element.code.board.retain-publication-cancellations", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_validate_feature_publication", "semantic_id": "element.code.feature.validate-feature-publication", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_record_dispatch_attempt", "semantic_id": "element.code.feature.record-dispatch-attempt", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_publication_retirements", "semantic_id": "element.code.feature.publication-retirements", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_publication_tail", "semantic_id": "element.code.feature.publication-tail", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_checkpoint_proof", "semantic_id": "element.code.feature.checkpoint-proof", "fragment": "model.dsl"},
@@ -116,6 +119,7 @@
     {"dsl_identifier": "code_epic_signoff", "semantic_id": "element.code.epic.signoff", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_readiness", "semantic_id": "element.code.epic.readiness", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_approved_epic_planning", "semantic_id": "element.code.watchdog.approved-epic-planning", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_current_blob", "semantic_id": "element.code.workspace.current-blob", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_epic_approval_transition", "semantic_id": "element.code.workspace.epic-approval-transition", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_operator_verification", "semantic_id": "element.code.dashboard.operator-verification", "fragment": "model.dsl"},
     {"dsl_identifier": "code_dashboard_work_delivery", "semantic_id": "element.code.dashboard.work-delivery", "fragment": "model.dsl"},
@@ -572,6 +576,7 @@
     {"dsl_identifier": "code_probe_command", "semantic_id": "element.code.probe.command", "fragment": "model.dsl"},
     {"dsl_identifier": "code_probe_workspace", "semantic_id": "element.code.probe.workspace", "fragment": "model.dsl"},
     {"dsl_identifier": "code_probe_lifecycle", "semantic_id": "element.code.probe.lifecycle", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_same_delivery_commit", "semantic_id": "element.code.workspace.same-delivery-commit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_ownership", "semantic_id": "element.code.workspace.ownership", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_store", "semantic_id": "element.code.workspace.store", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_closure", "semantic_id": "element.code.workspace.closure", "fragment": "model.dsl"},
@@ -668,10 +673,11 @@
     {"dsl_identifier": "code_watchdog_repair_task_authority", "semantic_id": "element.code.watchdog.repair-task-authority", "fragment": "model.dsl"}
   ],
   "fragments": [
-    {"path": "model.dsl", "owner": "feat_067_002"},
-    {"path": "views.dsl", "owner": "feat_067_002"}
+    {"path": "model.dsl", "owner": "feat_066_001"},
+    {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_epic_signoffs_plan_revision", "semantic_id": "relationship.code-epic-signoffs-plan-revision", "source": "code_epic_current_signoffs", "destination": "code_epic_canonical_plan_revision", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_teams_branch_retry_workspace", "semantic_id": "relationship.code-teams-branch-retry-workspace", "source": "code_teams_branch_retry", "destination": "code_workspace_branch_update", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_completion_sweep_reviews", "semantic_id": "relationship.code-boss-completion-sweep-reviews", "source": "code_boss_completion_sweep", "destination": "code_boss_reconcile", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_reconcile_stacked", "semantic_id": "relationship.code-boss-reconcile-stacked", "source": "code_boss_reconcile", "destination": "code_boss_stacked_acceptance", "fragment": "model.dsl"},
@@ -885,6 +891,7 @@
     {"dsl_identifier": "rel_watchdog_observe_approved_epic", "semantic_id": "relationship.watchdog-observe-approved-epic", "source": "code_watchdog_team_observe", "destination": "code_watchdog_approved_epic_planning", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_watchdog_approved_epic_architecture", "semantic_id": "relationship.watchdog-approved-epic-architecture", "source": "code_watchdog_approved_epic_planning", "destination": "code_workspace_planning_architecture", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_watchdog_approved_epic_signoffs", "semantic_id": "relationship.watchdog-approved-epic-signoffs", "source": "code_watchdog_approved_epic_planning", "destination": "code_epic_current_signoffs", "fragment": "model.dsl"},
+    {"dsl_identifier": "rel_workspace_planning_blob", "semantic_id": "relationship.workspace-planning-blob", "source": "code_workspace_planning_architecture", "destination": "code_workspace_current_blob", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_workspace_planning_approval_transition", "semantic_id": "relationship.workspace-planning-approval-transition", "source": "code_workspace_planning_architecture", "destination": "code_workspace_epic_approval_transition", "fragment": "model.dsl"},
     {"dsl_identifier": "http_operator_request_to_verification", "semantic_id": "relationship.http-operator-request-to-verification", "source": "code_http_operator_request", "destination": "code_dashboard_operator_verification", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_operator_summaries_to_verification", "semantic_id": "relationship.dashboard-operator-summaries-to-verification", "source": "code_dashboard_operator_request_summaries", "destination": "code_dashboard_operator_verification", "fragment": "model.dsl"},
@@ -1508,6 +1515,9 @@
     {"dsl_identifier": "code_workspace_retire_to_descendant_proof", "semantic_id": "relationship.code-workspace-retire-to-descendant-proof", "source": "code_workspace_retire", "destination": "code_workspace_descendant_proof", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_persist_to_descendant_proof", "semantic_id": "relationship.code-workspace-persist-to-descendant-proof", "source": "code_workspace_persist", "destination": "code_workspace_descendant_proof", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_preflight_to_registry", "semantic_id": "relationship.code-workspace-preflight-to-registry", "source": "code_workspace_preflight", "destination": "code_workspace_registry", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_feature_publication_retirements_to_code_feature_validate_feature_publication", "semantic_id": "relationship.code-feature-publication-retirements-to-code-feature-validate-feature-publication", "source": "code_feature_publication_retirements", "destination": "code_feature_validate_feature_publication", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_feature_retirement_dispatch_to_code_feature_record_dispatch_attempt", "semantic_id": "relationship.code-watchdog-feature-retirement-dispatch-to-code-feature-record-dispatch-attempt", "source": "code_watchdog_feature_retirement_dispatch", "destination": "code_feature_record_dispatch_attempt", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_evidence_to_code_workspace_same_delivery_commit", "semantic_id": "relationship.code-boss-evidence-to-code-workspace-same-delivery-commit", "source": "code_boss_evidence", "destination": "code_workspace_same_delivery_commit", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_merge_to_evidence", "semantic_id": "relationship.code-boss-merge-to-evidence", "source": "code_boss_merge", "destination": "code_boss_evidence", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_merge_to_lock", "semantic_id": "relationship.code-boss-merge-to-lock", "source": "code_boss_merge", "destination": "code_boss_lock", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_rollup_to_lock", "semantic_id": "relationship.code-boss-rollup-to-lock", "source": "code_boss_feature", "destination": "code_boss_lock", "fragment": "model.dsl"},
@@ -1636,5 +1646,5 @@
     {"key": "cascade-diagnostics-code", "fragment": "views.dsl"},
     {"key": "cascade-workspace-code", "fragment": "views.dsl"}
   ],
-  "workspace": {"source": "workspace.dsl", "owner": "feat_067_002"}
+  "workspace": {"source": "workspace.dsl", "owner": "feat_066_001"}
 }

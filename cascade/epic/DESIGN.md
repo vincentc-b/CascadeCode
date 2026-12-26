@@ -229,15 +229,19 @@ and split repository provenance. [Status projection fixtures](../../tests/epic/t
 
 [Plan readiness](plan_readiness.py) calls
 [`current_valid_sign_offs`](planning_signoffs.py) to determine which roles owe
-a receipt. The reader loads the persisted receipts for the canonical plan
-revision, checks dependency evidence, and filters by the current architecture
-unit when the caller supplies it. A receipt for a different plan revision
-supplies no readiness evidence after restart. The owning role writes its
+a receipt. [`canonical_plan_revision`](planning_signoffs.py) resolves the last
+commit touching the plan document when the caller supplies no revision. The
+reader accepts the signed revision or the same regular Git blob at the same
+plan path across histories, checks dependency evidence,
+and filters by the current architecture
+unit when the caller supplies it. Restart preserves the original role, revision and time.
+Changed or unreadable blobs leave the affected role owing a signature. The owning role writes its
 receipt through [`sign_off_epic_plan`](planning_signoffs.py). The [approval
 service](../approvals.py) checks readiness again when the operator approves.
 
 The [native C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-show the receipt reader in `cascade-epic-code`. The
+show the receipt reader and canonical plan revision resolver in
+`cascade-epic-code`. The
 [sign-off tests](../../tests/epic/test_planning_signoffs.py) exercise receipt
 invalidation and the approval boundary.
 

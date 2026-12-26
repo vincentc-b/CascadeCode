@@ -382,13 +382,17 @@ def validate_feature_publication(
 
     root = Path(source_root).resolve()
     _require_clean(root)
-    merge_base = _git(root, "merge-base", base_ref, source_ref, check=False)
+    tip = _git(root, "rev-parse", "--verify", f"{source_ref}^{{commit}}").stdout.strip()
+    base = _git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}").stdout.strip()
+    merge_base = _git(root, "merge-base", "--all", base, tip, check=False)
     if merge_base.returncode != 0 or not merge_base.stdout.strip():
         raise GitError(f"{source_ref} has no merge base with {base_ref}")
+    if len(merge_base.stdout.split()) != 1:
+        raise GitError(f"{feature_id}: resolve ambiguous publication base for {source_ref} and {base_ref}")
     base_sha = merge_base.stdout.strip()
     commits = tuple(
         line
-        for line in _git(root, "rev-list", "--reverse", f"{base_sha}..{source_ref}").stdout.splitlines()
+        for line in _git(root, "rev-list", "--reverse", f"{base_sha}..{tip}").stdout.splitlines()
         if line
     )
     trailer_ids = tuple(normalized_task_commit_id(root, sha) for sha in commits)
@@ -399,9 +403,15 @@ def validate_feature_publication(
             "feature publication task mismatch: "
             f"expected {sorted(expected_task_ids)}, found {sorted(trailer_ids)}"
         )
+    _require_clean(root)
+    if (
+        _git(root, "rev-parse", "--verify", f"{source_ref}^{{commit}}").stdout.strip() != tip
+        or _git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}").stdout.strip() != base
+    ):
+        raise GitError(f"{feature_id}: publication refs moved, retry validation of {source_ref} and {base_ref}")
     return PublicationHistory(
         base_sha=base_sha,
-        tip_sha=_git(root, "rev-parse", source_ref).stdout.strip(),
+        tip_sha=tip,
         task_ids=trailer_ids,
         commits=commits,
     )
@@ -497,7 +507,14 @@ def _validated_receipt_deliverable(root: Path, task_id: str, branch: str, *, agg
         return None
     if not _commit_exists(root, validated_sha) or not _commit_exists(root, feature_base_sha):
         return None
-    if not _is_ancestor(root, validated_sha, branch) or not _is_ancestor(root, validated_sha, "HEAD"):
+    if not _is_ancestor(root, validated_sha, branch):
+        from cascade.workspace.branch_synchronization import same_delivery_commit
+
+        live = _git(root, "rev-parse", "--verify", branch).stdout.strip()
+        if not same_delivery_commit(root, validated_sha, live):
+            return None
+        validated_sha = live
+    if not _is_ancestor(root, validated_sha, "HEAD"):
         return None
 
     if aggregate:

@@ -132,6 +132,14 @@ def test_approval_evidence_is_bound_to_current_plan_body(tmp_path: Path) -> None
     assert approval_evidence(doc.meta, root=root)[0] == "current"
 
     changed = read_doc("feat_001", root=root)
+    changed.meta.approved_at = None
+    assert approval_evidence(changed.meta, root=root)[0] == "unknown"
+    changed = read_doc("feat_001", root=root)
+    changed.meta.owners.append("different-owner")
+    write_doc(changed, root=root)
+    assert approval_evidence(changed.meta, root=root)[0] == "stale"
+    write_doc(doc, root=root)
+    changed = read_doc("feat_001", root=root)
     changed.body = changed.body.replace("## Scope", "## Scope\n\nPlan scope changed.")
     write_doc(changed, root=root)
     assert approval_evidence(changed.meta, root=root)[0] == "stale"
@@ -167,6 +175,7 @@ def test_approval_survives_planning_handoffs_but_not_scope_changes(tmp_path: Pat
         doc.body = doc.body.replace(f"## {heading}", f"## {heading}\n\nUpstream handoff.")
         write_doc(doc, root=root)
         assert approval_evidence(doc.meta, root=root) == accepted
+        write_approval_evidence(doc.meta, root=root)
         assert doc.meta.approved_at == timestamp
         assert ledger.read_bytes() == original
 
@@ -268,3 +277,21 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     delivered.body += "\nAnother requirement.\n"
     write_doc(delivered, root=root)
     assert approval_evidence(delivered.meta, root=root)[0] == "stale"
+
+
+def test_dispatch_replay_preserves_attempt_until_provider_changes(tmp_path):
+    from cascade.feature.readiness_evidence import SOURCES, record_dispatch_attempt
+
+    revisions = dict.fromkeys(SOURCES, "admitted")
+    states = dict.fromkeys(SOURCES, "current")
+
+    def observe():
+        return record_dispatch_attempt(
+            "feat_001", root=tmp_path, outcome="started", reason_code=None, detail=None,
+            source_revisions=revisions, source_states=states,
+        )
+
+    original = observe()
+    assert observe() == original
+    revisions["provider"] = "renewed"
+    assert observe()["sequence"] == original["sequence"] + 1

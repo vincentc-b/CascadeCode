@@ -14,7 +14,7 @@ from cascade.task.execution import execution_view
 from cascade.task.io_tools import swe_write
 from cascade.task.git_tools import swe_commit, swe_run_tests
 from cascade.task.wiring import on_tests_finished
-from cascade.task_rollup import pending_task_merges, queued_delivery_evidence
+from cascade.task_rollup import delivery_evidence_is_current, pending_task_merges, queued_delivery_evidence
 from cascade.boss.rollup import try_complete_feature
 from cascade.boss.epic_complete import reset_epic_close_prompt_surfaces
 from cascade.completion_reconcile import reconcile_completion_with_prompts
@@ -211,7 +211,7 @@ def _install_epic_review_observation(monkeypatch, scenario) -> dict[str, dict]:
     return forge
 
 
-def _scripted_swe(scenario, task_id: str, *, rel: str) -> None:
+def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False) -> None:
     """Replace only the SWE decisions. Use real commits, validation and queued delivery."""
     root = scenario.root
     run = get_task_run(task_id)
@@ -245,6 +245,30 @@ def _scripted_swe(scenario, task_id: str, *, rel: str) -> None:
     assert green["final_validation"]["deliverable_sha"] == head
     assert queued_delivery_evidence(task_id, root=root) == green["final_validation"]
     assert task_id in pending_task_merges(root)
+    if replay:
+        checkout = run.worktree
+        parent = _git(checkout, "rev-parse", "HEAD^")
+        # Replay the tested patch onto its original base in a disposable peer.
+        peer = root.parent / "rewrite"
+        _git(root, "worktree", "add", "--detach", str(peer), parent)
+        try:
+            _git(peer, "cherry-pick", "-x", head)
+            _git(peer, "rebase", "--force-rebase", "--exec",
+                 "git commit --amend -C HEAD --trailer 'Replay: verified'", parent)
+            rewritten = _git(peer, "rev-parse", "HEAD")
+        finally:
+            _git(root, "worktree", "remove", str(peer))
+        assert rewritten != head
+        assert _git(root, "rev-parse", rewritten + "^{tree}") == _git(root, "rev-parse", head + "^{tree}")
+        _git(checkout, "reset", "--hard", parent)
+        _git(checkout, "merge", "--no-ff", "-m", "Different parents", rewritten)
+        assert _git(checkout, "rev-parse", "HEAD^{tree}") == _git(root, "rev-parse", head + "^{tree}")
+        assert not delivery_evidence_is_current(task_id, green["final_validation"], root=root)
+        _git(checkout, "reset", "--hard", parent)
+        _git(checkout, "pull", "--ff-only", str(root), rewritten)
+        reset_automation_memory()
+        assert queued_delivery_evidence(task_id, root=root) == green["final_validation"]
+        assert pending_task_merges(root) == {task_id}
     advance_work(root)
     assert task_id not in pending_task_merges(root)
     assert read_doc(task_id, root=root).meta.status == "completed"
@@ -286,7 +310,7 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert ids.feature_follow in backlog_feature_ids
 
     # Task merge opens review; terminal feature rollup stays blocked on the open MR.
-    _scripted_swe(scenario, ids.task_gate, rel="gate.txt")
+    _scripted_swe(scenario, ids.task_gate, rel="gate.txt", replay=True)
     reconcile_completion_with_prompts(root=root)
     gate = read_doc(ids.feature_gate, root=root)
     assert gate.meta.status == "completed"
@@ -296,6 +320,11 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert follow_feature_blocked_in_backlog(scenario)
     assert ready_to_plan_event_count(ids.feature_follow, root=root) == 0
 
+    original_review = review.review_record_for_feature(ids.feature_gate, root=root)
+    reset_automation_memory()
+    reconcile_completion_with_prompts(root=root)
+    assert review.review_record_for_feature(ids.feature_gate, root=root) == original_review
+    assert task_dispatched_count(ids.task_gate, root=root) == 1
     gate_rollup = _close_feature_review_and_rollup(scenario, ids.feature_gate, forge)
     assert gate_rollup["features"] == [ids.feature_gate]
     assert feature_completed_count(ids.epic, ids.feature_gate, root=root) == 1

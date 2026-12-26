@@ -72,6 +72,10 @@ def _revision(doc: WorkDoc, *, scope: bool = False) -> str:
         "reasoning": meta.reasoning,
         "flex_mode": meta.flex_mode,
     }
+    if meta.owners:
+        value["owners"] = sorted(meta.owners)
+    if meta.accepted_selection is not None:
+        value["accepted_selection"] = meta.accepted_selection
     if scope:
         value["title"] = meta.title
     return digest(value)
@@ -122,6 +126,12 @@ def write_approval_evidence(
         features = payload.setdefault("features", {})
         previous = features.get(meta.id)
         if isinstance(previous, dict):
+            if (renewal_revision is None and record["approved_at"] is not None
+                    and previous.get("approved_at") == record["approved_at"]
+                    and previous.get("approval_mode") == record["approval_mode"]):
+                key = "scope_revision" if record["approval_mode"] == "scope" else "revision"
+                if previous.get(key) == record[key]:
+                    return
             history = list(previous.get("prior_approvals", []))
             prior = {key: value for key, value in previous.items() if key != "prior_approvals"}
             if prior != record and prior not in history:
@@ -233,13 +243,12 @@ def approval_evidence(
     except (OSError, ValueError, KeyError, BoardError):
         return "unknown", None
     current = _revision(doc)
-    if meta.approved_at is None:
+    if _approval_timestamp(meta) != _approval_timestamp(doc.meta):
+        return "unknown", current
+    if doc.meta.approved_at is None:
         return "current", current
-    record = (
-        _read_json(_state_dir(root) / "feature_approvals.json", {})
-        .get("features", {})
-        .get(meta.id)
-    )
+    features = _read_json(_state_dir(root) / "feature_approvals.json", {}).get("features")
+    record = features.get(meta.id) if isinstance(features, dict) else None
     if (
         not isinstance(record, dict)
         or not isinstance(record.get("revision"), str)
@@ -474,6 +483,19 @@ def record_dispatch_attempt(
     path = _state_dir(root) / "feature_dispatch_attempts.json"
     with _locked(path):
         payload = _read_json(path, {"version": 1, "sequence": 0, "features": {}})
+        prior = payload.get("features", {}).get(feature_id)
+        revisions = {key: source_revisions.get(key) for key in SOURCES}
+        states = {key: (source_states or {}).get(key, "unknown") for key in SOURCES}
+        if (
+            isinstance(prior, dict)
+            and prior.get("outcome") == outcome
+            and prior.get("reason_code") == reason_code
+            and prior.get("detail") == _safe_detail(detail)
+            and prior.get("source_revisions") == revisions
+            and prior.get("source_states") == states
+            and all(states[key] == "current" and revisions[key] for key in SOURCES)
+        ):
+            return prior
         sequence = int(payload.get("sequence", 0)) + 1
         payload["sequence"] = sequence
         record = {
@@ -483,10 +505,8 @@ def record_dispatch_attempt(
             "outcome": outcome,
             "reason_code": reason_code,
             "detail": _safe_detail(detail),
-            "source_revisions": {key: source_revisions.get(key) for key in SOURCES},
-            "source_states": {
-                key: (source_states or {}).get(key, "unknown") for key in SOURCES
-            },
+            "source_revisions": revisions,
+            "source_states": states,
         }
         payload.setdefault("features", {})[feature_id] = record
         _atomic_json(path, payload)

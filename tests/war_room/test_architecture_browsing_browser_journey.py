@@ -1192,6 +1192,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
+                "element.code.feature.receipt-read", "element.code.workspace.current-blob",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
                 "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
@@ -1396,6 +1397,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("watchdog", "watchdog", "watchdog.approved-epic-planning", "_observe_approved_epic_planning"),
                 ("epic-team", "epic", "epic.role-receives-input", "_role_receives_input"),
                 ("epic-team", "epic", "epic.current-signoffs", "current_valid_sign_offs"),
+                ("feature-team", "feature", "feature.receipt-read", "approval_evidence"),
+                ("feature-team", "feature", "feature.approval-revision", "_revision"),
+                ("workspace", "workspace", "workspace.planning-architecture", "require_planning_architecture"),
+                ("workspace", "workspace", "workspace.current-blob", "_verify_current_blob"),
                 ("workspace", "workspace", "workspace.epic-approval-transition", "_verify_epic_approval_transition"),
             )
             war_room_nodes = ()
