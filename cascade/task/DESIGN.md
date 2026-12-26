@@ -671,4 +671,4 @@ cleanup write. Missing or interrupted contexts cannot prove a full session.
 
 ## Stack publication recovery
 
-[publication_task_receipts](action_recovery.py) reads queued merge final validation under one lifecycle lock in cascade-task-code. Missing evidence stays null so a retry can distinguish newly supplied or removed receipts. [reconcile_completed_task_delivery](action_recovery.py) retains the queue metadata and attempts when closing an obsolete blocker.
+[publication_task_receipts](action_recovery.py) reads queued merge final validation under one lifecycle lock in cascade-task-code. A completed queued merge must supply exactly its Task ID, deliverable SHA and Feature base SHA. Missing or malformed evidence rejects the entire batch without changing attempts or rearming delivery. [reconcile_completed_task_delivery](action_recovery.py) retains the queue metadata and attempts when closing an obsolete blocker.

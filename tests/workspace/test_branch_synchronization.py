@@ -1027,25 +1027,22 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
         payload = json.loads(original)
         del payload["actions"]["task_004:queued_merge"]["metadata"]["final_validation"]
         ledger.write_text(json.dumps(payload))
-        assert publication_task_receipts(["task_004"], root=root) == {"task_004": None}
+        refs = git(root, "show-ref")
+        registry = reviews.read_bytes()
         try:
-            prepare_feature_publication("feat_004", root=root)
-        except StackPublicationRefusal:
+            operations = [prepare_feature_publication]
+            if missing_at != "registered":
+                operations.append(ensure_feature_review)
+            for operation in operations:
+                with pytest.raises(StackPublicationRefusal) as caught:
+                    operation("feat_004", root=root)
+                assert caught.value.owner == "feat_004"
+                assert caught.value.source_head and caught.value.target_head
+                assert caught.value.prerequisite
+                assert git(root, "show-ref") == refs
+                assert reviews.read_bytes() == registry
+        finally:
             ledger.write_bytes(original)
-            return
-        pushes = []
-        with monkeypatch.context() as probe:
-            probe.setattr(review, "push_branch", lambda *args, **kwargs: pushes.append(kwargs))
-            try:
-                ensure_feature_review("feat_004", root=root)
-            except (StackPublicationRefusal, OSError):
-                pass
-            finally:
-                ledger.write_bytes(original)
-        pytest.xfail(
-            f"Missing validation accepted at {missing_at}, "
-            f"push attempts={len(pushes)}, total review creations={len(opened)}"
-        )
 
     if missing_at == "initial":
         check_missing_receipt()
@@ -1064,9 +1061,12 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
         payload = json.loads(original)
         metadata = payload["actions"]["task_004:queued_merge"]["metadata"]
         for replacement in (None, dict(evidence, deliverable_sha=base)):
-            metadata["final_validation"] = replacement
+            if replacement is None:
+                metadata.pop("final_validation")
+            else:
+                metadata["final_validation"] = replacement
             ledger.write_text(json.dumps(payload))
-            with pytest.raises(StackPublicationRefusal, match="stale_authority"):
+            with pytest.raises(StackPublicationRefusal):
                 prepare_feature_publication("feat_004", root=root)
             assert git(root, "rev-parse", pin) == saved
             assert git(final, "rev-parse", "HEAD") == history.tip_sha
@@ -1093,6 +1093,8 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
         assert ensure_feature_review("feat_004", root=root) == opened[0]
     if missing_at == "registered":
         check_missing_receipt()
+        assert ensure_feature_review("feat_004", root=root) == opened[0]
+        assert git(root, "rev-parse", pin) == saved
 
     assert len(opened) == 1
     assert opened[0].target_branch == "feat/feat_003"

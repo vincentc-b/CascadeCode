@@ -9960,7 +9960,7 @@ code_feature_record_dispatch_attempt = element "record_dispatch_attempt" "Functi
     }
 }
 
-code_feature_stack_evidence = element "stack_publication_evidence" "Function" "Bind dependencies, review identity and queued Task evidence to the normalized stack." {
+code_feature_stack_evidence = element "stack_publication_evidence" "Function" "Verify completed pairs against merge history or the durable stack pin across review registration." {
     properties {
         "cascade.semanticId" "element.code.feature.stack-evidence"
         "cascade.parent" "element.component.feature-team"
@@ -10957,7 +10957,7 @@ code_task_repair_link = element "_feature_repair_delivery_link" "Function" "Bind
     }
 }
 
-code_task_stack_evidence = element "publication_task_receipts" "Function" "Read queued validation pairs together without consuming completed actions." {
+code_task_stack_evidence = element "publication_task_receipts" "Function" "Require exact completed queue pairs under one lifecycle lock without rearming delivery." {
     properties {
         "cascade.semanticId" "element.code.task.stack-evidence"
         "cascade.parent" "element.component.task-team"
@@ -11620,15 +11620,21 @@ code_teams_dispatch_to_code_teams_feature = code_teams_dispatch -> code_teams_fe
     }
 }
 
-code_task_stack_evidence_link = code_feature_stack_evidence -> code_task_stack_evidence "Read queued validation pairs together without consuming completed actions." {
+code_task_stack_evidence_link = code_feature_stack_evidence -> code_task_stack_evidence "Require exact completed queue pairs under one lifecycle lock without rearming delivery." {
     properties {
         "cascade.semanticId" "relationship.code-task-stack-observation"
     }
 }
 
-code_feature_stack_evidence_link = code_feature_publication_retirements -> code_feature_stack_evidence "Bind dependencies, review identity and queued Task evidence to the normalized stack." {
+code_feature_stack_evidence_link = code_feature_publication_retirements -> code_feature_stack_evidence "Verify completed pairs against merge history or the durable stack pin across review registration." {
     properties {
         "cascade.semanticId" "relationship.code-feature-stack-observation"
+    }
+}
+
+code_feature_validate_stack_receipts = code_feature_validate_feature_publication -> code_feature_stack_evidence "Recheck every completed Task even for a partial checkpoint or published range." {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-validate-stack-receipts"
     }
 }
 

@@ -830,3 +830,15 @@ flowchart LR
 ```
 
 [Real Git retry scenarios](../../tests/feature/test_publication.py) cover target movement and repeated review creation attempts.
+
+**DEC-FEATURE-STACK-RECEIPTS** [validate_feature_publication](publication.py) and preparation read the full canonical completed set through [publication_task_receipts](../task/action_recovery.py). The remote prefix can omit local Tasks. Before normalization, the TaskMerged event and Git parents prove the admitted base and delivery, allowing a metadata-only delivery rewrite. Across checkpoint recovery and review registration the saved receipt map remains authoritative even when the push lease changes. A refusal identifies the owner, both heads and the prerequisite.
+
+```mermaid
+flowchart TD
+    A[Prepare or validate managed stack] --> B{Complete queued pairs?}
+    B -->|Yes| C{Match original merge or pinned set?}
+    B -->|No| D[Refuse before ref movement]
+    C -->|No| D
+    D -->|Restore original evidence| A
+    C -->|Yes| E[Check history and reuse or normalize on the selected target]
+```
