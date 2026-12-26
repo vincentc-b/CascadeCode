@@ -1404,3 +1404,7 @@ sequenceDiagram
         S-->>A: Preserve selection and report prerequisite
     end
 ```
+
+## Stack publication recovery
+
+The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.

@@ -62,6 +62,7 @@ custom "cascade-feature-code" {
     include code_feature_validate_feature_publication
     include code_feature_record_dispatch_attempt
     include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
+    include code_feature_stack_evidence
     include code_feature_validate_skills
     include code_feature_reconcile_delivery code_feature_late_original_delivery
     include code_feature_bounded_delivery
@@ -93,6 +94,7 @@ custom "cascade-task-code" {
     include code_task_prompt_playbooks
     include code_task_repair_link
     include code_task_completed_repair_delivery code_task_resume_queued_merge
+    include code_task_stack_evidence
     autoLayout lr
 }
 

@@ -2147,6 +2147,17 @@ def resume_action(
     )
 
 
+def publication_task_receipts(task_ids, *, root: Path) -> dict:
+    """Read the original queue evidence together without rearming completed Tasks."""
+    repo = resolve_root(root)
+    with task_lifecycle_lock(root=repo):
+        actions = _actions(_read_payload(repo))
+        return {
+            task_id: (actions.get(f"{task_id}:queued_merge", {}).get("metadata") or {}).get("final_validation")
+            for task_id in task_ids
+        }
+
+
 def reconcile_completed_task_delivery(task_id: str, *, root: Path) -> None:
     """Canonical completion supersedes an obsolete blocker, retaining attempts."""
     from cascade.board.store import read_doc

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -37,6 +38,30 @@ class PublicationHistory:
     commits: tuple[str, ...]
     remote_lease_sha: str | None = None
     required_source_paths: tuple[str, ...] = ()
+
+
+class StackPublicationRefusal(GitError):
+    def __init__(self, feature_id, source_head, target_head, reason):
+        self.owner = feature_id
+        self.source_head = source_head
+        self.target_head = target_head
+        self.reason = reason
+        self.prerequisite = "reconcile the selected predecessor and verify the original review and Task receipts"
+        super().__init__(f"{feature_id}: {reason} source={source_head} target={target_head}; {self.prerequisite}")
+
+
+def stack_publication_evidence(root, feature_id, dependencies, task_ids):
+    from cascade.review import review_record_for_feature
+
+    from cascade.task.action_recovery import publication_task_receipts
+
+    record = review_record_for_feature(feature_id, root=root) or {}
+    receipts = publication_task_receipts(task_ids, root=root)
+    return {
+        "dependencies": sorted(dependencies),
+        "review": [record.get(key) for key in ("url", "source_branch", "target_branch")],
+        "receipts": receipts,
+    }
 
 
 def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHistory:
@@ -115,6 +140,22 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     remote_lease_sha: str | None = None
     recovery_source_ref = f"{_recovery_ref(feature_id)}-source"
     recovery_normalized_ref = f"{_recovery_ref(feature_id)}-normalized"
+    pin_ref = f"{_recovery_ref(feature_id)}-stack"
+    pin = _optional_ref(entry.path, pin_ref) if target_ref else None
+    if target_ref:
+        evidence = stack_publication_evidence(trunk, feature_id, target_doc.meta.depends_on, task_ids)
+        # A push can finish before the forge records the review. Only the
+        # exact normalized tip may replace the saved lease during that gap.
+        if pin and (not evidence["review"][0] or remote_tip not in (
+            old_tip, _optional_ref(entry.path, recovery_normalized_ref)
+        )):
+            saved = json.loads(_git(entry.path, "cat-file", "blob", pin).stdout)
+            if saved["normalized"] != old_tip:
+                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "source_changed")
+            if saved["target"] != [target_ref, target_tip]:
+                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "target_changed")
+            if remote_tip not in (saved["remote"], old_tip) or saved["evidence"] != evidence:
+                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
     if remote_tip is not None:
         if not _is_ancestor(entry.path, entry.base_sha, remote_tip):
             raise GitError(f"{remote_ref} does not descend from the feature publication base")
@@ -241,6 +282,20 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     commands = f"verify {remote_ref} {remote_lease_sha or ''}\n"
     if target_ref:
         commands += f"verify {target_ref} {target_tip}\n"
+        if stack_publication_evidence(trunk, feature_id, target_doc.meta.depends_on, task_ids) != evidence:
+            raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
+        snapshot = json.dumps({
+            "target": [target_ref, target_tip], "remote": remote_tip, "evidence": evidence,
+            "source": old_tip, "normalized": new_tip, "base": publication_base,
+        }, sort_keys=True)
+        blob = subprocess.run(
+            ["git", "hash-object", "-w", "--stdin"], cwd=entry.path,
+            input=snapshot, text=True, capture_output=True, check=True,
+        ).stdout.strip()
+        commands += f"update {pin_ref} {blob} {pin or '0' * len(blob)}\n"
+        if remote_lease_sha is None:
+            commands += f"update {recovery_source_ref} {old_tip}\n"
+            commands += f"update {recovery_normalized_ref} {new_tip}\n"
     if remote_lease_sha is not None:
         commands += (
             f"update {_recovery_ref(feature_id)} {remote_lease_sha}\n"

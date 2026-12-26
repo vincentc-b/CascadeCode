@@ -1189,3 +1189,7 @@ with complete current identities retain the attempt ID. The existing stacked
 selection binds the predecessor before checkout creation. [dispatch_task](dispatch.py)
 checks parent, lease, retry attempt and planning gates before emitting work.
 An active owner prevents a second boot. See `cascade-watchdog-code`.
+
+## Stack publication recovery
+
+[reconcile_team_delivery](team_delivery.py) rotates bounded owners. After checkout and writer checks, [_observe](team_delivery.py) in cascade-watchdog-code compares the unpublished stack snapshot with current local heads. Drift yields a passive wait with the observed target and prerequisite. A fresh observation on the next sweep uses the original delivery gates.

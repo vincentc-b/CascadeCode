@@ -665,6 +665,12 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
         _git(feature, "merge-base", "--is-ancestor", branch, "HEAD")
     assert prepare_feature_publication("feat_001", root=root) == history
 
+    _git(predecessor, "commit", "--allow-empty", "-m", "late movement")
+    with pytest.raises(GitError, match="target_changed"):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(feature, "rev-parse", "HEAD") == history.tip_sha
+    _git(predecessor, "reset", "--hard", history.base_sha)
+
     # A dependent publication cannot resurrect a deleted target on the forge.
     from cascade import review
 
@@ -686,6 +692,12 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     assert not created
     assert not _git(remote, "branch", "--list")
     _git(predecessor, "push", "origin", selection.base_branch)
+    _git(feature, "push", "origin", "feat/feat_001")
+    _git(predecessor, "commit", "--allow-empty", "-m", "movement after source push")
+    with pytest.raises(GitError, match="target_changed"):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(remote, "rev-parse", "feat/feat_001") == history.tip_sha
+    _git(predecessor, "reset", "--hard", history.base_sha)
     opened = ensure_feature_review("feat_001", root=root)
     assert opened.target_branch == selection.base_branch
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == history.base_sha

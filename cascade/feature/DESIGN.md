@@ -813,3 +813,20 @@ requires the Feature owner to stabilize the checkout and retry. The review
 registry rechecks green operation evidence before retaining an identical
 [record_exact_candidate_proof](../review.py) binding. Acceptance still requires
 the observed merge and current checks. See `cascade-feature-code` and `cascade-teams-code`.
+
+## Stack publication recovery
+
+[prepare_feature_publication](publication.py) in cascade-feature-code stores the covering base, original and normalized tips, target pair, remote checkpoint and [stack_publication_evidence](publication.py) as a Git blob under the Feature recovery ref suffix `-stack`. Atomic ref updates keep the original Task history reachable. The review registry owns review creation and push confirmation.
+
+```mermaid
+flowchart LR
+  A[Integrated tree] --> B[Verify target and lease]
+  B --> C[Atomically normalize and pin evidence]
+  C --> D[Review push]
+  C --> E[Restart]
+  E --> F{Heads and authority match?}
+  F -->|Yes| D
+  F -->|No| G[Return Feature prerequisite]
+```
+
+[Real Git retry scenarios](../../tests/feature/test_publication.py) cover target movement and repeated review creation attempts.

@@ -9960,6 +9960,15 @@ code_feature_record_dispatch_attempt = element "record_dispatch_attempt" "Functi
     }
 }
 
+code_feature_stack_evidence = element "stack_publication_evidence" "Function" "Bind dependencies, review identity and queued Task evidence to the normalized stack." {
+    properties {
+        "cascade.semanticId" "element.code.feature.stack-evidence"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "stack_publication_evidence"
+    }
+}
+
 code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Preserves the integrated stacked base and tree during atomic Task normalization or retains admitted repair history." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
@@ -10948,6 +10957,15 @@ code_task_repair_link = element "_feature_repair_delivery_link" "Function" "Bind
     }
 }
 
+code_task_stack_evidence = element "publication_task_receipts" "Function" "Read queued validation pairs together without consuming completed actions." {
+    properties {
+        "cascade.semanticId" "element.code.task.stack-evidence"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "publication_task_receipts"
+    }
+}
+
 code_task_completed_repair_delivery = element "completed_repair_delivery" "Function" "Joins canonical completion, exact queue pair and TaskMerged Git parents; resolves late original admission without changing queue metadata." {
     properties {
         "cascade.semanticId" "element.code.task.completed-repair-delivery"
@@ -11599,5 +11617,23 @@ code_workspace_stack_to_code_workspace_lifecycle_merge = code_workspace_stack ->
 code_teams_dispatch_to_code_teams_feature = code_teams_dispatch -> code_teams_feature "Selects the base for Feature activation" {
     properties {
         "cascade.semanticId" "relationship.code-teams-dispatch-to-code-teams-feature"
+    }
+}
+
+code_task_stack_evidence_link = code_feature_stack_evidence -> code_task_stack_evidence "Read queued validation pairs together without consuming completed actions." {
+    properties {
+        "cascade.semanticId" "relationship.code-task-stack-observation"
+    }
+}
+
+code_feature_stack_evidence_link = code_feature_publication_retirements -> code_feature_stack_evidence "Bind dependencies, review identity and queued Task evidence to the normalized stack." {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-stack-observation"
+    }
+}
+
+code_watchdog_stack_evidence_link = code_watchdog_team_delivery -> code_watchdog_team_observe "Reobserve the registered clean checkout and pause interrupted publication on head drift." {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-stack-observation"
     }
 }
