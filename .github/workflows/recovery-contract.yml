@@ -69,6 +69,7 @@ jobs:
               tests/watchdog/test_epic_planning_recovery.py::test_architect_hands_new_receipt_back_to_manager_without_idle_delay \
               tests/workspace/test_architecture_publication.py::test_mixed_ancestor_owners_refused_before_render_then_local_proposal_admitted \
               tests/workspace/test_feat_017_restart_convergence.py::test_first_planning_turn_restarts_after_tool_write_at_queue_eof \
+              tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval \
               tests/lifecycle/test_approval_to_rollup_scenario.py \
               tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
               tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \

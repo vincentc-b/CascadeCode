@@ -1322,6 +1322,14 @@ def create_integration_worktree(
     return record
 
 
+class CheckoutHistoryRefused(GitError):
+    """The proposed checkout failed its physical board or history proof."""
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(f"integration checkout history admission refused: {detail}")
+
+
 def _prove_integration_checkout_history(
     *,
     trunk: Path,
@@ -1378,7 +1386,7 @@ def _prove_integration_checkout_history(
     )
     if not isinstance(proof, AcceptedTerminalHistoryProof):
         detail = f"{proof.kind}: {proof.reason}; {proof.owner_action}"
-        raise GitError(f"integration checkout history admission refused: {detail}")
+        raise CheckoutHistoryRefused(detail)
     if _resolve_ref(trunk, base_ref) != base_sha:
         raise GitError(
             "integration checkout target changed during history admission; "

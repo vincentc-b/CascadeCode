@@ -372,6 +372,24 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
     receipt = json.loads((root / ".cascade/feature_approvals.json").read_text())["features"]["feat_001"]
     assert receipt["prior_approvals"]
     assert receipt["renewal"]["document_revision"] == current.sha
+
+    # The approval is now current. A checkout failure must replace that old
+    # wait and leave the original queued Task available for a clean replay.
+    from tests.support import commit_board
+
+    proposal = feature_root / "docs/features/2_active/_planning/feat_001_architecture_proposal.md"
+    proposal.parent.mkdir(parents=True, exist_ok=True)
+    proposal.write_text("---\nid: broken\n---\n")
+    commit_board(feature_root, message="Malformed card in the planning directory")
+    refusal = dispatch_task("task_001", "boss", root=root)
+    assert refusal.reason == "task_checkout_history_refused"
+    blocker = execution_view("task_001", root=root)["dispatch_blocker"]
+    assert blocker["reason"] == refusal.reason
+    assert proposal.name in blocker["detail"]
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+    assert not read_events("task_001", 0, root=root)[0]
+    proposal.write_text("# Feature architecture proposal\n")
+    commit_board(feature_root, message="Restore the prose planning artifact")
     assert dispatch_task("task_001", "boss", root=root).ok
     assert not dispatch_task("task_001", "boss", root=root).ok
     assert "dispatch_blocker" not in execution_view("task_001", root=root)

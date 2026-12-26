@@ -56,6 +56,15 @@ pytest tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_appro
 
 Pytest uses disposable directories under `tmp_path`; fixtures tear down automation memory, hooks, and task runs after each test.
 
+## Planning evidence through checkout and review
+
+The first Feature commits a prose architecture proposal in its reserved
+`_planning` directory before Task dispatch. This exercises physical checkout
+validation, merge, closeout and the stacked target check with a filename
+that shares the Feature ID. The separate dispatch regression introduces a
+malformed card after scope renewal and verifies that correcting it releases
+the original Task.
+
 ## What gets seeded
 
 `seed_lifecycle_scenario()` (see `scenario.py`) builds a minimal board:

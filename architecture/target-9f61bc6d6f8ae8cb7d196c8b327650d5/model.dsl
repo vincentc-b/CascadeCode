@@ -1247,7 +1247,7 @@ code_board_validate = element "validate_doc" "Function" "Checks document identit
     }
 }
 
-code_board_physical_scan = element "scan_physical_board" "Function" "Scans lifecycle documents in one checkout, recognizes amendment diffs as review artifacts and reports malformed cards, symlinks, duplicate IDs and physical identity defects with their paths." {
+code_board_physical_scan = element "scan_physical_board" "Function" "Scans lifecycle documents in one checkout, recognizes Epic and Feature planning prose and marked amendment diffs as evidence and reports malformed cards, symlinks, duplicate IDs and physical identity defects with their paths." {
     properties {
         "cascade.semanticId" "element.code.board.physical-scan"
         "cascade.parent" "element.component.board"
@@ -1454,7 +1454,7 @@ code_watchdog_stack_base = element "_covering_predecessor" "Function" "Finds a u
     }
 }
 
-code_watchdog_unpublished_target = element "_verified_unpublished_target" "Function" "Refreshes an unpublished selection after exact forge evidence, ancestry and completed Epic delivery agree." {
+code_watchdog_unpublished_target = element "_verified_unpublished_target" "Function" "Verify the accepted merge and one canonical predecessor card at the pinned Epic head, distinguishing planning prose from duplicate cards." {
     properties {
         "cascade.semanticId" "element.code.watchdog.unpublished-target"
         "cascade.parent" "element.component.watchdog"
@@ -10154,7 +10154,7 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning refusals." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning and checkout history refusals so the latest blocker reaches the board." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"

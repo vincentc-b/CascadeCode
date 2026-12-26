@@ -86,8 +86,10 @@ Terminal-history and cancellation-provenance comparison remains a separate
 admission proof.
 
 The physical scanner and pinned closeout reader share
-[`is_board_evidence`](parse.py). Prose Markdown in the reserved Epic `_planning`
-directory and marked amendment diffs are evidence. Frontmatter-bearing planning
+[`is_board_evidence`](parse.py). Prose Markdown directly under
+`docs/epics/2_active/_planning` or `docs/features/2_active/_planning` and
+marked Epic amendment diffs are evidence. The pinned predecessor lookup
+uses the same rule when a proposal name starts with a Feature ID. Frontmatter-bearing planning
 files, unmarked amendment diffs, and nonregular entries still undergo validation.
 
 ```mermaid

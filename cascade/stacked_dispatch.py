@@ -421,7 +421,7 @@ def _verified_unpublished_target(
 ) -> str:
     """Resolve a direct predecessor without treating a closed flag as merge evidence."""
     from cascade.board.errors import GitError
-    from cascade.board.parse import parse_text
+    from cascade.board.parse import is_board_evidence, parse_text
     from cascade.review import (
         _exact_accepted_observation, _git_ancestor, _read_merge_observation,
         review_record_for_feature,
@@ -467,6 +467,10 @@ def _verified_unpublished_target(
             Path(name) for name in git("ls-tree", "-r", "--name-only", head, "--", "docs/features").splitlines()
             if Path(name).name.startswith(predecessor + "_") and name.endswith(".md")
         ]
+        # Planning prose can carry the same ID prefix as the completed card.
+        # Check the pinned bytes so a misplaced card still prevents retargeting.
+        paths = [path for path in paths if path.parent != Path("docs/features/2_active/_planning")
+                 or not is_board_evidence(path, git("show", f"{head}:{path}"))]
         if len(paths) != 1 or paths[0].parent != Path("docs/features/3_completed"):
             raise GitError(f"Reconcile the completed {predecessor} document on {target}")
         meta = parse_text(git("show", f"{head}:{paths[0]}") + "\n", paths[0]).meta

@@ -1313,7 +1313,10 @@ unpublished dependent with an accepted merge or closed predecessor, the
 branch update or initial publication. Require the original source and intended
 Epic, accepted merge, matching post-merge checks, source ancestry of the merge
 and merge ancestry of both observed targets. The local Epic commit must have
-one canonical completed predecessor document owned by this Epic.
+one canonical completed predecessor document owned by this Epic. Read
+matching planning files at that same commit and exclude only [recognized
+prose evidence](board/parse.py) from the count. A misplaced card bearing
+frontmatter still prevents a target change.
 
 **DEC-STACK-REVIEW-001** performs network observation outside the selection
 write and rechecks the dispatch choice, review state and local head under the

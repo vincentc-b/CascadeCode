@@ -66,6 +66,14 @@ shows the dispatch refusal and allows explicit active Feature approval renewal.
 The next eligible supervisor sweep re-enters canonical dispatch, and successful
 admission archives the prior refusal with the execution attempt history.
 
+If checkout history validation refuses a Task after approval, dispatch records
+the current board defect and its path in place of the superseded approval
+warning. A refusal keeps the Task in backlog and permits other work to
+continue. A changed defect refreshes the diagnostic. A clean retry must pass
+the original checkout proof before the execution record clears the wait.
+[Dispatch regression](../../tests/watchdog/test_dispatch.py) covers approval
+renewal, malformed Markdown, correction and one successful dispatch.
+
 The significant producer, its SQLite projection state, fenced transcript mapping
 protocol, pending behavior and restart replay are owned by the
 [Recovery progress design](../recovery_progress/DESIGN.md). Watchdog calls

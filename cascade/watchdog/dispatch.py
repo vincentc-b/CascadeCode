@@ -52,6 +52,7 @@ from cascade.workspace.backlog_snapshot import (
     snapshot_root,
 )
 from cascade.workspace.integration_worktree import (
+    CheckoutHistoryRefused,
     automated_product_checkout,
     create_integration_worktree,
     doc_filesystem_root,
@@ -906,13 +907,21 @@ def _dispatch_task(
     feat_branch = integration_branch("feature", feat_id)
     from cascade.task.worktree import create_task_worktree
 
-    create_task_worktree(
-        work_id,
-        root=root,
-        parent_rev=meta.parent_rev,
-        skills=skill_paths,
-        base_ref=feat_branch,
-    )
+    try:
+        create_task_worktree(
+            work_id,
+            root=root,
+            parent_rev=meta.parent_rev,
+            skills=skill_paths,
+            base_ref=feat_branch,
+        )
+    except CheckoutHistoryRefused as exc:
+        # A verified approval may have replaced a prior wait. Keep the actual
+        # admission refusal visible and let the supervisor serve other Tasks.
+        reason = "task_checkout_history_refused"
+        detail = "Task checkout failed board validation. " + exc.detail.replace(str(root) + "/", "")[:1000]
+        _record_task_planning_wait(meta, parent, board, reason, detail, root=root)
+        return _fail(reason, detail=detail)
 
     feature_root = feat_wt.path
     _place_task_active(
@@ -960,6 +969,8 @@ def _record_task_planning_wait(
                                      if child.parent == parent.id and child.status == "completed"),
         "reason": reason,
     }
+    if reason == "task_checkout_history_refused":
+        facts["checkout_error"] = digest(detail)
     generation = digest(facts)
     records = _read(root)
     record = records.get(task.id, {})
@@ -967,13 +978,13 @@ def _record_task_planning_wait(
     if previous.get("generation") == generation:
         return
     observed_at = datetime.now(timezone.utc).isoformat()
-    approval_wait = reason.startswith("feature_approval_")
+    operator_wait = reason.startswith("feature_approval_") or reason == "task_checkout_history_refused"
     blocker = {
         **facts,
         "task_id": task.id,
         "generation": generation,
         "detail": detail,
-        "accountable_role": "operator" if approval_wait else "feature_architect",
+        "accountable_role": "operator" if operator_wait else "feature_architect",
         "observed_at": observed_at,
         "first_observed_at": (
             previous.get("first_observed_at", observed_at)

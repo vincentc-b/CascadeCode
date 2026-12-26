@@ -60,10 +60,13 @@ def parse_doc(path: Path) -> WorkDoc:
 
 
 def is_board_evidence(path: Path, text: str) -> bool:
-    """Recognize evidence Markdown in the reserved epic planning directories."""
+    """Recognize evidence Markdown in the reserved planning directories."""
     if path.parent == Path("docs/epics/2_active/_amendments"):
         return path.match("feat_*.diff.md") and text.startswith("<!-- Amendment: ")
-    if path.parent == Path("docs/epics/2_active/_planning"):
+    if path.parent in (
+        Path("docs/epics/2_active/_planning"),
+        Path("docs/features/2_active/_planning"),
+    ):
         lines = text.lstrip("\ufeff").splitlines()
         return not lines or lines[0].strip() != "---"
     return False
