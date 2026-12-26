@@ -753,7 +753,24 @@ without inventing acceptance.
 is the durable replay boundary. The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 links these functions to forge snapshots and exact post-merge checks;
 [review-health tests](../../tests/test_review_health.py) exercise the observation
-boundary.
+boundary. [`_reconcile_accepted_review_health`](../review_health.py)
+passes the polled row to the writer. Only the next evidence revision with
+matching route and acceptance pins can reuse that snapshot for Boss replay.
+[`_merged_health_outcome`](../review_health.py) exposes a durable wait before
+retirement.
+
+```mermaid
+flowchart TD
+    Poll[Poll original review] --> CAS{Generation and evidence revision match?}
+    CAS -->|yes| Join[Join exact merge checks and sibling observations]
+    CAS -->|no| Wait[Refresh on next sweep]
+    Join --> Gate{Boss integration and canonical closure proven?}
+    Gate -->|no| Hold[Report registry prerequisite]
+    Hold --> Wait
+    Wait --> Poll
+    Gate -->|yes| Done[Observe completion on intended Epic]
+```
+
 [The registry evidence writer](../review.py) calls
 `_observe_external_merge` for an advanced merged source, with proof of the
 merge parents and reachability. The native Watchdog Code view exposes that

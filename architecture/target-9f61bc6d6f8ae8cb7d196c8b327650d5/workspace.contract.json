@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_merged_outcome", "semantic_id": "element.code.watchdog.merged-outcome", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_emit_completion", "semantic_id": "element.code.boss.emit-completion", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_release", "semantic_id": "element.code.boss.release", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_stack_objects", "semantic_id": "element.code.workspace.stack-objects", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_review_target", "semantic_id": "element.code.teams.review-target", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_native_retarget", "semantic_id": "element.code.teams.native-retarget", "fragment": "model.dsl"},
@@ -519,7 +522,7 @@
     {"dsl_identifier": "code_watchdog_dispatch", "semantic_id": "element.code.watchdog.dispatch", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_dependency_delivery_gate", "semantic_id": "element.code.watchdog.dependency-delivery-gate", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_stack_base", "semantic_id": "element.code.watchdog.stack-base", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_watchdog_unpublished_target", "semantic_id": "element.code.watchdog.unpublished-target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_unpublished_target", "semantic_id": "element.code.teams.unpublished-target", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_feature_dispatch_gate", "semantic_id": "element.code.watchdog.feature-dispatch-gate", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_health", "semantic_id": "element.code.watchdog.health", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_audit_lane", "semantic_id": "element.code.watchdog.audit-lane", "fragment": "model.dsl"},
@@ -685,9 +688,12 @@
     {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_watchdog_merged_outcome_gate", "semantic_id": "relationship.code-watchdog-merged-outcome-gate", "source": "code_watchdog_accepted_review", "destination": "code_watchdog_merged_outcome", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_emit_completion_gate", "semantic_id": "relationship.code-boss-emit-completion-gate", "source": "code_boss_feature", "destination": "code_boss_emit_completion", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_release_gate", "semantic_id": "relationship.code-boss-release-gate", "source": "code_boss_emit_completion", "destination": "code_boss_release", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_sweep_to_native_retarget", "semantic_id": "relationship.code-boss-sweep-to-native-retarget", "source": "code_boss_completion_sweep", "destination": "code_teams_native_retarget", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_teams_target_to_refresh", "semantic_id": "relationship.code-teams-target-to-refresh", "source": "code_teams_review_target", "destination": "code_watchdog_unpublished_target", "fragment": "model.dsl"},
-    {"dsl_identifier": "code_teams_refresh_to_objects", "semantic_id": "relationship.code-teams-refresh-to-objects", "source": "code_watchdog_unpublished_target", "destination": "code_workspace_stack_objects", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_target_to_refresh", "semantic_id": "relationship.code-teams-target-to-refresh", "source": "code_teams_review_target", "destination": "code_teams_unpublished_target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_refresh_to_objects", "semantic_id": "relationship.code-teams-refresh-to-objects", "source": "code_teams_unpublished_target", "destination": "code_workspace_stack_objects", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_stack_to_objects", "semantic_id": "relationship.code-boss-stack-to-objects", "source": "code_boss_stacked_acceptance", "destination": "code_workspace_stack_objects", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_branch_to_review_target", "semantic_id": "relationship.code-workspace-branch-to-review-target", "source": "code_workspace_branch_update", "destination": "code_teams_review_target", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_reconcile_to_merged_route", "semantic_id": "relationship.code-boss-reconcile-to-merged-route", "source": "code_boss_reconcile", "destination": "code_boss_merged_route", "fragment": "model.dsl"},
@@ -780,7 +786,6 @@
     {"dsl_identifier": "rel_code_dashboard_cohort", "semantic_id": "relationship.rel-code-dashboard-cohort", "source": "code_dashboard_board_refresh", "destination": "code_dashboard_cohort", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_watchdog_stack_base", "semantic_id": "relationship.rel-code-watchdog-stack-base", "source": "code_watchdog_feature_retirement_dispatch", "destination": "code_watchdog_stack_base", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_task_deliverable_history", "semantic_id": "relationship.rel-code-task-deliverable-history", "source": "code_task_validation", "destination": "code_task_deliverable_history", "fragment": "model.dsl"},
-    {"dsl_identifier": "rel_code_watchdog_unpublished_target", "semantic_id": "relationship.rel-code-watchdog-unpublished-target", "source": "code_watchdog_stack_base", "destination": "code_watchdog_unpublished_target", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_workspace_owner_lifecycle", "semantic_id": "relationship.rel-code-workspace-owner-lifecycle", "source": "code_workspace_preflight", "destination": "code_workspace_owner_lifecycle", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_workspace_branch_update", "semantic_id": "relationship.rel-code-workspace-branch-update", "source": "code_workspace_branch_update", "destination": "code_workspace_owner_lifecycle", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_workspace_live_epic", "semantic_id": "relationship.rel-code-workspace-live-epic", "source": "code_workspace_branch_update", "destination": "code_workspace_live_epic", "fragment": "model.dsl"},

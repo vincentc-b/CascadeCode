@@ -282,7 +282,16 @@ fences immediately before finalization. The existing completion event gate owns
 idempotency across sweeps and restart. `_merged_review_record` may admit a
 native target move only for the original PR identity and source; it cannot
 rewrite the original acceptance pins. `_reconcile_stacked_acceptance` consumes
-the accepted merge and intended Epic route; `current_feature_obligation` and
+the accepted merge and intended Epic route. Closed stacked rows replay the
+original and predecessor observations through the same Git and CI checks.
+An active or missing canonical Feature on the Epic leaves
+`complete_canonical_feature` in the registry. Only its lifecycle owner can
+supply that terminal document. [`stacked_release_current`](../review.py) binds
+the receipt to the generation, accepted source, merge and parent.
+[`_emit_feature_completed`](rollup.py) compares the observed row under the
+registry lock inside the lifecycle fence and checks the intended Epic feed
+before append. Replay can recover a missing receipt from that event.
+`current_feature_obligation` and
 `_child_feature_satisfies_closeout` hold the parent gate until that same delivery
 generation and canonical completion agree. No local board state stands in for
 forge acceptance.

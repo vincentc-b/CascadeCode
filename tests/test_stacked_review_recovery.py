@@ -151,6 +151,7 @@ def test_forge_retargeted_merged_review_reconciles_route_without_false_gap(
     # Route verification alone cannot finalize the local target.
     assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
+
     assert load_action("feat_002:stacked_review_integration_gap", root=root) is None
 
 
@@ -176,6 +177,7 @@ def test_restart_reconcile_uses_forge_retargeted_base(tmp_path: Path, monkeypatc
     # Route verification alone cannot finalize the local target.
     assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
+
 
 
 def test_epic_recovery_creates_one_epic_review_and_preserves_provenance(
@@ -369,6 +371,35 @@ def test_stacked_merge_carried_by_accepted_parent_squash_is_finalized(tmp_path, 
     assert updated["integration_target_branch"] == "epic/epic_001"
     assert updated["stack_integration_sha"] == epic_merge
     assert targets == ["epic/epic_001"]
+
+    # Restart after acceptance must not turn this into a direct Epic review.
+    from cascade.boss.rollup import _emit_feature_completed, feature_completed_recorded
+    from concurrent.futures import ThreadPoolExecutor
+
+    assert review.stacked_release_current(updated, "epic_001", root)
+    assert not review.stacked_release_current(updated, "epic_999", root)
+    stale_ci = {**updated["post_merge_ci"], "observed_target_sha": base}
+    assert not review.stacked_release_current({**updated, "post_merge_ci": stale_ci}, "epic_001", root)
+    assert not review.stacked_release_current({**updated, "current_generation": 99}, "epic_001", root)
+    review._apply_review_observations(root, {"feat_002": updated}, {"feat_002": snapshot})
+    held = review.review_record_for_feature("feat_002", root=root)
+    assert held["acceptance_wait"] == "verify_stack_predecessor"
+    assert not _emit_feature_completed("feat_002", "epic_001", root, updated)
+    assert not feature_completed_recorded("feat_002", "epic_001", root=root)
+
+    # A fresh pass obtains both observations. Race the final registry/event
+    # boundary and then replay from durable state.
+    assert review._reconcile_stacked_acceptance("feat_002", held, snapshot, trunk=root)
+    refreshed = review.review_record_for_feature("feat_002", root=root)
+
+    def release(_):
+        return _emit_feature_completed("feat_002", "epic_001", root, refreshed)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert all(pool.map(release, range(2)))
+    assert release(None)
+    events, _ = review.read_events("epic_001", 0, root=root)
+    assert [e.payload["feature_id"] for e in events if e.type == "FeatureCompleted"] == ["feat_002"]
 
 
 def test_merged_direct_review_pending_closeout_not_shown_as_open_review(tmp_path, monkeypatch):
