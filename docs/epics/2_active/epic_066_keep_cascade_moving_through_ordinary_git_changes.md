@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-13'
-updated: '2026-12-25'
+updated: '2026-12-26'
 provider: codex
 flex_mode: false
 models:
@@ -136,6 +136,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Sequence managed-stack convergence after equivalence, stacked-review recovery after stack convergence, and concurrent-Epic convergence after equivalence and stack convergence..
   Rationale: The stack and concurrent-Epic cases need a common equivalence rule; stacked target recovery needs settled stack receipts. Concurrent-Epic work can progress without waiting for review-retarget implementation.
   Honors: The four-Feature production journey, independent concurrent-Epic work and one-current-head publication gates..
+
+- `dec_003` · 2026-12-26 · Epic Manager · **Concurrent Epic verification handoff**
+  Chose Carry tests/lifecycle/test_operator_trunk_closure_journey.py at d6884d274 into the shared Epic 070 journey. Keep Epic 066 delivery sign-off pending evidence of simultaneous branch retries, independent model-call counts and peer-specific War Room blocker reporting..
+  Rationale: Feature 004 Task 003 reports passing peer integration, a real conflict and owner replay on that candidate. Those results establish the starting fixture. The three outstanding observations still require independent evidence. Epic 070 is in backlog and the Feature cannot message it directly.
+  Honors: Epic 066 success criterion 5 and the required mock end-to-end regressions. Task 003 retains its independent verification closeout. Epic 066 owns coordination with the Epic 070 planning owner..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
