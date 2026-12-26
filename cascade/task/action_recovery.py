@@ -2147,6 +2147,31 @@ def resume_action(
     )
 
 
+def publication_task_receipts(task_ids, *, root: Path) -> dict:
+    """Read the original queue evidence together without rearming completed Tasks."""
+    repo = resolve_root(root)
+    with task_lifecycle_lock(root=repo):
+        actions = _actions(_read_payload(repo))
+        receipts = {}
+        for task_id in task_ids:
+            action = actions.get(f"{task_id}:queued_merge", {})
+            metadata = action.get("metadata")
+            pair = metadata.get("final_validation") if isinstance(metadata, dict) else None
+            if (
+                action.get("action_kind") != "queued_task_merge"
+                or action.get("recovery_state") != "completed"
+                or not isinstance(pair, dict)
+                or set(pair) != {"task_id", "deliverable_sha", "feature_base_sha"}
+                or pair["task_id"] != task_id
+                or not all(isinstance(sha, str) and len(sha) == 40
+                           and all(c in "0123456789abcdef" for c in sha)
+                           for sha in (pair["deliverable_sha"], pair["feature_base_sha"]))
+            ):
+                raise ActionRecoveryError(f"invalid_completed_task_receipt {task_id}")
+            receipts[task_id] = pair
+        return receipts
+
+
 def reconcile_completed_task_delivery(task_id: str, *, root: Path) -> None:
     """Canonical completion supersedes an obsolete blocker, retaining attempts."""
     from cascade.board.store import read_doc

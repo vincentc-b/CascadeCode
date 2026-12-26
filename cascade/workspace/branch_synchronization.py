@@ -7,9 +7,9 @@ import json
 import os
 import subprocess
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Literal
+from typing import Callable, Literal
 
 from cascade.board.context import resolve_root
 from cascade.board.errors import GitError, SchemaError
@@ -147,7 +147,7 @@ def inspect_branch_synchronization(
         ahead=ahead,
         behind=behind,
     )
-    blocked = _preflight_blocked(meta, kind, trunk)
+    blocked = _preflight_blocked(meta, kind, trunk, repair_missing=not (meta.tier == "feature" and base_branch.startswith("feat/")))
     return BranchSyncInspection(ok=True, state=state, update_blocked_reason=blocked)
 
 
@@ -186,6 +186,14 @@ def _update_integration_branch(
         state = inspection.state
         already_integrated = state.behind == 0 and inspection.update_blocked_reason == "busy"
         if inspection.update_blocked_reason is not None and not already_integrated:
+            if state.tier == "feature" and state.base_branch.startswith("feat/"):
+                return BranchSyncUpdateResult(
+                    ok=False, reason=inspection.update_blocked_reason,
+                    refusal_kind=inspection.update_blocked_reason, affected_ids=(work_id,),
+                    detail=f"{state.base_branch}@{_ref_commit(trunk, state.base_branch)} -> "
+                           f"{state.work_branch}@{_ref_commit(trunk, state.work_branch)}",
+                    owner_action=f"Feature team for {work_id}: restore a clean idle registered checkout",
+                )
             return BranchSyncUpdateResult(
                 ok=False, reason=inspection.update_blocked_reason
             )
@@ -193,7 +201,11 @@ def _update_integration_branch(
         kind = _integration_kind(state.tier)
         assert kind is not None
 
-        checkout = _resolve_integration_checkout(trunk, kind, work_id)
+        stacked = state.tier == "feature" and state.base_branch.startswith("feat/")
+        checkout = (
+            _existing_integration_checkout(trunk, kind, work_id)
+            if stacked else _resolve_integration_checkout(trunk, kind, work_id)
+        )
         if checkout is None:
             return BranchSyncUpdateResult(ok=False, reason="checkout_missing")
         meta = merged_board(trunk).by_id.get(work_id)
@@ -216,6 +228,9 @@ def _update_integration_branch(
         pre_sha = head_sha(checkout)
         if pre_sha is None:
             return BranchSyncUpdateResult(ok=False, reason="invariant")
+
+        if stacked:
+            return reconcile_managed_stack(trunk, checkout, state)
 
         # A pointer can replace an unchanged live plan without a conflict.
         # Inspect the proposed index before Git can commit or fast-forward.
@@ -958,6 +973,137 @@ def merge_lifecycle_source(
         )
 
 
+def reconcile_managed_stack(
+    trunk: Path, checkout: Path, state: BranchSyncState,
+) -> BranchSyncUpdateResult:
+    """Under process_lock, admit only lifecycle advances of the selected stack."""
+    from cascade.board.paths import filename_work_id
+    from cascade.board.store import scan_physical_board
+    from cascade.review import review_record_for_feature
+    from cascade.stacked_dispatch import (
+        _covering_predecessor, direct_feature_predecessors, feature_dependency_ready,
+        read_feature_dispatch_selection,
+    )
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+    owner = state.work_id
+    source, target = state.base_branch, state.work_branch
+    source_sha = _ref_commit(trunk, source)
+    target_sha = head_sha(checkout)
+
+    heads: dict[str, str] = {}
+
+    def refuse(reason: str, action: str) -> BranchSyncUpdateResult:
+        return BranchSyncUpdateResult(
+            ok=False, reason=reason, refusal_kind=reason, affected_ids=(owner,),
+            detail=f"{owner}: {source}@{source_sha} -> {target}@{target_sha} dependencies={heads}",
+            owner_action=f"Feature team for {owner}: {action}",
+        )
+
+    with task_lifecycle_lock(root=trunk):
+        selection = read_feature_dispatch_selection(owner, root=trunk)
+        board = merged_board(trunk)
+        meta = board.by_id.get(owner)
+        if not meta or not meta.parent or not selection or not selection.predecessor_id:
+            return refuse("missing_authority", "restore the registered stack selection")
+        pred = selection.predecessor_id
+        epic = integration_branch("epic", meta.parent)
+        epic_sha = _ref_commit(trunk, epic)
+        if (not source_sha or not target_sha or not epic_sha or selection.base_branch != source
+                or source != integration_branch("feature", pred)
+                or pred not in direct_feature_predecessors(meta, board)):
+            return refuse("missing_authority", "verify the selected dependency and Epic heads")
+
+        def reviews():
+            return {key: review_record_for_feature(key, root=trunk)
+                    for key in [owner, *direct_feature_predecessors(meta, board)]}
+
+        records = reviews()
+        if records[pred] and records[pred].get("closed"):
+            return refuse("stale_review", "refresh the open predecessor review")
+        dependent = records[owner]
+        if dependent is not None and (
+            dependent.get("source_branch") != target or dependent.get("target_branch") != source
+            or not dependent.get("url") or dependent.get("closed")
+        ):
+            return refuse("stale_review", "verify the original dependent review and target")
+        branches = {}
+        for dep in direct_feature_predecessors(meta, board):
+            record = records[dep]
+            branch = integration_branch("feature", dep)
+            if not record or not record.get("url") or record.get("source_branch") != branch:
+                return refuse("missing_authority", f"verify original review for {dep}")
+            if not record.get("closed"):
+                branches[dep] = branch
+        covering = _covering_predecessor(
+            branches, epic_branch=epic, require_epic=len(branches) < len(records) - 1,
+            root=trunk, observed=heads,
+        )
+        if heads.get(source) != source_sha:
+            return refuse("heads_changed", "refresh the selected predecessor head")
+        if covering != pred:
+            return refuse("uncovered_dependency", "verify one covering predecessor for all declared dependencies")
+        bases = _run(["merge-base", "--all", source_sha, target_sha], trunk, check=False)
+        if bases.returncode or len(bases.stdout.split()) != 1:
+            return refuse("ambiguous_base", "establish one common stack base")
+        base = bases.stdout.strip()
+        changes = _run(["diff", "--name-only", "--no-renames", "-z", base, source_sha],
+                       trunk, check=False)
+        paths = changes.stdout.rstrip("\0").split("\0") if changes.stdout else []
+        if changes.returncode or any(
+            not path.startswith(("docs/epics/", "docs/features/", "docs/tasks/"))
+            or not path.endswith(".md") or not filename_work_id(Path(path)) for path in paths
+        ):
+            return refuse("product_divergence", "integrate product changes through review")
+
+        def guard(candidate: Path, proven_source: str, proven_target: str) -> BranchSyncUpdateResult | None:
+            if (source_sha, target_sha) != (proven_source, proven_target) or _ref_commit(trunk, epic) != epic_sha:
+                return refuse("heads_changed", "refresh the stack and repeat proof")
+            live = merged_board(trunk).by_id.get(owner)
+            if not live or live.parent != meta.parent or live.depends_on != meta.depends_on:
+                return refuse("dependency_changed", "refresh the declared stack before retrying")
+            if read_feature_dispatch_selection(owner, root=trunk) != selection or reviews() != records:
+                return refuse("stale_review", "refresh selection and original review identities")
+            for work_id in (owner, *branches):
+                entry = board.by_id.get(work_id)
+                if not entry or _existing_integration_checkout(trunk, "feature", work_id) is None:
+                    return refuse("missing_authority", f"restore the registered checkout for {work_id}")
+                blocked = _preflight_blocked(entry, "feature", trunk, repair_missing=False)
+                if blocked:
+                    return refuse(blocked, f"obtain a clean idle checkout for {work_id}")
+            try:
+                physical = scan_physical_board(candidate)
+            except SchemaError as exc:
+                return refuse("invalid_board", str(exc))
+            current = physical.by_id.get(owner)
+            if (not current or current.parent != meta.parent or current.status != meta.status
+                    or current.depends_on != meta.depends_on
+                    or not feature_dependency_ready(current, physical, root=trunk)
+                    or not feature_dependency_ready(meta, merged_board(trunk), root=trunk)):
+                return refuse("dependency_changed", "verify the canonical owner and all dependencies")
+            for dep in meta.depends_on:
+                if dep not in physical.by_id:
+                    return refuse("dependency_missing", f"restore {dep} on the candidate board")
+            if (_ref_commit(trunk, epic) != epic_sha
+                    or any(_ref_commit(trunk, branch) != sha for branch, sha in heads.items())):
+                return refuse("heads_changed", "refresh all dependency heads and repeat proof")
+            return None
+
+        result = merge_exact_lifecycle_candidate(
+            trunk, checkout, source, target, owner_work_id=owner, owner_tier="feature",
+            owner_parent=meta.parent, candidate_guard=guard,
+        )
+        if result.ok:
+            return result
+        evidence = refuse(result.reason or "invariant", "resolve the refusal and repeat stack proof")
+        return replace(
+            result, refusal_kind=result.refusal_kind or result.reason,
+            detail=f"{evidence.detail} {result.detail}".strip(),
+            owner_action=result.owner_action or evidence.owner_action,
+            affected_ids=result.affected_ids or (owner,),
+        )
+
+
 def merge_exact_lifecycle_candidate(
     repository: Path,
     checkout: Path,
@@ -969,6 +1115,7 @@ def merge_exact_lifecycle_candidate(
     owner_tier: str | None = None,
     owner_parent: str | None = None,
     owner_must_match_checkout: bool = True,
+    candidate_guard: Callable[[Path, str, str], BranchSyncUpdateResult | None] | None = None,
 ) -> BranchSyncUpdateResult:
     """Prove and merge one exact lifecycle pair without mutating on refusal."""
 
@@ -1111,6 +1258,11 @@ def merge_exact_lifecycle_candidate(
                     "the canonical tracking owner changed after candidate proof",
                     "refresh the tracking owner and prove a new exact candidate",
                 )
+
+        if candidate_guard is not None:
+            refusal = candidate_guard(materialized.checkout, materialized.source_sha, materialized.target_sha)
+            if refusal is not None:
+                return refusal
 
         # Fence both moving refs after the fresh scan/proof.  Merge the proven
         # source object, not a ref that could move between this check and Git.

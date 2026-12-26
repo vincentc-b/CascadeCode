@@ -794,6 +794,33 @@ persisting a merge receipt or selecting a board copy. A managed Epic activation
 pointer may prefer the verified live source document only for that single exact
 conflict; unrelated conflicts remain refused.
 
+### REQ-WORKSPACE-STACK-001
+
+[reconcile_managed_stack](branch_synchronization.py) in cascade-workspace-code
+enforces [Teams coverage](../DESIGN.md#unpublished-stacked-review-selection)
+under the process and lifecycle locks. A unique common base bounds the incoming
+lifecycle diff. The selected predecessor can advance while the dependent
+retains product work. Review identities and dispatch state are read-only.
+The candidate guard compares the live parent and declared dependencies with
+the initial observation before checking review identities and physical records.
+Refusal detail includes the dependency heads observed during coverage proof.
+Retry resolves live refs and registered checkouts again. An integrated source
+is acknowledged without another commit.
+
+```mermaid
+flowchart TD
+    A[Observe selected stack and reviews] --> B{Unique coverage and lifecycle diff?}
+    B -->|Yes| C[Materialize exact merge and prove terminal history]
+    C --> D{Canonical board, dependencies, idle owners and stable heads?}
+    D -->|Yes| E[Compare staged tree and commit both parents]
+    B -->|No| F[Report owner and prerequisite]
+    D -->|No| F
+    F --> A
+```
+
+[Real Git synchronization tests](../../tests/workspace/test_branch_synchronization.py)
+exercise refusal, retry and replay.
+
 `REQ-WORKSPACE-RETIRE-001`: Retirement preserves a branch and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
 explicit forge merge confirmation gates removal. Before removal, Workspace walks

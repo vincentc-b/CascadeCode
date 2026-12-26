@@ -9960,6 +9960,15 @@ code_feature_record_dispatch_attempt = element "record_dispatch_attempt" "Functi
     }
 }
 
+code_feature_stack_evidence = element "stack_publication_evidence" "Function" "Verify completed pairs against merge history or the durable stack pin across review registration." {
+    properties {
+        "cascade.semanticId" "element.code.feature.stack-evidence"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "stack_publication_evidence"
+    }
+}
+
 code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Preserves the integrated stacked base and tree during atomic Task normalization or retains admitted repair history." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
@@ -10948,6 +10957,15 @@ code_task_repair_link = element "_feature_repair_delivery_link" "Function" "Bind
     }
 }
 
+code_task_stack_evidence = element "publication_task_receipts" "Function" "Require exact completed queue pairs under one lifecycle lock without rearming delivery." {
+    properties {
+        "cascade.semanticId" "element.code.task.stack-evidence"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "publication_task_receipts"
+    }
+}
+
 code_task_completed_repair_delivery = element "completed_repair_delivery" "Function" "Joins canonical completion, exact queue pair and TaskMerged Git parents; resolves late original admission without changing queue metadata." {
     properties {
         "cascade.semanticId" "element.code.task.completed-repair-delivery"
@@ -11563,5 +11581,65 @@ code_watchdog_feature_retirement_dispatch_to_code_feature_record_dispatch_attemp
 code_boss_evidence_to_code_workspace_same_delivery_commit = code_boss_evidence -> code_workspace_same_delivery_commit "Checks rewritten Git delivery against saved validation" {
     properties {
         "cascade.semanticId" "relationship.code-boss-evidence-to-code-workspace-same-delivery-commit"
+    }
+}
+
+code_teams_dispatch = element "plan_feature_dispatch" "Function" "Select a unique covering predecessor from original review branches and declared dependencies." {
+    properties {
+        "cascade.semanticId" "element.code.teams.dispatch"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "plan_feature_dispatch"
+    }
+}
+
+code_workspace_stack = element "reconcile_managed_stack" "Function" "Fence lifecycle-only predecessor advances against checkout ownership, dependencies and review identity." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.stack"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "reconcile_managed_stack"
+    }
+}
+
+code_workspace_branch_update_to_code_workspace_stack = code_workspace_branch_update -> code_workspace_stack "Routes selected Feature updates" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-branch-update-to-code-workspace-stack"
+    }
+}
+
+code_workspace_stack_to_code_workspace_lifecycle_merge = code_workspace_stack -> code_workspace_lifecycle_merge "Rechecks authority on the proven tree" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-stack-to-code-workspace-lifecycle-merge"
+    }
+}
+
+code_teams_dispatch_to_code_teams_feature = code_teams_dispatch -> code_teams_feature "Selects the base for Feature activation" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-dispatch-to-code-teams-feature"
+    }
+}
+
+code_task_stack_evidence_link = code_feature_stack_evidence -> code_task_stack_evidence "Require exact completed queue pairs under one lifecycle lock without rearming delivery." {
+    properties {
+        "cascade.semanticId" "relationship.code-task-stack-observation"
+    }
+}
+
+code_feature_stack_evidence_link = code_feature_publication_retirements -> code_feature_stack_evidence "Verify completed pairs against merge history or the durable stack pin across review registration." {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-stack-observation"
+    }
+}
+
+code_feature_validate_stack_receipts = code_feature_validate_feature_publication -> code_feature_stack_evidence "Recheck every completed Task even for a partial checkpoint or published range." {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-validate-stack-receipts"
+    }
+}
+
+code_watchdog_stack_evidence_link = code_watchdog_team_delivery -> code_watchdog_team_observe "Reobserve the registered clean checkout and pause interrupted publication on head drift." {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-stack-observation"
     }
 }

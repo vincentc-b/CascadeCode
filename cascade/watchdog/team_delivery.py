@@ -117,6 +117,16 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             facts["status_digest"] = hashlib.sha256(dirty).hexdigest()
             facts["status_rows"] = dirty.count(b"\0")
             return "passive_wait", "dirty_owned_checkout_unproved_provenance", facts
+        if tier == "feature" and not review_record_for_feature(owner_id, root=root):
+            pin = f"refs/cascade/publication-recovery/{owner_id}-stack"
+            if _git(entry.path, "for-each-ref", "--format=%(refname)", pin, deadline=deadline).strip():
+                saved = json.loads(_git(entry.path, "cat-file", "blob", pin, deadline=deadline))
+                target, expected = saved["target"]
+                observed = _git(entry.path, "rev-parse", "--verify", target, deadline=deadline).decode().strip()
+                facts.update(stack_target=target, target_head=observed, expected_target=expected,
+                             prerequisite="refresh stack authority before review publication")
+                if observed != expected or saved["normalized"] != head:
+                    return "passive_wait", "stack_publication_heads_changed", facts
         if (postcheck and tier == "epic" and meta.status == "active"
                 and meta.plan_approved_at is not None and action
                 and action["recovery"]["evidence"]["obligation_evidence"].get("obligation") == _PLANNING_GATE):

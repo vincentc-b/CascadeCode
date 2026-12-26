@@ -62,6 +62,7 @@ custom "cascade-feature-code" {
     include code_feature_validate_feature_publication
     include code_feature_record_dispatch_attempt
     include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
+    include code_feature_stack_evidence
     include code_feature_validate_skills
     include code_feature_reconcile_delivery code_feature_late_original_delivery
     include code_feature_bounded_delivery
@@ -93,6 +94,7 @@ custom "cascade-task-code" {
     include code_task_prompt_playbooks
     include code_task_repair_link
     include code_task_completed_repair_delivery code_task_resume_queued_merge
+    include code_task_stack_evidence
     autoLayout lr
 }
 
@@ -101,6 +103,7 @@ custom "cascade-teams-code" {
     properties {
         "cascade.codeComponent" "element.component.teams"
     }
+    include code_teams_dispatch
     include code_teams_retry_health code_teams_branch_retry code_teams_stacked_gap
     include code_teams_leased_source
     include code_teams_publication_reconcile
@@ -326,6 +329,7 @@ custom "cascade-workspace-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
+    include code_workspace_stack
     include code_workspace_same_delivery_commit
     include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
     include code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_owner_lifecycle code_workspace_branch_update code_workspace_live_epic code_workspace_swe_session code_workspace_preflight code_workspace_lifecycle_merge
