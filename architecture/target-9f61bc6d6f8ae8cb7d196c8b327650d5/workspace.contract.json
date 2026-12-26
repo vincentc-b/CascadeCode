@@ -1,5 +1,7 @@
 {
   "elements": [
+    {"dsl_identifier": "code_workspace_stack", "semantic_id": "element.code.workspace.stack", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_dispatch", "semantic_id": "element.code.teams.dispatch", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_canonical_plan_revision", "semantic_id": "element.code.epic.canonical-plan-revision", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_branch_retry", "semantic_id": "element.code.teams.branch-retry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_stacked_gap", "semantic_id": "element.code.teams.stacked-gap", "fragment": "model.dsl"},
@@ -677,6 +679,9 @@
     {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_teams_dispatch_to_code_teams_feature", "semantic_id": "relationship.code-teams-dispatch-to-code-teams-feature", "source": "code_teams_dispatch", "destination": "code_teams_feature", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_stack_to_code_workspace_lifecycle_merge", "semantic_id": "relationship.code-workspace-stack-to-code-workspace-lifecycle-merge", "source": "code_workspace_stack", "destination": "code_workspace_lifecycle_merge", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_branch_update_to_code_workspace_stack", "semantic_id": "relationship.code-workspace-branch-update-to-code-workspace-stack", "source": "code_workspace_branch_update", "destination": "code_workspace_stack", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_signoffs_plan_revision", "semantic_id": "relationship.code-epic-signoffs-plan-revision", "source": "code_epic_current_signoffs", "destination": "code_epic_canonical_plan_revision", "fragment": "model.dsl"},
     {"dsl_identifier": "rel_code_teams_branch_retry_workspace", "semantic_id": "relationship.code-teams-branch-retry-workspace", "source": "code_teams_branch_retry", "destination": "code_workspace_branch_update", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_completion_sweep_reviews", "semantic_id": "relationship.code-boss-completion-sweep-reviews", "source": "code_boss_completion_sweep", "destination": "code_boss_reconcile", "fragment": "model.dsl"},

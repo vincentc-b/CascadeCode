@@ -1363,6 +1363,17 @@ Epic, accepted merge, matching post-merge checks, source ancestry of the merge
 and merge ancestry of both observed targets. The local Epic commit must have
 one canonical completed predecessor document owned by this Epic.
 
+**REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
+to bind open reviews to their original local Feature branches. One declared
+head must contain every open predecessor and, for mixed stacks, the Epic head.
+Equal competing heads cannot identify a unique owner. After activation,
+[Workspace](workspace/DESIGN.md#req-workspace-stack-001) repeats the coverage
+proof against the persisted selection before accepting lifecycle movement.
+If two predecessors advance independently, the selected branch must incorporate
+the other head before the dependent can retry. The Feature team receives the
+observed dependency heads with the refusal so it can identify the missing ancestry.
+The native cascade-teams-code view links dispatch to its implementation.
+
 **DEC-STACK-REVIEW-001** performs network observation outside the selection
 write and rechecks the dispatch choice, review state and local head under the
 lifecycle lock. Only the dependent selection moves. The predecessor registry

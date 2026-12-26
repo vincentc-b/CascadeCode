@@ -612,6 +612,43 @@ def test_persisted_feature_base_survives_room_settings_change(tmp_path: Path) ->
     assert inspection.state.base_branch == integration_branch("feature", "feat_001")
 
 
+    predecessor = integration_worktree_path("feature", "feat_001", trunk=root)
+    dependent = integration_worktree_path("feature", "feat_002", trunk=root)
+
+    def git(repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    original = git(dependent, "rev-parse", "HEAD")
+    before = git(predecessor, "rev-parse", "HEAD")
+    (predecessor / "product.py").write_text("changed = True")
+    git(predecessor, "add", "product.py")
+    git(predecessor, "commit", "-m", "unreviewed product")
+    refused = update_integration_branch("feat_002", root=root)
+    assert refused.reason == "product_divergence", refused
+    assert git(dependent, "rev-parse", "HEAD") == original
+    git(predecessor, "revert", "--no-edit", "HEAD")
+    assert git(predecessor, "diff", before, "HEAD") == ""
+    plan = next((predecessor / "docs/features").rglob("feat_001*.md"))
+    with plan.open("a") as stream:
+        stream.write("\nReviewed lifecycle note.\n")
+    git(predecessor, "commit", "-am", "record predecessor lifecycle evidence")
+    advanced = git(predecessor, "rev-parse", "HEAD")
+    changed_plan = str(plan.relative_to(predecessor))
+    dirty = predecessor / "unfinished.txt"
+    dirty.write_text("pending")
+    blocked = update_integration_branch("feat_002", root=root)
+    assert not blocked.ok and original in blocked.detail and advanced in blocked.detail
+    assert blocked.owner_action and dirty.read_text() == "pending"
+    assert git(dependent, "rev-parse", "HEAD") == original
+    dirty.unlink()
+    result = update_integration_branch("feat_002", root=root)
+    assert result.ok, result
+    assert git(dependent, "diff", "--name-only", original, "HEAD") == changed_plan
+    assert git(dependent, "diff", advanced, "HEAD", "--", changed_plan) == ""
+    assert git(dependent, "show", "-s", "--format=%P") == f"{original} {advanced}"
+    assert update_integration_branch("feat_002", root=root).no_op
+
+
 def test_dirty_index_blocks_update(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
@@ -819,3 +856,63 @@ def test_concurrent_writer_after_merge_abort_keeps_commit_and_edits(tmp_path, mo
     assert run(["show", "HEAD:work"], feature).stdout == "committed"
     assert (feature / "work").read_text() == "unstaged"
     assert (feature / "notes").read_text() == "untracked"
+
+
+def test_late_stack_advances_require_current_coverage(tmp_path: Path) -> None:
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    features = ["feat_001", "feat_002", "feat_003", "feat_004"]
+    for index, fid in enumerate(features):
+        _selected_doc(root, id=fid, title=fid, tier="feature", parent="epic_001",
+                      depends_on=features[:index])
+    assert activate_epic("epic_001", "human", root=root).ok
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    for fid in features[:3]:
+        approve_board_feature(root, fid)
+        assert dispatch_feature(fid, "human", root=root).ok
+        if fid != "feat_003":
+            move_doc(fid, "completed", root=root)
+            _seed_predecessor_review(root, fid)
+
+    def git(repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    first, second, join = [
+        integration_worktree_path("feature", fid, trunk=root) for fid in features[:3]
+    ]
+    original = git(join, "rev-parse", "HEAD")
+    reviews = root / ".cascade/reviews.json"
+    identity = reviews.read_bytes()
+    paths = []
+    for repo, fid in zip((first, second), features):
+        plan = next((repo / "docs/features").rglob(f"{fid}*.md"))
+        paths.append(str(plan.relative_to(repo)))
+        with plan.open("a") as stream:
+            stream.write(f"\nEvidence for {fid}.\n")
+        git(repo, "commit", "-am", "advance lifecycle")
+    earlier = git(first, "rev-parse", "HEAD")
+    later = git(second, "rev-parse", "HEAD")
+    refusal = update_integration_branch("feat_003", root=root)
+    assert refusal.reason == "uncovered_dependency", refusal
+    assert earlier in refusal.detail and later in refusal.detail
+    assert git(join, "rev-parse", "HEAD") == original
+    git(second, "merge", "--no-edit", earlier)
+    covering = git(second, "rev-parse", "HEAD")
+    def tree(revision):
+        return dict(line.split("\t", 1)[::-1] for line in git(join, "ls-tree", "-r", revision).splitlines())
+
+    expected = tree(original)
+    incoming = tree(covering)
+    for path in paths:
+        expected[path] = incoming[path]
+    result = update_integration_branch("feat_003", root=root)
+    assert result.ok, result
+    assert tree("HEAD") == expected
+    assert git(join, "branch", "--show-current") == "feat/feat_003"
+    for head in (original, earlier, later, covering):
+        git(join, "merge-base", "--is-ancestor", head, "HEAD")
+    assert sorted(git(join, "diff", "--name-only", original, "HEAD").splitlines()) == sorted(paths)
+    assert list_board(join).by_id["feat_003"].depends_on == features[:2]
+    assert reviews.read_bytes() == identity
+    assert update_integration_branch("feat_003", root=root).no_op

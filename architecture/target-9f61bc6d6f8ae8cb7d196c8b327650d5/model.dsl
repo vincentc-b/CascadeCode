@@ -11565,3 +11565,39 @@ code_boss_evidence_to_code_workspace_same_delivery_commit = code_boss_evidence -
         "cascade.semanticId" "relationship.code-boss-evidence-to-code-workspace-same-delivery-commit"
     }
 }
+
+code_teams_dispatch = element "plan_feature_dispatch" "Function" "Select a unique covering predecessor from original review branches and declared dependencies." {
+    properties {
+        "cascade.semanticId" "element.code.teams.dispatch"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "plan_feature_dispatch"
+    }
+}
+
+code_workspace_stack = element "reconcile_managed_stack" "Function" "Fence lifecycle-only predecessor advances against checkout ownership, dependencies and review identity." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.stack"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "reconcile_managed_stack"
+    }
+}
+
+code_workspace_branch_update_to_code_workspace_stack = code_workspace_branch_update -> code_workspace_stack "Routes selected Feature updates" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-branch-update-to-code-workspace-stack"
+    }
+}
+
+code_workspace_stack_to_code_workspace_lifecycle_merge = code_workspace_stack -> code_workspace_lifecycle_merge "Rechecks authority on the proven tree" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-stack-to-code-workspace-lifecycle-merge"
+    }
+}
+
+code_teams_dispatch_to_code_teams_feature = code_teams_dispatch -> code_teams_feature "Selects the base for Feature activation" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-dispatch-to-code-teams-feature"
+    }
+}

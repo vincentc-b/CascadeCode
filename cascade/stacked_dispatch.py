@@ -316,6 +316,14 @@ def plan_feature_dispatch(
     if "missing_predecessor_pr_identity" in bases.values():
         return FeatureDispatchPlan(ok=False, reason="missing_predecessor_pr_identity")
     open_bases = {pred_id: branch for pred_id, branch in bases.items() if branch is not None}
+    if stacked and any(
+        branch != integration_branch("feature", pred)
+        for pred, branch in open_bases.items()
+    ):
+        return FeatureDispatchPlan(
+            ok=False, reason="unsupported_topology",
+            detail=f"Feature team must verify original predecessor branches for {feature_id}: {open_bases}",
+        )
     if stacked and len(preds) > 1 and open_bases:
         # Multiple declarations may describe one existing stack (A -> B,
         # C depends on A and B). Only select a head that actually contains all
@@ -383,7 +391,7 @@ def _covering_predecessor(
         heads = {name: found.get(f"refs/heads/{name}", "") for name in required}
         if observed is not None:
             observed.update(heads)
-        if not all(heads.values()):
+        if not all(heads.values()) or len(set(branches.values())) != len(branches):
             return None
         # Git returns the minimal set of heads unreachable from any other.
         # Only one independent head can cover the entire declared stack.
