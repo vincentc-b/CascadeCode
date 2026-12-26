@@ -40,7 +40,7 @@ custom "cascade-epic-code" {
     include code_epic_review_context code_epic_review_author code_epic_review_acquire code_epic_review_read code_epic_review_write code_epic_review_recapture code_epic_review_delta code_epic_review_projection code_epic_review_status code_epic_review_snapshot
     include code_epic_activate_owner
     include code_epic_readiness
-    include code_epic_signoff code_epic_current_signoffs
+    include code_epic_signoff code_epic_current_signoffs code_epic_canonical_plan_revision
     include code_epic_supersede_feature
     autoLayout lr
 }
@@ -331,7 +331,7 @@ custom "cascade-workspace-code" {
     include code_workspace_queue_ahead code_workspace_retained_features
     include code_workspace_mandatory_queue_refresh
     include code_workspace_operator_owner
-    include code_workspace_review_store code_workspace_planning_architecture code_workspace_epic_approval_transition
+    include code_workspace_review_store code_workspace_current_blob code_workspace_planning_architecture code_workspace_epic_approval_transition
     include code_workspace_team_filter
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse

@@ -497,8 +497,9 @@ Feature's scope approval is current.
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
 scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
-parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
-scope mode also hashes the title. Dependency lifecycle state is not hashed, so
+parent, sorted frontmatter `depends_on` IDs, owners, accepted selection and provider/model configuration.
+A repeat write for the same approved time and matching decision digest retains the original receipt.
+Scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 

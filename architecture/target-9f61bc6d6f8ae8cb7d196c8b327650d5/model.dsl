@@ -6673,7 +6673,7 @@ code_feature_receipt_read = element "approval_evidence" "Function" "Checks the o
     }
 }
 
-code_feature_revision = element "_revision" "Function" "Hashes exact or delegated scope body, sorted dependency declarations and selection metadata without mutable predecessor state." {
+code_feature_revision = element "_revision" "Function" "Hashes exact or delegated scope body, sorted dependency declarations, owners and accepted selection without mutable predecessor state." {
     properties {
         "cascade.semanticId" "element.code.feature.approval-revision"
         "cascade.parent" "element.component.feature-team"
@@ -8232,12 +8232,27 @@ code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persist
     }
 }
 
-code_workspace_planning_architecture = element "require_planning_architecture" "Function" "Checks pinned planning and design evidence, allowing clean byte-identical Feature plan restorations on the owning lineage." {
+code_workspace_planning_architecture = element "require_planning_architecture" "Function" "Checks pinned planning and design evidence, comparing clean owning snapshots across histories at planning." {
     properties {
         "cascade.semanticId" "element.code.workspace.planning-architecture"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/architecture_review.py"
         "cascade.sourceSymbol" "require_planning_architecture"
+    }
+}
+
+code_workspace_current_blob = element "_verify_current_blob" "Function" "Checks committed and working bytes for each reviewed path. Planning can compare independent histories while promotion enforces ancestry." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.current-blob"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "_verify_current_blob"
+    }
+}
+
+rel_workspace_planning_blob = code_workspace_planning_architecture -> code_workspace_current_blob "Checks design, contract and model fragments against authenticated pins" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-blob"
     }
 }
 
@@ -8817,12 +8832,27 @@ rel_supersede_task = feature_team -> board_component "Requests direct Task super
     }
 }
 
-code_epic_current_signoffs = element "current_valid_sign_offs" "Function" "Reads persisted role receipts for the canonical plan revision and current dependency evidence, with an architecture-unit fence when supplied." {
+code_epic_current_signoffs = element "current_valid_sign_offs" "Function" "Reuses original role receipts for identical plan blobs and current dependency evidence, with an architecture-unit fence when supplied." {
     properties {
         "cascade.semanticId" "element.code.epic.current-signoffs"
         "cascade.parent" "element.component.epic-team"
         "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
         "cascade.sourceSymbol" "current_valid_sign_offs"
+    }
+}
+
+code_epic_canonical_plan_revision = element "canonical_plan_revision" "Function" "Resolves the committed Epic plan revision used to select current sign-off receipts." {
+    properties {
+        "cascade.semanticId" "element.code.epic.canonical-plan-revision"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/planning_signoffs.py"
+        "cascade.sourceSymbol" "canonical_plan_revision"
+    }
+}
+
+code_epic_signoffs_plan_revision = code_epic_current_signoffs -> code_epic_canonical_plan_revision "Selects the current plan revision when no revision is supplied" {
+    properties {
+        "cascade.semanticId" "relationship.code-epic-signoffs-plan-revision"
     }
 }
 

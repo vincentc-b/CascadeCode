@@ -132,6 +132,14 @@ def test_approval_evidence_is_bound_to_current_plan_body(tmp_path: Path) -> None
     assert approval_evidence(doc.meta, root=root)[0] == "current"
 
     changed = read_doc("feat_001", root=root)
+    changed.meta.approved_at = None
+    assert approval_evidence(changed.meta, root=root)[0] == "unknown"
+    changed = read_doc("feat_001", root=root)
+    changed.meta.owners.append("different-owner")
+    write_doc(changed, root=root)
+    assert approval_evidence(changed.meta, root=root)[0] == "stale"
+    write_doc(doc, root=root)
+    changed = read_doc("feat_001", root=root)
     changed.body = changed.body.replace("## Scope", "## Scope\n\nPlan scope changed.")
     write_doc(changed, root=root)
     assert approval_evidence(changed.meta, root=root)[0] == "stale"
@@ -167,6 +175,7 @@ def test_approval_survives_planning_handoffs_but_not_scope_changes(tmp_path: Pat
         doc.body = doc.body.replace(f"## {heading}", f"## {heading}\n\nUpstream handoff.")
         write_doc(doc, root=root)
         assert approval_evidence(doc.meta, root=root) == accepted
+        write_approval_evidence(doc.meta, root=root)
         assert doc.meta.approved_at == timestamp
         assert ledger.read_bytes() == original
 

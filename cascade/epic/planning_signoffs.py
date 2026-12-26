@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -199,12 +200,34 @@ def valid_sign_offs_for_revision(
     return hits
 
 
+def _same_plan_blob(repo: Path, path: Path, signed: str, current: str) -> bool | None:
+    """Require readable regular blobs at the same owning path on both histories."""
+    entries = []
+    for revision in (signed, current):
+        result = subprocess.run(
+            ["git", "ls-tree", revision, "--", path.as_posix()],
+            cwd=repo, capture_output=True,
+        )
+        if result.returncode or not result.stdout.startswith(b"100644 blob "):
+            return None
+        entries.append(result.stdout)
+    if entries[0] != entries[1]:
+        return False
+    if subprocess.run(
+        ["git", "cat-file", "-e", f"{signed}:{path.as_posix()}"], cwd=repo,
+        capture_output=True,
+    ).returncode:
+        return None
+    return True
+
+
 def current_valid_sign_offs(
     epic_id: str,
     *,
     root: Path,
     plan_revision: str | None = None,
     architecture_review_unit_id: str | None = None,
+    unavailable: dict[PlanningRole, str] | None = None,
 ) -> dict[PlanningRole, PlanSignOff]:
     """Sign-offs that satisfy readiness for the epic's current canonical plan revision."""
 
@@ -214,10 +237,22 @@ def current_valid_sign_offs(
     from cascade.epic.dependency_evidence import dependency_evidence_snapshot_is_current
 
     valid: dict[PlanningRole, PlanSignOff] = {}
+    comparisons: dict[str, bool | None] = {}
     for row in read_plan_sign_offs(epic_id, root=root):
+        if row.plan_revision != revision:
+            if row.plan_revision not in comparisons:
+                repo = _signoff_repo(epic_id, root=root)
+                if not has_git(repo):
+                    continue
+                path = read_doc(epic_id, root=repo).meta.path.relative_to(repo)
+                comparisons[row.plan_revision] = _same_plan_blob(repo, path, row.plan_revision, revision)
+            equivalent = comparisons[row.plan_revision]
+            if equivalent is None and unavailable is not None:
+                unavailable[row.role] = row.plan_revision
+            if not equivalent:
+                continue
         if (
-            row.plan_revision == revision
-            and (
+            (
                 architecture_review_unit_id is None
                 or row.architecture_review_unit_id == architecture_review_unit_id
             )

@@ -123,10 +123,12 @@ def _compute_epic_plan_readiness(
         except WorkspaceError as exc:
             code = exc.code if isinstance(exc, ArchitectureProposalError) else "architecture_evidence_unavailable"
             architecture_blocker = PlanReadinessBlocker(code, "plan_readiness", str(exc))
+    unavailable: dict[PlanningRole, str] = {}
     valid = (
         current_valid_sign_offs(
             epic_id, root=root, plan_revision=revision,
             architecture_review_unit_id=unit.review_unit_id if unit else None,
+            unavailable=unavailable,
         )
         if revision is not None and architecture_blocker is None
         else {}
@@ -149,6 +151,13 @@ def _compute_epic_plan_readiness(
         revision_available=revision is not None,
         missing_roles=missing_roles,
     )
+    for role in missing_roles:
+        if role in unavailable:
+            blockers += (PlanReadinessBlocker(
+                "plan_provenance_unavailable", "plan_readiness",
+                f"{epic_id} {role}: restore signed plan {unavailable[role]} "
+                f"or sign the current revision {revision}.",
+            ),)
     if architecture_blocker:
         blockers += (architecture_blocker,)
     if dependency_blockers:
