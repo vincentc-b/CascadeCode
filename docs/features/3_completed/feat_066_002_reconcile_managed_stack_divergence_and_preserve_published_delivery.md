@@ -122,7 +122,7 @@ The [managed stack architecture proposal](_planning/feat_066_002_architecture_pr
 
 ## Risks & upward questions
 
-Task 3 reported material completed Task receipt gaps before first preparation and after review registration. Feature completion waits for Task 4 correction and Task 5 independent verification.
+The completed Task receipt gaps found by the independent journey were corrected and independently rechecked. No open Feature blocker is recorded.
 
 ## Decision log
 
@@ -131,3 +131,5 @@ None yet.
 ## Closeout
 
 Completed child work: `task_066_002_001` (Prove and reconcile managed Feature stack histories), `task_066_002_002` (Preserve Task receipts and publish reconciled Feature history), `task_066_002_003` (Independently verify the four-Feature stacked delivery journey), `task_066_002_004` (Reject missing completed Task receipt before Feature publication), `task_066_002_005` (Independently verify completed Task receipt refusal and resumed publication).
+
+Closeout review: `cascade/DESIGN.md`, `cascade/workspace/DESIGN.md`, `cascade/task/DESIGN.md`, `cascade/feature/DESIGN.md`, and `cascade/watchdog/DESIGN.md` were reviewed against the integrated implementation and final verifier. Task and Feature designs describe the receipt refusal and restart flow; the remaining boundaries require no further change because the final Task changed only the real-Git verification fixture. The five assigned native Code views and 27-view source contract were checked during child reviews; the Task/Feature source contract passed 196 tests. The focused four-case stacked-delivery test passed after the final merge. The independent verifier rechecked missing and restored receipts, original review identity, and one restart continuation. The integration checkout was clean at closeout. No unresolved design or C4 gap was reported.
