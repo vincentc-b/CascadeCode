@@ -8,6 +8,7 @@ children:
 - task_066_003_001
 - task_066_003_002
 - task_066_003_003
+- task_066_003_004
 depends_on:
 - feat_066_002
 owners:
@@ -111,6 +112,7 @@ The proposal is anchored at [the local C4 source](../../architecture/target-9f61
 The reviewed design paths are `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`, `cascade/watchdog/DESIGN.md` and `cascade/workspace/DESIGN.md`. The proposal adds stable local requirements and decisions, preserves the existing component owners, and names the registry, dispatch record and Git object store as persistence boundaries. Source-contract validation and changed source anchors were checked in this checkout; native render, browser navigation and final normal/failure traces remain Task 3 verification at the delivered revision. No speculative source declaration was added to the Code model. The proposed model keeps the pinned source-contract owners.
 
 ## Task breakdown
+- task_066_003_004
 - task_066_003_003
 - task_066_003_002
 - task_066_003_001
