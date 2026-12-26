@@ -3213,6 +3213,15 @@ code_boss_apply_observations = element "_apply_review_observations" "Function" "
     }
 }
 
+code_boss_closed_target = element "_closed_review_has_incomplete_target" "Function" "Inspect the registered Epic target's Feature lifecycle path before closed-review finalization; canonical lifecycle evidence governs replay when active and completed paths coexist." {
+    properties {
+        "cascade.semanticId" "element.code.boss.closed-target"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_closed_review_has_incomplete_target"
+    }
+}
+
 code_boss_reconcile = element "reconcile_feature_review_completions" "Function" "Reconcile exact Feature forge acceptance and independent repair verification before moving or publishing terminal target documents. Background sweeps skip clean completed direct deliveries with retained checkouts after checking child and repair state. Explicit observations remain eligible. The Epic closeout path owns Epic reviews." {
     properties {
         "cascade.semanticId" "element.code.boss.reconcile"
@@ -6556,6 +6565,12 @@ code_watchdog_health_to_accepted_review = code_watchdog_review_health -> code_wa
 code_boss_observations_apply = code_boss_reconcile -> code_boss_apply_observations "Read in four workers then recheck registry rows under the tracking lock" {
     properties {
         "cascade.semanticId" "relationship.code-boss-observations-apply"
+    }
+}
+
+code_boss_apply_to_closed_target = code_boss_apply_observations -> code_boss_closed_target "Check the registered Epic target lifecycle before closed-review finalization" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-apply-to-closed-target"
     }
 }
 
