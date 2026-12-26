@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING, Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
 from cascade.board_changes import board_changed
-from cascade.board.errors import BoardError, GitError, NotFound
-from cascade.board.gitutil import head_sha
+from cascade.board.errors import BoardError, GitError, NotFound, SchemaError
+from cascade.board.gitutil import head_sha, read_blob
 from cascade.board.store import (
     list_board,
     move_doc,
@@ -28,7 +28,7 @@ from cascade.board.store import (
     read_doc_in_worktree,
     save_doc,
 )
-from cascade.board.types import BoardIndex, WorkMeta
+from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
 from cascade.periodic_checks import (
     CheckObservation, material_generation, review_outcome, validate_observation,
 )
@@ -5532,15 +5532,20 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
                 record = review_record_for_feature(feature_id, root=trunk)
                 if record is None:
                     continue
-            if record.get("acceptance_wait"):
-                record = _set_acceptance_wait(trunk, feature_id, record, None)
-                if record is None:
-                    continue
         if record.get("closed") and not epic_id:
             record = {**record, "closed": False}
-        if record.get("closed") and _closed_review_has_incomplete_target(
-            feature_id, record, trunk=trunk
-        ):
+        try:
+            incomplete = record.get("closed") and _closed_review_has_incomplete_target(
+                feature_id, record, trunk=trunk
+            )
+        except SchemaError:
+            _set_acceptance_wait(trunk, feature_id, record, "resolve_conflicting_feature_documents")
+            continue
+        if record.get("closed") and record.get("acceptance_wait"):
+            record = _set_acceptance_wait(trunk, feature_id, record, None)
+            if record is None:
+                continue
+        if incomplete:
             # Target lifecycle repair is part of accepting the immutable merge,
             # and must run before stacked-review recovery can short-circuit the
             # sweep for an already accepted generation.
@@ -5684,6 +5689,41 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
     return finalized
 
 
+def _review_target_doc(feature_id: str, epic_id: str, root: Path, record: dict[str, object]) -> WorkDoc:
+    try:
+        return read_doc_in_worktree(feature_id, root)
+    except SchemaError as conflict:
+        # A repair merge can re-add the active path after the Epic moved it.
+        # Require both unchanged parent blobs and identical non-lifecycle data.
+        merge = str(record.get("accepted_merge_sha") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", merge) or not _git_ancestor(root, merge, head_sha(root)):
+            raise
+        try:
+            done = read_doc_in_worktree(feature_id, root, merge + "^1")
+            active = read_doc_in_worktree(feature_id, root, merge + "^2")
+            if (done.meta.id != feature_id or done.meta.parent != epic_id
+                    or done.meta.tier != "feature" or done.meta.status != "completed"
+                    or done.meta.path.parent.name != "3_completed"
+                    or active.meta.status != "active" or active.meta.path.parent.name != "2_active"
+                    or active.meta.path.name != done.meta.path.name
+                    or replace(active.meta, status="completed", path=done.meta.path) != done.meta
+                    or active.body != done.body):
+                raise conflict
+            if str(conflict) != f"duplicate id {feature_id} at {done.meta.path} and {active.meta.path}":
+                raise conflict
+            for doc in (done, active):
+                path = doc.meta.path
+                rel = path.relative_to(root).as_posix()
+                original = read_blob(root, doc.sha, rel)
+                if path.read_text() != original or read_blob(root, "HEAD", rel) != original:
+                    raise conflict
+            return done
+        except (BoardError, OSError, ValueError) as exc:
+            if exc is conflict:
+                raise
+            raise conflict from exc
+
+
 def _closed_review_has_incomplete_target(
     feature_id: str, record: dict[str, object], *, trunk: Path
 ) -> bool:
@@ -5692,7 +5732,7 @@ def _closed_review_has_incomplete_target(
     if entry is None or not entry.path.is_dir():
         return False
     try:
-        meta = read_doc_in_worktree(feature_id, entry.path).meta
+        meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta
     except NotFound:
         return False
     return (
@@ -5954,6 +5994,9 @@ def _finalize_merged_review_record(
             feature_id, record, snapshot, root=trunk
         ):
             return False
+        if snapshot is not None:
+            # Acceptance just persisted the merge pin used by target replay.
+            record = {**record, "accepted_merge_sha": snapshot["merge_sha"]}
         from cascade.feature.repair import latest_feature_repair_records
         from cascade.watchdog.incident_postcheck import reconcile_open_review_repair
 
@@ -5977,7 +6020,7 @@ def _finalize_merged_review_record(
             epic_id = _review_target_epic(record)
             entry = get_integration_worktree(trunk, "epic", epic_id) if epic_id else None
             try:
-                meta = read_doc_in_worktree(feature_id, entry.path).meta if entry else None
+                meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta if entry else None
             except NotFound:
                 meta = None
             if (not meta or meta.tier != "feature" or meta.parent != epic_id
@@ -6031,7 +6074,7 @@ def _close_merged_feature_on_target(
     entry = get_integration_worktree(trunk, "epic", epic_id) if epic_id else None
     if entry is None or not entry.path.is_dir():
         raise GitError(f"epic worktree missing for merged feature {feature_id}")
-    doc = read_doc_in_worktree(feature_id, entry.path)
+    doc = _review_target_doc(feature_id, epic_id, entry.path, record)
     if doc.meta.tier != "feature" or doc.meta.parent != epic_id:
         raise GitError(f"merged feature target mismatch: {feature_id}")
     if doc.meta.status == "completed" and doc.meta.path.parent.name == "3_completed":
