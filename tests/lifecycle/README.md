@@ -55,8 +55,10 @@ publication. The predecessor completes locally and its inherited backlog card
 moves to the dependent checkout. The simulated forge loses visibility of the
 open predecessor review during dependent publication. The active-path scan
 must retain the normalized Feature without a second dispatch. An unrelated
-local edit must still prevent a push. Restoring the expected tree permits
-one dependent review against the unchanged remote predecessor. Only review
+local edit or a new acceptance section must still prevent a push. Local
+closeout notes added after the dependent branched stay with the predecessor.
+Check that one dependent review opens against the unchanged remote head
+without publishing the notes. Only review
 creation and observation are simulated at the forge boundary.
 
 ## Prerequisites

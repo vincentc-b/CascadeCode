@@ -1338,7 +1338,12 @@ and advertised revision. That revision must be an ancestor of both the local
 predecessor and dependent. [_completion_delta](review.py) requires a regular
 card moved from active to completed with only its status changed. Only this
 stacked path permits an additional deletion, matched by dependent filename,
-ID, parent and backlog status. Recheck the selection, review record and
+ID, parent and backlog status. The predecessor team can subsequently update
+local risks and closeout notes. Allow that difference only if the unique
+common commit and the dependent tip both retain the exact status-only
+completion bytes. The dependent cannot include the later notes in its push.
+Changes to acceptance criteria still block publication.
+Recheck the selection, review record and
 branch tips before publication. Record the advertised target and leave the
 predecessor untouched. [Scripted retry coverage](../tests/lifecycle/README.md#interrupted-stacked-publication)
 exercises the refusal and recovery paths.

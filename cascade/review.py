@@ -2018,7 +2018,28 @@ def _completion_delta(
         if len(parts) != 3 or parts[0] or parts[1].count("\nstatus: active\n") != 1:
             return False
         parts[1] = parts[1].replace("\nstatus: active\n", "\nstatus: completed\n", 1)
-        return "---".join(parts) == after
+        completed = "---".join(parts)
+        if completed == after:
+            return True
+        # The predecessor may finish its notes after the dependent forks.
+        # Only tolerate those local edits when the dependent still carries
+        # the exact completion move and cannot publish the subsequent text.
+        if relocated is None:
+            return False
+        common = subprocess.check_output(
+            ["git", "merge-base", "--all", source, "HEAD"], cwd=root, timeout=5, text=True,
+        ).split()
+        if (len(common) != 1 or blob(common[0], new) != completed
+                or blob("HEAD", new) != completed):
+            return False
+
+        def signed_text(text: str) -> list[str]:
+            return [
+                section for section in re.split(r"(?m)(?=^## )", text)
+                if not section.startswith(("## Risks & upward questions\n", "## Closeout\n"))
+            ]
+
+        return signed_text(completed) == signed_text(after)
     except (BoardError, OSError, subprocess.SubprocessError, UnicodeError, ValueError):
         return False
 

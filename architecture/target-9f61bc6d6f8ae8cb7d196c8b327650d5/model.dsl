@@ -3177,7 +3177,7 @@ code_boss_stacked_target = element "_stacked_target_matches" "Function" "Checks 
     }
 }
 
-code_boss_completion_delta = element "_completion_delta" "Function" "Checks the exact completion move. Only stacked publication can also accept removal of the dependent backlog card." {
+code_boss_completion_delta = element "_completion_delta" "Function" "Checks the status-only completion move. Stacked publication also verifies dependent relocation and that later local notes stay outside the published source." {
     properties {
         "cascade.semanticId" "element.code.boss.completion-delta"
         "cascade.parent" "element.component.boss"

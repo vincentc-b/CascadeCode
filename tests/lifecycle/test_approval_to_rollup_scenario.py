@@ -489,12 +489,22 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     assert len(created) == 1
     assert not _git(remote, "branch", "--list", follow)
     _git(predecessor, "revert", "--no-edit", "HEAD")
+    # The owner can finish its local closeout after the dependent forks.
+    card = next((predecessor / "docs/features/3_completed").glob(f"{ids.feature_gate}_*.md"))
+    card.write_text(card.read_text() + "\n## Acceptance criteria\n\nChanged requirements.\n")
+    _git(predecessor, "commit", "-am", "Change predecessor acceptance")
+    reconcile_completion_with_prompts(root=root)
+    assert not _git(remote, "branch", "--list", follow)
+    _git(predecessor, "revert", "--no-edit", "HEAD")
+    card.write_text(card.read_text() + "\nOwner-only closeout notes.\n")
+    _git(predecessor, "commit", "-am", "Finish local closeout")
     for _ in range(2):
         reconcile_completion_with_prompts(root=root)
     assert len(created) == 2
     assert created[1].target_branch == gate
     assert _git(remote, "rev-parse", gate) == advertised
     assert _git(remote, "rev-parse", follow) == normalized
+    assert "Owner-only" not in _git(remote, "show", f"{follow}:{card.relative_to(predecessor)}")
     assert review.review_record_for_feature(ids.feature_follow, root=root)["target_head"] == advertised
     assert ready_to_plan_event_count(ids.feature_follow, root=root) == 1
     assert task_dispatched_count(ids.task_follow, root=root) == 1
