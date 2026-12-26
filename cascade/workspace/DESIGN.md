@@ -1016,6 +1016,19 @@ the locked delivery path independently rechecks the exact owner before any turn.
 
 Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
 
+[Planning publication](architecture_publication.py) uses the design reference's
+`owning_work` to distinguish a local proposal from an amendment addressed to
+an ancestor. The design's module directory alone cannot select an Epic.
+For amendments, [require_authoring_owner](architecture_authoring.py) checks the
+design, contract and every proposed source against the amendment owner before
+creating a publication operation, holding approval or scheduling a render.
+Authoring rechecks ownership when staging. A mismatch identifies the expected
+owner, conflicting path and recorded owner so the Architect can correct the
+request in the same turn. Local reviews retain [contract-bound fragment
+ownership](c4_closure.py). Existing publication history stays unchanged.
+[Publication tests](../../tests/workspace/test_architecture_publication.py)
+exercise both routes and verify that early refusal leaves no hold.
+
 Projects set `architecture.require_planning_evidence` in the target project
 configuration to require an owner-published proposal at Epic role sign-off and
 before Feature Task execution. The gate checks the exact plan revision, pinned

@@ -407,8 +407,10 @@ def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
     if name == "publish_architecture_review":
         return (
             "Publish the exact committed architecture proposal for this plan. "
-            "The authenticated architect, owning work, and repository context are "
-            "derived by Cascade. Diagram changes return a durable pending operation "
+            "Use the planning work ID in design.reference.owning_work for a local "
+            "review. Preserve the pinned contract's C4 owners. An ancestor design "
+            "requests an amendment requiring a single owner across all artifacts. "
+            "Diagram changes return a durable pending operation "
             "while bounded rendering completes; repeat the identical call to discover "
             "the ready, routed, superseded, or failed result."
         )

@@ -658,3 +658,46 @@ def test_feature_planning_reuses_restored_bytes_only_at_current_revision(tmp_pat
     subprocess.run(["git", "commit", "-qam", "change scope"], cwd=root, check=True)
     with pytest.raises(ArchitectureProposalError, match="architecture_proposal_stale"):
         require_planning_architecture(owner, root=root)
+
+
+def test_mixed_ancestor_owners_refused_before_render_then_local_proposal_admitted(tmp_path):
+    """A Feature can reference shared C4 fragments without transferring ownership."""
+    from cascade.workspace.architecture_publication import _authenticated_unit
+    from cascade.workspace.architecture import create_architecture_model_ref
+    from cascade.workspace.architecture_review import ArchitectureModelBinding
+
+    root, project, revision, proposal = _publication_repo(tmp_path)
+    directory = project.editable_architecture_root
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "workspace.contract.json").write_text('{"workspace":{"owner":"feat_034_003"}}')
+    (directory / "model.dsl").write_text("workspace {}")
+    subprocess.run(["git", "add", "architecture"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-m", "Pin shared model"], cwd=root, check=True)
+
+    def pin(name):
+        ref = create_architecture_model_ref(project, ".", name, owning_work="feat_034_003")
+        return PinnedArchitectureArtifact(ref, hashlib.sha256((directory / name).read_bytes()).hexdigest())
+
+    shared_model = ArchitectureModelBinding(
+        contract=pin("workspace.contract.json"), sources=(pin("model.dsl"),),
+        source_closure_digest="2" * 64, renderer_image_digest="sha256:" + "3" * 64,
+        renderer_settings=(("timeout_seconds", 90.0),), semantic_artifact_digest="4" * 64,
+    )
+    set_project_context(project)
+    local = replace(proposal, proposed_model=shared_model, architecture_impact="diagram_change",
+                    view_citations=("containers",))
+    ancestor = replace(local, design=replace(
+        local.design, reference=replace(local.design.reference, owning_work="epic_046"),
+    ))
+    with pytest.raises(ArchitectureProposalError, match="owner_denied.*epic_046.*feat_034_003"):
+        dispatch_planning_tool(
+            "feature", "publish_architecture_review",
+            {"proposal": ancestor.to_dict(), "expected_plan_revision": revision, "expected_generation": None},
+            scope_id="feat_046_001", repo_root=root, collector=ToolEffectCollector(), role="feature_architect",
+        )
+    assert not (root / ".cascade/architecture-publications.json").exists()
+    assert not ArchitectureReviewStore(project).acceptance_hold("feat_046_001")
+    unit = _authenticated_unit(project, local.to_dict(), actor="feature_architect",
+                               work_id="feat_046_001", expected_plan_revision=revision, root=root)
+    assert unit.owner_work_id == "feat_046_001"
+    assert unit.proposed_model.contract.reference.owning_work == "feat_034_003"

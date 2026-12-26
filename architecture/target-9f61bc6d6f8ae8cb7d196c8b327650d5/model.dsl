@@ -2824,7 +2824,7 @@ code_workspace_closure = element "materialize_c4_source_closure" "Function" "Rea
     }
 }
 
-code_workspace_publish = element "publish_architecture_review" "Function" "Publishes scoped review evidence through the bounded renderer." {
+code_workspace_publish = element "publish_architecture_review" "Function" "Check ancestor amendment ownership before admission and publish scoped review evidence through the bounded renderer. Local reviews retain pinned C4 fragment ownership." {
     properties {
         "cascade.semanticId" "element.code.workspace.publish"
         "cascade.parent" "element.component.workspace"

@@ -170,6 +170,9 @@ def test_planning_prompt_includes_role_skills_and_paths(
     assert "Role skill paths:" in lead_prompt
     assert "FIXTURE_FRUGAL_PHILOSOPHY" in architect_prompt
     assert "FIXTURE_PM_SCOPE_GUARD" not in architect_prompt
+    assert all("Keep the approved Scope" in prompt for prompt in calls)
+    assert "design.reference.owning_work" in architect_prompt
+    assert "pinned C4 contract" in architect_prompt
 
 
 def test_missing_role_skill_playbook_does_not_call_planning_turn(

@@ -184,6 +184,17 @@ See [Watchdog skill resolution](../watchdog/DESIGN.md#architecture-authoring-ski
 [Task prompt delivery](../task/DESIGN.md#scoped-playbooks-at-boot), and
 [provider transport tests](../../tests/agent/test_mcp_stdio_transport.py).
 
+### Planning authority
+
+[Planning prompts](graph_turn.py) direct Feature roles to retain the approved
+Scope and acceptance text. Place implementation details and proposal links
+in the delegated planning sections. A scope change requires renewed approval.
+The [publication tool](mcp_wrappers.py) explains that the design reference
+selects the proposal owner. Use the planning work ID for a local review and
+retain the declared C4 fragment owners. A design owned by an ancestor selects
+a separate amendment path. The [Workspace gate](../workspace/architecture_publication.py)
+enforces the distinction before rendering.
+
 ### Bounded turn input
 
 The [role prompt builder](graph_turn.py) includes the most recent contiguous
