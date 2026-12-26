@@ -2,7 +2,7 @@
 id: task_066_001_002
 title: Rejoin dispatch and delivery without duplicate effects
 tier: task
-status: backlog
+status: completed
 parent: feat_066_001
 children: []
 depends_on:
@@ -10,9 +10,9 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 36bd07b849ef7741d751c1cdad4bb2505060ff5e
+parent_rev: 4fadec92155dab83152bfc70bd7621fd59dd3090
 created: '2026-12-25'
-updated: '2026-12-25'
+updated: '2026-12-26'
 provider: codex
 flex_mode: false
 models:

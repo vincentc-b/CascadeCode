@@ -2,7 +2,7 @@
 id: task_066_001_003
 title: Independently prove lifecycle equivalence in a real Git journey
 tier: task
-status: backlog
+status: completed
 parent: feat_066_001
 children: []
 depends_on:
@@ -10,9 +10,9 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 58460452f346b32072b5ba667835192b38fe40f5
+parent_rev: 4fadec92155dab83152bfc70bd7621fd59dd3090
 created: '2026-12-25'
-updated: '2026-12-25'
+updated: '2026-12-26'
 provider: codex
 flex_mode: false
 models:

@@ -2,7 +2,7 @@
 id: task_066_001_001
 title: Compare plan, approval and architecture material at consuming gates
 tier: task
-status: active
+status: completed
 parent: feat_066_001
 children: []
 depends_on: []

@@ -15,7 +15,7 @@ owners:
 skills: []
 parent_rev: b5cb6fbc6de91e3d48b6f05dc6a823354833bb0a
 created: '2026-12-25'
-updated: '2026-12-25'
+updated: '2026-12-26'
 provider: codex
 flex_mode: false
 models:
@@ -110,3 +110,7 @@ None yet.
   Chose Compare decision-dependent material at each consuming gate and reuse the original receipt/action only when its owner and inputs remain equivalent..
   Rationale: A rewritten commit can preserve a decision's material while a matching tree can still hide changed scope, ownership, architecture or checks. Gate-local comparison retains provenance and limits revalidation.
   Honors: Epic success criteria for equivalent Git changes, original approval/review identity, restart-safe continuation and smallest necessary revalidation..
+
+## Closeout
+
+Completed child work: `task_066_001_001` (Compare plan, approval and architecture material at consuming gates), `task_066_001_002` (Rejoin dispatch and delivery without duplicate effects), `task_066_001_003` (Independently prove lifecycle equivalence in a real Git journey).
