@@ -862,11 +862,15 @@ def test_concurrent_writer_after_merge_abort_keeps_commit_and_edits(tmp_path, mo
 def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatch, missing_at) -> None:
     """Carry a queued delivery across late stack movement and a lost forge response."""
     from concurrent.futures import ThreadPoolExecutor
+    from unittest.mock import Mock
 
     import cascade.review as review
-    from cascade.feature.publication import StackPublicationRefusal
     from cascade.boss.rollup import write_closeout
-    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.publication import (
+        StackPublicationRefusal,
+        prepare_feature_publication,
+        validate_feature_publication,
+    )
     from cascade.review import ensure_feature_review
     from cascade.task.action_recovery import publication_task_receipts
     from cascade.task.execution import mark_awaiting_merge
@@ -875,6 +879,8 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
     from cascade.task_rollup import queue_task_merge, retry_pending_task_merges
     from cascade.tracking import MergeRequest
 
+    kickoff = Mock()
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", kickoff)
     root = make_repo(tmp_path)
     _initial_commit(root)
     _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
@@ -1001,7 +1007,9 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
     remote = tmp_path / "forge.git"
     git(root, "init", "--bare", str(remote))
     git(root, "remote", "add", "origin", str(remote))
+    git(remote, "config", "core.logAllRefUpdates", "true")
     git(join, "push", "origin", "feat/feat_003")
+    prior_tips = git(root, "reflog", "show", "--format=%H", "feat/feat_004")
     opened = []
 
     def create(repo, **kwargs):
@@ -1021,31 +1029,67 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
 
     monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
 
-    def check_missing_receipt():
+    def validate():
+        return validate_feature_publication(
+            "feat_004", source_root=final, source_ref="feat/feat_004",
+            base_ref="feat/feat_003", expected_task_ids=["task_004"],
+        )
+
+    def check_receipt_refusal():
         ledger = root / ".cascade/executions.json"
         original = ledger.read_bytes()
-        payload = json.loads(original)
-        del payload["actions"]["task_004:queued_merge"]["metadata"]["final_validation"]
-        ledger.write_text(json.dumps(payload))
-        refs = git(root, "show-ref")
+        source = git(final, "rev-parse", "HEAD")
         registry = reviews.read_bytes()
-        try:
-            operations = [prepare_feature_publication]
-            if missing_at != "registered":
-                operations.append(ensure_feature_review)
+        registry_stat = reviews.stat()
+        local_refs = git(root, "show-ref")
+        remote_refs = git(remote, "show-ref")
+        requests = list(opened)
+        invalid = "invalid_completed_task_receipt task_004"
+        changed = invalid if missing_at == "initial" else "task_receipts_changed"
+        operations = [lambda: prepare_feature_publication("feat_004", root=root), validate]
+        # A registered review lookup only returns the stored identity.
+        if missing_at != "registered":
+            operations.append(lambda: ensure_feature_review("feat_004", root=root))
+
+        for replacement, reason in (
+            (None, invalid),
+            (dict(evidence, task_id="task_wrong"), invalid),
+            (dict(evidence, deliverable_sha="invalid-sha"), invalid),
+            (dict(evidence, deliverable_sha=base), changed),
+        ):
+            payload = json.loads(original)
+            metadata = payload["actions"]["task_004:queued_merge"]["metadata"]
+            if replacement is None:
+                del metadata["final_validation"]
+            else:
+                metadata["final_validation"] = replacement
+            operator_bytes = json.dumps(payload, indent=2).encode() + b"\n"
+            ledger.write_bytes(operator_bytes)
             for operation in operations:
                 with pytest.raises(StackPublicationRefusal) as caught:
-                    operation("feat_004", root=root)
-                assert caught.value.owner == "feat_004"
-                assert caught.value.source_head and caught.value.target_head
-                assert caught.value.prerequisite
-                assert git(root, "show-ref") == refs
+                    operation()
+                refusal = caught.value
+                assert refusal.owner == "feat_004"
+                assert (refusal.source_head, refusal.target_head) == (source, base)
+                assert refusal.prerequisite == (
+                    "reconcile the selected predecessor and verify the original review and Task receipts"
+                )
+                assert str(refusal) == (
+                    f"feat_004: {reason} source={source} target={base}; {refusal.prerequisite}"
+                )
+                assert refusal.reason == reason
+                assert ledger.read_bytes() == operator_bytes
+                assert git(root, "show-ref") == local_refs
+                assert git(remote, "show-ref") == remote_refs
                 assert reviews.read_bytes() == registry
-        finally:
-            ledger.write_bytes(original)
+                assert reviews.stat() == registry_stat
+                assert opened == requests
+                kickoff.assert_not_called()
+        ledger.write_bytes(original)
 
+    kickoff.reset_mock()
     if missing_at == "initial":
-        check_missing_receipt()
+        check_receipt_refusal()
 
     history = prepare_feature_publication("feat_004", root=root)
     assert history.base_sha == base and history.task_ids == ("task_004",)
@@ -1082,7 +1126,7 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
         ensure_feature_review("feat_004", root=root)
     assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
     if missing_at == "pushed":
-        check_missing_receipt()
+        check_receipt_refusal()
         assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
     check_restart()
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -1092,10 +1136,17 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
     for _ in range(2):
         assert ensure_feature_review("feat_004", root=root) == opened[0]
     if missing_at == "registered":
-        check_missing_receipt()
+        registered = reviews.stat()
+        check_receipt_refusal()
+        assert prepare_feature_publication("feat_004", root=root).tip_sha == history.tip_sha
+        assert validate() == history
         assert ensure_feature_review("feat_004", root=root) == opened[0]
         assert git(root, "rev-parse", pin) == saved
+        assert reviews.stat() == registered
 
+    assert git(root, "reflog", "show", "--format=%H", "feat/feat_004") == history.tip_sha + "\n" + prior_tips
+    assert git(remote, "reflog", "show", "--format=%H", "feat/feat_004") == history.tip_sha
+    kickoff.assert_not_called()
     assert len(opened) == 1
     assert opened[0].target_branch == "feat/feat_003"
     assert tree("feat/feat_004", remote) == expected_tree

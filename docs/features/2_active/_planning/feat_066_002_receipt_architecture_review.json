@@ -1,0 +1,74 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "1d58eb5b9d543642c197bb9e991fa85be2439ef4",
+  "proposal": {
+    "accepted_baseline": {
+      "accepted_review_unit_id": null,
+      "kind": "empty_baseline",
+      "model": null
+    },
+    "affected_work_ids": [
+      "feat_066_002"
+    ],
+    "architecture_impact": "no_diagram_change",
+    "authorized_owner": "feature_architect",
+    "baseline_generation": null,
+    "baseline_pointer_id": null,
+    "code_directory": "cascade",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "decision_citations": [
+      "DEC-FEATURE-STACK-001",
+      "DEC-WATCHDOG-STACK-001"
+    ],
+    "design": {
+      "content_digest": "19683922f51348de1078b5d1aa55ae7b560e75fac265e945d719601b31c08439",
+      "reference": {
+        "code_directory": "cascade",
+        "design_owner_directory": "cascade",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "owning_work": "feat_066_002",
+        "repository_path": "cascade/DESIGN.md",
+        "revision": "48f15c1f33976f2d9df9888835eafa5a9c553068",
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
+      }
+    },
+    "design_no_change_reason": "Current cascade, Task, Feature, Workspace and Watchdog designs describe implemented behavior, including the Task receipt reader returning null. This planning revision only assigns a corrective prewrite gate to Task 4 and independent proof to Task 5. Task 4 owns the source-linked current-design update after implementation; no current architectural fact changed in this planning turn.",
+    "design_owner_directory": "cascade",
+    "documentation_destination_path": ".",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "impact_reason": "The receipt correction stays within the existing Task receipt and Feature publication components. Landscape and context add no person or external system; containers add no runtime, data store or persistence owner. Supervisor and team component responsibility remains unchanged. The five native Code views already include the current receipt reader, stack evidence and publication entry points. Task 4 must reconcile changed Task and Feature symbols and links against delivered code; Task 5 checks navigation, normal flow and refusal/restart. Teams, Workspace and Watchdog views remain accurate unless the implemented caller path changes.",
+    "integration_lineage": "epic:epic_066",
+    "owner_work_id": "feat_066_002",
+    "plan": {
+      "content_digest": "915d9cbef336c928d536bd15a171ed71993a104bd29b5f060a9eb073b0b34245",
+      "path": "docs/features/2_active/feat_066_002_reconcile_managed_stack_divergence_and_preserve_published_delivery.md",
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "target",
+      "revision": "1d58eb5b9d543642c197bb9e991fa85be2439ef4"
+    },
+    "proposed_ancestor_context": null,
+    "proposed_model": null,
+    "requirement_citations": [
+      "REQ-FEATURE-STACK-001",
+      "REQ-WATCHDOG-STACK-001",
+      "REQ-REVIEW-PUBLISH-001"
+    ],
+    "rollout_version": 1,
+    "status": "draft",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-teams-code",
+      "cascade-workspace-code",
+      "cascade-task-code",
+      "cascade-feature-code",
+      "cascade-watchdog-code"
+    ]
+  }
+}
