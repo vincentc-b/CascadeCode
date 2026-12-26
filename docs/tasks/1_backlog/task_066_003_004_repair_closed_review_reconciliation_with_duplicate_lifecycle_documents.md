@@ -48,15 +48,19 @@ accepted_selection:
 
 ## Depends on
 
-None.
+None. This repair addresses the failed mandatory check on the delivered Feature candidate.
 
 ## Acceptance criteria
 
-TBD.
+- Diagnose why the Epic checkout contains both active and completed documents for the same Feature after finalization. Distinguish a legitimate stale path from contradictory lifecycle state using the canonical document and lifecycle evidence.
+- The production closed-review reconciliation handles the legitimate duplicate-path/restart state without raising `duplicate id`, losing original PR #387 identity, or treating a contradictory pair as complete. A genuinely ambiguous pair remains blocked with an inspectable reason and next prerequisite.
+- Preserve the original review URL, exact source and merge evidence, target, required Recovery contract policy, and idempotent replay. No replacement PR, branch recreation, or duplicate publication.
+- Add focused regression evidence for the duplicate-path case and restart/replay, including the contradictory case. Re-run the colocated failing journey and relevant review tests at the resulting revision.
+- Reconcile changed implementation entry points with the owning DESIGN.md, native Code view, and source contract; record concrete unchanged-level reasons if no architecture node changes. Verify source links and normal/failure navigation.
 
 ## Files likely touched
 
-TBD.
+`cascade/review.py`; `tests/test_late_repair_convergence.py`; focused review tests as needed. If ownership or entry points change: `cascade/DESIGN.md`, `cascade/boss/DESIGN.md`, `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl`, and `workspace.contract.json` in that architecture directory.
 
 ## Implementation notes
 
@@ -68,8 +72,10 @@ Restore the original PR #387 Recovery contract without weakening its required ch
 
 ## Test plan
 
-TBD.
+- Reproduce `test_watchdog_owner_repair_delivers_and_independently_verifies_once[colocated]` before the change and run both parametrized modes after it.
+- Run focused review completion and lifecycle tests covering canonical completion, duplicate paths, contradictory metadata, and restart replay.
+- Validate the source contract and bounded C4 render if architecture files change; inspect native Code navigation and source opening for changed nodes.
 
 ## Out of scope
 
-TBD.
+Changing required check policy, replacing PR #387, recreating deleted refs, mutating operator edits, or expanding the Feature scope beyond this review reconciliation repair.
