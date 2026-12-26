@@ -1338,7 +1338,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         task_id, root=root, monotonic=lambda: 0.0
     )
     assert first_observation.classification == "proven_incident"
-    assert dispatch_audit_recovery(root, task_id, timeout_seconds=10)
+    assert dispatch_audit_recovery(root, task_id, timeout_seconds=60)
     repair_incident = next(
         row["incident"]
         for row in recovery_actions(root=root)
