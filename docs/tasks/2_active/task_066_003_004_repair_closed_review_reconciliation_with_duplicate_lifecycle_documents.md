@@ -2,7 +2,7 @@
 id: task_066_003_004
 title: Repair closed review reconciliation with duplicate lifecycle documents
 tier: task
-status: active
+status: blocked
 parent: feat_066_003
 children: []
 depends_on: []
