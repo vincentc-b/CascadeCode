@@ -161,6 +161,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Keep delivery sign-off pending and route the lifecycle mismatch to the supervisor for a current recovery action..
   Rationale: Feature 004 recorded its recheck at 50972a5d2 against candidate 779603337. Parent inspection returned backlog and no incidents. Guarded recover_feature returned pending_feature_result with durable_result=false. restore_feature_dispatch refused the action as no longer admitted. The supervisor must reconcile the canonical Feature state and three merged Task records while preserving the candidate and approvals before the Feature Lead retries mint_task.
   Honors: dec_003 through dec_006 and the independent verification requirement..
+
+- `dec_008` · 2026-12-26 · Epic Manager · **Feature 004 pinned render evidence**
+  Chose Accept the Feature Architect’s reported pinned-render result as static architecture evidence for candidate 779603337. Retain the delivery hold and supervisor routing under dec_007..
+  Rationale: Closeout 2410bdba48e16f0b82c1ad084b2a678ba4dd7df9 reports validation of 27 views and one passing local pinned-render test in 129.22 seconds. Browser navigation and the independent concurrent recovery checks in dec_004 through dec_006 remain open. Parent inspection still returns backlog with no incidents.
+  Honors: Preserve the three merged Tasks and candidate. Supervisor reconciliation must enable Feature-owned independent verification before Epic delivery sign-off. Carry the remaining checks in the Epic 070 handoff under dec_003..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
