@@ -166,6 +166,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Accept the Feature Architect’s reported pinned-render result as static architecture evidence for candidate 779603337. Retain the delivery hold and supervisor routing under dec_007..
   Rationale: Closeout 2410bdba48e16f0b82c1ad084b2a678ba4dd7df9 reports validation of 27 views and one passing local pinned-render test in 129.22 seconds. Browser navigation and the independent concurrent recovery checks in dec_004 through dec_006 remain open. Parent inspection still returns backlog with no incidents.
   Honors: Preserve the three merged Tasks and candidate. Supervisor reconciliation must enable Feature-owned independent verification before Epic delivery sign-off. Carry the remaining checks in the Epic 070 handoff under dec_003..
+
+- `dec_009` · 2026-12-26 · Epic Architect · **Feature 004 independent verification**
+  Chose Close the lifecycle escalation in dec_007 and dec_008. Use ordinary supervisor dispatch for task_066_004_004 and retain the Epic delivery sign-off hold pending independent results..
+  Rationale: The canonical Feature record is active, lists four Tasks and records Tasks 001–003 as completed. The verifier is assigned to integrated candidate 779603337c7209adca73f3e1b58e3c5d77f03c34.
+  Honors: Feature 004 owns the concurrent retry counts, peer blocker evidence, material-change recovery, C4 browser navigation and design reconciliation. Epic 066 retains onward coordination with Epic 070 under dec_003..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
