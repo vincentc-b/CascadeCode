@@ -1640,8 +1640,8 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         # The task merge reintroduced the active path beside Epic completion.
         active = epic_entry.path / "docs/features/2_active/feat_001_feature.md"
         completed = epic_entry.path / "docs/features/3_completed" / active.name
-        original = active.read_bytes()
-        assert original.replace(b"status: active", b"status: completed") == completed.read_bytes()
+        assert not active.exists()
+        original = completed.read_bytes().replace(b"status: completed", b"status: active")
         try:
             active.write_bytes(original.replace(b"parent: epic_001", b"parent: epic_002"))
             for _ in range(2):
@@ -1652,7 +1652,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
                 assert held["url"] == record["url"]
                 assert b"parent: epic_002" in active.read_bytes()
         finally:
-            active.write_bytes(original)
+            active.unlink()
     reconcile_feature_review_completions(root)
     reconcile_feature_review_completions(root)
     assert push_log.read_text(encoding="utf-8").splitlines() == pushes_after_acceptance

@@ -19,8 +19,9 @@ from typing import TYPE_CHECKING, Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
 from cascade.board_changes import board_changed
-from cascade.board.errors import BoardError, GitError, NotFound, SchemaError
-from cascade.board.gitutil import head_sha, read_blob
+from cascade.board.errors import BoardError, GitError, GitSynchronizationError, NotFound, SchemaError
+from cascade.board.gitutil import commit_paths, head_sha, read_blob
+from cascade.board.lock import process_lock
 from cascade.board.store import (
     list_board,
     move_doc,
@@ -5689,39 +5690,68 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
     return finalized
 
 
-def _review_target_doc(feature_id: str, epic_id: str, root: Path, record: dict[str, object]) -> WorkDoc:
-    try:
-        return read_doc_in_worktree(feature_id, root)
-    except SchemaError as conflict:
-        # A repair merge can re-add the active path after the Epic moved it.
-        # Require both unchanged parent blobs and identical non-lifecycle data.
-        merge = str(record.get("accepted_merge_sha") or "")
-        if not re.fullmatch(r"[0-9a-f]{40}", merge) or not _git_ancestor(root, merge, head_sha(root)):
-            raise
+def _review_target_doc(
+    feature_id: str, epic_id: str, root: Path, record: dict[str, object]
+) -> WorkDoc:
+    from cascade.workspace.integration_worktree import invalidate_merged_board
+
+    with process_lock:
         try:
-            done = read_doc_in_worktree(feature_id, root, merge + "^1")
-            active = read_doc_in_worktree(feature_id, root, merge + "^2")
-            if (done.meta.id != feature_id or done.meta.parent != epic_id
-                    or done.meta.tier != "feature" or done.meta.status != "completed"
-                    or done.meta.path.parent.name != "3_completed"
-                    or active.meta.status != "active" or active.meta.path.parent.name != "2_active"
-                    or active.meta.path.name != done.meta.path.name
-                    or replace(active.meta, status="completed", path=done.meta.path) != done.meta
-                    or active.body != done.body):
+            return read_doc_in_worktree(feature_id, root)
+        except SchemaError as conflict:
+            done, active = _repair_merge_documents(feature_id, epic_id, root, record, conflict)
+        path = active.meta.path
+        original = path.read_bytes()
+        path.unlink()
+        try:
+            commit_paths(root, [path], f"docs: retire stale active copy of {feature_id}")
+        except GitSynchronizationError:
+            raise
+        except Exception:
+            path.write_bytes(original)
+            raise
+        finally:
+            invalidate_merged_board(locate_trunk(root))
+        return done
+
+
+def _repair_merge_documents(
+    feature_id: str, epic_id: str, root: Path, record: dict[str, object], conflict: SchemaError
+) -> tuple[WorkDoc, WorkDoc]:
+    # A repair merge can re-add the active path after the Epic moved it.
+    # Require both unchanged parent blobs and identical non-lifecycle data.
+    merge = str(record.get("accepted_merge_sha") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", merge) or not _git_ancestor(root, merge, head_sha(root)):
+        raise conflict
+    try:
+        done = read_doc_in_worktree(feature_id, root, merge + "^1")
+        active = read_doc_in_worktree(feature_id, root, merge + "^2")
+        if (done.meta.id != feature_id or done.meta.parent != epic_id
+                or done.meta.tier != "feature" or done.meta.status != "completed"
+                or done.meta.path.parent.name != "3_completed"
+                or active.meta.status != "active" or active.meta.path.parent.name != "2_active"
+                or active.meta.path.name != done.meta.path.name
+                or replace(active.meta, status="completed", path=done.meta.path) != done.meta
+                or active.body != done.body):
+            raise conflict
+        if str(conflict) != f"duplicate id {feature_id} at {done.meta.path} and {active.meta.path}":
+            raise conflict
+        if subprocess.run(
+            ["git", "diff", "--cached", "--quiet", "HEAD", "--",
+             str(done.meta.path), str(active.meta.path)], cwd=root,
+        ).returncode:
+            raise conflict
+        for doc in (done, active):
+            path = doc.meta.path
+            rel = path.relative_to(root).as_posix()
+            original = read_blob(root, doc.sha, rel)
+            if path.is_symlink() or path.read_bytes() != original.encode() or read_blob(root, "HEAD", rel) != original:
                 raise conflict
-            if str(conflict) != f"duplicate id {feature_id} at {done.meta.path} and {active.meta.path}":
-                raise conflict
-            for doc in (done, active):
-                path = doc.meta.path
-                rel = path.relative_to(root).as_posix()
-                original = read_blob(root, doc.sha, rel)
-                if path.read_text() != original or read_blob(root, "HEAD", rel) != original:
-                    raise conflict
-            return done
-        except (BoardError, OSError, ValueError) as exc:
-            if exc is conflict:
-                raise
-            raise conflict from exc
+        return done, active
+    except (BoardError, OSError, ValueError) as exc:
+        if exc is conflict:
+            raise
+        raise conflict from exc
 
 
 def _closed_review_has_incomplete_target(

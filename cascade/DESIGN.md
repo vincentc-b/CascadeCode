@@ -546,7 +546,8 @@ registered Epic checkout. On duplicate paths, [`_review_target_doc`](review.py)
 requires the accepted merge in Epic history, completed and active copies from
 its first and second parents respectively, and matching content apart from
 status and path. Both committed and working copies must match those blobs.
-Divergence holds replay at `resolve_conflicting_feature_documents` until a
+The lifecycle lock protects removal of the verified stale path in a scoped
+commit so board readers see a single Feature on restart. Divergence holds replay at `resolve_conflicting_feature_documents` until a
 fresh observation and checkout agree. [`_apply_review_observations`](review.py)
 owns the replay decision under the lifecycle lock. The review registry remains
 the durable original review identity; no duplicate-path status store is added.
