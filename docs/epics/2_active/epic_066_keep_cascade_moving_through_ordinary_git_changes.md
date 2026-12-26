@@ -141,6 +141,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Carry tests/lifecycle/test_operator_trunk_closure_journey.py at d6884d274 into the shared Epic 070 journey. Keep Epic 066 delivery sign-off pending evidence of simultaneous branch retries, independent model-call counts and peer-specific War Room blocker reporting..
   Rationale: Feature 004 Task 003 reports passing peer integration, a real conflict and owner replay on that candidate. Those results establish the starting fixture. The three outstanding observations still require independent evidence. Epic 070 is in backlog and the Feature cannot message it directly.
   Honors: Epic 066 success criterion 5 and the required mock end-to-end regressions. Task 003 retains its independent verification closeout. Epic 066 owns coordination with the Epic 070 planning owner..
+
+- `dec_004` · 2026-12-26 · Epic Manager · **Feature 004 delivery evidence**
+  Chose Use Feature closeout 9f6586175265fb18fcd53a6eb54f98807a02e92f for integrated candidate 779603337c7209adca73f3e1b58e3c5d77f03c34 in the dec_003 handoff to Epic 070. Hold Epic delivery sign-off pending independent evidence or an approved disposition for outstanding acceptance checks..
+  Rationale: The C4 source contract passed for 27 views and the diff check passed. The focused run stopped after 22 passes. The browser run completed zero cases. Explore, Level up, deep-link restoration and opening pinned source still need verification. The shared journey still lacks simultaneous branch retries, independent model-call counts and a peer-specific War Room blocker with reason, owner and next prerequisite.
+  Honors: Feature 004 owns candidate verification. Epic 066 retains onward coordination with Epic 070 and the delivery gate under dec_003..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
