@@ -171,6 +171,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Close the lifecycle escalation in dec_007 and dec_008. Use ordinary supervisor dispatch for task_066_004_004 and retain the Epic delivery sign-off hold pending independent results..
   Rationale: The canonical Feature record is active, lists four Tasks and records Tasks 001–003 as completed. The verifier is assigned to integrated candidate 779603337c7209adca73f3e1b58e3c5d77f03c34.
   Honors: Feature 004 owns the concurrent retry counts, peer blocker evidence, material-change recovery, C4 browser navigation and design reconciliation. Epic 066 retains onward coordination with Epic 070 under dec_003..
+
+- `dec_010` · 2026-12-26 · Epic Manager · **Peer recovery visibility before delivery sign-off**
+  Chose Keep Epic delivery sign-off on hold for the peer War Room correction under Feature 004 dec_005. Task 004 owns the pinned observation, Task 005 owns the correction and Task 006 independently checks the API and rendered peer row on the corrected revision after refresh and restart..
+  Rationale: At 779603337 the managed journey persisted epic_002:integration_branch_update with product_divergence requiring owner action, while GET /api/board returned recovery_incident: null for epic_002. The approved Epic already requires the affected peer's reason, owner and next prerequisite in persisted evidence and War Room. The Feature owns tracing immutable recovery-progress publication through board projection.
+  Honors: Existing Epic acceptance and dec_003 onward coordination with Epic 070. Feature 004 retains concurrent retry counts, preservation, one owner continuation and C4 navigation evidence. Feature 003 retains its original-review Recovery contract gate..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
