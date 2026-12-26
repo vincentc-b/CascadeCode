@@ -458,7 +458,19 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     assert _git(root, "rev-parse", prefix + "/normalized") == normalized
     original = _git(root, "rev-parse", prefix + "/original")
     meta = read_doc(ids.feature_follow, root=root).meta
-    assert _authorized(root, meta)
+    dispatch_time = next(
+        event.ts for event in read_events(ids.feature_follow, 0, root=root)[0]
+        if event.type == "FeatureReadyToPlan"
+    )
+    for elapsed in (timedelta(0), timedelta(minutes=10)):
+        with monkeypatch.context() as clock:
+            class ScanClock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return (dispatch_time + elapsed).astimezone(tz)
+
+            clock.setattr("cascade.watchdog.loop.datetime", ScanClock)
+            assert _authorized(root, meta)
     # An unrelated tree or stale normalized pin cannot authorize this introduction.
     for suffix, expected in (("/original", original), ("/normalized", normalized)):
         _git(root, "update-ref", prefix + suffix, advertised, expected)

@@ -389,18 +389,21 @@ def _authorized(root: Path, meta: WorkMeta) -> bool:
     if introduced is None:
         return now - latest <= _AUTH_SKEW
     intro = introduced.astimezone(timezone.utc)
-    if now - latest > _AUTH_SKEW and intro > latest + _AUTH_SKEW:
-        if meta.tier == "feature" and newest.type == "FeatureReadyToPlan":
-            from cascade.feature.publication import publication_original_tip
-
-            original = publication_original_tip(meta.id, root=doc_root)
-            if original:
-                prior = introduced_at(doc_root, rel, revision=original)
-                return prior is not None and prior <= latest + _AUTH_SKEW
-        return False
     if intro <= latest + _AUTH_SKEW:
         return True
-    return intro - latest <= timedelta(minutes=1)
+    if now - latest <= _AUTH_SKEW and intro - latest <= timedelta(minutes=1):
+        return True
+    # A fast publication can finish inside the dispatch grace period even
+    # when the Git committer clock is outside it. Check the exact rewrite
+    # whenever ordinary introduction timing would refuse the Feature.
+    if meta.tier == "feature" and newest.type == "FeatureReadyToPlan":
+        from cascade.feature.publication import publication_original_tip
+
+        original = publication_original_tip(meta.id, root=doc_root)
+        if original:
+            prior = introduced_at(doc_root, rel, revision=original)
+            return prior is not None and prior <= latest + _AUTH_SKEW
+    return False
 
 
 def _newest_authorizing_event(root: Path, meta: WorkMeta) -> Event | None:
