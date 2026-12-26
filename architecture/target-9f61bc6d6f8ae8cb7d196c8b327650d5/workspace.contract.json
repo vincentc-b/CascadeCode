@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_feature_scope_body", "semantic_id": "element.code.feature.scope-body", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_feature_body", "semantic_id": "element.code.epic.feature-body", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_epic_mint_plan", "semantic_id": "element.code.epic.mint-plan", "fragment": "model.dsl"},
     {"dsl_identifier": "code_feature_original_tip", "semantic_id": "element.code.feature.original-tip", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_completion_delta", "semantic_id": "element.code.boss.completion-delta", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_stacked_target", "semantic_id": "element.code.boss.stacked-target", "fragment": "model.dsl"},
@@ -684,6 +687,9 @@
     {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "feature_revision_to_feature_scope_body", "semantic_id": "relationship.feature-revision-to-feature-scope-body", "source": "code_feature_revision", "destination": "code_feature_scope_body", "fragment": "model.dsl"},
+    {"dsl_identifier": "epic_mint_plan_to_epic_feature_body", "semantic_id": "relationship.epic-mint-plan-to-epic-feature-body", "source": "code_epic_mint_plan", "destination": "code_epic_feature_body", "fragment": "model.dsl"},
+    {"dsl_identifier": "epic_mint_feature_to_epic_mint_plan", "semantic_id": "relationship.epic-mint-feature-to-epic-mint-plan", "source": "code_epic_mint_feature", "destination": "code_epic_mint_plan", "fragment": "model.dsl"},
     {"dsl_identifier": "feature_publication_retirements_to_feature_original_tip", "semantic_id": "relationship.feature-publication-retirements-to-feature-original-tip", "source": "code_feature_publication_retirements", "destination": "code_feature_original_tip", "fragment": "model.dsl"},
     {"dsl_identifier": "watchdog_authority_to_feature_original_tip", "semantic_id": "relationship.watchdog-authority-to-feature-original-tip", "source": "code_watchdog_authority", "destination": "code_feature_original_tip", "fragment": "model.dsl"},
     {"dsl_identifier": "boss_stacked_target_to_boss_completion_delta", "semantic_id": "relationship.boss-stacked-target-to-boss-completion-delta", "source": "code_boss_stacked_target", "destination": "code_boss_completion_delta", "fragment": "model.dsl"},

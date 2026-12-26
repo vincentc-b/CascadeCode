@@ -424,6 +424,24 @@ code_epic_registry = element "epic: epic_tools" "Function" "Maps approved tool n
     }
 }
 
+code_epic_mint_plan = element "_mint_feature" "Function" "Creates the child document using the Feature template and records it on the Epic." {
+    properties {
+        "cascade.semanticId" "element.code.epic.mint-plan"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/mint.py"
+        "cascade.sourceSymbol" "_mint_feature"
+    }
+}
+
+code_epic_feature_body = element "_feature_body" "Function" "Nests the diagram impact inventory under Architecture and verification plan to separate planning from approved scope." {
+    properties {
+        "cascade.semanticId" "element.code.epic.feature-body"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/mint.py"
+        "cascade.sourceSymbol" "_feature_body"
+    }
+}
+
 code_epic_mint_feature = element "epic: mint_feature" "Function" "Creates backlog Feature specs with a nested diagram inventory in the Epic planning checkout and records the children on the Epic plan." {
     properties {
         "cascade.semanticId" "element.code.epic.mint-feature"
@@ -6754,6 +6772,15 @@ code_feature_receipt_read = element "approval_evidence" "Function" "Checks the o
     }
 }
 
+code_feature_scope_body = element "_scope_body" "Function" "Matches complete level-two planning headings outside fences. Excludes delegated inventories and retains unknown sections and acceptance criteria." {
+    properties {
+        "cascade.semanticId" "element.code.feature.scope-body"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/readiness_evidence.py"
+        "cascade.sourceSymbol" "_scope_body"
+    }
+}
+
 code_feature_revision = element "_revision" "Function" "Hashes the full plan or approved scope with dependency declarations and selection metadata. Ordinary scope delegates architecture planning and recognized diagram inventories. Unknown headings remain signed." {
     properties {
         "cascade.semanticId" "element.code.feature.approval-revision"
@@ -11734,5 +11761,23 @@ watchdog_authority_to_feature_original_tip = code_watchdog_authority -> code_fea
 feature_publication_retirements_to_feature_original_tip = code_feature_publication_retirements -> code_feature_original_tip "Provides original and normalized refs in the same transaction as the branch move" {
     properties {
         "cascade.semanticId" "relationship.feature-publication-retirements-to-feature-original-tip"
+    }
+}
+
+epic_mint_feature_to_epic_mint_plan = code_epic_mint_feature -> code_epic_mint_plan "Delegates creation after readiness checks" {
+    properties {
+        "cascade.semanticId" "relationship.epic-mint-feature-to-epic-mint-plan"
+    }
+}
+
+epic_mint_plan_to_epic_feature_body = code_epic_mint_plan -> code_epic_feature_body "Builds the Feature body" {
+    properties {
+        "cascade.semanticId" "relationship.epic-mint-plan-to-epic-feature-body"
+    }
+}
+
+feature_revision_to_feature_scope_body = code_feature_revision -> code_feature_scope_body "Selects signed content for ordinary scope approval only" {
+    properties {
+        "cascade.semanticId" "relationship.feature-revision-to-feature-scope-body"
     }
 }

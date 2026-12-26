@@ -28,6 +28,7 @@ explains the test boundary, expected transitions and failure cases.
 | Operator question | View keys | Behavioral contract |
 | --- | --- | --- |
 | Who owes the next planning turn after a signature or restart? | `cascade-epic-code`, `cascade-workspace-code` | [Role handoff](../../cascade/epic/DESIGN.md#periodic-delivery-handoff) and [checkpoint recovery](../../cascade/workspace/DESIGN.md#queue-eligibility-and-restart) |
+| Which diagram inventory edits preserve inherited approval? | `cascade-epic-code`, `cascade-feature-code` | [Template hierarchy](../../cascade/epic/DESIGN.md#feature-plan-template) and [signed scope](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness) |
 | Why is approval current while publication is pending? | `cascade-dashboard-code`, `cascade-workspace-code` | [Shared scope checks and separate review evidence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections) |
 | Why did an approved Task remain in backlog? | `cascade-watchdog-code`, `cascade-board-code`, `cascade-workspace-code` | [Admission and checkout refusal](../../cascade/watchdog/DESIGN.md#task-planning-evidence-recovery) and [card classification](../../cascade/board/DESIGN.md#lifecycle-mutation-owner-interface) |
 

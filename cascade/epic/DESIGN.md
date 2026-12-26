@@ -264,10 +264,27 @@ flowchart LR
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
 | [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
-| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. The template nests diagram impact under architecture and verification planning to preserve [ordinary scope approval](../feature/DESIGN.md#approval-evidence-and-readiness). |
+| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. See the [Feature plan template](#feature-plan-template). |
 | [epic_write_doc](scoped_docs.py) | Checks parent ownership and backlog placement for Feature writes. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
+
+## Feature plan template
+
+`REQ-EPIC-FEATURE-TEMPLATE-001` — A newly minted Feature must give the team a
+place to record affected diagrams without changing the operator-approved
+scope. Scope and acceptance criteria must remain outside delegated sections.
+
+`DEC-EPIC-FEATURE-TEMPLATE-001` — [`_feature_body`](mint.py) places
+`### Diagram impact inventory` inside `## Architecture and verification plan`
+before `## Task breakdown`. This keeps diagram work within an existing planning
+section even when the team fills it in after Epic approval. The
+[Feature reader](../feature/DESIGN.md#approval-evidence-and-readiness) handles
+standalone headings in existing plans.
+
+The [minting tests](../../tests/epic/test_mint.py) check the heading hierarchy.
+The [`cascade-epic-code` view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+traces `mint_feature` through `_mint_feature` to the template.
 
 ## Turn lifecycle
 

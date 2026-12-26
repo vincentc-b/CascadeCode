@@ -494,25 +494,36 @@ Feature's scope approval is current.
 `DEC-FEATURE-APPROVAL-001`: [`write_approval_evidence`](readiness_evidence.py) and
 [`approval_evidence`](readiness_evidence.py) share the tracking repository’s
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
-replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
-delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. This includes the explicit `Architecture and verification plan`
-heading for C4 ownership and test planning. The [Feature template](../epic/mint.py)
-nests the diagram inventory beneath it. For existing plans, the reader also
-recognizes complete inventory headings such as `Diagram impact inventory and
-design review` and the hyphenated `Diagram-impact inventory`. It never
-excludes an arbitrary heading by prefix. Unknown sections, including
-`Diagram-impact inventory and design acceptance`, remain signed.
-A separate scope or acceptance
-heading resumes the signed content. Exact document approval and the
-Architect's publication remain bound to the whole plan.
-[Dispatch coverage](../../tests/watchdog/test_dispatch.py) checks a changed
-planning section and a subsequent parent pin refresh.
+replacement. Ordinary receipts use scope mode so tactical decomposition can
+proceed without a new scope approval.
+
 Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
+
+`REQ-FEATURE-APPROVAL-002` — An ordinary Feature must retain its inherited
+approval when the team edits only delegated planning content, including the
+diagram inventory. A change to signed scope or acceptance criteria must make
+the receipt stale and require a new decision. Planning edits still require
+current architecture evidence wherever publication gates Task execution.
+
+`DEC-FEATURE-APPROVAL-002` — For ordinary scope, [`_revision`](readiness_evidence.py)
+uses `_scope_body` to exclude named level-two planning sections and their
+subheadings. This covers the [nested inventory](../epic/DESIGN.md#feature-plan-template).
+For existing plans, the reader also recognizes standalone headings such as
+`Diagram impact inventory and design review` and `Diagram-impact inventory`.
+It matches the whole heading outside code fences after normalizing case,
+closing hashes and the hyphen in `diagram-impact`. A prefix match could hide
+new requirements. An unknown level-two heading such as
+`Diagram-impact inventory and design acceptance` resumes signed content.
+Exact approvals and the Architect's publication still cover the full plan.
+
+The [`cascade-feature-code` view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+shows the scope calculation. [Receipt tests](../../tests/war_room/test_feature_readiness_evidence.py)
+distinguish planning handoffs from scope changes. [Dispatch tests](../../tests/watchdog/test_dispatch.py)
+check that the parent pin refreshes after planning changes.
 
 [`repair_task_authorized`](repair.py) supplies dispatch authority for a direct
 Task explicitly named or durably reserved and persisted by the currently live
