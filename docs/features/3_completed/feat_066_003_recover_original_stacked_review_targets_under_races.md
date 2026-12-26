@@ -2,7 +2,7 @@
 id: feat_066_003
 title: Recover original stacked review targets under races
 tier: feature
-status: active
+status: completed
 parent: epic_066
 children:
 - task_066_003_001
