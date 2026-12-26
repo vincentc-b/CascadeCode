@@ -542,7 +542,13 @@ not erase accepted merge evidence or authorize another completion event.
 
 `DEC-REVIEW-CLOSED-TARGET-001`: Keep this check inside the existing guarded
 completion sweep. [`_closed_review_has_incomplete_target`](review.py) reads the
-registered Epic checkout, while [`_apply_review_observations`](review.py)
+registered Epic checkout. On duplicate paths, [`_review_target_doc`](review.py)
+requires the accepted merge in Epic history, completed and active copies from
+its first and second parents respectively, and matching content apart from
+status and path. Both committed and working copies must match those blobs.
+The lifecycle lock protects removal of the verified stale path in a scoped
+commit so board readers see a single Feature on restart. Divergence holds replay at `resolve_conflicting_feature_documents` until a
+fresh observation and checkout agree. [`_apply_review_observations`](review.py)
 owns the replay decision under the lifecycle lock. The review registry remains
 the durable original review identity; no duplicate-path status store is added.
 The native `cascade-boss-code` view links these functions to

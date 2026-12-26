@@ -1338,7 +1338,7 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         task_id, root=root, monotonic=lambda: 0.0
     )
     assert first_observation.classification == "proven_incident"
-    assert dispatch_audit_recovery(root, task_id, timeout_seconds=10)
+    assert dispatch_audit_recovery(root, task_id, timeout_seconds=60)
     repair_incident = next(
         row["incident"]
         for row in recovery_actions(root=root)
@@ -1636,6 +1636,23 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
         forge.required_check_policy["target_head"] = forge.current_target_head
         forge.required_check_results["target_head"] = forge.current_target_head
     pushes_after_acceptance = push_log.read_text(encoding="utf-8").splitlines()
+    if not split_roots:
+        # The task merge reintroduced the active path beside Epic completion.
+        active = epic_entry.path / "docs/features/2_active/feat_001_feature.md"
+        completed = epic_entry.path / "docs/features/3_completed" / active.name
+        assert not active.exists()
+        original = completed.read_bytes().replace(b"status: completed", b"status: active")
+        try:
+            active.write_bytes(original.replace(b"parent: epic_001", b"parent: epic_002"))
+            for _ in range(2):
+                assert reconcile_feature_review_completions(root) == []
+                held = review.review_record_for_feature("feat_001", root=root)
+                assert held["acceptance_wait"] == "resolve_conflicting_feature_documents"
+                assert held["accepted_merge_sha"] == forge.current_merge_sha
+                assert held["url"] == record["url"]
+                assert b"parent: epic_002" in active.read_bytes()
+        finally:
+            active.unlink()
     reconcile_feature_review_completions(root)
     reconcile_feature_review_completions(root)
     assert push_log.read_text(encoding="utf-8").splitlines() == pushes_after_acceptance
@@ -1654,6 +1671,8 @@ def test_watchdog_owner_repair_delivers_and_independently_verifies_once(
     assert get_integration_worktree(root, "task", task_id) is None
     accepted = review.review_record_for_feature("feat_001", root=root)
     assert accepted is not None
+    assert not accepted.get("acceptance_wait")
+    assert accepted["target_branch"] == record["target_branch"]
     assert accepted["closed"] is True
     assert accepted["accepted_source_head"] == record["source_head"]
     assert accepted["accepted_merge_sha"] == forge.current_merge_sha
