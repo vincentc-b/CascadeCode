@@ -389,3 +389,100 @@ def test_unpublished_stack_rechecks_accepted_merge_before_retarget(lifecycle_sce
     for _ in range(2):
         assert review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True) == f"epic/{ids.epic}"
     assert review.review_record_for_feature(ids.feature_gate, root=root) == record
+
+
+def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkeypatch):
+    """Run both scripted deliveries with an unavailable predecessor review at publication."""
+    from cascade.war_room.room_settings import write_stacked_pr_enabled
+    from cascade.watchdog.loop import _authorized, _tick_scan_active
+
+    scenario = lifecycle_scenario
+    root, ids = scenario.root, scenario.ids
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    remote = root.parent / "stack.git"
+    _git(root, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    monkeypatch.setattr(review, "find_merge_request", lambda *a, **kw: None)
+    created = []
+    available = True
+
+    def create(_root, *, source_branch, target_branch, **kwargs):
+        number = str(len(created) + 1)
+        mr = MergeRequest(f"https://example.test/pull/{number}", number, "github",
+                          source_branch, target_branch, False)
+        created.append(mr)
+        return mr
+
+    def observe(_root, mr, **kwargs):
+        return {
+            "state": "open" if available else "unknown", "url": mr.url,
+            "source_branch": mr.source_branch, "target_branch": mr.target_branch,
+            "source_revision": _git(remote, "rev-parse", mr.source_branch),
+            "target_revision": _git(remote, "rev-parse", mr.target_branch),
+        }
+
+    monkeypatch.setattr(review, "create_merge_request", create)
+    monkeypatch.setattr(review, "merge_request_snapshot", observe)
+    # A stack can inherit the dependent plan before its own checkout exists.
+    predecessor = integration_worktree_path("feature", ids.feature_gate, trunk=root)
+    plan = read_doc(ids.feature_follow, root=root).meta.path
+    inherited = predecessor / "docs/features/1_backlog" / plan.name
+    inherited.parent.mkdir(parents=True, exist_ok=True)
+    inherited.write_bytes(plan.read_bytes())
+    _git(predecessor, "add", str(inherited))
+    _git(predecessor, "commit", "-m", "Carry the planned dependent")
+    _scripted_swe(scenario, ids.task_gate, rel="gate.txt")
+    reconcile_completion_with_prompts(root=root)
+    assert len(created) == 1
+    gate = created[0].source_branch
+    advertised = _git(remote, "rev-parse", gate)
+    assert _git(root, "rev-parse", gate) != advertised
+    write_stacked_pr_enabled(ids.epic, True, root=root)
+    reconcile_approval_dispatch(root)
+    assert task_dispatched_count(ids.task_follow, root=root) == 1
+    assert not inherited.exists()
+    assert _git(remote, "show", f"{advertised}:docs/features/1_backlog/{plan.name}")
+    available = False
+    # Force the rewritten introduction outside the dispatch skew without sleeping.
+    from datetime import datetime, timedelta, timezone
+
+    future = datetime.now(timezone.utc) + timedelta(minutes=5)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", future.isoformat())
+    _scripted_swe(scenario, ids.task_follow, rel="follow.txt")
+    reconcile_completion_with_prompts(root=root)
+    follow = f"feat/{ids.feature_follow}"
+    normalized = _git(root, "rev-parse", follow)
+    prefix = f"refs/cascade/publication-dispatch/{ids.feature_follow}"
+    assert _git(root, "rev-parse", prefix + "/normalized") == normalized
+    original = _git(root, "rev-parse", prefix + "/original")
+    meta = read_doc(ids.feature_follow, root=root).meta
+    assert _authorized(root, meta)
+    # An unrelated tree or stale normalized pin cannot authorize this introduction.
+    for suffix, expected in (("/original", original), ("/normalized", normalized)):
+        _git(root, "update-ref", prefix + suffix, advertised, expected)
+        assert not _authorized(root, meta)
+        _git(root, "update-ref", prefix + suffix, expected, advertised)
+    assert len(created) == 1
+    reset_automation_memory()
+    _tick_scan_active(root)
+    assert read_doc(ids.feature_follow, root=root).meta.status == "active"
+    available = True
+    # An unrelated content change must still stop the same publication.
+    (predecessor / "other.txt").write_text("unreviewed change")
+    _git(predecessor, "add", "other.txt")
+    _git(predecessor, "commit", "-m", "Unrelated local edit")
+    reconcile_completion_with_prompts(root=root)
+    assert len(created) == 1
+    assert not _git(remote, "branch", "--list", follow)
+    _git(predecessor, "revert", "--no-edit", "HEAD")
+    for _ in range(2):
+        reconcile_completion_with_prompts(root=root)
+    assert len(created) == 2
+    assert created[1].target_branch == gate
+    assert _git(remote, "rev-parse", gate) == advertised
+    assert _git(remote, "rev-parse", follow) == normalized
+    assert review.review_record_for_feature(ids.feature_follow, root=root)["target_head"] == advertised
+    assert ready_to_plan_event_count(ids.feature_follow, root=root) == 1
+    assert task_dispatched_count(ids.task_follow, root=root) == 1

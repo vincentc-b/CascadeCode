@@ -61,6 +61,7 @@ custom "cascade-feature-code" {
     include code_feature_mandatory_gates code_feature_repair_classification code_feature_admit_resume code_feature_prepare_open_review
     include code_feature_supersede_task
     include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
+    include code_feature_original_tip
     include code_feature_validate_skills
     include code_feature_reconcile_delivery code_feature_late_original_delivery
     include code_feature_bounded_delivery
@@ -211,6 +212,8 @@ custom "cascade-boss-code" {
     }
     include code_boss_trunk_preflight code_boss_publish_epic code_boss_merged_epic code_boss_epic_finalization code_boss_epic_resolution_receipt code_boss_epic_refresh code_boss_epic_snapshot_write code_boss_queue code_boss_order code_boss_retry code_boss_merge code_boss_epic_promote code_boss_feature code_boss_epic
     include code_boss_evidence code_boss_retire code_boss_review code_boss_review_route code_boss_exact_result code_boss_accepted_identity code_boss_open_review_identity code_boss_apply_observations code_boss_reconcile code_boss_lock code_boss_obligation code_boss_repair_postcheck_gate code_boss_delivery_view code_boss_delivery_execution_predicate code_boss_dependency_delivery_gate code_boss_publication_pending
+    include code_boss_completion_delta
+    include code_boss_stacked_target
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
     include code_boss_lifecycle_source_equivalence
     include code_boss_current_epic_acceptance

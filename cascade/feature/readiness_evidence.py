@@ -28,6 +28,7 @@ _PLANNING_SECTIONS = {
     "data structures",
     "api contracts",
     "logic flow",
+    "architecture and verification plan",
     "task breakdown",
     "risks & upward questions",
     "decision log",

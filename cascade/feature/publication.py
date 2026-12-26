@@ -247,6 +247,11 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             f"update {recovery_source_ref} {old_tip}\n"
             f"update {recovery_normalized_ref} {new_tip}\n"
         )
+    # Dispatch provenance is independent of remote checkpoint recovery.
+    # Pin both sides even when a first publication has no remote lease.
+    dispatch = f"refs/cascade/publication-dispatch/{feature_id}"
+    commands += f"update {dispatch}/original {old_tip}\n"
+    commands += f"update {dispatch}/normalized {new_tip}\n"
     commands += f"update refs/heads/{source} {new_tip} {old_tip}\n"
     result = subprocess.run(
         ["git", "update-ref", "--stdin"], cwd=entry.path,
@@ -658,6 +663,25 @@ def _require_clean(root: Path) -> None:
 def _optional_ref(root: Path, ref: str) -> str | None:
     result = _git(root, "show-ref", "--verify", "--hash", ref, check=False)
     return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
+
+
+def publication_original_tip(feature_id: str, *, root: Path) -> str | None:
+    """Recover dispatch history only for the exact, tree-preserving rewrite."""
+    entry = get_integration_worktree(locate_trunk(root), "feature", feature_id)
+    if entry is None or entry.path.resolve() != root.resolve():
+        return None
+    branch = f"refs/heads/{integration_branch('feature', feature_id)}"
+    if _git(root, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip() != branch:
+        return None
+    dispatch = f"refs/cascade/publication-dispatch/{feature_id}"
+    original = _optional_ref(root, dispatch + "/original")
+    normalized = _optional_ref(root, dispatch + "/normalized")
+    if not original or not normalized or _optional_ref(root, branch) != normalized:
+        return None
+    if not _is_ancestor(root, entry.base_sha, original):
+        return None
+    trees = _git(root, "rev-parse", f"{original}^{{tree}}", f"{normalized}^{{tree}}").stdout.split()
+    return original if len(trees) == 2 and trees[0] == trees[1] else None
 
 
 def _recovery_ref(feature_id: str) -> str:

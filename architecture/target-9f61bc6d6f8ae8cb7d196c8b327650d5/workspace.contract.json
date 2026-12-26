@@ -1,5 +1,8 @@
 {
   "elements": [
+    {"dsl_identifier": "code_feature_original_tip", "semantic_id": "element.code.feature.original-tip", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_completion_delta", "semantic_id": "element.code.boss.completion-delta", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_stacked_target", "semantic_id": "element.code.boss.stacked-target", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_wait_event", "semantic_id": "element.code.watchdog.wait-event", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_architect_receipt", "semantic_id": "element.code.epic.architect-receipt", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_checkout_refusal", "semantic_id": "element.code.workspace.checkout-refusal", "fragment": "model.dsl"},
@@ -681,6 +684,10 @@
     {"path": "views.dsl", "owner": "feat_067_002"}
   ],
   "relationships": [
+    {"dsl_identifier": "feature_publication_retirements_to_feature_original_tip", "semantic_id": "relationship.feature-publication-retirements-to-feature-original-tip", "source": "code_feature_publication_retirements", "destination": "code_feature_original_tip", "fragment": "model.dsl"},
+    {"dsl_identifier": "watchdog_authority_to_feature_original_tip", "semantic_id": "relationship.watchdog-authority-to-feature-original-tip", "source": "code_watchdog_authority", "destination": "code_feature_original_tip", "fragment": "model.dsl"},
+    {"dsl_identifier": "boss_stacked_target_to_boss_completion_delta", "semantic_id": "relationship.boss-stacked-target-to-boss-completion-delta", "source": "code_boss_stacked_target", "destination": "code_boss_completion_delta", "fragment": "model.dsl"},
+    {"dsl_identifier": "boss_review_to_boss_stacked_target", "semantic_id": "relationship.boss-review-to-boss-stacked-target", "source": "code_boss_review", "destination": "code_boss_stacked_target", "fragment": "model.dsl"},
     {"dsl_identifier": "epic_architect_receipt_to_epic_state", "semantic_id": "relationship.epic-architect-receipt-to-epic-state", "source": "code_epic_architect_receipt", "destination": "code_epic_state", "fragment": "model.dsl"},
     {"dsl_identifier": "epic_graph_to_epic_architect_receipt", "semantic_id": "relationship.epic-graph-to-epic-architect-receipt", "source": "code_epic_graph", "destination": "code_epic_architect_receipt", "fragment": "model.dsl"},
     {"dsl_identifier": "watchdog_task_planning_wait_to_watchdog_wait_event", "semantic_id": "relationship.watchdog-task-planning-wait-to-watchdog-wait-event", "source": "code_watchdog_task_planning_wait", "destination": "code_watchdog_wait_event", "fragment": "model.dsl"},

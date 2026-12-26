@@ -1940,39 +1940,19 @@ def _lifecycle_only_source_advance(
     if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
                for sha in (original, source)) or original == source:
         return False
+    return _completion_delta(root, feature_id, original, source, record.get("target_branch"))
+
+
+def _completion_delta(
+    root: Path, feature_id: str, original: str, source: str, epic_branch: object,
+    *, relocated: WorkMeta | None = None,
+) -> bool:
+    """Check the entire delta. Only a dependent may also have left this checkout."""
+    from cascade.board.parse import parse_text
+
     if not _git_ancestor(root, original, source):
         return False
     try:
-        raw = subprocess.check_output(
-            ["git", "diff", "--raw", "--no-renames", "-z", str(original), str(source)],
-            cwd=root, stderr=subprocess.DEVNULL, timeout=5,
-        ).split(b"\0")
-        if len(raw) != 5 or raw[-1]:
-            return False
-        changes = {}
-        for header, path in zip(raw[::2], raw[1::2]):
-            fields = header.split()
-            if len(fields) != 5 or fields[-1] not in (b"A", b"D"):
-                return False
-            # A regular, non-executable document must be the sole removed/added
-            # artifact; a symlink or a mode change is not lifecycle bookkeeping.
-            if fields[-1] == b"D" and fields[:2] != [b":100644", b"000000"]:
-                return False
-            if fields[-1] == b"A" and fields[:2] != [b":000000", b"100644"]:
-                return False
-            changes[fields[-1]] = path.decode("utf-8")
-        if set(changes) != {b"A", b"D"}:
-            return False
-        old, new = Path(changes[b"D"]), Path(changes[b"A"])
-        if (
-            old.parent != Path("docs/features/2_active")
-            or new.parent != Path("docs/features/3_completed")
-            or old.name != new.name
-            or not old.name.startswith(feature_id + "_")
-            or old.suffix != ".md"
-        ):
-            return False
-
         def blob(rev: object, path: Path) -> str:
             ref = f"{rev}:{path.as_posix()}"
             size = int(subprocess.check_output(
@@ -1984,15 +1964,52 @@ def _lifecycle_only_source_advance(
                 ["git", "show", ref], cwd=root, timeout=5,
             ).decode("utf-8")
 
+        raw = subprocess.check_output(
+            ["git", "diff", "--raw", "--no-renames", "-z", original, source],
+            cwd=root, stderr=subprocess.DEVNULL, timeout=5,
+        ).split(b"\0")
+        if len(raw) not in (5, 7) or raw[-1]:
+            return False
+        changes = {}
+        for header, path in zip(raw[::2], raw[1::2]):
+            fields = header.split()
+            if len(fields) != 5 or fields[-1] not in (b"A", b"D"):
+                return False
+            if fields[-1] == b"D" and fields[:2] != [b":100644", b"000000"]:
+                return False
+            if fields[-1] == b"A" and fields[:2] != [b":000000", b"100644"]:
+                return False
+            card = Path(path.decode("utf-8"))
+            if (relocated and fields[-1] == b"D"
+                    and card == Path("docs/features/1_backlog") / relocated.path.name):
+                prior = parse_text(blob(original, card), card).meta
+                if (prior.id != relocated.id or prior.parent != relocated.parent
+                        or prior.tier != "feature" or prior.status not in {"backlog", "ready_to_plan"}):
+                    return False
+                continue
+            if fields[-1] in changes:
+                return False
+            changes[fields[-1]] = card
+        if set(changes) != {b"A", b"D"}:
+            return False
+        old, new = changes[b"D"], changes[b"A"]
+        if (
+            old.parent != Path("docs/features/2_active")
+            or new.parent != Path("docs/features/3_completed")
+            or old.name != new.name
+            or not old.name.startswith(feature_id + "_")
+            or old.suffix != ".md"
+        ):
+            return False
+
         before, after = blob(original, old), blob(source, new)
-        from cascade.board.parse import parse_text
         old_doc, new_doc = parse_text(before, old), parse_text(after, new)
         if (
             old_doc.meta.id != feature_id or new_doc.meta.id != feature_id
             or old_doc.meta.tier != "feature" or new_doc.meta.tier != "feature"
             or old_doc.meta.status != "active" or new_doc.meta.status != "completed"
             or not old_doc.meta.parent
-            or record.get("target_branch") != f"epic/{old_doc.meta.parent}"
+            or epic_branch != f"epic/{old_doc.meta.parent}"
         ):
             return False
         # Only the exact status line in frontmatter may change. Compare the
@@ -4506,6 +4523,39 @@ def _scoped_repair_publication_pending(
     )
 
 
+def _stacked_target_matches(
+    trunk: Path, checkout: Path, meta: WorkMeta, target: str, advertised: str, local: str,
+) -> bool:
+    """A dependent may consume an open review without pushing its owner's bookkeeping."""
+    if advertised == local:
+        return True
+    from cascade.stacked_dispatch import read_feature_dispatch_selection
+
+    selection = read_feature_dispatch_selection(meta.id, root=trunk)
+    if not selection or not selection.predecessor_id or selection.base_branch != target:
+        return False
+    predecessor = selection.predecessor_id
+    record = review_record_for_feature(predecessor, root=trunk)
+    if (target != integration_branch("feature", predecessor) or not record
+            or record.get("closed") or record.get("accepted_merge_sha")
+            or not record.get("target_branch") or record.get("source_branch") != target or record.get("source_head") != advertised
+            or not record.get("url") or not record.get("forge")
+            or not _git_ancestor(checkout, advertised, head_sha(checkout))
+            or not _completion_delta(checkout, predecessor, advertised, local,
+                                     f"epic/{meta.parent}", relocated=meta)):
+        return False
+    observed = merge_request_snapshot(trunk, _record_to_mr(record))
+    return (
+        isinstance(observed, dict) and observed.get("state") in {"open", "opened"}
+        and observed.get("url") == record["url"]
+        and observed.get("source_branch") == target
+        and observed.get("target_branch") == record.get("target_branch")
+        and observed.get("source_revision") == advertised
+        and review_record_for_feature(predecessor, root=trunk) == record
+        and read_feature_dispatch_selection(meta.id, root=trunk) == selection
+    )
+
+
 def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None:
     """Push a completed feature line and open one MR to its epic line."""
 
@@ -4868,9 +4918,15 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
             from cascade.review_rebase import _git as _git_simple, _remote_head
 
             target_head = _remote_head(entry.path, "origin", target)
-            if not target_head or target_head != _git_simple(
-                entry.path, "rev-parse", "--verify", f"refs/heads/{target}"
-            ):
+            target_ref = f"refs/heads/{target}"
+            local = _git_simple(entry.path, "rev-parse", "--verify", target_ref)
+            if (not target_head or not local
+                    or not _stacked_target_matches(trunk, entry.path, doc.meta, target, target_head, local)
+                    or (target_head != local and (
+                        _git_simple(entry.path, "rev-parse", "--verify", target_ref) != local
+                        or _remote_head(entry.path, "origin", target) != target_head
+                        or head_sha(entry.path) != source_head
+                    ))):
                 raise GitError(f"Refresh {target} and verify the predecessor review before publication")
         remote_lease_sha = getattr(publication, "remote_lease_sha", None)
         if not scoped and remote_lease_sha is not None:

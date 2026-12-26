@@ -541,7 +541,7 @@ def read_doc(
     )
 
     board = list_board(repo)
-    if automated_product_checkout(repo):
+    if automated_product_checkout(repo) and has_git(repo):
         # A retained operator copy is not the live plan after activation.
         doc_root = projected_doc_filesystem_root(work_id, trunk=repo)
     elif work_id in board.by_id and is_trunk_pointer(board.by_id[work_id]):

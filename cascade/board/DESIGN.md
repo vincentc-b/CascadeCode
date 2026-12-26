@@ -123,6 +123,17 @@ links Teams' `validate_publication_board` to the Board-owned physical scanner,
 parser and identity validator. Neither projection ranking nor physical
 validation grants lifecycle mutation authority.
 
+For automated Git repositories, [read_doc](store.py) uses the projected
+checkout so a retained operator copy cannot hide a live plan. Without a Git
+repository, ordinary document reads stay on the physical board and require
+no worktree lookup.
+
+[introduced_at](gitutil.py) reads the newest addition or rename of a path
+at HEAD by default. A caller with a verified original publication commit can
+query the same path at that revision without switching the checkout.
+[Dispatch authority](../watchdog/DESIGN.md#dispatch-authority-after-publication)
+owns the decision to use the earlier timestamp.
+
 ## Safe frontmatter scan performance
 
 Worktree board scans may read thousands of records during a cold War Room request. Identical YAML headers across checkouts share a bounded decoder cache of 2,048 entries. Headers over 16,384 characters bypass that cache. Each document still validates its own filename and receives independent mutable metadata.

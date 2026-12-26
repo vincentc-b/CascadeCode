@@ -160,6 +160,12 @@ def install_queue_delivery_test_isolation(monkeypatch: pytest.MonkeyPatch) -> Co
     inventory = _inventory("proj-epic", "proj-feature", "proj-task")
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
     monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+
+    monkeypatch.setattr(
+        "cascade.agent.selection_preflight.probe_provider_compatibility",
+        lambda _provider: ProviderCompatibilityEvidence(True, True, True),
+    )
     clear_epic_graph_sessions()
     clear_feature_graph_sessions()
     clear_hooks()

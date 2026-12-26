@@ -496,7 +496,13 @@ Feature's scope approval is current.
 `.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
+scope approval. This includes the explicit `Architecture and verification plan`
+heading for C4 ownership and test planning. A separate scope or acceptance
+heading resumes the signed content. Exact document approval and the
+Architect's publication remain bound to the whole plan.
+[Dispatch coverage](../../tests/watchdog/test_dispatch.py) checks a changed
+planning section and a subsequent parent pin refresh.
+Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
 parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
 scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
@@ -796,6 +802,18 @@ and its selected predecessor. The normalization base is the unique merge
 base of the source and current target, provided it descends from the registered
 activation base. A missing target, ambiguous base or rewritten lineage stops
 publication. A later target-only change cannot be imported by normalization.
+
+**REQ-FEATURE-STACK-002** requires the original dispatch history to remain
+verifiable after normalization, including the first publication before a
+remote source exists.
+
+**DEC-FEATURE-STACK-002** writes the original and normalized commit IDs to
+`refs/cascade/publication-dispatch/<feature>/original` and `/normalized`
+in the same Git transaction as the branch update. The remote lease remains
+separate. [publication_original_tip](publication.py) requires the registered
+checkout and branch, the exact normalized tip, an original commit descending
+from the activation base and identical trees. The [watchdog](../watchdog/DESIGN.md#dispatch-authority-after-publication)
+can then inspect the earlier introduction even if opening the review failed.
 
 **DEC-FEATURE-STACK-001** binds source movement, the remote checkpoint lease
 or its absence, and the observed stack target in one Git ref transaction.

@@ -2949,7 +2949,7 @@ code_workspace_board = element "merged_board" "Function" "Project worktree docum
     }
 }
 
-code_workspace_select = element "_meta_preference" "Function" "Rank document copies for the read projection." {
+code_workspace_select = element "_meta_preference" "Function" "Rank inherited sibling Task snapshots below the owning Feature backlog so a reverted card stays visible." {
     properties {
         "cascade.semanticId" "element.code.workspace.select"
         "cascade.parent" "element.component.workspace"
@@ -3168,6 +3168,24 @@ code_boss_retire = element "_retire_feature_worktree" "Function" "Calls the Work
     }
 }
 
+code_boss_stacked_target = element "_stacked_target_matches" "Function" "Checks the selected predecessor against its advertised head and live review before pushing the dependent source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.stacked-target"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_stacked_target_matches"
+    }
+}
+
+code_boss_completion_delta = element "_completion_delta" "Function" "Checks the exact completion move. Only stacked publication can also accept removal of the dependent backlog card." {
+    properties {
+        "cascade.semanticId" "element.code.boss.completion-delta"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_completion_delta"
+    }
+}
+
 code_boss_review = element "ensure_feature_review" "Function" "Refresh the original open review only with exact bounded candidate proof, source lease and atomic repair-generation receipt; preserve the Epic owner target." {
     properties {
         "cascade.semanticId" "element.code.boss.review"
@@ -3339,7 +3357,7 @@ code_boss_dependency_delivery_gate = element "_deps_met" "Function" "Keeps Task 
     }
 }
 
-code_watchdog_authority = element "_authorized" "Function" "Bind dispatch event to active path introduction." {
+code_watchdog_authority = element "_authorized" "Function" "Bind the dispatch event to the active path introduction, including the verified original history after publication normalization." {
     properties {
         "cascade.semanticId" "element.code.watchdog.authority"
         "cascade.parent" "element.component.watchdog"
@@ -6736,7 +6754,7 @@ code_feature_receipt_read = element "approval_evidence" "Function" "Checks the o
     }
 }
 
-code_feature_revision = element "_revision" "Function" "Hashes exact or delegated scope body, sorted dependency declarations and selection metadata without mutable predecessor state." {
+code_feature_revision = element "_revision" "Function" "Hashes the full plan or approved scope with dependency declarations and selection metadata. Ordinary scope delegates architecture and verification planning." {
     properties {
         "cascade.semanticId" "element.code.feature.approval-revision"
         "cascade.parent" "element.component.feature-team"
@@ -8268,7 +8286,7 @@ code_board_write = element "write_doc" "Function" "Routes live writes to the reg
     }
 }
 
-code_board_read = element "read_doc" "Function" "Projects the live owner for automated reads while retaining exact revision and physical checkout reads." {
+code_board_read = element "read_doc" "Function" "Projects the live owner for automated Git reads. Keeps non-Git reads on the physical board and preserves exact revision reads." {
     properties {
         "cascade.semanticId" "element.code.board.read"
         "cascade.parent" "element.component.board"
@@ -9972,6 +9990,15 @@ code_boss_publish_to_tracking_pin = code_boss_publish_epic -> code_boss_epic_tra
 code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_tracking_pin "Reuses the original pinned tracking commit" {
     properties {
         "cascade.semanticId" "relationship.code-boss-landed-to-tracking-pin"
+    }
+}
+
+code_feature_original_tip = element "publication_original_tip" "Function" "Recovers pre-normalization history only on the registered branch at the exact normalized tip with identical trees." {
+    properties {
+        "cascade.semanticId" "element.code.feature.original-tip"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "publication_original_tip"
     }
 }
 
@@ -11683,5 +11710,29 @@ epic_graph_to_epic_architect_receipt = code_epic_graph -> code_epic_architect_re
 epic_architect_receipt_to_epic_state = code_epic_architect_receipt -> code_epic_state "Saves the handoff hint without granting Manager sign-off" {
     properties {
         "cascade.semanticId" "relationship.epic-architect-receipt-to-epic-state"
+    }
+}
+
+boss_review_to_boss_stacked_target = code_boss_review -> code_boss_stacked_target "Checks the advertised target without pushing the predecessor" {
+    properties {
+        "cascade.semanticId" "relationship.boss-review-to-boss-stacked-target"
+    }
+}
+
+boss_stacked_target_to_boss_completion_delta = code_boss_stacked_target -> code_boss_completion_delta "Limits local divergence to verified lifecycle changes" {
+    properties {
+        "cascade.semanticId" "relationship.boss-stacked-target-to-boss-completion-delta"
+    }
+}
+
+watchdog_authority_to_feature_original_tip = code_watchdog_authority -> code_feature_original_tip "Checks the original introduction time against the existing dispatch event" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-authority-to-feature-original-tip"
+    }
+}
+
+feature_publication_retirements_to_feature_original_tip = code_feature_publication_retirements -> code_feature_original_tip "Provides original and normalized refs in the same transaction as the branch move" {
+    properties {
+        "cascade.semanticId" "relationship.feature-publication-retirements-to-feature-original-tip"
     }
 }

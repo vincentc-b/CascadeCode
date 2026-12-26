@@ -41,6 +41,12 @@ def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
         freshness=InventoryFreshness(False, now, now + 300, 300),
     )
     monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+
+    monkeypatch.setattr(
+        "cascade.agent.selection_preflight.probe_provider_compatibility",
+        lambda _provider: ProviderCompatibilityEvidence(True, True, True),
+    )
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
 
 
@@ -312,7 +318,10 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     old_pin = read_doc("task_001", root=feature_root).meta.parent_rev
 
     feature = read_doc("feat_001", root=feature_root)
-    feature.body += "\n\n## Task breakdown\n\nClarify the implementation sequence.\n"
+    feature.body += (
+        "\n\n## Architecture and verification plan\n\nTrace the changed C4 views.\n"
+        "\n## Task breakdown\n\nClarify the implementation sequence.\n"
+    )
     write_doc(feature, root=feature_root)
     current_feature_sha = read_doc("feat_001", root=feature_root).sha
     assert old_pin != current_feature_sha

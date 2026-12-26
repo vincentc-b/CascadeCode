@@ -2,7 +2,6 @@
 
 import json
 import threading
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -19,7 +18,16 @@ from cascade.watchdog import (
     run_watchdog,
     watchdog_tick,
 )
-from tests.support import add_doc, commit_board, make_repo, approve_board_feature
+from tests.support import (
+    add_doc, approve_board_feature, commit_board, configure_dispatch_provider,
+    configure_planning_selection, make_repo,
+)
+
+
+def _select_team(root, monkeypatch):
+    selection = configure_dispatch_provider(monkeypatch, root)
+    for work_id in ("epic_001", "feat_001"):
+        configure_planning_selection(read_doc(work_id, root=root), root=root, selection=selection)
 
 
 def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
@@ -28,10 +36,12 @@ def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
     root = make_repo(tmp_path, git=False)
     entered = threading.Event()
     release = threading.Event()
+    finished = threading.Event()
 
     def slow_turn(_reason, _repo) -> None:
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=10)
+        finished.set()
 
     def deliver(repo: Path) -> None:
         from cascade.workspace.kickoff import kickoff_turn
@@ -45,12 +55,10 @@ def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
     monkeypatch.setattr("cascade.automation.poll_reviews", lambda _root: None)
     monkeypatch.setattr("cascade.automation.maybe_sync_briefs", lambda _root: None)
 
-    started = time.monotonic()
     watchdog_tick(root)
-    elapsed = time.monotonic() - started
     try:
         assert entered.wait(timeout=1)
-        assert elapsed < 0.5
+        assert not finished.is_set()
     finally:
         release.set()
 
@@ -59,7 +67,6 @@ def test_watchdog_tick_advance_work_does_not_run_turn_on_calling_thread(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from cascade.automation import reset_automation_memory
-    from cascade.board.store import read_doc, write_doc
     from cascade.workspace.kickoff import (
         install_kickoff,
         reset_kickoff_test_state,
@@ -77,32 +84,34 @@ def test_watchdog_tick_advance_work_does_not_run_turn_on_calling_thread(
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     commit_board(root)
+    _select_team(root, monkeypatch)
     assert activate_epic("epic_001", "human", root=root).ok
-    feature = read_doc("feat_001", root=root)
-    feature.meta.approved_at = datetime.now(timezone.utc)
-    write_doc(feature, root=root)
+    # Persist genuine approval but leave the first dispatch to the tick.
+    with monkeypatch.context() as deferred:
+        deferred.setattr("cascade.approvals._maybe_advance_after_approval", lambda _: None)
+        approve_board_feature(root, "feat_001")
 
     caller = threading.get_ident()
     entered = threading.Event()
     release = threading.Event()
+    finished = threading.Event()
     turn_threads: list[int] = []
 
     def slow_run_kickoff(_reason, _repo) -> None:
         turn_threads.append(threading.get_ident())
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=10)
+        finished.set()
 
     monkeypatch.setattr("cascade.workspace.kickoff._run_kickoff", slow_run_kickoff)
     monkeypatch.setattr("cascade.automation.maybe_sync_briefs", lambda _root: None)
     monkeypatch.setattr("cascade.automation.poll_reviews", lambda _root: None)
     monkeypatch.setattr("cascade.workspace.kickoff.deliver_queue_kickoffs", lambda _root: None)
 
-    started = time.monotonic()
     watchdog_tick(root)
-    elapsed = time.monotonic() - started
     try:
-        assert elapsed < 0.5
         assert entered.wait(timeout=1)
+        assert not finished.is_set()
         assert turn_threads
         assert turn_threads[0] != caller
     finally:
@@ -134,13 +143,14 @@ def test_periodic_stale_task_reclaim_enqueues_one_resume(
     assert kicked == ["task_001"]
 
 
-def test_authorized_dispatch_stays_without_git_history(tmp_path: Path) -> None:
+def test_authorized_dispatch_stays_without_git_history(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Legal task", tier="task", parent="feat_001")
     add_doc(root, id="task_002", title="Rogue task", tier="task", parent="feat_001")
 
+    _select_team(root, monkeypatch)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
     assert dispatch_feature("feat_001", "human", root=root).ok
@@ -160,20 +170,23 @@ def test_authorized_dispatch_stays_without_git_history(tmp_path: Path) -> None:
     assert rogue.meta.path.parent.name == "1_backlog"
 
 
-def test_rogue_move_is_reverted_and_legal_dispatch_stays(tmp_path: Path) -> None:
+def test_rogue_move_is_reverted_and_legal_dispatch_stays(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Legal epic", tier="epic")
     add_doc(root, id="epic_002", title="Rogue epic", tier="epic")
     add_doc(root, id="feat_001", title="Legal feature", tier="feature", parent="epic_001")
-    add_doc(root, id="feat_002", title="Rogue feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Legal task", tier="task", parent="feat_001")
-    add_doc(root, id="task_002", title="Rogue task", tier="task", parent="feat_001")
     commit_board(root)
 
+    _select_team(root, monkeypatch)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
     assert dispatch_feature("feat_001", "boss", root=root).ok
     assert dispatch_task("task_001", "human", root=root).ok
+    owner = read_doc("epic_001", root=root).meta.path.parents[3]
+    add_doc(owner, id="feat_002", title="Rogue feature", tier="feature", parent="epic_001")
+    owner = read_doc("feat_001", root=root).meta.path.parents[3]
+    add_doc(owner, id="task_002", title="Rogue task", tier="task", parent="feat_001")
     move_doc("epic_002", "active", root=root)
     move_doc("feat_002", "active", root=root)
     move_doc("task_002", "active", root=root)
@@ -377,13 +390,14 @@ def test_war_room_event_does_not_authorize(tmp_path: Path) -> None:
     assert any(event.type == "Toast" and event.payload["id"] == "task_001" for event in toasts)
 
 
-def test_stale_authorization_and_blocked_edit(tmp_path: Path) -> None:
+def test_stale_authorization_and_blocked_edit(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Comes back", tier="task", parent="feat_001")
     add_doc(root, id="task_002", title="Stays blocked", tier="task", parent="feat_001")
     commit_board(root)
+    _select_team(root, monkeypatch)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
     assert dispatch_feature("feat_001", "human", root=root).ok

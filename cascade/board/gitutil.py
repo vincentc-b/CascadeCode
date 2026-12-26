@@ -265,13 +265,13 @@ def _column_rank(rel: str) -> int:
     return ("1_backlog", "2_active", "3_completed").index(rel.split("/")[2])
 
 
-def introduced_at(root: Path, rel: Path) -> datetime | None:
+def introduced_at(root: Path, rel: Path, *, revision: str = "HEAD") -> datetime | None:
     """Committer time of the newest commit that added or renamed `rel` into place."""
 
     if head_sha(root) is None:
         return None
     result = _run(
-        ["log", "-1", "--diff-filter=AR", "--format=%cI", "--", rel.as_posix()],
+        ["log", "-1", "--diff-filter=AR", "--format=%cI", revision, "--", rel.as_posix()],
         root,
         check=False,
     )

@@ -776,7 +776,10 @@ actionable `MutationOwnerError`; a sibling historical copy never authorizes a
 write. Document reads may still project registered checkouts, returned graphs,
 backlog snapshots and historical copies.
 `DEC-WORKSPACE-OWNER-001`: Keep `merged_board` and `_meta_preference` as read
-projections. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
+projections. A Task checkout can inherit active copies of sibling Tasks.
+Rank those snapshots below the Feature owner's backlog card so a watchdog
+reversion stays visible. The [stale dispatch test](../../tests/watchdog/test_watchdog.py)
+checks this with two Task checkouts. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
 generic worktree-path bonuses. An owned review conflict uses this same registered-owner
 proof before merge and before source publication; its clean branch and
 checkpointed semantic paths are checked by [Teams](../DESIGN.md#review-publication-safeguards).

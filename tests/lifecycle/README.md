@@ -28,6 +28,37 @@ interrupts Feature planning after the queue is consumed and a tool result
 is saved. The Lead and Architect must each run once on recovery, even when
 the queue stays unchanged. A second startup must leave the team idle.
 
+## Recovery contract isolation
+
+The [owner repair scenario](../test_late_repair_convergence.py) keeps
+colocated delivery in review mode during the interrupted Task handoff.
+It checks that the Epic head stays unchanged until the simulated forge
+integration. This prevents a local merge from delivering the same card
+before the review. Split tracking keeps planning cards outside the product.
+The recovery adapter has a 90-second test budget for busy runners.
+
+The queue and dispatch fixtures supply model inventory and compatibility
+evidence together. The [watchdog tests](../watchdog/test_watchdog.py)
+block a scripted turn on an event and check that the tick returns while
+the turn is still waiting. This separates scheduling from machine speed.
+
+## Interrupted stacked publication
+
+Run the following case separately or with the Recovery contract suite.
+
+```sh
+python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py::test_stacked_publication_retry_preserves_dispatch
+```
+
+Two scripted SWEs deliver tiny changes through real Task validation and Git
+publication. The predecessor completes locally and its inherited backlog card
+moves to the dependent checkout. The simulated forge loses visibility of the
+open predecessor review during dependent publication. The active-path scan
+must retain the normalized Feature without a second dispatch. An unrelated
+local edit must still prevent a push. Restoring the expected tree permits
+one dependent review against the unchanged remote predecessor. Only review
+creation and observation are simulated at the forge boundary.
+
 ## Prerequisites
 
 - **Python 3.12+** (see `requires-python` in `pyproject.toml`)

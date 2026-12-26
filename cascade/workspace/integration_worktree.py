@@ -2113,7 +2113,9 @@ def _meta_preference(meta: WorkMeta) -> tuple[int, int, int]:
     if meta.tier == "task" and "/worktrees/feat_" in path:
         owner_bonus = 5
     if meta.tier == "task" and "/worktrees/task_" in path:
-        owner_bonus = -15
+        # Task checkouts inherit sibling cards. An active snapshot there
+        # must not outrank a reversion in the owning Feature checkout.
+        owner_bonus = -15 if f"/worktrees/task_{meta.id}/" in path else -25
     if meta.tier == "feature" and "/worktrees/task_" in path:
         owner_bonus = -40
     return (col + owner_bonus, col, owner_bonus)

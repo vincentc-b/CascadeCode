@@ -44,6 +44,20 @@ duplicate child documents and reuse a staged checkout on a newer approved base;
 evidence.
 
 
+## Dispatch authority after publication
+
+**REQ-WATCHDOG-PUBLICATION-001** requires an authorized Feature to remain
+active across an interrupted, tree-preserving publication rewrite. A later
+unrelated introduction must still fail the normal authorization check.
+
+**DEC-WATCHDOG-PUBLICATION-001** keeps the original `FeatureReadyToPlan`
+queue event. If the current introduction is too late, [_authorized](loop.py)
+requests the [verified original tip](../feature/DESIGN.md#stacked-publication-history)
+and checks the same relative path and dispatch time there. Missing pins,
+a different checkout or tip, unequal trees or a missing original introduction
+cannot establish authority. The fallback never creates an event or renews
+approval. Repair, Task and Epic authorization remain independent.
+
 ## Task planning evidence recovery
 
 `REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
