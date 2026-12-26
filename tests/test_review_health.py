@@ -1632,3 +1632,19 @@ def test_gitlab_feature_conflict_admits_one_original_review_generation(tmp_path,
         assert projected["periodic_check"]["restoration"]["state"] == "restored"
         assert projected["periodic_check"]["outcome"] == "passive_wait"
         assert not projected["repair"]["verified"]
+
+
+def test_merged_poll_cannot_overwrite_newer_stack_observation(tmp_path):
+    import cascade.review as review
+
+    root, _ = _execution_ready_turn(tmp_path)
+    fid = "feat_035_001"
+    polled = review.review_record_for_feature(fid, root=root)
+    newer = review._update_record(root, fid, {
+        "review_evidence_revision": int(polled.get("review_evidence_revision") or 0) + 1,
+        "acceptance_wait": "refresh_stack_heads",
+    })
+    assert not review.record_feature_review_evidence(
+        fid, {"state": "merged"}, root=root, expected_review=polled,
+    )
+    assert review.review_record_for_feature(fid, root=root) == newer

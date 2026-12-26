@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from dataclasses import asdict, dataclass, replace
@@ -1643,3 +1644,38 @@ def _validated_unmerged_paths(repo: Path) -> tuple[str, ...]:
 def _merge_state_clean(repo: Path) -> bool:
     merge_head = _run(["rev-parse", "-q", "MERGE_HEAD"], repo, check=False)
     return merge_head.returncode != 0
+
+
+def stack_objects_current(root: Path, source: str, merge: str, observed: str, branch: str) -> bool:
+    """Check exact commits without installing a deleted branch or trusting replace refs."""
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (source, merge, observed)):
+        return False
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(
+            ["git", "--no-replace-objects", *args], cwd=root, text=True,
+            stderr=subprocess.DEVNULL, timeout=20,
+        ).strip()
+
+    try:
+        remote = "origin" in git("remote").splitlines()
+        ref = f"refs/heads/{branch}"
+        if remote:
+            advertised = git("ls-remote", "--heads", "origin", ref)
+            if advertised != f"{observed}\t{ref}" and (advertised or not branch.startswith("feat/")):
+                return False
+        for sha in (source, merge, observed):
+            try:
+                kind = git("cat-file", "-t", sha)
+            except subprocess.CalledProcessError:
+                if not remote:
+                    return False
+                git("fetch", "--no-tags", "--no-write-fetch-head", "origin", sha)
+                kind = git("cat-file", "-t", sha)
+            if kind != "commit":
+                return False
+        git("merge-base", "--is-ancestor", source, merge)
+        git("merge-base", "--is-ancestor", merge, observed)
+        return not remote or git("ls-remote", "--heads", "origin", ref) == advertised
+    except (OSError, subprocess.SubprocessError):
+        return False

@@ -61,6 +61,7 @@ def _seed_review(
         "number": "1",
         "forge": "github",
         "source_branch": integration_branch("feature", feature_id),
+        "source_head": "a" * 40,
         "target_branch": target_branch or integration_branch("epic", epic_id),
         "draft": False,
         "closed": closed,
@@ -87,6 +88,14 @@ def _seed_dispatch_stack(
     )
 
 
+def _native_snapshot(mr, target):
+    return {
+        "state": "open", "comments": [], "target_branch": target,
+        "source_branch": mr.source_branch, "url": mr.url,
+        "source_revision": "a" * 40, "target_revision": "b" * 40,
+    }
+
+
 def test_native_retarget_reconciles_dispatch_and_registry(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path, git=False)
     _activate_and_open_epic(root)
@@ -111,10 +120,15 @@ def test_native_retarget_reconciles_dispatch_and_registry(tmp_path: Path, monkey
     _seed_dispatch_stack(root, "feat_002", "feat_001")
     epic_base = integration_branch("epic", "epic_001")
 
+    observations = iter(("b" * 40, "c" * 40))
     monkeypatch.setattr(
         "cascade.review.merge_request_snapshot",
-        lambda *_a, **_k: {"state": "open", "comments": [], "target_branch": epic_base},
+        lambda _, mr: {**_native_snapshot(mr, epic_base), "target_revision": next(observations)},
     )
+    assert reconcile_stacked_native_retargeting(root)["blocked"] == ["feat_002"]
+    assert feature_stacked_dispatch_view("feat_002", root=root)["retarget_state"] == "refresh_stack_identity"
+    assert read_feature_dispatch_selection("feat_002", root=root).predecessor_id == "feat_001"
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda _, mr: _native_snapshot(mr, epic_base))
 
     first = reconcile_stacked_native_retargeting(root)
     assert first["reconciled"] == ["feat_002"]
@@ -125,6 +139,8 @@ def test_native_retarget_reconciles_dispatch_and_registry(tmp_path: Path, monkey
     assert selection.base_branch == epic_base
     reviews = json.loads((root / ".cascade" / "reviews.json").read_text(encoding="utf-8"))
     assert reviews["feat_002"]["target_branch"] == epic_base
+    assert reviews["feat_002"]["original_target_branch"] == "feat/feat_001"
+    assert reviews["feat_002"]["source_head"] == "a" * 40
     view = feature_stacked_dispatch_view("feat_002", root=root)
     assert view is not None
     assert view["retarget_state"] == "reconciled"
@@ -163,7 +179,7 @@ def test_stale_base_surfaces_diagnostic_without_mutating_review(
 
     monkeypatch.setattr(
         "cascade.review.merge_request_snapshot",
-        lambda *_a, **_k: {"state": "open", "comments": [], "target_branch": pred_base},
+        lambda _, mr: _native_snapshot(mr, pred_base),
     )
 
     result = reconcile_stacked_native_retargeting(root)
@@ -326,7 +342,7 @@ def test_completion_reconcile_runs_native_retarget(tmp_path: Path, monkeypatch) 
     epic_base = integration_branch("epic", "epic_001")
     monkeypatch.setattr(
         "cascade.review.merge_request_snapshot",
-        lambda *_a, **_k: {"state": "open", "comments": [], "target_branch": epic_base},
+        lambda _, mr: _native_snapshot(mr, epic_base),
     )
 
     reconcile_completion(root)

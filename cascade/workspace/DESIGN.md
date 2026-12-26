@@ -821,6 +821,41 @@ flowchart TD
 [Real Git synchronization tests](../../tests/workspace/test_branch_synchronization.py)
 exercise refusal, retry and replay.
 
+### REQ-WORKSPACE-STACK-002
+
+Physical proof for an accepted stacked review uses the registered checkout
+when present and exact Git commit objects and fetched remote heads when a
+predecessor ref has been deleted. The source commit, accepted merge commit,
+observed target and intended Epic head are separate inputs; reachability is
+checked in the relevant repository before a caller may release delivery.
+Missing objects, an unavailable remote or changed head produce a retryable
+prerequisite. [`get_integration_worktree`](integration_worktree.py) identifies a
+registered local checkout but does not itself prove forge acceptance or create
+a replacement branch.
+
+`DEC-WORKSPACE-STACK-002`: Reuse the integration registry and Git object store
+as the physical authorities. The caller owns the generation and forge fences;
+Workspace does not acquire a review status ledger. The
+[native Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links the registry lookup and [stack_objects_current](branch_synchronization.py).
+With origin configured, a successful advertisement must agree with the forge
+head for a retained branch. An empty predecessor advertisement permits exact commit reads
+by SHA. The Epic ref must still be advertised. Git replacement objects are disabled throughout this check.
+
+```mermaid
+flowchart LR
+    Snapshot --> Remote{Origin agrees or ref deleted?}
+    Remote -->|yes| Objects[Read or fetch exact commits]
+    Objects --> Proof[Check source to merge to observed head]
+    Remote -->|no or unavailable| Wait[Refresh observation]
+    Objects -->|missing| Wait
+    Wait --> Snapshot
+```
+
+[Stack tests](../../tests/workspace/test_branch_synchronization.py)
+and [stacked recovery tests](../../tests/test_stacked_review_recovery.py) are
+the inspectable verification references.
+
 `REQ-WORKSPACE-RETIRE-001`: Retirement preserves a branch and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
 explicit forge merge confirmation gates removal. Before removal, Workspace walks
