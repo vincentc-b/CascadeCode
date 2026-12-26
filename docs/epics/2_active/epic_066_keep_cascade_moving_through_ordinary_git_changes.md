@@ -146,6 +146,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Use Feature closeout 9f6586175265fb18fcd53a6eb54f98807a02e92f for integrated candidate 779603337c7209adca73f3e1b58e3c5d77f03c34 in the dec_003 handoff to Epic 070. Hold Epic delivery sign-off pending independent evidence or an approved disposition for outstanding acceptance checks..
   Rationale: The C4 source contract passed for 27 views and the diff check passed. The focused run stopped after 22 passes. The browser run completed zero cases. Explore, Level up, deep-link restoration and opening pinned source still need verification. The shared journey still lacks simultaneous branch retries, independent model-call counts and a peer-specific War Room blocker with reason, owner and next prerequisite.
   Honors: Feature 004 owns candidate verification. Epic 066 retains onward coordination with Epic 070 and the delivery gate under dec_003..
+
+- `dec_005` · 2026-12-26 · Epic Manager · **Concurrent Epic material-change verification**
+  Chose Include a material product change that Git can merge cleanly in Feature 004’s independent shared-journey recheck and the Epic 070 handoff under dec_003 and dec_004..
+  Rationale: At 779603337, test_epic_base_preserves_descendant_and_requires_product_review asserts product_divergence and stable Epic and child heads at the Workspace boundary. The reported managed-review journey exercises a textual conflict. End-to-end routing of a cleanly mergeable material change still needs evidence.
+  Honors: Epic success criterion 5. Feature 004 owns the candidate evidence. Epic 066 retains delivery sign-off pending verified evidence or approved disposition and owns onward coordination with Epic 070..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
