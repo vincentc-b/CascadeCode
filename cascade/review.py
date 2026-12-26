@@ -5376,7 +5376,35 @@ def reconcile_feature_review_completions(
 
     trunk = locate_trunk(root)
     state = _load(trunk)
-    inventory = merged_board(trunk)
+    # On restart the initial inventory can encounter the overlap before
+    # observations run. Only an already accepted review can repair it here.
+    seen_conflicts = set()
+    while True:
+        try:
+            inventory = merged_board(trunk)
+            break
+        except SchemaError as conflict:
+            match = re.match(r"duplicate id (feat_[0-9_]+) at ", str(conflict))
+            if not match:
+                raise
+            fid = match[1]
+            row = state.get(fid)
+            if not isinstance(row, dict) or not row.get("closed") or not _review_target_epic(row):
+                raise
+            if feature_ids is not None and fid not in feature_ids:
+                return []
+            with task_lifecycle_lock(root=trunk):
+                if review_record_for_feature(fid, root=trunk) != row:
+                    return []
+                try:
+                    _closed_review_has_incomplete_target(fid, row, trunk=trunk)
+                except SchemaError:
+                    _set_acceptance_wait(trunk, fid, row, "resolve_conflicting_feature_documents")
+                    return []
+                # An unrelated checkout must never trigger a retry loop.
+                if fid in seen_conflicts:
+                    raise
+                seen_conflicts.add(fid)
     rows = {
         fid: state[fid] for fid in sorted(state)
         if fid.startswith("feat_") and isinstance(state[fid], dict)
