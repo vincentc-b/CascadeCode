@@ -803,3 +803,13 @@ or its absence, and the observed stack target in one Git ref transaction.
 A concurrent change requires retry. Checkpoint inspection reads complete
 commit messages in one Git operation and still validates each Task trailer
 against its receipts. Existing repair publication retains its separate gate.
+
+## Delivery replay
+
+[prepare_feature_publication](publication.py) reuses normalized history after
+[validate_feature_publication](publication.py) resolves both commits, requires a
+unique merge base and checks owned trailers. A dirty checkout or moving ref
+requires the Feature owner to stabilize the checkout and retry. The review
+registry rechecks green operation evidence before retaining an identical
+[record_exact_candidate_proof](../review.py) binding. Acceptance still requires
+the observed merge and current checks. See `cascade-feature-code` and `cascade-teams-code`.

@@ -483,6 +483,19 @@ def record_dispatch_attempt(
     path = _state_dir(root) / "feature_dispatch_attempts.json"
     with _locked(path):
         payload = _read_json(path, {"version": 1, "sequence": 0, "features": {}})
+        prior = payload.get("features", {}).get(feature_id)
+        revisions = {key: source_revisions.get(key) for key in SOURCES}
+        states = {key: (source_states or {}).get(key, "unknown") for key in SOURCES}
+        if (
+            isinstance(prior, dict)
+            and prior.get("outcome") == outcome
+            and prior.get("reason_code") == reason_code
+            and prior.get("detail") == _safe_detail(detail)
+            and prior.get("source_revisions") == revisions
+            and prior.get("source_states") == states
+            and all(states[key] == "current" and revisions[key] for key in SOURCES)
+        ):
+            return prior
         sequence = int(payload.get("sequence", 0)) + 1
         payload["sequence"] = sequence
         record = {
@@ -492,10 +505,8 @@ def record_dispatch_attempt(
             "outcome": outcome,
             "reason_code": reason_code,
             "detail": _safe_detail(detail),
-            "source_revisions": {key: source_revisions.get(key) for key in SOURCES},
-            "source_states": {
-                key: (source_states or {}).get(key, "unknown") for key in SOURCES
-            },
+            "source_revisions": revisions,
+            "source_states": states,
         }
         payload.setdefault("features", {})[feature_id] = record
         _atomic_json(path, payload)

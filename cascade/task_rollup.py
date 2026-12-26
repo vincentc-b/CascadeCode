@@ -355,8 +355,15 @@ def completed_repair_delivery(
             repo, check=False,
         )
         if history.returncode == 0:
-            matching = [row.split()[0] for row in history.stdout.splitlines()
-                        if row.split()[1:] == [target, source]]
+            from cascade.workspace.branch_synchronization import same_delivery_commit
+
+            matching = []
+            for line in history.stdout.splitlines():
+                parents = line.split()
+                if len(parents) != 3 or parents[1] != target:
+                    continue
+                if parents[2] == source or same_delivery_commit(repo, source, parents[2]):
+                    matching.append(parents[0])
             if matching and not late:
                 return receipt
             if len(matching) == 1:
@@ -376,15 +383,20 @@ def delivery_evidence_is_current(
     from cascade.task.worktree import task_worktree_has_changes
 
     heads = _merge_head_pair(task_id, resolve_root(root))
-    return (
-        heads is not None
-        and not task_worktree_has_changes(task_id, root=root)
-        and evidence == {
-            "task_id": task_id,
-            "deliverable_sha": heads[0],
-            "feature_base_sha": heads[1],
-        }
-    )
+    if heads is None or task_worktree_has_changes(task_id, root=root):
+        return False
+    source, target = heads
+    original = evidence.get("deliverable_sha")
+    if not isinstance(original, str) or evidence != {
+        "task_id": task_id, "deliverable_sha": original, "feature_base_sha": target,
+    }:
+        return False
+    if original == source:
+        return True
+    from cascade.workspace.branch_synchronization import same_delivery_commit
+
+    ancestry = _run(["merge-base", "--is-ancestor", target, source], root, check=False)
+    return ancestry.returncode == 0 and same_delivery_commit(root, original, source)
 
 
 def defer_uncommitted_delivery(task_id: str, *, root: Path) -> None:

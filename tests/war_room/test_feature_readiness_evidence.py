@@ -277,3 +277,21 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     delivered.body += "\nAnother requirement.\n"
     write_doc(delivered, root=root)
     assert approval_evidence(delivered.meta, root=root)[0] == "stale"
+
+
+def test_dispatch_replay_preserves_attempt_until_provider_changes(tmp_path):
+    from cascade.feature.readiness_evidence import SOURCES, record_dispatch_attempt
+
+    revisions = dict.fromkeys(SOURCES, "admitted")
+    states = dict.fromkeys(SOURCES, "current")
+
+    def observe():
+        return record_dispatch_attempt(
+            "feat_001", root=tmp_path, outcome="started", reason_code=None, detail=None,
+            source_revisions=revisions, source_states=states,
+        )
+
+    original = observe()
+    assert observe() == original
+    revisions["provider"] = "renewed"
+    assert observe()["sequence"] == original["sequence"] + 1

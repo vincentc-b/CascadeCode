@@ -2797,6 +2797,15 @@ probe_command_to_lifecycle = code_probe_command -> code_probe_lifecycle "Runs li
 
 // Workspace — implementation.
 
+code_workspace_same_delivery_commit = element "same_delivery_commit" "Function" "Compare Git tree and ordered parent identities for validated delivery replay." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.same-delivery-commit"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "same_delivery_commit"
+    }
+}
+
 code_workspace_ownership = element "resolve_design_ownership" "Function" "Resolves the governing design and documentation destination." {
     properties {
         "cascade.semanticId" "element.code.workspace.ownership"
@@ -3096,7 +3105,7 @@ code_workspace_lifecycle_merge = element "merge_exact_lifecycle_candidate" "Func
     }
 }
 
-code_boss_evidence = element "delivery_evidence_is_current" "Function" "Compare the validated source and target pair." {
+code_boss_evidence = element "delivery_evidence_is_current" "Function" "Check the clean Task checkout and exact Feature base. Rejoin the original receipt for an identical tree and ordered parents." {
     properties {
         "cascade.semanticId" "element.code.boss.evidence"
         "cascade.parent" "element.component.boss"
@@ -9534,7 +9543,7 @@ code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged
     }
 }
 
-code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function" "Checks the durable supersession fence under the lifecycle lock before Feature dispatch." {
+code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function" "Checks the lifecycle fence and records source-bound dispatch evidence under lock." {
     properties {
         "cascade.semanticId" "element.code.watchdog.feature-retirement-dispatch"
         "cascade.parent" "element.component.watchdog"
@@ -9930,6 +9939,24 @@ code_boss_publish_to_tracking_pin = code_boss_publish_epic -> code_boss_epic_tra
 code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_tracking_pin "Reuses the original pinned tracking commit" {
     properties {
         "cascade.semanticId" "relationship.code-boss-landed-to-tracking-pin"
+    }
+}
+
+code_feature_validate_feature_publication = element "validate_feature_publication" "Function" "Verify a clean stable publication range with one merge base and one commit per owned Task." {
+    properties {
+        "cascade.semanticId" "element.code.feature.validate-feature-publication"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "validate_feature_publication"
+    }
+}
+
+code_feature_record_dispatch_attempt = element "record_dispatch_attempt" "Function" "Retain the dispatch identity under lock for matching current evidence." {
+    properties {
+        "cascade.semanticId" "element.code.feature.record-dispatch-attempt"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/readiness_evidence.py"
+        "cascade.sourceSymbol" "record_dispatch_attempt"
     }
 }
 
@@ -11518,5 +11545,23 @@ code_teams_stacked_gap = element "persist_if_stacked_review_integration_gap" "Fu
 rel_code_teams_branch_retry_workspace = code_teams_branch_retry -> code_workspace_branch_update "Retries the original guarded branch update" {
     properties {
         "cascade.semanticId" "relationship.code-teams-branch-retry-workspace"
+    }
+}
+
+code_feature_publication_retirements_to_code_feature_validate_feature_publication = code_feature_publication_retirements -> code_feature_validate_feature_publication "Pins and rechecks the normalized publication range" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-retirements-to-code-feature-validate-feature-publication"
+    }
+}
+
+code_watchdog_feature_retirement_dispatch_to_code_feature_record_dispatch_attempt = code_watchdog_feature_retirement_dispatch -> code_feature_record_dispatch_attempt "Records admission under the lifecycle lock" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-feature-retirement-dispatch-to-code-feature-record-dispatch-attempt"
+    }
+}
+
+code_boss_evidence_to_code_workspace_same_delivery_commit = code_boss_evidence -> code_workspace_same_delivery_commit "Checks rewritten Git delivery against saved validation" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-evidence-to-code-workspace-same-delivery-commit"
     }
 }

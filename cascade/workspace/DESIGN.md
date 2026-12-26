@@ -1684,3 +1684,21 @@ An aborted merge must leave the checkout free of merge state. If another
 writer advances HEAD during the abort, return `target_changed` and ask the
 owner to verify the new head. A failed recovery has no authority to reset
 another writer's commit, index or files.
+
+## Delivery replay
+
+[same_delivery_commit](branch_synchronization.py) uses Git without replacement
+objects to verify full commit IDs and compare trees, Task trailers and ordered parents for ordinary and
+two-parent delivery commits. [delivery_evidence_is_current](../task_rollup.py)
+requires the original Feature target and a clean Task checkout. Restart reads
+the queued receipt again. Missing objects or changed content require renewed
+validation. See `cascade-workspace-code`.
+
+```mermaid
+flowchart LR
+    Retry --> Heads{Clean and target current?}
+    Heads -->|yes| Proof{Exact source or equivalent tree and parents?}
+    Proof -->|yes| Queue[Reuse original queued receipt]
+    Heads -->|no| Wait[Resolve checkout or refresh validation]
+    Proof -->|no| Wait
+```
