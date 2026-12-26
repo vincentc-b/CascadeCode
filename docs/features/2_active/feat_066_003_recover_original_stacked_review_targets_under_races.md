@@ -2,7 +2,7 @@
 id: feat_066_003
 title: Recover original stacked review targets under races
 tier: feature
-status: completed
+status: active
 parent: epic_066
 children:
 - task_066_003_001
@@ -133,3 +133,5 @@ The forge can report acceptance while local refs or board closure lag. Keep that
 ## Closeout
 
 Completed child work: `task_066_003_001` (Prove original stacked review and reconcile target under ref races), `task_066_003_002` (Fence stacked review observation and release once to Epic), `task_066_003_003` (Verify stacked review recovery through mock forge and restart journey).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_066_003:b8697c61246b15aec60c8ffa generation=1 -->
