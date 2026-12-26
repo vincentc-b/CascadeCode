@@ -199,9 +199,11 @@ def work_meta_to_dict(
         if sidecars_preloaded:
             value["review"] = review
         else:
-            from cascade.review import feature_review_view
+            from cascade.review import feature_review_views
 
-            value["review"] = feature_review_view(meta.id, root=root)
+            value["review"] = feature_review_views(
+                [meta.id], root=root, board_snapshot=board_snapshot
+            )[meta.id]
         from cascade.stacked_dispatch import feature_stacked_dispatch_view
 
         stacked = feature_stacked_dispatch_view(meta.id, root=root)
@@ -1282,6 +1284,29 @@ def _delivery_payload_too_large(value: object) -> bool:
         return True
 
 
+def active_feature_readiness(meta: WorkMeta, *, root: Path, board: BoardIndex) -> dict:
+    """Project one active approval without evaluating unrelated board rows."""
+    from cascade.feature.readiness import _approval_eligibility
+    from cascade.feature.readiness_evidence import approval_evidence, _revision
+    from cascade.dependency_evaluation import evaluate_dependencies
+    from cascade.board.store import read_doc
+
+    state, _ = approval_evidence(meta, root=root)
+    revision = _revision(read_doc(meta.id, root=root), scope=True)
+    canonical = "approved" if state == "current" else state
+    eligibility = _approval_eligibility(
+        meta.id, evaluate_dependencies(meta, root=root, board=board), approval_state=canonical
+    )
+    return {
+        "approved": state == "current",
+        "blockers": [] if state == "current" else ["approval_renewal_required"],
+        "approval": {"state": canonical, "revision": revision,
+                     "eligible": eligibility.eligible, "result": eligibility.result,
+                     "explanation": eligibility.explanation,
+                     "affected_work_ids": list(eligibility.affected_work_ids)},
+    }
+
+
 def board_view_from_index(
     board, *, root: Path, focused: bool = False, epic_id: str | None = None,
     feature_id: str | None = None, room_feature_id: str | None = None,
@@ -1468,25 +1493,7 @@ def board_view_from_index(
                 approval_state=approval_state,
             )
         elif meta.tier == "feature" and meta.status == "active" and meta.approved_at is not None:
-            from cascade.feature.readiness import _approval_eligibility
-            from cascade.feature.readiness_evidence import approval_evidence, _revision
-            from cascade.dependency_evaluation import evaluate_dependencies
-            from cascade.board.store import read_doc
-
-            state, _ = approval_evidence(meta, root=root)
-            revision = _revision(read_doc(meta.id, root=root), scope=True)
-            canonical = "approved" if state == "current" else state
-            eligibility = _approval_eligibility(
-                meta.id, evaluate_dependencies(meta, root=root, board=board), approval_state=canonical
-            )
-            item["readiness"] = {
-                "approved": state == "current",
-                "blockers": [] if state == "current" else ["approval_renewal_required"],
-                "approval": {"state": canonical, "revision": revision,
-                             "eligible": eligibility.eligible, "result": eligibility.result,
-                             "explanation": eligibility.explanation,
-                             "affected_work_ids": list(eligibility.affected_work_ids)},
-            }
+            item["readiness"] = active_feature_readiness(meta, root=root, board=board)
         if meta.tier == "epic" and folder == "2_active":
             # The row consumes the exact evaluator serialization used by the
             # command boundary.  Keep this read-only: command execution always

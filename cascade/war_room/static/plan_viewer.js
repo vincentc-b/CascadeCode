@@ -525,6 +525,7 @@
   }
 
   var PAGE_LOAD_MS = 10000;
+  var PLAN_DOCUMENT_MS = 50000;
   var LIFECYCLE_ACTION_MS = 120000;
   var MERMAID_SCRIPT_SRC = "/static/vendor/mermaid.min.js";
   var mermaidLoadPromise = null;
@@ -550,14 +551,15 @@
     });
   }
 
-  function pageLoadSignal() {
+  function pageLoadSignal(ms) {
+    var timeout = ms || PAGE_LOAD_MS;
     if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
-      return AbortSignal.timeout(PAGE_LOAD_MS);
+      return AbortSignal.timeout(timeout);
     }
     var controller = new AbortController();
     setTimeout(function () {
       controller.abort();
-    }, PAGE_LOAD_MS);
+    }, timeout);
     return controller.signal;
   }
 
@@ -831,6 +833,7 @@
       scope.className = "feature-plan-approval-scope";
       scope.textContent = state.reviewContext
         ? featureReviewContextText(state.reviewContext)
+        : state.phase === "saved" ? "The approved scope covers the written Feature plan."
         : state.writtenPlan ? "Review the written feature plan before approving."
         : options.waitReason || "No current reviewed scope is available. Complete the architecture review above, then refresh this plan.";
       region.appendChild(scope);
@@ -4578,8 +4581,13 @@
       });
     }
 
+    var slowPlan = setTimeout(function () {
+      if (loadingEl && !loadingEl.hidden) {
+        loadingEl.textContent = "Still loading " + workId + " and checking its review status…";
+      }
+    }, 3000);
     var loadWork = fetch("/api/doc/" + encodeURIComponent(workId), {
-      signal: pageLoadSignal(),
+      signal: pageLoadSignal(PLAN_DOCUMENT_MS),
     })
       .then(function (resp) {
         if (!resp.ok) {
@@ -4703,9 +4711,9 @@
           });
         });
       });
-    withDeadline(loadWork).catch(function (err) {
+    withDeadline(loadWork, PLAN_DOCUMENT_MS).finally(function () { clearTimeout(slowPlan); }).catch(function (err) {
       var timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
-      showError(timedOut ? "Timed out after 10s" : err && err.message ? err.message : "Failed to load plan");
+      showError(timedOut ? "Plan loading timed out after 50s" : err && err.message ? err.message : "Failed to load plan");
     });
   }
 

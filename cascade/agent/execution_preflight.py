@@ -27,7 +27,7 @@ from cascade.agent.flex_continuation_contract import (
 from cascade.agent.selection_preflight import RuntimeSelection, evaluate_work_selection
 from cascade.board.context import resolve_root
 from cascade.workspace.doc_root import read_doc_resolved
-from cascade.watchdog.lock import process_lock
+from cascade.board.lock import process_lock, projection_lock
 
 # Compatibility name for callers constructing non-secret launch arguments.
 ProviderSelection = RuntimeSelection
@@ -77,7 +77,7 @@ def provider_blocker(work_id: str, *, root: Path) -> dict[str, object] | None:
     """Read the active durable blocker for one work item after restart."""
 
     repo = resolve_root(root)
-    with process_lock:
+    with projection_lock():
         row = _read(repo).get(work_id)
     if not isinstance(row, dict) or not row.get("active"):
         return None

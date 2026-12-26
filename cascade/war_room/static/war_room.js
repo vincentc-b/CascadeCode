@@ -260,13 +260,24 @@
   }
 
   function reportBoardLoadFailure(err) {
+    const seconds = err?.retrySeconds;
+    boardRetryAt = seconds ? Date.now() + seconds * 1000 : 0;
+    if (seconds && !document.hidden) scheduleBoardPoll(seconds * 1000);
     const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
     const msg = timedOut ? "Board timed out after 50s" : (err && err.message) || "Load failed";
     const status = document.getElementById("board-load-status");
     const retry = document.getElementById("btn-retry-board");
     if (status) {
       status.classList.add("load-deadline");
-      status.textContent = (lastBoardView ? "Board refresh failed. Showing the last loaded board. " : "Board unavailable. ") + msg;
+      if (seconds) {
+        const reason = msg === "Board refresh already in progress"
+          ? "A board refresh is already running."
+          : msg === "updating" ? "The War Room is restarting." : msg;
+        status.textContent = reason + (lastBoardView ? " Showing the last loaded board." : "")
+          + " Retrying in " + seconds + (seconds === 1 ? " second." : " seconds.");
+      } else {
+        status.textContent = (lastBoardView ? "Board refresh failed. Showing the last loaded board. " : "Board unavailable. ") + msg;
+      }
       retry.hidden = false;
       retry.disabled = false;
     }
@@ -508,6 +519,10 @@
       const err = new Error(body?.error?.message || body?.error || resp.statusText);
       err.status = resp.status;
       err.body = body;
+      if (resp.status === 503 && path.startsWith("/api/board?")) {
+        const seconds = Number(resp.headers?.get?.("Retry-After"));
+        if (Number.isInteger(seconds) && seconds > 0 && seconds <= 60) err.retrySeconds = seconds;
+      }
       throw err;
     }
     return body;
@@ -1181,6 +1196,10 @@
     if (BoardFocusApi && boardFocus) {
       boardFocus = BoardFocusApi.reconcileFocusWithLens(view, boardFocus);
     }
+    const openReadiness = new Set(Array.from(
+      el.board.querySelectorAll(".feature-readiness-details[open]"),
+      details => details.closest(".board-row")?.dataset.id
+    ));
     const visibleView = visibleBoardView(view);
     const featuresLensEmpty =
       BoardFocusApi && boardFocus
@@ -1218,6 +1237,11 @@
         renderCompletedEpicsHistory(tierEl, view);
       }
     });
+    if (openReadiness.size) {
+      for (const details of el.board.querySelectorAll(".feature-readiness-details")) {
+        if (openReadiness.has(details.closest(".board-row")?.dataset.id)) details.open = true;
+      }
+    }
     if (requestWork && !active.isConnected) {
       const replacement = el.board.querySelector(
         '.board-row[data-id="' + CSS.escape(requestWork) + '"] [data-operator-request="' +
@@ -1304,6 +1328,12 @@
       return;
     }
 
+    if (readiness.approved && item.status === "active") {
+      const current = document.createElement("span");
+      current.className = "feature-review-status";
+      current.textContent = "Feature approval is current.";
+      row.appendChild(current);
+    }
     if (!readiness.approved) {
       const approvalStatus = document.createElement("span");
       approvalStatus.className = "feature-review-status";
@@ -1549,10 +1579,15 @@
         });
     });
     wrap.appendChild(btn);
-    if (focusedFeatureApprovalId === item.id) {
-      setTimeout(function () {
-        if (btn.isConnected) btn.focus();
-      }, 0);
+    if (focusedFeatureApprovalId === item.id && !btn.disabled) {
+      queueMicrotask(function () {
+        // A disabled intermediate action falls back to the board heading.
+        // Restore focus only if the operator has not moved elsewhere.
+        if (btn.isConnected && (document.activeElement === document.body ||
+            document.activeElement === document.getElementById("board-heading"))) {
+          btn.focus({ preventScroll: true });
+        }
+      });
     }
     return wrap;
   }
@@ -3969,6 +4004,7 @@
   let deferredBoardView = null;
 
   function reportBoardLoaded(view) {
+    boardRetryAt = 0;
     const status = document.getElementById?.("board-load-status");
     const retry = document.getElementById?.("btn-retry-board");
     if (!status) return;
@@ -4116,6 +4152,7 @@
   }
 
   let watchingClose = null;
+  let boardRetryAt = 0;
   let localRevision = null;
   let boardEvents = null;
   let pendingRevision = null;
@@ -4132,6 +4169,9 @@
         if (watchingClose || document.hidden) break;
         const revision = pendingRevision;
         pendingRevision = null;
+        // The scheduled retry reads the latest revision, including hints
+        // received while the previous projection is still busy.
+        if (boardRetryAt > Date.now()) break;
         if (revision !== localRevision && !await pollBoard()) {
           scheduleBoardPoll(3000);
           break;
@@ -4170,9 +4210,12 @@
   let boardPollTimer = null;
 
   function scheduleBoardPoll(delayMs) {
+    // Bootstrap and the polling loop also schedule after refreshBoard settles.
+    if (boardRetryAt && delayMs > 0) delayMs = Math.max(0, boardRetryAt - Date.now());
     if (boardPollTimer !== null) clearTimeout(boardPollTimer);
     boardPollTimer = setTimeout(async function () {
       boardPollTimer = null;
+      boardRetryAt = 0;
       if (document.hidden) return;
       checkLocalChanges();
       const loaded = watchingClose ? true : await pollBoard();

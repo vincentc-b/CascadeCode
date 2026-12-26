@@ -979,7 +979,7 @@ review_workspace = diagram_review -> workspace_component "Requests bounded compa
     }
 }
 
-code_review_documents = element "Committed document comparison" "Function" "Returns all design owners and changed documents from the registered branch base to committed HEAD." {
+code_review_documents = element "Committed document comparison" "Function" "Compares blob IDs at the registered base and committed HEAD, retaining all design paths and reading changed text only." {
     properties {
         "cascade.semanticId" "element.code.code-review-documents"
         "cascade.parent" "element.component.diagram-review"
@@ -2053,7 +2053,7 @@ code_dashboard_close_worker = element "WarRoomHTTPServer.start_close" "Method" "
     }
 }
 
-code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time, briefly waits for a finishing read and returns 503 with Retry-After when busy. Holds the slot through disconnect and response completion." {
+code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time. Bounds nested lifecycle, priority, registry and cache lock waits and returns 503 with Retry-After on contention. Keeps the slot through disconnect and response completion." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-gate"
         "cascade.parent" "element.component.dashboard"
@@ -2062,7 +2062,7 @@ code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Metho
     }
 }
 
-code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Parses the requested focus, reuses one merged board snapshot and appends canonical priority and attention evidence before encoding the response." {
+code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Builds focused rows with priority and attention evidence from one snapshot. Rebuilds once with a fresh scan if a path disappears before the response is ready." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-response"
         "cascade.parent" "element.component.dashboard"
@@ -2269,7 +2269,7 @@ code_dashboard_bootstrap = element "bootstrapWarRoom" "Function" "Starts health 
     }
 }
 
-code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes external changes and missed events every ten seconds in visible tabs, backing off to sixty seconds on failures." {
+code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes external changes and missed events in visible tabs. Uses the server retry delay on busy reads and backs off to sixty seconds on other failures." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-poll"
         "cascade.parent" "element.component.dashboard"
@@ -8223,7 +8223,7 @@ code_workspace_operator_owner = element "automated_product_checkout" "Function" 
     }
 }
 
-code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists mutable review tuples, gate policy and promotion journals in the product runtime authority; reads committed legacy evidence with exact source provenance." {
+code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists review tuples, gate policy and promotion journals in the product runtime authority. Reuses unchanged runtime data within a display request and validates committed legacy provenance independently." {
     properties {
         "cascade.semanticId" "element.code.workspace.review-store"
         "cascade.parent" "element.component.workspace"
@@ -10563,7 +10563,7 @@ code_dashboard_plan_readiness_update = element "applyReadinessToPlanBar" "Functi
     }
 }
 
-code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Builds the canonical document read against the board snapshot." {
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Reads the document and review against the board snapshot. Active Feature plans share the board approval evaluator without loading unrelated rows or recovery ledgers." {
     properties {
         "cascade.semanticId" "element.code.dashboard.document-read"
         "cascade.parent" "element.component.dashboard"

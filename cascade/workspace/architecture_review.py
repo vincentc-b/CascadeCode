@@ -734,7 +734,11 @@ class ReviewGateResult:
 
 
 class ArchitectureReviewStore:
-    def __init__(self, project: ProjectContext, path: Path | None = None) -> None:
+    def __init__(
+        self, project: ProjectContext, path: Path | None = None, *, projection: bool = False
+    ) -> None:
+        self._projection = projection
+        self._snapshot: tuple[tuple[int, ...], dict[str, object]] | None = None
         self.project = project
         self.path = path or project.target.root / ".cascade" / "architecture-review-units.json"
         self.legacy_path = (
@@ -802,19 +806,19 @@ class ArchitectureReviewStore:
         return identity
 
     def get(self, review_unit_id: str) -> ArchitectureReviewUnit | None:
-        value = self._read()["review_units"].get(review_unit_id)
+        value = self._lookup_state()["review_units"].get(review_unit_id)
         return ArchitectureReviewUnit.from_dict(value) if value is not None else None
 
     def get_review(self, review_unit_id: str) -> ArchitectureReviewRecord | None:
-        value = self._read()["reviews"].get(review_unit_id)
+        value = self._lookup_state()["reviews"].get(review_unit_id)
         return ArchitectureReviewRecord.from_dict(value) if value is not None else None
 
     def get_diff(self, review_unit_id: str) -> C4SemanticDiff | None:
-        value = self._read()["diffs"].get(review_unit_id)
+        value = self._lookup_state()["diffs"].get(review_unit_id)
         return _semantic_diff_from_dict(value) if value is not None else None
 
     def get_invalidation_reasons(self, review_unit_id: str) -> tuple[str, ...]:
-        values = self._read()["invalidations"].get(review_unit_id, [])
+        values = self._lookup_state()["invalidations"].get(review_unit_id, [])
         if not isinstance(values, list) or not all(isinstance(item, str) for item in values):
             raise WorkspaceError("invalid architecture review invalidation record")
         return tuple(values)
@@ -1023,7 +1027,7 @@ class ArchitectureReviewStore:
 
     def acceptance_hold(self, work_id: str) -> str | None:
         _nonblank(work_id, "acceptance hold work ID")
-        value = self._read()["gate_rollout"]["acceptance_holds"].get(work_id)
+        value = self._lookup_state()["gate_rollout"]["acceptance_holds"].get(work_id)
         if value is not None and not isinstance(value, str):
             raise WorkspaceError("invalid architecture acceptance hold")
         return value
@@ -1035,7 +1039,7 @@ class ArchitectureReviewStore:
 
     def pending_promotion(self, lineage: str) -> PromotionJournal | None:
         _nonblank(lineage, "integration lineage")
-        state = self._read()
+        state = self._lookup_state()
         operation_id = state["promotion_reservations"].get(lineage)
         if operation_id is None:
             return None
@@ -1410,7 +1414,7 @@ class ArchitectureReviewStore:
         )
 
     def _units_in_order(self) -> tuple[ArchitectureReviewUnit, ...]:
-        state = self._read()
+        state = self._lookup_state()
         order = list(state["review_order"])
         order.extend(
             unit_id for unit_id in state["review_units"] if unit_id not in order
@@ -1424,7 +1428,7 @@ class ArchitectureReviewStore:
         _nonblank(lineage, "integration lineage")
         revision = lineage_revision or _head(self.project.target.root)
         _revision(revision, "lineage")
-        for value in reversed(self._read()["lineages"].get(lineage, [])):
+        for value in reversed(self._lookup_state()["lineages"].get(lineage, [])):
             pointer = AcceptedLineage.from_dict(value)
             if _is_ancestor(self.project.target.root, pointer.accepted_code_head, revision):
                 return pointer
@@ -1432,7 +1436,7 @@ class ArchitectureReviewStore:
 
     def historical_acceptance(self, unit: ArchitectureReviewUnit) -> AcceptedLineage | None:
         """Find the recorded acceptance of this exact unit across later lineage advances."""
-        for row in reversed(self._read()["lineages"].get(unit.integration_lineage, [])):
+        for row in reversed(self._lookup_state()["lineages"].get(unit.integration_lineage, [])):
             if row["accepted_review_unit_id"] == unit.review_unit_id:
                 return AcceptedLineage.from_dict(row)
         return None
@@ -1533,6 +1537,24 @@ class ArchitectureReviewStore:
         for artifact in artifacts:
             _verify_digest(_read_architecture_bytes(self.project, artifact.reference),
                            artifact.content_digest)
+
+    def _lookup_state(self) -> dict[str, object]:
+        """Reuse an unchanged runtime ledger for lookups in one display request.
+
+        Mutations always obtain a private tree through _read. Legacy baselines
+        must independently prove their committed bytes on every access.
+        """
+        if not self._projection:
+            return self._read()
+        try:
+            info = self.path.stat()
+        except FileNotFoundError:
+            self._snapshot = None
+            return self._read()
+        key = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        if self._snapshot is None or self._snapshot[0] != key:
+            self._snapshot = (key, self._read())
+        return self._snapshot[1]
 
     def _read(self) -> dict[str, object]:
         legacy = self._legacy_baseline() if not self.path.exists() else None

@@ -26,7 +26,7 @@ from cascade.task.action_recovery import (
 )
 from cascade.task.execution import mark_merge_blocked
 from cascade.watchdog.events import append_event
-from cascade.watchdog.lock import process_lock
+from cascade.board.lock import process_lock, projection_lock
 from cascade.watchdog.types import Event
 
 
@@ -442,7 +442,7 @@ def invalidate_task_merge(task_id: str, *, root: Path) -> None:
 
 def pending_task_merges(root: Path) -> set[str]:
     repo = resolve_root(root)
-    with process_lock:
+    with projection_lock():
         return set(_read(repo))
 
 

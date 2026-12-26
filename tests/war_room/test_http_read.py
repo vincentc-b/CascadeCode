@@ -197,26 +197,16 @@ def test_recovery_progress_route_returns_pending_and_published_evidence(war_room
     assert status == HTTPStatus.OK
     assert pending["error"]["code"] == "evidence_missing"
 
-    from cascade.recovery_progress.publisher import publish_committed_transition
-    from cascade.watchdog.incidents import transition_receipt_v1
+    from cascade.recovery_progress.publisher import drain_recovery_progress
+    from cascade.task.action_recovery import create_or_load_action
 
-    receipt = transition_receipt_v1(
-        source_kind="task_action",
-        source_key="task_001:delivery",
-        action="delivery",
-        action_id="task_001:delivery",
-        generation="sha256:generation",
-        graph_id="feat_001",
-        affected_work_ids=["task_001"],
-        attempt_number=1,
-        claim_id="claim-1",
-        sequence=1,
-        transition_kind="created",
-        occurred_at="2026-11-25T00:00:00+00:00",
-        source_reference="fixture:delivery",
-        safe_payload={},
+    # The fast publisher may defer under load. Exercise the same durable
+    # replay path as the watchdog before asserting the published projection.
+    create_or_load_action(
+        "task_001:delivery", "queued_delivery", root=root,
+        attempt_bound=1, metadata={"task_id": "task_001"},
     )
-    publish_committed_transition(root, receipt, {})
+    drain_recovery_progress(root)
     status, progress, _headers = _get(f"{base}/api/recovery/progress?work_id=task_001")
     assert status == HTTPStatus.OK
     assert progress["work_id"] == "task_001"
@@ -634,3 +624,109 @@ def test_board_events_push_changes_and_reserve_request_capacity(war_room_server)
         doc.meta.title = "Changed in another turn"
         write_doc(doc, root=root)
         assert event(streams[0])["revision"] != terminal["revision"]
+
+
+@pytest.mark.parametrize("stage", ["execution", "priority", "events", "comments", "provider", "ledger"])
+def test_writer_after_board_admission_cannot_strand_refresh(war_room_server, monkeypatch, stage):
+    from cascade.task.execution import execution_views
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+    from cascade.war_room import server as routes
+
+    base, root, _server = war_room_server
+    start = threading.Event()
+    held = threading.Event()
+    release = threading.Event()
+
+    def writer():
+        if start.wait(8):
+            with task_lifecycle_lock(root=root):
+                held.set()
+                release.wait(8)
+
+    def project(*args, **kwargs):
+        start.set()
+        assert held.wait(3)
+        if stage == "execution":
+            execution_views(["task_001"], root=root)
+        elif stage == "events":
+            from cascade.watchdog.events import read_events
+            read_events("feat_001", 0, root=root)
+        elif stage == "comments":
+            from cascade.comments.store import read_comments
+            read_comments("feat_001", root=root)
+        elif stage == "provider":
+            from cascade.agent.execution_preflight import provider_blocker
+            provider_blocker("feat_001", root=root)
+        elif stage == "ledger":
+            from cascade.provider_recovery_ledger_lock import recovery_ledger_lock
+            with recovery_ledger_lock(root):
+                pass
+        return {"features": {"1_backlog": []}, "epics": {"1_backlog": []}}
+
+    thread = threading.Thread(target=writer)
+    thread.start()
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(routes, "board_view_from_index", project)
+            with pytest.raises(urllib.error.HTTPError) as busy:
+                urllib.request.urlopen(base + "/api/board", timeout=4)
+            assert busy.value.code == 503
+            assert busy.value.headers["Retry-After"] == "3"
+            assert "updating" in json.load(busy.value)["error"]
+    finally:
+        release.set()
+        thread.join(timeout=9)
+    assert _get(base + "/api/board")[0] == 200
+
+
+def test_board_rescans_once_if_card_moves_during_projection(war_room_server, monkeypatch):
+    from cascade.war_room import server as routes
+
+    base, root, _server = war_room_server
+    card = add_doc(root, id="epic_991", tier="epic", title="Moves", status="backlog")
+    original = routes.board_view_from_index
+    paths = []
+
+    def project(board, **kwargs):
+        path = board.by_id[card.meta.id].path
+        paths.append(path)
+        if len(paths) == 1:
+            path.rename(path.with_name("epic_991_renamed.md"))
+        path.read_bytes()
+        return original(board, **kwargs)
+
+    monkeypatch.setattr(routes, "board_view_from_index", project)
+    assert _get(base + "/api/board?view=focused")[0] == 200
+    assert len(paths) == 2 and paths[1].name == "epic_991_renamed.md"
+
+
+def test_busy_board_retries_after_server_delay_without_operator_input(war_room_server):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, _root, _server = war_room_server
+    reads = []
+
+    def board(route):
+        reads.append(time.monotonic())
+        if len(reads) == 1:
+            route.fulfill(status=503, headers={"Retry-After": "1"},
+                          json={"error": "Board refresh already in progress"})
+        else:
+            route.continue_()
+
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"chromium unavailable: {exc}")
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.route("**/api/board?*", board)
+            page.goto(base, wait_until="domcontentloaded")
+            status = page.locator("#board-load-status")
+            playwright.expect(status).to_contain_text("Retrying in 1 second.")
+            assert status.evaluate("el => el.scrollWidth <= el.clientWidth")
+            playwright.expect(page.locator('.board-row[data-id="epic_001"]')).to_be_visible(timeout=6000)
+            assert 0.9 <= reads[1] - reads[0] < 5
+            playwright.expect(page.locator("#btn-retry-board")).to_be_hidden()
+        finally:
+            browser.close()

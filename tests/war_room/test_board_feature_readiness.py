@@ -345,7 +345,7 @@ def test_approved_feature_waits_for_sibling_then_refreshes_without_reapproval(
             )
 
             refreshed = page.locator('.board-row[data-id="feat_004"] .feature-readiness')
-            refreshed.locator("summary").press("Enter")
+            assert refreshed.locator("details").evaluate("element => element.open") is True
             assert "No sibling feature is actively executing." in refreshed.inner_text()
             assert "The feature is approved." in refreshed.inner_text()
             assert page.locator(
@@ -514,3 +514,19 @@ def test_feature_approval_action_survives_rerenders_and_announces_typed_outcomes
         finally:
             release_approval.set()
             browser.close()
+
+
+def test_active_feature_plan_preserves_approval_without_board_refresh(war_room_server, monkeypatch):
+    base, root, _server = war_room_server
+    move_doc("feat_004", "active", root=root)
+    _, board, _ = _get(f"{base}/api/board")
+    readiness = _feature_row(board, "feat_004")["readiness"]
+    assert readiness["approved"] and readiness["approval"]["state"] == "approved"
+
+    def unexpected_board(*args, **kwargs):
+        pytest.fail("an active Feature plan must not project unrelated board rows")
+
+    monkeypatch.setattr("cascade.war_room.server.board_view_from_index", unexpected_board)
+    status, doc, _ = _get(f"{base}/api/doc/feat_004")
+    assert status == HTTPStatus.OK
+    assert doc["feature_readiness"] == readiness

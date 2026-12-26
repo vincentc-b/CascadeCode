@@ -143,6 +143,13 @@ text enlargement across host schemes using rendered states.
 ## Live status and warnings
 
 Keep the selected work and pointer gesture stable while a live update arrives.
+When a board read is busy, use the existing live status line to explain the
+wait, identify any retained rows as the last loaded board and announce the
+retry delay. Keep manual retry accessible until the read succeeds.
+Keep activation readiness expanded while the same Feature stays visible.
+Show a current scope approval separately from a wait for architecture
+publication. If plan loading is slow, identify the work being loaded and keep
+the loading status visible until the plan or its retry control is available.
 Show the recorded activity, attempt, heartbeat and known obstacle near the Task.
 Separate idle work from an unknown signal. Keep the action to draft a Feature
 request explicit. Show elapsed time while closing and retain the result.

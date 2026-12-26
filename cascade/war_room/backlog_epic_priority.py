@@ -14,7 +14,7 @@ from typing import Iterator, Sequence
 
 from cascade.board.context import resolve_root
 from cascade.board.types import BoardIndex
-from cascade.watchdog.lock import process_lock
+from cascade.board.lock import acquire_file_lock, process_lock, projection_lock
 from cascade.workspace.integration_worktree import (
     invalidate_merged_board,
     locate_trunk,
@@ -57,7 +57,7 @@ def read_backlog_epic_priority(board: BoardIndex, *, root: Path) -> BacklogEpicP
     """Read the order from the same merged board snapshot used by the board API."""
 
     trunk = locate_trunk(resolve_root(root))
-    with process_lock:
+    with projection_lock():
         with _locked_state(trunk):
             state = _load_state(trunk)
             priority = _reconcile(state, board)
@@ -149,7 +149,7 @@ def _locked_state(trunk: Path) -> Iterator[None]:
     lock_path = trunk / ".cascade" / _LOCK_NAME
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("a+", encoding="utf-8") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        acquire_file_lock(handle.fileno(), fcntl.LOCK_EX)
         try:
             yield
         finally:

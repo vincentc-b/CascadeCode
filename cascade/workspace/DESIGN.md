@@ -1112,6 +1112,14 @@ owns the document-store interface.
 | [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
 | [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
 
+For a War Room review read, [ArchitectureReviewStore](architecture_review.py)
+can reuse one decoded runtime ledger on that request's store instance.
+Lookup methods recheck device, inode, size, modification and change timestamps.
+Replacement invalidates the snapshot even when size is unchanged. Missing
+runtime state falls back to the normal legacy provenance checks. Writers
+load a private tree and approval gates use independent stores. No projection
+snapshot is shared across requests or used as a durable approval.
+
 `DEC-WORKSPACE-OWNER-002` — Keep mutable review and reconciliation evidence in the existing
 target runtime directory, alongside the publication receipts. The tracked
 `architecture/review-units.json` and `architecture/reconciliation-receipts.json`

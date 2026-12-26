@@ -37,7 +37,9 @@ def test_completed_task_board_row_skips_recovery_lookup(
     )
     calls: list[str] = []
 
-    def recovery_status(task_id: str, *, feature_id: str, root: Path) -> dict[str, str]:
+    def recovery_status(task_id: str, *, feature_id: str, root: Path, execution, delivery_actions) -> dict[str, str]:
+        assert execution == {}
+        assert delivery_actions is None
         calls.append(task_id)
         return {"action": "retry"}
 

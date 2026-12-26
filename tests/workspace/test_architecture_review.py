@@ -1899,3 +1899,28 @@ def test_runtime_review_store_refuses_unproved_dirty_legacy(tmp_path: Path) -> N
     assert not runtime.path.exists()
     assert legacy_path.read_bytes() == dirty + b"\n"
     assert _git(root, "write-tree") == index
+
+
+def test_projection_decodes_once_and_observes_replaced_review_ledger(tmp_path, monkeypatch):
+    from cascade.workspace.types import ProjectContext
+
+    project = ProjectContext.colocated(tmp_path)
+    ledger = tmp_path / "reviews.json"
+    writer = ArchitectureReviewStore(project, ledger)
+    writer.set_acceptance_hold(["feat_001"], "first")
+    reader = ArchitectureReviewStore(project, ledger, projection=True)
+    reads = []
+    load = reader._read
+
+    def counted():
+        reads.append(1)
+        return load()
+
+    monkeypatch.setattr(reader, "_read", counted)
+    assert reader.acceptance_hold("feat_001") == "first"
+    assert reader.units_affecting("feat_001") == ()
+    assert reader.get("missing") is None
+    assert len(reads) == 1
+    writer.set_acceptance_hold(["feat_001"], "other")
+    assert reader.acceptance_hold("feat_001") == "other"
+    assert len(reads) == 2

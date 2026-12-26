@@ -17,7 +17,7 @@ from cascade.workspace.doc_root import resolve_doc_worktree
 from cascade.workspace.integration_worktree import locate_trunk, merged_board, merged_board_readonly
 from cascade.comments.types import AGENT_AUTHORS, Comment
 from cascade.watchdog import append_event
-from cascade.watchdog.lock import process_lock
+from cascade.board.lock import process_lock, projection_lock
 from cascade.watchdog.types import Event
 
 _COMMENT_ID_RE = re.compile(r"^cmt_(\d+)$")
@@ -458,7 +458,7 @@ def _update_sidecar(
 
 
 def _load_sidecar(doc_id: str, root: Path) -> list[Comment]:
-    with process_lock:
+    with projection_lock():
         return _load_sidecar_unlocked(doc_id, root)
 
 

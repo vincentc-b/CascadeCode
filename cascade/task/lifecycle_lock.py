@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterator
 
 from cascade.board.context import resolve_tracking_root
-from cascade.board.lock import process_lock
+from cascade.board.lock import acquire_file_lock, lock_timeout, process_lock, projection_deadline
 
 _LOCK_NAME = "task-lifecycle.lock"
 _held = threading.local()
@@ -66,28 +66,18 @@ def task_lifecycle_read_lock(
     repo = lifecycle_root(root)
     path = repo / ".cascade" / _LOCK_NAME
     key = str(path.resolve())
+    deadline = projection_deadline(deadline)
     remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
     acquired = process_lock.acquire() if remaining is None else process_lock.acquire(timeout=remaining)
     if not acquired:
-        raise TimeoutError("task lifecycle read lock deadline is exhausted")
+        raise lock_timeout("task lifecycle read lock deadline is exhausted")
     try:
         held = getattr(_held, "paths", set())
         if key in held or not path.exists():
             yield
             return
         with path.open("r", encoding="utf-8") as handle:
-            while True:
-                if deadline is not None and time.monotonic() >= deadline:
-                    raise TimeoutError("task lifecycle read lock deadline is exhausted")
-                try:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    time.sleep(
-                        0.005
-                        if deadline is None
-                        else min(0.005, max(0.0, deadline - time.monotonic()))
-                    )
+            acquire_file_lock(handle.fileno(), fcntl.LOCK_SH, deadline)
             _held.paths = {*held, key}
             try:
                 yield
