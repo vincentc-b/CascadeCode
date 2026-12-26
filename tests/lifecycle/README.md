@@ -51,7 +51,9 @@ python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py::test_st
 ```
 
 Two scripted SWEs deliver tiny changes through real Task validation and Git
-publication. The predecessor completes locally and its inherited backlog card
+publication. The dependent plan gains a standalone diagram inventory after
+approval. Verify that the original approval still admits one dispatch, even
+for this older heading format. The predecessor completes locally and its inherited backlog card
 moves to the dependent checkout. The simulated forge loses visibility of the
 open predecessor review during dependent publication. The active-path scan
 must retain the normalized Feature without a second dispatch. An unrelated

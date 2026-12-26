@@ -424,7 +424,7 @@ code_epic_registry = element "epic: epic_tools" "Function" "Maps approved tool n
     }
 }
 
-code_epic_mint_feature = element "epic: mint_feature" "Function" "Commits backlog Feature specs in the parent Epic's canonical planning checkout and records the children on the Epic plan." {
+code_epic_mint_feature = element "epic: mint_feature" "Function" "Creates backlog Feature specs with a nested diagram inventory in the Epic planning checkout and records the children on the Epic plan." {
     properties {
         "cascade.semanticId" "element.code.epic.mint-feature"
         "cascade.parent" "element.component.epic-team"
@@ -6754,7 +6754,7 @@ code_feature_receipt_read = element "approval_evidence" "Function" "Checks the o
     }
 }
 
-code_feature_revision = element "_revision" "Function" "Hashes the full plan or approved scope with dependency declarations and selection metadata. Ordinary scope delegates architecture and verification planning." {
+code_feature_revision = element "_revision" "Function" "Hashes the full plan or approved scope with dependency declarations and selection metadata. Ordinary scope delegates architecture planning and recognized diagram inventories. Unknown headings remain signed." {
     properties {
         "cascade.semanticId" "element.code.feature.approval-revision"
         "cascade.parent" "element.component.feature-team"

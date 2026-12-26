@@ -29,6 +29,18 @@ _PLANNING_SECTIONS = {
     "api contracts",
     "logic flow",
     "architecture and verification plan",
+    # Existing plans also used standalone inventory headings. Match whole
+    # names so a new acceptance or scope section is never hidden by a prefix.
+    "diagram impact inventory",
+    "diagram impact inventory and design review",
+    "diagram impact inventory and design handoff",
+    "diagram impact inventory and ownership",
+    "diagram impact and design handoff",
+    "diagram impact and design review",
+    "diagram impact and planning review",
+    "diagram impact and planning verification",
+    "design and diagram impact",
+    "design and diagram impact inventory",
     "task breakdown",
     "risks & upward questions",
     "decision log",
@@ -55,7 +67,8 @@ def _scope_body(body: str) -> str:
         if fence is None:
             heading = re.match(r"^ {0,3}##[ \t]+(.+?)\s*#*\s*$", line)
             if heading:
-                include = heading.group(1).strip().casefold() not in _PLANNING_SECTIONS
+                name = heading.group(1).strip().casefold().replace("diagram-impact", "diagram impact")
+                include = name not in _PLANNING_SECTIONS
         if include:
             retained.append(line)
     return "\n".join(retained).strip()

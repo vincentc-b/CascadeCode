@@ -171,6 +171,7 @@ def test_mint_creates_backlog_feature_with_headings(
         line[3:].strip() for line in doc.body.splitlines() if line.startswith("## ")
     }
     assert set(_REQUIRED_FEATURE_HEADINGS) <= found
+    assert "## Architecture and verification plan\n\n### Diagram impact inventory" in doc.body
     parent_section = doc.body.split("## Parent Epic")[1].split("##")[0]
     assert "epic_001" in parent_section
 

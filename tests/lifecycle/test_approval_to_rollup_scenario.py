@@ -427,7 +427,17 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     monkeypatch.setattr(review, "merge_request_snapshot", observe)
     # A stack can inherit the dependent plan before its own checkout exists.
     predecessor = integration_worktree_path("feature", ids.feature_gate, trunk=root)
-    plan = read_doc(ids.feature_follow, root=root).meta.path
+    # Architecture planning after approval must not require a second click.
+    from cascade.board.store import write_doc
+    from cascade.feature.readiness_evidence import approval_evidence
+
+    dependent = read_doc(ids.feature_follow, root=root)
+    plan = dependent.meta.path
+    accepted = approval_evidence(dependent.meta, root=root)
+    assert accepted[0] == "current"
+    dependent.body += "\n\n## Diagram impact inventory and design review\n\nVerify the stack view.\n"
+    write_doc(dependent, root=plan.parents[3])
+    assert approval_evidence(dependent.meta, root=root) == accepted
     inherited = predecessor / "docs/features/1_backlog" / plan.name
     inherited.parent.mkdir(parents=True, exist_ok=True)
     inherited.write_bytes(plan.read_bytes())

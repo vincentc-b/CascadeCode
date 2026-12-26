@@ -497,7 +497,13 @@ Feature's scope approval is current.
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
 scope approval. This includes the explicit `Architecture and verification plan`
-heading for C4 ownership and test planning. A separate scope or acceptance
+heading for C4 ownership and test planning. The [Feature template](../epic/mint.py)
+nests the diagram inventory beneath it. For existing plans, the reader also
+recognizes complete inventory headings such as `Diagram impact inventory and
+design review` and the hyphenated `Diagram-impact inventory`. It never
+excludes an arbitrary heading by prefix. Unknown sections, including
+`Diagram-impact inventory and design acceptance`, remain signed.
+A separate scope or acceptance
 heading resumes the signed content. Exact document approval and the
 Architect's publication remain bound to the whole plan.
 [Dispatch coverage](../../tests/watchdog/test_dispatch.py) checks a changed

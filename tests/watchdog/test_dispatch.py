@@ -320,6 +320,7 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     feature = read_doc("feat_001", root=feature_root)
     feature.body += (
         "\n\n## Architecture and verification plan\n\nTrace the changed C4 views.\n"
+        "\n## Diagram impact inventory and design review\n\nVerify the proposed changes.\n"
         "\n## Task breakdown\n\nClarify the implementation sequence.\n"
     )
     write_doc(feature, root=feature_root)

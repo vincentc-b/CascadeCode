@@ -170,7 +170,25 @@ def test_approval_survives_planning_handoffs_but_not_scope_changes(tmp_path: Pat
         assert doc.meta.approved_at == timestamp
         assert ledger.read_bytes() == original
 
-    doc.body = doc.body.replace("## Scope", "## Scope\n\nNew acceptance requirement.")
+    from cascade.feature.readiness_evidence import owning_revision
+
+    exact = owning_revision(doc.meta, root=root)
+    for heading in ("Diagram impact inventory and design review", "Diagram-impact inventory",
+                    "Architecture and verification plan"):
+        doc.body += f"\n\n## {heading}\n\nVerify C4 source links.\n"
+        write_doc(doc, root=root)
+        assert approval_evidence(doc.meta, root=root) == accepted
+        assert ledger.read_bytes() == original
+    assert owning_revision(doc.meta, root=root) != exact
+
+    planning = doc.body
+    for heading in ("Diagram-impact inventory and design acceptance",
+                    "Diagram impact inventory and new scope", "Acceptance criteria"):
+        doc.body = planning + f"\n\n## {heading}\n\nRequire a new outcome.\n"
+        write_doc(doc, root=root)
+        assert approval_evidence(doc.meta, root=root)[0] == "stale"
+    assert ledger.read_bytes() == original
+    doc.body = planning.replace("## Scope", "## Scope\n\nNew acceptance requirement.")
     write_doc(doc, root=root)
     assert approval_evidence(doc.meta, root=root)[0] == "stale"
 

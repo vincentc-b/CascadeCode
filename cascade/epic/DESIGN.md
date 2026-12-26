@@ -264,7 +264,7 @@ flowchart LR
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
 | [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
-| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. |
+| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. The template nests diagram impact under architecture and verification planning to preserve [ordinary scope approval](../feature/DESIGN.md#approval-evidence-and-readiness). |
 | [epic_write_doc](scoped_docs.py) | Checks parent ownership and backlog placement for Feature writes. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
