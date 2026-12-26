@@ -1227,6 +1227,9 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         if family == "managed-stack":
             nodes = (
                 ("teams", "teams", "teams.dispatch", "plan_feature_dispatch"),
+                ("teams", "teams", "teams.review-target", "review_target_branch"),
+                ("teams", "teams", "teams.native-retarget", "reconcile_stacked_native_retargeting"),
+                ("workspace", "workspace", "workspace.stack-objects", "stack_objects_current"),
                 ("workspace", "workspace", "workspace.stack", "reconcile_managed_stack"),
                 ("workspace", "workspace", "workspace.lifecycle-merge", "merge_exact_lifecycle_candidate"),
                 ("task-team", "task", "task.stack-evidence", "publication_task_receipts"),

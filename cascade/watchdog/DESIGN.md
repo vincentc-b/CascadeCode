@@ -736,6 +736,24 @@ only after the refreshed evidence is persisted. Confirmed conflict material
 also includes the local owner heads, so an unadmitted stale observation cannot
 deduplicate a materially newer repair. The Feature admission gate independently
 checks exact local pins and ancestry; a dirty or divergent checkout still waits.
+
+`REQ-WATCHDOG-STACK-OBSERVATION-001`: A stacked review observation binds the
+original URL and source, current review generation, live target ref and commit,
+and current required-check results before the evidence writer can refresh a
+route. A moved target or changed source between observation and registry write
+keeps a typed wait; a prior green source pair cannot satisfy the new target or
+the accepted merge CI. Restart reobserves the same original review and joins
+the retained registry generation. [Boss](../boss/DESIGN.md#delivery-and-closeout)
+owns intended-Epic integration and completion; Watchdog publishes observations
+without inventing acceptance.
+
+`DEC-WATCHDOG-STACK-OBSERVATION-001`: Keep the refresh in
+[`reconcile_open_review_health`](../review_health.py) and the compare-and-set
+[`record_feature_review_evidence`](../review.py) writer. The existing registry
+is the durable replay boundary. The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links these functions to forge snapshots and exact post-merge checks;
+[review-health tests](../../tests/test_review_health.py) exercise the observation
+boundary.
 [The registry evidence writer](../review.py) calls
 `_observe_external_merge` for an advanced merged source, with proof of the
 merge parents and reachability. The native Watchdog Code view exposes that

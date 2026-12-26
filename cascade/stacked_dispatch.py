@@ -371,6 +371,7 @@ def _covering_predecessor(
     """Prove one local review head includes every required predecessor head."""
     repo = locate_trunk(root)
 
+
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["git", *args], cwd=repo, capture_output=True, text=True, timeout=5,
@@ -440,15 +441,13 @@ def _verified_unpublished_target(
     predecessor = selection.predecessor_id
     assert predecessor is not None
     before = review_record_for_feature(predecessor, root=trunk)
-    if not before or not (before.get("accepted_merge_sha") or before.get("closed")):
+    if not before or not (before.get("accepted_merge_sha") or before.get("closed") or before.get("forge_acceptance")):
+        if (_dispatch_record(trunk, selection.feature_id) or {}).get("integrated_predecessor"):
+            raise GitError("refresh_stack_identity: restore the accepted predecessor before publishing")
         return selection.base_branch
     target = integration_branch("epic", epic_id)
     if before.get("target_branch") != target:
         raise GitError(f"Verify {predecessor} integration into {target} before changing the review target")
-    observed = _read_merge_observation(trunk, before)
-    identity = _exact_accepted_observation(before, observed, trunk) if observed else None
-    if not identity or before.get("source_branch") != selection.base_branch:
-        raise GitError(f"Refresh the accepted source, merge and checks for {predecessor} on {target}")
 
     def git(*args: str) -> str:
         try:
@@ -458,11 +457,32 @@ def _verified_unpublished_target(
         except (OSError, subprocess.SubprocessError) as exc:
             raise GitError(f"Refresh the local {target} branch and verify {predecessor} delivery") from exc
 
+    selected_head = git("rev-parse", "--verify", f"refs/heads/{target}")
+    observed = _read_merge_observation(trunk, before)
+    identity = _exact_accepted_observation(before, observed, trunk) if observed else None
+    if not identity or before.get("source_branch") != selection.base_branch:
+        raise GitError(f"Refresh the accepted source, merge and checks for {predecessor} on {target}")
+
+    from cascade.workspace.branch_synchronization import stack_objects_current
+
+    if not stack_objects_current(trunk, identity["source_revision"], identity["merge_sha"],
+                                 identity["observed_target_head"], target):
+        raise GitError(f"Refresh the remote {target} and accepted commits before publishing")
+    fresh = _read_merge_observation(trunk, before)
+    if not fresh or _exact_accepted_observation(before, fresh, trunk) != identity:
+        raise GitError("Predecessor evidence changed. Refresh before publishing.")
     with task_lifecycle_lock(root=trunk):
         current = read_feature_dispatch_selection(selection.feature_id, root=trunk)
-        if current == FeatureDispatchSelection(selection.feature_id, target, None):
-            return target
-        if (current != selection or feature_pull_request_linked(selection.feature_id, root=trunk)
+        saved = _dispatch_record(trunk, selection.feature_id) or {}
+        replay = (
+            current == FeatureDispatchSelection(selection.feature_id, target, None)
+            and saved.get("integrated_predecessor") == predecessor
+            and saved.get("accepted_merge") == identity["merge_sha"]
+            and saved.get("predecessor_url") == before.get("url")
+            and saved.get("predecessor_generation") == int(before.get("current_generation") or 0)
+            and saved.get("accepted_source") == identity["source_revision"]
+        )
+        if ((current != selection and not replay) or feature_pull_request_linked(selection.feature_id, root=trunk)
                 or review_record_for_feature(predecessor, root=trunk) != before):
             raise GitError("Review selection changed during predecessor verification. Refresh before publishing.")
         head = git("rev-parse", "--verify", f"refs/heads/{target}")
@@ -478,13 +498,16 @@ def _verified_unpublished_target(
         if len(paths) != 1 or paths[0].parent != Path("docs/features/3_completed"):
             raise GitError(f"Reconcile the completed {predecessor} document on {target}")
         meta = parse_text(git("show", f"{head}:{paths[0]}") + "\n", paths[0]).meta
-        if (meta.id != predecessor or meta.parent != epic_id or meta.status != "completed"
+        if (head != selected_head or meta.id != predecessor or meta.parent != epic_id or meta.status != "completed"
                 or git("rev-parse", "--verify", f"refs/heads/{target}") != head):
             raise GitError(f"Recheck {predecessor} completion against the current {target}")
         records = _load(trunk)
         records[selection.feature_id] = {
             "base_branch": target, "predecessor_id": None,
             "integrated_predecessor": predecessor, "accepted_merge": merge,
+            "selected_head": head, "observed_head": identity["observed_target_head"],
+            "predecessor_url": before.get("url"), "accepted_source": identity["source_revision"],
+            "predecessor_generation": int(before.get("current_generation") or 0),
         }
         _save(trunk, records)
         return target
@@ -499,6 +522,12 @@ def review_target_branch(
         # before this feature opens its review, GitHub has no open PR to retarget.
         # Refresh only the unpublished choice; an existing PR keeps its own
         # durable target and is handled by native-retarget reconciliation.
+        if refresh and not selection.predecessor_id and not feature_pull_request_linked(feature_id, root=root):
+            saved = _dispatch_record(locate_trunk(root), feature_id) or {}
+            predecessor = saved.get("integrated_predecessor")
+            if isinstance(predecessor, str):
+                original = FeatureDispatchSelection(feature_id, integration_branch("feature", predecessor), predecessor)
+                return _verified_unpublished_target(original, epic_id, root=root)
         if not selection.predecessor_id or feature_pull_request_linked(feature_id, root=root):
             return selection.base_branch
         if refresh:
@@ -657,7 +686,19 @@ def reconcile_stacked_native_retargeting(root: Path) -> dict[str, list[str]]:
             _set_dispatch_record(trunk, feature_id, record)
             continue
 
-        actual_base = live_merge_request_target_branch(review_record, root=trunk)
+        observation: dict[str, object] = {}
+        predecessor_base = integration_branch("feature", predecessor_id)
+        if (review_record.get("target_branch") not in (predecessor_base, expected_base)
+                or review_record.get("original_target_branch", predecessor_base) != predecessor_base
+                or review_record.get("source_branch") != integration_branch("feature", feature_id)):
+            blocked.append(feature_id)
+            record["retarget"] = {
+                "state": "refresh_stack_identity", "expected_base": expected_base,
+                "actual_base": review_record.get("target_branch"),
+            }
+            _set_dispatch_record(trunk, feature_id, record)
+            continue
+        actual_base = live_merge_request_target_branch(review_record, root=trunk, observation=observation)
         if not actual_base:
             blocked.append(feature_id)
             record = dict(record)
@@ -680,14 +721,27 @@ def reconcile_stacked_native_retargeting(root: Path) -> dict[str, list[str]]:
             _set_dispatch_record(trunk, feature_id, record)
             continue
 
-        record = dict(record)
-        record["predecessor_id"] = None
-        record["base_branch"] = expected_base
-        record["retarget"] = {"state": "reconciled", "expected_base": expected_base, "actual_base": actual_base}
-        _set_dispatch_record(trunk, feature_id, record)
-
-        persist_review_target_branch(feature_id, expected_base, root=trunk)
-
+        persisted = persist_review_target_branch(
+            feature_id, expected_base, root=trunk, expected=review_record,
+            observed=observation,
+        )
+        with process_lock:
+            if _dispatch_record(trunk, feature_id) != record:
+                blocked.append(feature_id)
+                continue
+            if not persisted:
+                blocked.append(feature_id)
+                record["retarget"] = {
+                    "state": "refresh_stack_identity", "expected_base": expected_base, "actual_base": actual_base,
+                }
+                _set_dispatch_record(trunk, feature_id, record)
+                continue
+            record["predecessor_id"] = None
+            record["base_branch"] = expected_base
+            record["retarget"] = {
+                "state": "reconciled", "expected_base": expected_base, "actual_base": actual_base,
+            }
+            _set_dispatch_record(trunk, feature_id, record)
         reconciled.append(feature_id)
 
     return {"reconciled": reconciled, "stale": stale, "blocked": blocked}

@@ -1,5 +1,9 @@
 {
   "elements": [
+    {"dsl_identifier": "code_workspace_stack_objects", "semantic_id": "element.code.workspace.stack-objects", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_review_target", "semantic_id": "element.code.teams.review-target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_native_retarget", "semantic_id": "element.code.teams.native-retarget", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_merged_route", "semantic_id": "element.code.boss.merged-route", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_stack", "semantic_id": "element.code.workspace.stack", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_dispatch", "semantic_id": "element.code.teams.dispatch", "fragment": "model.dsl"},
     {"dsl_identifier": "code_epic_canonical_plan_revision", "semantic_id": "element.code.epic.canonical-plan-revision", "fragment": "model.dsl"},
@@ -681,6 +685,13 @@
     {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "code_boss_sweep_to_native_retarget", "semantic_id": "relationship.code-boss-sweep-to-native-retarget", "source": "code_boss_completion_sweep", "destination": "code_teams_native_retarget", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_target_to_refresh", "semantic_id": "relationship.code-teams-target-to-refresh", "source": "code_teams_review_target", "destination": "code_watchdog_unpublished_target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_teams_refresh_to_objects", "semantic_id": "relationship.code-teams-refresh-to-objects", "source": "code_watchdog_unpublished_target", "destination": "code_workspace_stack_objects", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_stack_to_objects", "semantic_id": "relationship.code-boss-stack-to-objects", "source": "code_boss_stacked_acceptance", "destination": "code_workspace_stack_objects", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_workspace_branch_to_review_target", "semantic_id": "relationship.code-workspace-branch-to-review-target", "source": "code_workspace_branch_update", "destination": "code_teams_review_target", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_reconcile_to_merged_route", "semantic_id": "relationship.code-boss-reconcile-to-merged-route", "source": "code_boss_reconcile", "destination": "code_boss_merged_route", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_boss_stacked_to_registry", "semantic_id": "relationship.code-boss-stacked-to-registry", "source": "code_boss_stacked_acceptance", "destination": "code_workspace_registry", "fragment": "model.dsl"},
     {"dsl_identifier": "code_teams_dispatch_to_code_teams_feature", "semantic_id": "relationship.code-teams-dispatch-to-code-teams-feature", "source": "code_teams_dispatch", "destination": "code_teams_feature", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_stack_to_code_workspace_lifecycle_merge", "semantic_id": "relationship.code-workspace-stack-to-code-workspace-lifecycle-merge", "source": "code_workspace_stack", "destination": "code_workspace_lifecycle_merge", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_branch_update_to_code_workspace_stack", "semantic_id": "relationship.code-workspace-branch-update-to-code-workspace-stack", "source": "code_workspace_branch_update", "destination": "code_workspace_stack", "fragment": "model.dsl"},

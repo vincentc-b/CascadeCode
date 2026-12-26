@@ -132,12 +132,9 @@ def test_forge_retargeted_merged_review_reconciles_route_without_false_gap(
 ) -> None:
     root = make_repo(tmp_path, git=False)
     _stacked_board(root)
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_args, **_kwargs: {
-            "state": "merged", "comments": [], "target_branch": "epic/epic_001"
-        },
-    )
+    child = review._update_record(root, "feat_002", {"source_head": "a" * 40})
+    moved = _accepted({**child, "target_branch": "epic/epic_001"}, "a" * 40, "b" * 40)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_args, **_kwargs: moved)
     targets: list[str] = []
 
     def finalize(_feature_id, _record, mr, *, trunk, snapshot=None):
@@ -151,7 +148,7 @@ def test_forge_retargeted_merged_review_reconciles_route_without_false_gap(
     updated = review.review_record_for_feature("feat_002", root=root)
     assert updated is not None
     assert updated["target_branch"] == "epic/epic_001"
-    # A route-only mock does not record an exact accepted-merge receipt.
+    # Route verification alone cannot finalize the local target.
     assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
     assert load_action("feat_002:stacked_review_integration_gap", root=root) is None
@@ -160,12 +157,9 @@ def test_forge_retargeted_merged_review_reconciles_route_without_false_gap(
 def test_restart_reconcile_uses_forge_retargeted_base(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path, git=False)
     _stacked_board(root)
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_args, **_kwargs: {
-            "state": "merged", "comments": [], "target_branch": "epic/epic_001"
-        },
-    )
+    child = review._update_record(root, "feat_002", {"source_head": "a" * 40})
+    moved = _accepted({**child, "target_branch": "epic/epic_001"}, "a" * 40, "b" * 40)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_args, **_kwargs: moved)
     targets: list[str] = []
 
     def finalize(_feature_id, _record, mr, *, trunk, snapshot=None):
@@ -179,7 +173,7 @@ def test_restart_reconcile_uses_forge_retargeted_base(tmp_path: Path, monkeypatc
     updated = review.review_record_for_feature("feat_002", root=root)
     assert updated is not None
     assert updated["target_branch"] == "epic/epic_001"
-    # A route-only mock does not record an exact accepted-merge receipt.
+    # Route verification alone cannot finalize the local target.
     assert updated["closed"] is False
     assert targets == ["epic/epic_001"]
 
@@ -319,14 +313,17 @@ def test_reconciled_stacked_review_completes_and_releases_dependent_once(
 
 
 def test_accepted_on_open_stack_is_not_an_open_review_or_epic_completion(tmp_path, monkeypatch):
-    root = make_repo(tmp_path, git=False)
+    import subprocess
+
+    root = make_repo(tmp_path)
     _stacked_board(root)
     review._update_record(root, "feat_001", {"closed": False})
-    monkeypatch.setattr(review, "_git_ancestor", lambda *a: True)
-    monkeypatch.setattr(review, "merge_request_snapshot", lambda *a: {
-        "state": "merged", "comments": [], "merge_sha": "a" * 40,
-        "source_revision": "b" * 40, "target_branch": "feat/feat_001",
-    } if a[1].source_branch == "feat/feat_002" else {"state": "open", "comments": []})
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    child = review._update_record(root, "feat_002", {"source_head": sha})
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _, mr: (
+        _accepted(child, sha, sha) if mr.source_branch == "feat/feat_002"
+        else {"state": "open", "comments": []}
+    ))
     monkeypatch.setattr(review, "get_integration_worktree", lambda *a: None)
     review.poll_feature_reviews(root)
     row = review.feature_review_view("feat_002", root=root)
@@ -442,3 +439,40 @@ def test_owned_inventory_replays_open_and_closed_originals_under_contention(tmp_
         assert not stored.get("completion_receipt")
         if original["closed"]:
             assert stored["acceptance_wait"] == "restore_exact_merge_evidence"
+
+def test_stack_remote_move_and_deleted_ref_replay(tmp_path):
+    import subprocess
+
+    root = make_repo(tmp_path)
+    _stacked_board(root)
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    remote = tmp_path / "remote.git"
+    git("init", "--bare", str(remote))
+    git("remote", "add", "origin", str(remote))
+    source = git("rev-parse", "HEAD")
+    merge = git("commit-tree", "HEAD^{tree}", "-p", source, "-m", "merge")
+    target = "feat/feat_001"
+    git("push", "origin", f"{source}:refs/heads/{target}")
+    review._update_record(root, "feat_001", {"closed": False})
+    child = review._update_record(root, "feat_002", {"source_head": source})
+    snapshot = _accepted(child, source, merge)
+
+    def reconcile(observation):
+        current = review.review_record_for_feature("feat_002", root=root)
+        return review._reconcile_stacked_acceptance("feat_002", current, observation, trunk=root)
+
+    assert not reconcile(snapshot)
+    assert review.review_record_for_feature("feat_002", root=root)["acceptance_wait"] == "verify_stack_merge"
+    git("push", "origin", f"{merge}:refs/heads/{target}")
+    assert reconcile(snapshot)
+    saved = review.review_record_for_feature("feat_002", root=root)["stacked_acceptance"]
+    git("push", "origin", "--delete", target)
+    assert reconcile(snapshot)
+    for change in ({"state": "open"}, {"url": "other"}, {"target_branch": "main"},
+                   {"source_revision": merge}, {"merge_sha": source}, {"target_revision": "f" * 40}):
+        assert not reconcile({**snapshot, **change})
+    assert review.review_record_for_feature("feat_002", root=root)["stacked_acceptance"] == saved
+    assert not git("ls-remote", "origin", f"refs/heads/{target}")
+    assert not git("branch", "--list", target)

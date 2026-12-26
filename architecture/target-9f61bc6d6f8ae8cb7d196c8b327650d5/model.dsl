@@ -3240,6 +3240,15 @@ code_boss_stacked_acceptance = element "_reconcile_stacked_acceptance" "Function
     }
 }
 
+code_boss_merged_route = element "_merged_review_record" "Function" "Compares the original review identity and current forge target before admitting a native move to the owning Epic route." {
+    properties {
+        "cascade.semanticId" "element.code.boss.merged-route"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_merged_review_record"
+    }
+}
+
 code_boss_lock = element "task_lifecycle_lock" "Function" "Tracking-root cross-process lifecycle lock." {
     properties {
         "cascade.semanticId" "element.code.boss.lock"
@@ -11593,6 +11602,48 @@ code_teams_dispatch = element "plan_feature_dispatch" "Function" "Select a uniqu
     }
 }
 
+code_teams_review_target = element "review_target_branch" "Function" "Selects the published original review target or refreshes an unpublished dependent selection after forge and ancestry proof." {
+    properties {
+        "cascade.semanticId" "element.code.teams.review-target"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "review_target_branch"
+    }
+}
+
+code_teams_native_retarget = element "reconcile_stacked_native_retargeting" "Function" "Reobserves the original review target and updates the durable dispatch selection only for an accountable Epic route." {
+    properties {
+        "cascade.semanticId" "element.code.teams.native-retarget"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/stacked_dispatch.py"
+        "cascade.sourceSymbol" "reconcile_stacked_native_retargeting"
+    }
+}
+
+code_boss_sweep_to_native_retarget = code_boss_completion_sweep -> code_teams_native_retarget "Rechecks native stack target changes on completion replay" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-sweep-to-native-retarget"
+    }
+}
+
+code_workspace_branch_to_review_target = code_workspace_branch_update -> code_teams_review_target "Refreshes the selected target before a dependent branch update" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-branch-to-review-target"
+    }
+}
+
+code_boss_reconcile_to_merged_route = code_boss_reconcile -> code_boss_merged_route "Compares current forge route with the original review identity" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-reconcile-to-merged-route"
+    }
+}
+
+code_boss_stacked_to_registry = code_boss_stacked_acceptance -> code_workspace_registry "Reads the registered Epic checkout for target ancestry proof" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-stacked-to-registry"
+    }
+}
+
 code_workspace_stack = element "reconcile_managed_stack" "Function" "Fence lifecycle-only predecessor advances against checkout ownership, dependencies and review identity." {
     properties {
         "cascade.semanticId" "element.code.workspace.stack"
@@ -11641,5 +11692,32 @@ code_feature_validate_stack_receipts = code_feature_validate_feature_publication
 code_watchdog_stack_evidence_link = code_watchdog_team_delivery -> code_watchdog_team_observe "Reobserve the registered clean checkout and pause interrupted publication on head drift." {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-stack-observation"
+    }
+}
+
+code_workspace_stack_objects = element "stack_objects_current" "Function" "Verify exact Git commits and remote ancestry without restoring deleted branches." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.stack-objects"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "stack_objects_current"
+    }
+}
+
+code_teams_target_to_refresh = code_teams_review_target -> code_watchdog_unpublished_target "Refresh unpublished dependent route" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-target-to-refresh"
+    }
+}
+
+code_teams_refresh_to_objects = code_watchdog_unpublished_target -> code_workspace_stack_objects "Check pinned source and observed Epic" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-refresh-to-objects"
+    }
+}
+
+code_boss_stack_to_objects = code_boss_stacked_acceptance -> code_workspace_stack_objects "Verify original merge against the observed predecessor" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-stack-to-objects"
     }
 }

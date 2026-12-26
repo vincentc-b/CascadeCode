@@ -415,6 +415,22 @@ def test_unpublished_stack_rechecks_accepted_merge_before_retarget(lifecycle_sce
         assert read_feature_dispatch_selection(ids.feature_follow, root=root) == selection
     forge[record["url"]] = accepted
     assert review_target_branch(ids.feature_follow, ids.epic, root=root) == selection.base_branch
+    read = review._read_merge_observation
+    calls = 0
+
+    def advance_target(trunk, predecessor):
+        nonlocal calls
+        calls += 1
+        observation = read(trunk, predecessor)
+        if calls == 2:
+            return {**observation, "target_revision": "e" * 40}
+        return observation
+
+    monkeypatch.setattr(review, "_read_merge_observation", advance_target)
+    with pytest.raises(GitError, match="evidence changed"):
+        review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True)
+    assert read_feature_dispatch_selection(ids.feature_follow, root=root) == selection
+    monkeypatch.setattr(review, "_read_merge_observation", read)
     for _ in range(2):
         assert review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True) == f"epic/{ids.epic}"
     assert review.review_record_for_feature(ids.feature_gate, root=root) == record
