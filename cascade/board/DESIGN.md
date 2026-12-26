@@ -85,17 +85,25 @@ evidence rather than permission to infer, redirect, repair or delete records.
 Terminal-history and cancellation-provenance comparison remains a separate
 admission proof.
 
-The physical scanner and pinned closeout reader share
+`REQ-BOARD-EVIDENCE-001` — Live scans and pinned checkout proofs must
+agree on which Markdown files represent cards. A proposal named after a
+Feature must not create a duplicate card or mask a malformed one.
+
+`DEC-BOARD-EVIDENCE-001` — The physical scanner and pinned closeout reader share
 [`is_board_evidence`](parse.py). Prose Markdown directly under
 `docs/epics/2_active/_planning` or `docs/features/2_active/_planning` and
-marked Epic amendment diffs are evidence. The pinned predecessor lookup
+Epic amendment diffs at
+`docs/epics/2_active/_amendments/feat_*.diff.md` beginning with
+`<!-- Amendment: ` are evidence. The pinned predecessor lookup
 uses the same rule when a proposal name starts with a Feature ID. Frontmatter-bearing planning
 files, unmarked amendment diffs, and nonregular entries still undergo validation.
 
 ```mermaid
 flowchart TD
     Candidate[Exact candidate root] --> Walk[Walk physical tier directories without following symlinks]
-    Walk --> Parse[Parse every Markdown record]
+    Walk -->|readable regular Markdown| Evidence{Reserved planning prose or marked amendment diff?}
+    Evidence -->|yes| Skip[Exclude from card index]
+    Evidence -->|no| Parse[Parse card]
     Parse --> Index[Build unique physical ID index]
     Index --> Identity[Check tier, filename, status/column and immediate parent]
     Identity -->|no defects| Admit[Return read-only BoardIndex]

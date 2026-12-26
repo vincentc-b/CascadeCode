@@ -553,7 +553,11 @@ whose size differs from its cursor remains eligible, including a recreated
 shorter queue. A completed Feature whose shared delivery projection is
 nonterminal retains its original review and graph identity when it has queued
 input.
-[resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
+`REQ-WORKSPACE-PLANNING-RESUME-001` — Restart must resume an interrupted
+first planning turn even if its queue input was consumed. Completed turns
+must stay complete across repeated startup.
+
+`DEC-WORKSPACE-PLANNING-RESUME-001` — [resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
 interrupted turns, unread events and unanswered staged input. The first Epic
 Manager or Feature Lead can checkpoint a tool result after consuming the
 initial event and before any role reply exists. A pending first role node
@@ -1019,7 +1023,10 @@ Architecture review checks every file in a proposed C4 closure against the propo
 [Planning publication](architecture_publication.py) uses the design reference's
 `owning_work` to distinguish a local proposal from an amendment addressed to
 an ancestor. The design's module directory alone cannot select an Epic.
-For amendments, [require_authoring_owner](architecture_authoring.py) checks the
+`REQ-WORKSPACE-AMENDMENT-001` — A mixed-owner amendment must identify
+the conflicting path before it can hold approval or consume render capacity.
+
+`DEC-WORKSPACE-AMENDMENT-001` — For amendments, [require_authoring_owner](architecture_authoring.py) checks the
 design, contract and every proposed source against the amendment owner before
 creating a publication operation, holding approval or scheduling a render.
 Authoring rechecks ownership when staging. A mismatch identifies the expected
@@ -1112,13 +1119,19 @@ owns the document-store interface.
 | [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
 | [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
 
-For a War Room review read, [ArchitectureReviewStore](architecture_review.py)
+`REQ-WORKSPACE-REVIEW-READ-001` — A display lookup must observe a
+replaced review ledger during the request. Approval and mutation checks
+must remain independent of display reads.
+
+`DEC-WORKSPACE-REVIEW-READ-001` — For a War Room review read, [ArchitectureReviewStore](architecture_review.py)
 can reuse one decoded runtime ledger on that request's store instance.
 Lookup methods recheck device, inode, size, modification and change timestamps.
 Replacement invalidates the snapshot even when size is unchanged. Missing
 runtime state falls back to the normal legacy provenance checks. Writers
 load a private tree and approval gates use independent stores. No projection
 snapshot is shared across requests or used as a durable approval.
+[Review store tests](../../tests/workspace/test_architecture_review.py)
+check a single decode for unchanged reads and reload on replacement.
 
 `DEC-WORKSPACE-OWNER-002` — Keep mutable review and reconciliation evidence in the existing
 target runtime directory, alongside the publication receipts. The tracked

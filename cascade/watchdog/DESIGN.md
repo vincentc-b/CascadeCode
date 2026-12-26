@@ -44,11 +44,14 @@ duplicate child documents and reuse a staged checkout on a newer approved base;
 evidence.
 
 
-## Current recovery progress publication
+## Task planning evidence recovery
 
-### Task planning evidence recovery
+`REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
+admission failure and stay in backlog until all gates pass. Renewed approval
+must expose any subsequent checkout defect. Recovery must avoid duplicate
+Architect turns for the same evidence.
 
-At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
+`DEC-WATCHDOG-DISPATCH-002` — At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
 Feature's current planning architecture and, for a previously approved Feature,
 its current approval receipt or the exact admitted repair-child authority. The
 Feature repair receipt must authorize that direct child and its live generation;
@@ -73,6 +76,27 @@ continue. A changed defect refreshes the diagnostic. A clean retry must pass
 the original checkout proof before the execution record clears the wait.
 [Dispatch regression](../../tests/watchdog/test_dispatch.py) covers approval
 renewal, malformed Markdown, correction and one successful dispatch.
+
+```mermaid
+flowchart TD
+    Attempt[Eligible Task sweep] --> Gate{Planning evidence result}
+    Gate -->|missing or stale architecture| Request[Queue one Architect refresh per generation]
+    Gate -->|publication pending| Wait[Retain current wait in backlog]
+    Gate -->|approval renewal required| Operator[Show operator action]
+    Request --> Wait
+    Operator --> Wait
+    Wait -->|next eligible sweep| Attempt
+    Gate -->|authorized| Other[Check remaining admission gates]
+    Other -->|eligible| Proof{Checkout history valid?}
+    Proof -->|CheckoutHistoryRefused| Defect[Replace prior warning with current defect and path]
+    Defect --> Wait
+    Proof -->|yes| Start[Record attempt and archive prior wait]
+```
+
+The [board evidence rules](../board/DESIGN.md) govern both the physical
+scan and pinned predecessor lookup used in checkout validation.
+
+## Current recovery progress publication
 
 The significant producer, its SQLite projection state, fenced transcript mapping
 protocol, pending behavior and restart replay are owned by the

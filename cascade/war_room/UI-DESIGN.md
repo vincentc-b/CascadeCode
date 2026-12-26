@@ -147,6 +147,11 @@ When a board read is busy, use the existing live status line to explain the
 wait, identify any retained rows as the last loaded board and announce the
 retry delay. Keep manual retry accessible until the read succeeds.
 Keep activation readiness expanded while the same Feature stays visible.
+Keep expanded readiness details open for the same Feature across redraws.
+Restore focus to its previously focused approval control when enabled again
+only if focus fell back to the page body or board heading. Preserve any
+selection the operator made while waiting.
+
 Show a current scope approval separately from a wait for architecture
 publication. If plan loading is slow, identify the work being loaded and keep
 the loading status visible until the plan or its retry control is available.

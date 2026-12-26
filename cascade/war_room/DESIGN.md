@@ -849,7 +849,12 @@ legacy provenance, and `detail_truncated` without opening a recovery ledger.
 
 ## Refresh latency and coherent read projections
 
-Plan document GETs reuse a request-local physical board scan and merged board
+`REQ-WARROOM-PLAN-READ-001` — For the same evidence, the board and plan must
+agree on active Feature approval. A pending architecture publication must
+identify the outstanding work without asking for another scope approval.
+A slow plan must identify the selected work and offer retry on failure.
+
+`DEC-WARROOM-PLAN-READ-001` — Plan document GETs reuse a request-local physical board scan and merged board
 snapshot across document resolution, metadata, readiness and comparison
 projections. A backlog Feature plan requests its parent Epic's focused board
 projection when it needs the shared Feature readiness result. The top-level
@@ -871,6 +876,41 @@ Plan HTML and document GETs use the board's 45-second server deadline.
 a read takes longer than three seconds, allows 50 seconds for document load
 and offers a manual retry on failure. Comments and individual diagram reads
 retain their own deadlines. Reads cannot authorize mutations.
+
+```mermaid
+sequenceDiagram
+    participant UI as Plan viewer
+    participant HTTP as Document handler
+    participant Scope as Feature readiness
+    participant Review as Architecture review
+    UI->>HTTP: Request selected Feature plan
+    par Loading feedback
+        opt Still waiting after three seconds
+            UI->>UI: Show selected work ID and loading status
+        end
+    and Document projection
+        HTTP->>HTTP: Compare pinned design trees
+        HTTP->>Review: Resolve review envelope for selected revision
+        Review-->>HTTP: Review status and available context
+        alt Active Feature with approval receipt
+            HTTP->>Scope: Check scope and dependencies as on the board
+        else Backlog Feature needing readiness
+            HTTP->>Scope: Project focused parent Epic
+        end
+    end
+    alt Document loaded
+        HTTP-->>UI: Written plan, readiness, comparison and review
+        UI->>UI: Distinguish current approval from publication wait
+    else Failure or deadline
+        UI->>UI: Offer retry for the selected plan
+    end
+```
+
+[Feature readiness tests](../../tests/war_room/test_board_feature_readiness.py)
+check that opening an approved active plan needs no board refresh.
+[Viewer tests](../../tests/war_room/test_plan_viewer.py) exercise slow loads
+and [comparison tests](../../tests/war_room/test_plan_comparison.py) verify
+the pinned inventory and changed text.
 
 `REQ-WARROOM-LIFECYCLE-FEEDBACK-001`: Activating an Epic team and approving
 Epic plans or individual Features acknowledge the first operator click immediately, with a disabled
@@ -968,6 +1008,13 @@ complete merged board as input. The focused
 response includes global recovery incident notifications and feature attention
 even when the corresponding cards are outside the selected lens.
 
+`REQ-WARROOM-REFRESH-003` — A busy board must retain the last complete
+rows, announce the delay and retry automatically while visible. A card move
+during projection must trigger at most one fresh scan per request. A redraw
+must preserve open readiness details for the same Feature.
+[HTTP read tests](../../tests/war_room/test_http_read.py) exercise late
+writer contention, a moving card and recovery without operator input.
+
 `DEC-WARROOM-REFRESH-001`: Serialize Epic readiness from the same request-scoped
 board snapshot used for the rest of the response. `project_epic_plan_readiness`
 is explicitly a read projection; it does not refresh all registered worktrees per
@@ -1030,20 +1077,24 @@ sequenceDiagram
     participant View as Dashboard projection
     UI->>HTTP: GET /api/board?view=focused
     HTTP->>HTTP: Acquire one board read slot
-    alt Slot available
+    alt Slot busy or protected read times out during projection
+        HTTP-->>UI: 503, Retry-After
+        UI->>UI: Keep rows and coalesce hints on the retry timer
+    else Projection can proceed
         HTTP->>Board: Request-local snapshot
         HTTP->>View: Scope + complete board, batched evidence
         opt Card disappeared during projection
             HTTP->>Board: Rescan once without cached paths
             HTTP->>View: Rebuild from fresh snapshot
         end
-        View-->>HTTP: Visible rows and global notifications
-        HTTP-->>UI: Negotiated compressed JSON
-        UI->>UI: Render matching lens and select active room
-        UI->>HTTP: Request details on selection or panel expansion
-    else Projection slot busy or a protected read timed out
-        HTTP-->>UI: 503, Retry-After
-        UI->>UI: Keep prior rows, announce delay and retry on the board timer
+        alt Complete projection
+            View-->>HTTP: Visible rows and global notifications
+            HTTP-->>UI: Negotiated compressed JSON
+            UI->>UI: Render matching lens and retain readiness disclosures
+            UI->>HTTP: Request details on selection or panel expansion
+        else Rescan failed
+            HTTP-->>UI: Report failure without partial rows
+        end
     end
 ```
 
@@ -1446,7 +1497,10 @@ project diagrams use the latest project target HEAD when the preview is created.
 These baselines answer different review questions. A private temporary index and
 worktree perform a three-way merge; a deterministic commit object pins divergent
 projections without moving a branch. Ancestor cases reuse the appropriate commit.
-Git document reads have a 10-second timeout and 2 MiB output cap; changed design
+
+`DEC-WARROOM-PLAN-READ-002` — Keep the comparison in the plan response
+and bound its cost by reading text only where the pinned trees differ.
+Git document reads have a 10-second timeout and 2 MiB output cap. Changed design
 text has a cumulative 2 MiB cap. The `design_tree` inventory covers the union of
 both revisions' design paths, including unchanged documents. The reader
 compares Git blob IDs from the two pinned trees and opens only added,

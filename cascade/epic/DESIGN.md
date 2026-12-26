@@ -448,7 +448,13 @@ selects that role through [the Epic graph's input fence](graph.py).
 role's own plan, architecture and dependency-bound receipt. Ordinary graph
 input uses both roles. The scoped inquiry uses the shared provider meter.
 
-The [Architect node](graph.py) compares stored receipt identities before and
+`REQ-EPIC-PLANNING-HANDOFF-001` — When the Architect signs after
+the Manager, the next event tick must check whether the Manager still owes
+a turn. The handoff cannot supply the Manager's signature.
+[Planning recovery tests](../../tests/watchdog/test_epic_planning_recovery.py)
+cover this ordering.
+
+`DEC-EPIC-PLANNING-HANDOFF-001` — The [Architect node](graph.py) compares stored receipt identities before and
 after its turn following the Manager. Exactly one new Architect snapshot
 creates a checkpoint hint in [EpicGraphState](state.py). The Manager's next
 turn clears it. This makes an interrupted handoff recoverable without parsing
