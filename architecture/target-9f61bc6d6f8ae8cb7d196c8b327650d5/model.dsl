@@ -1256,7 +1256,7 @@ code_board_render = element "render_doc" "Function" "Serializes neutral preferen
     }
 }
 
-code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns." {
+code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns through its mutation owner; an explicit physical-root mode synchronizes an intentional duplicate after the owner has moved." {
     properties {
         "cascade.semanticId" "element.code.board.move"
         "cascade.parent" "element.component.board"
@@ -11551,7 +11551,7 @@ code_feature_late_original_delivery = element "late_original_delivery_base" "Fun
     }
 }
 
-code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge and attempts receipt reconciliation; the supervisor sweep recovers interrupted delivery." {
+code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge, retains pre-move parent identity, and uses the exact queued receipt without reopening a stale projected Task path; the supervisor sweep recovers interrupted delivery." {
     properties {
         "cascade.semanticId" "element.code.task.resume-queued-merge"
         "cascade.parent" "element.component.task-team"

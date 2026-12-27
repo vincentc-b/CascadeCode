@@ -215,7 +215,7 @@ own forge state. These functions collaborate within the local supervisor.
 
 | Entry point | Responsibility |
 |---|---|
-| [merge_task_branch](merge.py) | Lifecycle lock; validate current delivery, target, comments and architecture; merge and persist completion. |
+| [merge_task_branch](merge.py) | Lifecycle lock; validate current delivery, target, comments and architecture; merge and persist completion. When both owner and trunk Task documents exist, completion reads and moves the physical trunk copy independently of request-local board snapshots. |
 | [promote_epic_to_trunk](merge.py) | Under product-trunk preflight, consume the same exact physical/history gate and preserve the managed activation-pointer exception. |
 | [retry_pending_task_merges](../task_rollup.py) | Resume durable queued actions; retain source/target validation metadata and attempt history. A dirty owning Feature checkout is a pre-attempt wait, not a failed Task; see the [shared delivery contract](../DESIGN.md#delivery-and-review-boundaries). |
 | [try_complete_feature](rollup.py) | Serialize rollup; stage completed document for review and reconcile accepted closeout. |

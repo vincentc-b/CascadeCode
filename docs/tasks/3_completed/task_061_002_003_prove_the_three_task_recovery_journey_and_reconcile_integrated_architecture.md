@@ -2,16 +2,16 @@
 id: task_061_002_003
 title: Prove the three-Task recovery journey and reconcile integrated architecture
 tier: task
-status: backlog
+status: completed
 parent: feat_061_002
 children: []
 depends_on:
 - task_061_002_001
-- task_061_002_002
+- task_061_002_004
 owners:
 - swe
 skills: []
-parent_rev: a2cdaaa44599b6ce4eb0eb86c391c3ca48b5143d
+parent_rev: b843eee62574e87cd1c23797dae1ea5dd15fc893
 created: '2026-12-27'
 updated: '2026-12-27'
 provider: codex
@@ -50,7 +50,7 @@ accepted_selection:
 ## Depends on
 
 - task_061_002_001
-- task_061_002_002
+- task_061_002_004
 
 ## Acceptance criteria
 

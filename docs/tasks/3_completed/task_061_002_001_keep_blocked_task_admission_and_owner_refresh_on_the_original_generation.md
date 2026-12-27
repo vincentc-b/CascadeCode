@@ -2,7 +2,7 @@
 id: task_061_002_001
 title: Keep blocked Task admission and owner refresh on the original generation
 tier: task
-status: active
+status: completed
 parent: feat_061_002
 children: []
 depends_on: []

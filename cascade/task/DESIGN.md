@@ -593,6 +593,15 @@ event precedes the queued execution projection. If execution stops between
 those durable writes, replay of the exact replacement pair restores the queued
 phase without appending another event or consuming an action attempt, then
 withdraws the stale merge schedule.
+On successful resume, `_resume_queued_merge` retains the parent identity read
+before the lifecycle move and records source/target metadata from the queued
+validation receipt. It does not reopen the Task through a request-local board
+snapshot that can still name the pre-move active path. Blocker reconciliation
+uses that retained parent and skips a post-move Task read when the parent has no
+matching delivery blocker. If a stale snapshot prevents matching-blocker cleanup
+after the durable merge, the ordinary Watchdog health sweep replays that
+independent cleanup without replaying the action. Boss separately synchronizes
+an intentional physical trunk copy after the authoritative owner card completes.
 Before Git integration, [merge_task_branch](../boss/merge.py) rechecks the
 canonical merged-board Feature and requires its exact active column. This keeps a
 historical product-side document in a split project from authorizing delivery

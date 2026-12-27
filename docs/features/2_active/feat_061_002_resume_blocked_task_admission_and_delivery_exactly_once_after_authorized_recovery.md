@@ -8,6 +8,7 @@ children:
 - task_061_002_001
 - task_061_002_002
 - task_061_002_003
+- task_061_002_004
 depends_on:
 - feat_061_001
 owners:
@@ -116,6 +117,7 @@ flowchart TD
 ```
 
 ## Task breakdown
+- task_061_002_004
 - task_061_002_003
 - task_061_002_002
 - task_061_002_001
@@ -138,3 +140,11 @@ None yet.
   Chose Keep the original Task and queued-merge action as the recovery identity; separate architecture refresh from approval renewal..
   Rationale: The existing dispatch, action ledger, and finite budget already supply durable identity. A second recovery path would permit duplicate attempts or bypass current approval and validation checks.
   Honors: epic_061 success criterion 2 and existing Task, Feature, and Watchdog authority gates.
+
+## Closeout
+
+Completed child work: `task_061_002_001` (blocked admission and owner refresh), `task_061_002_004` (queued delivery and restart replay), and `task_061_002_003` (integrated recovery regression). `task_061_002_002` was cancelled and replaced by Task 4 after its review found a replay gap.
+
+The integrated review traced `cascade/watchdog/DESIGN.md`, `cascade/feature/DESIGN.md`, `cascade/task/DESIGN.md`, `cascade/board/DESIGN.md`, and `cascade/boss/DESIGN.md` against the final source diff, and checked their interfaces with `DESIGN.md`, `cascade/DESIGN.md`, and `cascade/workspace/DESIGN.md`. Landscape, context, containers, Workspace, and War Room architecture remain accurate because the diff adds no actor, runtime, persistence service, isolation boundary, Workspace preflight change, or UI surface. The existing component and native Code views retain their semantic IDs and source bindings; `model.dsl` updates the affected Code descriptions. Task 3 verified the 27-view source contract, local render, context-to-Code navigation, Level up, deep-link restoration, pinned source opening, and warm artifact reuse. Its detailed checks and timings are in `docs/task_artifacts/task_061_002_003/closeout.md`.
+
+The real-Git three-Task journey verifies one owner refresh, separate stale approval and authorized renewal, unchanged sweeps, changed-head revalidation across fresh processes, dirty-target preservation, and one merge of the original action and retained trunk copy. The integrated focused command `python3 -m pytest -q tests/lifecycle/test_recovery_admission_to_delivery.py tests/task/test_delivery_blocker_validation.py tests/watchdog/test_dispatch.py` passed 46 tests. `git diff --check 9301dfb93...HEAD` passed before this closeout. Task 3's fixture measured four avoided provider preflights, four avoided agent turns, four avoided merge attempts, and one avoided validation run; saved wall time is unknown without a matched counterfactual. No material design or verification gap remains.

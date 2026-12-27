@@ -2,7 +2,7 @@
 id: task_061_002_002
 title: Resume the original queued delivery action after current preflight
 tier: task
-status: backlog
+status: cancelled
 parent: feat_061_002
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: e0f2851bf541d91c98630f024a1e2099b170910f
+parent_rev: f38c901d5b7e0a9282fe5194a61dd82a97adb217
 created: '2026-12-27'
 updated: '2026-12-27'
 provider: codex
@@ -39,6 +39,10 @@ accepted_selection:
   inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:669b3be6d6126688b040296a581ec937da0330ebe7eae984dbafcf12463a7d24
+cancellation_reason: 'Feature requested replacement by task_061_002_004. The changed-head recovery has a crash/restart liveness gap in cascade/task_rollup.py::_request_delivery_revalidation. It appends TaskValidationRetryRequested, then calls mark_stall_recovery_queued. If the process stops between those durable writes, the next sweep finds the matching observed/replacement pair, returns True immediately, and retry_pending_task_merges removes the original queue entry. The execution row is still awaiting_merge (mark_awaiting_merge in cascade/task/graph.py), so no supervised revalidation turn is scheduled. Make replay of an existing exact-pair request restore/confirm the queued execution phase before removing the merge scheduling entry; preserve one event and the original action/attempt count. Add a real-Git restart regression that injects interruption after event append but before mark_stall_recovery_queued, then reruns the ordinary sweep and proves the original Task is queued for one validation turn and ultimately merges once after green replacement evidence. Focused suite: 48 passed, 2 failed; the two existing none/sibling completion failures also occurred on the Feature base. C4 source contract validates 27 views; git diff --check passes.'
+cancelled_at: '2026-12-27T11:54:29.905196+00:00'
+cancellation_request_id: task-review:task_061_002_004
+cancellation_step: complete
 ---
 # Resume the original queued delivery action after current preflight
 
