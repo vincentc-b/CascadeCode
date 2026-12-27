@@ -134,6 +134,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             if time.monotonic() >= deadline:
                 return "unavailable", "observation_deadline", facts
             return outcome, reason, facts
+        record = {}
         if tier == "epic":
             snapshot = epic_review_snapshot(owner_id, root=root)
             if snapshot and snapshot.blocker and snapshot.blocker.code.startswith(("trunk_sync_", "trunk_preflight_")):
@@ -142,18 +143,19 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
                 return "passive_wait", "operator_trunk_reconciliation_required", facts
         else:
             snapshot = None
-        record = review_record_for_feature(owner_id, root=root) or {}
+            record = review_record_for_feature(owner_id, root=root) or {}
         if (planning or not postcheck) and (record.get("url") or (snapshot and snapshot.review_url)):
-            source = record.get("source_branch")
-            target = record.get("target_branch")
-            facts["review_generation"] = record.get("current_generation")
+            source = snapshot.source_branch if snapshot else record.get("source_branch")
+            target = snapshot.target_branch if snapshot else record.get("target_branch")
+            facts["review_generation"] = snapshot.generation if snapshot else record.get("current_generation")
+            if snapshot:
+                facts.update(accepted_merge=snapshot.accepted_merge_sha, target_head=snapshot.observed_target_sha)
             if source != branch or (tier == "feature" and target != f"epic/{meta.parent}"):
                 return "passive_wait", "review_route_requires_existing_reconciliation", facts
             if record.get("source_head") and record["source_head"] != head:
                 return "passive_wait", "review_source_head_drift", facts
             if tier == "feature":
                 delivery = feature_delivery_view(owner_id, root=root)
-                facts["review_generation"] = record.get("current_generation")
                 if delivery.get("phase") == "verified_integrated":
                     return "healthy", "delivery_verified", facts
             elif snapshot and snapshot.verified_closure:
@@ -161,6 +163,15 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             if record.get("closed") or record.get("forge_state") == "merged" or record.get("state") == "merged" or (snapshot and snapshot.forge_state == "merged"):
                 return "passive_wait", "merged_review_independent_verification_pending", facts
             return "passive_wait", "review_acceptance_or_verification_pending", facts
+        if tier == "epic" and not planning and not (snapshot and snapshot.review_url):
+            from cascade.workspace.trunk import resolve_product_trunk
+
+            base = resolve_product_trunk(root)
+            target = _git(root, "rev-parse", "--verify", f"refs/heads/{base}", deadline=deadline).decode().strip()
+            facts.update(base_branch=base, target_head=target)
+            if _git(root, "rev-list", "-1", target, "--not", head, deadline=deadline).strip():
+                facts["prerequisite"] = f"{owner_id} must reconcile {base} through guarded branch synchronization"
+                return "passive_wait", "epic_base_reconciliation_required", facts
         if planning:
             if time.monotonic() >= deadline:
                 return "unavailable", "observation_deadline", facts

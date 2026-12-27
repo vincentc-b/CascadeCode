@@ -593,6 +593,13 @@ continuation metadata under `recovery_progress`, including a compact safe primar
 with bounded receipt and milestone references. Across board rows, reads share
 the 100-entry, 1 MiB source budget and each response remains below 256 KiB.
 
+For a [published Epic owner wait](../recovery_progress/DESIGN.md#interfaces),
+[`board_view_from_index`](serialize.py) passes the bounded primary through
+[`board_recovery_projection`](recovery_progress.py). The row uses
+[`appendRecoveryProgressEntry`](static/war_room.js) to show the Epic ID,
+refusal, prerequisite and next step together. A restarted reader reopens the
+published pointer. Expiry returns pending evidence until Watchdog republishes.
+
 The dashboard renders that shared primary persistently on its board row and reads
 the same immutable pages beside Historical for ordered concurrent incidents. The
 room binds asynchronous results to work ID and projection revision, restarts a

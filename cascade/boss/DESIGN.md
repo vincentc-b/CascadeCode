@@ -449,12 +449,12 @@ describes the preflight inspection generation and the synchronization readback
 that the [native Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 links to their source.
 Remote delivery remains a separate dimension from the local inspection:
-the accepted merge and CI observation survive a blocked synchronization.
+the accepted merge and CI observation survive a blocked synchronization. A failed recheck records the blocker against the saved observation. Only a fresh review observation can replace its merge, target and checks together under a new identity.
 Boss passes the exact observed target and merge to the sync fence and checks
 local head and material generation again before persisting verified closure.
 Closeout synchronization can consume only an application bound to its
 accepted merge and target. [`_current_accepted_epic_review`](epic_complete.py)
-observes the original forge route and exact merge-SHA CI after synchronization.
+observes the original forge route and exact merge-SHA CI after synchronization. The outer merge SHA and check receipt must agree directly with the saved proof because the observation digest prefers the nested accepted identity. A later trunk head requires fresh target and board evidence for the same review.
 Boss also repeats the first-parent physical-history proof. A saved decision
 or an observed local application leaves these independent checks outstanding.
 A restart between verification and retirement repeats the accepted proof.

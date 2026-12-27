@@ -1747,6 +1747,45 @@ writer advances HEAD during the abort, return `target_changed` and ask the
 owner to verify the new head. A failed recovery has no authority to reset
 another writer's commit, index or files.
 
+For an Epic whose base advances after another Epic reaches trunk,
+[`_update_integration_branch`](branch_synchronization.py) reads the current
+configured base and registered checkout without recreating a missing Epic owner.
+[`_inspect_epic_advance`](branch_synchronization.py) compares the incoming head
+with the unique merge base. Only board Markdown paths with work IDs qualify for
+automatic staging. Product changes require owner integration even when disjoint.
+A private Git merge candidate reports conflicts without touching the checkout. [`_epic_refusal`](branch_synchronization.py)
+identifies both refs and commits, the owning Epic and the retry prerequisite.
+The original recovery action retains this observation across restart.
+The updater checks writer state, index, tracked and untracked bytes and both
+heads again before merging the observed commit.
+[`_preserve_live_epic`](branch_synchronization.py) retains the owning plan when
+the incoming tree contains its exact generated pointer;
+[`_prune_stale_completed_epic_pointers`](branch_synchronization.py) removes a
+stale pointer only when the incoming base contains that Epic's completed
+document. Dirty checkouts, in-flight writers and other conflicts stop the
+update. The [team retry entry](../team_branch_recovery.py) reuses the original
+action and reobserves the refs on retry. This path uses Git commits and the
+registered checkout as its durable state; restart does not rely on an in-memory
+merge attempt. The native `cascade-workspace-code` view links the branch update
+and live-plan guard; the [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
+identify their declarations.
+
+```mermaid
+flowchart TD
+    A[Read current Epic base and registered checkout] --> B{Clean and idle?}
+    B -->|no| W[Retain bytes and report owner prerequisite]
+    B -->|yes| P{Lifecycle paths only?}
+    P -->|no| R[Report heads and product review or conflict paths]
+    R --> G
+    P -->|yes| C[Recheck owner and stage pinned merge]
+    C --> D{Exact generated pointer only?}
+    D -->|yes| E[Retain owning plan and commit merge]
+    D -->|other conflict| F[Abort and report conflict paths]
+    F --> G[Owner repairs and retries original action]
+    G --> A
+```
+
 ## Delivery replay
 
 [same_delivery_commit](branch_synchronization.py) uses Git without replacement

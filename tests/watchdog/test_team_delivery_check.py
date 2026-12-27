@@ -149,6 +149,40 @@ def test_pending_queue_and_missing_prerequisite_are_passive(delivery, monkeypatc
     assert not recovery_actions(root=root)
 
 
+@pytest.mark.parametrize("delivery", ["epic"], indirect=True)
+def test_peer_trunk_advance_waits_for_owner_repair(delivery):
+    root, owner, _, entry, *_ = delivery
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "peer landed"], cwd=root, check=True)
+    from cascade.watchdog.team_delivery import _observe
+
+    outcome, reason, facts = _observe(root, owner, postcheck=True)
+    assert (outcome, reason) == ("passive_wait", "epic_base_reconciliation_required")
+    assert facts["base_branch"] == "main"
+    for _ in range(2):
+        assert reconcile_owner_delivery(root, owner)["reason"] == "epic_base_reconciliation_required"
+        assert not recovery_actions(root=root)
+    subprocess.run(["git", "merge", "--ff-only", "main"], cwd=entry.path, check=True)
+    reconcile_owner_delivery(root, owner)
+    reconcile_owner_delivery(root, owner)
+    assert len(recovery_actions(root=root)) == 1
+
+
+@pytest.mark.parametrize("delivery", ["epic"], indirect=True)
+def test_merged_epic_waits_for_original_review_verification(delivery, monkeypatch):
+    from cascade.review import EpicReviewSnapshot
+
+    root, owner, _, entry, *_ = delivery
+    snapshot = EpicReviewSnapshot(
+        stage="implementation_review_pending", review_url="https://example.org/review/1",
+        source_branch=entry.branch, target_branch="main", forge_state="merged",
+        accepted_merge_sha="a" * 40, observed_target_sha="b" * 40,
+    )
+    monkeypatch.setattr("cascade.review.epic_review_snapshot", lambda *a, **kw: snapshot)
+    for _ in range(2):
+        assert reconcile_owner_delivery(root, owner)["reason"] == "merged_review_independent_verification_pending"
+    assert not recovery_actions(root=root)
+
+
 def test_team_delivery_code_links_resolve():
     import ast
     from pathlib import Path

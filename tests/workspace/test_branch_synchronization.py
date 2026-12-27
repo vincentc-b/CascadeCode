@@ -517,6 +517,65 @@ def test_operator_edits_to_pointer_do_not_replace_or_discard_live_plan(tmp_path)
     assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=epic)
 
 
+def test_epic_base_preserves_descendant_and_requires_product_review(tmp_path, monkeypatch):
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _selected_doc(root, id="epic_002", title="Second", tier="epic", status="ready_to_plan")
+    _stacked_board(root)
+    assert activate_epic("epic_002", "human", root=root).ok
+    epic = integration_worktree_path("epic", "epic_001", trunk=root)
+    child = integration_worktree_path("feature", "feat_001", trunk=root)
+    second = integration_worktree_path("epic", "epic_002", trunk=root)
+
+    def git(repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo).strip()
+
+    child_head = git(child, "rev-parse", "HEAD")
+    original = git(epic, "rev-parse", "HEAD")
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.workspace.branch_synchronization._graph_has_inflight_turn",
+                      lambda *args, **kwargs: True)
+        assert update_integration_branch("epic_001", root=root).reason == "busy"
+    registration = epic / ".git"
+    registration.rename(epic / "held-registration")
+    try:
+        missing = update_integration_branch("epic_001", root=root)
+        assert missing.reason == "checkout_missing"
+        assert not registration.exists()
+    finally:
+        (epic / "held-registration").rename(registration)
+    path = epic / "README.md"
+    path.write_text("index")
+    git(epic, "add", "README.md")
+    path.write_text("working")
+    extra = epic / "extra"
+    extra.write_bytes(b"private")
+    assert update_integration_branch("epic_001", root=root).reason == "dirty_index"
+    assert git(epic, "show", ":README.md") == b"index"
+    assert path.read_text() == "working" and extra.read_bytes() == b"private"
+    git(epic, "restore", "--staged", "README.md")
+    assert update_integration_branch("epic_001", root=root).reason == "local_changes"
+    git(epic, "restore", "README.md")
+    assert update_integration_branch("epic_001", root=root).reason == "local_changes"
+    extra.unlink()
+    assert git(epic, "rev-parse", "HEAD") == original
+    assert update_integration_branch("epic_001", root=root).ok
+    accepted = git(epic, "rev-parse", "HEAD")
+    _commit_on_branch(second, "epic/epic_002", "api.py", "version = 2", "product")
+    git(root, "merge", "-X", "ours", "--no-ff", "epic/epic_002", "-m", "accept history")
+    refusal = update_integration_branch("epic_001", root=root)
+    assert refusal.refusal_kind == "product_divergence"
+    assert refusal.detail == f"main@{git(root, 'rev-parse', 'HEAD').decode()} -> epic/epic_001@{accepted.decode()}"
+    assert git(epic, "rev-parse", "HEAD") == accepted
+    assert git(child, "rev-parse", "HEAD") == child_head
+    git(epic, "merge", "main", "--no-edit")
+    assert update_integration_branch("epic_001", root=root).no_op
+    git(root, "commit", "--allow-empty", "-m", "later advance")
+    assert update_integration_branch("epic_001", root=root).ok
+    assert update_integration_branch("epic_001", root=root).no_op
+    git(epic, "merge-base", "--is-ancestor", accepted.decode(), "HEAD")
+
+
 def test_epic_update_drops_stale_pointer_when_base_completes_another_epic(
     tmp_path: Path,
 ) -> None:
@@ -773,10 +832,13 @@ def test_epic_team_can_retry_owned_branch_update_and_complete_incident(
 
     failed = update_integration_branch("epic_001", root=root)
     assert not failed.ok and failed.reason == "branch_conflict"
+    assert failed.conflict_paths == ("conflict.txt",)
+    assert "Epic team for epic_001" in failed.owner_action
     action_id = "epic_001:integration_branch_update"
     action = load_action(action_id, root=root)
     assert action is not None
     assert action["recovery_state"] == "awaiting_owner_decision"
+    assert action["recovery"]["evidence"]["observed_refs"] == failed.detail
 
     merge = subprocess.run(
         ["git", "merge", "main", "--no-edit"],

@@ -315,6 +315,10 @@ def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, mon
             assert (restored / "feature.txt").read_bytes().startswith(b"private first\n")
 
         live["post_merge_ci"] = green
+        live["accepted_merge_identity"]["merge_sha"] = "d" * 40
+        assert _merged_epic_review_landed(EPIC, review, root) is None
+        assert epic_review_snapshot(EPIC, root=root).accepted_merge_sha == target
+        live["accepted_merge_identity"]["merge_sha"] = target
         assert _merged_epic_review_landed(EPIC, review, root) is not None
         verified = epic_review_snapshot(EPIC, root=root)
         assert verified.verified_closure

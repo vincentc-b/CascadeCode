@@ -148,8 +148,54 @@ def inspect_branch_synchronization(
         ahead=ahead,
         behind=behind,
     )
-    blocked = _preflight_blocked(meta, kind, trunk, repair_missing=not (meta.tier == "feature" and base_branch.startswith("feat/")))
+    stacked = meta.tier == "feature" and base_branch.startswith("feat/")
+    blocked = _preflight_blocked(
+        meta, kind, trunk, repair_missing=meta.tier != "epic" and not stacked
+    )
     return BranchSyncInspection(ok=True, state=state, update_blocked_reason=blocked)
+
+
+def _epic_refusal(
+    state: BranchSyncState, source: str, target: str, reason: str,
+    prerequisite: str = "restore a clean idle registered checkout on the owning branch",
+    paths: tuple[str, ...] = (), kind: str | None = None,
+) -> BranchSyncUpdateResult:
+    return BranchSyncUpdateResult(
+        ok=False, reason=reason, refusal_kind=kind or reason,
+        affected_ids=(state.work_id,), conflict_paths=paths,
+        detail=f"{state.base_branch}@{source} -> {state.work_branch}@{target}",
+        owner_action=f"Epic team for {state.work_id}: {prerequisite}, then retry the original update",
+    )
+
+
+def _inspect_epic_advance(
+    trunk: Path, state: BranchSyncState, source: str, target: str,
+) -> BranchSyncUpdateResult | None:
+    """Only lifecycle changes may cross the Epic boundary unattended."""
+    from cascade.board.paths import filename_work_id
+    from cascade.review_validation import MergeCandidateRefusal, materialize_exact_merge_candidate
+
+    bases = _run(["merge-base", "--all", target, source], trunk, check=False)
+    if bases.returncode or len(bases.stdout.split()) != 1:
+        return _epic_refusal(state, source, target, "invariant", "verify a unique common base")
+    changes = _run(["diff", "--name-only", "--no-renames", "-z", bases.stdout.strip(), source],
+                   trunk, check=False)
+    if changes.returncode:
+        return _epic_refusal(state, source, target, "invariant", "verify the incoming tree")
+    paths = changes.stdout.split("\0")
+    if any(path and not (path.startswith(("docs/epics/", "docs/features/", "docs/tasks/"))
+                         and path.endswith(".md") and filename_work_id(Path(path))) for path in paths):
+        with materialize_exact_merge_candidate(trunk, source, target) as candidate:
+            if isinstance(candidate, MergeCandidateRefusal):
+                return _epic_refusal(
+                    state, source, target, "branch_conflict", candidate.owner_action,
+                    candidate.conflicted_paths, candidate.kind,
+                )
+        return _epic_refusal(
+            state, source, target, "branch_conflict", "review and integrate the product base",
+            kind="product_divergence",
+        )
+    return None
 
 
 def _update_integration_branch(
@@ -186,6 +232,17 @@ def _update_integration_branch(
 
         state = inspection.state
         already_integrated = state.behind == 0 and inspection.update_blocked_reason == "busy"
+        if state.tier == "epic":
+            source = _ref_commit(trunk, state.base_branch)
+            target = _ref_commit(trunk, state.work_branch)
+            if not source or not target:
+                return BranchSyncUpdateResult(ok=False, reason="invariant")
+            if inspection.update_blocked_reason and not already_integrated:
+                return _epic_refusal(state, source, target, inspection.update_blocked_reason)
+            refusal = _inspect_epic_advance(trunk, state, source, target)
+            if refusal:
+                return refusal
+
         if inspection.update_blocked_reason is not None and not already_integrated:
             if state.tier == "feature" and state.base_branch.startswith("feat/"):
                 return BranchSyncUpdateResult(
@@ -205,7 +262,7 @@ def _update_integration_branch(
         stacked = state.tier == "feature" and state.base_branch.startswith("feat/")
         checkout = (
             _existing_integration_checkout(trunk, kind, work_id)
-            if stacked else _resolve_integration_checkout(trunk, kind, work_id)
+            if stacked or state.tier == "epic" else _resolve_integration_checkout(trunk, kind, work_id)
         )
         if checkout is None:
             return BranchSyncUpdateResult(ok=False, reason="checkout_missing")
@@ -217,7 +274,7 @@ def _update_integration_branch(
             # and must not self-refuse as busy. All checkout invariants remain.
             if meta is None:
                 return BranchSyncUpdateResult(ok=False, reason="not_found")
-            blocked = _preflight_blocked(meta, kind, trunk, ignore_inflight=True)
+            blocked = _preflight_blocked(meta, kind, trunk, ignore_inflight=True, repair_missing=state.tier != "epic")
             if blocked is not None:
                 return BranchSyncUpdateResult(ok=False, reason=blocked)
             if not _merge_state_clean(checkout):
@@ -236,19 +293,30 @@ def _update_integration_branch(
         # A pointer can replace an unchanged live plan without a conflict.
         # Inspect the proposed index before Git can commit or fast-forward.
         staged = state.tier == "epic"
+        if staged:
+            blocked = _preflight_blocked(meta, kind, trunk, repair_missing=False) if meta else "checkout_missing"
+            if blocked:
+                return _epic_refusal(state, source, target, blocked)
+            if (pre_sha != target or head_sha(checkout) != target
+                    or _ref_commit(trunk, state.base_branch) != source
+                    or not _merge_state_clean(checkout)):
+                return _epic_refusal(state, source, target, "target_changed",
+                                     "refresh both heads and finish any pending merge")
+        incoming = source if staged else state.base_branch
         options = ["--no-commit", "--no-ff"] if staged else []
         merge_result = _run(
-            ["merge", *options, state.base_branch, "--no-edit"], checkout, check=False
+            ["merge", *options, incoming, "--no-edit"], checkout, check=False
         )
         if merge_result.returncode == 0:
             if staged and not _merge_state_clean(checkout):
                 if not _preserve_live_epic(checkout, state, pre_sha):
                     _run(["merge", "--abort"], checkout, check=False)
-                    return BranchSyncUpdateResult(ok=False, reason="branch_conflict")
+                    return _epic_refusal(state, source, target, "branch_conflict",
+                                         "verify the incoming pointer against the live plan")
                 if _run(["commit", "--no-edit"], checkout, check=False).returncode:
                     _run(["merge", "--abort"], checkout, check=False)
                     return BranchSyncUpdateResult(ok=False, reason="invariant")
-            if not _prune_stale_completed_epic_pointers(checkout, state.base_branch):
+            if not _prune_stale_completed_epic_pointers(checkout, incoming):
                 return BranchSyncUpdateResult(ok=False, reason="invariant")
             post_sha = head_sha(checkout)
             no_op = post_sha == pre_sha
@@ -264,19 +332,28 @@ def _update_integration_branch(
             conflict_paths=conflict_paths,
         )
         if resolved_sha is not None:
-            if not _prune_stale_completed_epic_pointers(checkout, state.base_branch):
+            if not _prune_stale_completed_epic_pointers(checkout, incoming):
                 return BranchSyncUpdateResult(ok=False, reason="invariant")
             return BranchSyncUpdateResult(ok=True, merge_sha=head_sha(checkout))
         _run(["merge", "--abort"], checkout, check=False)
         if not _merge_state_clean(checkout):
+            if staged:
+                return _epic_refusal(state, source, target, "invariant",
+                                     "finish the pending merge", conflict_paths)
             return BranchSyncUpdateResult(ok=False, reason="invariant")
         if head_sha(checkout) != pre_sha:
+            if staged:
+                return _epic_refusal(state, source, target, "target_changed",
+                                     "verify the concurrent branch update", conflict_paths)
             # Another writer may have advanced the branch during conflict
             # recovery. Never roll that commit or its working files back.
             return BranchSyncUpdateResult(
                 ok=False, reason="target_changed",
                 owner_action="Refresh the branch and verify the concurrent update before retrying.",
             )
+        if staged:
+            return _epic_refusal(state, source, target, "branch_conflict",
+                                 "resolve incoming changes in the owning branch", conflict_paths)
         return BranchSyncUpdateResult(
             ok=False,
             reason="branch_conflict",
@@ -310,6 +387,11 @@ def update_integration_branch(
             failure_code=result.reason or "branch_update_failed",
             safe_summary=f"Integration branch update for {work_id} was unsuccessful.",
             conflicting_paths=list(result.conflict_paths),
+            evidence={
+                "observed_refs": result.detail,
+                "owner_action": result.owner_action,
+                "refusal_kind": result.refusal_kind,
+            } if result.detail and work_id.startswith("epic_") else None,
         )
     except Exception:
         # Recovery must never replace the operator's original refusal.  Its
@@ -449,8 +531,9 @@ def _resolve_managed_pointer_conflict(
     if conflict_paths != (live_rel,):
         return None
 
+    incoming = "MERGE_HEAD" if state.tier == "epic" else state.base_branch
     pointer = _run(
-        ["show", f"{state.base_branch}:{live_rel}"], checkout, check=False
+        ["show", f"{incoming}:{live_rel}"], checkout, check=False
     )
     live = _run(["show", f":2:{live_rel}"], checkout, check=False)
     if pointer.returncode != 0 or live.returncode != 0:
@@ -1422,6 +1505,19 @@ def _existing_integration_checkout(
     entry = get_integration_worktree(trunk, kind, work_id)
     if entry is None or not entry.path.is_dir():
         return None
+    if kind == "epic":
+        from cascade.workspace.integration_worktree import integration_worktree_path
+
+        expected = integration_worktree_path(kind, work_id, trunk=trunk)
+        if (entry.path != expected or entry.path.is_symlink()
+                or entry.branch != integration_branch(kind, work_id)
+                or not (entry.path / ".git").is_file()
+                or entry.path.resolve() != expected):
+            return None
+        common = _run(["rev-parse", "--path-format=absolute", "--git-common-dir"],
+                      entry.path, check=False)
+        if common.returncode or Path(common.stdout.strip()).resolve() != (trunk / ".git").resolve():
+            return None
     return entry.path
 
 
