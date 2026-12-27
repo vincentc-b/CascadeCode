@@ -110,7 +110,12 @@ def _try_complete_feature(
         return False
     from cascade.cancellation_feedback import cancellation_dispatch_gated
 
-    if cancellation_dispatch_gated(feature_meta, board=board, root=repo):
+    if (
+        cancellation_dispatch_gated(feature_meta, board=board, root=repo)
+        and not _review_limit_replacements_satisfy_closeout(
+            feature_id, board, repo=repo,
+        )
+    ):
         return False
     if feature_meta.status == "completed" and (
         feature_meta.cancellation_feedback or any(
@@ -775,6 +780,54 @@ def _child_task_ids(feature_id: WorkId, board) -> set[WorkId]:
     return ids
 
 
+def _review_limit_replacement_satisfies_closeout(
+    child,
+    parent,
+    board,
+    *,
+    repo: Path,
+    evidence_root: Path | None = None,
+    revision: str | None = None,
+) -> bool:
+    """Boss adapter for the shared automatic replacement proof."""
+    from cascade.review_limit_replacement import (
+        review_limit_replacement_satisfies_closeout,
+    )
+
+    return review_limit_replacement_satisfies_closeout(
+        child,
+        parent,
+        board,
+        repo=repo,
+        evidence_root=evidence_root,
+        revision=revision,
+    )
+
+
+def _review_limit_replacements_satisfy_closeout(
+    feature_id: WorkId, board, *, repo: Path,
+) -> bool:
+    """Release the dispatch fence for proven automatic and operator retirements."""
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout
+
+    parent = board.by_id[feature_id]
+    found = False
+    for task_id in _child_task_ids(feature_id, board):
+        child = board.by_id.get(task_id)
+        if child is None or child.tier != "task":
+            return False
+        if child.status == "completed":
+            continue
+        if cancellation_satisfies_closeout(child, parent, root=repo):
+            continue
+        if not _review_limit_replacement_satisfies_closeout(
+            child, parent, board, repo=repo,
+        ):
+            return False
+        found = True
+    return found
+
+
 def _all_child_tasks_completed(feature_id: WorkId, board, *, repo: Path) -> bool:
     from cascade.board.gitutil import has_git, head_sha
     from cascade.cancellation_feedback import cancellation_satisfies_closeout
@@ -782,16 +835,21 @@ def _all_child_tasks_completed(feature_id: WorkId, board, *, repo: Path) -> bool
     from cascade.workspace.integration_worktree import resolve_mutation_owner
 
     parent = board.by_id[feature_id]
-    retired = set()
+    retired: dict[WorkId, WorkId | None] = {}
     for task_id in _child_task_ids(feature_id, board):
         child = board.by_id.get(task_id)
         if child is None or child.tier != "task" or child.path.parent.name != "3_completed":
             return False
         if child.status == "completed":
             continue
-        if not cancellation_satisfies_closeout(child, parent, root=repo):
+        if cancellation_satisfies_closeout(child, parent, root=repo):
+            retired[task_id] = None
+            continue
+        if not _review_limit_replacement_satisfies_closeout(
+            child, parent, board, repo=repo,
+        ):
             return False
-        retired.add(task_id)
+        retired[task_id] = child.cancellation_request_id.removeprefix("task-review:")
     if not retired or not has_git(repo):
         return True
 
@@ -800,10 +858,17 @@ def _all_child_tasks_completed(feature_id: WorkId, board, *, repo: Path) -> bool
         revision = head_sha(owner)
         if revision is None:
             return False
-        physical = read_closeout_board(owner, revision, retired | {feature_id})
+        evidence_ids = set(retired) | {feature_id} | {
+            replacement_id for replacement_id in retired.values() if replacement_id
+        }
+        physical = read_closeout_board(owner, revision, evidence_ids)
         return all(
             cancellation_satisfies_closeout(
                 physical.by_id[task_id], physical.by_id[feature_id], root=repo, evidence_root=owner,
+            )
+            or _review_limit_replacement_satisfies_closeout(
+                physical.by_id[task_id], physical.by_id[feature_id], physical,
+                repo=repo, evidence_root=owner, revision=revision,
             )
             for task_id in retired
         ) and head_sha(owner) == revision

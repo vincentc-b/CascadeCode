@@ -9945,12 +9945,27 @@ code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" 
     }
 }
 
-code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery and exact cancelled obligations before Feature rollup." {
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery, operator cancellations, and automatic review-limit replacements before Feature rollup." {
     properties {
         "cascade.semanticId" "element.code.boss.feature-child-gate"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/rollup.py"
         "cascade.sourceSymbol" "_all_child_tasks_completed"
+    }
+}
+
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Shared pinned proof binding a cancelled Task to its terminal review, single minted replacement, completed card, and retained reviewed or normalized Task delivery." {
+    properties {
+        "cascade.semanticId" "element.code.boss.review-replacement-proof"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review_limit_replacement.py"
+        "cascade.sourceSymbol" "review_limit_replacement_satisfies_closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_review_replacement_proof = code_boss_feature_child_gate -> code_boss_review_replacement_proof "Checks automatic review-limit replacement evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-review-replacement-proof"
     }
 }
 
@@ -10359,6 +10374,27 @@ code_feature_publication_retirements = element "prepare_feature_publication" "Fu
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/publication.py"
         "cascade.sourceSymbol" "prepare_feature_publication"
+    }
+}
+
+code_feature_completed_task_ids = element "_completed_task_ids" "Function" "Selects completed Task commits and omits a cancelled original only after operator reconciliation or the shared pinned automatic-replacement proof." {
+    properties {
+        "cascade.semanticId" "element.code.feature.completed-task-ids"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_completed_task_ids"
+    }
+}
+
+code_feature_publication_to_completed_task_ids = code_feature_publication_retirements -> code_feature_completed_task_ids "Selects exact publication obligations at the pinned owner revision" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-completed-task-ids"
+    }
+}
+
+code_feature_completed_task_ids_to_review_replacement_proof = code_feature_completed_task_ids -> code_boss_review_replacement_proof "Uses the same automatic replacement proof as Boss closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-completed-task-ids-to-review-replacement-proof"
     }
 }
 

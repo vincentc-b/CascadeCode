@@ -673,8 +673,12 @@ unstarted Tasks, dirty checkout preservation and restart after admission.
 ## Retired Tasks in Feature publication
 
 [Feature publication](publication.py) selects implementation commits from
-completed Tasks. It keeps cancelled Tasks as board history after the shared
-[Boss child closeout proof](../boss/DESIGN.md#child-completion-evidence) passes.
+completed Tasks. It keeps cancelled Tasks as board history after either the
+operator closeout proof or the shared automatic
+[`review_limit_replacement_satisfies_closeout`](../review_limit_replacement.py)
+proof passes against the pinned Feature-owner revision. The automatic route
+omits only the cancelled original from expected Task commits; its exact completed
+replacement remains required in the publication history.
 The normalized review keeps the exact board tree. Before replacing the
 unpublished branch tail, [Board](../cancellation_feedback.py) pins the former
 commit for each scoped cancellation whose admission could otherwise lose Git
@@ -683,7 +687,7 @@ The pin preserves replacement merge ancestry when the replaced branch tail
 contains the independently accepted Task delivery.
 [Publication tests](../../tests/feature/test_publication.py) verify the retained
 record and the delivered Task trailers. `cascade-feature-code` links Feature
-publication to the proof and the Git provenance pin.
+publication selection to both retirement proofs and the Git provenance pin.
 
 An unpublished Feature branch can have a remote checkpoint containing ordinary
 Task commits, their merge commits, and lifecycle changes. If the checkpoint
