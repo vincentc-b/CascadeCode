@@ -2,7 +2,7 @@
 id: task_061_001_004
 title: Extend War Room Task timing and evidence drill-down
 tier: task
-status: backlog
+status: completed
 parent: feat_061_001
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: a39d08a22caaf673c5ecdf7f7d819860ed29cc98
+parent_rev: 61d89448ae1743085e500d9c9a015a96c92f2b59
 created: '2026-12-27'
 updated: '2026-12-27'
 provider: codex

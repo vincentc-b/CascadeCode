@@ -168,3 +168,7 @@ Provider outside-tool time may be unobservable with a given adapter; report it u
   Chose Assign the matched short-clean full-delivery overhead comparison to a separate measurement Task with a narrow on/off setting at one candidate revision..
   Rationale: Task 007's local execution-ledger fixture omits provider and forge delivery, and the current candidate has no supported on/off configuration. The fixture cannot establish the Feature's median overhead threshold.
   Honors: Epic success criterion 5 and the Feature acceptance requirement for short-Task instrumentation overhead; retain fixture evidence as microbenchmark only..
+
+## Closeout
+
+Completed child work: `task_061_001_003` (Project bounded bottleneck cohorts and attempt evidence), `task_061_001_004` (Extend War Room Task timing and evidence drill-down), `task_061_001_005` (Independently verify integrated timing and War Room evidence), `task_061_001_006` (Pin matched delivery scenarios and capture baseline evidence), `task_061_001_007` (Instrument bounded Task journey stages and attribution), `task_061_001_008` (Measure matched short-clean Task instrumentation overhead). Reconciled child cancellations: `task_061_001_001` (Pin matched delivery scenarios and capture baseline evidence), `task_061_001_002` (Instrument bounded Task journey stages and attribution).

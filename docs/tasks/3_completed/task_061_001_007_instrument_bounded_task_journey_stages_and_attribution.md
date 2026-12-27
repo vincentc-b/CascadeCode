@@ -2,7 +2,7 @@
 id: task_061_001_007
 title: Instrument bounded Task journey stages and attribution
 tier: task
-status: active
+status: completed
 parent: feat_061_001
 children: []
 depends_on:

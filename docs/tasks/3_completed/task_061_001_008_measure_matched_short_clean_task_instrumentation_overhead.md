@@ -2,7 +2,7 @@
 id: task_061_001_008
 title: Measure matched short-clean Task instrumentation overhead
 tier: task
-status: backlog
+status: completed
 parent: feat_061_001
 children: []
 depends_on:
@@ -10,7 +10,7 @@ depends_on:
 owners:
 - swe
 skills: []
-parent_rev: 608ee9e3c1a91a3fffb7aa6a58c714c26c2222b3
+parent_rev: 61d89448ae1743085e500d9c9a015a96c92f2b59
 created: '2026-12-27'
 updated: '2026-12-27'
 provider: codex
