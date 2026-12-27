@@ -2,7 +2,7 @@
 id: feat_061_002
 title: Resume blocked Task admission and delivery exactly once after authorized recovery
 tier: feature
-status: active
+status: completed
 parent: epic_061
 children:
 - task_061_002_001
