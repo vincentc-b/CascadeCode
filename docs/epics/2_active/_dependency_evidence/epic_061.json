@@ -313,6 +313,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_754dac180a4216bd59cf5daa4f132207d446d8c1ca47ee756c98633c4105642d",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:2c0066e686353578c714dbd16d523e5f8d6bb5b742ca4820b3c10a633d531f73",
+      "recipe_revision": "sha256:9960bbfc8892f79777a94d0dc64bd921dacef7a22d0498eb0ace9252bf7b97b5",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,hashlib; d=m.distribution('\"'\"'playwright'\"'\"'); assert d.version=='\"'\"'1.64.0'\"'\"'; p=d.locate_file('\"'\"'playwright-1.64.0.dist-info/RECORD'\"'\"'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='\"'\"'aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8'\"'\"''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:23.661715+00:00",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
