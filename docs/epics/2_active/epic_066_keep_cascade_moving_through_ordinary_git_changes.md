@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-13'
-updated: '2026-12-26'
+updated: '2026-12-27'
 provider: codex
 flex_mode: false
 models:
@@ -191,6 +191,11 @@ None. The first Feature resolves equivalence proof boundaries before stack and c
   Chose Accept the independent Chromium observations for the scoped peer-row behavior and the reported low-severity mobile density finding. Retain the missing Impeccable archive and native-engine review as an explicit coverage limitation. Keep exact merge source-preview acceptance open with the Feature Architect..
   Rationale: Task 006 receipt 95d4437d and Feature closeout d14ae13d show matching persisted/API/rendered blocker details at 390 and 1440 pixels after reload and HTTP restart, followed by one continuation after repair. The correction changes the recovery publisher and existing row data. Epic 066 manifest revision 1 covers seven host tools only. The Impeccable 4.13.16 and 0.1.51 bindings belong to Epic 067; cross-Epic messaging was refused by the parent/child scope. The documented UI adapter permits bounded manual evidence and requires disclosure of absent native checks. This disposition neither certifies those checks nor grants setup authority. The browser navigation fixture pins its own commit. The admitted service must show the affected source at d100f458b9621fb4c734e002f552528b482898ec.
   Honors: Feature 004 decision dec_012, independent Task 006 supervised delivery, Epic success criterion 5, and Feature 003 original-review Recovery contract..
+
+- `dec_014` · 2026-12-27 · Epic Manager · **Feature 004 integration review**
+  Chose Accept the Feature 004 closeout evidence for normal supervised integration..
+  Rationale: Feature closeout 9d6268314 records all six Tasks completed and verification merge df9ceef63 against product merge d100f458b. Persisted peer action, board API and Chromium agreed after HTTP restart and owner repair. Overlapping retries produced one continuation and zero duplicate calls, reviews or monitored Git writes, preserving peer, child and operator bytes. The architecture owner verified pinned source at d100f458b. The integrated receipt exists and the closeout diff check passed. Native Impeccable audit and full supervisor reboot remain unverified.
+  Honors: Epic dec_010 through dec_013, Feature 004 dec_014, Feature 003 mandatory Recovery contract on original review 387, and Epic 070 handoff under dec_003..
 ## Amendment log
 
 - 2026-12-25 · A restored byte-identical plan can retain planning evidence on its original lineage. Stack checks record missing or divergent heads. Publication retains the integrated predecessor base and verifies the advertised target. Branch updates protect the live Epic plan and concurrent edits. Automatic reconciliation of broader divergence and the complete concurrent Epic journey remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
