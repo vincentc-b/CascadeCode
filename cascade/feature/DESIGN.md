@@ -497,8 +497,9 @@ Feature's scope approval is current.
 replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
 delegated planning sections, so tactical decomposition can proceed without a new
 scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
-parent, sorted frontmatter `depends_on` IDs and provider/model configuration;
-scope mode also hashes the title. Dependency lifecycle state is not hashed, so
+parent, sorted frontmatter `depends_on` IDs, owners, accepted selection and provider/model configuration.
+A repeat write for the same approved time and matching decision digest retains the original receipt.
+Scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 
@@ -802,3 +803,42 @@ or its absence, and the observed stack target in one Git ref transaction.
 A concurrent change requires retry. Checkpoint inspection reads complete
 commit messages in one Git operation and still validates each Task trailer
 against its receipts. Existing repair publication retains its separate gate.
+
+## Delivery replay
+
+[prepare_feature_publication](publication.py) reuses normalized history after
+[validate_feature_publication](publication.py) resolves both commits, requires a
+unique merge base and checks owned trailers. A dirty checkout or moving ref
+requires the Feature owner to stabilize the checkout and retry. The review
+registry rechecks green operation evidence before retaining an identical
+[record_exact_candidate_proof](../review.py) binding. Acceptance still requires
+the observed merge and current checks. See `cascade-feature-code` and `cascade-teams-code`.
+
+## Stack publication recovery
+
+[prepare_feature_publication](publication.py) in cascade-feature-code stores the covering base, original and normalized tips, target pair, remote checkpoint and [stack_publication_evidence](publication.py) as a Git blob under the Feature recovery ref suffix `-stack`. Atomic ref updates keep the original Task history reachable. The review registry owns review creation and push confirmation.
+
+```mermaid
+flowchart LR
+  A[Integrated tree] --> B[Verify target and lease]
+  B --> C[Atomically normalize and pin evidence]
+  C --> D[Review push]
+  C --> E[Restart]
+  E --> F{Heads and authority match?}
+  F -->|Yes| D
+  F -->|No| G[Return Feature prerequisite]
+```
+
+[Real Git retry scenarios](../../tests/feature/test_publication.py) cover target movement and repeated review creation attempts.
+
+**DEC-FEATURE-STACK-RECEIPTS** [validate_feature_publication](publication.py) and preparation read the full canonical completed set through [publication_task_receipts](../task/action_recovery.py). The remote prefix can omit local Tasks. Before normalization, the TaskMerged event and Git parents prove the admitted base and delivery, allowing a metadata-only delivery rewrite. Across checkpoint recovery and review registration the saved receipt map remains authoritative even when the push lease changes. A refusal identifies the owner, both heads and the prerequisite.
+
+```mermaid
+flowchart TD
+    A[Prepare or validate managed stack] --> B{Complete queued pairs?}
+    B -->|Yes| C{Match original merge or pinned set?}
+    B -->|No| D[Refuse before ref movement]
+    C -->|No| D
+    D -->|Restore original evidence| A
+    C -->|Yes| E[Check history and reuse or normalize on the selected target]
+```

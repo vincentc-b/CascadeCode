@@ -794,6 +794,68 @@ persisting a merge receipt or selecting a board copy. A managed Epic activation
 pointer may prefer the verified live source document only for that single exact
 conflict; unrelated conflicts remain refused.
 
+### REQ-WORKSPACE-STACK-001
+
+[reconcile_managed_stack](branch_synchronization.py) in cascade-workspace-code
+enforces [Teams coverage](../DESIGN.md#unpublished-stacked-review-selection)
+under the process and lifecycle locks. A unique common base bounds the incoming
+lifecycle diff. The selected predecessor can advance while the dependent
+retains product work. Review identities and dispatch state are read-only.
+The candidate guard compares the live parent and declared dependencies with
+the initial observation before checking review identities and physical records.
+Refusal detail includes the dependency heads observed during coverage proof.
+Retry resolves live refs and registered checkouts again. An integrated source
+is acknowledged without another commit.
+
+```mermaid
+flowchart TD
+    A[Observe selected stack and reviews] --> B{Unique coverage and lifecycle diff?}
+    B -->|Yes| C[Materialize exact merge and prove terminal history]
+    C --> D{Canonical board, dependencies, idle owners and stable heads?}
+    D -->|Yes| E[Compare staged tree and commit both parents]
+    B -->|No| F[Report owner and prerequisite]
+    D -->|No| F
+    F --> A
+```
+
+[Real Git synchronization tests](../../tests/workspace/test_branch_synchronization.py)
+exercise refusal, retry and replay.
+
+### REQ-WORKSPACE-STACK-002
+
+Physical proof for an accepted stacked review uses the registered checkout
+when present and exact Git commit objects and fetched remote heads when a
+predecessor ref has been deleted. The source commit, accepted merge commit,
+observed target and intended Epic head are separate inputs; reachability is
+checked in the relevant repository before a caller may release delivery.
+Missing objects, an unavailable remote or changed head produce a retryable
+prerequisite. [`get_integration_worktree`](integration_worktree.py) identifies a
+registered local checkout but does not itself prove forge acceptance or create
+a replacement branch.
+
+`DEC-WORKSPACE-STACK-002`: Reuse the integration registry and Git object store
+as the physical authorities. The caller owns the generation and forge fences;
+Workspace does not acquire a review status ledger. The
+[native Workspace Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links the registry lookup and [stack_objects_current](branch_synchronization.py).
+With origin configured, a successful advertisement must agree with the forge
+head for a retained branch. An empty predecessor advertisement permits exact commit reads
+by SHA. The Epic ref must still be advertised. Git replacement objects are disabled throughout this check.
+
+```mermaid
+flowchart LR
+    Snapshot --> Remote{Origin agrees or ref deleted?}
+    Remote -->|yes| Objects[Read or fetch exact commits]
+    Objects --> Proof[Check source to merge to observed head]
+    Remote -->|no or unavailable| Wait[Refresh observation]
+    Objects -->|missing| Wait
+    Wait --> Snapshot
+```
+
+[Stack tests](../../tests/workspace/test_branch_synchronization.py)
+and [stacked recovery tests](../../tests/test_stacked_review_recovery.py) are
+the inspectable verification references.
+
 `REQ-WORKSPACE-RETIRE-001`: Retirement preserves a branch and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
 explicit forge merge confirmation gates removal. Before removal, Workspace walks
@@ -1641,14 +1703,17 @@ when it enqueues or finishes work and enters or exits a model turn.
 uses that evidence to distinguish team activity from a saved checkpoint.
 The signal never starts a turn or grants dispatch authority.
 
-## Restored Feature plans
+## Equivalent planning snapshots
 
-**REQ-WORKSPACE-PLAN-RESTORE-001** permits a Feature planning check to reuse
+**REQ-WORKSPACE-PLAN-RESTORE-001** permits an Epic or Feature planning check to reuse
 the original pinned document when a later commit restores exactly the same
 bytes. The latest commit touching that path in the registered owner checkout
-must be the supplied revision and descend from the pin. The working document
+must be the supplied revision. Both commits must remain readable. The working document
 and index must agree with the checked commit. A changed body, approval field,
-symlink, missing pin or different lineage requires a fresh check.
+symlink or missing pin requires a fresh check.
+For independent histories, `_verify_current_blob` checks the owning HEAD,
+index and working bytes against each pinned design, contract and model source.
+The original review unit remains the restart reference.
 
 **DEC-WORKSPACE-PLAN-RESTORE-001** limits the exception to the planning gate
 in [architecture_review.py](architecture_review.py). It compares the whole
@@ -1681,3 +1746,21 @@ An aborted merge must leave the checkout free of merge state. If another
 writer advances HEAD during the abort, return `target_changed` and ask the
 owner to verify the new head. A failed recovery has no authority to reset
 another writer's commit, index or files.
+
+## Delivery replay
+
+[same_delivery_commit](branch_synchronization.py) uses Git without replacement
+objects to verify full commit IDs and compare trees, Task trailers and ordered parents for ordinary and
+two-parent delivery commits. [delivery_evidence_is_current](../task_rollup.py)
+requires the original Feature target and a clean Task checkout. Restart reads
+the queued receipt again. Missing objects or changed content require renewed
+validation. See `cascade-workspace-code`.
+
+```mermaid
+flowchart LR
+    Retry --> Heads{Clean and target current?}
+    Heads -->|yes| Proof{Exact source or equivalent tree and parents?}
+    Proof -->|yes| Queue[Reuse original queued receipt]
+    Heads -->|no| Wait[Resolve checkout or refresh validation]
+    Proof -->|no| Wait
+```

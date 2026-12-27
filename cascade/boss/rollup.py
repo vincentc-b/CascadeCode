@@ -62,6 +62,7 @@ def try_complete_feature(
     root: Path | None = None,
     review_merged: bool = False,
     review_generation: int | None = None,
+    stacked_review: dict | None = None,
 ) -> bool:
     """Complete the feature when all rollup gates pass; otherwise return False with no side effects."""
 
@@ -80,6 +81,7 @@ def try_complete_feature(
             review_merged=review_merged,
             review_generation=review_generation,
             repair_postcheck=repair_postcheck,
+            stacked_review=stacked_review,
         )
 
 
@@ -90,6 +92,7 @@ def _try_complete_feature(
     review_merged: bool = False,
     review_generation: int | None = None,
     repair_postcheck: dict[str, object] | None = None,
+    stacked_review: dict | None = None,
 ) -> bool:
     """Locked Feature closeout implementation."""
 
@@ -134,6 +137,11 @@ def _try_complete_feature(
         board=board,
         review_generation=review_generation if review_merged else None,
     )
+    if stacked_review is not None and (
+        feature_meta.status != "completed" or feature_meta.path.parent.name != "3_completed"
+        or not feature_meta.parent or not review_merged
+    ):
+        return False
     if obligation.reason == "exact_completed_task_delivery":
         return False
     if (
@@ -152,7 +160,8 @@ def _try_complete_feature(
         if review_merged and feature_meta.parent:
             _record_satisfied_repair(feature_id, obligation, repo)
             _complete_verified_repair_source(feature_id, repo)
-            _emit_feature_completed(feature_id, feature_meta.parent, repo)
+            if not _emit_feature_completed(feature_id, feature_meta.parent, repo, stacked_review):
+                return False
             _retire_feature_worktree(
                 feature_id,
                 feature_meta.parent,
@@ -420,19 +429,31 @@ def feature_completed_recorded(
     )
 
 
-def _emit_feature_completed(feature_id: str, epic_id: str, repo: Path) -> None:
-    if feature_completed_recorded(feature_id, epic_id, root=repo):
-        return
-    append_event(
-        epic_id,
-        Event(
-            type="FeatureCompleted",
-            ts=datetime.now(timezone.utc),
-            payload={"feature_id": feature_id},
-            dest=epic_id,
-        ),
-        root=repo,
-    )
+def _emit_feature_completed(
+    feature_id: str, epic_id: str, repo: Path, stacked_review: dict | None = None,
+) -> bool:
+    from cascade.review import _load, _registry_write_lock, stacked_release_current
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    trunk = locate_trunk(repo)
+    with _registry_write_lock(trunk):
+        current = _load(trunk).get(feature_id, {})
+        if current.get("stacked_acceptance") or stacked_review is not None:
+            if current != stacked_review or not stacked_release_current(current, epic_id, trunk):
+                return False
+        if feature_completed_recorded(feature_id, epic_id, root=repo):
+            return True
+        append_event(
+            epic_id,
+            Event(
+                type="FeatureCompleted",
+                ts=datetime.now(timezone.utc),
+                payload={"feature_id": feature_id},
+                dest=epic_id,
+            ),
+            root=repo,
+        )
+        return True
 
 
 def _retire_feature_worktree(

@@ -121,6 +121,14 @@ def dispatch_feature(
         meta = attempt_evidence.get("meta")
         from cascade.feature.readiness_evidence import record_feature_dispatch_result
 
+        # A replay after activation must not erase the original admission.
+        if (
+            result.reason == "bad_state"
+            and isinstance(meta, WorkMeta)
+            and meta.tier == "feature"
+            and meta.status == "active"
+        ):
+            return result
         record_feature_dispatch_result(
             work_id,
             root=repo,
@@ -726,8 +734,15 @@ def _dispatch_task(
     if meta.status == "blocked":
         from cascade.task.execution import execution_view
         from cascade.feature.recovery import recovery_status
+        from cascade.task_rollup import pending_task_merges, queued_delivery_evidence
 
         execution = execution_view(work_id, root=root) or {}
+
+        if work_id in pending_task_merges(root) and queued_delivery_evidence(work_id, root=root):
+            return _fail(
+                "bad_state",
+                detail=f"{meta.parent}: reconcile queued delivery for {work_id} before retrying execution",
+            )
         if retry_attempt is not None and int(execution.get("attempt") or 0) != retry_attempt:
             return _fail("not_retryable")
         if (
@@ -846,7 +861,10 @@ def _dispatch_task(
             check=True,
         ).stdout.strip()
         if branch != integration_branch("task", work_id):
-            return _fail("task_worktree_branch_mismatch")
+            return _fail(
+                "task_worktree_branch_mismatch",
+                detail=f"{meta.parent}: restore task/{work_id} at {task_wt.path} before retry",
+            )
         status = subprocess.run(
             ["git", "status", "--porcelain", "--untracked-files=all"],
             cwd=task_wt.path,

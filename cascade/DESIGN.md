@@ -1327,6 +1327,53 @@ integration into the Epic. [Boss's delivery gate](boss/DESIGN.md#child-completio
 still requires current merge and intended-target proof. The original review
 identity remains the reference for subsequent observation.
 
+`REQ-STACK-RECOVERY-001`: Recovery of an accepted dependent review retains its
+original URL, source branch and exact source commit, original target, accepted
+merge commit and review generation. A fresh observation of that same forge
+review must agree with those pins before a native target move can be admitted.
+The observed target commit, current required-check identity and exact accepted
+merge result are separate evidence. A deleted predecessor ref does not erase an
+accepted merge; immutable Git objects and the retained receipt can establish
+ancestry when the ref is absent. Missing objects, a contradictory receipt or an
+unavailable forge observation hold the original action with a typed prerequisite.
+
+`DEC-STACK-RECOVERY-001`: Keep original identity and acceptance in the review
+registry, target selection in the existing dispatch record, and Git objects as
+physical ancestry evidence. Recovery creates no replacement predecessor ref or
+second review. [Boss](boss/DESIGN.md#delivery-and-closeout) owns release only
+after canonical Feature completion and intended-Epic integration are proven;
+[Workspace](workspace/DESIGN.md#req-workspace-stack-002) supplies physical Git
+evidence. This keeps a locally lagging completion document from becoming an
+unverified acceptance shortcut.
+
+The native `cascade-teams-code` view links
+[`review_target_branch`](stacked_dispatch.py) and
+[`reconcile_stacked_native_retargeting`](stacked_dispatch.py) to selection and
+replay. [`_verified_unpublished_target`](stacked_dispatch.py) checks the Epic head and
+repeats the predecessor observation before saving. The dispatch record pins
+the accepted merge and both observed heads. [`ensure_feature_review`](review.py)
+checks these pins again after publication preparation. A changed head or route
+requires another observation before either branch can be pushed. Native moves preserve
+`original_target_branch` in the registry before clearing the dispatch dependency.
+A retry after an interrupted dispatch write rechecks the same review.
+
+```mermaid
+flowchart LR
+    Review --> Route{Current source and base?}
+    Route -->|native Epic| Registry[Guard registry update] --> Dispatch[Mirror base]
+    Route -->|merged on predecessor| Objects[Verify stack commits] --> Receipt[Pin acceptance]
+    Route -->|changed| Wait[Refresh identity] --> Review
+    Objects -->|unavailable| Wait
+    Receipt --> Integration[Verify predecessor and Epic before closeout]
+```
+
+The [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+place the route comparison in `cascade-boss-code` and the forge observation in
+`cascade-watchdog-code`. [Stacked recovery tests](../tests/test_stacked_review_recovery.py)
+and [review generation tests](../tests/feature/test_review_generations.py) are
+the inspectable behavior references.
+
 ```mermaid
 sequenceDiagram
     participant Team as Owning team
@@ -1363,6 +1410,17 @@ Epic, accepted merge, matching post-merge checks, source ancestry of the merge
 and merge ancestry of both observed targets. The local Epic commit must have
 one canonical completed predecessor document owned by this Epic.
 
+**REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
+to bind open reviews to their original local Feature branches. One declared
+head must contain every open predecessor and, for mixed stacks, the Epic head.
+Equal competing heads cannot identify a unique owner. After activation,
+[Workspace](workspace/DESIGN.md#req-workspace-stack-001) repeats the coverage
+proof against the persisted selection before accepting lifecycle movement.
+If two predecessors advance independently, the selected branch must incorporate
+the other head before the dependent can retry. The Feature team receives the
+observed dependency heads with the refusal so it can identify the missing ancestry.
+The native cascade-teams-code view links dispatch to its implementation.
+
 **DEC-STACK-REVIEW-001** performs network observation outside the selection
 write and rechecks the dispatch choice, review state and local head under the
 lifecycle lock. Only the dependent selection moves. The predecessor registry
@@ -1393,3 +1451,7 @@ sequenceDiagram
         S-->>A: Preserve selection and report prerequisite
     end
 ```
+
+## Stack publication recovery
+
+The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.

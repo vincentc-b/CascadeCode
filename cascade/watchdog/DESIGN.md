@@ -736,6 +736,41 @@ only after the refreshed evidence is persisted. Confirmed conflict material
 also includes the local owner heads, so an unadmitted stale observation cannot
 deduplicate a materially newer repair. The Feature admission gate independently
 checks exact local pins and ancestry; a dirty or divergent checkout still waits.
+
+`REQ-WATCHDOG-STACK-OBSERVATION-001`: A stacked review observation binds the
+original URL and source, current review generation, live target ref and commit,
+and current required-check results before the evidence writer can refresh a
+route. A moved target or changed source between observation and registry write
+keeps a typed wait; a prior green source pair cannot satisfy the new target or
+the accepted merge CI. Restart reobserves the same original review and joins
+the retained registry generation. [Boss](../boss/DESIGN.md#delivery-and-closeout)
+owns intended-Epic integration and completion; Watchdog publishes observations
+without inventing acceptance.
+
+`DEC-WATCHDOG-STACK-OBSERVATION-001`: Keep the refresh in
+[`reconcile_open_review_health`](../review_health.py) and the compare-and-set
+[`record_feature_review_evidence`](../review.py) writer. The existing registry
+is the durable replay boundary. The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links these functions to forge snapshots and exact post-merge checks;
+[review-health tests](../../tests/test_review_health.py) exercise the observation
+boundary. [`_reconcile_accepted_review_health`](../review_health.py)
+passes the polled row to the writer. Only the next evidence revision with
+matching route and acceptance pins can reuse that snapshot for Boss replay.
+[`_merged_health_outcome`](../review_health.py) exposes a durable wait before
+retirement.
+
+```mermaid
+flowchart TD
+    Poll[Poll original review] --> CAS{Generation and evidence revision match?}
+    CAS -->|yes| Join[Join exact merge checks and sibling observations]
+    CAS -->|no| Wait[Refresh on next sweep]
+    Join --> Gate{Boss integration and canonical closure proven?}
+    Gate -->|no| Hold[Report registry prerequisite]
+    Hold --> Wait
+    Wait --> Poll
+    Gate -->|yes| Done[Observe completion on intended Epic]
+```
+
 [The registry evidence writer](../review.py) calls
 `_observe_external_merge` for an advanced merged source, with proof of the
 merge parents and reachability. The native Watchdog Code view exposes that
@@ -1179,3 +1214,17 @@ the failed admission. The [automation sweep](../automation.py) rechecks
 topology before repeating provider discovery for the same refusal. A changed
 result returns to normal dispatch under the lifecycle lock. The waiting
 Feature cannot prevent the sweep from considering independent work.
+
+## Delivery replay
+
+Under the lifecycle lock [dispatch_feature](dispatch.py) records the admitted
+board, approval, dependency, review, provider and base evidence through
+[record_dispatch_attempt](../feature/readiness_evidence.py). Repeated observations
+with complete current identities retain the attempt ID. The existing stacked
+selection binds the predecessor before checkout creation. [dispatch_task](dispatch.py)
+checks parent, lease, retry attempt and planning gates before emitting work.
+An active owner prevents a second boot. See `cascade-watchdog-code`.
+
+## Stack publication recovery
+
+[reconcile_team_delivery](team_delivery.py) rotates bounded owners. After checkout and writer checks, [_observe](team_delivery.py) in cascade-watchdog-code compares the unpublished stack snapshot with current local heads. Drift yields a passive wait with the observed target and prerequisite. A fresh observation on the next sweep uses the original delivery gates.

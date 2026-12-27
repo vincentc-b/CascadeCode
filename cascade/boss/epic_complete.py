@@ -107,6 +107,7 @@ def _epic_close_blocker(
         return EpicCompleteResult(ok=False, reason="wrong_tier")
     from cascade.review import (
         _load, _proven_acceptance, feature_delivery_satisfies_integration, feature_delivery_views,
+        stacked_release_current,
     )
     from cascade.workspace.integration_worktree import locate_trunk
 
@@ -130,6 +131,8 @@ def _epic_close_blocker(
             fid for fid in reviewed
             if not feature_delivery_satisfies_integration(views[fid])
             or not _proven_acceptance(registered[fid], trunk)
+            or (registered[fid].get("stacked_acceptance")
+                and not stacked_release_current(registered[fid], epic_id, trunk))
         )
     if repair_blocker:
         return replace(

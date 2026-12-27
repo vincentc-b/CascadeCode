@@ -334,6 +334,11 @@ def test_exact_candidate_receipt_is_shared_by_acceptance_and_fenced_on_drift(
     assert review.record_exact_candidate_proof(
         "feat_001", "review:12", "validator:12", material, root=root
     )
+    with monkeypatch.context() as replay:
+        replay.setattr(review, "_save", lambda *_: pytest.fail("duplicate proof write"))
+        assert review.record_exact_candidate_proof(
+            "feat_001", "review:12", "validator:12", material, root=root
+        )
     current = review.review_record_for_feature("feat_001", root=root)
     assert current is not None
     snapshot = {

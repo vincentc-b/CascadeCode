@@ -1918,7 +1918,7 @@ def require_planning_architecture(
             plan_revision = read_doc_resolved(work_id, root=project.tracking.root).sha
         except BoardError as exc:
             raise ArchitectureProposalError(
-                "architecture_plan_unavailable", "Resolve the current Feature plan before starting a Task."
+                "architecture_plan_unavailable", "Resolve the current owning plan before starting a Task."
             ) from exc
     units = [unit for unit in store.units_affecting(work_id) if unit.owner_work_id == work_id]
     if not units:
@@ -1934,9 +1934,7 @@ def require_planning_architecture(
         and store.get_invalidation_reasons(unit.review_unit_id) == ("artifact_changed",)
     )
     restored = unit.plan.revision != plan_revision
-    if (restored and not work_id.startswith("feat_")) or (
-        unit.status not in {"staged", "reviewed", "approved"} and not delivered_staleness
-    ):
+    if unit.status not in {"staged", "reviewed", "approved"} and not delivered_staleness:
         raise ArchitectureProposalError(
             "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
         )
@@ -1945,16 +1943,19 @@ def require_planning_architecture(
         # compare an equivalent plan against its current owning checkout.
         repo = _repository(project, unit.plan.repository_role, unit.plan.repository_key)
         try:
-            _require_commit(repo.root, plan_revision, "current Feature plan")
-            _verify_digest(_git_blob(repo, plan_revision, unit.plan.path, "Feature plan"),
+            _require_commit(repo.root, plan_revision, "current owning plan")
+            _verify_digest(_git_blob(repo, plan_revision, unit.plan.path, "owning plan"),
                            unit.plan.content_digest)
         except WorkspaceError as exc:
             raise ArchitectureProposalError(
-                "architecture_proposal_stale", "Publish architecture evidence for the current plan revision."
+                "architecture_proposal_stale",
+                f"{work_id}: verify plan {plan_revision} against {unit.plan.revision} "
+                "or publish fresh architecture evidence.",
             ) from exc
     delivered_changes = _validate_store_inputs(
         store, unit, approved_epic_path=approved_epic_path,
         restored_plan=plan_revision if restored else None,
+        planning=True,
         allow_task_deliveries=work_id.startswith("feat_"),
     )
     if delivered_staleness and not (delivered_changes or restored):
@@ -2199,6 +2200,7 @@ def _validate_store_inputs(
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
     allow_task_deliveries: bool = False,
+    planning: bool = False,
     restored_plan: str | None = None,
 ) -> bool:
     try:
@@ -2210,6 +2212,7 @@ def _validate_store_inputs(
             plan_work_id=plan_work_id,
             approved_epic_path=approved_epic_path,
             allow_task_deliveries=allow_task_deliveries,
+            planning=planning,
             restored_plan=restored_plan,
         )
     except WorkspaceError as exc:
@@ -2578,6 +2581,7 @@ def _validate_current_artifacts(
     plan_work_id: str | None = None,
     approved_epic_path: Path | None = None,
     allow_task_deliveries: bool = False,
+    planning: bool = False,
     restored_plan: str | None = None,
 ) -> bool:
     """Ensure every reviewed path still has its pinned bytes at the active heads."""
@@ -2608,14 +2612,13 @@ def _validate_current_artifacts(
         if restored_plan:
             from cascade.board.gitutil import last_commit_touching
 
-            if (not _is_ancestor(plan_repository.root, unit.plan.revision, restored_plan)
-                    or last_commit_touching(plan_checkout, unit.plan.path) != restored_plan
+            if (last_commit_touching(plan_checkout, unit.plan.path) != restored_plan
                     or (plan_checkout / unit.plan.path).is_symlink()
                     or subprocess.run(
                         ["git", "diff", "--cached", "--quiet", plan_head, "--", unit.plan.path.as_posix()],
                         cwd=plan_checkout,
                     ).returncode):
-                raise WorkspaceError("Feature plan is not a clean restoration on its owning branch")
+                raise WorkspaceError("Planning document is not a clean restoration on its owning branch")
         _verify_current_blob(
             plan_repository, restored_plan or unit.plan.revision, plan_head, unit.plan.path,
             unit.plan.content_digest, "review plan", checkout=plan_checkout,
@@ -2652,6 +2655,7 @@ def _validate_current_artifacts(
         delivered = _verify_current_blob(
             repository, reference.revision, current_head, reference.repository_path,
             artifact.content_digest, "architecture artifact", checkout=checkout,
+            planning=planning,
             task_merges=(task_merges if registered_plan is not None
                          and checkout == registered_plan[1] else frozenset()),
         )
@@ -2741,10 +2745,22 @@ def _verify_current_blob(
     field: str,
     *,
     checkout: Path,
+    planning: bool = False,
     task_merges: frozenset[str] = frozenset(),
 ) -> bool:
     _require_commit(repository.root, current_revision, f"current {field}")
-    if not _is_ancestor(repository.root, pinned_revision, current_revision):
+    in_lineage = _is_ancestor(repository.root, pinned_revision, current_revision)
+    if not in_lineage and planning:
+        # The store has authenticated the original pin. Compare the owning
+        # snapshot directly without granting promotion or child delivery credit.
+        if (current_revision != _head(checkout) or (checkout / path).is_symlink()
+                or subprocess.run(
+                    ["git", "diff", "--cached", "--quiet", current_revision, "--", path.as_posix()],
+                    cwd=checkout,
+                ).returncode):
+            raise WorkspaceError(f"Resolve clean {field} at {current_revision} for pin {pinned_revision}")
+        pinned_revision = current_revision
+    elif not in_lineage:
         raise WorkspaceError(f"pinned {field} revision is not in the current lineage")
     changed = subprocess.run(
         ["git", "log", "--format=%H", f"{pinned_revision}..{current_revision}", "--",

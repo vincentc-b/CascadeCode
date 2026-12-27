@@ -612,6 +612,43 @@ def test_persisted_feature_base_survives_room_settings_change(tmp_path: Path) ->
     assert inspection.state.base_branch == integration_branch("feature", "feat_001")
 
 
+    predecessor = integration_worktree_path("feature", "feat_001", trunk=root)
+    dependent = integration_worktree_path("feature", "feat_002", trunk=root)
+
+    def git(repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    original = git(dependent, "rev-parse", "HEAD")
+    before = git(predecessor, "rev-parse", "HEAD")
+    (predecessor / "product.py").write_text("changed = True")
+    git(predecessor, "add", "product.py")
+    git(predecessor, "commit", "-m", "unreviewed product")
+    refused = update_integration_branch("feat_002", root=root)
+    assert refused.reason == "product_divergence", refused
+    assert git(dependent, "rev-parse", "HEAD") == original
+    git(predecessor, "revert", "--no-edit", "HEAD")
+    assert git(predecessor, "diff", before, "HEAD") == ""
+    plan = next((predecessor / "docs/features").rglob("feat_001*.md"))
+    with plan.open("a") as stream:
+        stream.write("\nReviewed lifecycle note.\n")
+    git(predecessor, "commit", "-am", "record predecessor lifecycle evidence")
+    advanced = git(predecessor, "rev-parse", "HEAD")
+    changed_plan = str(plan.relative_to(predecessor))
+    dirty = predecessor / "unfinished.txt"
+    dirty.write_text("pending")
+    blocked = update_integration_branch("feat_002", root=root)
+    assert not blocked.ok and original in blocked.detail and advanced in blocked.detail
+    assert blocked.owner_action and dirty.read_text() == "pending"
+    assert git(dependent, "rev-parse", "HEAD") == original
+    dirty.unlink()
+    result = update_integration_branch("feat_002", root=root)
+    assert result.ok, result
+    assert git(dependent, "diff", "--name-only", original, "HEAD") == changed_plan
+    assert git(dependent, "diff", advanced, "HEAD", "--", changed_plan) == ""
+    assert git(dependent, "show", "-s", "--format=%P") == f"{original} {advanced}"
+    assert update_integration_branch("feat_002", root=root).no_op
+
+
 def test_dirty_index_blocks_update(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
@@ -819,3 +856,300 @@ def test_concurrent_writer_after_merge_abort_keeps_commit_and_edits(tmp_path, mo
     assert run(["show", "HEAD:work"], feature).stdout == "committed"
     assert (feature / "work").read_text() == "unstaged"
     assert (feature / "notes").read_text() == "untracked"
+
+
+@pytest.mark.parametrize("missing_at", [None, "initial", "pushed", "registered"])
+def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatch, missing_at) -> None:
+    """Carry a queued delivery across late stack movement and a lost forge response."""
+    from concurrent.futures import ThreadPoolExecutor
+    from unittest.mock import Mock
+
+    import cascade.review as review
+    from cascade.boss.rollup import write_closeout
+    from cascade.feature.publication import (
+        StackPublicationRefusal,
+        prepare_feature_publication,
+        validate_feature_publication,
+    )
+    from cascade.review import ensure_feature_review
+    from cascade.task.action_recovery import publication_task_receipts
+    from cascade.task.execution import mark_awaiting_merge
+    from cascade.task.git_tools import swe_commit
+    from cascade.task.worktree import get_task_run
+    from cascade.task_rollup import queue_task_merge, retry_pending_task_merges
+    from cascade.tracking import MergeRequest
+
+    kickoff = Mock()
+    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", kickoff)
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _selected_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    features = ["feat_001", "feat_002", "feat_003", "feat_004"]
+    for index, fid in enumerate(features):
+        _selected_doc(root, id=fid, title=fid, tier="feature", parent="epic_001",
+                      depends_on=features[:index])
+    assert activate_epic("epic_001", "human", root=root).ok
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    _selected_doc(root, id="task_004", title="Deliver", tier="task", parent=features[-1])
+    for fid in features[:3]:
+        approve_board_feature(root, fid)
+        assert dispatch_feature(fid, "human", root=root).ok
+        if fid != "feat_003":
+            move_doc(fid, "completed", root=root)
+            _seed_predecessor_review(root, fid)
+
+    def git(repo, *args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    first, second, join = [
+        integration_worktree_path("feature", fid, trunk=root) for fid in features[:3]
+    ]
+    original = git(join, "rev-parse", "HEAD")
+    reviews = root / ".cascade/reviews.json"
+    identity = reviews.read_bytes()
+    paths = []
+    for repo, fid in zip((first, second), features):
+        plan = next((repo / "docs/features").rglob(f"{fid}*.md"))
+        paths.append(str(plan.relative_to(repo)))
+        with plan.open("a") as stream:
+            stream.write(f"\nEvidence for {fid}.\n")
+        git(repo, "commit", "-am", "advance lifecycle")
+    earlier = git(first, "rev-parse", "HEAD")
+    later = git(second, "rev-parse", "HEAD")
+    refusal = update_integration_branch("feat_003", root=root)
+    assert refusal.reason == "uncovered_dependency", refusal
+    assert earlier in refusal.detail and later in refusal.detail
+    assert git(join, "rev-parse", "HEAD") == original
+    git(second, "merge", "--no-edit", earlier)
+    covering = git(second, "rev-parse", "HEAD")
+    def tree(revision, repo=join):
+        return dict(line.split("\t", 1)[::-1] for line in git(repo, "ls-tree", "-r", revision).splitlines())
+
+    expected = tree(original)
+    incoming = tree(covering)
+    for path in paths:
+        expected[path] = incoming[path]
+    result = update_integration_branch("feat_003", root=root)
+    assert result.ok, result
+    assert tree("HEAD") == expected
+    assert git(join, "branch", "--show-current") == "feat/feat_003"
+    for head in (original, earlier, later, covering):
+        git(join, "merge-base", "--is-ancestor", head, "HEAD")
+    assert sorted(git(join, "diff", "--name-only", original, "HEAD").splitlines()) == sorted(paths)
+    assert list_board(join).by_id["feat_003"].depends_on == features[:2]
+    assert reviews.read_bytes() == identity
+    assert update_integration_branch("feat_003", root=root).no_op
+
+    move_doc("feat_003", "completed", root=root)
+    _seed_predecessor_review(root, "feat_003")
+    identities = reviews.read_bytes()
+    approve_board_feature(root, "feat_004")
+    assert dispatch_feature("feat_004", "human", root=root).ok
+    final = integration_worktree_path("feature", "feat_004", trunk=root)
+    assert dispatch_task("task_004", "human", root=root).ok
+    run = get_task_run("task_004")
+    (run.worktree / "result.py").write_text("VALUE = 4\n")
+    swe_commit("deliver result", task_id="task_004", task_run=run, root=root)
+    delivered = git(final, "rev-parse", "HEAD")
+    plan = next((join / "docs/features").rglob("feat_003*.md"))
+    with plan.open("a") as stream:
+        stream.write("\nFinal review evidence.\n")
+    git(join, "commit", "-am", "record review")
+    base = git(join, "rev-parse", "HEAD")
+    expected_tree = tree(delivered, final)
+    relative = str(plan.relative_to(join))
+    expected_tree[relative] = tree(base)[relative]
+
+    def blocked(reason):
+        before = git(final, "status", "--porcelain"), git(final, "diff"), git(root, "show-ref")
+        result = update_integration_branch("feat_004", root=root)
+        assert not result.ok and result.reason == reason, result
+        assert delivered in result.detail and git(join, "rev-parse", "HEAD") in result.detail
+        assert "feat_004" in result.owner_action and result.owner_action.partition(": ")[2]
+        assert before == (git(final, "status", "--porcelain"), git(final, "diff"), git(root, "show-ref"))
+
+    reviews.unlink()
+    blocked("missing_authority")
+    reviews.write_bytes(identities)
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.workspace.branch_synchronization._graph_has_inflight_turn",
+                      lambda owner, *args, **kwargs: owner == "feat_003")
+        blocked("busy")
+    (join / "README.md").write_text("local edits")
+    blocked("local_changes")
+    git(join, "restore", "README.md")
+    (join / "result.py").write_text("conflict")
+    git(join, "add", "result.py")
+    git(join, "commit", "-m", "conflicting product")
+    blocked("product_divergence")
+    git(join, "revert", "--no-edit", "HEAD")
+    base = git(join, "rev-parse", "HEAD")
+    result = update_integration_branch("feat_004", root=root)
+    assert result.ok, result
+    assert tree("HEAD", final) == expected_tree
+    assert list_board(final).by_id["feat_004"].depends_on == features[:3]
+    assert reviews.read_bytes() == identities
+    mark_awaiting_merge("task_004", root=root)
+    evidence = dict(task_id="task_004", deliverable_sha=git(run.worktree, "rev-parse", "HEAD"),
+                    feature_base_sha=git(final, "rev-parse", "HEAD"))
+    queue_task_merge("task_004", root=root, delivery_evidence=evidence)
+
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    with monkeypatch.context() as paused:
+        paused.setattr(review, "ensure_feature_review", lambda *args, **kwargs: None)
+        assert retry_pending_task_merges(root) == ["task_004"]
+    assert publication_task_receipts(["task_004"], root=root)["task_004"] == evidence
+    write_closeout("feat_004", "Delivered result.py.", root=final)
+    expected_tree = tree("feat/feat_004", root)
+    assert expected_tree[relative] == tree(base)[relative]
+    assert git(root, "show", "feat/feat_004:result.py") == "VALUE = 4"
+
+    remote = tmp_path / "forge.git"
+    git(root, "init", "--bare", str(remote))
+    git(root, "remote", "add", "origin", str(remote))
+    git(remote, "config", "core.logAllRefUpdates", "true")
+    git(join, "push", "origin", "feat/feat_003")
+    prior_tips = git(root, "reflog", "show", "--format=%H", "feat/feat_004")
+    opened = []
+
+    def create(repo, **kwargs):
+        opened.append(MergeRequest("https://example.test/review/4", "4", "github",
+                                   kwargs["source_branch"], kwargs["target_branch"], False))
+        raise OSError("lost forge response")
+
+    monkeypatch.setattr(review, "create_merge_request", create)
+    monkeypatch.setattr(review, "find_merge_request", lambda *args, **kwargs: next(iter(opened), None))
+    def snapshot(repo, request):
+        return {
+            "url": request.url, "state": "open",
+            "source_branch": request.source_branch, "target_branch": request.target_branch,
+            "source_revision": git(remote, "rev-parse", request.source_branch),
+            "target_revision": git(remote, "rev-parse", request.target_branch),
+        }
+
+    monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+
+    def validate():
+        return validate_feature_publication(
+            "feat_004", source_root=final, source_ref="feat/feat_004",
+            base_ref="feat/feat_003", expected_task_ids=["task_004"],
+        )
+
+    def check_receipt_refusal():
+        ledger = root / ".cascade/executions.json"
+        original = ledger.read_bytes()
+        source = git(final, "rev-parse", "HEAD")
+        registry = reviews.read_bytes()
+        registry_stat = reviews.stat()
+        local_refs = git(root, "show-ref")
+        remote_refs = git(remote, "show-ref")
+        requests = list(opened)
+        invalid = "invalid_completed_task_receipt task_004"
+        changed = invalid if missing_at == "initial" else "task_receipts_changed"
+        operations = [lambda: prepare_feature_publication("feat_004", root=root), validate]
+        # A registered review lookup only returns the stored identity.
+        if missing_at != "registered":
+            operations.append(lambda: ensure_feature_review("feat_004", root=root))
+
+        for replacement, reason in (
+            (None, invalid),
+            (dict(evidence, task_id="task_wrong"), invalid),
+            (dict(evidence, deliverable_sha="invalid-sha"), invalid),
+            (dict(evidence, deliverable_sha=base), changed),
+        ):
+            payload = json.loads(original)
+            metadata = payload["actions"]["task_004:queued_merge"]["metadata"]
+            if replacement is None:
+                del metadata["final_validation"]
+            else:
+                metadata["final_validation"] = replacement
+            operator_bytes = json.dumps(payload, indent=2).encode() + b"\n"
+            ledger.write_bytes(operator_bytes)
+            for operation in operations:
+                with pytest.raises(StackPublicationRefusal) as caught:
+                    operation()
+                refusal = caught.value
+                assert refusal.owner == "feat_004"
+                assert (refusal.source_head, refusal.target_head) == (source, base)
+                assert refusal.prerequisite == (
+                    "reconcile the selected predecessor and verify the original review and Task receipts"
+                )
+                assert str(refusal) == (
+                    f"feat_004: {reason} source={source} target={base}; {refusal.prerequisite}"
+                )
+                assert refusal.reason == reason
+                assert ledger.read_bytes() == operator_bytes
+                assert git(root, "show-ref") == local_refs
+                assert git(remote, "show-ref") == remote_refs
+                assert reviews.read_bytes() == registry
+                assert reviews.stat() == registry_stat
+                assert opened == requests
+                kickoff.assert_not_called()
+        ledger.write_bytes(original)
+
+    kickoff.reset_mock()
+    if missing_at == "initial":
+        check_receipt_refusal()
+
+    history = prepare_feature_publication("feat_004", root=root)
+    assert history.base_sha == base and history.task_ids == ("task_004",)
+    assert tree("feat/feat_004", root) == expected_tree
+
+    pin = "refs/cascade/publication-recovery/feat_004-stack"
+    saved = git(root, "rev-parse", pin)
+    assert json.loads(git(root, "cat-file", "blob", saved))["evidence"]["receipts"] == {"task_004": evidence}
+
+    def check_restart():
+        ledger = root / ".cascade/executions.json"
+        original = ledger.read_bytes()
+        payload = json.loads(original)
+        metadata = payload["actions"]["task_004:queued_merge"]["metadata"]
+        for replacement in (None, dict(evidence, deliverable_sha=base)):
+            if replacement is None:
+                metadata.pop("final_validation")
+            else:
+                metadata["final_validation"] = replacement
+            ledger.write_text(json.dumps(payload))
+            with pytest.raises(StackPublicationRefusal):
+                prepare_feature_publication("feat_004", root=root)
+            assert git(root, "rev-parse", pin) == saved
+            assert git(final, "rev-parse", "HEAD") == history.tip_sha
+        ledger.write_bytes(original)
+        git(join, "commit", "--allow-empty", "-m", "advance target")
+        with pytest.raises(StackPublicationRefusal, match="target_changed"):
+            prepare_feature_publication("feat_004", root=root)
+        git(join, "reset", "--hard", base)
+        assert prepare_feature_publication("feat_004", root=root) == history
+
+    check_restart()
+    with pytest.raises(OSError, match="lost forge response"):
+        ensure_feature_review("feat_004", root=root)
+    assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
+    if missing_at == "pushed":
+        check_receipt_refusal()
+        assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
+    check_restart()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        retries = [pool.submit(prepare_feature_publication, "feat_004", root=root) for _ in range(2)]
+        assert [retry.result() for retry in retries] == [history, history]
+    assert git(root, "rev-parse", pin) == saved
+    for _ in range(2):
+        assert ensure_feature_review("feat_004", root=root) == opened[0]
+    if missing_at == "registered":
+        registered = reviews.stat()
+        check_receipt_refusal()
+        assert prepare_feature_publication("feat_004", root=root).tip_sha == history.tip_sha
+        assert validate() == history
+        assert ensure_feature_review("feat_004", root=root) == opened[0]
+        assert git(root, "rev-parse", pin) == saved
+        assert reviews.stat() == registered
+
+    assert git(root, "reflog", "show", "--format=%H", "feat/feat_004") == history.tip_sha + "\n" + prior_tips
+    assert git(remote, "reflog", "show", "--format=%H", "feat/feat_004") == history.tip_sha
+    kickoff.assert_not_called()
+    assert len(opened) == 1
+    assert opened[0].target_branch == "feat/feat_003"
+    assert tree("feat/feat_004", remote) == expected_tree
+    assert publication_task_receipts(["task_004"], root=root)["task_004"] == evidence
+    for fid, record in json.loads(identities).items():
+        assert json.loads(reviews.read_bytes())[fid] == record

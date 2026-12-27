@@ -191,6 +191,7 @@ def enqueue_validated_delivery(task_id: str, *, root: Path) -> bool:
     repo = Path(root).resolve()
     from cascade.task_rollup import (
         delivery_evidence_is_current,
+        pending_task_merges,
         queued_delivery_evidence,
     )
 
@@ -200,7 +201,8 @@ def enqueue_validated_delivery(task_id: str, *, root: Path) -> bool:
     ):
         invalidate_validated_delivery(task_id, root=repo)
         return False
-    _enqueue_validated_delivery(task_id, run, root=repo, evidence=evidence)
+    if task_id not in pending_task_merges(repo):
+        _enqueue_validated_delivery(task_id, run, root=repo, evidence=evidence)
     return True
 
 
@@ -239,7 +241,9 @@ def _enqueue_validated_delivery(
         "feature_base_sha": feature_base_sha,
     }
     if evidence is not None:
-        if evidence != current:
+        from cascade.task_rollup import delivery_evidence_is_current
+
+        if evidence != current and not delivery_evidence_is_current(task_id, evidence, root=root):
             raise RuntimeError(f"stale final validation evidence for {task_id}")
         current = evidence
     from cascade.task_rollup import queue_task_merge
