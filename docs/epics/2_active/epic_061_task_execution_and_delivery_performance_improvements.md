@@ -155,6 +155,10 @@ The middle three features have distinct ownership but share receipt/generation c
 
 - 2026-12-01 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-27 · Epic Architect · **Decision log**
+  Chose Measure first, then separate recovery, reuse and acceptance ownership, followed by independent integrated verification..
+  Rationale: The baseline proves narrow improvements but not whole-journey gains. Five scoped Features preserve attribution, avoid competing parent implementation and retain the brief's independent acceptance boundary.
+  Honors: Success criteria 1–5; required mock end-to-end regressions; cross-module constraints..
 ## Amendment log
 
 - 2026-12-25 · Task history discovery now uses one Git walk. Background sweeps skip verified completed direct deliveries even when checkouts remain registered. Execution records distinguish check setup, command time, SWE sessions and the latest merge wait. The War Room exposes attempt history and a per-Feature summary. Full workflow measurements, policy-safe reuse and independent acceptance remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
