@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "epic_id": "epic_061",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_ec7963d2988125b43d618514fcf1dd4d705dfe58dcccc0cfee79075c2e5ca99e",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:338c43d1214ff591f7ba386813ec02cd7ec80d1133dd46604e51f1043d0d5972",
+      "recipe_revision": "sha256:59d4996f9a7d448128365ceed174b26341f299b7afca28bcadfb772bcfd602b0",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,hashlib; d=m.distribution('\"'\"'PyYAML'\"'\"'); assert d.version=='\"'\"'6.0.3'\"'\"'; p=d.locate_file('\"'\"'pyyaml-6.0.3.dist-info/RECORD'\"'\"'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='\"'\"'a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3'\"'\"''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:09.182994+00:00",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    }
+  ],
+  "snapshots": []
+}
