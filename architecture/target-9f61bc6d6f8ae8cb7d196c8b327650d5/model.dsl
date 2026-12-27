@@ -7024,7 +7024,7 @@ code_teams_history_refusal = element "TerminalHistoryRefusal" "Dataclass" "Carry
     }
 }
 
-code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Joins fresh accepted identity, exact resolution receipt, merge-SHA green CI, first-parent board proof, clean owner, equal local and remote trunk heads and matching Epic document before persisting verified closure." {
+code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Preserves accepted evidence on failed recheck and joins fresh accepted identity, exact resolution receipt, merge-SHA green CI, first-parent board proof, clean owner, equal local and remote trunk heads and matching Epic document before persisting verified closure." {
     properties {
         "cascade.semanticId" "element.code.boss.merged-epic"
         "cascade.parent" "element.component.boss"
@@ -8409,7 +8409,7 @@ code_watchdog_team_delivery = element "reconcile_team_delivery" "Function" "Fair
     }
 }
 
-code_watchdog_team_observe = element "_observe" "Function" "Joins the owner, cursor, delivered child handoffs and independently rechecked retired obligations before observing closeout." {
+code_watchdog_team_observe = element "_observe" "Function" "Checks unpublished Epic trunk ancestry through postcheck, reads published Epic acceptance from its own review generation and joins owner, cursor, child handoffs and retired obligations." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-observe"
         "cascade.parent" "element.component.watchdog"
@@ -9456,7 +9456,7 @@ code_workspace_checkout_apply = element "_apply_authorized" "Function" "Reopen p
     }
 }
 
-code_boss_current_epic_acceptance = element "_current_accepted_epic_review" "Function" "Re-observe the original forge route, accepted merge and exact CI after local application or retirement." {
+code_boss_current_epic_acceptance = element "_current_accepted_epic_review" "Function" "Recheck the original route, outer merge SHA, nested source identity, target and exact merge checks after synchronization or retirement." {
     properties {
         "cascade.semanticId" "element.code.boss.current-epic-acceptance"
         "cascade.parent" "element.component.boss"
