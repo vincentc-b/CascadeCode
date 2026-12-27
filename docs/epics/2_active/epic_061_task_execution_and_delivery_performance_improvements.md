@@ -9,6 +9,7 @@ children:
 - feat_061_002
 - feat_061_003
 - feat_061_004
+- feat_061_005
 depends_on: []
 owners:
 - epic_manager
@@ -87,6 +88,7 @@ Reuse existing Cascade execution records, queued delivery actions, recovery budg
 To be identified during epic planning.
 
 ## Feature breakdown
+- feat_061_005
 - feat_061_004
 - feat_061_003
 - feat_061_002
