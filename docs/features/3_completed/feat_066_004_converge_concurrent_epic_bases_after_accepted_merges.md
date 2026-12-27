@@ -2,7 +2,7 @@
 id: feat_066_004
 title: Converge concurrent Epic bases after accepted merges
 tier: feature
-status: active
+status: completed
 parent: epic_066
 children:
 - task_066_004_001
