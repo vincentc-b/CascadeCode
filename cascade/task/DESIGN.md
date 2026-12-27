@@ -46,6 +46,15 @@ after restart. Historical or sessionless evidence with no valid endpoint is
 existing consumers, while stage rows carry overlap provenance so they are not
 summed as independent elapsed time.
 
+[`journey_observations_enabled`](execution.py) is the narrow measurement
+boundary. Journey observation is enabled by default and by the explicit
+`CASCADE_TASK_JOURNEY_OBSERVATIONS=enabled` value. The explicit `disabled`
+value suppresses additive dispatch, provider, tool/wrapper, validation-stage,
+Git, review/merge and render observation work. It does not suppress the tool or
+provider call, lifecycle and validation state, authorization checks, delivery
+handoff, or immutable attempt fencing. Re-enabling observation after restart
+therefore still rejects a completion carrying an earlier attempt identity.
+
 [`invoke_tool`](graph.py) measures the registered tool call and its graph
 checkpoint/message persistence separately. [`record_tool_observations`](execution.py)
 attempt-fences both intervals and appends them in one ledger write. Provider
@@ -79,7 +88,8 @@ stateDiagram-v2
     [*] --> Refused: eligibility refusal
     [*] --> Queued: eligible dispatch creates attempt_id
     Queued --> Running
-    Running --> Running: bounded session/provider/tool/validation rows
+    Running --> Running: bounded session/provider/tool/validation rows when enabled
+    Running --> Running: delivery without additive rows when disabled
     Running --> Queued: same-attempt recovery
     Running --> Terminal: completion or failure
     Terminal --> Queued: redispatch creates a new attempt_id
@@ -91,8 +101,8 @@ Verification: [attempt journey tests](../../tests/task/test_execution.py) and
 interrupted, retried, sessionless, tool/persistence, long-tool-history,
 receipt/no-render, terminal restart reconciliation and late-completion paths. The native
 [`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-view links the dispatch, general stage and batched tool writers to their real
-source declarations.
+view links the measurement setting, dispatch, general stage and batched tool
+writers to their real source declarations.
 
 ## Dispatch blockers
 

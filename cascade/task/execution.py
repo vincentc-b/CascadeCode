@@ -15,7 +15,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Mapping
 
 from cascade.board_changes import board_changed
 from cascade.board.context import resolve_root
@@ -34,6 +34,7 @@ DEFAULT_STALE_AFTER = timedelta(minutes=2)
 MAX_STAGE_OBSERVATIONS = 64
 MAX_DISPATCH_OBSERVATIONS = 16
 MAX_ATTEMPT_HISTORY = 16
+JOURNEY_OBSERVATIONS_ENV = "CASCADE_TASK_JOURNEY_OBSERVATIONS"
 JOURNEY_STAGES = frozenset(
     {
         "eligibility", "queue_recovery", "session", "provider_turn",
@@ -50,6 +51,20 @@ MAX_VALIDATION_FAILURES = 3
 
 class ExecutionStoreUnavailable(RuntimeError):
     """The canonical execution ledger exists but cannot be read safely."""
+
+
+def journey_observations_enabled(
+    environ: Mapping[str, str] | None = None,
+) -> bool:
+    """Return whether additive journey observations are enabled for this process.
+
+    The default and explicit ``enabled`` value retain production behavior.  The
+    explicit ``disabled`` value is reserved for matched overhead measurement;
+    it does not alter lifecycle, authorization, delivery, or attempt identity.
+    """
+
+    values = os.environ if environ is None else environ
+    return values.get(JOURNEY_OBSERVATIONS_ENV, "enabled").strip().lower() != "disabled"
 
 
 def _path(root: Path) -> Path:
@@ -117,6 +132,8 @@ def _update_stage_aggregate(record: dict[str, Any], row: dict[str, Any]) -> None
 
 
 def _append_stage_row(record: dict[str, Any], row: dict[str, Any]) -> None:
+    if not journey_observations_enabled():
+        return
     record["stage_observations"] = _bounded_stage_append(
         record.get("stage_observations"), row
     )
@@ -202,7 +219,7 @@ def _append_record_stage(record: dict[str, Any], stage: str, *, source: str,
                          quality: StageQuality, overlap_group: str,
                          elapsed_seconds: float | None, reason: str | None = None,
                          fingerprint: str | None = None) -> None:
-    if not record.get("attempt_id"):
+    if not journey_observations_enabled() or not record.get("attempt_id"):
         return
     row = _stage_row(stage, source=source, quality=quality,
                      overlap_group=overlap_group, elapsed_seconds=elapsed_seconds,
@@ -216,6 +233,8 @@ def record_dispatch_observation(task_id: str, *, root: Path, elapsed_seconds: fl
                                 owner: str = "watchdog") -> None:
     """Retain bounded pre-attempt eligibility evidence without creating an attempt."""
 
+    if not journey_observations_enabled():
+        return
     repo = resolve_root(root)
     row = _stage_row(
         "eligibility", source="cascade.watchdog.dispatch.dispatch_task",
@@ -245,6 +264,8 @@ def record_stage_observation(
 ) -> bool:
     """Append one bounded observation only while its immutable attempt still owns it."""
 
+    if not journey_observations_enabled():
+        return False
     repo = resolve_root(root)
     row = _stage_row(stage, source=source, quality=quality,
                      overlap_group=overlap_group, elapsed_seconds=elapsed_seconds,
@@ -273,6 +294,8 @@ def record_tool_observations(
 ) -> bool:
     """Persist the tool and wrapper intervals together for one fenced completion."""
 
+    if not journey_observations_enabled():
+        return False
     repo = resolve_root(root)
     rows = (
         _stage_row(
@@ -308,6 +331,9 @@ def stage_activity(task_id: str, stage: str, *, root: Path, source: str,
                    overlap_group: str):
     """Measure a local interval and fence its completion to the opening attempt."""
 
+    if not journey_observations_enabled():
+        yield
+        return
     view = execution_view(task_id, root=root)
     attempt = int(view.get("attempt") or 0) if view else 0
     attempt_id = str(view.get("attempt_id") or "") if view else ""
@@ -436,7 +462,11 @@ def mark_queued(
             "owner_start_token": None,
         }
         dispatch_rows = previous.get("dispatch_observations")
-        if isinstance(dispatch_rows, list) and dispatch_rows:
+        if (
+            journey_observations_enabled()
+            and isinstance(dispatch_rows, list)
+            and dispatch_rows
+        ):
             promoted = dict(dispatch_rows[-1])
             promoted.update(attempt=record["attempt"], attempt_id=record["attempt_id"])
             _append_stage_row(record, promoted)
@@ -474,12 +504,13 @@ def mark_running(
                 "owner_start_token": _process_start_token(os.getpid()),
             }
         )
-        queue_elapsed = _wall_elapsed(record.get("queued_at"), current)
-        _append_record_stage(
-            record, "queue_recovery", source="cascade.task.execution.mark_running",
-            quality="estimated" if queue_elapsed is not None else "unknown",
-            overlap_group="task_elapsed", elapsed_seconds=queue_elapsed,
-        )
+        if journey_observations_enabled():
+            queue_elapsed = _wall_elapsed(record.get("queued_at"), current)
+            _append_record_stage(
+                record, "queue_recovery", source="cascade.task.execution.mark_running",
+                quality="estimated" if queue_elapsed is not None else "unknown",
+                overlap_group="task_elapsed", elapsed_seconds=queue_elapsed,
+            )
         record.pop("validation_started_at", None)
         record.pop("merge_wait_started_at", None)
         record.pop("merge_blocker", None)
@@ -502,16 +533,17 @@ def mark_awaiting_merge(
             return
         first_wait_observation = not record.get("merge_wait_started_at")
         record.setdefault("merge_wait_started_at", _iso(current))
-        if first_wait_observation:
+        if first_wait_observation and journey_observations_enabled():
             _append_record_stage(
                 record, "review_merge_wait",
                 source="cascade.task.execution.mark_awaiting_merge", quality="unknown",
                 overlap_group="task_elapsed", elapsed_seconds=None,
                 reason="awaiting_review_or_merge",
             )
-        _reconcile_render_observation(
-            record, _task_render_receipt(repo, task_id, record)
-        )
+        if journey_observations_enabled():
+            _reconcile_render_observation(
+                record, _task_render_receipt(repo, task_id, record)
+            )
         record.update(
             phase="awaiting_merge",
             heartbeat_at=_iso(current),
@@ -530,6 +562,8 @@ def _reconcile_render_observation(
 ) -> bool:
     """Insert one render receipt or replace its persisted pending observation."""
 
+    if not journey_observations_enabled():
+        return False
     fingerprint = receipt.get("fingerprint")
     rows = record.get("stage_observations")
     if not isinstance(rows, list):
@@ -568,7 +602,10 @@ def reconcile_render_completion(
 ) -> int:
     """Reconcile a terminal scheduler operation with its recorded Task attempt."""
 
-    if not _SAFE_REFERENCE.fullmatch(operation_id):
+    if (
+        not journey_observations_enabled()
+        or not _SAFE_REFERENCE.fullmatch(operation_id)
+    ):
         return 0
     repo = resolve_root(root)
     reconciled = 0
@@ -736,13 +773,14 @@ def mark_merge_blocked(
             owner_start_token=None,
             merge_blocker=blocker,
         )
-        merge_elapsed = _wall_elapsed(record.get("merge_wait_started_at"), current)
-        _append_record_stage(
-            record, "review_merge_wait",
-            source="cascade.task.execution.mark_merge_blocked",
-            quality="estimated" if merge_elapsed is not None else "unknown",
-            overlap_group="task_elapsed", elapsed_seconds=merge_elapsed, reason=reason,
-        )
+        if journey_observations_enabled():
+            merge_elapsed = _wall_elapsed(record.get("merge_wait_started_at"), current)
+            _append_record_stage(
+                record, "review_merge_wait",
+                source="cascade.task.execution.mark_merge_blocked",
+                quality="estimated" if merge_elapsed is not None else "unknown",
+                overlap_group="task_elapsed", elapsed_seconds=merge_elapsed, reason=reason,
+            )
         records[task_id] = record
         _write(repo, records)
         return True
@@ -787,13 +825,14 @@ def validation_activity(task_id: str, *, root: Path, preflight_started: float | 
                             quality="measured", overlap_group="validation",
                             elapsed_seconds=preflight_elapsed,
                         )
-                    row = _stage_row(
-                        "validation", source="cascade.task.git_tools.swe_run_tests",
-                        quality="measured", overlap_group="validation",
-                        elapsed_seconds=duration,
-                    )
-                    row.update(attempt=attempt, attempt_id=attempt_id)
-                    _append_stage_row(record, row)
+                    if journey_observations_enabled():
+                        row = _stage_row(
+                            "validation", source="cascade.task.git_tools.swe_run_tests",
+                            quality="measured", overlap_group="validation",
+                            elapsed_seconds=duration,
+                        )
+                        row.update(attempt=attempt, attempt_id=attempt_id)
+                        _append_stage_row(record, row)
                     _write(repo, records)
 
 
@@ -909,8 +948,11 @@ def mark_terminal(
                 "owner_start_token": None,
             }
         )
-        merge_elapsed = _wall_elapsed(record.get("merge_wait_started_at"), current)
-        if record.get("merge_wait_started_at"):
+        merge_elapsed = (
+            _wall_elapsed(record.get("merge_wait_started_at"), current)
+            if journey_observations_enabled() else None
+        )
+        if record.get("merge_wait_started_at") and journey_observations_enabled():
             _append_record_stage(
                 record, "review_merge_wait",
                 source="cascade.task.execution.mark_terminal",

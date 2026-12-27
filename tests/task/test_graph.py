@@ -375,6 +375,30 @@ def test_invoke_tool_attributes_command_and_wrapper_persistence(tmp_path: Path) 
     assert command["overlap_group"] == wrapper["overlap_group"] == "tool_invocation"
 
 
+def test_invoke_tool_still_delivers_when_journey_observations_are_disabled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from cascade.task.execution import execution_view, mark_running
+
+    monkeypatch.setenv("CASCADE_TASK_JOURNEY_OBSERVATIONS", "disabled")
+    root, task_id = _board_with_worktree(tmp_path)
+    attempt = mark_running(task_id, root=root)
+    calls = 0
+
+    def probe(**_kwargs: object) -> str:
+        nonlocal calls
+        calls += 1
+        return "delivered"
+
+    register_task_tool("probe", probe)
+    assert invoke_tool(task_id, "probe", {}, root=root, feature_id="feat_001") == "delivered"
+    assert calls == 1
+    view = execution_view(task_id, root=root)
+    assert view["attempt_id"] == attempt["attempt_id"]
+    assert view["phase"] == "running"
+    assert "stage_observations" not in view
+
+
 def test_forbidden_doc_path_surfaces_failure_not_adapter_text(tmp_path: Path) -> None:
     from tests.agent import test_swe_turn as swe_turn_tests
 

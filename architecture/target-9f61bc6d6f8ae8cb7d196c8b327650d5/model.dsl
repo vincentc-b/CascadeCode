@@ -3894,6 +3894,15 @@ code_task_execution_view = element "execution_view" "Function" "Projects executi
     }
 }
 
+code_task_journey_observation_setting = element "journey_observations_enabled" "Function" "Reads the process-scoped enabled/disabled measurement setting that gates additive journey timing without changing lifecycle, authorization, delivery, or attempt identity." {
+    properties {
+        "cascade.semanticId" "element.code.task.journey-observation-setting"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "journey_observations_enabled"
+    }
+}
+
 code_task_stage_observation = element "record_stage_observation" "Function" "Appends a redacted, bounded timing observation only while the immutable Task attempt identity still owns the completion." {
     properties {
         "cascade.semanticId" "element.code.task.stage-observation"
@@ -4420,6 +4429,24 @@ code_task_upstream_review_fence_to_dependency = code_task_upstream_review_fence 
 code_task_lease_to_execution_view = code_task_leases -> code_task_execution_view "Checks the running phase and heartbeat health" {
     properties {
         "cascade.semanticId" "relationship.code-task-lease-to-execution-view"
+    }
+}
+
+code_task_journey_setting_to_stage_observation = code_task_journey_observation_setting -> code_task_stage_observation "Gates additive attempt-stage timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-stage-observation"
+    }
+}
+
+code_task_journey_setting_to_dispatch_observation = code_task_journey_observation_setting -> code_task_dispatch_observation "Gates dispatch timing without gating dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-dispatch-observation"
+    }
+}
+
+code_task_journey_setting_to_tool_observations = code_task_journey_observation_setting -> code_task_tool_observations "Gates tool and wrapper timing without gating tool execution" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-tool-observations"
     }
 }
 

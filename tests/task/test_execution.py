@@ -8,6 +8,7 @@ from cascade.task.execution import (
     execution_views,
     execution_lease_is_live,
     heartbeat,
+    journey_observations_enabled,
     mark_queued,
     mark_awaiting_merge,
     mark_merge_blocked,
@@ -270,6 +271,81 @@ def test_stage_observations_are_bounded_attributed_and_attempt_fenced(tmp_path):
     )
     assert second["attempt_id"] != first["attempt_id"]
     assert len(execution_view("task_001", root=root).get("stage_observations", [])) <= 1
+
+
+def test_disabled_journey_observations_preserve_lifecycle_failure_and_restart(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    from cascade.agent.provider_metering import begin_provider_stage
+    from cascade.task.execution import validation_activity
+    from cascade.workspace.in_flight_turn_watchdog import swe_task_turn_context
+
+    root = make_repo(tmp_path, git=False)
+    assert journey_observations_enabled({})
+    assert journey_observations_enabled({"CASCADE_TASK_JOURNEY_OBSERVATIONS": "enabled"})
+    assert not journey_observations_enabled(
+        {"CASCADE_TASK_JOURNEY_OBSERVATIONS": "disabled"}
+    )
+    monkeypatch.setenv("CASCADE_TASK_JOURNEY_OBSERVATIONS", "disabled")
+
+    record_dispatch_observation(
+        "task_001", root=root, elapsed_seconds=0.01, eligible=True
+    )
+    first = mark_queued("task_001", root=root)
+    running = mark_running("task_001", root=root)
+    assert running["attempt_id"] == first["attempt_id"]
+    with swe_task_turn_context(
+        "task_001", root=root, provider="fake", model_id="scripted"
+    ):
+        assert begin_provider_stage() is None
+    assert not record_stage_observation(
+        "task_001", "session", root=root,
+        source="cascade.task.execution.record_stage_observation",
+        quality="measured", overlap_group="swe_session", elapsed_seconds=0.01,
+        expected_attempt=first["attempt"], expected_attempt_id=first["attempt_id"],
+    )
+    assert not record_tool_observations(
+        "task_001", root=root, expected_attempt=first["attempt"],
+        expected_attempt_id=first["attempt_id"], tool_elapsed_seconds=0.01,
+        persistence_elapsed_seconds=0.001,
+    )
+    with validation_activity("task_001", root=root):
+        pass
+    try:
+        with stage_activity(
+            "task_001", "git", root=root,
+            source="cascade.task.git_tools.swe_commit", overlap_group="tool_command",
+        ):
+            raise OSError("delivery failure")
+    except OSError:
+        pass
+    mark_awaiting_merge("task_001", root=root)
+    mark_terminal("task_001", "failed", root=root, error="delivery_failure")
+    failed = execution_view("task_001", root=root)
+    assert failed["phase"] == "terminal"
+    assert failed["validation_count"] == 1
+    assert "stage_observations" not in failed
+    assert "stage_aggregates" not in failed
+    assert "dispatch_observations" not in failed
+
+    second = mark_queued("task_001", root=root)
+    assert second["attempt"] == first["attempt"] + 1
+    assert second["attempt_id"] != first["attempt_id"]
+    assert second["attempt_history"][-1]["last_error"] == "delivery_failure"
+
+    monkeypatch.setenv("CASCADE_TASK_JOURNEY_OBSERVATIONS", "enabled")
+    assert not record_stage_observation(
+        "task_001", "session", root=root,
+        source="cascade.task.execution.record_stage_observation",
+        quality="measured", overlap_group="swe_session", elapsed_seconds=0.01,
+        expected_attempt=first["attempt"], expected_attempt_id=first["attempt_id"],
+    )
+    assert record_stage_observation(
+        "task_001", "session", root=root,
+        source="cascade.task.execution.record_stage_observation",
+        quality="measured", overlap_group="swe_session", elapsed_seconds=0.01,
+        expected_attempt=second["attempt"], expected_attempt_id=second["attempt_id"],
+    )
 
 
 def test_long_tool_journey_retains_core_stage_anchors_and_counts_through_restart(tmp_path):

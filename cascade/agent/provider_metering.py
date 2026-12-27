@@ -45,6 +45,10 @@ class ProviderStageObservation:
 def begin_provider_stage() -> ProviderStageObservation | None:
     """Capture an active SWE attempt without making sessionless turns authoritative."""
 
+    from cascade.task.execution import journey_observations_enabled
+
+    if not journey_observations_enabled():
+        return None
     from cascade.workspace.in_flight_turn_watchdog import current_swe_task_binding
 
     binding = current_swe_task_binding()

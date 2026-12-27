@@ -159,7 +159,10 @@ def dispatch_task(
     """
 
     repo = resolve_root(root)
-    observation_started = time.monotonic()
+    from cascade.task.execution import journey_observations_enabled
+
+    observe_journey = journey_observations_enabled()
+    observation_started = time.monotonic() if observe_journey else None
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
@@ -180,13 +183,14 @@ def dispatch_task(
             if row:
                 records[work_id] = row
                 _write(repo, records)
-    from cascade.task.execution import record_dispatch_observation
+    if observation_started is not None:
+        from cascade.task.execution import record_dispatch_observation
 
-    record_dispatch_observation(
-        work_id, root=repo,
-        elapsed_seconds=time.monotonic() - observation_started,
-        eligible=result.ok, reason=result.reason,
-    )
+        record_dispatch_observation(
+            work_id, root=repo,
+            elapsed_seconds=time.monotonic() - observation_started,
+            eligible=result.ok, reason=result.reason,
+        )
     return _boot_after(result, "task", work_id, by, repo)
 
 

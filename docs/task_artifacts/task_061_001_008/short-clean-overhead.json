@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "scenario_id": "short-clean",
+  "measurement_scope": "full_task_delivery",
+  "candidate_base_revision": "12b59e0226a3d6abc9aba2fb2c42c263a0218b54",
+  "candidate_revision": null,
+  "candidate_revision_disposition": "deliverable_commit_is_pinned_by_the_task_final_validation_receipt",
+  "setting": {
+    "environment_variable": "CASCADE_TASK_JOURNEY_OBSERVATIONS",
+    "enabled_value": "enabled",
+    "disabled_value": "disabled",
+    "default": "enabled",
+    "enabled_fingerprint": "sha256:30ffe1cfa18267cb58de2bf7b7264c3e5d7e76d11c9d2249ff861180a297f7e6",
+    "disabled_fingerprint": "sha256:49ad813c65e7806091eca3b9b9439aae953359cf6e8bfeb46b409e71eab5e724"
+  },
+  "environment": {
+    "provider": "codex",
+    "model": "gpt-5.6-sol",
+    "host_fingerprint": "sha256:322b971c67c3d88c505b24aad16a9b80f4f3d676c1af715599fa4ca23a7284d1",
+    "python": "3.12.8",
+    "dependency_fingerprint": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218",
+    "forge_fingerprint": "sha256:ad5eb3580915858613a9009d5e2775fe84081fe9e8dd97858808a0a43bbe9a46",
+    "validation_command": [
+      "pytest",
+      "-q",
+      "tests/task/test_execution.py",
+      "tests/task/test_graph.py"
+    ],
+    "validation_fingerprint": "sha256:5e49ae7c8b8c0c14c716c11d02318906f3747edb1eed337b9aa1e884cf6bf9a6"
+  },
+  "invocations": {
+    "enabled": 0,
+    "disabled": 0,
+    "matched_pairs": 0,
+    "provider": 0,
+    "forge": 0
+  },
+  "raw_observations": [],
+  "unmatched_runs": [],
+  "failed_runs": [],
+  "median_overhead_percent": null,
+  "threshold_percent": 5.0,
+  "threshold_status": "unverified",
+  "fixture_disposition": "microbenchmark_fixture_only_not_full_delivery_evidence",
+  "blocker": {
+    "reason": "no_sanctioned_isolated_delivery_pair",
+    "detail": "The supervised tools are bound to one assigned Task/worktree and no isolated Task IDs/worktrees or forge destinations were provided. Creating shadow attempts would mutate unassigned lifecycle and forge state; this delivery cannot supply both setting values at one revision.",
+    "next_action": "Run repeated matched enabled/disabled full Task deliveries against the deliverable revision in sanctioned isolated workspaces and retain their raw receipts."
+  }
+}

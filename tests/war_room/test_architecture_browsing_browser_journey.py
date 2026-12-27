@@ -1284,6 +1284,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("watchdog", "watchdog", "watchdog.stack-base", "_covering_predecessor"),
                 ("teams", "teams", "teams.unpublished-target", "_verified_unpublished_target"),
                 ("agent", "agent", "agent.provider-stage", "settle_provider_stage"),
+                (
+                    "task-team", "task", "task.journey-observation-setting",
+                    "journey_observations_enabled",
+                ),
                 ("task-team", "task", "task.stage-observation", "record_stage_observation"),
                 ("task-team", "task", "task.render-receipt", "_task_render_receipt"),
                 ("task-team", "task", "task.reconcile-render-observation", "_reconcile_render_observation"),
