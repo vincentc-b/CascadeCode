@@ -13,6 +13,7 @@ import gzip
 import json
 import logging
 import mimetypes
+import re
 import select
 import socket
 import sys
@@ -870,6 +871,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             "/api/board-events": lambda h: h._handle_board_events(),
             "/api/local-changes": lambda h: h._handle_local_changes(),
             "/api/board": lambda h: h._handle_board(),
+            "/api/task-attempt-evidence": lambda h: h._handle_task_attempt_evidence(),
             "/api/recovery/progress": lambda h: h._handle_recovery_progress(),
             "/api/brief/template": lambda h: h._handle_brief_template(),
             "/api/boss_view": lambda h: h._handle_boss_view(),
@@ -1842,6 +1844,37 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 )
         finally:
             self.server._board_read_lock.release()
+
+    def _handle_task_attempt_evidence(self) -> None:
+        """Return one bounded attempt selected by its immutable identity."""
+
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        task_id = query.get("task_id", [None])[0]
+        attempt_id = query.get("attempt_id", [None])[0]
+        raw_attempt = query.get("attempt", [None])[0]
+        if (
+            not isinstance(task_id, str)
+            or re.fullmatch(r"task_[A-Za-z0-9_]+", task_id) is None
+            or not isinstance(attempt_id, str)
+            or re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", attempt_id) is None
+        ):
+            self._json_error(HTTPStatus.BAD_REQUEST, "invalid attempt selector")
+            return
+        try:
+            attempt = int(raw_attempt)
+            if attempt < 1:
+                raise ValueError
+        except (TypeError, ValueError):
+            self._json_error(HTTPStatus.BAD_REQUEST, "invalid attempt selector")
+            return
+        from cascade.war_room.serialize import attempt_evidence_detail
+
+        self._json_response(
+            HTTPStatus.OK,
+            attempt_evidence_detail(
+                task_id, attempt, attempt_id, root=self.server.root
+            ),
+        )
 
     def _build_board_response(self) -> None:
         try:

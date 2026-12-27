@@ -749,6 +749,13 @@ the first observation of that blocker. This measures only the observed wait.
 The [SWE session](../workspace/in_flight_turn_watchdog.py) includes tool calls.
 A matching context exit records elapsed time and count on the existing
 cleanup write. Missing or interrupted contexts cannot prove a full session.
+The session entry also persists a bounded provider-configuration fingerprint
+over the selected provider, model, reasoning level and Flex mode. This supports
+provider grouping but cannot establish timing comparability by itself: matched
+statistics additionally require an explicit scenario, input and environment
+identity. Historical attempts without that identity remain inspectable with
+unknown comparability. A repair turn that changes provider configuration within
+one attempt is labeled mixed instead of replacing the original fingerprint.
 
 The lifecycle root's `.cascade/executions.json` is the attempt ledger.
 [`mark_queued`](execution.py), [`mark_running`](execution.py), validation

@@ -2116,6 +2116,42 @@ code_dashboard_payload = element "WarRoomRequestHandler._board_payload" "Method"
     }
 }
 
+code_dashboard_attempt_projection = element "project_attempt_evidence" "Function" "Allowlists five Task attempts and bounds stage detail while retaining stage aggregates and attribution." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-projection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "project_attempt_evidence"
+    }
+}
+
+code_dashboard_cohort_projection = element "task_cohort_projection" "Function" "Derives bounded sample size, missing counts, median, nearest-rank p95, variance, stage quality and overlap labels from one execution snapshot." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cohort-projection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "task_cohort_projection"
+    }
+}
+
+code_dashboard_attempt_detail = element "attempt_evidence_detail" "Function" "Reads one immutable Task attempt identity and returns bounded available, missing, stale or error evidence without starting work." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-detail"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "attempt_evidence_detail"
+    }
+}
+
+code_http_attempt_evidence = element "WarRoomRequestHandler._handle_task_attempt_evidence" "Method" "Validates an exact Task attempt selector and returns its read-only evidence state." {
+    properties {
+        "cascade.semanticId" "element.code.http.attempt-evidence"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_task_attempt_evidence"
+    }
+}
+
 code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Builds focused rows with priority and attention evidence from one snapshot. Rebuilds once with a fresh scan if a path disappears before the response is ready." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-response"
@@ -2449,6 +2485,24 @@ dashboard_board_gate_to_response = code_dashboard_board_gate -> code_dashboard_b
 dashboard_board_response_to_columns = code_dashboard_payload -> code_dashboard_board_columns "Supplies one full board snapshot and requested lens" {
     properties {
         "cascade.semanticId" "relationship.dashboard-board-response-to-columns"
+    }
+}
+
+dashboard_columns_to_attempt_projection = code_dashboard_board_columns -> code_dashboard_attempt_projection "Bounds allowlisted current and historical attempt evidence for each visible Task" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-columns-to-attempt-projection"
+    }
+}
+
+dashboard_columns_to_cohort_projection = code_dashboard_board_columns -> code_dashboard_cohort_projection "Derives each visible Feature cohort from the same batched execution read" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-columns-to-cohort-projection"
+    }
+}
+
+http_attempt_evidence_to_attempt_detail = code_http_attempt_evidence -> code_dashboard_attempt_detail "Reads one bounded attempt by immutable identity" {
+    properties {
+        "cascade.semanticId" "relationship.http-attempt-evidence-to-attempt-detail"
     }
 }
 

@@ -1117,6 +1117,18 @@ def patch_in_flight_turn(
         merged = dict(current) if isinstance(current, dict) else {}
         merged.update(patch)
         record["in_flight_turn"] = merged
+        provider_fingerprint = patch.get("provider_configuration_fingerprint")
+        if isinstance(provider_fingerprint, str) and provider_fingerprint:
+            existing_fingerprint = record.get("provider_configuration_fingerprint")
+            if existing_fingerprint and existing_fingerprint != provider_fingerprint:
+                record["provider_configuration_fingerprint_source"] = (
+                    "mixed_swe_turn_configurations"
+                )
+            else:
+                record["provider_configuration_fingerprint"] = provider_fingerprint
+                record["provider_configuration_fingerprint_source"] = (
+                    "swe_turn_configuration_v1"
+                )
         records[task_id] = record
         _write(repo, records)
         return dict(merged)

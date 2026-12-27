@@ -1297,6 +1297,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             war_room_nodes = (
                 ("dashboard", "dashboard", "dashboard.attempt-timing", "appendTaskTiming"),
                 ("dashboard", "dashboard", "dashboard.cohort", "renderTaskCohort"),
+                ("dashboard", "dashboard", "dashboard.attempt-projection", "project_attempt_evidence"),
+                ("dashboard", "dashboard", "dashboard.cohort-projection", "task_cohort_projection"),
+                ("dashboard", "dashboard", "dashboard.attempt-detail", "attempt_evidence_detail"),
+                ("war-room-http", "war-room-http", "http.attempt-evidence", "_handle_task_attempt_evidence"),
             )
         elif family == "war-room-refresh":
             nodes = (

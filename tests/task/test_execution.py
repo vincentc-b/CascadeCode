@@ -87,7 +87,8 @@ def test_revising_undispatched_task_preserves_backlog_execution_health(tmp_path:
     item = board_view_from_index(merged_board(root), root=root)["tasks"]["1_backlog"][0]
     view = execution_view("task_001", root=root)
     assert item["status"] == "backlog"
-    assert item["execution"] == view
+    assert item["execution"]["health"] == view["health"] == "idle"
+    assert item["execution"]["attempt_history"] == []
     assert view["health"] == "idle"
     assert view["heartbeat_age_seconds"] is None
     assert "phase" not in view
@@ -233,17 +234,22 @@ def test_attempt_timing_survives_retry_and_rejects_late_session(tmp_path):
             pass
     mark_validation_retry("task_001", "tests_red", root=root)
     row = execution_view("task_001", root=root)
+    assert row["provider_configuration_fingerprint_source"] == "swe_turn_configuration_v1"
+    assert len(row["provider_configuration_fingerprint"]) == 64
     assert row["first_queued_at"] == queued["queued_at"]
     assert row["session_count"] == row["validation_count"] == 1
     assert row["session_seconds"] >= row["validation_seconds"]
     assert row["validation_preflight_seconds"] >= 1
     mark_running("task_001", root=root)
-    with swe_task_turn_context("task_001", root=root, provider="fake", model_id="scripted"):
+    with swe_task_turn_context("task_001", root=root, provider="fake", model_id="repair"):
         mark_terminal("task_001", "failed", root=root)
         mark_queued("task_001", root=root)
     next_run = execution_view("task_001", root=root)
     assert "session_seconds" not in next_run
     assert next_run["attempt_history"][-1]["session_count"] == 1
+    assert next_run["attempt_history"][-1]["provider_configuration_fingerprint_source"] == (
+        "mixed_swe_turn_configurations"
+    )
 
 
 def test_stage_observations_are_bounded_attributed_and_attempt_fenced(tmp_path):

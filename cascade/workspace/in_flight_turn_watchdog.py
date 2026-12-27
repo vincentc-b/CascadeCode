@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import contextvars
+import hashlib
+import json
 import time
 from contextlib import contextmanager
 from collections.abc import Iterator
@@ -75,6 +77,8 @@ def swe_task_turn_context(
     provider: str,
     model_id: str,
     root: Path,
+    reasoning_level: str | None = None,
+    flex_mode: bool = False,
 ) -> Iterator[None]:
     """Mark the current asyncio SWE invoke as belonging to ``task_id``."""
 
@@ -92,6 +96,18 @@ def swe_task_turn_context(
             "attempt_id": execution.get("attempt_id"),
             "provider": provider,
             "model_id": model_id,
+            "provider_configuration_fingerprint": hashlib.sha256(
+                json.dumps(
+                    {
+                        "provider": provider,
+                        "model_id": model_id,
+                        "reasoning_level": reasoning_level,
+                        "flex_mode": flex_mode,
+                    },
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest(),
             "provider_events": 0,
             "completed_tool_calls": 0,
             "transport_connected": False,

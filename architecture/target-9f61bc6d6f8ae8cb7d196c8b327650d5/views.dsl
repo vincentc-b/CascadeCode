@@ -248,7 +248,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
     include code_http_dependency_ping
     include code_http_json_response
     include code_http_dependency_approval
@@ -277,7 +277,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_lifecycle_ui code_dashboard_attempt_timing code_dashboard_cohort code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
     include code_dashboard_changes code_dashboard_stream code_dashboard_notify code_dashboard_revision code_dashboard_close_worker
     include code_dashboard_bootstrap code_dashboard_scope_query code_dashboard_board_poll code_dashboard_board_gate code_dashboard_board_response code_dashboard_epic_snapshots
-    include code_dashboard_payload
+    include code_dashboard_payload code_dashboard_attempt_projection code_dashboard_cohort_projection code_dashboard_attempt_detail
     include code_dashboard_lock_budget
     include code_dashboard_recovery code_dashboard_incidents code_dashboard_progress_contract code_dashboard_chat_get code_dashboard_transcript_get code_dashboard_chat_page code_dashboard_chat_read code_dashboard_chat_detail code_dashboard_chat_publish code_dashboard_chat_append code_dashboard_chat_fence code_dashboard_chat_source_fence code_dashboard_chat_index code_dashboard_chat_existing_index code_dashboard_chat_rewrite code_dashboard_chat_move code_dashboard_chat_resume_move code_dashboard_recovery_milestone code_dashboard_transcript code_dashboard_backfill
     include code_dashboard_dependency_retry
