@@ -77,7 +77,50 @@ Use real Git and production dispatch, validation, review and rollup with determi
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The proposed change stays inside the local supervisor, Task/Feature graphs, repository evidence stores and War Room. Existing Git and forge boundaries remain. The following are proposed contracts; they are not implementation claims.
+
+- Measurement owns a correlation identity from eligibility through candidate acceptance. Task attempt records retain raw bounded intervals; derived cohorts label missing history and overlapping spans instead of summing them as elapsed time. Provider time outside tools is measured only where provider/session evidence supports it.
+- Recovery owns the pending original action and generation. A refusal fingerprint suppresses repeated work until its relevant evidence changes. Current ownership, scope, architecture, cleanliness and policy are rechecked before the original action can advance under its existing lease/budget.
+- Validation owns deterministic check identity and durable completion evidence. Concurrent requests join one eligible operation; only complete passing checks may be reused. Acceptance authority, mandatory fresh checks and required CI are never inferred from a cache hit.
+- Feature acceptance owns the exact integrated candidate and target diff, criterion receipts, reviewer authority and unresolved findings. Task integration does not itself authorize publication. Material candidate/target/policy changes invalidate acceptance; repair retains original review and generation identity.
+- The War Room remains a read projection of canonical execution/recovery/evidence state. It must explain reason, owner and next action without triggering validation or rendering per displayed row.
+
+The Epic Architect owns the committed architecture proposal and publication receipt. Feature teams own implementation and detailed native Code bindings. The manager will review the final proposal and plan revision before signing off.
+
+## Architecture and verification plan
+
+### Diagram impact inventory
+
+Model owner: `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{model.dsl,views.dsl}` and its semantic source contract. The architect must confirm and publish exact committed paths/revisions, not treat this inventory as a publication receipt.
+
+| Level / views | Owner and intended impact | Verification |
+|---|---|---|
+| `cascade-landscape`, `cascade-context` | Epic Architect; no new actor, external service or trust boundary is proposed. Review existing provider/forge/human relationships for retained authority. | Trace real-provider and deterministic-fixture boundaries; record concrete unchanged result. |
+| `cascade-containers` | Epic Architect; existing local supervisor, repository persistence and War Room containers remain. No OS isolation is implied by a component or C4 container. | Trace evidence writes and restart reads; update relationships if implementation changes persistence boundaries. |
+| `cascade-supervisor-components`, `cascade-team-components`, `cascade-war-room-components`, `cascade-delivery-components` | Architect with feature owners; refine timing, recovery, validation and independent acceptance collaboration within existing components. | Review entry points, authority and failure gates across all interfaces. |
+| `cascade-task-code`, `cascade-agent-code`, `cascade-dashboard-code` | feat_061_001; `cascade/task/execution.py::{mark_queued,validation_activity,execution_view}`, Agent session/tool instrumentation and existing dashboard summary. | Source-contract validation, interval/accounting tests, large-board browser evidence and overhead comparison. |
+| `cascade-watchdog-code`, `cascade-feature-code`, `cascade-task-code`, `cascade-workspace-code` | feat_061_002; `cascade/watchdog/dispatch.py::{_dispatch_task,_record_task_planning_wait,_refresh_task_parent_pin}`, Feature recovery, Task actions and architecture evidence refresh. | Three-Task stall, unchanged refusal, dirty/inactive parent, generation races, restart and exactly one authorized continuation. |
+| `cascade-task-code`, `cascade-workspace-code`, `cascade-comparison-render-code` | feat_061_003; Task validation entry points, `cascade/review_validation.py::{exact_review_identity,match_review_validation_receipt}`, `cascade/workspace/c4_scheduler.py::C4RenderScheduler`, `cascade/workspace/c4_render.py::C4ArtifactRenderer`. | Each invalidation, concurrent join, interrupted state, corruption, bounded resources and cold/warm measurements. |
+| `cascade-feature-code`, `cascade-task-code`, `cascade-workspace-code`, `cascade-approval-code` | feat_061_004; `cascade/feature/publication.py::{prepare_feature_publication,validate_feature_publication}`, `cascade/review_validation.py::{materialize_exact_merge_candidate,validate_exact_merge_candidate}`, criterion receipt and independent reviewer entry points to be named by its Tasks. | Actual merged candidate, changed target, authority rejection, failed acceptance and original-generation repair replay. |
+| `cascade-delivery-code` and supplementary sequences | feat_061_005 with each implementation owner; lifecycle fixture and production dispatch/rollup boundaries. | Clean/failing/restarted/racing journeys and final independent evidence against delivered revisions. |
+
+### Design ownership and proposal gate
+
+`DESIGN.md` owns cross-system constraints; `cascade/DESIGN.md` owns shared review contracts. `cascade/task/DESIGN.md`, `cascade/agent/DESIGN.md`, `cascade/watchdog/DESIGN.md`, `cascade/feature/DESIGN.md`, `cascade/workspace/DESIGN.md` and `cascade/war_room/DESIGN.md` own their local behavior. The architect must reconcile these against the proposal, explain any unchanged owner separately from C4 impact, and retain one requirement/decision owner. Proposed behavior remains identified as a proposal until implementation is reconciled.
+
+Each affected significant component needs source-linked structure plus normal, refusal/interruption and restart/resume flow. Feature plans must assign new native Code bindings to named Tasks, with exact source symbols, correct declaration kind, parent ownership, source contract and navigable context → container → component → Code, Level up, deep-link restoration and pinned source acceptance. New symbols must not masquerade as existing source. Measure warm artifact reuse and keep renderer bounds. Source-contract validation and supported local rendering are necessary but do not establish navigation or authority correctness alone.
+
+### Experience acceptance
+
+Apply `skills/ui-design/SKILL.md` to the bounded War Room extension in Operate mode. Audience: an operator deciding where delivery waits and which owner can resolve it. Flow: select comparable cohort → identify bottleneck → open attempt/evidence → inspect reason/owner/next action. Preserve `PRODUCT.md`, `cascade/war_room/UI-DESIGN.md` and existing shared styles/tokens. Support loading, empty, partial/historical, in-flight, retried, error and stale states; keyboard/focus, readable labels and 390/768/1440px layouts. UI implementation and separate independent UI verification Tasks must carry the adapter in persisted skills metadata. The pinned Impeccable artifacts have not been verified in this worktree; do not claim their guidance or detector was executed. Feature planning must resolve approved inputs or explicitly record degraded review and its limitations without unauthorized acquisition.
+
+### Evidence and performance protocol
+
+Feature 001 establishes a reproducible baseline and matched scenario definitions before behavior changes. Feature 005 compares the integrated candidate under the same provider, environment, validation configuration and scenario inputs. Preserve raw evidence and report sample sizes, median/tail/variance, overlaps, missing data, cache state and invocation counts. At least ten matched pairs must cover all declared scenarios; a microbenchmark cannot satisfy the end-to-end claim. The thresholds remain >=25% reduction in avoidable waits/repeated work and <=5% median overhead for short Tasks. Threshold changes require review; failures remain visible. The supported real run and independent report are release prerequisites separate from installed-software readiness.
+
+### Planning review status
+
+Manager assessment reviewed the approved brief, verified baseline, Python requirements, Recovery contract workflow, root design, affected design sections, existing view keys and representative dispatch/execution/publication/validation/render entry points. No implementation or performance test result is claimed by this planning turn. Architecture/model edits, source-contract checks, normal/failure traces, render/navigation evidence and exact revision-pinned publication remain assigned to the Epic Architect before either role's final sign-off.
 
 ## Cross-module constraints
 
@@ -85,20 +128,28 @@ Reuse existing Cascade execution records, queued delivery actions, recovery budg
 
 ## Core dependencies
 
-To be identified during epic planning.
+Canonical dependency manifest revision 1 declares the existing local Linux x86_64 planning/check target in this Epic worktree: Python 3.12.8, PyYAML 6.0.3, cursor-sdk 1.0.37, langgraph 1.2.14, langgraph-checkpoint-sqlite 3.1.1, pytest 9.0.3, setuptools 80.9.0, Playwright 1.64.0, Git 2.34.1, Docker 28.0.0, Chromium 156.0.8078.4 and the repository-pinned Structurizr image digest. All twelve existing-installation checks passed; no installation was authorized or performed. Package integrity currently binds installed RECORD files, not independently acquired wheel contents. Package closure review remains explicitly incomplete (`acquisition_incomplete`: unsupported prerequisite source for non-Python tools). This is an informational evidence limitation, not a claim of no software requirements.
+
+This target is the local benchmark/check executor, not an assertion about hosted CI. The Recovery contract uses Python 3.12 on ubuntu-latest; final evidence must identify its actual runner and resolved dependencies separately. Real provider/forge access, independent reviewer availability and authorization for any live publication remain separate prerequisites. The baseline report is engineering evidence, not independent final acceptance.
 
 ## Feature breakdown
-- feat_061_005
-- feat_061_004
-- feat_061_003
-- feat_061_002
-- feat_061_001
 
-The Epic Team will create and sequence feature plans here.
+| Feature | Ownership | Depends on |
+|---|---|---|
+| feat_061_001 | Full delivery measurements, bounded instrumentation and War Room evidence | None |
+| feat_061_002 | Original-action admission/delivery recovery and convergence | feat_061_001 |
+| feat_061_003 | Exact deterministic validation and C4 reuse | feat_061_001 |
+| feat_061_004 | Criterion receipts, eligible integration and independent Feature acceptance | feat_061_001 |
+| feat_061_005 | Integrated mock/real journeys, performance comparison and independent final evidence | feat_061_002, feat_061_003, feat_061_004 |
+
+The middle three features have distinct ownership but share receipt/generation contracts. Their plans must agree those interfaces before dispatch; conflicting writes must be sequenced by the owning teams. Measurement comes first to avoid choosing improvements from incomparable timings. Final verification returns defects to their original owners and creates no routine verifier Task per delivery; explicit independent UI or risk-required verification remains mandatory.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- Before sign-off: Epic Architect must commit and publish the design/model proposal, exact source-contract inventory and review evidence; manager then reviews that revision.
+- Before behavior implementation: settle atomic ownership of receipt/generation identity, independent reviewer authority and the mandatory-fresh validation classification in Feature plans. Unknown or changed identity fails closed.
+- Before real acceptance: identify the supported provider/forge run and its authorized publication scope. Do not fabricate a real run from scripted fixtures.
+- Before UI implementation: verify approved pinned visual inputs or record the permitted degraded path and independent review limitations. No new installation authority is implied.
 
 ## Decision log
 
