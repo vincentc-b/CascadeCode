@@ -2368,7 +2368,7 @@ code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes ex
     }
 }
 
-code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bounded attempt history with observed setup, validation and merge wait." {
+code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bounded current and retried attempt spans, stage quality and overlap labels without adding stages into elapsed time." {
     properties {
         "cascade.semanticId" "element.code.dashboard.attempt-timing"
         "cascade.parent" "element.component.dashboard"
@@ -2377,7 +2377,25 @@ code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bou
     }
 }
 
-code_dashboard_cohort = element "renderTaskCohort" "Function" "Summarizes up to twenty successful timed attempts in the selected Feature." {
+code_dashboard_attempt_evidence_load = element "loadAttemptEvidence" "Function" "Lazily reads one exact attempt after an operator request and caches its explicit available, stale, missing or error state across board refreshes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-evidence-load"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "loadAttemptEvidence"
+    }
+}
+
+code_dashboard_attempt_evidence_render = element "renderAttemptEvidence" "Function" "Renders bounded stage reason, owner, next action, quality and overlap evidence with live status feedback." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-evidence-render"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "renderAttemptEvidence"
+    }
+}
+
+code_dashboard_cohort = element "renderTaskCohort" "Function" "Renders server-derived matched cohort statistics, missing counts and ordered stage bottleneck evidence for the selected Feature." {
     properties {
         "cascade.semanticId" "element.code.dashboard.cohort"
         "cascade.parent" "element.component.dashboard"
@@ -11887,7 +11905,25 @@ rel_code_dashboard_attempt_timing = code_dashboard_board_refresh -> code_dashboa
     }
 }
 
-rel_code_dashboard_cohort = code_dashboard_board_refresh -> code_dashboard_cohort "Summarizes completed attempts" {
+rel_code_dashboard_attempt_evidence_load = code_dashboard_attempt_timing -> code_dashboard_attempt_evidence_load "Loads exact bounded evidence only after operator inspection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-load"
+    }
+}
+
+rel_code_dashboard_attempt_evidence_render = code_dashboard_attempt_evidence_load -> code_dashboard_attempt_evidence_render "Presents available and recovery states without changing durable authority" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-render"
+    }
+}
+
+rel_code_dashboard_attempt_evidence_http = code_dashboard_attempt_evidence_load -> code_http_attempt_evidence "Requests one exact Task and attempt identity" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-http"
+    }
+}
+
+rel_code_dashboard_cohort = code_dashboard_board_refresh -> code_dashboard_cohort "Summarizes the selected Feature's bounded attempt cohort" {
     properties {
         "cascade.semanticId" "relationship.rel-code-dashboard-cohort"
     }

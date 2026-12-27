@@ -7,6 +7,7 @@ import shutil
 import socket
 import subprocess
 import threading
+import urllib.parse
 import urllib.request
 from http import HTTPStatus
 from pathlib import Path
@@ -63,6 +64,7 @@ def test_get_home_is_server_rendered_html(ui_server):
         assert 'id="recovery-current-summary"' in html
         assert 'id="toast-stream"' in html
         assert 'id="supervisor-status-banner"' in html
+        assert "Loading board…" in html
         assert "Branch pattern: task/" in html
         assert 'id="branch-label-example">task_001<' in html
         assert "Timed out after 10s" in html
@@ -110,6 +112,9 @@ def test_board_loads_task_details_and_optional_reviews_on_demand(ui_server):
             assert page.locator('.board-row[data-id="task_001"]').count() == 0
             feature.click(position={"x": 5, "y": 5})
             playwright.expect(page.locator('.board-row[data-id="task_001"]')).to_be_visible(timeout=15000)
+            playwright.expect(page.locator("[data-task-cohort]")).to_contain_text(
+                "No attempts are available for this Feature."
+            )
             assert any("feature=feat_001" in url for url in reads)
             page.locator("#open-reviews-pane > summary").click()
             playwright.expect(page.locator("#open-reviews-status")).to_contain_text("0 open merge requests")
@@ -1097,16 +1102,73 @@ def test_live_task_progress_in_real_browser(ui_server):
         if seconds:
             mark_queued(task_id, root=root, now=started)
             mark_terminal(task_id, "succeeded", root=root, now=started + timedelta(seconds=seconds))
+    mark_queued("task_001", root=root, now=started)
+    mark_terminal("task_001", "failed", root=root, now=started + timedelta(seconds=15))
+    mark_queued("task_001", root=root, now=started + timedelta(seconds=20))
+    mark_terminal("task_001", "failed", root=root, now=started + timedelta(seconds=35))
+    mark_queued("task_001", root=root, now=started + timedelta(seconds=40))
     mark_running("task_001", root=root)
+
+    execution_path = root / ".cascade/executions.json"
+    execution_state = json.loads(execution_path.read_text(encoding="utf-8"))
+    records = execution_state["executions"]
+    for task_id in ("task_002", "task_003"):
+        record = records[task_id]
+        record.update(
+            comparable=True,
+            comparison_fingerprint="matched-short-clean",
+            comparison_fingerprint_source="matched_scenario_v1",
+        )
+        record["stage_observations"] = [{
+            "stage": "validation",
+            "source": "test.fixture",
+            "quality": "measured" if task_id == "task_002" else "estimated",
+            "overlap_group": "task_elapsed",
+            "elapsed_seconds": 6 if task_id == "task_002" else 18,
+            "reason": "checks_complete",
+            "owner": "swe",
+            "next_action": "merge",
+            "attempt": record["attempt"],
+            "attempt_id": record["attempt_id"],
+        }]
+    current = records["task_001"]
+    current["stage_observations"] = [{
+        "stage": "provider_wait",
+        "source": "test.fixture",
+        "quality": "unknown",
+        "overlap_group": "task_elapsed",
+        "elapsed_seconds": None,
+        "reason": "provider_endpoint_missing",
+        "owner": "swe",
+        "next_action": "inspect_provider",
+        "attempt": current["attempt"],
+        "attempt_id": current["attempt_id"],
+    }]
+    for prior in current["attempt_history"]:
+        prior["stage_observations"] = [{
+            "stage": "validation",
+            "source": "test.fixture",
+            "quality": "measured",
+            "overlap_group": "task_elapsed",
+            "elapsed_seconds": 8,
+            "reason": "checks_failed",
+            "owner": "swe",
+            "next_action": "repair_failure",
+            "attempt": prior["attempt"],
+            "attempt_id": prior["attempt_id"],
+        }]
+    execution_path.write_text(json.dumps(execution_state), encoding="utf-8")
     with playwright.sync_playwright() as runtime:
         try:
             browser = runtime.chromium.launch(headless=True)
         except playwright.Error as exc:
             pytest.skip(f"Chromium unavailable: {exc}")
         try:
-            page = browser.new_page(viewport={"width": 1366, "height": 850})
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
             errors = []
             reads = []
+            held_detail = []
+            detail_attempts = []
             page.on("request", lambda req: reads.append(req.url))
             page.route("**/api/health", lambda route: route.fulfill(json={
                 "state": "serving", "automation": {"ready": True, "degraded_reasons": []},
@@ -1115,6 +1177,22 @@ def test_live_task_progress_in_real_browser(ui_server):
                 "operator_upgrade": {"state": "unavailable", "stage": "unavailable",
                                      "reason": "no_transition", "safe_next_step": "prepare_candidate"},
             }))
+            def attempt_detail(route):
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(route.request.url).query)
+                attempt = query.get("attempt", [""])[0]
+                detail_attempts.append(attempt)
+                if attempt == "2":
+                    route.fulfill(json={
+                        "state": "stale", "reason": "attempt_identity_mismatch",
+                    })
+                elif attempt == "1":
+                    route.fulfill(status=503, json={"error": "evidence offline"})
+                elif attempt == "3":
+                    held_detail.append(route)
+                else:
+                    route.continue_()
+
+            page.route("**/api/task-attempt-evidence?*", attempt_detail)
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(base)
             playwright.expect(page.locator("#supervisor-detail")).to_contain_text("accepting work")
@@ -1125,9 +1203,14 @@ def test_live_task_progress_in_real_browser(ui_server):
             playwright.expect(task).to_contain_text("Running", timeout=15000)
             cohort = page.locator("[data-task-cohort]")
             playwright.expect(cohort).to_be_visible()
-            playwright.expect(cohort).to_contain_text("Last 2 successful attempts")
+            playwright.expect(cohort).to_contain_text("Selected Feature feat_001")
+            playwright.expect(cohort).to_contain_text("Included 2")
+            playwright.expect(cohort).to_contain_text("Incomplete 3")
             playwright.expect(cohort).to_contain_text("Median 20s")
-            playwright.expect(cohort).to_contain_text("95th percentile 30s")
+            playwright.expect(cohort).to_contain_text("Nearest-rank p95 30s")
+            playwright.expect(cohort).to_contain_text("Validation · Median 12s")
+            playwright.expect(cohort).to_contain_text("Estimated, Measured")
+            playwright.expect(cohort).to_contain_text("do not add")
             with validation_activity("task_001", root=root):
                 playwright.expect(task).to_contain_text("Validating", timeout=6000)
                 playwright.expect(task).to_contain_text("repository checks")
@@ -1137,9 +1220,55 @@ def test_live_task_progress_in_real_browser(ui_server):
             timing.locator("summary").focus()
             page.keyboard.press("Enter")
             playwright.expect(timing).to_contain_text("Check setup")
+            playwright.expect(timing).to_contain_text("Attempt 3 · Running")
+            playwright.expect(timing).to_contain_text("Attempt 2 · Failed")
+            playwright.expect(timing).to_contain_text("Attempt 1 · Failed")
+            playwright.expect(timing).to_contain_text("Unknown")
+            playwright.expect(timing).to_contain_text("Stage spans may overlap and are not added together")
+
+            evidence_button = timing.get_by_role("button", name="Inspect reason, owner and next action").first
+            evidence_button.focus()
+            page.keyboard.press("Enter")
+            evidence = timing.locator(".task-attempt-evidence").first
+            playwright.expect(evidence).to_contain_text("Loading evidence…")
+            playwright.expect(evidence_button).to_be_focused()
+            playwright.expect(evidence_button).to_have_attribute("aria-busy", "true")
+            assert len(held_detail) == 1
+
             mark_awaiting_merge("task_001", root=root)
             playwright.expect(task).to_contain_text("Awaiting merge", timeout=6000)
-            playwright.expect(timing.locator("div").first).to_be_visible()
+            playwright.expect(timing.locator(".task-attempt").first).to_be_visible()
+            playwright.expect(evidence).to_contain_text("Loading evidence…")
+            playwright.expect(evidence_button).to_be_focused()
+            playwright.expect(evidence_button).to_have_attribute("aria-busy", "true")
+            assert detail_attempts.count("3") == 1
+
+            held_detail.pop().fulfill(json={
+                "state": "available",
+                "evidence": {
+                    "dispatch_observations": [],
+                    "stage_observations": current["stage_observations"],
+                },
+            })
+            playwright.expect(evidence).to_contain_text("Reason: Provider Endpoint Missing")
+            playwright.expect(evidence).to_contain_text("Owner: SWE")
+            playwright.expect(evidence).to_contain_text("Next action: Inspect Provider")
+            assert evidence_button.get_attribute("aria-expanded") == "true"
+            playwright.expect(evidence_button).to_have_attribute("aria-busy", "false")
+            assert detail_attempts.count("3") == 1
+
+            stale_button = timing.get_by_role("button", name="Inspect reason, owner and next action").nth(1)
+            stale_button.click()
+            playwright.expect(timing.locator(".task-attempt-evidence").nth(1)).to_contain_text(
+                "Stale evidence · Attempt Identity Mismatch"
+            )
+            error_button = timing.get_by_role("button", name="Inspect reason, owner and next action").nth(2)
+            error_button.click()
+            playwright.expect(timing.locator(".task-attempt-evidence").nth(2)).to_contain_text(
+                "Error evidence · Evidence Offline"
+            )
+
+            playwright.expect(timing.locator(".task-attempt-evidence").first).to_contain_text("Inspect Provider")
             from cascade.board.store import read_doc, write_doc
 
             doc = read_doc("task_001", root=root)
@@ -1149,8 +1278,11 @@ def test_live_task_progress_in_real_browser(ui_server):
                           error="accepted_selection_invalid:swe: inventory fingerprint drift")
             playwright.expect(task).to_contain_text("available models changed", timeout=6000)
             playwright.expect(task.get_by_text("Draft request to Feature team")).to_be_visible()
+            page.set_viewport_size({"width": 768, "height": 900})
+            assert task.evaluate("(node) => node.scrollWidth <= node.clientWidth + 1")
             page.set_viewport_size({"width": 390, "height": 844})
             assert task.evaluate("(node) => node.scrollWidth <= node.clientWidth + 1")
+            assert cohort.evaluate("(node) => node.scrollWidth <= node.clientWidth + 1")
             playwright.expect(page.locator("body")).not_to_contain_text("[object Object]")
             assert any(url.endswith("/api/board-events") for url in reads)
             assert not any(url.endswith("/api/local-changes") for url in reads)
