@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "work_id": "task_061_001_001",
+  "purpose": "Pin comparable baseline/candidate delivery journeys before instrumentation changes; this manifest grants no lifecycle authorization.",
+  "baseline_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+  "candidate_revision": null,
+  "captured_at": "2026-12-27T04:17:00Z",
+  "provider": {
+    "name": "codex",
+    "model": "gpt-5.6-sol",
+    "reasoning": "medium",
+    "real_provider_latency_available": false
+  },
+  "environment": {
+    "runner": "shared-linux-local",
+    "os": "Linux 6.8.0-1021-aws x86_64 glibc 2.35",
+    "logical_cpu_count": 2,
+    "memory_kib": 3928976,
+    "python": "CPython 3.12.8 /opt/conda/bin/python3",
+    "git": "2.34.1",
+    "node": "20.20.2",
+    "java": "OpenJDK 11.0.26 Corretto",
+    "dependencies": [
+      "cascade==0.0.1",
+      "cursor-sdk==1.0.37",
+      "langgraph==1.2.14",
+      "langgraph-checkpoint-sqlite==3.1.1",
+      "pytest==9.0.3",
+      "PyYAML==6.0.3"
+    ],
+    "dependency_identity": "sha256:e2a5021f6f993f0157e354be102ac88a460e085be6cbc77118e6209f5239df99"
+  },
+  "validation": {
+    "default_command": ["python3", "-m", "pytest", "-q"],
+    "configuration": "pyproject.toml:[tool.pytest.ini_options]",
+    "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218",
+    "review_configuration": "cascade.toml:[validation]",
+    "review_configuration_identity": "sha256:dc81c5cec181f60f6d2e515269e8020c88cb1fc612a5129a1d91cc9efd7a75bd"
+  },
+  "c4": {
+    "renderer": "repository-pinned Structurizr container path",
+    "renderer_identity": "docker=28.0.0;image=structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c;node=20.20.2;java=11.0.26",
+    "baseline_cache_root": "isolated temporary workspace per run",
+    "cold_state": "no reusable render artifact for the scenario identity",
+    "warm_state": "validated artifact from the immediately preceding identical cold input",
+    "fixture_renderer_duration_available": true
+  },
+  "matching_fields": [
+    "scenario_id",
+    "input.fixture",
+    "input.selector",
+    "environment.runner",
+    "environment.os",
+    "environment.python",
+    "environment.dependency_identity",
+    "provider.name",
+    "provider.model",
+    "provider.reasoning",
+    "validation.command",
+    "validation.configuration_identity",
+    "c4.renderer_identity",
+    "cache_state",
+    "contention"
+  ],
+  "observation_contract": {
+    "qualities": ["measured", "estimated", "unknown"],
+    "unknown_value": null,
+    "required_stage_fields": ["stage", "quality", "elapsed_ms", "source", "overlap_group"],
+    "elapsed_rule": "Use directly observed journey wall time; never sum stages that share an overlap_group.",
+    "invocation_namespaces": {
+      "harness": "Processes launched to capture evidence; these are not delivery lifecycle invocations.",
+      "fixture_operations": "Calls made inside a fixture or probe; shared evidence is not attributable to either scenario alone.",
+      "lifecycle": "Per-scenario delivery dispatch, provider, validation, renderer, and merge invocations; unavailable counts are null."
+    },
+    "comparison_eligibility": {
+      "required_status": "captured_full_delivery",
+      "required_measurement_scope": "full_delivery",
+      "matching_fields_must_agree": true,
+      "excluded_scopes": ["fixture_only", "shared_fixture_only", "test_suite_only", "unknown"]
+    },
+    "statistics": {
+      "eligibility": "Complete comparable runs only; retain excluded runs with a reason.",
+      "required": ["eligible_sample_size", "missing_data_count", "median_ms", "nearest_rank_p95_ms", "population_variance_ms2"],
+      "p95": "sorted_values[ceil(0.95 * n) - 1]",
+      "variance": "population variance over observed journey wall times"
+    }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "short-clean",
+      "name": "Short clean Task delivery",
+      "input": {"fixture": "tests/task/test_git_tools.py", "selector": "test_swe_commit_happy_path_on_task_branch", "expected": "one clean implementation commit and green supervised validation"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "warm-python-imports; isolated Git fixture",
+      "contention": "none",
+      "baseline": {"status": "captured_fixture_only", "wall_time_ms": null, "raw_evidence": ["docs/task_artifacts/task_061_001_001/evidence/short-clean-fixture.txt"], "observation": {"role": "fixture_harness", "measurement_scope": "fixture_only", "command": ["python3", "-m", "pytest", "-q", "--durations=1", "tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch"], "shared_evidence": false}, "invocations": {"harness": {"pytest": 1}, "fixture_operations": {}, "lifecycle": {"dispatch": 0, "provider": 0, "validation": 0, "renderer": 0, "merge": 0}}, "stages": [{"stage": "test_fixture_process", "quality": "measured", "elapsed_ms": 8210, "source": "short-clean-fixture.txt:/usr/bin/time real", "overlap_group": null}, {"stage": "complete_delivery", "quality": "unknown", "elapsed_ms": null, "source": "fixture excludes provider, review, supervised validation, and merge", "overlap_group": null}], "exclusion_reason": "measured span is a local test fixture, not a complete Task delivery"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "large-suite",
+      "name": "Large validation suite delivery",
+      "input": {"fixture": "docs/epic_artifacts/epic_061_066_delivery_verification.md", "selector": "49-case shared delivery selection", "expected": "all shared cases pass under the pinned command"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "--junitxml=<run-dir>/delivery.xml", "tests/test_stacked_dispatch_integration.py", "tests/feature/test_publication.py", "tests/task/test_execution.py", "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario", "tests/workspace/test_c4_render.py::test_real_pinned_renderer_publishes_one_validated_handoff_and_cache"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "mixed; historical report does not pin all caches",
+      "contention": "shared host; first comparison overlapped renderer work",
+      "baseline": {"status": "unmatched_historical_only", "wall_time_ms": null, "observation": {"role": "historical_summary", "measurement_scope": "test_suite_only", "command": null, "shared_evidence": false}, "invocations": {"harness": {"pytest": 1}, "fixture_operations": {}, "lifecycle": {"dispatch": null, "provider": null, "validation": null, "renderer": null, "merge": null}}, "stages": [{"stage": "pytest_case_time_total", "quality": "measured", "elapsed_ms": 246425, "source": "docs/epic_artifacts/epic_061_066_delivery_verification.md", "overlap_group": "heterogeneous-case-total"}], "exclusion_reason": "historical revision d05aa3ae2 and raw JUnit file unavailable; not comparable to pinned baseline"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "cold-c4",
+      "name": "Cold C4 render and validation",
+      "input": {"fixture": "tests/workspace/test_c4_render.py", "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache", "expected": "fresh render validates content, bindings, and publication"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/workspace/test_c4_render.py::test_real_pinned_renderer_publishes_one_validated_handoff_and_cache"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "cold isolated C4 artifact cache",
+      "contention": "none required; record observed host contention",
+      "baseline": {"status": "captured_fixture_only", "wall_time_ms": null, "raw_evidence": ["docs/task_artifacts/task_061_001_001/evidence/c4-cold-warm-fixture.txt"], "observation": {"role": "renderer_probe", "measurement_scope": "fixture_only", "command": ["python3", "<task-artifact>/capture_c4_baseline.py"], "shared_evidence": true}, "invocations": {"harness": {"probe": 1}, "fixture_operations": {"renderer": {"count": 1, "evidence_scope": "cold_phase_of_shared_c4_probe"}}, "lifecycle": {"dispatch": 0, "provider": 0, "validation": 0, "renderer": 0, "merge": 0}}, "stages": [{"stage": "cold_fixture_render", "quality": "measured", "elapsed_ms": 79682.445, "source": "capture_c4_baseline.py perf_counter_ns", "overlap_group": "c4-probe-process"}, {"stage": "complete_delivery", "quality": "unknown", "elapsed_ms": null, "source": "fixture excludes Task lifecycle, provider, review, validation, and merge", "overlap_group": null}], "exclusion_reason": "measured span is an isolated renderer fixture, not a complete Task delivery"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "warm-c4",
+      "name": "Warm C4 artifact reuse",
+      "input": {"fixture": "tests/workspace/test_c4_render.py", "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache", "expected": "identical second request reuses the validated artifact without renderer startup"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/workspace/test_c4_render.py::test_real_pinned_renderer_publishes_one_validated_handoff_and_cache"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "warm from immediately preceding identical cold-c4 input",
+      "contention": "none required; record observed host contention",
+      "baseline": {"status": "captured_fixture_only", "wall_time_ms": null, "raw_evidence": ["docs/task_artifacts/task_061_001_001/evidence/c4-cold-warm-fixture.txt"], "observation": {"role": "renderer_probe", "measurement_scope": "fixture_only", "command": ["python3", "<task-artifact>/capture_c4_baseline.py"], "shared_evidence": true}, "invocations": {"harness": {"probe": 1}, "fixture_operations": {"renderer": {"count": 0, "evidence_scope": "warm_phase_of_shared_c4_probe"}}, "lifecycle": {"dispatch": 0, "provider": 0, "validation": 0, "renderer": 0, "merge": 0}}, "stages": [{"stage": "warm_fixture_reuse", "quality": "measured", "elapsed_ms": 163.98, "source": "capture_c4_baseline.py perf_counter_ns; cache_hit=true", "overlap_group": "c4-probe-process"}, {"stage": "complete_delivery", "quality": "unknown", "elapsed_ms": null, "source": "fixture excludes Task lifecycle, provider, review, validation, and merge", "overlap_group": null}], "exclusion_reason": "measured span is an isolated cache-reuse fixture, not a complete Task delivery"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "stale-approval-refusal",
+      "name": "Stale approval refusal before dispatch",
+      "input": {"fixture": "tests/watchdog/test_dispatch.py", "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:feature_approval_stale phase", "expected": "refusal reason retained; no provider, validation, renderer, review, or merge invocation"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "not applicable",
+      "contention": "none",
+      "baseline": {"status": "captured_fixture_only", "wall_time_ms": null, "raw_evidence": ["docs/task_artifacts/task_061_001_001/evidence/refusal-recovery-fixture.txt"], "refusal_reason": "feature_approval_stale", "observation": {"role": "fixture_harness", "measurement_scope": "shared_fixture_only", "command": ["python3", "-m", "pytest", "-q", "--durations=1", "tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval"], "shared_evidence": true}, "invocations": {"harness": {"pytest": 1}, "fixture_operations": {"dispatch": {"count": 6, "evidence_scope": "shared_across_both_refusal_scenarios_and_recovery"}}, "lifecycle": {"dispatch": null, "provider": 0, "validation": 0, "renderer": 0, "merge": 0}}, "stages": [{"stage": "shared_refusal_recovery_fixture", "quality": "measured", "elapsed_ms": 14660, "source": "refusal-recovery-fixture.txt:/usr/bin/time real", "overlap_group": "shared-refusal-recovery-fixture"}, {"stage": "complete_delivery", "quality": "unknown", "elapsed_ms": null, "source": "fixture combines six dispatches and excludes a complete delivery attempt", "overlap_group": null}], "exclusion_reason": "overlapping fixture span cannot isolate this refusal or represent a complete journey"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "architecture-refusal",
+      "name": "Architecture evidence refusal before dispatch",
+      "input": {"fixture": "tests/watchdog/test_dispatch.py", "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:architecture_proposal_stale phase", "expected": "architecture refusal reason retained and no work launched"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "not applicable",
+      "contention": "none",
+      "baseline": {"status": "captured_fixture_only", "wall_time_ms": null, "raw_evidence": ["docs/task_artifacts/task_061_001_001/evidence/refusal-recovery-fixture.txt"], "refusal_reason": "architecture_proposal_stale", "observation": {"role": "fixture_harness", "measurement_scope": "shared_fixture_only", "command": ["python3", "-m", "pytest", "-q", "--durations=1", "tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval"], "shared_evidence": true}, "invocations": {"harness": {"pytest": 1}, "fixture_operations": {"dispatch": {"count": 6, "evidence_scope": "shared_across_both_refusal_scenarios_and_recovery"}}, "lifecycle": {"dispatch": null, "provider": 0, "validation": 0, "renderer": 0, "merge": 0}}, "stages": [{"stage": "shared_refusal_recovery_fixture", "quality": "measured", "elapsed_ms": 14660, "source": "refusal-recovery-fixture.txt:/usr/bin/time real", "overlap_group": "shared-refusal-recovery-fixture"}, {"stage": "complete_delivery", "quality": "unknown", "elapsed_ms": null, "source": "fixture combines six dispatches and excludes a complete delivery attempt", "overlap_group": null}], "exclusion_reason": "overlapping fixture span cannot isolate this refusal or represent a complete journey"},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "blocked-merge",
+      "name": "Merge blocked by current authority",
+      "input": {"fixture": "tests/boss/test_merge.py", "selector": "test_blocked_task_not_mergeable", "expected": "merge remains blocked with reason, owner, and next action; no unauthorized retry"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/boss/test_merge.py::test_blocked_task_not_mergeable"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "warm repository metadata; no render",
+      "contention": "none",
+      "baseline": {"status": "not_captured", "wall_time_ms": null, "refusal_reason": "unknown until exact merge evidence is captured", "observation": null, "invocations": {"harness": {}, "fixture_operations": {}, "lifecycle": {"dispatch": null, "provider": null, "validation": null, "renderer": null, "merge": null}}, "stages": [{"stage": "blocked_merge_wait", "quality": "unknown", "elapsed_ms": null, "source": "absent correlated merge observation", "overlap_group": null}]},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "review-repair",
+      "name": "Review conflict repair and publication",
+      "input": {"fixture": "tests/test_review_recovery_journey.py", "selector": "test_mechanical_feature_repair_rejoins_exact_pushed_candidate", "expected": "one fenced repair, focused validation, review publication, and retained conflict evidence"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/test_review_recovery_journey.py::test_mechanical_feature_repair_rejoins_exact_pushed_candidate"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "warm repository metadata; no render",
+      "contention": "scripted conflict only",
+      "baseline": {"status": "not_captured", "wall_time_ms": null, "observation": null, "invocations": {"harness": {}, "fixture_operations": {}, "lifecycle": {"dispatch": null, "provider": null, "validation": null, "renderer": null, "merge": null}}, "stages": [{"stage": "review_repair", "quality": "unknown", "elapsed_ms": null, "source": "absent correlated review observation", "overlap_group": null}]},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "queued-work-restart",
+      "name": "Supervisor restart after work is queued",
+      "input": {"fixture": "tests/task/test_supervisor_recovery.py", "selector": "test_validated_commit_is_requeued_once_and_restart_replays_ledger", "expected": "persisted attempt resumes once without losing queue time or duplicating work"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/task/test_supervisor_recovery.py::test_validated_commit_is_requeued_once_and_restart_replays_ledger"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "persisted ledger warm; process-local state cold",
+      "contention": "none",
+      "baseline": {"status": "not_captured", "wall_time_ms": null, "observation": null, "invocations": {"harness": {}, "fixture_operations": {}, "lifecycle": {"dispatch": null, "provider": null, "validation": null, "renderer": null, "merge": null}}, "stages": [{"stage": "queue_and_restart", "quality": "unknown", "elapsed_ms": null, "source": "absent cross-process correlated observation", "overlap_group": null}]},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    },
+    {
+      "scenario_id": "concurrent-contention",
+      "name": "Concurrent delivery contention",
+      "input": {"fixture": "tests/task/test_supervisor_recovery.py", "selector": "test_concurrent_resume_requests_share_one_mutation_and_kickoff", "expected": "concurrent resume requests share one fenced mutation and kickoff without duplicate work"},
+      "validation": {"command": ["python3", "-m", "pytest", "-q", "tests/task/test_supervisor_recovery.py::test_concurrent_resume_requests_share_one_mutation_and_kickoff"], "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218"},
+      "cache_state": "warm repository metadata; no render",
+      "contention": "two synchronized local writers at the mutation boundary",
+      "baseline": {"status": "not_captured", "wall_time_ms": null, "observation": null, "invocations": {"harness": {}, "fixture_operations": {}, "lifecycle": {"dispatch": null, "provider": null, "validation": null, "renderer": null, "merge": null}}, "stages": [{"stage": "contention_and_refusal", "quality": "unknown", "elapsed_ms": null, "source": "absent correlated concurrent observation", "overlap_group": "concurrent-writers"}]},
+      "candidate": {"status": "pending", "raw_evidence": []}
+    }
+  ],
+  "supplemental_observations": [
+    {
+      "observation_id": "git-history-discovery-baseline",
+      "revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "quality": "aggregate_summary",
+      "summary_evidence": "docs/task_artifacts/task_061_001_001/evidence/git-history-benchmark.txt",
+      "invocation_unit": "Git subprocess",
+      "samples_per_method": 20,
+      "rows": [
+        {"commits": 1, "method": "reference", "invocations": 2, "median_ms": 9.22, "nearest_rank_p95_ms": 13.92},
+        {"commits": 1, "method": "current", "invocations": 1, "median_ms": 5.15, "nearest_rank_p95_ms": 10.56},
+        {"commits": 5, "method": "reference", "invocations": 6, "median_ms": 24.21, "nearest_rank_p95_ms": 75.47},
+        {"commits": 5, "method": "current", "invocations": 1, "median_ms": 4.67, "nearest_rank_p95_ms": 15.80},
+        {"commits": 10, "method": "reference", "invocations": 11, "median_ms": 74.65, "nearest_rank_p95_ms": 110.94},
+        {"commits": 10, "method": "current", "invocations": 1, "median_ms": 9.81, "nearest_rank_p95_ms": 14.57},
+        {"commits": 20, "method": "reference", "invocations": 21, "median_ms": 99.25, "nearest_rank_p95_ms": 120.94},
+        {"commits": 20, "method": "current", "invocations": 1, "median_ms": 6.95, "nearest_rank_p95_ms": 11.47}
+      ],
+      "limitations": "Local Git microbenchmark aggregate only; individual samples were not retained. Excluded from all ten journey cohorts and from end-to-end or real-provider claims."
+    }
+  ],
+  "claims_not_established": [
+    "25% end-to-end delivery improvement",
+    "5% or lower median instrumentation overhead on short Tasks",
+    "real provider latency",
+    "real forge latency",
+    "candidate-to-baseline comparability before candidate evidence exists"
+  ]
+}
+

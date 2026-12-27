@@ -1,0 +1,22 @@
+capture_revision=f3c6a1414ee9e85e0496914566f67f51ba10e255
+captured_at=2026-12-27T04:17:00Z
+runner=shared-linux-local
+os=Linux 6.8.0-1021-aws x86_64 glibc 2.35
+python=CPython 3.12.8 /opt/conda/bin/python3
+provider=codex model=gpt-5.6-sol reasoning=medium (identity only; provider not invoked)
+cache_state=not applicable; isolated repository fixture
+input=tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval
+command=PYTHONPATH=<pinned-checkout> python3 -m pytest -q --durations=1 tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval
+command_role=observation harness for one shared multi-phase fixture span; not either scenario's full-journey validation command
+intended_full_journey_validation_command=python3 -m pytest -q tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval
+.                                                                        [100%]
+============================= slowest 1 durations ==============================
+5.50s call     tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval
+1 passed in 7.44s
+real 14.66
+user 7.30
+sys 1.98
+invocations=harness.pytest:1 fixture_operations.dispatch:6(shared across both refusal scenarios and recovery) lifecycle.dispatch:unknown(per scenario) lifecycle.provider:0 lifecycle.validation:0 lifecycle.renderer:0 lifecycle.merge:0
+observed_outcomes=architecture_proposal_stale (2 refusals); feature_approval_stale (1 refusal); task_checkout_history_refused (1 refusal); successful dispatch (1); subsequent rejected dispatch (1, reason not asserted by fixture)
+scope=one overlapping test fixture covering both refusal scenarios and recovery; complete delivery journey elapsed unknown
+
