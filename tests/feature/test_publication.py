@@ -642,7 +642,8 @@ def test_publication_replays_validated_tasks_in_ancestry_order(tmp_path, monkeyp
 def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, monkeypatch):
     from cascade.stacked_dispatch import FeatureDispatchSelection, persist_feature_dispatch_selection
 
-    root, entry = _completed_feature(tmp_path)
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint")
     feature = entry.path
     # Two upstream branches advanced after the dependent checkout was created.
     predecessor = tmp_path / "upstream"
@@ -657,16 +658,54 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     persist_feature_dispatch_selection(selection, root=root)
     _git(feature, "merge", "--no-ff", "--no-edit", selection.base_branch)
     tree = _git(feature, "rev-parse", "HEAD^{tree}")
+    from cascade.feature.publication import StackPublicationRefusal
+    from cascade.task.action_recovery import _read_payload, _write_payload
+    from cascade import review
+
+    def check_refusal():
+        payload = _read_payload(root)
+        metadata = payload["actions"]["task_001:queued_merge"]["metadata"]
+        pair = metadata.pop("final_validation")
+        refs = _git(root, "show-ref")
+        record = review.review_record_for_feature("feat_001", root=root)
+        for replacement in (None, {**pair, "deliverable_sha": entry.base_sha}):
+            if replacement:
+                metadata["final_validation"] = replacement
+            _write_payload(root, payload)
+            with pytest.raises(StackPublicationRefusal) as caught:
+                prepare_feature_publication("feat_001", root=root)
+            assert caught.value.owner == "feat_001"
+            assert caught.value.source_head == _git(feature, "rev-parse", "HEAD")
+            assert caught.value.target_head == _git(predecessor, "rev-parse", "HEAD")
+            assert caught.value.prerequisite
+            with pytest.raises(StackPublicationRefusal):
+                validate_feature_publication(
+                    "feat_001", source_root=feature, source_ref="HEAD",
+                    base_ref=selection.base_branch, expected_task_ids=None,
+                )
+            assert _git(root, "show-ref") == refs
+            assert review.review_record_for_feature("feat_001", root=root) == record
+        metadata["final_validation"] = pair
+        _write_payload(root, payload)
+
+    check_refusal()
+    _git(root, "update-ref", "-d", "refs/remotes/origin/feat/feat_001")
     history = prepare_feature_publication("feat_001", root=root)
     assert history.base_sha == _git(predecessor, "rev-parse", "HEAD")
     assert history.task_ids == ("task_001",)
     assert _git(feature, "rev-parse", "HEAD^{tree}") == tree
     for branch in ("feat/feat_003", "feat/feat_002"):
         _git(feature, "merge-base", "--is-ancestor", branch, "HEAD")
+    check_refusal()
     assert prepare_feature_publication("feat_001", root=root) == history
 
+    _git(predecessor, "commit", "--allow-empty", "-m", "late movement")
+    with pytest.raises(GitError, match="target_changed"):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(feature, "rev-parse", "HEAD") == history.tip_sha
+    _git(predecessor, "reset", "--hard", history.base_sha)
+
     # A dependent publication cannot resurrect a deleted target on the forge.
-    from cascade import review
 
     remote = tmp_path / "stack.git"
     _git(root, "init", "--bare", str(remote))
@@ -686,7 +725,15 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     assert not created
     assert not _git(remote, "branch", "--list")
     _git(predecessor, "push", "origin", selection.base_branch)
+    _git(feature, "push", "origin", "feat/feat_001")
+    _git(predecessor, "commit", "--allow-empty", "-m", "movement after source push")
+    with pytest.raises(GitError, match="target_changed"):
+        prepare_feature_publication("feat_001", root=root)
+    assert _git(remote, "rev-parse", "feat/feat_001") == history.tip_sha
+    _git(predecessor, "reset", "--hard", history.base_sha)
     opened = ensure_feature_review("feat_001", root=root)
+    check_refusal()
+    assert prepare_feature_publication("feat_001", root=root).tip_sha == history.tip_sha
     assert opened.target_branch == selection.base_branch
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == history.base_sha
     assert ensure_feature_review("feat_001", root=root) == opened

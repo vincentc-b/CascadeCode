@@ -266,6 +266,59 @@ target, checks durable completion evidence, and emits a transition only when a
 completion is newly recorded. The native `cascade-boss-code` view links the
 sweep, stacked acceptance and accepted-generation gates.
 
+`REQ-BOSS-STACK-RECOVERY-001`: An accepted child review on a predecessor is
+released to its intended Epic only when the current generation still names the
+original URL and exact source and merge commits, the forge reports the same
+accepted review, required checks are green on the accepted merge and observed
+target, and local and fetched Epic ancestry prove the route. A predecessor ref
+may be retained or deleted; its absence is not evidence of Epic integration.
+The canonical completed Feature document must be present under the correct Epic
+before completion is emitted. Open, unmerged, wrong-target, contradictory or
+unavailable observations keep a named prerequisite.
+
+`DEC-BOSS-STACK-RECOVERY-001`: Join the registry generation, dispatch route,
+physical Git proof and canonical board under the existing lifecycle and registry
+fences immediately before finalization. The existing completion event gate owns
+idempotency across sweeps and restart. `_merged_review_record` may admit a
+native target move only for the original PR identity and source; it cannot
+rewrite the original acceptance pins. `_reconcile_stacked_acceptance` consumes
+the accepted merge and intended Epic route. Closed stacked rows replay the
+original and predecessor observations through the same Git and CI checks.
+An active or missing canonical Feature on the Epic leaves
+`complete_canonical_feature` in the registry. Only its lifecycle owner can
+supply that terminal document. [`stacked_release_current`](../review.py) binds
+the receipt to the generation, accepted source, merge and parent.
+[`_emit_feature_completed`](rollup.py) compares the observed row under the
+registry lock inside the lifecycle fence and checks the intended Epic feed
+before append. Replay can recover a missing receipt from that event.
+`current_feature_obligation` and
+`_child_feature_satisfies_closeout` hold the parent gate until that same delivery
+generation and canonical completion agree. No local board state stands in for
+forge acceptance.
+
+```mermaid
+flowchart TD
+    Review[Fresh original review and generation] --> Pins{Source, merge and route pins agree?}
+    Pins -->|no or unavailable| Wait[Retain typed prerequisite]
+    Pins -->|yes| Git{Git objects and local/remote Epic ancestry agree?}
+    Git -->|no| Wait
+    Git -->|yes| CI{Current accepted merge checks green?}
+    CI -->|no| Wait
+    CI -->|yes| Fence[Recheck generation, heads and canonical completion]
+    Fence -->|changed or incomplete| Wait
+    Fence -->|current| Release[Record completion once for intended Epic]
+    Wait --> Review
+```
+
+The native [Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links [`_merged_review_record`](../review.py),
+[`_reconcile_stacked_acceptance`](../review.py),
+[`current_feature_obligation`](rollup.py) and
+[`_child_feature_satisfies_closeout`](epic_complete.py). The
+[stacked recovery tests](../../tests/test_stacked_review_recovery.py) and
+[Epic closeout tests](../../tests/boss/test_epic_complete.py) are inspectable
+verification scenarios.
+
 
 ```mermaid
 flowchart TD
@@ -396,12 +449,12 @@ describes the preflight inspection generation and the synchronization readback
 that the [native Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 links to their source.
 Remote delivery remains a separate dimension from the local inspection:
-the accepted merge and CI observation survive a blocked synchronization.
+the accepted merge and CI observation survive a blocked synchronization. A failed recheck records the blocker against the saved observation. Only a fresh review observation can replace its merge, target and checks together under a new identity.
 Boss passes the exact observed target and merge to the sync fence and checks
 local head and material generation again before persisting verified closure.
 Closeout synchronization can consume only an application bound to its
 accepted merge and target. [`_current_accepted_epic_review`](epic_complete.py)
-observes the original forge route and exact merge-SHA CI after synchronization.
+observes the original forge route and exact merge-SHA CI after synchronization. The outer merge SHA and check receipt must agree directly with the saved proof because the observation digest prefers the nested accepted identity. A later trunk head requires fresh target and board evidence for the same review.
 Boss also repeats the first-parent physical-history proof. A saved decision
 or an observed local application leaves these independent checks outstanding.
 A restart between verification and retirement repeats the accepted proof.

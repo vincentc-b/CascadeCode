@@ -315,7 +315,7 @@ def _reconcile_open_review_health(
         # Route against the persisted pair, not the pre-observation stack base.
         prior_revision = int(record.get("review_evidence_revision") or 0)
         record = review_record_for_feature(owner_id, root=trunk) or record
-        if snapshot.get("state") != "merged" and int(record.get("review_evidence_revision") or 0) != prior_revision + 1:
+        if int(record.get("review_evidence_revision") or 0) != prior_revision + 1:
             results.append(_health_wait(owner_id, "coalesced", "review_observation_changed_refresh"))
             continue
         if record.get("open_source_observation") and record.get("source_head") == snapshot.get("source_revision"):
@@ -533,14 +533,19 @@ def _reconcile_accepted_review_health(
         target_branch=target_ref,
         draft=bool(record.get("draft", False)),
     )
+
+    from cascade.review import _exact_accepted_observation, _set_acceptance_wait
+
     try:
         snapshot = merge_request_snapshot(root, review)
     except (GitError, OSError, ValueError):
+        if record.get("stacked_acceptance"):
+            _set_acceptance_wait(root, owner_id, record, "refresh_merge_observation")
         return _health_wait(
             owner_id, "evidence_unavailable", "post_merge_forge_observation_failed"
         )
     try:
-        persisted = record_feature_review_evidence(owner_id, snapshot, root=root)
+        persisted = record_feature_review_evidence(owner_id, snapshot, root=root, expected_review=record)
     except OSError:
         persisted = False
     if not persisted:
@@ -549,6 +554,12 @@ def _reconcile_accepted_review_health(
         )
     accepted = snapshot.get("accepted_merge_identity")
     post_merge = snapshot.get("post_merge_ci")
+    if record.get("stacked_acceptance") and _exact_accepted_observation(record, snapshot, root) is None:
+        current = review_record_for_feature(owner_id, root=root)
+        if (current and int(current.get("review_evidence_revision") or 0)
+                == int(record.get("review_evidence_revision") or 0) + 1):
+            _set_acceptance_wait(root, owner_id, current, "restore_exact_merge_evidence")
+        return _health_wait(owner_id, "evidence_unavailable", "restore_exact_merge_evidence")
     if (
         snapshot.get("state") != "merged"
         or not isinstance(accepted, Mapping)
@@ -570,21 +581,26 @@ def _reconcile_accepted_review_health(
     reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
     if getattr(owner, "tier", None) == "feature" and owner.parent:
         from cascade.boss.epic_complete import resume_requested_closeout
-        from cascade.review import reconcile_feature_review_completions, review_record_for_feature
+        from cascade.review import reconcile_feature_review_completions
         from cascade.workspace.integration_worktree import merged_board
 
         current = review_record_for_feature(owner_id, root=root)
-        if current and all(current.get(key) == record.get(key) for key in (
+        pins = (
             "url", "current_generation", "source_branch", "target_branch", "source_head", "target_head",
-        )):
-            siblings = {
-                child.id for child in merged_board(root).by_id.values()
-                if child.tier == "feature" and child.parent == owner.parent
-            }
-            reconcile_feature_review_completions(
-                root, feature_ids=siblings, observed={owner_id: (current, dict(snapshot))},
-            )
-            resume_requested_closeout(owner.parent, root=root)
+            "stacked_acceptance", "accepted_merge_sha", "integration_target_branch", "stack_integration_sha",
+        )
+        if (not current or int(current.get("review_evidence_revision") or 0)
+                != int(record.get("review_evidence_revision") or 0) + 1
+                or any(current.get(key) != record.get(key) for key in pins)):
+            return _health_wait(owner_id, "coalesced", "review_observation_changed_refresh")
+        siblings = {
+            child.id for child in merged_board(root).by_id.values()
+            if child.tier == "feature" and child.parent == owner.parent
+        }
+        reconcile_feature_review_completions(
+            root, feature_ids=siblings, observed={owner_id: (current, dict(snapshot))},
+        )
+        resume_requested_closeout(owner.parent, root=root)
     if state == "green":
         return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha,
                 "post_merge_ci": "green"}
@@ -1355,6 +1371,8 @@ def _merged_health_outcome(work_id: str, root: Path) -> dict[str, object]:
         from cascade.workspace.integration_worktree import get_integration_worktree
 
         record = review_record_for_feature(work_id, root=root) or {}
+        if record.get("acceptance_wait"):
+            return _health_wait(work_id, "closeout_pending", str(record["acceptance_wait"]))
         if not record.get("closed") or get_integration_worktree(root, "feature", work_id):
             blocker = record.get("closeout_blocker")
             code = blocker.get("code") if isinstance(blocker, Mapping) else None

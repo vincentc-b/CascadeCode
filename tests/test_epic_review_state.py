@@ -622,6 +622,26 @@ def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkey
     assert calls == [("persist", verified), ("event", None)]
 
 
+def test_closeout_rechecks_outer_merge_even_with_identical_accepted_identity(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from cascade.boss.epic_complete import _current_accepted_epic_review
+    from cascade.review import _epic_merge_observation
+
+    snapshot = EpicReviewSnapshot(
+        stage="implementation_review_pending", review_url="https://github.com/acme/project/pull/17",
+        source_branch="epic/epic_001", target_branch="main", forge_state="merged",
+    )
+    live = dict(state="merged", url=snapshot.review_url, source_branch=snapshot.source_branch,
+                target_branch="main", source_revision="c" * 40, merge_sha="a" * 40,
+                accepted_merge_identity={"merge_sha": "a" * 40, "observed_target_head": "b" * 40},
+                post_merge_ci=_green_post_merge_ci("a" * 40, "b" * 40))
+    expected = replace(snapshot, **_epic_merge_observation(snapshot, live))
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_: live)
+    assert _current_accepted_epic_review(expected, snapshot, tmp_path)
+    live["merge_sha"] = "d" * 40
+    assert not _current_accepted_epic_review(expected, snapshot, tmp_path)
+
+
 def test_retained_epic_verified_snapshot_rechecks_original_route(tmp_path, monkeypatch):
     root = make_repo(tmp_path)
     snapshot = EpicReviewSnapshot(

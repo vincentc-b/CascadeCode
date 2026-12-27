@@ -70,6 +70,16 @@ semantics.
   incarnations. **Alternatives:** A lookup before the transaction or a conditional
   refresh after releasing the fence permits a newer room route to be overwritten.
 
+For [an Epic product refusal](../workspace/branch_synchronization.py),
+[`_derive_entry`](publisher.py) uses the matching Epic team and action identity
+to translate the owner decision into a blocked entry with a fixed public
+prerequisite. Free-form Git diagnostics stay private. On restart,
+[`drain_recovery_progress`](publisher.py) can reclassify an already indexed
+queued receipt from the retained action. A numbered retry can rotate the
+generation. On completion [`_upsert`](publisher.py) refreshes the initial wait
+from the same action's first receipt. Each entry retains its own generation,
+attempt and claim. Only a matching postcheck can prove completion.
+
 ## Interfaces
 
 | Source entry | Contract |

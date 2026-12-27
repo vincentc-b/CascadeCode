@@ -107,6 +107,7 @@ def _epic_close_blocker(
         return EpicCompleteResult(ok=False, reason="wrong_tier")
     from cascade.review import (
         _load, _proven_acceptance, feature_delivery_satisfies_integration, feature_delivery_views,
+        stacked_release_current,
     )
     from cascade.workspace.integration_worktree import locate_trunk
 
@@ -130,6 +131,8 @@ def _epic_close_blocker(
             fid for fid in reviewed
             if not feature_delivery_satisfies_integration(views[fid])
             or not _proven_acceptance(registered[fid], trunk)
+            or (registered[fid].get("stacked_acceptance")
+                and not stacked_release_current(registered[fid], epic_id, trunk))
         )
     if repair_blocker:
         return replace(
@@ -971,6 +974,8 @@ def _current_accepted_epic_review(
         current = merge_request_snapshot(trunk, review)
         return (
             current.get("state") == "merged"
+            and current.get("merge_sha") == expected.accepted_merge_sha
+            and current.get("post_merge_ci") == expected.post_merge_ci
             and current.get("url") == expected.review_url
             and current.get("source_branch") == expected.source_branch
             and current.get("target_branch") == expected.target_branch
@@ -1015,6 +1020,9 @@ def _persist_epic_verification_blocker(
     current = epic_review_snapshot(epic_id, root=repo)
     if current is None:
         return False
+    # A failed recheck cannot replace the accepted delivery under its old identity.
+    if current.observation_identity and current.accepted_merge_sha:
+        snapshot = None
     accepted = snapshot.get("accepted_merge_identity") if snapshot else None
     accepted = accepted if isinstance(accepted, dict) else {}
     post_merge = snapshot.get("post_merge_ci") if snapshot else None

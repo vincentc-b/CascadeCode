@@ -533,6 +533,39 @@ checks. This prevents an endless prune/replay cycle from performing full semanti
 gate scans under the global lifecycle lock and starving War Room reads. No lock
 is removed and no snapshot survives the reconciliation call.
 
+`REQ-REVIEW-CLOSED-TARGET-001`: A closed review's target lifecycle check
+distinguishes a completed canonical Feature from a lagging active path in the
+registered Epic checkout. It uses the original review identity and canonical
+lifecycle evidence before replaying target finalization. A conflicting pair
+holds reconciliation with an inspectable prerequisite; a stale path alone does
+not erase accepted merge evidence or authorize another completion event.
+
+`DEC-REVIEW-CLOSED-TARGET-001`: Keep this check inside the existing guarded
+completion sweep. [`_closed_review_has_incomplete_target`](review.py) reads the
+registered Epic checkout. On duplicate paths, [`_review_target_doc`](review.py)
+requires the accepted merge in Epic history, completed and active copies from
+its first and second parents respectively, and matching content apart from
+status and path. Both committed and working copies must match those blobs.
+The lifecycle lock protects removal of the verified stale path in a scoped
+commit so board readers see a single Feature on restart. Divergence holds replay at `resolve_conflicting_feature_documents` until a
+fresh observation and checkout agree. [`_apply_review_observations`](review.py)
+owns the replay decision under the lifecycle lock. The review registry remains
+the durable original review identity; no duplicate-path status store is added.
+The native `cascade-boss-code` view links these functions to
+[`reconcile_feature_review_completions`](review.py). The [review journey](../tests/test_late_repair_convergence.py)
+and [review generation tests](../tests/feature/test_review_generations.py) are inspectable
+verification paths.
+
+```mermaid
+flowchart LR
+    Observe[Refresh original closed review] --> Canonical{Canonical Feature and target copy}
+    Canonical -->|completed with stale active path| Receipt[Retain existing completion receipt]
+    Canonical -->|incomplete target| Finalize[Guarded target reconciliation]
+    Canonical -->|contradictory or unavailable| Wait[Retain review and prerequisite]
+    Finalize --> Receipt[Existing completion receipt]
+    Wait --> Observe
+```
+
 Regression coverage: `tests/test_feature_closeout_flow.py` exercises absent parent
 feeds, active and incomplete documents, parent mismatches, and target repair.
 
@@ -1304,6 +1337,101 @@ Service container. War Room reads stored team observations. Its authenticated
 recheck uses the displayed token to refresh the observation. Periodic admission
 owns queue authority for a role inquiry.
 
+## Branch and stacked-review recovery boundaries
+
+`REQ-CASCADE-GIT-RECOVERY-001`: An integration-branch retry belongs to the team
+named by its original action. [The team retry entry point](team_branch_recovery.py)
+checks the action kind, owner and affected work ID before recording a decision
+and resuming the original action. [Workspace's guarded update](workspace/branch_synchronization.py)
+rechecks the selected base, checkout, active owner, dirty state and concurrent
+writer under its lifecycle lock. A refusal retains the action and reports its
+reason and conflict paths; it does not grant a new branch writer.
+
+`DEC-CASCADE-GIT-RECOVERY-001`: Keep the Task action ledger as the restart and
+idempotency boundary for an owned branch retry. The team wrapper delegates Git
+mutation to Workspace instead of maintaining a second branch state store. Git
+refs and the registered checkout remain the physical history authority.
+
+An accepted dependent review on a completed predecessor has a distinct route.
+[Stacked gap classification](stacked_review_recovery.py) binds the original
+review and intended Epic to one durable Epic decision action. Its completion
+blocker prevents generic rollup from treating acceptance on the predecessor as
+integration into the Epic. [Boss's delivery gate](boss/DESIGN.md#child-completion-evidence)
+still requires current merge and intended-target proof. The original review
+identity remains the reference for subsequent observation.
+
+`REQ-STACK-RECOVERY-001`: Recovery of an accepted dependent review retains its
+original URL, source branch and exact source commit, original target, accepted
+merge commit and review generation. A fresh observation of that same forge
+review must agree with those pins before a native target move can be admitted.
+The observed target commit, current required-check identity and exact accepted
+merge result are separate evidence. A deleted predecessor ref does not erase an
+accepted merge; immutable Git objects and the retained receipt can establish
+ancestry when the ref is absent. Missing objects, a contradictory receipt or an
+unavailable forge observation hold the original action with a typed prerequisite.
+
+`DEC-STACK-RECOVERY-001`: Keep original identity and acceptance in the review
+registry, target selection in the existing dispatch record, and Git objects as
+physical ancestry evidence. Recovery creates no replacement predecessor ref or
+second review. [Boss](boss/DESIGN.md#delivery-and-closeout) owns release only
+after canonical Feature completion and intended-Epic integration are proven;
+[Workspace](workspace/DESIGN.md#req-workspace-stack-002) supplies physical Git
+evidence. This keeps a locally lagging completion document from becoming an
+unverified acceptance shortcut.
+
+The native `cascade-teams-code` view links
+[`review_target_branch`](stacked_dispatch.py) and
+[`reconcile_stacked_native_retargeting`](stacked_dispatch.py) to selection and
+replay. [`_verified_unpublished_target`](stacked_dispatch.py) checks the Epic head and
+repeats the predecessor observation before saving. The dispatch record pins
+the accepted merge and both observed heads. [`ensure_feature_review`](review.py)
+checks these pins again after publication preparation. A changed head or route
+requires another observation before either branch can be pushed. Native moves preserve
+`original_target_branch` in the registry before clearing the dispatch dependency.
+A retry after an interrupted dispatch write rechecks the same review.
+
+```mermaid
+flowchart LR
+    Review --> Route{Current source and base?}
+    Route -->|native Epic| Registry[Guard registry update] --> Dispatch[Mirror base]
+    Route -->|merged on predecessor| Objects[Verify stack commits] --> Receipt[Pin acceptance]
+    Route -->|changed| Wait[Refresh identity] --> Review
+    Objects -->|unavailable| Wait
+    Receipt --> Integration[Verify predecessor and Epic before closeout]
+```
+
+The [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+place the route comparison in `cascade-boss-code` and the forge observation in
+`cascade-watchdog-code`. [Stacked recovery tests](../tests/test_stacked_review_recovery.py)
+and [review generation tests](../tests/feature/test_review_generations.py) are
+the inspectable behavior references.
+
+```mermaid
+sequenceDiagram
+    participant Team as Owning team
+    participant Action as Durable action ledger
+    participant Git as Workspace guarded update
+    Team->>Action: Load original action and check owner
+    Team->>Git: Retry selected branch update
+    alt Exact base and clean owner checkout
+        Git-->>Action: Verified merge SHA or no-op
+        Action-->>Team: Completed original action
+    else Conflict, writer or changed authority
+        Git-->>Action: Reason and affected paths
+        Action-->>Team: Await owner decision on same action
+    end
+```
+
+The [native Teams Code view](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+includes both entry points. The branch retry invokes the Workspace update.
+The stacked-gap classifier persists the Epic decision through the action ledger.
+Their source ownership is recorded in the [C4 model](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
+and [source contract](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json).
+Verification: [branch synchronization](../tests/workspace/test_branch_synchronization.py),
+[stacked review recovery](../tests/test_stacked_review_recovery.py), and the
+[scripted delivery journey](../tests/lifecycle/test_approval_to_rollup_scenario.py).
+
 ## Unpublished stacked review selection
 
 **REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews
@@ -1317,6 +1445,17 @@ one canonical completed predecessor document owned by this Epic. Read
 matching planning files at that same commit and exclude only [recognized
 prose evidence](board/parse.py) from the count. A misplaced card bearing
 frontmatter still prevents a target change.
+
+**REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
+to bind open reviews to their original local Feature branches. One declared
+head must contain every open predecessor and, for mixed stacks, the Epic head.
+Equal competing heads cannot identify a unique owner. After activation,
+[Workspace](workspace/DESIGN.md#req-workspace-stack-001) repeats the coverage
+proof against the persisted selection before accepting lifecycle movement.
+If two predecessors advance independently, the selected branch must incorporate
+the other head before the dependent can retry. The Feature team receives the
+observed dependency heads with the refusal so it can identify the missing ancestry.
+The native cascade-teams-code view links dispatch to its implementation.
 
 **DEC-STACK-REVIEW-001** performs network observation outside the selection
 write and rechecks the dispatch choice, review state and local head under the
@@ -1378,3 +1517,7 @@ sequenceDiagram
         S-->>A: Preserve selection and report prerequisite
     end
 ```
+
+## Stack publication recovery
+
+The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.

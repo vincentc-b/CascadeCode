@@ -639,6 +639,17 @@ def test_feature_planning_reuses_restored_bytes_only_at_current_revision(tmp_pat
     )
     assert result["status"] == "no_diagram_change"
     unit = require_planning_architecture(owner, root=root)
+    rewritten = subprocess.check_output(
+        ["git", "commit-tree", "HEAD^{tree}", "-m", "independent history"], cwd=root, text=True,
+    ).strip()
+    subprocess.run(["git", "reset", "--soft", rewritten], cwd=root, check=True)
+    assert require_planning_architecture(owner, root=root).review_unit_id == unit.review_unit_id
+    design = root / "DESIGN.md"
+    reviewed = design.read_bytes()
+    design.write_bytes(reviewed + b"Changed contract")
+    with pytest.raises(ArchitectureProposalError, match="artifact_changed"):
+        require_planning_architecture(owner, root=root)
+    design.write_bytes(reviewed)
     path = root / proposal.plan.path
     original = path.read_bytes()
     path.write_bytes(original.replace(b"status: active", b"status: blocked"))

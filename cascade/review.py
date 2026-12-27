@@ -19,8 +19,9 @@ from typing import TYPE_CHECKING, Iterable, Literal, Mapping
 from urllib.parse import urlsplit
 
 from cascade.board_changes import board_changed
-from cascade.board.errors import BoardError, GitError, NotFound
-from cascade.board.gitutil import head_sha
+from cascade.board.errors import BoardError, GitError, GitSynchronizationError, NotFound, SchemaError
+from cascade.board.gitutil import commit_paths, head_sha, read_blob
+from cascade.board.lock import process_lock
 from cascade.board.store import (
     list_board,
     move_doc,
@@ -28,7 +29,7 @@ from cascade.board.store import (
     read_doc_in_worktree,
     save_doc,
 )
-from cascade.board.types import BoardIndex, WorkMeta
+from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
 from cascade.periodic_checks import (
     CheckObservation, material_generation, review_outcome, validate_observation,
 )
@@ -1225,10 +1226,11 @@ def record_feature_review_evidence(
     )}
     if expected_review is not None and any(expected_review.get(k) != v for k, v in identity_fields.items()):
         return False
+    if (expected_review is not None
+            and int(expected_review.get("review_evidence_revision") or 0) != expected_evidence_revision):
+        return False
     open_advance = None
     if expected_review is not None and snapshot.get("state") in {"open", "opened"}:
-        if int(expected_review.get("review_evidence_revision") or 0) != expected_evidence_revision:
-            return False
         open_advance = _open_source_observation(feature_id, expected, snapshot, root=trunk)
     if open_advance:
         # An exact new source run and content-equivalent target movement can
@@ -2508,6 +2510,11 @@ def _update_record(
                 and verified.get("merge_sha") == existing.get("accepted_merge_sha")
                 and verified.get("source_revision") == existing.get("accepted_source_head")):
                 changes = {**changes, "accepted_merge_identity": dict(verified)}
+        if (
+            changes.keys() == {"candidate_proof_required", "exact_candidate_proof"}
+            and all(existing.get(key) == value for key, value in changes.items())
+        ):
+            return dict(existing)
         updated = dict(existing)
         updated.update(changes)
         if "external_source_observations" in changes:
@@ -3016,6 +3023,19 @@ def _record_feature_closeout(feature_id: str, record: dict[str, object], trunk: 
     )
 
 
+def stacked_release_current(record: dict, epic_id: str, trunk: Path) -> bool:
+    """Bind the original generation to the accepted merge and its one Epic."""
+    receipt = _stacked_acceptance(record)
+    return bool(
+        receipt and not record.get("acceptance_wait")
+        and receipt.get("source_revision") == record.get("source_head") == record.get("accepted_source_head")
+        and receipt.get("merge_sha") == record.get("accepted_merge_sha")
+        and record.get("stack_integration_sha")
+        and _review_target_epic(record) == epic_id
+        and _proven_acceptance(record, trunk)
+    )
+
+
 def _delivery_projection(
     feature_id: str,
     *,
@@ -3056,6 +3076,7 @@ def _delivery_projection(
             and not record.get("acceptance_wait")
             and record_generation == generation
             and _accepted_current_generation(record)
+            and (not record.get("stacked_acceptance") or stacked_release_current(record, parent_id, trunk))
         )
         target_branch = f"epic/{parent_id}" if parent_id else ""
         integration_anchor = (
@@ -4733,10 +4754,11 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
         ):
             raise GitError(f"{feature_id} is not ready for review publication")
     source = integration_branch("feature", feature_id)
-    from cascade.stacked_dispatch import review_target_branch
+    from cascade.stacked_dispatch import _dispatch_record, review_target_branch
 
     target = (str(repair["target_ref"]) if scoped else
               review_target_branch(feature_id, doc.meta.parent, root=trunk, refresh=True))
+    dispatch = _dispatch_record(trunk, feature_id) if not scoped and existing is None else None
     # The target must exist remotely for a stacked feature MR.
     epic_entry = get_integration_worktree(trunk, "epic", doc.meta.parent)
     if epic_entry is None:
@@ -4931,6 +4953,15 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
                         raise GitError(f"scoped repair prerequisite: {failure}")
 
         elif target == integration_branch("epic", doc.meta.parent):
+            if dispatch and dispatch.get("integrated_predecessor"):
+                from cascade.review_rebase import _remote_head
+
+                if (target_head != dispatch.get("selected_head")
+                        or _remote_head(entry.path, "origin", target) != dispatch.get("observed_head")
+                        or review_target_branch(feature_id, doc.meta.parent, root=trunk, refresh=True) != target
+                        or _dispatch_record(trunk, feature_id) != dispatch
+                        or head_sha(entry.path) != source_head or head_sha(epic_entry.path) != target_head):
+                    raise GitError("refresh_stack_heads: review selection changed before publication")
             push_branch(epic_entry.path, target)
         else:
             # A dependent Feature has no authority to publish or recreate
@@ -5422,7 +5453,35 @@ def reconcile_feature_review_completions(
 
     trunk = locate_trunk(root)
     state = _load(trunk)
-    inventory = merged_board(trunk)
+    # On restart the initial inventory can encounter the overlap before
+    # observations run. Only an already accepted review can repair it here.
+    seen_conflicts = set()
+    while True:
+        try:
+            inventory = merged_board(trunk)
+            break
+        except SchemaError as conflict:
+            match = re.match(r"duplicate id (feat_[0-9_]+) at ", str(conflict))
+            if not match:
+                raise
+            fid = match[1]
+            row = state.get(fid)
+            if not isinstance(row, dict) or not row.get("closed") or not _review_target_epic(row):
+                raise
+            if feature_ids is not None and fid not in feature_ids:
+                return []
+            with task_lifecycle_lock(root=trunk):
+                if review_record_for_feature(fid, root=trunk) != row:
+                    return []
+                try:
+                    _closed_review_has_incomplete_target(fid, row, trunk=trunk)
+                except SchemaError:
+                    _set_acceptance_wait(trunk, fid, row, "resolve_conflicting_feature_documents")
+                    return []
+                # An unrelated checkout must never trigger a retry loop.
+                if fid in seen_conflicts:
+                    raise
+                seen_conflicts.add(fid)
     rows = {
         fid: state[fid] for fid in sorted(state)
         if fid.startswith("feat_") and isinstance(state[fid], dict)
@@ -5454,6 +5513,8 @@ def reconcile_feature_review_completions(
     for fid, (expected, snapshot) in observed.items():
         if rows.get(fid) == expected:
             snapshots[fid] = snapshot
+        elif fid in rows and str(rows[fid].get("target_branch") or "").startswith("feat/"):
+            snapshots[fid] = None
         else:
             rows.pop(fid, None)
     with task_lifecycle_lock(root=trunk):
@@ -5489,19 +5550,48 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
     )
 
     for feature_id, record in state.items():
-        if review_record_for_feature(feature_id, root=trunk) != record:
+        current = review_record_for_feature(feature_id, root=trunk)
+        if current != record:
+            if (current and not current.get("completion_receipt")
+                    and str(current.get("target_branch") or "").startswith("feat/")):
+                _set_acceptance_wait(trunk, feature_id, current, "refresh_merge_observation")
             continue
         if record.get("source_branch") != integration_branch("feature", feature_id):
             _set_acceptance_wait(trunk, feature_id, record, "restore_review_source_route")
             continue
         snapshot = observations.get(feature_id)
         if snapshot is None:
-            if record.get("closed"):
+            if record.get("closed") or str(record.get("target_branch") or "").startswith("feat/"):
                 if not _review_target_epic(record) and not record.get("source_head"):
                     persist_if_stacked_review_integration_gap(
                         feature_id, record, root=trunk, accepted=True
                     )
                 _set_acceptance_wait(trunk, feature_id, record, "refresh_merge_observation")
+            continue
+        if record.get("closed") and (
+            record.get("stack_integration_sha") or record.get("stacked_acceptance")
+            or str(record.get("target_branch") or "").startswith("feat/")
+        ):
+            # Replay must prove the original base even after a crash between
+            # generation acceptance and the Epic event.
+            receipt = _stacked_acceptance(record)
+            if not receipt or snapshot.get("state") != "merged":
+                _set_acceptance_wait(trunk, feature_id, record, "verify_original_merge")
+                continue
+            predecessor_id = str(receipt["target_branch"]).removeprefix("feat/")
+            predecessor = state.get(predecessor_id)
+            parent_snapshot = observations.get(predecessor_id)
+            if (not predecessor or not parent_snapshot
+                    or review_record_for_feature(predecessor_id, root=trunk) != predecessor
+                    or _exact_accepted_observation(predecessor, parent_snapshot, trunk) is None
+                    or matching_exact_result_receipt(predecessor, parent_snapshot, root=trunk) is None):
+                _set_acceptance_wait(trunk, feature_id, record, "verify_stack_predecessor")
+                continue
+            epic_id = _review_target_epic(record)
+            before = epic_id and feature_completed_recorded(feature_id, epic_id, root=trunk)
+            if (_reconcile_stacked_acceptance(feature_id, record, snapshot, trunk=trunk)
+                    and epic_id and not before and feature_completed_recorded(feature_id, epic_id, root=trunk)):
+                finalized.append(feature_id)
             continue
         if record.get("closed"):
             if snapshot.get("state") != "merged":
@@ -5548,15 +5638,20 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
                 record = review_record_for_feature(feature_id, root=trunk)
                 if record is None:
                     continue
-            if record.get("acceptance_wait"):
-                record = _set_acceptance_wait(trunk, feature_id, record, None)
-                if record is None:
-                    continue
         if record.get("closed") and not epic_id:
             record = {**record, "closed": False}
-        if record.get("closed") and _closed_review_has_incomplete_target(
-            feature_id, record, trunk=trunk
-        ):
+        try:
+            incomplete = record.get("closed") and _closed_review_has_incomplete_target(
+                feature_id, record, trunk=trunk
+            )
+        except SchemaError:
+            _set_acceptance_wait(trunk, feature_id, record, "resolve_conflicting_feature_documents")
+            continue
+        if record.get("closed") and record.get("acceptance_wait"):
+            record = _set_acceptance_wait(trunk, feature_id, record, None)
+            if record is None:
+                continue
+        if incomplete:
             # Target lifecycle repair is part of accepting the immutable merge,
             # and must run before stacked-review recovery can short-circuit the
             # sweep for an already accepted generation.
@@ -5661,6 +5756,7 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
                 parent_snapshot = observations.get(predecessor_id)
                 if (
                     not predecessor or not parent_snapshot
+                    or predecessor != state[predecessor_id]
                     or _exact_accepted_observation(predecessor, parent_snapshot, trunk) is None
                     or matching_exact_result_receipt(predecessor, parent_snapshot, root=trunk) is None
                 ):
@@ -5699,6 +5795,70 @@ def _apply_review_observations(trunk, state, observations) -> list[str]:
     return finalized
 
 
+def _review_target_doc(
+    feature_id: str, epic_id: str, root: Path, record: dict[str, object]
+) -> WorkDoc:
+    from cascade.workspace.integration_worktree import invalidate_merged_board
+
+    with process_lock:
+        try:
+            return read_doc_in_worktree(feature_id, root)
+        except SchemaError as conflict:
+            done, active = _repair_merge_documents(feature_id, epic_id, root, record, conflict)
+        path = active.meta.path
+        original = path.read_bytes()
+        path.unlink()
+        try:
+            commit_paths(root, [path], f"docs: retire stale active copy of {feature_id}")
+        except GitSynchronizationError:
+            raise
+        except Exception:
+            path.write_bytes(original)
+            raise
+        finally:
+            invalidate_merged_board(locate_trunk(root))
+        return done
+
+
+def _repair_merge_documents(
+    feature_id: str, epic_id: str, root: Path, record: dict[str, object], conflict: SchemaError
+) -> tuple[WorkDoc, WorkDoc]:
+    # A repair merge can re-add the active path after the Epic moved it.
+    # Require both unchanged parent blobs and identical non-lifecycle data.
+    merge = str(record.get("accepted_merge_sha") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", merge) or not _git_ancestor(root, merge, head_sha(root)):
+        raise conflict
+    try:
+        done = read_doc_in_worktree(feature_id, root, merge + "^1")
+        active = read_doc_in_worktree(feature_id, root, merge + "^2")
+        if (done.meta.id != feature_id or done.meta.parent != epic_id
+                or done.meta.tier != "feature" or done.meta.status != "completed"
+                or done.meta.path.parent.name != "3_completed"
+                or active.meta.status != "active" or active.meta.path.parent.name != "2_active"
+                or active.meta.path.name != done.meta.path.name
+                or replace(active.meta, status="completed", path=done.meta.path) != done.meta
+                or active.body != done.body):
+            raise conflict
+        if str(conflict) != f"duplicate id {feature_id} at {done.meta.path} and {active.meta.path}":
+            raise conflict
+        if subprocess.run(
+            ["git", "diff", "--cached", "--quiet", "HEAD", "--",
+             str(done.meta.path), str(active.meta.path)], cwd=root,
+        ).returncode:
+            raise conflict
+        for doc in (done, active):
+            path = doc.meta.path
+            rel = path.relative_to(root).as_posix()
+            original = read_blob(root, doc.sha, rel)
+            if path.is_symlink() or path.read_bytes() != original.encode() or read_blob(root, "HEAD", rel) != original:
+                raise conflict
+        return done, active
+    except (BoardError, OSError, ValueError) as exc:
+        if exc is conflict:
+            raise
+        raise conflict from exc
+
+
 def _closed_review_has_incomplete_target(
     feature_id: str, record: dict[str, object], *, trunk: Path
 ) -> bool:
@@ -5707,7 +5867,7 @@ def _closed_review_has_incomplete_target(
     if entry is None or not entry.path.is_dir():
         return False
     try:
-        meta = read_doc_in_worktree(feature_id, entry.path).meta
+        meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta
     except NotFound:
         return False
     return (
@@ -5742,9 +5902,12 @@ def _merged_review_record(
     if (
         not live_target or live_target == record.get("target_branch")
         or not str(record.get("target_branch") or "").startswith("feat/")
-        or snapshot.get("url", record.get("url")) != record.get("url")
-        or snapshot.get("source_branch", record.get("source_branch")) != record.get("source_branch")
     ):
+        return record
+    if (not _native_route_matches(record, snapshot)
+            or not _actual_accepted_merge_identity({**record, "target_branch": live_target}, snapshot, root=trunk)
+            or not _native_heads_stable(record, snapshot, trunk)):
+        _set_acceptance_wait(trunk, feature_id, record, "refresh_stack_identity")
         return record
     feature = merged_board(trunk).by_id.get(feature_id)
     if (
@@ -5762,7 +5925,8 @@ def _merged_review_record(
             expected_url=record.get("url"),
             expected_evidence_revision=int(record.get("review_evidence_revision") or 0),
             expected_identity={field: record.get(field) for field in (
-                "target_branch", "source_branch", "source_head", "target_head",
+                "target_branch", "source_branch", "source_head", "target_head", "stacked_acceptance",
+                "forge_acceptance", "closed", "accepted_merge_sha",
             )},
         )
         if current is not None:
@@ -5804,12 +5968,13 @@ def _reconcile_stacked_acceptance(
     merge_sha = snapshot.get("merge_sha")
     source = snapshot.get("source_revision")
     if snapshot.get("state") != "merged":
+        _set_acceptance_wait(trunk, feature_id, record, "verify_original_merge")
         return False
-    if not isinstance(merge_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", merge_sha):
+    if not all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (source, merge_sha)):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_stack_merge")
         return False
-    if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{40}", source):
-        return False
-    if snapshot.get("target_branch", target) != target:
+    if snapshot.get("target_branch") != target:
+        _set_acceptance_wait(trunk, feature_id, record, "refresh_stack_identity")
         return False
     feature = merged_board(trunk).by_id.get(feature_id)
     predecessor_id = target.removeprefix("feat/")
@@ -5819,6 +5984,7 @@ def _reconcile_stacked_acceptance(
         or not feature.parent
         or predecessor_id not in feature.depends_on
     ):
+        _set_acceptance_wait(trunk, feature_id, record, "restore_original_epic_route")
         return False
     predecessor = review_record_for_feature(predecessor_id, root=trunk)
     predecessor_meta = merged_board(trunk).by_id.get(predecessor_id)
@@ -5826,6 +5992,7 @@ def _reconcile_stacked_acceptance(
         not predecessor or predecessor.get("source_branch") != target
         or predecessor_meta is None or predecessor_meta.parent != feature.parent
     ):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_stack_predecessor")
         return False
     receipt = {
         "url": record.get("url"),
@@ -5834,68 +6001,81 @@ def _reconcile_stacked_acceptance(
         "merge_sha": merge_sha,
         "source_revision": source,
     }
-    prior = _stacked_acceptance(record)
-    if prior and prior != receipt:
-        return False
-    if prior is None:
-        # Capture the accepted object while the predecessor branch is still
-        # reachable; fetch only refs/objects, never mutate its working tree.
-        if not _git_ancestor(trunk, merge_sha, merge_sha) and not predecessor.get(
-            "closed"
-        ):
-            try:
-                subprocess.run(
-                    ["git", "fetch", "--no-tags", "origin", target],
-                    cwd=trunk,
-                    capture_output=True,
-                    timeout=20,
-                )
-            except (OSError, subprocess.SubprocessError):
-                pass
-        if _update_record(
-            trunk, feature_id, {"stacked_acceptance": receipt},
-            expected_generation=receipt["generation"], expected_url=record.get("url"),
-            expected_identity={"target_branch": target, "source_head": record.get("source_head")},
-            expected_evidence_revision=int(record.get("review_evidence_revision") or 0),
-        ) is None:
-            return False
-    if not predecessor.get("closed"):
-        return True
+    from cascade.workspace.branch_synchronization import stack_objects_current
 
     identity = _exact_accepted_observation(record, snapshot, trunk)
     if (
-        identity is None
-        or matching_exact_result_receipt(record, snapshot, root=trunk) is None
+        identity is None or source != record.get("source_head")
+        or record.get("stacked_acceptance") not in (None, receipt)
+        or (record.get("forge_acceptance") is not None and _forge_acceptance(record) is None)
+        or any(snapshot.get(key) != record.get(key) for key in ("url", "source_branch"))
+        or snapshot.get("target_revision") != identity["observed_target_head"]
+        or not stack_objects_current(trunk, source, merge_sha, identity["observed_target_head"], target)
+    ):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_stack_merge")
+        return False
+    if record.get("stacked_acceptance") is None:
+        record = _update_record(
+            trunk, feature_id, {"stacked_acceptance": receipt},
+            expected_generation=receipt["generation"], expected_url=record.get("url"),
+            expected_identity={key: record.get(key) for key in (
+                "target_branch", "target_head", "source_head", "source_branch", "stacked_acceptance", "closed",
+            )},
+            expected_evidence_revision=int(record.get("review_evidence_revision") or 0),
+        )
+        if record is None:
+            return False
+    if not _proven_acceptance(predecessor, trunk):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_stack_predecessor")
+        return True
+
+    if (
+        matching_exact_result_receipt(record, snapshot, root=trunk) is None
         or not _external_review_approval_is_exact(record, snapshot, identity, feature_id, trunk)
     ):
+        _set_acceptance_wait(trunk, feature_id, record, "restore_exact_merge_evidence")
         return False
     epic_branch = integration_branch("epic", feature.parent)
     epic = get_integration_worktree(trunk, "epic", feature.parent)
     if epic is None or not epic.path.is_dir():
+        _set_acceptance_wait(trunk, feature_id, record, "verify_epic_integration")
         return False
     epic_head = head_sha(epic.path)
     anchor = merge_sha
-    if not _git_ancestor(trunk, merge_sha, identity["observed_target_head"]):
+    if (_review_target_epic(predecessor) != feature.parent or predecessor.get("acceptance_wait")
+            or not _git_ancestor(trunk, predecessor.get("accepted_merge_sha"), epic_head)):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_stack_predecessor")
         return False
     if not _git_ancestor(trunk, merge_sha, epic_head):
         # Squash of the parent may omit the child's commit from Epic ancestry.
         # Its exact accepted source must contain the child merge, and the
         # parent's accepted integration commit must be on the Epic line.
-        if (
-            not _proven_acceptance(predecessor, trunk)
-            or predecessor.get("acceptance_wait")
-            or _review_target_epic(predecessor) != feature.parent
-        ):
-            return False
         anchor = predecessor.get("stack_integration_sha") or predecessor.get(
             "accepted_merge_sha"
         )
         if not _git_ancestor(
             trunk, merge_sha, predecessor.get("accepted_source_head")
         ) or not _git_ancestor(trunk, anchor, epic_head):
+            _set_acceptance_wait(trunk, feature_id, record, "verify_epic_integration")
             return False
+    predecessor_merge = predecessor["accepted_merge_sha"]
+    if (not stack_objects_current(trunk, predecessor_merge, predecessor_merge, epic_head, epic_branch)
+            or head_sha(epic.path) != epic_head
+            or not stack_objects_current(trunk, source, merge_sha, identity["observed_target_head"], target)):
+        _set_acceptance_wait(trunk, feature_id, record, "refresh_stack_heads")
+        return False
+    if (review_record_for_feature(feature_id, root=trunk) != record
+            or review_record_for_feature(predecessor_id, root=trunk) != predecessor):
+        _set_acceptance_wait(trunk, feature_id, record, "refresh_stack_heads")
+        return False
     # Keep the original review URL/base immutable; only the local completion
     # operation targets the Epic. No second PR or unreviewed merge is created.
+    if record.get("closed") and record.get("stack_integration_sha") and (
+        record.get("integration_target_branch") != epic_branch
+        or record.get("stack_integration_sha") != anchor
+    ):
+        _set_acceptance_wait(trunk, feature_id, record, "verify_epic_integration")
+        return False
     if not _accept_current_review_generation(
         feature_id,
         record,
@@ -5905,14 +6085,18 @@ def _reconcile_stacked_acceptance(
         integration_sha=anchor,
     ):
         return False
-    integrated = {**record, "target_branch": epic_branch}
-    if not _finalize_merged_review_record(
-        feature_id,
-        integrated,
-        _record_to_mr(integrated),
-        trunk=trunk,
-    ):
+    accepted = review_record_for_feature(feature_id, root=trunk)
+    if (not accepted or accepted.get("stacked_acceptance") != receipt
+            or accepted.get("integration_target_branch") != epic_branch
+            or accepted.get("stack_integration_sha") != anchor
+            or not _proven_acceptance(accepted, trunk)):
+        return False
+    if (record.get("closed") and feature.status == "completed"
+            and record.get("completion_receipt") == _completion_identity(accepted)):
+        _record_feature_closeout(feature_id, accepted, trunk)
         return True
+    integrated = {**accepted, "target_branch": epic_branch}
+    _finalize_merged_review_record(feature_id, accepted, _record_to_mr(integrated), trunk=trunk)
     return True
 
 
@@ -5945,6 +6129,9 @@ def _finalize_merged_review_record(
             feature_id, record, snapshot, root=trunk
         ):
             return False
+        if snapshot is not None:
+            # Acceptance just persisted the merge pin used by target replay.
+            record = {**record, "accepted_merge_sha": snapshot["merge_sha"]}
         from cascade.feature.repair import latest_feature_repair_records
         from cascade.watchdog.incident_postcheck import reconcile_open_review_repair
 
@@ -5963,15 +6150,28 @@ def _finalize_merged_review_record(
                     "message": "Merged; independent repair verification is pending",
                 }})
                 return False
-        epic_root = _close_merged_feature_on_target(feature_id, record, trunk=trunk)
-        # The accepted source tree may still have an active feature document.
-        # Publish its terminal lifecycle commit before acknowledging closure.
-        push_branch(epic_root, mr.target_branch)
+        if record.get("stack_integration_sha"):
+            # Only the canonical lifecycle owner can supply terminal evidence.
+            epic_id = _review_target_epic(record)
+            entry = get_integration_worktree(trunk, "epic", epic_id) if epic_id else None
+            try:
+                meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta if entry else None
+            except NotFound:
+                meta = None
+            if (not meta or meta.tier != "feature" or meta.parent != epic_id
+                    or meta.status != "completed" or meta.path.parent.name != "3_completed"):
+                _set_acceptance_wait(trunk, feature_id, record, "complete_canonical_feature")
+                return False
+        else:
+            epic_root = _close_merged_feature_on_target(feature_id, record, trunk=trunk)
+            # Direct review closeout owns publication of the terminal document.
+            push_branch(epic_root, mr.target_branch)
         complete = try_complete_feature(
             feature_id,
             root=trunk,
             review_merged=True,
             review_generation=int(record.get("current_generation") or 0),
+            stacked_review=record if record.get("stack_integration_sha") else None,
         )
         if not complete:
             from cascade.lifecycle_review_gate import require_lifecycle_review_gate
@@ -6009,7 +6209,7 @@ def _close_merged_feature_on_target(
     entry = get_integration_worktree(trunk, "epic", epic_id) if epic_id else None
     if entry is None or not entry.path.is_dir():
         raise GitError(f"epic worktree missing for merged feature {feature_id}")
-    doc = read_doc_in_worktree(feature_id, entry.path)
+    doc = _review_target_doc(feature_id, epic_id, entry.path, record)
     if doc.meta.tier != "feature" or doc.meta.parent != epic_id:
         raise GitError(f"merged feature target mismatch: {feature_id}")
     if doc.meta.status == "completed" and doc.meta.path.parent.name == "3_completed":
@@ -6190,31 +6390,69 @@ def _record_to_mr(record: dict[str, object]) -> MergeRequest:
     )
 
 
-def live_merge_request_target_branch(
-    record: dict[str, object], *, root: Path
-) -> str | None:
-    """Read the forge-reported PR/MR base branch without mutating durable state."""
+def _native_route_matches(record: Mapping[str, object], snapshot: Mapping[str, object]) -> bool:
+    """A base change cannot transfer an existing acceptance to another route."""
+    if snapshot.get("state") not in ("open", "opened", "merged") or snapshot.get("observation_prerequisite"):
+        return False
+    if any(record.get(key) for key in ("closed", "stacked_acceptance", "forge_acceptance", "accepted_merge_sha")):
+        return False
+    identity = snapshot.get("review_identity", {})
+    if not isinstance(identity, Mapping) or any(
+        item.get(key, record.get(key)) != record.get(key)
+        for item in (identity, snapshot) for key in ("url", "number", "forge", "source_branch")
+    ) or identity.get("target_branch", snapshot.get("target_branch")) != snapshot.get("target_branch"):
+        return False
+    if record.get("source_head"):
+        return (
+            all(re.fullmatch(r"[0-9a-f]{40}", str(snapshot.get(field) or ""))
+                for field in ("source_revision", "target_revision"))
+            and snapshot.get("source_revision") == record["source_head"]
+            and snapshot.get("url") == record.get("url")
+            and snapshot.get("source_branch") == record.get("source_branch")
+        )
+    return False
 
-    url = str(record.get("url") or "").strip()
-    if not url:
+
+def _native_heads_stable(
+    record: dict[str, object], snapshot: dict[str, object], trunk: Path,
+) -> bool:
+    refreshed = _read_merge_observation(trunk, record)
+    return bool(refreshed and _native_route_matches(record, refreshed) and all(
+        refreshed.get(field) == snapshot.get(field)
+        for field in ("state", "source_revision", "target_branch", "target_revision", "merge_sha")
+    ))
+
+
+def live_merge_request_target_branch(
+    record: dict[str, object], *, root: Path, observation: dict[str, object] | None = None,
+) -> str | None:
+    snapshot = _read_merge_observation(locate_trunk(root), record)
+    if not snapshot or not _native_route_matches(record, snapshot):
         return None
-    trunk = locate_trunk(root)
-    try:
-        mr = _record_to_mr(record)
-        snapshot = merge_request_snapshot(trunk, mr)
-    except (GitError, ValueError, KeyError):
-        return None
-    live = str(snapshot.get("target_branch") or "").strip()
-    return live or None
+    if observation is not None:
+        observation.update(snapshot)
+    return str(snapshot.get("target_branch") or "").strip() or None
 
 
 def persist_review_target_branch(
-    feature_id: str, target_branch: str, *, root: Path
-) -> None:
-    """Mirror a verified forge base into the durable review registry."""
-
-    trunk = locate_trunk(root)
-    _update_record(trunk, feature_id, {"target_branch": target_branch})
+    feature_id: str, target_branch: str, *, root: Path, expected: dict[str, object], observed: dict[str, object],
+) -> bool:
+    """Fence a native move against a concurrent registry or forge change."""
+    if observed.get("target_branch") != target_branch or not _native_heads_stable(expected, observed, root):
+        return False
+    return _update_record(
+        root, feature_id, {
+            "target_branch": target_branch,
+            "original_target_branch": expected.get("original_target_branch") or expected.get("target_branch"),
+        },
+        expected_generation=int(expected.get("current_generation") or 0),
+        expected_url=expected.get("url"),
+        expected_evidence_revision=int(expected.get("review_evidence_revision") or 0),
+        expected_identity={key: expected.get(key) for key in (
+            "target_branch", "source_branch", "source_head", "target_head", "closed",
+            "stacked_acceptance", "forge_acceptance", "accepted_merge_sha",
+        )},
+    ) is not None
 
 
 def persist_stacked_reconciliation_review(

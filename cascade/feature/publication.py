@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -39,6 +40,73 @@ class PublicationHistory:
     required_source_paths: tuple[str, ...] = ()
 
 
+class StackPublicationRefusal(GitError):
+    def __init__(self, feature_id, source_head, target_head, reason):
+        self.owner = feature_id
+        self.source_head = source_head
+        self.target_head = target_head
+        self.reason = reason
+        self.prerequisite = "reconcile the selected predecessor and verify the original review and Task receipts"
+        super().__init__(f"{feature_id}: {reason} source={source_head} target={target_head}; {self.prerequisite}")
+
+
+def stack_publication_evidence(root, feature_id, dependencies, task_ids, source_head, target_head):
+    from cascade.review import review_record_for_feature
+    from cascade.task.action_recovery import ActionRecoveryError, publication_task_receipts
+    from cascade.watchdog.events import read_events
+    from cascade.workspace.branch_synchronization import same_delivery_commit
+
+    record = review_record_for_feature(feature_id, root=root) or {}
+    try:
+        receipts = publication_task_receipts(task_ids, root=root)
+    except ActionRecoveryError as exc:
+        raise StackPublicationRefusal(feature_id, source_head, target_head, str(exc)) from exc
+
+    pin = _optional_ref(root, f"{_recovery_ref(feature_id)}-stack")
+    if pin:
+        saved = json.loads(_git(root, "cat-file", "blob", pin).stdout)
+        evidence = saved.get("evidence") if isinstance(saved, dict) else None
+        if not isinstance(evidence, dict) or evidence.get("receipts") != receipts:
+            raise StackPublicationRefusal(feature_id, source_head, target_head, "task_receipts_changed")
+    else:
+        events, _ = read_events(feature_id, 0, root=root)
+        for task_id, pair in receipts.items():
+            merges = [
+                event.payload.get("merge_sha") for event in events
+                if event.type == "TaskMerged" and event.payload.get("task_id") == task_id
+                and event.payload.get("target_branch") == integration_branch("feature", feature_id)
+                and event.payload.get("branch") == integration_branch("task", task_id)
+            ]
+            merge = merges[0] if len(merges) == 1 else None
+            parents = []
+            if isinstance(merge, str) and len(merge) == 40 and all(c in "0123456789abcdef" for c in merge):
+                parents = _git(root, "show", "-s", "--format=%P", merge, check=False).stdout.split()
+            if (len(parents) != 2 or parents[0] != pair["feature_base_sha"]
+                    or not same_delivery_commit(root, pair["deliverable_sha"], parents[1])
+                    or not _is_ancestor(root, merge, source_head)):
+                raise StackPublicationRefusal(
+                    feature_id, source_head, target_head, f"invalid_completed_task_receipt {task_id}"
+                )
+    return {
+        "dependencies": sorted(dependencies),
+        "review": [record.get(key) for key in ("url", "source_branch", "target_branch")],
+        "receipts": receipts,
+    }
+
+
+def _publication_root(trunk: Path, checkout: Path) -> Path:
+    from cascade.board.context import get_project_context
+
+    project = get_project_context()
+    return (
+        project.tracking.root
+        if project is not None
+        and project.target.root.resolve() != project.tracking.root.resolve()
+        and trunk.resolve() == project.target.root.resolve()
+        else checkout
+    )
+
+
 def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHistory:
     """Shape ordinary history or retain exact admitted repair delivery history."""
 
@@ -47,16 +115,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     if entry is None or not entry.path.is_dir():
         raise GitError(f"feature worktree missing: {feature_id}")
     source = integration_branch("feature", feature_id)
-    from cascade.board.context import get_project_context
-
-    project = get_project_context()
-    planning_root = (
-        project.tracking.root
-        if project is not None
-        and project.target.root.resolve() != project.tracking.root.resolve()
-        and trunk.resolve() == project.target.root.resolve()
-        else entry.path
-    )
+    planning_root = _publication_root(trunk, entry.path)
     target_doc = read_doc(feature_id, root=planning_root)
     publication_ready = (
         target_doc.meta.status == "completed"
@@ -115,6 +174,40 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     remote_lease_sha: str | None = None
     recovery_source_ref = f"{_recovery_ref(feature_id)}-source"
     recovery_normalized_ref = f"{_recovery_ref(feature_id)}-normalized"
+    pin_ref = f"{_recovery_ref(feature_id)}-stack"
+    pin = _optional_ref(entry.path, pin_ref) if target_ref else None
+    if target_ref:
+        evidence = stack_publication_evidence(
+            trunk, feature_id, target_doc.meta.depends_on, task_ids, old_tip, target_tip
+        )
+        # A push can finish before the forge records the review. Only the
+        # exact normalized tip may replace the saved lease during that gap.
+        if pin and (not evidence["review"][0] or remote_tip not in (
+            old_tip, _optional_ref(entry.path, recovery_normalized_ref)
+        )):
+            saved = json.loads(_git(entry.path, "cat-file", "blob", pin).stdout)
+            if saved["normalized"] != old_tip:
+                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "source_changed")
+            if saved["target"] != [target_ref, target_tip]:
+                # A predecessor can finish local closeout after normalization.
+                # Reuse the pin only for the same open review, without importing
+                # any of the owner's later commits into the dependent.
+                from cascade.review import _stacked_target_matches, review_record_for_feature
+
+                previous_ref, previous_tip = saved["target"]
+                predecessor = selection.predecessor_id
+                record = review_record_for_feature(predecessor, root=trunk) if predecessor else None
+                advertised = (record or {}).get("source_head")
+                if (previous_ref != target_ref or not advertised or advertised == target_tip
+                        or not _is_ancestor(entry.path, previous_tip, target_tip)
+                        or _git(entry.path, "merge-base", "--all", previous_tip, old_tip).stdout.split() != common
+                        or not _stacked_target_matches(
+                            trunk, entry.path, target_doc.meta, selection.base_branch,
+                            advertised, target_tip,
+                        )):
+                    raise StackPublicationRefusal(feature_id, old_tip, target_tip, "target_changed")
+            if remote_tip not in (saved["remote"], old_tip) or saved["evidence"] != evidence:
+                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
     if remote_tip is not None:
         if not _is_ancestor(entry.path, entry.base_sha, remote_tip):
             raise GitError(f"{remote_ref} does not descend from the feature publication base")
@@ -126,6 +219,8 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                 base_ref=publication_base,
                 expected_task_ids=None,
             )
+        except StackPublicationRefusal:
+            raise
         except GitError:
             # A feature branch can be pushed before review publication.  Such a
             # branch contains the ordinary lifecycle/checkpoint history and is
@@ -203,6 +298,8 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
                 base_ref=publication_base,
                 expected_task_ids=task_ids,
             )
+        except StackPublicationRefusal:
+            raise
         except GitError:
             pass
         base_sha = publication_base
@@ -241,6 +338,22 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     commands = f"verify {remote_ref} {remote_lease_sha or ''}\n"
     if target_ref:
         commands += f"verify {target_ref} {target_tip}\n"
+        if stack_publication_evidence(
+            trunk, feature_id, target_doc.meta.depends_on, task_ids, old_tip, target_tip
+        ) != evidence:
+            raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
+        snapshot = json.dumps({
+            "target": [target_ref, target_tip], "remote": remote_tip, "evidence": evidence,
+            "source": old_tip, "normalized": new_tip, "base": publication_base,
+        }, sort_keys=True)
+        blob = subprocess.run(
+            ["git", "hash-object", "-w", "--stdin"], cwd=entry.path,
+            input=snapshot, text=True, capture_output=True, check=True,
+        ).stdout.strip()
+        commands += f"update {pin_ref} {blob} {pin or '0' * len(blob)}\n"
+        if remote_lease_sha is None:
+            commands += f"update {recovery_source_ref} {old_tip}\n"
+            commands += f"update {recovery_normalized_ref} {new_tip}\n"
     if remote_lease_sha is not None:
         commands += (
             f"update {_recovery_ref(feature_id)} {remote_lease_sha}\n"
@@ -387,13 +500,29 @@ def validate_feature_publication(
 
     root = Path(source_root).resolve()
     _require_clean(root)
-    merge_base = _git(root, "merge-base", base_ref, source_ref, check=False)
+    tip = _git(root, "rev-parse", "--verify", f"{source_ref}^{{commit}}").stdout.strip()
+    base = _git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}").stdout.strip()
+    from cascade.stacked_dispatch import _dispatch_record, read_feature_dispatch_selection
+
+    trunk = locate_trunk(root)
+    selection = read_feature_dispatch_selection(feature_id, root=trunk)
+    retargeted = (_dispatch_record(trunk, feature_id) or {}).get("accepted_merge")
+    if selection and (selection.predecessor_id or retargeted):
+        entry = get_integration_worktree(trunk, "feature", feature_id)
+        planning = _publication_root(trunk, entry.path if entry else root)
+        owned = _completed_task_ids(feature_id, planning, root=trunk)
+        target = _optional_ref(root, f"refs/heads/{selection.base_branch}")
+        source = _optional_ref(root, f"refs/heads/{integration_branch('feature', feature_id)}")
+        stack_publication_evidence(trunk, feature_id, (), owned, source or tip, target or base)
+    merge_base = _git(root, "merge-base", "--all", base, tip, check=False)
     if merge_base.returncode != 0 or not merge_base.stdout.strip():
         raise GitError(f"{source_ref} has no merge base with {base_ref}")
+    if len(merge_base.stdout.split()) != 1:
+        raise GitError(f"{feature_id}: resolve ambiguous publication base for {source_ref} and {base_ref}")
     base_sha = merge_base.stdout.strip()
     commits = tuple(
         line
-        for line in _git(root, "rev-list", "--reverse", f"{base_sha}..{source_ref}").stdout.splitlines()
+        for line in _git(root, "rev-list", "--reverse", f"{base_sha}..{tip}").stdout.splitlines()
         if line
     )
     trailer_ids = tuple(normalized_task_commit_id(root, sha) for sha in commits)
@@ -404,9 +533,15 @@ def validate_feature_publication(
             "feature publication task mismatch: "
             f"expected {sorted(expected_task_ids)}, found {sorted(trailer_ids)}"
         )
+    _require_clean(root)
+    if (
+        _git(root, "rev-parse", "--verify", f"{source_ref}^{{commit}}").stdout.strip() != tip
+        or _git(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}").stdout.strip() != base
+    ):
+        raise GitError(f"{feature_id}: publication refs moved, retry validation of {source_ref} and {base_ref}")
     return PublicationHistory(
         base_sha=base_sha,
-        tip_sha=_git(root, "rev-parse", source_ref).stdout.strip(),
+        tip_sha=tip,
         task_ids=trailer_ids,
         commits=commits,
     )
@@ -502,7 +637,14 @@ def _validated_receipt_deliverable(root: Path, task_id: str, branch: str, *, agg
         return None
     if not _commit_exists(root, validated_sha) or not _commit_exists(root, feature_base_sha):
         return None
-    if not _is_ancestor(root, validated_sha, branch) or not _is_ancestor(root, validated_sha, "HEAD"):
+    if not _is_ancestor(root, validated_sha, branch):
+        from cascade.workspace.branch_synchronization import same_delivery_commit
+
+        live = _git(root, "rev-parse", "--verify", branch).stdout.strip()
+        if not same_delivery_commit(root, validated_sha, live):
+            return None
+        validated_sha = live
+    if not _is_ancestor(root, validated_sha, "HEAD"):
         return None
 
     if aggregate:

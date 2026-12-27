@@ -1,0 +1,143 @@
+{
+  "expected_generation": null,
+  "expected_plan_revision": "0887bccabb7aa291cbd4c4d9942547243e6889f1",
+  "proposal": {
+    "owner_work_id": "feat_066_003",
+    "authorized_owner": "feature_architect",
+    "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "code_directory": "cascade",
+    "design_owner_directory": "cascade",
+    "code_repository_key": "repository-874164fe0f964e347c1e9926",
+    "integration_lineage": "epic:epic_066",
+    "documentation_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+    "documentation_repository_role": "target",
+    "documentation_destination_path": ".",
+    "proposed_ancestor_context": null,
+    "accepted_baseline": {
+      "kind": "empty_baseline",
+      "model": null,
+      "accepted_review_unit_id": null
+    },
+    "baseline_pointer_id": null,
+    "baseline_generation": null,
+    "rollout_version": 1,
+    "status": "draft",
+    "plan": {
+      "repository_key": "repository-874164fe0f964e347c1e9926",
+      "repository_role": "target",
+      "path": "docs/features/2_active/feat_066_003_recover_original_stacked_review_targets_under_races.md",
+      "revision": "0887bccabb7aa291cbd4c4d9942547243e6889f1",
+      "content_digest": "f9e25f96d041bbb0a3f71e0287561f158a875f56d2a10a435e157e4163b3910d"
+    },
+    "design": {
+      "reference": {
+        "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "code_directory": "cascade",
+        "design_owner_directory": "cascade",
+        "owning_work": "feat_066_003",
+        "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+        "destination_repository_role": "target",
+        "repository_path": "cascade/DESIGN.md",
+        "revision": "50ca5f1046d28d0b1c9f7439775c5589712ac4aa"
+      },
+      "content_digest": "640c073d27c2029bb53bc1d1953f3d49763a78f2e72fd4ef6ba8f9312a3d0ad9"
+    },
+    "proposed_model": {
+      "contract": {
+        "reference": {
+          "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "code_directory": "cascade",
+          "design_owner_directory": "cascade",
+          "owning_work": "feat_066_001",
+          "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+          "destination_repository_role": "target",
+          "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json",
+          "revision": "50ca5f1046d28d0b1c9f7439775c5589712ac4aa"
+        },
+        "content_digest": "36f533f425381fde35c01b879bb0f7e3e5beed6e1ab0b9ee931be62d22379e03"
+      },
+      "sources": [
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade",
+            "design_owner_directory": "cascade",
+            "owning_work": "feat_066_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.dsl",
+            "revision": "50ca5f1046d28d0b1c9f7439775c5589712ac4aa"
+          },
+          "content_digest": "5cdaa7d2e5447b2977cdba5bf754df3c9a5ac17a0831fa5d83eb2c26c5e10d5a"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade",
+            "design_owner_directory": "cascade",
+            "owning_work": "feat_066_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl",
+            "revision": "50ca5f1046d28d0b1c9f7439775c5589712ac4aa"
+          },
+          "content_digest": "b2c7f237154b90fde7c40a3b114382312d20a8aef285a014aac0ea79348deae3"
+        },
+        {
+          "reference": {
+            "target_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "code_directory": "cascade",
+            "design_owner_directory": "cascade",
+            "owning_work": "feat_066_001",
+            "destination_repository_key": "target-9f61bc6d6f8ae8cb7d196c8b327650d5",
+            "destination_repository_role": "target",
+            "repository_path": "architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl",
+            "revision": "50ca5f1046d28d0b1c9f7439775c5589712ac4aa"
+          },
+          "content_digest": "fa9accc4ccd030dccad92bf3245c55fbe1ead0874ef5ee427c6dbc5220babcf9"
+        }
+      ],
+      "source_closure_digest": "a80c09095e96eda18a7e7c32f1afe3875b9213551641a911d5b7d18c2a7448e9",
+      "renderer_image_digest": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "renderer_settings": {
+        "cpus": "2",
+        "memory": "1536m",
+        "pids_limit": 256,
+        "timeout_seconds": 180,
+        "tmpfs_size": "512m"
+      },
+      "semantic_artifact_digest": "4168e097dcc3fb891056aecec45f06fb6da43f9c13fa181f62f936e3fcec1b61",
+      "render_identity": "679f08430353c58700ef213321e137f3a4d4b97e6864986de895bb8bee11dd78"
+    },
+    "requirement_citations": [
+      "REQ-STACK-RECOVERY-001",
+      "REQ-BOSS-STACK-RECOVERY-001",
+      "REQ-WATCHDOG-STACK-OBSERVATION-001",
+      "REQ-WORKSPACE-STACK-002",
+      "REQ-REVIEW-CLOSED-TARGET-001"
+    ],
+    "decision_citations": [
+      "DEC-STACK-RECOVERY-001",
+      "DEC-BOSS-STACK-RECOVERY-001",
+      "DEC-WATCHDOG-STACK-OBSERVATION-001",
+      "DEC-WORKSPACE-STACK-002",
+      "DEC-REVIEW-CLOSED-TARGET-001"
+    ],
+    "view_citations": [
+      "cascade-landscape",
+      "cascade-context",
+      "cascade-containers",
+      "cascade-supervisor-components",
+      "cascade-team-components",
+      "cascade-teams-code",
+      "cascade-boss-code",
+      "cascade-watchdog-code",
+      "cascade-workspace-code"
+    ],
+    "affected_work_ids": [
+      "feat_066_003"
+    ],
+    "architecture_impact": "diagram_change",
+    "impact_reason": "The closed-review target check is an existing Boss helper newly shown in cascade-boss-code, with its call from the fenced observation replay. The root design records canonical lifecycle and duplicate-path recovery. Landscape/context actors, container runtime and store, component ownership, and the other Code views remain unchanged because this repair alters only the existing Boss completion path."
+  }
+}
