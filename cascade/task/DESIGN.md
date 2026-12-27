@@ -588,7 +588,11 @@ uses branch synchronization before
 [_request_delivery_revalidation](../task_rollup.py) withdraws stale scheduling,
 records the replacement pair, and queues the original Task for supervised final
 validation. The old validation and every action attempt remain in the ledger;
-only a later green result may replace the current queue evidence.
+only a later green result may replace the current queue evidence. The retry
+event precedes the queued execution projection. If execution stops between
+those durable writes, replay of the exact replacement pair restores the queued
+phase without appending another event or consuming an action attempt, then
+withdraws the stale merge schedule.
 Before Git integration, [merge_task_branch](../boss/merge.py) rechecks the
 canonical merged-board Feature and requires its exact active column. This keeps a
 historical product-side document in a split project from authorizing delivery
@@ -602,7 +606,9 @@ flowchart LR
     Sync -->|refused| Retain[Retain checkout, action and old evidence]
     Sync -->|clean| Retry[Queue exact replacement pair for supervised tests]
     Retry -->|green| Queue
-    Retry -->|red or interrupted| Retain
+    Retry -->|red| Retain
+    Retry -->|interrupted after event| Replay[Restore queued execution phase]
+    Replay --> Retry
 ```
 
 The [team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)

@@ -3939,7 +3939,7 @@ code_task_upstream_dependency = element "_dependent_feature_for_task" "Function"
     }
 }
 
-code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base and queue the original Task for an exact replacement final-validation pair." {
+code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base, queue the original Task for an exact replacement final-validation pair, and repair an interrupted execution-queue projection on replay." {
     properties {
         "cascade.semanticId" "element.code.task.delivery-revalidation"
         "cascade.parent" "element.component.task-team"

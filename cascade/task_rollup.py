@@ -697,14 +697,14 @@ def _request_delivery_revalidation(
         "deliverable_sha": heads[0],
         "feature_base_sha": heads[1],
     }
-    invalidate_validated_delivery(task_id, root=root)
     events, _ = read_events(task_id, 0, root=root)
-    if not any(
+    retry_already_requested = any(
         event.type == "TaskValidationRetryRequested"
         and event.payload.get("reason") == "delivery_heads_moved"
         and event.payload.get("replacement_pair") == replacement
         for event in events
-    ):
+    )
+    if not retry_already_requested:
         append_event(
             task_id,
             Event(
@@ -726,7 +726,14 @@ def _request_delivery_revalidation(
             ),
             root=root,
         )
+    # The event and execution projection are separate durable writes.  Replay
+    # must restore the queued phase even when a crash left the exact request in
+    # the Task inbox before this marker was written.
     mark_stall_recovery_queued(task_id, root=root)
+    # Keep the stale scheduling entry until the replacement request and queued
+    # execution phase are both durable.  If either write is interrupted, the
+    # ordinary pending sweep must still be able to replay this transition.
+    invalidate_validated_delivery(task_id, root=root)
     return True
 
 
