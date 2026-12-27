@@ -173,6 +173,11 @@ The middle three features have distinct ownership but share receipt/generation c
   Chose Defer plan sign-off until the Epic Architect commits and publishes the full C4/DESIGN proposal and the manager reviews its final revision..
   Rationale: The Epic inventory assigns views, source entry points, owning designs and verification, but is not a committed architecture proposal or navigation proof. New Task bindings and independent UI verification remain Feature planning requirements.
   Honors: Design skill implementation-depth and publication contract; scoped UI adapter; independent role sign-offs..
+
+- `dec_004` · 2026-12-27 · Epic Architect · **Architecture and verification plan**
+  Chose Keep the planning C4 model unchanged and commit the root delivery evidence boundary design.
+  Rationale: The existing landscape, context, container, component and native Code views already locate every current owner and source symbol. New reuse and acceptance entry points are unimplemented, so adding Code nodes now would create false source bindings. Feature and Task plans own model and source-contract reconciliation against implemented changes.
+  Honors: Design skill full-stack impact review, one design owner per durable contract, exact committed architecture publication and source-linked Task acceptance..
 ## Amendment log
 
 - 2026-12-25 · Task history discovery now uses one Git walk. Background sweeps skip verified completed direct deliveries even when checkouts remain registered. Execution records distinguish check setup, command time, SWE sessions and the latest merge wait. The War Room exposes attempt history and a per-Feature summary. Full workflow measurements, policy-safe reuse and independent acceptance remain open. See [delivery verification](../../epic_artifacts/epic_061_066_delivery_verification.md) for tested scope, limits and remaining acceptance work.
