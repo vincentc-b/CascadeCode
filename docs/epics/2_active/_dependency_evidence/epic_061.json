@@ -227,6 +227,40 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_a72eef330708824fa0db50f94bed4756bf25b394a2ab9c671e2da794c80d7596",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:615ac1f57793480377386719575ec86c6b64c2eab0ea70d236b15017084ffb92",
+      "recipe_revision": "sha256:0981fe0979c9d42bd503eaf2a8801faaef149db9fd6fb2c693c1f35cb461208b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,hashlib; d=m.distribution('\"'\"'pytest'\"'\"'); assert d.version=='\"'\"'9.0.3'\"'\"'; p=d.locate_file('\"'\"'pytest-9.0.3.dist-info/RECORD'\"'\"'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='\"'\"'b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7'\"'\"''",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_061",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:19.563538+00:00",
+      "completed_at": "2026-12-27T02:54:21.038879+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
