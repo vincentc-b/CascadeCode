@@ -2,7 +2,7 @@
 id: epic_066
 title: Keep Cascade moving through ordinary Git changes
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_066_001
