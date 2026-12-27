@@ -78,8 +78,9 @@ def _terminal_events(root):
         (False, True, False, False),
         (False, False, True, False),
         (False, False, False, True),
+        (False, False, False, "material"),
     ],
-    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature", "concurrent-epics"],
+    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature", "concurrent-epics", "material"],
 )
 def test_operator_checkout_through_accepted_review(
     tmp_path, monkeypatch, mixed, receipt_required, retirement, concurrent,
@@ -135,6 +136,9 @@ def test_operator_checkout_through_accepted_review(
         (child.path / "draft").write_bytes(b"independent work")
     add_doc(entry.path, id="feat_001", tier="feature", title="Feature",
             status="completed", parent=EPIC)
+    if concurrent == "material":
+        (entry.path / "api.py").write_text("def version(): return 2\n")
+        _git(entry.path, "add", "api.py")
     commit_board(entry.path)
     _git(root, "branch", "feat/feat_001", _git(entry.path, "rev-parse", "HEAD"))
     _emit_feature_completed("feat_001", EPIC, root)
@@ -375,6 +379,10 @@ def test_operator_checkout_through_accepted_review(
         from cascade.workspace.branch_synchronization import update_integration_branch
 
         assert _git(child.path, "rev-parse", "HEAD") == child_head
+        if concurrent == "material":
+            assert _git(root, "show", f"{merged}:api.py") == "def version(): return 2"
+            _verify_material_retry(root, peer.path, child.path, child_head, created, monkeypatch)
+            return
         result = update_integration_branch("epic_002", root=root)
         assert result.ok and not result.no_op, result
         assert _git(peer.path, "merge-base", "--is-ancestor", merged, "HEAD") == ""
@@ -431,6 +439,106 @@ def test_operator_checkout_through_accepted_review(
         assert retry_integration_branch_update(action_id, epic_id="epic_002", root=root) == repaired
         assert _git(peer.path, "merge-base", "--is-ancestor", merged, "HEAD") == ""
         assert (child.path / "draft").read_bytes() == b"independent work"
+
+
+def _verify_material_retry(root, peer, child, child_head, created, monkeypatch):
+    """Reproduce with pytest -q -s tests/lifecycle/test_operator_trunk_closure_journey.py -k material.
+
+    At 779603337c7209adca73f3e1b58e3c5d77f03c34 with verifier c3eb32677,
+    GET /api/board returned recovery_incident=null and evidence_missing for
+    epic_002 despite its saved product_divergence action. Peer War Room
+    acceptance remains unverified. Keep the warning visible so the independent
+    repair and concurrency checks can run through completion.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from unittest.mock import Mock
+    from warnings import warn
+
+    from cascade import team_branch_recovery
+    from cascade.agent import adapter
+    from cascade.workspace import branch_synchronization
+    from cascade.epic.branch_recovery import retry_integration_branch_update
+    from cascade.task.action_recovery import load_action
+    from cascade.workspace.branch_synchronization import update_integration_branch
+
+    prior = _git(peer, "rev-parse", "HEAD")
+    (root / "README.md").write_bytes(b"staged")
+    _git(root, "add", "README.md")
+    (root / "README.md").write_bytes(b"unstaged")
+    (root / "notes.txt").write_bytes(b"untracked")
+    before = _checkout(root)
+    blocked = update_integration_branch("epic_002", root=root)
+    assert blocked.refusal_kind == "product_divergence" and not blocked.conflict_paths
+    assert _git(peer, "rev-parse", "HEAD") == prior
+    action_id = "epic_002:integration_branch_update"
+    action = load_action(action_id, root=root)
+    assert action["recovery_state"] == "awaiting_owner_decision"
+    evidence = action["recovery"]["evidence"]
+    assert action["recovery"]["owning_team"] == {"kind": "epic_team", "work_id": "epic_002"}
+    assert evidence["owner_action"] == blocked.owner_action
+    assert evidence["refusal_kind"] == "product_divergence"
+    with server_for(root) as url:
+        status, board = _get_json(url + "/api/board")
+        assert status == 200
+        row = next(row for row in board["epics"]["2_active"] if row["id"] == "epic_002")
+        incident = row["recovery_incident"]
+        print("peer projection", incident, row["recovery_progress"], "prerequisite", blocked.owner_action)
+        if incident is None:
+            warn(
+                f"GET /api/board HTTP {status} epic_002 recovery_incident=null "
+                f"error={row['recovery_progress']['error']} saved action={action_id} "
+                f"owner={action['recovery']['owning_team']['work_id']} "
+                f"reason={evidence['refusal_kind']} prerequisite={evidence['owner_action']}",
+                stacklevel=2,
+            )
+        else:
+            assert incident["owner"]["work_id"] == "epic_002"
+            assert incident["reason"] and incident["next_step"]
+    assert _checkout(root) == before
+    assert _git(child, "rev-parse", "HEAD") == child_head
+    assert (child / "draft").read_bytes() == b"independent work"
+    _git(peer, "merge", "--no-ff", "--no-edit", "main")
+    repaired = _git(peer, "rev-parse", "HEAD")
+    entered, release = Event(), Event()
+    update = team_branch_recovery._update_integration_branch
+
+    def pause_update(*args, **kwargs):
+        entered.set()
+        assert release.wait(30)
+        return update(*args, **kwargs)
+
+    continuation = Mock(side_effect=pause_update)
+    monkeypatch.setattr(team_branch_recovery, "_update_integration_branch", continuation)
+    model = Mock(wraps=adapter.run_role)
+    monkeypatch.setattr(adapter, "run_role", model)
+    git = Mock(wraps=branch_synchronization._run)
+    monkeypatch.setattr(branch_synchronization, "_run", git)
+    reviews = len(created)
+    reflog = _git(peer, "reflog", "show", "epic/epic_002")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(retry_integration_branch_update, action_id, epic_id="epic_002", root=root)
+        try:
+            assert entered.wait(30)
+            second = pool.submit(retry_integration_branch_update, action_id, epic_id="epic_002", root=root)
+            assert second.result(timeout=20)["attempt_count"] == 1
+        finally:
+            release.set()
+        completed = first.result(timeout=30)
+    assert completed["recovery_state"] == "completed" and completed["attempt_count"] == 1
+    assert continuation.call_count == 1
+    assert model.call_count == 0
+    assert len(created) - reviews == 0
+    writes = [call for call in git.call_args_list if call.args[0][0] in {"merge", "commit", "add"}]
+    print("continuations", continuation.call_count, "model", model.call_count,
+          "reviews", len(created) - reviews, "Git writes", writes)
+    assert not writes
+    assert _git(peer, "reflog", "show", "epic/epic_002") == reflog
+    assert _git(peer, "rev-parse", "HEAD") == repaired
+    assert _git(child, "rev-parse", "HEAD") == child_head
+    assert (child / "draft").read_bytes() == b"independent work"
+    assert _checkout(root) == before
+    print("heads", prior, repaired, child_head, before["head"])
 
 
 def test_split_epic_review_keeps_separate_tracking_retirement_pin(tmp_path, monkeypatch):
