@@ -261,6 +261,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_50fbcb4e0f455629c6c1da0ce3d3069de3cb922079f041a2fd3e944a2dd5cbff",
+      "dependency_id": "dep_setuptools",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:6a3d57748e7ae47b83f9f28d5c4ec8a82fdc600c142fa4309620f6487f1169a3",
+      "recipe_revision": "sha256:1f12098c053dc5f2214947d2054d1b1af761d19d8a00d71f60f9342fcf31911a",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib.metadata as m,hashlib; d=m.distribution('\"'\"'setuptools'\"'\"'); assert d.version=='\"'\"'80.9.0'\"'\"'; p=d.locate_file('\"'\"'setuptools-80.9.0.dist-info/RECORD'\"'\"'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='\"'\"'4fcabc308b8a9a70065915c40b912dd79855831aec55b5a5320b97660b021bb8'\"'\"''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:21.993280+00:00",
+      "selected_version": "80.9.0",
+      "integrity_reference": "sha256:4fcabc308b8a9a70065915c40b912dd79855831aec55b5a5320b97660b021bb8",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
