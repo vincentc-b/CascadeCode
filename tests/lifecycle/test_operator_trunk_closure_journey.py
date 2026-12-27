@@ -442,23 +442,17 @@ def test_operator_checkout_through_accepted_review(
 
 
 def _verify_material_retry(root, peer, child, child_head, created, monkeypatch):
-    """Reproduce with pytest -q -s tests/lifecycle/test_operator_trunk_closure_journey.py -k material.
-
-    At 779603337c7209adca73f3e1b58e3c5d77f03c34 with verifier c3eb32677,
-    GET /api/board returned recovery_incident=null and evidence_missing for
-    epic_002 despite its saved product_divergence action. Peer War Room
-    acceptance remains unverified. Keep the warning visible so the independent
-    repair and concurrency checks can run through completion.
-    """
+    """Exercise Watchdog replay, peer progress and overlapping owner retries."""
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
     from unittest.mock import Mock
-    from warnings import warn
 
     from cascade import team_branch_recovery
     from cascade.agent import adapter
     from cascade.workspace import branch_synchronization
     from cascade.epic.branch_recovery import retry_integration_branch_update
+    from cascade.recovery_progress import notifications
+    from cascade.recovery_progress.publisher import drain_recovery_progress
     from cascade.task.action_recovery import load_action
     from cascade.workspace.branch_synchronization import update_integration_branch
 
@@ -468,7 +462,10 @@ def _verify_material_retry(root, peer, child, child_head, created, monkeypatch):
     (root / "README.md").write_bytes(b"unstaged")
     (root / "notes.txt").write_bytes(b"untracked")
     before = _checkout(root)
-    blocked = update_integration_branch("epic_002", root=root)
+    # Simulate a missed post-commit callback before Watchdog startup.
+    with monkeypatch.context() as offline:
+        offline.setattr(notifications, "notify_committed_transition", lambda *_: False)
+        blocked = update_integration_branch("epic_002", root=root)
     assert blocked.refusal_kind == "product_divergence" and not blocked.conflict_paths
     assert _git(peer, "rev-parse", "HEAD") == prior
     action_id = "epic_002:integration_branch_update"
@@ -478,23 +475,27 @@ def _verify_material_retry(root, peer, child, child_head, created, monkeypatch):
     assert action["recovery"]["owning_team"] == {"kind": "epic_team", "work_id": "epic_002"}
     assert evidence["owner_action"] == blocked.owner_action
     assert evidence["refusal_kind"] == "product_divergence"
-    with server_for(root) as url:
-        status, board = _get_json(url + "/api/board")
-        assert status == 200
-        row = next(row for row in board["epics"]["2_active"] if row["id"] == "epic_002")
+    assert "epic_002" in action["transition_receipts"][-1]["affected_work_ids"]
+
+    def peer_row():
+        with server_for(root) as url:
+            status, board = _get_json(url + "/api/board")
+            assert status == 200
+            return next(row for row in board["epics"]["2_active"] if row["id"] == "epic_002")
+
+    missing = peer_row()["recovery_progress"]
+    assert missing["completeness"] == "pending" and missing["error"]
+    drain_recovery_progress(root)
+    for _ in range(2):  # Reopen the server against the same immutable revision.
+        row = peer_row()
         incident = row["recovery_incident"]
-        print("peer projection", incident, row["recovery_progress"], "prerequisite", blocked.owner_action)
-        if incident is None:
-            warn(
-                f"GET /api/board HTTP {status} epic_002 recovery_incident=null "
-                f"error={row['recovery_progress']['error']} saved action={action_id} "
-                f"owner={action['recovery']['owning_team']['work_id']} "
-                f"reason={evidence['refusal_kind']} prerequisite={evidence['owner_action']}",
-                stacklevel=2,
-            )
-        else:
-            assert incident["owner"]["work_id"] == "epic_002"
-            assert incident["reason"] and incident["next_step"]
+        primary = row["recovery_progress"]["primary"]
+        assert primary["action_id"] == action_id
+        assert primary["state"] == "waiting_blocked"
+        assert incident["owner"]["work_id"] == "epic_002"
+        assert incident["reason"] == evidence["refusal_kind"]
+        assert primary["prerequisite"] in evidence["owner_action"]
+        assert incident["next_step"] == evidence["owner_action"].replace(", then", ". Then")
     assert _checkout(root) == before
     assert _git(child, "rev-parse", "HEAD") == child_head
     assert (child / "draft").read_bytes() == b"independent work"
@@ -526,6 +527,10 @@ def _verify_material_retry(root, peer, child, child_head, created, monkeypatch):
             release.set()
         completed = first.result(timeout=30)
     assert completed["recovery_state"] == "completed" and completed["attempt_count"] == 1
+    drain_recovery_progress(root)
+    progress = peer_row()["recovery_progress"]
+    assert progress["action_id"] == action_id
+    assert progress["primary"]["state"] in {"verification_pending", "verified_complete"}
     assert continuation.call_count == 1
     assert model.call_count == 0
     assert len(created) - reviews == 0

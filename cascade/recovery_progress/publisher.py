@@ -422,6 +422,25 @@ def _derive_entry(
         or safe_payload.get("reason")
     )
 
+    # Only the reviewed product refusal has a fixed public instruction.
+    # Other owner actions can contain raw Git diagnostics.
+    team_id = owning_team.get("work_id") if isinstance(owning_team, Mapping) else None
+    product_wait = (
+        snapshot.get("action_kind") == "integration_branch_update"
+        and recovery_state == "awaiting_owner_decision"
+        and evidence.get("refusal_kind") == "product_divergence"
+        and isinstance(team_id, str)
+        and owning_team.get("kind") == "epic_team"
+        and re.fullmatch(r"epic_[0-9]+", team_id)
+        and action_id == f"{team_id}:integration_branch_update"
+        and isinstance(evidence.get("owner_action"), str)
+        and bool(evidence["owner_action"].strip())
+    )
+    if product_wait:
+        owner = team_id
+        prerequisite = "review and integrate the product base"
+        safe_reason = "product_divergence"
+
     if verified:
         state = "verified_complete"
     elif (
@@ -502,6 +521,8 @@ def _derive_entry(
         "verified_complete": "no recovery action required",
         "stale_unavailable": "restore matching owner evidence or reassess",
     }[state]
+    if product_wait and state == "waiting_blocked":
+        next_step = f"Epic team for {owner}: {prerequisite}. Then retry the original update"
     entry = {
         "schema_version": SCHEMA_VERSION,
         "entry_id": _entry_id(receipt, snapshot),
@@ -523,7 +544,7 @@ def _derive_entry(
         if receipt.get("schema_version") == 1
         else "legacy_unknown",
         "safe_reason": safe_reason,
-        "prerequisite": safe_reason if state == "waiting_blocked" else None,
+        "prerequisite": _safe_text(prerequisite) if state == "waiting_blocked" else None,
         "next_step": next_step,
         "target": _safe_text(safe_payload.get("target"), target=True),
         "verification_ref": verification_ref,
@@ -557,6 +578,22 @@ def _upsert(
 ) -> set[str]:
     if not _valid_receipt(receipt):
         return set()
+    # Claiming a retry can rotate the generation. Refresh the original
+    # wait from this same committed action without transferring verification
+    # or claim evidence between its two entry identities.
+    if (
+        receipt.get("attempt_number") is not None
+        and snapshot.get("action_kind") == "integration_branch_update"
+        and snapshot.get("recovery_state") == "completed"
+        and receipt.get("action_id") == snapshot.get("action_id")
+    ):
+        original = next(_snapshot_receipts(snapshot), None)
+        if (
+            original is not None
+            and original.get("attempt_number") is None
+            and original.get("action_id") == receipt["action_id"]
+        ):
+            _upsert(connection, original, snapshot, now=now)
     receipt_id = str(receipt["receipt_id"])
     known = connection.execute(
         "SELECT 1 FROM receipts WHERE receipt_id = ?", (receipt_id,)
@@ -1109,6 +1146,16 @@ def _drain_recovery_progress(
                                         "executing",
                                         "investigating",
                                     }:
+                                        live_refreshes.append((receipt, snapshot))
+                                    elif (
+                                        existing is not None
+                                        and existing["state"] == "requested_queued"
+                                        and snapshot.get("action_kind") == "integration_branch_update"
+                                        and snapshot.get("recovery_state") == "awaiting_owner_decision"
+                                        and _derive_entry(receipt, snapshot, now=_now())["state"]
+                                        == "waiting_blocked"
+                                    ):
+                                        # Rebuild a queued summary left by an older projection.
                                         live_refreshes.append((receipt, snapshot))
                                 if mapped is not None:
                                     continue
