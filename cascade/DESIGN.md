@@ -533,6 +533,39 @@ checks. This prevents an endless prune/replay cycle from performing full semanti
 gate scans under the global lifecycle lock and starving War Room reads. No lock
 is removed and no snapshot survives the reconciliation call.
 
+`REQ-REVIEW-CLOSED-TARGET-001`: A closed review's target lifecycle check
+distinguishes a completed canonical Feature from a lagging active path in the
+registered Epic checkout. It uses the original review identity and canonical
+lifecycle evidence before replaying target finalization. A conflicting pair
+holds reconciliation with an inspectable prerequisite; a stale path alone does
+not erase accepted merge evidence or authorize another completion event.
+
+`DEC-REVIEW-CLOSED-TARGET-001`: Keep this check inside the existing guarded
+completion sweep. [`_closed_review_has_incomplete_target`](review.py) reads the
+registered Epic checkout. On duplicate paths, [`_review_target_doc`](review.py)
+requires the accepted merge in Epic history, completed and active copies from
+its first and second parents respectively, and matching content apart from
+status and path. Both committed and working copies must match those blobs.
+The lifecycle lock protects removal of the verified stale path in a scoped
+commit so board readers see a single Feature on restart. Divergence holds replay at `resolve_conflicting_feature_documents` until a
+fresh observation and checkout agree. [`_apply_review_observations`](review.py)
+owns the replay decision under the lifecycle lock. The review registry remains
+the durable original review identity; no duplicate-path status store is added.
+The native `cascade-boss-code` view links these functions to
+[`reconcile_feature_review_completions`](review.py). The [review journey](../tests/test_late_repair_convergence.py)
+and [review generation tests](../tests/feature/test_review_generations.py) are inspectable
+verification paths.
+
+```mermaid
+flowchart LR
+    Observe[Refresh original closed review] --> Canonical{Canonical Feature and target copy}
+    Canonical -->|completed with stale active path| Receipt[Retain existing completion receipt]
+    Canonical -->|incomplete target| Finalize[Guarded target reconciliation]
+    Canonical -->|contradictory or unavailable| Wait[Retain review and prerequisite]
+    Finalize --> Receipt[Existing completion receipt]
+    Wait --> Observe
+```
+
 Regression coverage: `tests/test_feature_closeout_flow.py` exercises absent parent
 feeds, active and incomplete documents, parent mismatches, and target repair.
 
