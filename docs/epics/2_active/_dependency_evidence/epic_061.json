@@ -469,6 +469,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_058a087c95e8f850f1921538d42f303889968ec12f787ab7bdde9149459b7829",
+      "dependency_id": "dep_docker",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:d5fd15e5d316797551c77da0f1a9badc9a1062f3dc1ecbb4811cd3a360a33422",
+      "recipe_revision": "sha256:cab9791909c1d10c886e5e37ab94c8ea6c3d4ae31b460a5e3c3b776511f2b478",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path('\"'\"'/usr/bin/docker'\"'\"').read_bytes()).hexdigest()=='\"'\"'acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49'\"'\"''",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:28.919302+00:00",
+      "selected_version": "28.0.0",
+      "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
