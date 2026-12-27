@@ -410,10 +410,15 @@ its existing terminal incident postcheck after retirement. Feature recovery
 cannot clear the shared incident or substitute an older accepted review generation.
 [`retry_task`](recovery.py) does not own a parallel dependency decision. It
 claims an eligible retry and calls canonical Task dispatch, which rechecks the
-current delivery projection for every Feature dependency. Closed-unverified,
+current attempt identity (defaulting legacy projections to the original zero
+attempt) and delivery projection for every Feature dependency. Closed-unverified,
 missing, stale-generation and wrong-target evidence therefore retain the
 blocked Task and its recovery history; verified intended-target integration
-continues through the ordinary one-execution admission gates.
+continues through the ordinary one-execution admission gates. The canonical
+dispatcher also retains the original Task while owner architecture and operator
+scope authority are stale. Those waits do not call provider admission; once both
+authorities are current, the same Task reaches provider and checkout gates on
+the first eligible sweep.
 Both entries appear in `cascade-feature-code`, linked from the scoped registry.
 The [Boss closeout](../boss/DESIGN.md#delivery-and-closeout) and
 [Workspace ownership](../workspace/DESIGN.md#work-ownership-and-retirement)

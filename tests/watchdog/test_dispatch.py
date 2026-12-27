@@ -366,18 +366,36 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
     state, scope_revision = approval_evidence(current.meta, root=root)
     assert state == "stale"
 
+    architecture_reason = "architecture_proposal_stale"
+    provider_checks = 0
+
     def stale_architecture(*args, **kwargs):
-        raise ArchitectureProposalError("architecture_proposal_stale", "Refresh planning evidence")
+        raise ArchitectureProposalError(architecture_reason, "Refresh planning evidence")
+
+    def count_provider_checks(*args, **kwargs):
+        nonlocal provider_checks
+        provider_checks += 1
+        return None
 
     with monkeypatch.context() as patch:
         patch.setattr("cascade.workspace.architecture_review.require_planning_architecture", stale_architecture)
+        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
         for _ in range(2):
             assert dispatch_task("task_001", "boss", root=root).reason == "architecture_proposal_stale"
-        assert execution_view("task_001", root=root)["dispatch_blocker"]["reason"] == "architecture_proposal_stale"
+        architecture_reason = "artifact_changed"
+        assert dispatch_task("task_001", "boss", root=root).reason == "artifact_changed"
+        assert provider_checks == 0
+        blocker = execution_view("task_001", root=root)["dispatch_blocker"]
+        assert blocker["reason"] == "artifact_changed"
         events, _ = read_events("feat_001", 0, root=root)
-        assert len([event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]) == 1
+        refreshes = [event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]
+        assert len(refreshes) == 1
+        assert refreshes[0].payload["architecture_generation"]
 
-    assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
+        assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
+    assert provider_checks == 0
     assert read_doc("task_001", root=root).meta.status == "backlog"
     with pytest.raises(ValueError, match="scope changed"):
         approve_feature("feat_001", root=root, expected_scope_revision="obsolete")

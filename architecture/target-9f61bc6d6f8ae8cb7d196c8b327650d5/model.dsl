@@ -10604,7 +10604,7 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning and checkout history refusals so the latest blocker reaches the board." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, architecture and scope authority before provider capability and checkout admission. Records refusals before cutting a Task branch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
@@ -10622,7 +10622,7 @@ code_watchdog_wait_event = element "_emit" "Function" "Appends a typed queue eve
     }
 }
 
-code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the pre-dispatch refusal and routes one durable Feature architecture request for the material plan generation." {
+code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the latest pre-dispatch refusal while routing one durable Feature architecture request per material plan generation independent of transient refusal labels." {
     properties {
         "cascade.semanticId" "element.code.watchdog.task-planning-wait"
         "cascade.parent" "element.component.watchdog"
