@@ -850,6 +850,16 @@ the observed merge and current checks. See `cascade-feature-code` and `cascade-t
 
 ## Stack publication recovery
 
+On retry, a local predecessor may have advanced while its published review
+stayed open. Keep the original source and remote lease. Require the same
+target branch, forward ancestry from the saved target, an unchanged unique
+merge base, and a fresh match against the original open review.
+[_stacked_target_matches](../review.py) checks the full local delta. Owner
+closeout notes stay local. Product changes, changed acceptance criteria or
+unavailable review evidence stop publication. The push path rechecks both
+heads. The [stack retry scenario](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+exercises refusal and recovery without dispatching another Task.
+
 [prepare_feature_publication](publication.py) in cascade-feature-code stores the covering base, original and normalized tips, target pair, remote checkpoint and [stack_publication_evidence](publication.py) as a Git blob under the Feature recovery ref suffix `-stack`. Atomic ref updates keep the original Task history reachable. The review registry owns review creation and push confirmation.
 
 ```mermaid

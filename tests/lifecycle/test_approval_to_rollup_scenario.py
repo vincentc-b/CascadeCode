@@ -553,6 +553,12 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     _git(predecessor, "revert", "--no-edit", "HEAD")
     card.write_text(card.read_text() + "\nOwner-only closeout notes.\n")
     _git(predecessor, "commit", "-am", "Finish local closeout")
+    # Benign local movement still requires a current, open predecessor.
+    available = False
+    reconcile_completion_with_prompts(root=root)
+    assert len(created) == 1
+    assert not _git(remote, "branch", "--list", follow)
+    available = True
     for _ in range(2):
         reconcile_completion_with_prompts(root=root)
     assert len(created) == 2

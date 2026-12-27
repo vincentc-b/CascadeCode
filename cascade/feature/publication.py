@@ -189,7 +189,23 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             if saved["normalized"] != old_tip:
                 raise StackPublicationRefusal(feature_id, old_tip, target_tip, "source_changed")
             if saved["target"] != [target_ref, target_tip]:
-                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "target_changed")
+                # A predecessor can finish local closeout after normalization.
+                # Reuse the pin only for the same open review, without importing
+                # any of the owner's later commits into the dependent.
+                from cascade.review import _stacked_target_matches, review_record_for_feature
+
+                previous_ref, previous_tip = saved["target"]
+                predecessor = selection.predecessor_id
+                record = review_record_for_feature(predecessor, root=trunk) if predecessor else None
+                advertised = (record or {}).get("source_head")
+                if (previous_ref != target_ref or not advertised or advertised == target_tip
+                        or not _is_ancestor(entry.path, previous_tip, target_tip)
+                        or _git(entry.path, "merge-base", "--all", previous_tip, old_tip).stdout.split() != common
+                        or not _stacked_target_matches(
+                            trunk, entry.path, target_doc.meta, selection.base_branch,
+                            advertised, target_tip,
+                        )):
+                    raise StackPublicationRefusal(feature_id, old_tip, target_tip, "target_changed")
             if remote_tip not in (saved["remote"], old_tip) or saved["evidence"] != evidence:
                 raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
     if remote_tip is not None:

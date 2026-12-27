@@ -3204,7 +3204,7 @@ code_boss_retire = element "_retire_feature_worktree" "Function" "Calls the Work
     }
 }
 
-code_boss_stacked_target = element "_stacked_target_matches" "Function" "Checks the selected predecessor against its advertised head and live review before pushing the dependent source." {
+code_boss_stacked_target = element "_stacked_target_matches" "Function" "Checks the selected predecessor against the live open review during normalized retry and before push. Local closeout notes stay on the predecessor." {
     properties {
         "cascade.semanticId" "element.code.boss.stacked-target"
         "cascade.parent" "element.component.boss"
