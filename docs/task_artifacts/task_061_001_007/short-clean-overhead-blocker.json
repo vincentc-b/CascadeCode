@@ -1,0 +1,8 @@
+{
+  "claim_status": "blocked_and_routed",
+  "fixture_disposition": "microbenchmark_only",
+  "measurement_blocker": "The instrumentation has no supported same-revision enable/disable configuration, and this Task has no authorization for matched provider/forge Task deliveries.",
+  "next_action": "Capture matched representative short-clean Task delivery pairs at pinned revisions and configuration in the owning Feature measurement plan or an authorized measurement Task.",
+  "request_id": "task_061_001_007:task-061-001-007-short-clean-overhead-blocker-v1",
+  "threshold_claimed": false
+}

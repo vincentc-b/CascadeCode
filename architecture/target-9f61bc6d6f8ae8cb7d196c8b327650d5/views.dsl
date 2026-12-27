@@ -82,7 +82,7 @@ custom "cascade-task-code" {
     }
     include code_task_boot_skills code_task_playbooks
     include code_task_boot code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
-    include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_execution_view code_task_deliverable_history code_task_validation code_task_revalidation
+    include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_execution_view code_task_stage_observation code_task_dispatch_observation code_task_tool_observations code_task_render_receipt code_task_reconcile_render code_task_reconcile_render_completion code_task_deliverable_history code_task_validation code_task_revalidation
     include code_task_generation
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
     include code_task_ack code_task_claim code_task_finalize code_task_action_checkpoint code_task_transition_receipt code_task_execution_start code_task_transition_notify code_task_executor_live_identity
@@ -177,7 +177,7 @@ custom "cascade-agent-code" {
         "cascade.codeComponent" "element.component.agent"
     }
     include code_agent_planning code_agent_preflight code_agent_runner code_agent_turn code_agent_recovery code_agent_recovery_store
-    include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
+    include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_provider_stage code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
     include code_agent_review_catalog code_agent_review_custom code_agent_owner_directive
     include code_agent_mandatory_owner
     autoLayout lr

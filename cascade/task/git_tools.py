@@ -109,6 +109,22 @@ def swe_commit(
 ) -> str:
     """Commit scoped Task work, preserving additive recovery history; never push."""
 
+    from cascade.task.execution import stage_activity
+
+    with stage_activity(
+        task_id, "git", root=root, source="cascade.task.git_tools.swe_commit",
+        overlap_group="tool_command",
+    ):
+        return _swe_commit_impl(
+            message, task_id=task_id, task_run=task_run, root=root,
+        )
+
+
+def _swe_commit_impl(
+    message: str, *, task_id: str, task_run: TaskRun, root: Path,
+) -> str:
+    """Perform the guarded Git mutation inside the attributed stage."""
+
     repo = Path(root).resolve()
     _assert_task_run(task_id, task_run)
     wt = task_run.worktree.resolve()

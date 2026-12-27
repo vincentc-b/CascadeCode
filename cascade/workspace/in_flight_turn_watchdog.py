@@ -13,6 +13,7 @@ from cascade.task.execution import (
     clear_in_flight_turn,
     patch_in_flight_turn,
     read_in_flight_turn,
+    record_stage_observation,
     running_tasks_with_in_flight_turns,
 )
 from cascade.workspace.stall_recovery import handle_expired_stall_episode
@@ -52,6 +53,21 @@ def _active_repo(root: Path | None = None) -> Path:
     return resolve_root(None)
 
 
+def current_swe_task_binding() -> tuple[str, Path, int, str] | None:
+    """Return the active Task attempt identity for local instrumentation only."""
+
+    task_id = _current_swe_task.get()
+    if task_id is None:
+        return None
+    repo = _active_repo()
+    row = read_in_flight_turn(task_id, root=repo) or {}
+    attempt = int(row.get("attempt") or 0)
+    attempt_id = str(row.get("attempt_id") or "")
+    if not attempt or not attempt_id:
+        return None
+    return task_id, repo, attempt, attempt_id
+
+
 @contextmanager
 def swe_task_turn_context(
     task_id: str,
@@ -63,12 +79,17 @@ def swe_task_turn_context(
     """Mark the current asyncio SWE invoke as belonging to ``task_id``."""
 
     started_ns = time.monotonic_ns()
+    from cascade.task.execution import execution_view
+
+    execution = execution_view(task_id, root=root) or {}
     token = _current_swe_task.set(task_id)
     root_token = _current_swe_task_root.set(Path(root).resolve())
     patch_in_flight_turn(
         task_id,
         {
             "started_ns": started_ns,
+            "attempt": execution.get("attempt"),
+            "attempt_id": execution.get("attempt_id"),
             "provider": provider,
             "model_id": model_id,
             "provider_events": 0,
@@ -117,6 +138,7 @@ def mark_provider_transport_active(*, root: Path | None = None) -> None:
         {
             "transport_connected": True,
             "pending_provider_await": True,
+            "provider_wait_started_ns": time.monotonic_ns(),
         },
         root=repo,
     )
@@ -127,14 +149,29 @@ def clear_provider_transport(*, root: Path | None = None) -> None:
     task_id = _current_swe_task.get()
     if task_id is None:
         return
+    row = read_in_flight_turn(task_id, root=repo) or {}
+    started_ns = row.get("provider_wait_started_ns")
     patch_in_flight_turn(
         task_id,
         {
             "transport_connected": False,
             "pending_provider_await": False,
+            "provider_wait_started_ns": None,
         },
         root=repo,
     )
+    if isinstance(started_ns, int):
+        record_stage_observation(
+            task_id,
+            "provider_outside_tools",
+            root=repo,
+            source="cascade.workspace.in_flight_turn_watchdog.clear_provider_transport",
+            quality="measured",
+            overlap_group="swe_session",
+            elapsed_seconds=max(0, time.monotonic_ns() - started_ns) / 1e9,
+            expected_attempt=int(row.get("attempt") or 0),
+            expected_attempt_id=str(row.get("attempt_id") or ""),
+        )
 
 
 def record_provider_event(task_id: str, *, root: Path) -> None:
@@ -152,6 +189,18 @@ def record_completed_tool_call(task_id: str, *, root: Path) -> None:
         task_id,
         {"completed_tool_calls": int(row.get("completed_tool_calls") or 0) + 1},
         root=root,
+    )
+    record_stage_observation(
+        task_id,
+        "tool_command",
+        root=root,
+        source="cascade.workspace.in_flight_turn_watchdog.record_completed_tool_call",
+        quality="unknown",
+        overlap_group="swe_session",
+        elapsed_seconds=None,
+        reason="provider_reported_completion_without_timing",
+        expected_attempt=int(row.get("attempt") or 0),
+        expected_attempt_id=str(row.get("attempt_id") or ""),
     )
 
 

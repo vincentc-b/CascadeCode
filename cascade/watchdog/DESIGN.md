@@ -62,6 +62,25 @@ approval. Repair, Task and Epic authorization remain independent.
 
 ## Task planning evidence recovery
 
+### Dispatch journey attribution
+
+`REQ-WATCHDOG-JOURNEY-001` — [`dispatch_task`](dispatch.py) measures the
+canonical eligibility pass with a local monotonic clock and records one bounded
+allowlisted outcome after releasing the lifecycle lock. Refused results retain
+the normalized reason and accountable Watchdog owner without creating an
+execution attempt. An admitted result is promoted by Task `mark_queued` into the
+new immutable attempt before boot. Authorization, dependency, approval,
+architecture, capacity, scope and supersession gates remain unchanged and are
+always evaluated before a provider launch.
+
+`DEC-WATCHDOG-JOURNEY-001` — Dispatch instrumentation uses the Task-owned
+execution ledger rather than an observer database or per-row callback. Its
+write is bounded and atomic, and cannot authorize dispatch, recovery, review or
+merge. The native
+[`cascade-watchdog-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view retains `_dispatch_task` as the gate implementation and connects the public
+dispatch boundary to the Task-owned `record_dispatch_observation` writer.
+
 `REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
 admission failure and stay in backlog until all gates pass. Renewed approval
 must expose any subsequent checkout defect. Recovery must avoid duplicate

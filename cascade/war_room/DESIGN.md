@@ -1974,3 +1974,12 @@ incomplete and untimed attempts.
 parts of elapsed time and must never be added to it. No per-row request or
 transcript access is needed. The browser retains expanded rows across a live
 refresh. Active durations reflect the most recent board render.
+
+The [board serializer](serialize.py) joins Task execution views from one ledger
+read for visible rows. [`renderTaskCohort`](static/war_room.js) and
+[`appendTaskTiming`](static/war_room.js) consume that bounded payload; the
+browser does not own execution history. A stale or partial projection retains
+its evidence state until a current board response arrives. The
+`cascade-war-room-components` and `cascade-dashboard-code` views in the
+[architecture model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+identify this read boundary and its source entry points.

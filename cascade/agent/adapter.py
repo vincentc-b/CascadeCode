@@ -31,8 +31,10 @@ from cascade.agent.errors import (
 )
 from cascade.agent.provider_metering import (
     admit_provider_turn,
+    begin_provider_stage,
     provider_invocation_id,
     settle_provider_turn,
+    settle_provider_stage,
     with_invocation,
 )
 from cascade.agent.turn_registry import register_turn
@@ -259,7 +261,11 @@ async def run_role(turn: RoleTurn) -> RoleResult:
     with register_turn(turn.role) as live:
         admission = admit_provider_turn(turn, provider=provider)
         try:
-            result = await _dispatch_role(turn, provider=provider, credential=credential)
+            provider_stage = begin_provider_stage()
+            try:
+                result = await _dispatch_role(turn, provider=provider, credential=credential)
+            finally:
+                settle_provider_stage(provider_stage)
         except asyncio.CancelledError:
             if admission is not None:
                 settle_provider_turn(admission, outcome="interrupted")

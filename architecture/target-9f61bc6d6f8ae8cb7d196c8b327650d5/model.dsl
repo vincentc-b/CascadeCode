@@ -3894,6 +3894,66 @@ code_task_execution_view = element "execution_view" "Function" "Projects executi
     }
 }
 
+code_task_stage_observation = element "record_stage_observation" "Function" "Appends a redacted, bounded timing observation only while the immutable Task attempt identity still owns the completion." {
+    properties {
+        "cascade.semanticId" "element.code.task.stage-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_stage_observation"
+    }
+}
+
+code_task_dispatch_observation = element "record_dispatch_observation" "Function" "Retains the bounded eligibility or refusal interval before an admitted dispatch is promoted into an immutable Task attempt." {
+    properties {
+        "cascade.semanticId" "element.code.task.dispatch-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_dispatch_observation"
+    }
+}
+
+code_task_tool_observations = element "record_tool_observations" "Function" "Appends measured tool execution and wrapper-persistence intervals in one attempt-fenced ledger write." {
+    properties {
+        "cascade.semanticId" "element.code.task.tool-observations"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_tool_observations"
+    }
+}
+
+code_task_render_receipt = element "_task_render_receipt" "Function" "Correlates one bounded C4 scheduler receipt with the current Task attempt and labels creation-to-terminal time as estimated scheduler turnaround." {
+    properties {
+        "cascade.semanticId" "element.code.task.render-receipt"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "_task_render_receipt"
+    }
+}
+
+code_task_reconcile_render = element "_reconcile_render_observation" "Function" "Replaces one operation-keyed pending render observation in place after completion or restart without duplicating aggregate counts." {
+    properties {
+        "cascade.semanticId" "element.code.task.reconcile-render-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "_reconcile_render_observation"
+    }
+}
+
+code_task_reconcile_render_completion = element "reconcile_render_completion" "Function" "Attempt-fences scheduler completion and restart notifications by recorded operation fingerprint and updates bounded render detail and summary in place." {
+    properties {
+        "cascade.semanticId" "element.code.task.reconcile-render-completion"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "reconcile_render_completion"
+    }
+}
+
+code_review_scheduler_to_task_render_completion = code_review_scheduler -> code_task_reconcile_render_completion "Reconciles durable terminal render receipts" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-scheduler-to-task-render-completion"
+    }
+}
+
 code_task_deliverable_history = element "_deliverable_commits" "Function" "Inspects Task history in one Git walk with NUL-delimited path names." {
     properties {
         "cascade.semanticId" "element.code.task.deliverable-history"
@@ -4564,6 +4624,27 @@ code_agent_provider_settle = element "settle_provider_turn" "Function" "Normaliz
         "cascade.parent" "element.component.agent"
         "cascade.sourcePath" "cascade/agent/provider_metering.py"
         "cascade.sourceSymbol" "settle_provider_turn"
+    }
+}
+
+code_agent_provider_stage = element "settle_provider_stage" "Function" "Attributes local provider-dispatch elapsed time to the active immutable SWE attempt; sessionless and late completions cannot write evidence." {
+    properties {
+        "cascade.semanticId" "element.code.agent.provider-stage"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/provider_metering.py"
+        "cascade.sourceSymbol" "settle_provider_stage"
+    }
+}
+
+code_agent_provider_stage_to_task_observation = code_agent_provider_stage -> code_task_stage_observation "Writes attempt-fenced provider timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-provider-stage-to-task-observation"
+    }
+}
+
+code_watchdog_dispatch_to_task_observation = code_watchdog_dispatch -> code_task_dispatch_observation "Writes bounded eligibility or refusal timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-dispatch-to-task-observation"
     }
 }
 

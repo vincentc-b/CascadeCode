@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from langgraph.graph import END, START, StateGraph
 
@@ -204,6 +205,13 @@ def invoke_tool(task_id: str, name: str, args: dict, *, root: Path, feature_id: 
         raise KeyError(name)
     bound_root = Path(root).resolve()
 
+    from cascade.task.execution import execution_view
+
+    execution = execution_view(task_id, root=bound_root) or {}
+    observed_attempt = int(execution.get("attempt") or 0)
+    observed_attempt_id = str(execution.get("attempt_id") or "")
+    tool_started = time.monotonic()
+
     if name == "swe_run_tests":
         from cascade.task.worktree import get_task_run
 
@@ -232,7 +240,20 @@ def invoke_tool(task_id: str, name: str, args: dict, *, root: Path, feature_id: 
             on_tool_error(task_id, exc, root=bound_root)
             raise
 
+        tool_elapsed = time.monotonic() - tool_started
+        persistence_started = time.monotonic()
         _record_tool_message(task_id, name, result, root=bound_root, feature_id=feature_id)
+        persistence_elapsed = time.monotonic() - persistence_started
+        if observed_attempt and observed_attempt_id:
+            from cascade.task.execution import record_tool_observations
+
+            record_tool_observations(
+                task_id, root=bound_root,
+                expected_attempt=observed_attempt,
+                expected_attempt_id=observed_attempt_id,
+                tool_elapsed_seconds=tool_elapsed,
+                persistence_elapsed_seconds=persistence_elapsed,
+            )
         set_infra_attempt(task_id, None)
 
         if name == "swe_run_tests" and isinstance(result, dict):
