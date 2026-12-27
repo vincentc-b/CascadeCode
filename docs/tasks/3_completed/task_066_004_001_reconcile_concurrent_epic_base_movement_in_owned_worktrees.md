@@ -2,7 +2,7 @@
 id: task_066_004_001
 title: Reconcile concurrent Epic base movement in owned worktrees
 tier: task
-status: active
+status: completed
 parent: feat_066_004
 children: []
 depends_on: []

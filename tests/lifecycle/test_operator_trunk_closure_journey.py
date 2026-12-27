@@ -71,11 +71,19 @@ def _terminal_events(root):
 
 
 @pytest.mark.parametrize(
-    "mixed,receipt_required,retirement",
-    [(False, False, False), (True, False, False), (False, True, False), (False, False, True)],
-    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature"],
+    "mixed,receipt_required,retirement,concurrent",
+    [
+        (False, False, False, False),
+        (True, False, False, False),
+        (False, True, False, False),
+        (False, False, True, False),
+        (False, False, False, True),
+    ],
+    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature", "concurrent-epics"],
 )
-def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed, receipt_required, retirement):
+def test_operator_checkout_through_accepted_review(
+    tmp_path, monkeypatch, mixed, receipt_required, retirement, concurrent,
+):
     root = _remote_operator(tmp_path)
     (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
     (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
@@ -86,6 +94,8 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     # A real historical store, committed before runtime relocation.
     ArchitectureReviewStore(project, path=legacy_path).bind_gate_policy(EPIC, 0)
     add_doc(root, id=EPIC, title="Delivery", tier="epic")
+    if concurrent:
+        add_doc(root, id="epic_002", title="Peer", tier="epic")
     _git(root, "add", ".")
     _git(root, "commit", "-m", "configure workspace")
     _git(root, "push", "origin", "main")
@@ -111,6 +121,18 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
     entry = create_integration_worktree("epic", EPIC, branch=review.source_branch,
                                         base_ref=base, trunk=root)
     activate_epic_on_worktree(EPIC, trunk=root, epic_wt=entry)
+    if concurrent:
+        peer = create_integration_worktree(
+            "epic", "epic_002", branch="epic/epic_002", base_ref=base, trunk=root,
+        )
+        activate_epic_on_worktree("epic_002", trunk=root, epic_wt=peer)
+        add_doc(peer.path, id="feat_002", tier="feature", title="Independent", parent="epic_002")
+        commit_board(peer.path)
+        child = create_integration_worktree(
+            "feature", "feat_002", branch="feat/feat_002", base_ref=peer.branch, trunk=root,
+        )
+        child_head = _git(child.path, "rev-parse", "HEAD")
+        (child.path / "draft").write_bytes(b"independent work")
     add_doc(entry.path, id="feat_001", tier="feature", title="Feature",
             status="completed", parent=EPIC)
     commit_board(entry.path)
@@ -349,6 +371,18 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
         assert landed_child.meta.cancellation_request_id == admission["request_id"]
         assert landed_epic.meta.cancellation_feedback == [disposition]
 
+    if concurrent:
+        from cascade.workspace.branch_synchronization import update_integration_branch
+
+        assert _git(child.path, "rev-parse", "HEAD") == child_head
+        result = update_integration_branch("epic_002", root=root)
+        assert result.ok and not result.no_op, result
+        assert _git(peer.path, "merge-base", "--is-ancestor", merged, "HEAD") == ""
+        assert update_integration_branch("epic_002", root=root).no_op
+        assert read_doc_in_worktree("epic_002", peer.path).meta.status == "active"
+        assert _git(child.path, "rev-parse", "HEAD") == child_head
+        assert (child.path / "draft").read_bytes() == b"independent work"
+
     assert _remote_refs(root) == refs
     if mixed:
         assert _git(root, "rev-parse", "operator-preserved") == preserved_head
@@ -368,6 +402,35 @@ def test_operator_checkout_through_accepted_review(tmp_path, monkeypatch, mixed,
         assert review_view["delivery"]["repair"] == {"owner": "boss", "prerequisite": None}
         assert review_view["delivery"]["accepted_merge"]["merge_sha"] == merged
         assert _checkout(root) == before
+
+    if concurrent:
+        from cascade.epic.branch_recovery import retry_integration_branch_update
+        from cascade.task.action_recovery import load_action
+
+        # A later advance independently adds the same interface on both branches.
+        for checkout, version in ((peer.path, "peer"), (root, "main")):
+            (checkout / "api.py").write_text(f"version = '{version}'\n")
+            _git(checkout, "add", "api.py")
+            _git(checkout, "commit", "-m", "define interface")
+        prior = _git(peer.path, "rev-parse", "HEAD")
+        blocked = update_integration_branch("epic_002", root=root)
+        assert blocked.conflict_paths == ("api.py",), blocked
+        assert blocked.affected_ids == ("epic_002",)
+        assert _git(peer.path, "rev-parse", "HEAD") == prior
+        action_id = "epic_002:integration_branch_update"
+        action = load_action(action_id, root=root)
+        assert action["recovery_state"] == "awaiting_owner_decision"
+        assert action["recovery"]["evidence"]["observed_refs"] == blocked.detail
+        merge = subprocess.run(["git", "merge", "main"], cwd=peer.path, capture_output=True)
+        assert merge.returncode == 1
+        (peer.path / "api.py").write_text("version = 'compatible'\n")
+        _git(peer.path, "add", "api.py")
+        _git(peer.path, "commit", "-m", "integrate reviewed interface")
+        repaired = retry_integration_branch_update(action_id, epic_id="epic_002", root=root)
+        assert repaired["recovery_state"] == "completed" and repaired["attempt_count"] == 1
+        assert retry_integration_branch_update(action_id, epic_id="epic_002", root=root) == repaired
+        assert _git(peer.path, "merge-base", "--is-ancestor", merged, "HEAD") == ""
+        assert (child.path / "draft").read_bytes() == b"independent work"
 
 
 def test_split_epic_review_keeps_separate_tracking_retirement_pin(tmp_path, monkeypatch):
