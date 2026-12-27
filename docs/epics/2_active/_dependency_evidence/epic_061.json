@@ -521,6 +521,24 @@
       "bootstrap_revision": null,
       "policy_revision": null,
       "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_3148c9d999e99d515358d7ef2e066d4e9b6e8d7707b5008878ef354396d57cb9",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:5b86a9b6237bc64b759939a075c74b13f52f30b91114dd9a505040ced0476f7c",
+      "recipe_revision": "sha256:9401cc87eb82442846e6294109a858445904243876654bafe6675f8fb07bbd18",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); assert b.version==\"156.0.8078.4\"; b.close(); p.stop()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a",
+      "admitted_at": "2026-12-27T02:54:31.272738+00:00",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
     }
   ],
   "snapshots": []
