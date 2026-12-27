@@ -8,6 +8,61 @@ It also runs the War Room activation and interrupted local delivery tests.
 The latter interrupts the handoff between a completed Feature and the Epic
 branch and checks that reconciliation announces completion exactly once.
 
+## Planning failure before approval
+
+The [Epic 066 regression](../watchdog/test_epic_planning_recovery.py) uses
+the production graph, real Git, a publication hold, a scripted role transport
+and the durable queue. It starts before the two-Feature scenario. Run it with
+
+```sh
+python -m pytest -q tests/watchdog/test_epic_planning_recovery.py::test_architect_hands_new_receipt_back_to_manager_without_idle_delay
+```
+
+Expect Manager, Architect, then only the Manager after a fresh signature.
+Check restart recovery, an unchanged receipt, one queued inquiry, independent
+verification and no human approval or child dispatch. The test controls
+the publication hold directly. Rendering is tested separately.
+
+The [first planning turn restart test](../workspace/test_feat_017_restart_convergence.py)
+interrupts Feature planning after the queue is consumed and a tool result
+is saved. The Lead and Architect must each run once on recovery, even when
+the queue stays unchanged. A second startup must leave the team idle.
+
+## Recovery contract isolation
+
+The [owner repair scenario](../test_late_repair_convergence.py) keeps
+colocated delivery in review mode during the interrupted Task handoff.
+It checks that the Epic head stays unchanged until the simulated forge
+integration. This prevents a local merge from delivering the same card
+before the review. Split tracking keeps planning cards outside the product.
+The recovery adapter has a 90-second test budget for busy runners.
+
+The queue and dispatch fixtures supply model inventory and compatibility
+evidence together. The [watchdog tests](../watchdog/test_watchdog.py)
+block a scripted turn on an event and check that the tick returns while
+the turn is still waiting. This separates scheduling from machine speed.
+
+## Interrupted stacked publication
+
+Run the following case separately or with the Recovery contract suite.
+
+```sh
+python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py::test_stacked_publication_retry_preserves_dispatch
+```
+
+Two scripted SWEs deliver tiny changes through real Task validation and Git
+publication. The dependent plan gains a standalone diagram inventory after
+approval. Verify that the original approval still admits one dispatch, even
+for this older heading format. The predecessor completes locally and its inherited backlog card
+moves to the dependent checkout. The simulated forge loses visibility of the
+open predecessor review during dependent publication. The active-path scan
+must retain the normalized Feature without a second dispatch. An unrelated
+local edit or a new acceptance section must still prevent a push. Local
+closeout notes added after the dependent branched stay with the predecessor.
+Check that one dependent review opens against the unchanged remote head
+without publishing the notes. Only review
+creation and observation are simulated at the forge boundary.
+
 ## Prerequisites
 
 - **Python 3.12+** (see `requires-python` in `pyproject.toml`)
@@ -35,6 +90,15 @@ pytest tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_appro
 ```
 
 Pytest uses disposable directories under `tmp_path`; fixtures tear down automation memory, hooks, and task runs after each test.
+
+## Planning evidence through checkout and review
+
+The first Feature commits a prose architecture proposal in its reserved
+`_planning` directory before Task dispatch. This exercises physical checkout
+validation, merge, closeout and the stacked target check with a filename
+that shares the Feature ID. The separate dispatch regression introduces a
+malformed card after scope renewal and verifies that correcting it releases
+the original Task.
 
 ## What gets seeded
 

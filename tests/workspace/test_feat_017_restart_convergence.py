@@ -195,3 +195,38 @@ def test_restart_recovers_unanswered_staged_input_at_queue_eof(
     resume_inflight_graphs(root)
     assert wait_for_background_kickoffs(timeout=15)
     assert runner.turn_count - turns_before == 2
+
+
+def test_first_planning_turn_restarts_after_tool_write_at_queue_eof(tmp_path, monkeypatch):
+    """Epic 066 lost its first Feature reply after the tool checkpoint advanced."""
+    from cascade.workspace import kickoff
+
+    runner = CountingBlockedTurnRunner()
+    runner.install(monkeypatch)
+    root = make_repo(tmp_path, models=True, role_skills=True)
+    feature_id = seed_active_feature_board(root)
+    invoke = kickoff._invoke_role_turn
+
+    def interrupt_first_role(work_id, tier, **kwargs):
+        if tier != "feature":
+            return invoke(work_id, tier, **kwargs)
+        graph = ensure_feature_graph(work_id, root=root)
+        graph.update_state(thread_config(work_id), {"messages": [
+            {"role": "tool", "name": "write_doc", "content": "Plan saved."},
+        ]}, as_node="ingest")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(kickoff, "_invoke_role_turn", interrupt_first_role)
+        boot_feature_graph(root, feature_id)
+    snapshot = ensure_feature_graph(feature_id, root=root).get_state(thread_config(feature_id))
+    assert snapshot.next == ("feature_lead",)
+    assert snapshot.values["messages"][-1]["role"] == "tool"
+    assert snapshot.values["last_queue_offset"] == queue_eof(feature_id, root=root)
+    before = runner.turn_count
+    clear_feature_graph_sessions()
+    resume_inflight_graphs(root)
+    assert wait_for_background_kickoffs(timeout=15)
+    assert runner.turn_count == before + 2
+    resume_inflight_graphs(root)
+    assert wait_for_background_kickoffs(timeout=15)
+    assert runner.turn_count == before + 2

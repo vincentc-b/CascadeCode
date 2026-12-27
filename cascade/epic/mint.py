@@ -260,6 +260,12 @@ flowchart TD
   A[Start] --> B[End]
 ```
 
+## Architecture and verification plan
+
+### Diagram impact inventory
+
+_(Feature Architect records affected views, design owners and verification here.)_
+
 ## Task breakdown
 
 _(empty — Feature Team mints tasks after dispatch)_

@@ -193,6 +193,25 @@ def read_owner_amendments(
     )
 
 
+def require_authoring_owner(proposal: ArchitectureReviewUnit) -> None:
+    """Validate the single owner required for an authoring request."""
+    references = [proposal.design.reference]
+    model = proposal.proposed_model
+    if model is not None:
+        references.extend(item.reference for item in (model.contract, *model.sources))
+    for ref in references:
+        if ref.owning_work != proposal.owner_work_id:
+            raise ArchitectureProposalError(
+                "owner_denied",
+                f"Design and model artifacts must share the proposal owner "
+                f"{proposal.owner_work_id} for an owner amendment. "
+                f"{ref.repository_path} names {ref.owning_work}. "
+                "For your own plan, pin the design to your work ID and preserve "
+                "the pinned C4 contract's fragment owners. For ancestor changes, "
+                "route a separate proposal containing only that owner's artifacts.",
+            )
+
+
 def _validate_intent(
     project: ProjectContext,
     intent: ArchitectureAuthoringIntent,
@@ -212,16 +231,7 @@ def _validate_intent(
             "owner_denied", "architecture proposal owner is not in the caller's ancestor scope"
         )
 
-    references = [proposal.design.reference]
-    if proposal.proposed_model is not None:
-        references.extend(
-            item.reference
-            for item in (proposal.proposed_model.contract, *proposal.proposed_model.sources)
-        )
-    if any(reference.owning_work != owner.meta.id for reference in references):
-        raise ArchitectureProposalError(
-            "owner_denied", "design and model artifacts must share the proposal owner"
-        )
+    require_authoring_owner(proposal)
     if not proposal.requirement_citations or not proposal.decision_citations:
         raise ArchitectureProposalError(
             "review_required",
@@ -422,5 +432,6 @@ __all__ = [
     "ArchitectureAuthoringResult",
     "ArchitectureOwnerAmendment",
     "read_owner_amendments",
+    "require_authoring_owner",
     "stage_owned_architecture_change",
 ]

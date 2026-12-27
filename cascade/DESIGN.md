@@ -1408,7 +1408,10 @@ unpublished dependent with an accepted merge or closed predecessor, the
 branch update or initial publication. Require the original source and intended
 Epic, accepted merge, matching post-merge checks, source ancestry of the merge
 and merge ancestry of both observed targets. The local Epic commit must have
-one canonical completed predecessor document owned by this Epic.
+one canonical completed predecessor document owned by this Epic. Read
+matching planning files at that same commit and exclude only [recognized
+prose evidence](board/parse.py) from the count. A misplaced card bearing
+frontmatter still prevents a target change.
 
 **REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
 to bind open reviews to their original local Feature branches. One declared
@@ -1429,6 +1432,28 @@ the advertised predecessor head against the local branch when the review
 still targets a Feature. The dependent may push its own source. It cannot
 create a missing predecessor branch or record the Epic SHA as the stack head.
 
+**REQ-STACK-REVIEW-002** allows a dependent review to open against the
+advertised predecessor while its local checkout contains only the verified
+completion move and optional removal of this dependent's backlog card.
+Any unrelated file, mode, scope or owner change must block the push.
+
+**DEC-STACK-REVIEW-002** keeps exact head equality as the normal path.
+On divergence, [_stacked_target_matches](review.py) checks that the selected
+predecessor, recorded source and live open review agree on identity, branches
+and advertised revision. That revision must be an ancestor of both the local
+predecessor and dependent. [_completion_delta](review.py) requires a regular
+card moved from active to completed with only its status changed. Only this
+stacked path permits an additional deletion, matched by dependent filename,
+ID, parent and backlog status. The predecessor team can subsequently update
+local risks and closeout notes. Allow that difference only if the unique
+common commit and the dependent tip both retain the exact status-only
+completion bytes. The dependent cannot include the later notes in its push.
+Changes to acceptance criteria still block publication.
+Recheck the selection, review record and
+branch tips before publication. Record the advertised target and leave the
+predecessor untouched. [Scripted retry coverage](../tests/lifecycle/README.md#interrupted-stacked-publication)
+exercises the refusal and recovery paths.
+
 ```mermaid
 sequenceDiagram
     participant A as Automation
@@ -1447,6 +1472,14 @@ sequenceDiagram
     S->>G: Check merge ancestry and completed document
     alt Verified direct Epic integration
         S-->>A: Store Epic target with predecessor receipt
+    else Open predecessor with local lifecycle changes
+        S->>G: Verify completion delta and advertised ancestry
+        S->>F: Check open review identity and current source
+        alt Evidence matches and heads remain stable
+            S-->>A: Publish dependent against advertised head
+        else Evidence unavailable or changed
+            S-->>A: Retain active Feature for retry
+        end
     else Missing or conflicting evidence
         S-->>A: Preserve selection and report prerequisite
     end

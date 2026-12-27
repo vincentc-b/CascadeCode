@@ -1,5 +1,4 @@
 """Draft planning evidence must be visible before formal publication."""
-from pathlib import Path
 import subprocess
 
 from cascade.board.store import read_doc, write_doc
@@ -18,7 +17,7 @@ def commit(root, message):
     return git(root, 'rev-parse', 'HEAD')
 
 
-def test_draft_keeps_full_context_and_all_designs_across_multiple_commits(tmp_path):
+def test_draft_keeps_full_context_and_all_designs_across_multiple_commits(tmp_path, monkeypatch):
     root = make_repo(tmp_path)
     add_doc(root, id='epic_001', title='Recovery', tier='epic')
     (root / 'DESIGN.md').write_text('# Existing design\n\nUnchanged context.\n')
@@ -40,6 +39,14 @@ def test_draft_keeps_full_context_and_all_designs_across_multiple_commits(tmp_pa
     proposed = commit(root, 'second planning changes')
     # Working tree edits cannot silently enter a revision-pinned comparison.
     (root / 'DESIGN.md').write_text('Uncommitted draft\n')
+    from cascade.war_room import plan_comparison as comparison
+    read_blob = comparison._blob
+
+    def changed_blob(root, revision, path):
+        assert path != "stable/DESIGN.md"
+        return read_blob(root, revision, path)
+
+    monkeypatch.setattr(comparison, "_blob", changed_blob)
     result = plan_comparison(root, 'epic_001')
     assert result['state'] == 'draft'
     assert result['current_revision'] == base

@@ -11,6 +11,7 @@ class EpicGraphState(TypedDict):
     epic_id: str
     messages: Annotated[list[dict], append_recent_messages]
     last_queue_offset: int
+    architect_handoff: NotRequired[str | None]
     model_id: NotRequired[str]
     model_ids: NotRequired[dict[str, str]]
     model_sources: NotRequired[dict[str, str]]

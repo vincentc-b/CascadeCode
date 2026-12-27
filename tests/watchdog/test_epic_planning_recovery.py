@@ -529,3 +529,62 @@ def test_planning_cadence_is_independent_of_review_polling(tmp_path, monkeypatch
     tick = 900
     automation.poll_reviews(root)
     assert passes == [True, False, True]
+
+
+@pytest.mark.parametrize("mode", ["normal", "restart", "unchanged"])
+def test_architect_hands_new_receipt_back_to_manager_without_idle_delay(epic, monkeypatch, mode):
+    root, checkout, _, _, revision, end = epic
+    with (root / "cascade.toml").open("a") as config:
+        config.write("\n[automation]\nenabled = true\n")
+    if mode != "unchanged":
+        sidecar_path(EPIC, root=root).unlink()
+        _git(checkout, "commit", "-am", "Begin planning without role receipts")
+    from cascade.epic.planning_signoffs import PlanSignOffError
+    store = ArchitectureReviewStore(ProjectContext.colocated(root))
+    store.set_acceptance_hold((EPIC,), "pending-review")
+    calls = []
+
+    async def transport(turn, **kwargs):
+        calls.append(turn.role)
+        if len(calls) == 1:
+            with pytest.raises(PlanSignOffError, match="architecture_publication_pending"):
+                sign_off_epic_plan(EPIC, turn.role, revision, root=root, actor=turn.role)
+        else:
+            if turn.role == "epic_architect":
+                store.clear_matching_acceptance_hold((EPIC,), "pending-review")
+            receipt = sign_off_epic_plan(EPIC, turn.role, revision, root=root, actor=turn.role)
+            assert receipt["newly_signed"] == (mode != "unchanged")
+        return RoleResult(text="Reviewed current evidence.", status="finished")
+
+    monkeypatch.setattr(adapter, "_dispatch_role", transport)
+    append_event(EPIC, Event(type="FeatureMinted", ts=datetime.now(timezone.utc), dest=EPIC,
+                             payload={"feature_id": CHILD}), root=root)
+    _run_queue_delivery(EPIC, "epic", root, None, retry_staged=True)
+    assert calls == list(ROLES)
+    assert store.acceptance_hold(EPIC) is None
+    if mode == "restart":
+        kickoff.clear_kickoff_delivery_state()
+        _restart(root)
+        team_delivery.reconcile_team_delivery(root, planning_only=True)
+    else:
+        from cascade.watchdog.loop import _event_tick
+        _event_tick(root)
+        assert kickoff.wait_for_background_kickoffs()
+    if mode == "unchanged":
+        assert not recovery_actions(root=root)
+        assert team_delivery.reconcile_owner_delivery(root, EPIC)["reason"] == "planning_inactivity_threshold_pending"
+        return
+    action, = recovery_actions(root=root)
+    assert action["recovery"]["evidence"]["obligation_evidence"]["role"] == "epic_manager"
+    team_delivery.reconcile_owner_delivery(root, EPIC)
+    _run_queue_delivery(EPIC, "epic", root, None, retry_staged=True)
+    kickoff.deliver_planning_handoffs(root)
+    _run_queue_delivery(EPIC, "epic", root, None, retry_staged=True)
+    assert calls == [*ROLES, "epic_manager"]
+    assert [ev.type for ev in read_events(EPIC, end, root=root)[0]] == [
+        "FeatureMinted", "BranchActionRecoveryRequested",
+    ]
+    assert load_action(action["action_id"], root=root)["check_restoration"]["verified"]
+    assert compute_epic_plan_readiness(EPIC, root=root).can_approve_plan
+    assert not epic_plan_approved(EPIC, root=root)
+    assert not read_events(CHILD, 0, root=root)[0]

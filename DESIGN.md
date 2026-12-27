@@ -1118,6 +1118,9 @@ changes intact. A completed board card alone cannot prove delivery. The
 | REQ-LIFECYCLE-003 — Keep review and integration independent | A closed flag, an old generation or mismatched source evidence cannot announce completion. Even after staging a completed Feature, require current acceptance and fresh proof on the intended Epic branch before emitting `FeatureCompleted`. |
 | REQ-LIFECYCLE-004 — Verify the delivered tree and operator view | Local main and origin/main resolve to the same commit. `gate.txt` and `follow.txt` contain the respective Task IDs. `GET /api/board` shows all five records completed and none active. |
 | REQ-LIFECYCLE-005 — Recover without duplicate effects | Clear automation memory and replay reconciliation. Dispatch and completion counts stay at one. In the separate local delivery case, interrupt the Feature handoff, observe no premature completion and verify a single completion after retry. |
+| REQ-LIFECYCLE-006 — Finish internal planning | The [paired role journey](tests/watchdog/test_epic_planning_recovery.py) blocks the Manager on architecture publication. A new Architect receipt releases exactly one Manager inquiry, including on restart. Reusing an existing receipt leaves the idle threshold intact. Human approval and child dispatch remain separate. |
+| REQ-LIFECYCLE-007 — Retry interrupted stacked publication | After Task delivery rewrites a dependent Feature's history, an unavailable predecessor review must leave the Feature active. Retry must open one review against the advertised predecessor without repeating dispatch or pushing predecessor changes. |
+| REQ-LIFECYCLE-008 — Preserve inherited approval during planning | A dependent Feature must proceed without a second approval when its team adds a recognized diagram inventory. Its Task must dispatch exactly once across publication retries. |
 
 **Design choices**
 
@@ -1137,6 +1140,19 @@ changes intact. A completed board card alone cannot prove delivery. The
   separately check activation with model selection and interrupted local
   delivery. This leaves browser clicks, live GitHub checks, provider behavior,
   scheduler timing and a full process restart outside the scenario.
+- **DEC-LIFECYCLE-004** exercises [stacked publication retry](tests/lifecycle/test_approval_to_rollup_scenario.py)
+  with two scripted deliveries, a local bare remote and controlled forge responses.
+  The scenario moves the Git commit clock beyond dispatch tolerance, checks invalid
+  history pins, clears automation memory and runs the active-path scan. It also
+  introduces and reverts an unrelated predecessor edit to verify that exact
+  lifecycle changes are the only allowed difference.
+- **DEC-LIFECYCLE-005** uses the same [scripted retry scenario](tests/lifecycle/test_approval_to_rollup_scenario.py)
+  to capture the dependent Feature's current approval evidence, add a standalone
+  `Diagram impact inventory and design review` section and compare the evidence
+  before dispatch. Checking equality catches a replacement approval that a
+  status check alone could miss. The scenario counts dispatches before and
+  after retry. The [Feature design](cascade/feature/DESIGN.md#approval-evidence-and-readiness)
+  defines which sections qualify.
 
 ```mermaid
 sequenceDiagram

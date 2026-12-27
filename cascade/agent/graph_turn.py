@@ -642,6 +642,9 @@ def _append_planning_tool_directive(
         return "\n\n".join(parts)
     if role in _FEATURE_PLANNING_ROLES:
         parts.append(
+            "Keep the approved Scope text and acceptance criteria intact. Put design links, "
+            "technical constraints and sequencing in delegated planning sections such as "
+            "API contracts or Task breakdown. Route actual scope changes for approval. "
             "Task teams own product source and test implementation delegated to them. "
             "Do not independently implement, patch, or commit a child Task's scope in the "
             "Feature checkout, including during merge recovery or review. Review committed "
@@ -688,7 +691,11 @@ def _append_planning_tool_directive(
         parts.append(
             "When the plan's architecture decision is complete, call "
             "publish_architecture_review with its exact committed plan, design, and "
-            "model references and accepted-lineage generation. Use "
+            "model references and accepted-lineage generation. For your own plan use "
+            "your work ID for design.reference.owning_work, even for a design under "
+            "another module. Keep the model owners from the pinned C4 contract. "
+            "An ancestor-owned design routes an amendment and cannot satisfy your "
+            "own plan gate. Use "
             "architecture_impact=no_diagram_change with a concrete full-stack rationale only "
             "when the existing C4 views cover the proposal. Give a separate "
             "design_no_change_reason if DESIGN.md needs no edit. Publish the Feature evidence "

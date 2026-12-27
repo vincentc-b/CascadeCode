@@ -503,6 +503,28 @@ Scope mode also hashes the title. Dependency lifecycle state is not hashed, so
 predecessor completion does not stale an approval while a declaration change
 does.
 
+`REQ-FEATURE-APPROVAL-002` — An ordinary Feature must retain its inherited
+approval when the team edits only delegated planning content, including the
+diagram inventory. A change to signed scope or acceptance criteria must make
+the receipt stale and require a new decision. Planning edits still require
+current architecture evidence wherever publication gates Task execution.
+
+`DEC-FEATURE-APPROVAL-002` — For ordinary scope, [`_revision`](readiness_evidence.py)
+uses `_scope_body` to exclude named level-two planning sections and their
+subheadings. This covers the [nested inventory](../epic/DESIGN.md#feature-plan-template).
+For existing plans, the reader also recognizes standalone headings such as
+`Diagram impact inventory and design review` and `Diagram-impact inventory`.
+It matches the whole heading outside code fences after normalizing case,
+closing hashes and the hyphen in `diagram-impact`. A prefix match could hide
+new requirements. An unknown level-two heading such as
+`Diagram-impact inventory and design acceptance` resumes signed content.
+Exact approvals and the Architect's publication still cover the full plan.
+
+The [`cascade-feature-code` view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+shows the scope calculation. [Receipt tests](../../tests/war_room/test_feature_readiness_evidence.py)
+distinguish planning handoffs from scope changes. [Dispatch tests](../../tests/watchdog/test_dispatch.py)
+check that the parent pin refreshes after planning changes.
+
 [`repair_task_authorized`](repair.py) supplies dispatch authority for a direct
 Task explicitly named or durably reserved and persisted by the currently live
 repair generation. It binds the original approval timestamp, owning Epic and
@@ -797,6 +819,18 @@ and its selected predecessor. The normalization base is the unique merge
 base of the source and current target, provided it descends from the registered
 activation base. A missing target, ambiguous base or rewritten lineage stops
 publication. A later target-only change cannot be imported by normalization.
+
+**REQ-FEATURE-STACK-002** requires the original dispatch history to remain
+verifiable after normalization, including the first publication before a
+remote source exists.
+
+**DEC-FEATURE-STACK-002** writes the original and normalized commit IDs to
+`refs/cascade/publication-dispatch/<feature>/original` and `/normalized`
+in the same Git transaction as the branch update. The remote lease remains
+separate. [publication_original_tip](publication.py) requires the registered
+checkout and branch, the exact normalized tip, an original commit descending
+from the activation base and identical trees. The [watchdog](../watchdog/DESIGN.md#dispatch-authority-after-publication)
+can then inspect the earlier introduction even if opening the review failed.
 
 **DEC-FEATURE-STACK-001** binds source movement, the remote checkpoint lease
 or its absence, and the observed stack target in one Git ref transaction.

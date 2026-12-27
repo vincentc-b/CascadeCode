@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Literal
 
+from cascade.board.lock import projection_lock
 from cascade.watchdog.types import Event
 
 OPERATOR_ANSWER_EVENT = "OperatorDecisionAnswered"
@@ -56,7 +57,7 @@ def read_events(
     repo = _resolve_root(root)
     queue_dest = _safe_dest(dest)
     path = _queue_path(repo, queue_dest)
-    with _process_lock():
+    with projection_lock():
         try:
             with path.open("rb") as handle:
                 return _decode_stream(handle, after_offset, operator_answers=operator_answers)

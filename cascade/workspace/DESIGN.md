@@ -537,6 +537,13 @@ its checkpoint. The absence of a queue also permits the ordinary queue poll
 to bypass checkpoint access. Persisted recovery actions and eligible
 interrupted turns remain resumable through the owning graph.
 
+[deliver_planning_handoffs](kickoff.py) consumes coalesced hints per repository
+and Epic after role execution. The Watchdog event tick checks these even when
+the queue cursor has caught up. Disabled automation and live writers defer
+the check. The durable [Epic checkpoint](../epic/DESIGN.md#periodic-delivery-handoff)
+supports recovery if the process loses a hint. Only the existing owner
+inquiry can authorize a role turn.
+
 [deliver_queue_kickoffs](kickoff.py) selects active teams and teams named by
 pending durable recovery actions when their nonempty queue is ahead of its
 saved cursor. It checks queue sizes first and batches retained-delivery
@@ -546,8 +553,18 @@ whose size differs from its cursor remains eligible, including a recreated
 shorter queue. A completed Feature whose shared delivery projection is
 nonterminal retains its original review and graph identity when it has queued
 input.
-[resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
-interrupted turns, unread events and unanswered staged input. A completed-path
+`REQ-WORKSPACE-PLANNING-RESUME-001` — Restart must resume an interrupted
+first planning turn even if its queue input was consumed. Completed turns
+must stay complete across repeated startup.
+
+`DEC-WORKSPACE-PLANNING-RESUME-001` — [resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
+interrupted turns, unread events and unanswered staged input. The first Epic
+Manager or Feature Lead can checkpoint a tool result after consuming the
+initial event and before any role reply exists. A pending first role node
+with that tool result and the original human or event input resumes under
+the graph lock, even at queue EOF. Tool output alone supplies no authority.
+The [restart journey](../../tests/workspace/test_feat_017_restart_convergence.py)
+checks that a second startup produces no duplicate turns. A completed-path
 Feature with nonterminal review evidence and a physically completed Epic
 parent skips checkpoint inspection when no pending recovery names it, the
 delivery is nonactionable and its queue is empty. The active parent, a nonempty
@@ -759,7 +776,10 @@ actionable `MutationOwnerError`; a sibling historical copy never authorizes a
 write. Document reads may still project registered checkouts, returned graphs,
 backlog snapshots and historical copies.
 `DEC-WORKSPACE-OWNER-001`: Keep `merged_board` and `_meta_preference` as read
-projections. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
+projections. A Task checkout can inherit active copies of sibling Tasks.
+Rank those snapshots below the Feature owner's backlog card so a watchdog
+reversion stays visible. The [stale dispatch test](../../tests/watchdog/test_watchdog.py)
+checks this with two Task checkouts. Lifecycle mutation uses `resolve_mutation_owner`, not column rank or
 generic worktree-path bonuses. An owned review conflict uses this same registered-owner
 proof before merge and before source publication; its clean branch and
 checkpointed semantic paths are checked by [Teams](../DESIGN.md#review-publication-safeguards).
@@ -905,7 +925,7 @@ their own design artifact and owner rather than inheriting the package document.
 | [resolve_doc_worktree](doc_root.py) | Work ID and board → registered checkout; Tasks follow their Feature parent. Missing work raises `NotFound`. |
 | [resolve_mutation_owner / doc_filesystem_root](integration_worktree.py) | Work identity, parent lineage, repository role, registry path and branch → one writable owner or actionable `MutationOwnerError`. |
 | [preview_terminal_history_repair](integration_worktree.py) | Rejected work IDs → canonical owner paths and a new-candidate prerequisite; performs no mutation and grants no approval. |
-| [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or refusal before preparation/registry publication with attempt-owned cleanup only. |
+| [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or a typed `CheckoutHistoryRefused` before preparation/registry publication with attempt-owned cleanup only. Task dispatch can report the specific refusal while unrelated Git errors propagate. |
 | [VerifiedTrunkWorkspace.verify_history](closeout.py) | Fetched product revision plus canonical board and pinned accepted revision → a target-fenced proof fingerprint or disposable-workspace refusal. |
 | [read_closeout_board](closeout.py) | Reads required Markdown records from canonical Epic, Feature and Task document directories at one explicit Git revision. Excludes work-named artifacts outside those directories and recognizes reserved planning evidence and marked amendment diffs using Board's shared evidence classifier. Refuses duplicate, nonregular or invalid lifecycle paths without routing to a different checkout. |
 | [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
@@ -1065,6 +1085,22 @@ the locked delivery path independently rechecks the exact owner before any turn.
 
 Architecture review checks every file in a proposed C4 closure against the proposing work’s registered checkout. The contract still verifies the declared owner of each fragment. This keeps a retained checkout for an earlier fragment author from being mistaken for the branch under review.
 
+[Planning publication](architecture_publication.py) uses the design reference's
+`owning_work` to distinguish a local proposal from an amendment addressed to
+an ancestor. The design's module directory alone cannot select an Epic.
+`REQ-WORKSPACE-AMENDMENT-001` — A mixed-owner amendment must identify
+the conflicting path before it can hold approval or consume render capacity.
+
+`DEC-WORKSPACE-AMENDMENT-001` — For amendments, [require_authoring_owner](architecture_authoring.py) checks the
+design, contract and every proposed source against the amendment owner before
+creating a publication operation, holding approval or scheduling a render.
+Authoring rechecks ownership when staging. A mismatch identifies the expected
+owner, conflicting path and recorded owner so the Architect can correct the
+request in the same turn. Local reviews retain [contract-bound fragment
+ownership](c4_closure.py). Existing publication history stays unchanged.
+[Publication tests](../../tests/workspace/test_architecture_publication.py)
+exercise both routes and verify that early refusal leaves no hold.
+
 Projects set `architecture.require_planning_evidence` in the target project
 configuration to require an owner-published proposal at Epic role sign-off and
 before Feature Task execution. The gate checks the exact plan revision, pinned
@@ -1147,6 +1183,20 @@ owns the document-store interface.
 | [ArchitectureReviewStore](architecture_review.py) | Target workspace runtime authority `.cascade/architecture-review-units.json`; review tuples, decisions, gate policy, accepted lineage and promotion journal persist together, independent of architecture source destination. |
 | [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
 | [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
+
+`REQ-WORKSPACE-REVIEW-READ-001` — A display lookup must observe a
+replaced review ledger during the request. Approval and mutation checks
+must remain independent of display reads.
+
+`DEC-WORKSPACE-REVIEW-READ-001` — For a War Room review read, [ArchitectureReviewStore](architecture_review.py)
+can reuse one decoded runtime ledger on that request's store instance.
+Lookup methods recheck device, inode, size, modification and change timestamps.
+Replacement invalidates the snapshot even when size is unchanged. Missing
+runtime state falls back to the normal legacy provenance checks. Writers
+load a private tree and approval gates use independent stores. No projection
+snapshot is shared across requests or used as a durable approval.
+[Review store tests](../../tests/workspace/test_architecture_review.py)
+check a single decode for unchanged reads and reload on replacement.
 
 `DEC-WORKSPACE-OWNER-002` — Keep mutable review and reconciliation evidence in the existing
 target runtime directory, alongside the publication receipts. The tracked

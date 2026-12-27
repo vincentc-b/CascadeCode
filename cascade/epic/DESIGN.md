@@ -268,10 +268,27 @@ flowchart LR
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
 | [`_activate_epic` / `_persist_activation_selection`](../watchdog/dispatch.py) | Revalidate, fingerprint, and commit accepted concrete authority before this team's checkout, checkpoint, event, or boot is authorized. |
-| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. |
+| [mint_feature](mint.py) | Commits each backlog Feature spec in the parent Epic's registered checkout, or in the tracking repository when product and tracking are split. Copies the complete accepted selection and updates the Epic's Feature breakdown. See the [Feature plan template](#feature-plan-template). |
 | [epic_write_doc](scoped_docs.py) | Checks parent ownership and backlog placement for Feature writes. |
 | [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
+
+## Feature plan template
+
+`REQ-EPIC-FEATURE-TEMPLATE-001` — A newly minted Feature must give the team a
+place to record affected diagrams without changing the operator-approved
+scope. Scope and acceptance criteria must remain outside delegated sections.
+
+`DEC-EPIC-FEATURE-TEMPLATE-001` — [`_feature_body`](mint.py) places
+`### Diagram impact inventory` inside `## Architecture and verification plan`
+before `## Task breakdown`. This keeps diagram work within an existing planning
+section even when the team fills it in after Epic approval. The
+[Feature reader](../feature/DESIGN.md#approval-evidence-and-readiness) handles
+standalone headings in existing plans.
+
+The [minting tests](../../tests/epic/test_mint.py) check the heading hierarchy.
+The [`cascade-epic-code` view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+traces `mint_feature` through `_mint_feature` to the template.
 
 ## Turn lifecycle
 
@@ -452,6 +469,19 @@ selects that role through [the Epic graph's input fence](graph.py).
 role's own plan, architecture and dependency-bound receipt. Ordinary graph
 input uses both roles. The scoped inquiry uses the shared provider meter.
 
+`REQ-EPIC-PLANNING-HANDOFF-001` — When the Architect signs after
+the Manager, the next event tick must check whether the Manager still owes
+a turn. The handoff cannot supply the Manager's signature.
+[Planning recovery tests](../../tests/watchdog/test_epic_planning_recovery.py)
+cover this ordering.
+
+`DEC-EPIC-PLANNING-HANDOFF-001` — The [Architect node](graph.py) compares stored receipt identities before and
+after its turn following the Manager. Exactly one new Architect snapshot
+creates a checkpoint hint in [EpicGraphState](state.py). The Manager's next
+turn clears it. This makes an interrupted handoff recoverable without parsing
+chat or allowing one role to sign for the other. Older checkpoints retain
+the periodic fallback.
+
 ```mermaid
 sequenceDiagram
     participant Watchdog
@@ -460,7 +490,11 @@ sequenceDiagram
     participant Epic as Plan readiness and receipts
     participant Human
     Watchdog->>Epic: Read canonical plan, architecture and current roles
-    Watchdog->>Queue: Route one overdue missing-role inquiry
+    alt New Architect receipt after Manager turn
+        Watchdog->>Queue: Route one immediate Manager inquiry
+    else Idle recovery
+        Watchdog->>Queue: Route one overdue missing-role inquiry
+    end
     Queue->>Manager: Recheck and stage exact role input
     Manager->>Epic: Sign current revision with role authority
     Epic-->>Human: Approve plan is ready

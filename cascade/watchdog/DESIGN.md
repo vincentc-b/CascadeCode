@@ -44,11 +44,30 @@ duplicate child documents and reuse a staged checkout on a newer approved base;
 evidence.
 
 
-## Current recovery progress publication
+## Dispatch authority after publication
 
-### Task planning evidence recovery
+**REQ-WATCHDOG-PUBLICATION-001** requires an authorized Feature to remain
+active across an interrupted, tree-preserving publication rewrite. A later
+unrelated introduction must still fail the normal authorization check.
 
-At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
+**DEC-WATCHDOG-PUBLICATION-001** keeps the original `FeatureReadyToPlan`
+queue event. If the current introduction is too late, [_authorized](loop.py)
+requests the [verified original tip](../feature/DESIGN.md#stacked-publication-history)
+and checks the same relative path and dispatch time there. This proof is
+available whenever ordinary timing would refuse the move, even if the
+watchdog scans within the first two seconds of dispatch. Missing pins,
+a different checkout or tip, unequal trees or a missing original introduction
+cannot establish authority. The fallback never creates an event or renews
+approval. Repair, Task and Epic authorization remain independent.
+
+## Task planning evidence recovery
+
+`REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
+admission failure and stay in backlog until all gates pass. Renewed approval
+must expose any subsequent checkout defect. Recovery must avoid duplicate
+Architect turns for the same evidence.
+
+`DEC-WATCHDOG-DISPATCH-002` — At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
 Feature's current planning architecture and, for a previously approved Feature,
 its current approval receipt or the exact admitted repair-child authority. The
 Feature repair receipt must authorize that direct child and its live generation;
@@ -65,6 +84,35 @@ render or operator approval wait does not start another team turn. The War Room
 shows the dispatch refusal and allows explicit active Feature approval renewal.
 The next eligible supervisor sweep re-enters canonical dispatch, and successful
 admission archives the prior refusal with the execution attempt history.
+
+If checkout history validation refuses a Task after approval, dispatch records
+the current board defect and its path in place of the superseded approval
+warning. A refusal keeps the Task in backlog and permits other work to
+continue. A changed defect refreshes the diagnostic. A clean retry must pass
+the original checkout proof before the execution record clears the wait.
+[Dispatch regression](../../tests/watchdog/test_dispatch.py) covers approval
+renewal, malformed Markdown, correction and one successful dispatch.
+
+```mermaid
+flowchart TD
+    Attempt[Eligible Task sweep] --> Gate{Planning evidence result}
+    Gate -->|missing or stale architecture| Request[Queue one Architect refresh per generation]
+    Gate -->|publication pending| Wait[Retain current wait in backlog]
+    Gate -->|approval renewal required| Operator[Show operator action]
+    Request --> Wait
+    Operator --> Wait
+    Wait -->|next eligible sweep| Attempt
+    Gate -->|authorized| Other[Check remaining admission gates]
+    Other -->|eligible| Proof{Checkout history valid?}
+    Proof -->|CheckoutHistoryRefused| Defect[Replace prior warning with current defect and path]
+    Defect --> Wait
+    Proof -->|yes| Start[Record attempt and archive prior wait]
+```
+
+The [board evidence rules](../board/DESIGN.md) govern both the physical
+scan and pinned predecessor lookup used in checkout validation.
+
+## Current recovery progress publication
 
 The significant producer, its SQLite projection state, fenced transcript mapping
 protocol, pending behavior and restart replay are owned by the
@@ -1100,8 +1148,21 @@ setup, provider, approval, review or delivery prerequisite.
 The action ledger's `periodic_team_checks` collection retains one current
 observation per owner. Its `lifecycle` record identifies the obligation
 classification, last observed progress source, time and age, accountable role or
-blocker, last action and result, and next check. The first complete planning
+blocker, last action and result, and next check. For idle recovery, the first complete planning
 observation and each changed evidence generation start a 30-minute grace period.
+
+**Epic 066 planning handoff.** In a paired turn the Manager can encounter
+`architecture_publication_pending` just before the Architect publishes and
+signs. The Architect checkpoint names a newly written dependency evidence
+snapshot. [Event delivery](../workspace/kickoff.py) requests a recheck when
+the writer is idle, before the unchanged-queue shortcut. If the sole valid
+sign-off matches this snapshot and only the Manager is missing, the handoff
+is eligible immediately. The regular sweep can recover the checkpoint after
+a restart. The hint affects scheduling only and is excluded from the incident
+identity. Admission and execution still recheck ownership, plan, publication,
+dependencies, human gates, queue state, provider and budget. A repeated
+receipt or a role's chat reply cannot initiate a new handoff.
+
 A changed owner commit or ordinary queue input counts as progress. Dirty
 checkout evidence, live ownership and uncertain evidence defer admission. The
 clock high-water mark survives restart and prevents admission after rollback.

@@ -20,6 +20,7 @@ from cascade.board.errors import BoardError, NotFound
 from cascade.task.lifecycle_lock import task_lifecycle_lock
 from cascade.workspace.architecture_authoring import (
     ArchitectureAuthoringIntent,
+    require_authoring_owner,
     stage_owned_architecture_change,
 )
 from cascade.workspace.architecture_review import (
@@ -349,6 +350,10 @@ def _authenticated_unit(
         project, unit, work_id=work_id, expected_revision=expected_plan_revision,
         root=root,
     )
+    if work_id != owner:
+        # An ancestor amendment must be authorable before we create a hold
+        # or request a render. Local reviews can include shared C4 fragments.
+        require_authoring_owner(unit)
     if work_id == owner and actor != owner_actor:
         raise ArchitectureProposalError(
             "owner_denied", "only the authenticated architecture owner may publish"

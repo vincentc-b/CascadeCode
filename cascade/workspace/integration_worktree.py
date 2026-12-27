@@ -27,6 +27,7 @@ from cascade.board.gitutil import head_sha, path_for_work_id
 from cascade.board.parse import parse_doc
 from cascade.board.paths import column_dir
 from cascade.board.store import list_board
+from cascade.board.lock import acquire_file_lock, projection_lock
 from cascade.board.types import BoardIndex, WorkMeta
 
 IntegrationKind = Literal["epic", "feature", "task"]
@@ -117,9 +118,9 @@ def _locked_registry(trunk: Path) -> Iterator[None]:
     trunk = trunk.resolve()
     lock_path = trunk / ".cascade" / _REGISTRY_LOCK_NAME
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with _registry_thread_lock:
+    with projection_lock(_registry_thread_lock):
         with lock_path.open("a+", encoding="utf-8") as handle:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            acquire_file_lock(handle.fileno(), fcntl.LOCK_EX)
             try:
                 yield
             finally:
@@ -196,13 +197,13 @@ def load_registry_readonly(trunk: Path, *, strict: bool = False) -> list[Integra
 
     trunk = trunk.resolve()
     lock_path = trunk / ".cascade" / _REGISTRY_LOCK_NAME
-    with _registry_thread_lock:
+    with projection_lock(_registry_thread_lock):
         if not lock_path.exists():
             # Registry publication replaces its JSON file atomically. A writer
             # that creates the lock concurrently cannot expose a partial read.
             return _load_registry_unlocked(trunk, strict=strict)
         with lock_path.open("r", encoding="utf-8") as handle:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_SH)
+            acquire_file_lock(handle.fileno(), fcntl.LOCK_SH)
             try:
                 return _load_registry_unlocked(trunk, strict=strict)
             finally:
@@ -1322,6 +1323,14 @@ def create_integration_worktree(
     return record
 
 
+class CheckoutHistoryRefused(GitError):
+    """The proposed checkout failed its physical board or history proof."""
+
+    def __init__(self, detail: str) -> None:
+        self.detail = detail
+        super().__init__(f"integration checkout history admission refused: {detail}")
+
+
 def _prove_integration_checkout_history(
     *,
     trunk: Path,
@@ -1378,7 +1387,7 @@ def _prove_integration_checkout_history(
     )
     if not isinstance(proof, AcceptedTerminalHistoryProof):
         detail = f"{proof.kind}: {proof.reason}; {proof.owner_action}"
-        raise GitError(f"integration checkout history admission refused: {detail}")
+        raise CheckoutHistoryRefused(detail)
     if _resolve_ref(trunk, base_ref) != base_sha:
         raise GitError(
             "integration checkout target changed during history admission; "
@@ -1692,7 +1701,7 @@ def merged_board(trunk: Path) -> BoardIndex:
     if snapshot is not None and snapshot[0] == trunk:
         return snapshot[1]
     now = time.monotonic()
-    with _merged_board_cache_lock:
+    with projection_lock(_merged_board_cache_lock):
         cached = _merged_board_cache.get(trunk)
         if cached is not None and cached[0] > now:
             return cached[1]
@@ -1710,7 +1719,7 @@ def refresh_merged_board(trunk: Path) -> BoardIndex:
     """
 
     trunk = locate_trunk(trunk).resolve()
-    with _merged_board_cache_lock:
+    with projection_lock(_merged_board_cache_lock):
         board = _merged_board_uncached(trunk)
         _merged_board_cache[trunk] = (time.monotonic() + _MERGED_BOARD_CACHE_TTL_S, board)
         return board
@@ -2104,7 +2113,9 @@ def _meta_preference(meta: WorkMeta) -> tuple[int, int, int]:
     if meta.tier == "task" and "/worktrees/feat_" in path:
         owner_bonus = 5
     if meta.tier == "task" and "/worktrees/task_" in path:
-        owner_bonus = -15
+        # Task checkouts inherit sibling cards. An active snapshot there
+        # must not outrank a reversion in the owning Feature checkout.
+        owner_bonus = -15 if f"/worktrees/task_{meta.id}/" in path else -25
     if meta.tier == "feature" and "/worktrees/task_" in path:
         owner_bonus = -40
     return (col + owner_bonus, col, owner_bonus)

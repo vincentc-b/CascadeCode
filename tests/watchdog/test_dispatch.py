@@ -41,6 +41,12 @@ def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
         freshness=InventoryFreshness(False, now, now + 300, 300),
     )
     monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    from cascade.agent.discovery.types import ProviderCompatibilityEvidence
+
+    monkeypatch.setattr(
+        "cascade.agent.selection_preflight.probe_provider_compatibility",
+        lambda _provider: ProviderCompatibilityEvidence(True, True, True),
+    )
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
 
 
@@ -312,7 +318,11 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     old_pin = read_doc("task_001", root=feature_root).meta.parent_rev
 
     feature = read_doc("feat_001", root=feature_root)
-    feature.body += "\n\n## Task breakdown\n\nClarify the implementation sequence.\n"
+    feature.body += (
+        "\n\n## Architecture and verification plan\n\nTrace the changed C4 views.\n"
+        "\n## Diagram impact inventory and design review\n\nVerify the proposed changes.\n"
+        "\n## Task breakdown\n\nClarify the implementation sequence.\n"
+    )
     write_doc(feature, root=feature_root)
     current_feature_sha = read_doc("feat_001", root=feature_root).sha
     assert old_pin != current_feature_sha
@@ -372,6 +382,24 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
     receipt = json.loads((root / ".cascade/feature_approvals.json").read_text())["features"]["feat_001"]
     assert receipt["prior_approvals"]
     assert receipt["renewal"]["document_revision"] == current.sha
+
+    # The approval is now current. A checkout failure must replace that old
+    # wait and leave the original queued Task available for a clean replay.
+    from tests.support import commit_board
+
+    proposal = feature_root / "docs/features/2_active/_planning/feat_001_architecture_proposal.md"
+    proposal.parent.mkdir(parents=True, exist_ok=True)
+    proposal.write_text("---\nid: broken\n---\n")
+    commit_board(feature_root, message="Malformed card in the planning directory")
+    refusal = dispatch_task("task_001", "boss", root=root)
+    assert refusal.reason == "task_checkout_history_refused"
+    blocker = execution_view("task_001", root=root)["dispatch_blocker"]
+    assert blocker["reason"] == refusal.reason
+    assert proposal.name in blocker["detail"]
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+    assert not read_events("task_001", 0, root=root)[0]
+    proposal.write_text("# Feature architecture proposal\n")
+    commit_board(feature_root, message="Restore the prose planning artifact")
     assert dispatch_task("task_001", "boss", root=root).ok
     assert not dispatch_task("task_001", "boss", root=root).ok
     assert "dispatch_blocker" not in execution_view("task_001", root=root)

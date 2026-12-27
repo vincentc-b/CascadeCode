@@ -123,6 +123,13 @@ def seed_lifecycle_scenario(
         tier="task",
         parent=ids.feature_gate,
     )
+    if git:
+        planning = gate_root / "docs/features/2_active/_planning"
+        planning.mkdir(parents=True, exist_ok=True)
+        (planning / f"{ids.feature_gate}_architecture_proposal.md").write_text(
+            "# Gate architecture proposal\n\nKeep the dependent Feature waiting for delivery.\n"
+        )
+        commit_board(gate_root, message="Commit the Feature proposal before Task admission")
     reconcile_approval_dispatch(root)
     # The gate checkout must not inherit a second, stale copy of the follow
     # plan. Add the follow-up to its Epic owner after gate dispatch.

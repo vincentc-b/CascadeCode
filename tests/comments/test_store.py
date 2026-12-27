@@ -21,7 +21,7 @@ from cascade.comments.store import (
 from cascade.comments.types import Comment
 from cascade.watchdog import read_events
 from cascade.watchdog import activate_epic
-from tests.support import add_doc, make_repo
+from tests.support import add_doc, configure_dispatch_provider, make_repo
 
 
 @pytest.fixture
@@ -113,14 +113,15 @@ def test_legacy_sidecar_without_new_keys(board: Path) -> None:
     assert row.blocks == ()
 
 
-def test_pre_activation_comment_remains_readable_and_replyable(tmp_path: Path) -> None:
+def test_pre_activation_comment_remains_readable_and_replyable(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
+    selection = configure_dispatch_provider(monkeypatch, root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     first = comment(
         "epic_001", "general", "Allow reasoning overrides", author="human", root=root
     )
     assert first == "cmt_001"
-    assert activate_epic("epic_001", "human", root=root).ok
+    assert activate_epic("epic_001", "human", root=root, accepted_selection=selection).ok
 
     rows = read_comments("epic_001", root=root)
     assert [(row.id, row.body) for row in rows] == [

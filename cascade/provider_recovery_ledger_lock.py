@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from cascade.watchdog.lock import process_lock
+from cascade.board.lock import acquire_file_lock, projection_lock
 
 
 @contextmanager
@@ -18,11 +18,11 @@ def recovery_ledger_lock(root: Path) -> Iterator[None]:
     the process lock outermost to preserve the existing lock order.
     """
 
-    with process_lock:
+    with projection_lock():
         path = root / ".cascade" / "provider_recoveries.lock"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a+b") as handle:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            acquire_file_lock(handle.fileno(), fcntl.LOCK_EX)
             try:
                 yield
             finally:

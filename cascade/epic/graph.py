@@ -243,14 +243,32 @@ def _manager_node(state: EpicGraphState) -> dict:
     if not _role_receives_input("epic_manager", state):
         return {}
     content = _planning_role_content("epic_manager", state)
-    return {"messages": [{"role": "epic_manager", "content": content, "id": uuid.uuid4().hex}]}
+    return {
+        "messages": [{"role": "epic_manager", "content": content, "id": uuid.uuid4().hex}],
+        "architect_handoff": None,
+    }
 
 
 def _architect_node(state: EpicGraphState) -> dict:
     if not _role_receives_input("epic_architect", state):
         return {}
+    from cascade.epic.planning_signoffs import read_plan_sign_offs
+
+    def receipts():
+        return {row.evidence_snapshot_id for row in read_plan_sign_offs(
+            state["epic_id"], root=_repo_for_state(state)
+        ) if row.role == "epic_architect" and row.evidence_snapshot_id}
+
+    # Only a new receipt after the Manager's turn can make that turn obsolete.
+    messages = state.get("messages") or []
+    paired = bool(messages and messages[-1].get("role") == "epic_manager")
+    before = receipts() if paired else set()
     content = _planning_role_content("epic_architect", state)
-    return {"messages": [{"role": "epic_architect", "content": content, "id": uuid.uuid4().hex}]}
+    added = receipts() - before if paired else set()
+    return {
+        "messages": [{"role": "epic_architect", "content": content, "id": uuid.uuid4().hex}],
+        "architect_handoff": next(iter(added)) if len(added) == 1 else None,
+    }
 
 
 def _role_receives_input(role: str, state: EpicGraphState) -> bool:

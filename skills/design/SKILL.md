@@ -158,7 +158,12 @@ repository's revision-pinned architecture publication workflow.
 For architecture-affecting work, include a diagram-impact inventory in the plan
 and reconcile it against the implemented diff at closeout. Record each affected
 view key, owning design, source symbols, required update and verification result.
-Check all levels below; an unchanged level needs a concrete reason grounded in
+In a Feature plan, put the inventory under `## Architecture and verification plan`
+as `### Diagram impact inventory`. Keep additional design and verification
+subsections at level three. Put scope changes and acceptance requirements
+in separate level-two sections for operator review.
+
+Check all levels below. An unchanged level needs a concrete reason grounded in
 the diff, not a blanket "no architecture impact" claim.
 
 | Level | What readers must be able to understand |

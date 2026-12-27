@@ -92,12 +92,21 @@ def plan_comparison(root: Path, work_id: str) -> dict:
                                  _body(_blob(owner.path, revision, after_path)))
         paths = {}
         for side, rev in (("current", base), ("proposed", revision)):
-            paths[side] = {p for p in _git(owner.path, "ls-tree", "-r", "--name-only", rev).splitlines()
-                           if p == "DESIGN.md" or p.endswith("/DESIGN.md")}
+            # Compare immutable blob identities before opening any design text.
+            paths[side] = {}
+            for entry in _git(owner.path, "ls-tree", "-r", "-z", rev).split("\0"):
+                if not entry:
+                    continue
+                header, path = entry.split("\t", 1)
+                if path == "DESIGN.md" or path.endswith("/DESIGN.md"):
+                    paths[side][path] = header.split()[-1]
         designs = []
         design_tree = []
         total = 0
-        for path in sorted(paths["current"] | paths["proposed"]):
+        for path in sorted(paths["current"].keys() | paths["proposed"].keys()):
+            if paths["current"].get(path) == paths["proposed"].get(path):
+                design_tree.append({"path": path, "state": "unchanged"})
+                continue
             before = _blob(owner.path, base, path) if path in paths["current"] else ""
             after = _blob(owner.path, revision, path) if path in paths["proposed"] else ""
             state = ("added" if path not in paths["current"] else

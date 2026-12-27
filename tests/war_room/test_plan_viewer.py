@@ -331,3 +331,31 @@ def test_plan_bootstrap_mounts_canonical_software_dependency_review(
             playwright.expect(page.locator("#dependency-review-host")).to_be_hidden()
         finally:
             browser.close()
+
+
+def test_slow_document_survives_generic_deadline_and_shows_progress(war_room_server, monkeypatch):
+    """A busy review read can outlast the normal ten-second HTTP deadline."""
+    import time
+    from cascade.war_room.server import WarRoomRequestHandler
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    original = WarRoomRequestHandler._handle_doc_with_snapshot
+
+    def slow_read(handler, work_id, board):
+        time.sleep(10.25)
+        original(handler, work_id, board)
+
+    monkeypatch.setattr(WarRoomRequestHandler, "_handle_doc_with_snapshot", slow_read)
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page()
+            page.goto(war_room_server + "/plan/epic_001", wait_until="domcontentloaded")
+            playwright.expect(page.locator("#plan-loading")).to_contain_text("Still loading epic_001")
+            playwright.expect(page.locator("#plan-body")).to_be_visible(timeout=15000)
+            playwright.expect(page.locator("#plan-error")).to_be_hidden()
+        finally:
+            browser.close()

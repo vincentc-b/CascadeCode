@@ -102,17 +102,7 @@ class _Budget:
     remaining: int = MAX_SOURCE_BYTES
 
 
-def _base(root: Path) -> Path:
-    return (
-        canonical_audit_root(resolve_root(root))
-        / ".cascade"
-        / "recovery_progress"
-        / "v1"
-    )
-
-
-def _identities(root: Path) -> tuple[str, str]:
-    product = canonical_audit_root(resolve_root(root))
+def _identities(product: Path) -> tuple[str, str]:
     project = get_project_context()
     if project is not None and product == project.target.root.resolve():
         return str(project.target.repository_key), str(project.tracking.repository_key)
@@ -123,13 +113,12 @@ def _identities(root: Path) -> tuple[str, str]:
     )
 
 
-def _work_root(root: Path, work_id: str) -> Path:
+def _work_root(anchor: Path, work_id: str) -> Path:
     digest = hashlib.sha256(work_id.encode()).hexdigest()
-    return _base(root) / "work" / digest
+    return anchor / ".cascade" / "recovery_progress" / "v1" / "work" / digest
 
 
-def _read_json(path: Path, budget: _Budget, *, root: Path) -> Mapping[str, Any]:
-    anchor = canonical_audit_root(resolve_root(root))
+def _read_json(path: Path, budget: _Budget, *, anchor: Path) -> Mapping[str, Any]:
     try:
         relative = path.relative_to(anchor)
     except ValueError as exc:
@@ -317,6 +306,16 @@ def read_recovery_progress(
 ) -> dict[str, object]:
     """Read one revision-bound page without opening producer or source state."""
 
+    return _read_page(
+        canonical_audit_root(resolve_root(root)), work_id, cursor=cursor,
+        limit=limit, now=now, read_budget=budget or _Budget(),
+    )
+
+
+def _read_page(
+    anchor: Path, work_id: str, *, read_budget: _Budget,
+    limit: int, cursor: str | None = None, now: datetime | None = None,
+) -> dict[str, object]:
     if not work_id or len(work_id) > 240 or any(ord(char) < 32 for char in work_id):
         raise RecoveryProgressRequestError("work_id is required")
     if isinstance(limit, bool) or limit < 1 or limit > MAX_LIMIT:
@@ -324,12 +323,11 @@ def read_recovery_progress(
     decoded = _decode_cursor(cursor) if cursor is not None else None
     if decoded is not None and decoded["work_id"] != work_id:
         raise RecoveryProgressRequestError("cursor does not match work_id")
-    read_budget = budget or _Budget()
-    work_root = _work_root(root, work_id)
+    work_root = _work_root(anchor, work_id)
     try:
-        pointer = _read_json(work_root / "current.json", read_budget, root=root)
+        pointer = _read_json(work_root / "current.json", read_budget, anchor=anchor)
         manifest_rel = _relative_path(pointer.get("manifest"), prefix="revisions/")
-        manifest = _read_json(work_root / manifest_rel, read_budget, root=root)
+        manifest = _read_json(work_root / manifest_rel, read_budget, anchor=anchor)
     except FileNotFoundError:
         return _pending(
             work_id, "evidence_missing", "recovery progress has not been published"
@@ -340,7 +338,7 @@ def read_recovery_progress(
             "evidence_unavailable",
             "published recovery progress is unavailable",
         )
-    problem = _validate_header(pointer, manifest, work_id, root)
+    problem = _validate_header(pointer, manifest, work_id, anchor)
     if problem is not None:
         return _pending(
             work_id,
@@ -392,7 +390,7 @@ def read_recovery_progress(
         try:
             page_rel = _relative_path(pages[page_number], prefix="pages/")
             revision_root = work_root / "revisions" / revision
-            page = _read_json(revision_root / page_rel, read_budget, root=root)
+            page = _read_json(revision_root / page_rel, read_budget, anchor=anchor)
         except (IndexError, FileNotFoundError, OSError, json.JSONDecodeError):
             return _pending(
                 work_id,
@@ -437,8 +435,7 @@ def read_recovery_progress(
             first_rel = _relative_path(pages[0], prefix="pages/")
             first_page = _read_json(
                 work_root / "revisions" / revision / first_rel,
-                read_budget,
-                root=root,
+                read_budget, anchor=anchor,
             )
             first_rows = first_page.get("items")
             candidate = (
@@ -489,6 +486,7 @@ def read_recovery_progress_many(
 ) -> dict[str, dict[str, object]]:
     """Read board primaries under one aggregate source/row budget."""
 
+    anchor = canonical_audit_root(resolve_root(root))
     budget = _Budget()
     results: dict[str, dict[str, object]] = {}
     remaining_rows = MAX_LIMIT
@@ -498,7 +496,7 @@ def read_recovery_progress_many(
                 work_id, "row_budget", "board recovery progress row budget is exhausted"
             )
             continue
-        result = read_recovery_progress(root, work_id, limit=1, budget=budget)
+        result = _read_page(anchor, work_id, limit=1, read_budget=budget)
         results[work_id] = result
         remaining_rows -= len(result["items"])
     return results

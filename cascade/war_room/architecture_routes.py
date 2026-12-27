@@ -1448,7 +1448,7 @@ def _snapshot_resource_bytes(
 
 def _resolve(root: Path, work_id: str) -> C4ReviewPayload:
     project = project_for(root)
-    store = ArchitectureReviewStore(project)
+    store = ArchitectureReviewStore(project, projection=True)
     units = [unit for unit in store.units_affecting(work_id) if unit.owner_work_id == work_id]
     if not units:
         actor = "epic_architect" if work_id.startswith("epic_") else "feature_architect"
@@ -1456,12 +1456,15 @@ def _resolve(root: Path, work_id: str) -> C4ReviewPayload:
         return resolve_c4_review_payload(
             project, owner=actor, work_id=work_id, lineage=lineage, store=store
         )
-    return _resolve_unit(root, units[-1])
+    return _resolve_unit(root, units[-1], store=store)
 
 
-def _resolve_unit(root: Path, unit: ArchitectureReviewUnit) -> C4ReviewPayload:
+def _resolve_unit(
+    root: Path, unit: ArchitectureReviewUnit, *, store: ArchitectureReviewStore | None = None
+) -> C4ReviewPayload:
+    project = project_for(root)
     return resolve_c4_review_payload(
-        project_for(root), owner=unit.authorized_owner, work_id=unit.owner_work_id,
+        project, store=store or ArchitectureReviewStore(project, projection=True), owner=unit.authorized_owner, work_id=unit.owner_work_id,
         lineage=unit.integration_lineage,
         lineage_revision=review_lineage_revision(project_for(root), unit.owner_work_id),
     )

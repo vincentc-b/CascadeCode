@@ -75,7 +75,12 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
     planning = root / "docs/epics/2_active/_planning"
     planning.mkdir()
     (planning / "epic_001_architecture_proposal.md").write_text("# Proposal\n")
+    feature_planning = root / "docs/features/2_active/_planning"
+    feature_planning.mkdir()
+    (feature_planning / "feat_001_001_architecture_proposal.md").write_text("# Proposal\n")
     assert set(scan_physical_board(root).by_id) == {"epic_001", "feat_001_001"}
+    misplaced_feature = feature_planning / feature.meta.path.name
+    misplaced_feature.write_bytes(feature.meta.path.read_bytes())
     misplaced = planning / epic.meta.path.name
     misplaced.write_bytes(epic.meta.path.read_bytes())
 
@@ -117,6 +122,7 @@ def test_physical_scan_reports_every_identity_defect_with_exact_paths(
         wrong_parent,
         linked,
         misplaced,
+        misplaced_feature,
     ):
         assert str(path) in message
     assert "duplicate id feat_001_001" in message

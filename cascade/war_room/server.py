@@ -686,7 +686,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             if getattr(self, "_streaming", False):
                 return  # Admitted streams have bounded slots and socket write timeouts.
             deadline = REQUEST_DEADLINE_S
-            if getattr(self, "command", "") == "GET" and path == "/api/board":
+            if getattr(self, "command", "") == "GET" and (
+                path == "/api/board" or path.startswith(("/api/doc/", "/plan/"))
+            ):
                 deadline = BOARD_READ_DEADLINE_S
             elif getattr(self, "command", "") == "GET" and path in {"/api/boss_view", "/api/open-reviews"}:
                 deadline = 85.0
@@ -1824,72 +1826,81 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         try:
             # A disconnected client cannot cancel a projection waiting behind
             # an active writer. Probe admission without holding locks across I/O.
+            from cascade.board.lock import ProjectionBusy, bounded_projection
             from cascade.task.lifecycle_lock import task_lifecycle_read_lock
 
             try:
-                with task_lifecycle_read_lock(root=self.server.root, deadline=time.monotonic() + 0.5):
-                    pass
-            except TimeoutError:
+                with bounded_projection(0.5):
+                    with task_lifecycle_read_lock(root=self.server.root):
+                        pass
+                    self._build_board_response()
+            except ProjectionBusy:
                 self._json_response_with_headers(
                     HTTPStatus.SERVICE_UNAVAILABLE,
-                    {"error": "A lifecycle update is in progress. The board will refresh automatically."},
+                    {"error": "The board is updating. It will refresh automatically."},
                     headers={"Retry-After": "3"},
                 )
-                return
-            self._build_board_response()
         finally:
             self.server._board_read_lock.release()
 
     def _build_board_response(self) -> None:
         try:
-            from cascade.board.store import board_scan_snapshot
-
-            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            focused = query.get("view") == ["focused"]
-            from cascade.war_room.local_changes import board_revision
-
-            revision = board_revision(self.server.root) if focused else None
-            with board_scan_snapshot():
-                board = merged_board(self.server.root)
-                with merged_board_snapshot(self.server.root, board):
-                    payload = board_view_from_index(
-                        board, root=self.server.root, focused=focused,
-                        epic_id=query.get("epic", [None])[0],
-                        feature_id=query.get("feature", [None])[0],
-                        room_feature_id=query.get("room_feature", [None])[0],
-                    )
-                    if revision:
-                        payload["local_revision"] = revision
-                    priorities = read_backlog_priorities(board, root=self.server.root)
-                    payload["backlog_feature_priorities"] = {
-                        epic_id: _backlog_priority_to_dict(priority)
-                        for epic_id, priority in priorities.items()
-                    }
-                    _order_backlog_feature_rows(
-                        payload["features"]["1_backlog"], priorities
-                    )
-                    epic_priority = read_backlog_epic_priority(board, root=self.server.root)
-                    payload["backlog_epic_priority"] = _backlog_epic_priority_to_dict(epic_priority)
-                    payload["feature_attention"] = attention_projection(
-                        read_feature_attention(self.server.root), board
-                    )
-                    verifier = self.server.human_identity_verifier
-                    payload["feature_attention"]["can_acknowledge"] = bool(
-                        verifier and verifier.verify_request(
-                            method=self.command, path=self.path.split("?", 1)[0],
-                            headers=self.headers, client_address=self.client_address,
-                        )
-                    )
-                    epic_rows = payload["epics"]["1_backlog"]
-                    by_id = {row["id"]: row for row in epic_rows}
-                    ranked_ids = set(epic_priority.epic_ids)
-                    payload["epics"]["1_backlog"] = [
-                        by_id[epic_id] for epic_id in epic_priority.epic_ids if epic_id in by_id
-                    ] + [row for row in epic_rows if row["id"] not in ranked_ids]
+            try:
+                payload = self._board_payload(fresh=False)
+            except FileNotFoundError:
+                # A card may move between the merged scan and evidence reads.
+                # Discard both request snapshots and bypass the short-lived cache.
+                payload = self._board_payload(fresh=True)
         except (BoardError, BacklogPriorityStorageError, BacklogEpicPriorityStorageError, OSError) as exc:
             self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, f"Board unavailable: {exc}")
             return
         self._json_response(HTTPStatus.OK, payload)
+
+    def _board_payload(self, *, fresh: bool) -> dict:
+        from cascade.board.store import board_scan_snapshot
+        from cascade.workspace.integration_worktree import refresh_merged_board
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        focused = query.get("view") == ["focused"]
+        from cascade.war_room.local_changes import board_revision
+        revision = board_revision(self.server.root) if focused else None
+        with board_scan_snapshot():
+            board = (refresh_merged_board if fresh else merged_board)(self.server.root)
+            with merged_board_snapshot(self.server.root, board):
+                payload = board_view_from_index(
+                    board, root=self.server.root, focused=focused,
+                    epic_id=query.get("epic", [None])[0],
+                    feature_id=query.get("feature", [None])[0],
+                    room_feature_id=query.get("room_feature", [None])[0],
+                )
+                if revision:
+                    payload["local_revision"] = revision
+                priorities = read_backlog_priorities(board, root=self.server.root)
+                payload["backlog_feature_priorities"] = {
+                    epic_id: _backlog_priority_to_dict(priority)
+                    for epic_id, priority in priorities.items()
+                }
+                _order_backlog_feature_rows(
+                    payload["features"]["1_backlog"], priorities
+                )
+                epic_priority = read_backlog_epic_priority(board, root=self.server.root)
+                payload["backlog_epic_priority"] = _backlog_epic_priority_to_dict(epic_priority)
+                payload["feature_attention"] = attention_projection(
+                    read_feature_attention(self.server.root), board
+                )
+                verifier = self.server.human_identity_verifier
+                payload["feature_attention"]["can_acknowledge"] = bool(
+                    verifier and verifier.verify_request(
+                        method=self.command, path=self.path.split("?", 1)[0],
+                        headers=self.headers, client_address=self.client_address,
+                    )
+                )
+                epic_rows = payload["epics"]["1_backlog"]
+                by_id = {row["id"]: row for row in epic_rows}
+                ranked_ids = set(epic_priority.epic_ids)
+                payload["epics"]["1_backlog"] = [
+                    by_id[epic_id] for epic_id in epic_priority.epic_ids if epic_id in by_id
+                ] + [row for row in epic_rows if row["id"] not in ranked_ids]
+        return payload
 
     def _handle_reorder_backlog_features(self, body: dict[str, Any]) -> None:
         epic_id = body.get("epic_id")
@@ -2037,7 +2048,13 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             readiness = payload["meta"].get("plan_readiness")
             if readiness is not None:
                 payload["plan_readiness"] = readiness
-        elif meta.tier == "feature" and meta.path.parent.name in {"1_backlog", "2_active"}:
+        elif meta.tier == "feature" and meta.status == "active" and meta.approved_at is not None:
+            from cascade.war_room.serialize import active_feature_readiness
+
+            payload["feature_readiness"] = active_feature_readiness(
+                meta, root=self.server.root, board=board
+            )
+        elif meta.tier == "feature" and meta.path.parent.name == "1_backlog":
             # Keep the plan page on the exact projection used by GET /api/board.
             # This preserves receipt-backed approval and typed prerequisite
             # evidence without introducing a second readiness interpretation.

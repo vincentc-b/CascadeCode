@@ -379,7 +379,16 @@ code_epic_boot = element "epic: boot_epic" "Function" "Validates accepted activa
     }
 }
 
-code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor and role configuration survive turns." {
+code_epic_architect_receipt = element "_architect_node" "Function" "Compares signed evidence snapshots across the Architect turn after the Manager. One new receipt supplies the checkpoint hint for a Manager follow-up." {
+    properties {
+        "cascade.semanticId" "element.code.epic.architect-receipt"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/graph.py"
+        "cascade.sourceSymbol" "_architect_node"
+    }
+}
+
+code_epic_state = element "epic: EpicGraphState" "TypedDict" "Messages, queue cursor, role configuration and the Architect receipt for Manager handoff survive turns." {
     properties {
         "cascade.semanticId" "element.code.epic.state"
         "cascade.parent" "element.component.epic-team"
@@ -415,7 +424,25 @@ code_epic_registry = element "epic: epic_tools" "Function" "Maps approved tool n
     }
 }
 
-code_epic_mint_feature = element "epic: mint_feature" "Function" "Commits backlog Feature specs in the parent Epic's canonical planning checkout and records the children on the Epic plan." {
+code_epic_mint_plan = element "_mint_feature" "Function" "Creates the child document using the Feature template and records it on the Epic." {
+    properties {
+        "cascade.semanticId" "element.code.epic.mint-plan"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/mint.py"
+        "cascade.sourceSymbol" "_mint_feature"
+    }
+}
+
+code_epic_feature_body = element "_feature_body" "Function" "Nests the diagram impact inventory under Architecture and verification plan to separate planning from approved scope." {
+    properties {
+        "cascade.semanticId" "element.code.epic.feature-body"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/mint.py"
+        "cascade.sourceSymbol" "_feature_body"
+    }
+}
+
+code_epic_mint_feature = element "epic: mint_feature" "Function" "Creates backlog Feature specs with a nested diagram inventory in the Epic planning checkout and records the children on the Epic plan." {
     properties {
         "cascade.semanticId" "element.code.epic.mint-feature"
         "cascade.parent" "element.component.epic-team"
@@ -979,7 +1006,7 @@ review_workspace = diagram_review -> workspace_component "Requests bounded compa
     }
 }
 
-code_review_documents = element "Committed document comparison" "Function" "Returns all design owners and changed documents from the registered branch base to committed HEAD." {
+code_review_documents = element "Committed document comparison" "Function" "Compares blob IDs at the registered base and committed HEAD, retaining all design paths and reading changed text only." {
     properties {
         "cascade.semanticId" "element.code.code-review-documents"
         "cascade.parent" "element.component.diagram-review"
@@ -1247,7 +1274,16 @@ code_board_validate = element "validate_doc" "Function" "Checks document identit
     }
 }
 
-code_board_physical_scan = element "scan_physical_board" "Function" "Scans lifecycle documents in one checkout, recognizes amendment diffs as review artifacts and reports malformed cards, symlinks, duplicate IDs and physical identity defects with their paths." {
+code_board_evidence = element "is_board_evidence" "Function" "Distinguishes reserved planning prose and marked amendment diffs from cards. Pinned predecessor lookup uses the same paths and bytes." {
+    properties {
+        "cascade.semanticId" "element.code.board.evidence"
+        "cascade.parent" "element.component.board"
+        "cascade.sourcePath" "cascade/board/parse.py"
+        "cascade.sourceSymbol" "is_board_evidence"
+    }
+}
+
+code_board_physical_scan = element "scan_physical_board" "Function" "Scans lifecycle documents in one checkout, recognizes Epic and Feature planning prose and marked amendment diffs as evidence and reports malformed cards, symlinks, duplicate IDs and physical identity defects with their paths." {
     properties {
         "cascade.semanticId" "element.code.board.physical-scan"
         "cascade.parent" "element.component.board"
@@ -1301,7 +1337,7 @@ board_validate_to_index = code_board_validate -> code_board_index "Checks parent
     }
 }
 
-board_physical_scan_to_parse = code_board_physical_scan -> code_board_parse "Parses every discovered Markdown record without following symlinks" {
+board_physical_scan_to_parse = code_board_physical_scan -> code_board_parse "Parses candidate cards after excluding reserved evidence" {
     properties {
         "cascade.semanticId" "relationship.code-board-physical-scan-to-parse"
     }
@@ -2053,7 +2089,16 @@ code_dashboard_close_worker = element "WarRoomHTTPServer.start_close" "Method" "
     }
 }
 
-code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time, briefly waits for a finishing read and returns 503 with Retry-After when busy. Holds the slot through disconnect and response completion." {
+code_dashboard_lock_budget = element "bounded_projection" "Function" "Limits each protected read in the request context. Contention aborts the projection without holding the lifecycle lock across the response." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.lock-budget"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/board/lock.py"
+        "cascade.sourceSymbol" "bounded_projection"
+    }
+}
+
+code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Method" "Admits one board projection at a time. Bounds nested lifecycle, priority, registry and cache lock waits and returns 503 with Retry-After on contention. Keeps the slot through disconnect and response completion." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-gate"
         "cascade.parent" "element.component.dashboard"
@@ -2062,7 +2107,16 @@ code_dashboard_board_gate = element "WarRoomRequestHandler._handle_board" "Metho
     }
 }
 
-code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Parses the requested focus, reuses one merged board snapshot and appends canonical priority and attention evidence before encoding the response." {
+code_dashboard_payload = element "WarRoomRequestHandler._board_payload" "Method" "Resolves the selected lens, priority order and operator-specific attention. A fresh retry bypasses the merged cache." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.payload"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._board_payload"
+    }
+}
+
+code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Builds focused rows with priority and attention evidence from one snapshot. Rebuilds once with a fresh scan if a path disappears before the response is ready." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-response"
         "cascade.parent" "element.component.dashboard"
@@ -2269,7 +2323,7 @@ code_dashboard_bootstrap = element "bootstrapWarRoom" "Function" "Starts health 
     }
 }
 
-code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes external changes and missed events every ten seconds in visible tabs, backing off to sixty seconds on failures." {
+code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes external changes and missed events in visible tabs. Uses the server retry delay on busy reads and backs off to sixty seconds on other failures." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-poll"
         "cascade.parent" "element.component.dashboard"
@@ -2386,13 +2440,13 @@ dashboard_router_to_board_gate = code_dashboard_router -> code_dashboard_board_g
     }
 }
 
-dashboard_board_gate_to_response = code_dashboard_board_gate -> code_dashboard_board_response "Runs only one expensive board computation" {
+dashboard_board_gate_to_response = code_dashboard_board_gate -> code_dashboard_board_response "Holds one projection slot through the response and any fresh scan" {
     properties {
         "cascade.semanticId" "relationship.dashboard-board-gate-to-response"
     }
 }
 
-dashboard_board_response_to_columns = code_dashboard_board_response -> code_dashboard_board_columns "Supplies one full board snapshot and requested lens" {
+dashboard_board_response_to_columns = code_dashboard_payload -> code_dashboard_board_columns "Supplies one full board snapshot and requested lens" {
     properties {
         "cascade.semanticId" "relationship.dashboard-board-response-to-columns"
     }
@@ -2833,7 +2887,16 @@ code_workspace_closure = element "materialize_c4_source_closure" "Function" "Rea
     }
 }
 
-code_workspace_publish = element "publish_architecture_review" "Function" "Publishes scoped review evidence through the bounded renderer." {
+code_workspace_authoring_owner = element "require_authoring_owner" "Function" "Rejects conflicting design, contract or source ownership before an ancestor amendment enters rendering." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.authoring-owner"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_authoring.py"
+        "cascade.sourceSymbol" "require_authoring_owner"
+    }
+}
+
+code_workspace_publish = element "publish_architecture_review" "Function" "Check ancestor amendment ownership before admission and publish scoped review evidence through the bounded renderer. Local reviews retain pinned C4 fragment ownership." {
     properties {
         "cascade.semanticId" "element.code.workspace.publish"
         "cascade.parent" "element.component.workspace"
@@ -2913,7 +2976,7 @@ code_workspace_board = element "merged_board" "Function" "Project worktree docum
     }
 }
 
-code_workspace_select = element "_meta_preference" "Function" "Rank document copies for the read projection." {
+code_workspace_select = element "_meta_preference" "Function" "Rank inherited sibling Task snapshots below the owning Feature backlog so a reverted card stays visible." {
     properties {
         "cascade.semanticId" "element.code.workspace.select"
         "cascade.parent" "element.component.workspace"
@@ -2937,6 +3000,15 @@ code_workspace_create = element "create_integration_worktree" "Function" "Create
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
         "cascade.sourceSymbol" "create_integration_worktree"
+    }
+}
+
+code_workspace_checkout_refusal = element "CheckoutHistoryRefused" "Class" "Reports the exact refused checkout proof to Task dispatch before an execution attempt starts." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.checkout-refusal"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
+        "cascade.sourceSymbol" "CheckoutHistoryRefused"
     }
 }
 
@@ -3129,6 +3201,24 @@ code_boss_retire = element "_retire_feature_worktree" "Function" "Calls the Work
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/rollup.py"
         "cascade.sourceSymbol" "_retire_feature_worktree"
+    }
+}
+
+code_boss_stacked_target = element "_stacked_target_matches" "Function" "Checks the selected predecessor against its advertised head and live review before pushing the dependent source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.stacked-target"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_stacked_target_matches"
+    }
+}
+
+code_boss_completion_delta = element "_completion_delta" "Function" "Checks the status-only completion move. Stacked publication also verifies dependent relocation and that later local notes stay outside the published source." {
+    properties {
+        "cascade.semanticId" "element.code.boss.completion-delta"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_completion_delta"
     }
 }
 
@@ -3330,7 +3420,7 @@ code_boss_dependency_delivery_gate = element "_deps_met" "Function" "Keeps Task 
     }
 }
 
-code_watchdog_authority = element "_authorized" "Function" "Bind dispatch event to active path introduction." {
+code_watchdog_authority = element "_authorized" "Function" "Bind the dispatch event to the active path introduction, including the verified original history after publication normalization." {
     properties {
         "cascade.semanticId" "element.code.watchdog.authority"
         "cascade.parent" "element.component.watchdog"
@@ -6235,7 +6325,16 @@ code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Filter to
     }
 }
 
-code_workspace_resume = element "resume_inflight_graphs" "Function" "Reconcile saved operator answers and resume eligible graph state. Skip idle completed Features under completed Epics with no pending recovery, actionable delivery or queued bytes." {
+code_workspace_inflight_turn = element "_graph_has_inflight_turn" "Function" "Recognizes a pending first planning node with saved human or event input and a trailing tool result, even after queue consumption." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.inflight-turn"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "_graph_has_inflight_turn"
+    }
+}
+
+code_workspace_resume = element "resume_inflight_graphs" "Function" "Resume operator answers and interrupted turns, including first planning turns with saved input and tool output before a role reply. Skip idle completed Features under completed Epics with no pending recovery, actionable delivery or queued bytes." {
     properties {
         "cascade.semanticId" "element.code.workspace.resume"
         "cascade.parent" "element.component.workspace"
@@ -6745,7 +6844,16 @@ code_feature_receipt_read = element "approval_evidence" "Function" "Checks the o
     }
 }
 
-code_feature_revision = element "_revision" "Function" "Hashes exact or delegated scope body, sorted dependency declarations, owners and accepted selection without mutable predecessor state." {
+code_feature_scope_body = element "_scope_body" "Function" "Matches complete level-two planning headings outside fences. Excludes delegated inventories and retains unknown sections and acceptance criteria." {
+    properties {
+        "cascade.semanticId" "element.code.feature.scope-body"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/readiness_evidence.py"
+        "cascade.sourceSymbol" "_scope_body"
+    }
+}
+
+code_feature_revision = element "_revision" "Function" "Hashes the full plan or approved scope with dependency declarations and selection metadata. Ordinary scope delegates architecture planning and recognized diagram inventories. Unknown headings remain signed." {
     properties {
         "cascade.semanticId" "element.code.feature.approval-revision"
         "cascade.parent" "element.component.feature-team"
@@ -8277,7 +8385,7 @@ code_board_write = element "write_doc" "Function" "Routes live writes to the reg
     }
 }
 
-code_board_read = element "read_doc" "Function" "Projects the live owner for automated reads while retaining exact revision and physical checkout reads." {
+code_board_read = element "read_doc" "Function" "Projects the live owner for automated Git reads. Keeps non-Git reads on the physical board and preserves exact revision reads." {
     properties {
         "cascade.semanticId" "element.code.board.read"
         "cascade.parent" "element.component.board"
@@ -8295,7 +8403,16 @@ code_workspace_operator_owner = element "automated_product_checkout" "Function" 
     }
 }
 
-code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists mutable review tuples, gate policy and promotion journals in the product runtime authority; reads committed legacy evidence with exact source provenance." {
+code_workspace_review_lookup = element "ArchitectureReviewStore._lookup_state" "Method" "Reuses a decoded runtime ledger only for unchanged file identity on one display store. Mutation reads and legacy verification stay independent." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.review-lookup"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_review.py"
+        "cascade.sourceSymbol" "ArchitectureReviewStore._lookup_state"
+    }
+}
+
+code_workspace_review_store = element "ArchitectureReviewStore" "Class" "Persists review tuples, gate policy and promotion journals in the product runtime authority. Reuses unchanged runtime data within a display request and validates committed legacy provenance independently." {
     properties {
         "cascade.semanticId" "element.code.workspace.review-store"
         "cascade.parent" "element.component.workspace"
@@ -8418,7 +8535,7 @@ code_watchdog_team_observe = element "_observe" "Function" "Checks unpublished E
     }
 }
 
-code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Persist lifecycle progress and admit one overdue exact role through the original queue and incident allowance." {
+code_watchdog_team_admit = element "reconcile_owner_delivery" "Function" "Recheck a new Architect receipt or overdue obligation and admit the exact missing role through the original queue and incident allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.team-admit"
         "cascade.parent" "element.component.watchdog"
@@ -8943,7 +9060,7 @@ code_watchdog_epic_planning_observation = element "_observe_epic_planning" "Func
     }
 }
 
-code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Carries owner progress and high-water time across restart and delays admission until the inactivity threshold." {
+code_watchdog_lifecycle_progress = element "_lifecycle_progress" "Function" "Preserve progress and clock safety across restart. A verified new Architect handoff can proceed before the idle threshold." {
     properties {
         "cascade.semanticId" "element.code.watchdog.lifecycle-progress"
         "cascade.parent" "element.component.watchdog"
@@ -10032,6 +10149,15 @@ code_feature_stack_evidence = element "stack_publication_evidence" "Function" "V
     }
 }
 
+code_feature_original_tip = element "publication_original_tip" "Function" "Recovers pre-normalization history only on the registered branch at the exact normalized tip with identical trees." {
+    properties {
+        "cascade.semanticId" "element.code.feature.original-tip"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "publication_original_tip"
+    }
+}
+
 code_feature_publication_retirements = element "prepare_feature_publication" "Function" "Preserves the integrated stacked base and tree during atomic Task normalization or retains admitted repair history." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-retirements"
@@ -10283,12 +10409,21 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning refusals." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning and checkout history refusals so the latest blocker reaches the board." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/dispatch.py"
         "cascade.sourceSymbol" "_dispatch_task"
+    }
+}
+
+code_watchdog_wait_event = element "_emit" "Function" "Appends a typed queue event. A planning refresh carries the Feature, plan generation and completed children." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.wait-event"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "_emit"
     }
 }
 
@@ -10301,7 +10436,7 @@ code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Functio
     }
 }
 
-watchdog_dispatch_to_planning_wait = code_watchdog_dispatch_task -> code_watchdog_task_planning_wait "Records stale planning prerequisites before execution" {
+watchdog_dispatch_to_planning_wait = code_watchdog_dispatch_task -> code_watchdog_task_planning_wait "Records the latest planning, approval or checkout refusal before execution" {
     properties {
         "cascade.semanticId" "relationship.watchdog-dispatch-to-planning-wait"
     }
@@ -10499,7 +10634,7 @@ workspace_ui_audit_run_stage = code_workspace_ui_audit_run -> code_workspace_vis
 
 // Operator-facing loading, action feedback and pinned source presentation.
 
-code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" "Presents a bounded board read failure to the operator." {
+code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" "Identifies retained rows and the server retry delay. Keeps manual retry available." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-load-failure"
         "cascade.parent" "element.component.dashboard"
@@ -10508,7 +10643,7 @@ code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" 
     }
 }
 
-code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Reads canonical work document, mounts active Epic software dependency review and tier-specific readiness, and exposes retry on failure." {
+code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Names the work after three seconds of waiting. Allows 50 seconds for document loading, mounts tier-specific readiness and offers retry on failure." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-bootstrap"
         "cascade.parent" "element.component.dashboard"
@@ -10692,7 +10827,25 @@ code_dashboard_plan_readiness_update = element "applyReadinessToPlanBar" "Functi
     }
 }
 
-code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Builds the canonical document read against the board snapshot." {
+code_dashboard_active_scope = element "active_feature_readiness" "Function" "Checks the active Feature receipt against current scope and dependency evidence. Architecture publication remains an independent Task gate." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.active-scope"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "active_feature_readiness"
+    }
+}
+
+code_dashboard_envelope = element "review_envelope" "Function" "Returns review state and a bound context when available. An unavailable review leaves the written plan readable." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.envelope"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/architecture_routes.py"
+        "cascade.sourceSymbol" "review_envelope"
+    }
+}
+
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Reads the document and review against the board snapshot. Active Feature plans share the board approval evaluator without loading unrelated rows or recovery ledgers." {
     properties {
         "cascade.semanticId" "element.code.dashboard.document-read"
         "cascade.parent" "element.component.dashboard"
@@ -11773,5 +11926,167 @@ code_teams_refresh_to_objects = code_teams_unpublished_target -> code_workspace_
 code_boss_stack_to_objects = code_boss_stacked_acceptance -> code_workspace_stack_objects "Verify original merge against the observed predecessor" {
     properties {
         "cascade.semanticId" "relationship.code-boss-stack-to-objects"
+    }
+}
+
+dashboard_board_gate_to_dashboard_lock_budget = code_dashboard_board_gate -> code_dashboard_lock_budget "Bounds nested acquisitions after the initial writer probe" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-gate-to-dashboard-lock-budget"
+    }
+}
+
+dashboard_board_response_to_dashboard_payload = code_dashboard_board_response -> code_dashboard_payload "Builds the response and retries one missing path with fresh snapshots" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-response-to-dashboard-payload"
+    }
+}
+
+dashboard_board_columns_to_dashboard_active_scope = code_dashboard_board_columns -> code_dashboard_active_scope "Projects current approval for the active row" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-columns-to-dashboard-active-scope"
+    }
+}
+
+dashboard_document_read_to_dashboard_active_scope = code_dashboard_document_read -> code_dashboard_active_scope "Checks the selected active Feature without building the board" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-active-scope"
+    }
+}
+
+dashboard_document_read_to_dashboard_envelope = code_dashboard_document_read -> code_dashboard_envelope "Requests revision-bound architecture status for the plan" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-envelope"
+    }
+}
+
+dashboard_active_scope_to_feature_receipt_read = code_dashboard_active_scope -> code_feature_receipt_read "Compares the saved approval with the owning document" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-active-scope-to-feature-receipt-read"
+    }
+}
+
+dashboard_envelope_to_workspace_review_store = code_dashboard_envelope -> code_workspace_review_store "Resolves the current tuple using a request-local store" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-envelope-to-workspace-review-store"
+    }
+}
+
+dashboard_document_read_to_review_documents = code_dashboard_document_read -> code_review_documents "Compares the registered base with committed HEAD" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-document-read-to-review-documents"
+    }
+}
+
+dashboard_board_load_failure_to_dashboard_board_poll = code_dashboard_board_load_failure -> code_dashboard_board_poll "Schedules a valid Retry-After on the existing visible-tab timer" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-board-load-failure-to-dashboard-board-poll"
+    }
+}
+
+board_physical_scan_to_board_evidence = code_board_physical_scan -> code_board_evidence "Classifies regular Markdown before card parsing" {
+    properties {
+        "cascade.semanticId" "relationship.board-physical-scan-to-board-evidence"
+    }
+}
+
+watchdog_unpublished_target_to_board_evidence = code_teams_unpublished_target -> code_board_evidence "Excludes matching planning evidence from the pinned card count" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-unpublished-target-to-board-evidence"
+    }
+}
+
+workspace_publish_to_workspace_authoring_owner = code_workspace_publish -> code_workspace_authoring_owner "Checks amendment ownership before hold or render" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-publish-to-workspace-authoring-owner"
+    }
+}
+
+workspace_review_store_to_workspace_review_lookup = code_workspace_review_store -> code_workspace_review_lookup "Validates current runtime identity for each display lookup" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-review-store-to-workspace-review-lookup"
+    }
+}
+
+workspace_resume_to_workspace_inflight_turn = code_workspace_resume -> code_workspace_inflight_turn "Checks pending checkpoint nodes before skipping an empty queue" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-resume-to-workspace-inflight-turn"
+    }
+}
+
+workspace_checkout_history_to_workspace_checkout_refusal = code_workspace_checkout_history -> code_workspace_checkout_refusal "Raises a typed refusal for invalid checkout history" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-checkout-history-to-workspace-checkout-refusal"
+    }
+}
+
+watchdog_dispatch_task_to_workspace_checkout_refusal = code_watchdog_dispatch_task -> code_workspace_checkout_refusal "Catches this specific refusal and retains the defect in backlog" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-task-to-workspace-checkout-refusal"
+    }
+}
+
+watchdog_dispatch_task_to_workspace_planning_architecture = code_watchdog_dispatch_task -> code_workspace_planning_architecture "Checks planning publication separately from scope approval" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dispatch-task-to-workspace-planning-architecture"
+    }
+}
+
+watchdog_task_planning_wait_to_watchdog_wait_event = code_watchdog_task_planning_wait -> code_watchdog_wait_event "Requests the Feature Architect once per missing or stale generation" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-task-planning-wait-to-watchdog-wait-event"
+    }
+}
+
+epic_graph_to_epic_architect_receipt = code_epic_graph -> code_epic_architect_receipt "Runs the Architect node in the planning graph" {
+    properties {
+        "cascade.semanticId" "relationship.epic-graph-to-epic-architect-receipt"
+    }
+}
+
+epic_architect_receipt_to_epic_state = code_epic_architect_receipt -> code_epic_state "Saves the handoff hint without granting Manager sign-off" {
+    properties {
+        "cascade.semanticId" "relationship.epic-architect-receipt-to-epic-state"
+    }
+}
+
+boss_review_to_boss_stacked_target = code_boss_review -> code_boss_stacked_target "Checks the advertised target without pushing the predecessor" {
+    properties {
+        "cascade.semanticId" "relationship.boss-review-to-boss-stacked-target"
+    }
+}
+
+boss_stacked_target_to_boss_completion_delta = code_boss_stacked_target -> code_boss_completion_delta "Limits local divergence to verified lifecycle changes" {
+    properties {
+        "cascade.semanticId" "relationship.boss-stacked-target-to-boss-completion-delta"
+    }
+}
+
+watchdog_authority_to_feature_original_tip = code_watchdog_authority -> code_feature_original_tip "Checks the original introduction time against the existing dispatch event" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-authority-to-feature-original-tip"
+    }
+}
+
+feature_publication_retirements_to_feature_original_tip = code_feature_publication_retirements -> code_feature_original_tip "Provides original and normalized refs in the same transaction as the branch move" {
+    properties {
+        "cascade.semanticId" "relationship.feature-publication-retirements-to-feature-original-tip"
+    }
+}
+
+epic_mint_feature_to_epic_mint_plan = code_epic_mint_feature -> code_epic_mint_plan "Delegates creation after readiness checks" {
+    properties {
+        "cascade.semanticId" "relationship.epic-mint-feature-to-epic-mint-plan"
+    }
+}
+
+epic_mint_plan_to_epic_feature_body = code_epic_mint_plan -> code_epic_feature_body "Builds the Feature body" {
+    properties {
+        "cascade.semanticId" "relationship.epic-mint-plan-to-epic-feature-body"
+    }
+}
+
+feature_revision_to_feature_scope_body = code_feature_revision -> code_feature_scope_body "Selects signed content for ordinary scope approval only" {
+    properties {
+        "cascade.semanticId" "relationship.feature-revision-to-feature-scope-body"
     }
 }
