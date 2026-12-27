@@ -104,6 +104,10 @@ Model owner: `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{model.dsl,vi
 | `cascade-feature-code`, `cascade-task-code`, `cascade-workspace-code`, `cascade-approval-code` | feat_061_004; `cascade/feature/publication.py::{prepare_feature_publication,validate_feature_publication}`, `cascade/review_validation.py::{materialize_exact_merge_candidate,validate_exact_merge_candidate}`, criterion receipt and independent reviewer entry points to be named by its Tasks. | Actual merged candidate, changed target, authority rejection, failed acceptance and original-generation repair replay. |
 | `cascade-delivery-code` and supplementary sequences | feat_061_005 with each implementation owner; lifecycle fixture and production dispatch/rollup boundaries. | Clean/failing/restarted/racing journeys and final independent evidence against delivered revisions. |
 
+### Planning C4 disposition
+
+The committed root [delivery evidence design](../../../DESIGN.md#delivery-evidence-boundaries) records the current cross-module contract, source entry points, normal handoff and refusal/restart path. The existing `cascade-landscape` and `cascade-context` views already identify the operator, provider, forge and local renderer; no actor or trust boundary changes in this plan. `cascade-containers` already separates the War Room, supervisor and repository persistence; no runtime or data boundary moves. The supervisor, team, War Room and delivery component views already name the affected owners and collaborations. Their native Code views bind current symbols. No new implementation symbol exists yet to add honestly to the source contract, so this planning proposal makes no C4 diagram change. Each Feature must reconcile all four levels against its implemented diff, update the model and source contract when relationships or entry points change, and verify context-to-Code navigation, Level up, deep-link restoration and pinned source opening.
+
 ### Design ownership and proposal gate
 
 `DESIGN.md` owns cross-system constraints; `cascade/DESIGN.md` owns shared review contracts. `cascade/task/DESIGN.md`, `cascade/agent/DESIGN.md`, `cascade/watchdog/DESIGN.md`, `cascade/feature/DESIGN.md`, `cascade/workspace/DESIGN.md` and `cascade/war_room/DESIGN.md` own their local behavior. The architect must reconcile these against the proposal, explain any unchanged owner separately from C4 impact, and retain one requirement/decision owner. Proposed behavior remains identified as a proposal until implementation is reconciled.
@@ -120,7 +124,7 @@ Feature 001 establishes a reproducible baseline and matched scenario definitions
 
 ### Planning review status
 
-Manager assessment reviewed the approved brief, verified baseline, Python requirements, Recovery contract workflow, root design, affected design sections, existing view keys and representative dispatch/execution/publication/validation/render entry points. No implementation or performance test result is claimed by this planning turn. Architecture/model edits, source-contract checks, normal/failure traces, render/navigation evidence and exact revision-pinned publication remain assigned to the Epic Architect before either role's final sign-off.
+Architect review covered `DESIGN.md`, `cascade/DESIGN.md`, the Task, Agent, Watchdog, Feature, Workspace and War Room child designs, `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{model.dsl,views.dsl,workspace.contract.json}`, and the admission, execution, publication, validation, render and board entry points named above. The root design now links the current normal, refusal and restart flow to those owners. Source-contract validation passed for all 27 current views; the focused design links and source symbols were checked locally. No implementation, performance result, new Code node or interactive browser navigation is claimed by this planning review. Feature and Task acceptance retains exact native Code, browser-navigation, failure/restart and measured render evidence for implemented changes.
 
 ## Cross-module constraints
 
@@ -146,7 +150,7 @@ The middle three features have distinct ownership but share receipt/generation c
 
 ## Open questions
 
-- Before sign-off: Epic Architect must commit and publish the design/model proposal, exact source-contract inventory and review evidence; manager then reviews that revision.
+- Before final plan approval: manager reviews the architect's exact committed design and C4 no-change disposition and the architecture publication receipt.
 - Before behavior implementation: settle atomic ownership of receipt/generation identity, independent reviewer authority and the mandatory-fresh validation classification in Feature plans. Unknown or changed identity fails closed.
 - Before real acceptance: identify the supported provider/forge run and its authorized publication scope. Do not fabricate a real run from scripted fixtures.
 - Before UI implementation: verify approved pinned visual inputs or record the permitted degraded path and independent review limitations. No new installation authority is implied.
