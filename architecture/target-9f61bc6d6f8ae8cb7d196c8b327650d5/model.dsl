@@ -3069,6 +3069,15 @@ code_workspace_branch_update = element "_update_integration_branch" "Function" "
     }
 }
 
+code_workspace_epic_advance = element "_inspect_epic_advance" "Function" "Checks incoming lifecycle paths and reports product divergence or private candidate conflicts against observed heads." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.epic-advance"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/branch_synchronization.py"
+        "cascade.sourceSymbol" "_inspect_epic_advance"
+    }
+}
+
 code_workspace_live_epic = element "_preserve_live_epic" "Function" "Keeps the original live Epic document when a generated trunk pointer would replace it." {
     properties {
         "cascade.semanticId" "element.code.workspace.live-epic"
@@ -11575,6 +11584,12 @@ rel_code_workspace_owner_lifecycle = code_workspace_preflight -> code_workspace_
 rel_code_workspace_branch_update = code_workspace_branch_update -> code_workspace_owner_lifecycle "Determines active work" {
     properties {
         "cascade.semanticId" "relationship.rel-code-workspace-branch-update"
+    }
+}
+
+rel_code_workspace_epic_advance = code_workspace_branch_update -> code_workspace_epic_advance "Checks incoming trunk before staging" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-workspace-epic-advance"
     }
 }
 

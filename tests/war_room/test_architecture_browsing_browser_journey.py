@@ -1239,6 +1239,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("teams", "teams", "teams.native-retarget", "reconcile_stacked_native_retargeting"),
                 ("workspace", "workspace", "workspace.stack-objects", "stack_objects_current"),
                 ("workspace", "workspace", "workspace.stack", "reconcile_managed_stack"),
+                ("workspace", "workspace", "workspace.epic-advance", "_inspect_epic_advance"),
                 ("workspace", "workspace", "workspace.lifecycle-merge", "merge_exact_lifecycle_candidate"),
                 ("task-team", "task", "task.stack-evidence", "publication_task_receipts"),
                 ("feature-team", "feature", "feature.stack-evidence", "stack_publication_evidence"),
