@@ -718,6 +718,97 @@
           "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
         }
       ]
+    },
+    {
+      "snapshot_id": "evidence_32334a37242f436b9f511ea8c8b16635",
+      "manifest_revision": 1,
+      "created_at": "2026-12-27T03:10:31.014672+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_ec7963d2988125b43d618514fcf1dd4d705dfe58dcccc0cfee79075c2e5ca99e",
+          "entry_revision": "sha256:338c43d1214ff591f7ba386813ec02cd7ec80d1133dd46604e51f1043d0d5972",
+          "recipe_revision": "sha256:59d4996f9a7d448128365ceed174b26341f299b7afca28bcadfb772bcfd602b0",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_63d44abcfae5a57c04a4a9330bcad41368f1a09ebf807da4fc85bce5cd535d25",
+          "entry_revision": "sha256:4fd5a8c18249b3bef51b9b75c638c556b4681b3f6afd4e924c2978a05a1ae28b",
+          "recipe_revision": "sha256:9fd030f89cad4529178e75f517609bcca69d8ddbc9681b4d63a60f380a88eacf",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_1916ce6b6b23c43991540439aa1f6d4e0af7a455dbfbeb8ee4934597b20c7eca",
+          "entry_revision": "sha256:f7c0eea9379ec9e9e61c41f03f9d377592d1a9dd43471f42e3583a53ffaba4de",
+          "recipe_revision": "sha256:0ff4a5a849572cebf8e0ea21509604a4b3a665015374fe4943b0d042caf60e46",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_langgraph_checkpoint_sqlite",
+          "attempt_id": "attempt_resume_ee4c4b488ee55268bb64eadd4538ed2897942c3f23f216696c6f8a7ba3277696",
+          "entry_revision": "sha256:ad1b3627d3b10d714eea142715b46be31d48a43331a203158dfb63241f573817",
+          "recipe_revision": "sha256:c8e563a0f17a98f0eaf25c8b17b474f753a3d4cce00200043564c81e4f0cf384",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_a72eef330708824fa0db50f94bed4756bf25b394a2ab9c671e2da794c80d7596",
+          "entry_revision": "sha256:615ac1f57793480377386719575ec86c6b64c2eab0ea70d236b15017084ffb92",
+          "recipe_revision": "sha256:0981fe0979c9d42bd503eaf2a8801faaef149db9fd6fb2c693c1f35cb461208b",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_setuptools",
+          "attempt_id": "attempt_resume_50fbcb4e0f455629c6c1da0ce3d3069de3cb922079f041a2fd3e944a2dd5cbff",
+          "entry_revision": "sha256:6a3d57748e7ae47b83f9f28d5c4ec8a82fdc600c142fa4309620f6487f1169a3",
+          "recipe_revision": "sha256:1f12098c053dc5f2214947d2054d1b1af761d19d8a00d71f60f9342fcf31911a",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_754dac180a4216bd59cf5daa4f132207d446d8c1ca47ee756c98633c4105642d",
+          "entry_revision": "sha256:2c0066e686353578c714dbd16d523e5f8d6bb5b742ca4820b3c10a633d531f73",
+          "recipe_revision": "sha256:9960bbfc8892f79777a94d0dc64bd921dacef7a22d0498eb0ace9252bf7b97b5",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_d5f1462336ccc0fad6da0d1cf302698e3b5c625251dbc4c0a2b3dc7a269d2028",
+          "entry_revision": "sha256:433960f0df3169914b58a90518506458cc76a5f98234b23f4052ebdf1d65166a",
+          "recipe_revision": "sha256:014dae97079b40bfdaf93fe1d722ff9936b92782029e86371cf1158703dd5e0e",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_003798bf99aea7a7677418630aaa100c3547aa408db68717c1fc8bac79021fc8",
+          "entry_revision": "sha256:bc89548445a44a761e96498634d9c2e66d0b7a2c4355d0bed547ed3278123d9a",
+          "recipe_revision": "sha256:4964495d22e822da2c2ddd87441644b0a715c33bc2e50240bcad215d041e28e0",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_058a087c95e8f850f1921538d42f303889968ec12f787ab7bdde9149459b7829",
+          "entry_revision": "sha256:d5fd15e5d316797551c77da0f1a9badc9a1062f3dc1ecbb4811cd3a360a33422",
+          "recipe_revision": "sha256:cab9791909c1d10c886e5e37ab94c8ea6c3d4ae31b460a5e3c3b776511f2b478",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_3148c9d999e99d515358d7ef2e066d4e9b6e8d7707b5008878ef354396d57cb9",
+          "entry_revision": "sha256:5b86a9b6237bc64b759939a075c74b13f52f30b91114dd9a505040ced0476f7c",
+          "recipe_revision": "sha256:9401cc87eb82442846e6294109a858445904243876654bafe6675f8fb07bbd18",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_0559b90507cbd9f51e4c2e64f464b4e90e9e3dbeed13c5346b1002fc53c793bf",
+          "entry_revision": "sha256:a740afc97023f20a0627c3cc400687048e58127fb4ab352efc3436fb0c64e6c8",
+          "recipe_revision": "sha256:fde44cbe4c77826e6c800f6da3048fd62f2aca8cf70f589f4345180390c0f924",
+          "actual_environment_fingerprint": "sha256:4819f9d35ffbee322b41fe04a5187cbd7f777bc19f994e68ba33f2df3393b67a"
+        }
+      ]
     }
   ]
 }
