@@ -2,7 +2,7 @@
 id: feat_061_001
 title: Measure complete Task delivery journeys and expose bounded bottleneck evidence
 tier: feature
-status: active
+status: completed
 parent: epic_061
 children:
 - task_061_001_001
@@ -20,7 +20,7 @@ owners:
 skills: []
 parent_rev: 6b8a05e348f5d35a44c3d9cb3be9a76ac22fb650
 created: '2026-12-27'
-updated: '2026-12-27'
+updated: '2026-12-28'
 provider: codex
 flex_mode: false
 models:
