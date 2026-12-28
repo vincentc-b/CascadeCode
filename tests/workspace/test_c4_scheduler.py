@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import subprocess
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+import cascade.workspace.c4_render as c4_render
 from cascade.workspace import (
     C4ArtifactRenderer,
     C4RenderAdmissionError,
@@ -53,6 +56,9 @@ class _RecordingRenderer(C4ArtifactRenderer):
             )
         return _ResultOperation(result)
 
+    def verify_persisted(self, artifact, closure, identity_inputs):
+        return replace(artifact, cache_hit=True)
+
 
 def test_scheduler_deduplicates_exact_identity_and_persists_verified_result(tmp_path: Path) -> None:
     root = _git_root(tmp_path)
@@ -78,6 +84,42 @@ def test_scheduler_deduplicates_exact_identity_and_persists_verified_result(tmp_
             restarted.close()
     finally:
         scheduler.close()
+
+
+def test_simultaneous_consumers_join_one_durable_render(tmp_path: Path) -> None:
+    root = _git_root(tmp_path)
+    closure = _closure(tmp_path, "shared")
+    queued = C4RenderScheduler(root, start_worker=False)
+    barrier = threading.Barrier(3)
+    operations = []
+
+    def admit(owner: str) -> None:
+        barrier.wait()
+        operations.append(queued.admit(closure, owner=owner, snapshot_id=owner))
+
+    callers = [
+        threading.Thread(target=admit, args=(owner,))
+        for owner in ("browsing", "comparison", "publication")
+    ]
+    for caller in callers:
+        caller.start()
+    for caller in callers:
+        caller.join()
+    queued.close()
+
+    assert len(operations) == 3
+    assert len({operation.operation_id for operation in operations}) == 1
+    renderer = _RecordingRenderer(tmp_path / "cache")
+    restarted = C4RenderScheduler(root, renderer=renderer)
+    try:
+        deadline = time.monotonic() + 2
+        while restarted.get(operations[0].operation_id).status in {"pending", "running"}:
+            assert time.monotonic() < deadline
+            time.sleep(0.02)
+        assert restarted.get(operations[0].operation_id).status == "ready"
+        assert renderer.calls == 1
+    finally:
+        restarted.close()
 
 
 def test_scheduler_bounds_active_plus_pending_and_retry_keeps_identity(tmp_path: Path) -> None:
@@ -148,8 +190,9 @@ def test_live_worker_recovers_expired_lease_and_fences_late_finish(tmp_path: Pat
     """An existing scheduler can reclaim an expired lease and fence any late finish."""
 
     root = _git_root(tmp_path)
-    old = C4RenderScheduler(root, start_worker=False)
-    existing = C4RenderScheduler(root, start_worker=False)
+    renderer = _RecordingRenderer(tmp_path / "cache")
+    old = C4RenderScheduler(root, renderer=renderer, start_worker=False)
+    existing = C4RenderScheduler(root, renderer=renderer, start_worker=False)
     operation = old.admit(
         _closure(tmp_path, "race"), owner="feature", snapshot_id="race"
     )
@@ -249,6 +292,85 @@ def _closure(tmp_path: Path, name: str) -> C4SourceClosure:
     return replace(closure, digest=closure.computed_digest())
 
 
+def _persist_schema3_render(
+    scheduler: C4RenderScheduler,
+    operation_id: str,
+    closure: C4SourceClosure,
+    directory: Path,
+) -> tuple[str, str]:
+    """Replace a fixture render with one complete historical schema-3 artifact."""
+
+    import cascade.workspace.c4_scheduler as module
+
+    ledger = scheduler._read()
+    row = ledger["operations"].pop(operation_id)
+    inputs = row.pop("identity_inputs")
+    inputs.update(
+        artifact_version=3,
+        adapter_sha256="04a32a0141a2578724d6826b74d2192ba9bb94f971b00600350d1225d5ac3a2b",
+    )
+    identity = module._identity_digest(inputs)
+    legacy_operation_id = "c4-render-" + identity
+    row.update(operation_id=legacy_operation_id, render_identity=identity)
+
+    output = directory / "output"
+    (output / "json").mkdir(parents=True)
+    (output / "static").mkdir()
+    (output / "svg").mkdir()
+    workspace = {
+        "model": {},
+        "views": {"systemLandscapeViews": [{"key": "context"}]},
+    }
+    workspace_json = json.dumps(workspace, separators=(",", ":"))
+    (output / "json" / "workspace.json").write_text(workspace_json)
+    (output / "embedded-workspace.json").write_text(workspace_json)
+    encoded_workspace = base64.b64encode(workspace_json.encode()).decode()
+    (output / "static" / "workspace.js").write_text(
+        f"const jsonAsString = '{encoded_workspace}';"
+    )
+    (output / "static" / "index.html").write_text("<!doctype html>")
+    (output / "svg" / "context.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+    )
+    source_diff_reference = c4_render._source_diff_reference(closure)
+    (output / "hit-targets.json").write_text(json.dumps({
+        "version": 1,
+        "interactive": True,
+        "source_diff_reference": source_diff_reference,
+        "views": [{"view_key": "context", "svg": "svg/context.svg", "targets": []}],
+    }))
+    artifact_cache_key = c4_render._identity_digest(
+        c4_render._artifact_cache_identity(inputs)
+    )
+    manifest = {
+        "version": 3, "status": "ready", "cache_key": artifact_cache_key,
+        "closure_digest": closure.digest,
+        "image": f"structurizr/structurizr@{inputs['image_digest']}",
+        "image_digest": inputs["image_digest"], "settings": inputs["settings"],
+        "revision": closure.revision, "source": closure.source.as_posix(),
+        "source_provenance": c4_render._source_provenance(closure),
+        "source_files": [
+            {"path": item.path.as_posix(), "owner": item.owner,
+             "revision": item.revision, "sha256": item.sha256}
+            for item in closure.files
+        ],
+        "view_keys": ["context"], "binding_manifest": "hit-targets.json",
+        "interactive": True, "source_diff_reference": source_diff_reference,
+        "svg_files": ["svg/context.svg"],
+        "artifact_sha256": c4_render._directory_hashes(output),
+    }
+    manifest_path = directory / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest))
+    row["artifact"].update(
+        image_digest=inputs["image_digest"],
+        artifact_directory=str(directory),
+        cache_key=artifact_cache_key,
+    )
+    ledger["operations"][legacy_operation_id] = row
+    scheduler._write(ledger)
+    return legacy_operation_id, inputs["image_digest"]
+
+
 def test_completed_render_keeps_pinned_identity_after_adapter_upgrade(tmp_path: Path, monkeypatch) -> None:
     import cascade.workspace.c4_scheduler as module
     root = _git_root(tmp_path)
@@ -268,47 +390,189 @@ def test_completed_render_keeps_pinned_identity_after_adapter_upgrade(tmp_path: 
         ledger = scheduler._read()
         ledger["operations"][op.operation_id]["identity_inputs"]["adapter_sha256"] = "f" * 64
         scheduler._write(ledger)
-        with pytest.raises(ValueError, match="identity"):
+        with pytest.raises(C4RenderAdmissionError, match="identity") as raised:
             scheduler.get_semantic_artifact(op.operation_id, artifact_ref="snapshot")
+        assert raised.value.code == "invalid_artifact"
     finally:
         scheduler.close()
 
 
-def test_legacy_completed_render_requires_original_provenance(tmp_path: Path) -> None:
+@pytest.mark.parametrize("terminal_status", ["ready", "empty"])
+def test_completed_render_without_artifact_fails_closed_after_restart(
+    tmp_path: Path, terminal_status: str
+) -> None:
+    root = _git_root(tmp_path)
+    renderer = _RecordingRenderer(tmp_path / "cache")
+    scheduler = C4RenderScheduler(root, renderer=renderer)
+    try:
+        operation = scheduler.admit(
+            _closure(tmp_path, "missing-artifact"),
+            owner="feature",
+            snapshot_id="snapshot",
+        )
+        assert operation.wait(2).status == "ready"
+        ledger = scheduler._read()
+        row = ledger["operations"][operation.operation_id]
+        row["status"] = terminal_status
+        row["artifact"] = None
+        scheduler._write(ledger)
+    finally:
+        scheduler.close()
+
+    restarted = C4RenderScheduler(root, renderer=renderer, start_worker=False)
+    try:
+        result = restarted.get(operation.operation_id)
+        assert result.status == "failed"
+        assert result.failure and result.failure.code == "invalid_artifact"
+        assert result.artifact is None
+        with pytest.raises(C4RenderAdmissionError) as raised:
+            restarted.get_semantic_artifact(
+                operation.operation_id, artifact_ref="snapshot"
+            )
+        assert raised.value.code == "invalid_artifact"
+    finally:
+        restarted.close()
+
+
+def test_schema3_render_keeps_pinned_image_across_upgrade_and_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import cascade.workspace.c4_scheduler as module
+
+    root = _git_root(tmp_path)
+    closure = _closure(tmp_path, "schema3-upgrade")
+    scheduler = C4RenderScheduler(
+        root, renderer=_RecordingRenderer(tmp_path / "cache")
+    )
+    try:
+        operation = scheduler.admit(
+            closure, owner="feature", snapshot_id="snapshot"
+        )
+        assert operation.wait(2).status == "ready"
+        operation_id, pinned_digest = _persist_schema3_render(
+            scheduler, operation.operation_id, closure, tmp_path / "schema3-output"
+        )
+    finally:
+        scheduler.close()
+
+    upgraded_digest = "sha256:" + "f" * 64
+    monkeypatch.setattr(module, "STRUCTURIZR_IMAGE_DIGEST", upgraded_digest)
+    for _ in range(2):
+        restarted = C4RenderScheduler(
+            root,
+            renderer=C4ArtifactRenderer(tmp_path / "cache"),
+            start_worker=False,
+        )
+        try:
+            first = restarted.get(operation_id)
+            repeated = restarted.get(operation_id)
+            assert first.status == repeated.status == "ready"
+            assert first.artifact and first.artifact.image_digest == pinned_digest
+            assert repeated.artifact and repeated.artifact.cache_hit is True
+        finally:
+            restarted.close()
+
+    current = C4RenderScheduler(root, start_worker=False)
+    try:
+        admitted = current.admit(
+            closure, owner="feature", snapshot_id="new-image"
+        )
+        assert admitted.operation_id != operation_id
+        row = current._read()["operations"][admitted.operation_id]
+        assert row["identity_inputs"]["image_digest"] == upgraded_digest
+    finally:
+        current.close()
+
+
+def test_schema3_render_rejects_rehashed_tampered_image_digest(
+    tmp_path: Path,
+) -> None:
+    import cascade.workspace.c4_scheduler as module
+
+    root = _git_root(tmp_path)
+    closure = _closure(tmp_path, "schema3-tamper")
+    scheduler = C4RenderScheduler(
+        root, renderer=_RecordingRenderer(tmp_path / "cache")
+    )
+    try:
+        operation = scheduler.admit(
+            closure, owner="feature", snapshot_id="snapshot"
+        )
+        assert operation.wait(2).status == "ready"
+        operation_id, _ = _persist_schema3_render(
+            scheduler, operation.operation_id, closure, tmp_path / "schema3-output"
+        )
+        ledger = scheduler._read()
+        row = ledger["operations"].pop(operation_id)
+        tampered_digest = "sha256:" + "e" * 64
+        row["artifact"]["image_digest"] = tampered_digest
+        tampered_inputs = {
+            "closure_digest": closure.digest,
+            "image_digest": tampered_digest,
+            "artifact_version": 3,
+            "adapter_format": 1,
+            "adapter_sha256": "04a32a0141a2578724d6826b74d2192ba9bb94f971b00600350d1225d5ac3a2b",
+            "settings": row["settings"],
+        }
+        tampered_identity = module._identity_digest(tampered_inputs)
+        tampered_operation_id = "c4-render-" + tampered_identity
+        row.update(
+            operation_id=tampered_operation_id,
+            render_identity=tampered_identity,
+        )
+        ledger["operations"][tampered_operation_id] = row
+        scheduler._write(ledger)
+    finally:
+        scheduler.close()
+
+    restarted = C4RenderScheduler(
+        root, renderer=C4ArtifactRenderer(tmp_path / "cache"), start_worker=False
+    )
+    try:
+        result = restarted.get(tampered_operation_id)
+        assert result.status == "failed"
+        assert result.failure and result.failure.code == "invalid_artifact"
+        assert "provenance" in result.failure.message
+        assert result.artifact is None
+    finally:
+        restarted.close()
+
+
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+def test_legacy_completed_render_refuses_invalid_output_after_restart(
+    tmp_path: Path, damage: str
+) -> None:
     root = _git_root(tmp_path)
     scheduler = C4RenderScheduler(root, renderer=_RecordingRenderer(tmp_path / "cache"))
     try:
         closure = _closure(tmp_path, "legacy")
         op = scheduler.admit(closure, owner="feature", snapshot_id="snapshot")
         assert op.wait(2).status == "ready"
-        ledger = scheduler._read()
-        row = ledger["operations"].pop(op.operation_id)
-        inputs = row.pop("identity_inputs")
-        inputs.update(artifact_version=3,
-            adapter_sha256="04a32a0141a2578724d6826b74d2192ba9bb94f971b00600350d1225d5ac3a2b")
-        identity = module._identity_digest(inputs)
-        operation_id = "c4-render-" + identity
-        row.update(operation_id=operation_id, render_identity=identity)
         directory = tmp_path / "legacy-output"
-        directory.mkdir()
-        manifest = {
-            "version": 3, "closure_digest": closure.digest,
-            "image_digest": inputs["image_digest"], "settings": inputs["settings"],
-            "source_provenance": module._source_provenance(closure),
-        }
-        manifest_path = directory / "manifest.json"
-        manifest_path.write_text(json.dumps(manifest))
-        row["artifact"]["artifact_directory"] = str(directory)
-        ledger["operations"][operation_id] = row
-        scheduler._write(ledger)
-        assert scheduler.get_semantic_artifact(operation_id, artifact_ref="snapshot")
-        manifest["closure_digest"] = "f" * 64
-        manifest_path.write_text(json.dumps(manifest))
-        with pytest.raises(ValueError, match="provenance"):
-            scheduler.get_semantic_artifact(operation_id, artifact_ref="snapshot")
+        operation_id, _ = _persist_schema3_render(
+            scheduler, op.operation_id, closure, directory
+        )
+        output = directory / "output"
+        if damage == "missing":
+            (output / "hit-targets.json").unlink()
+        else:
+            (output / "json" / "workspace.json").write_text("not JSON")
     finally:
         scheduler.close()
+
+    restarted = C4RenderScheduler(
+        root, renderer=C4ArtifactRenderer(tmp_path / "cache"), start_worker=False
+    )
+    try:
+        result = restarted.get(operation_id)
+        assert result.status == "failed"
+        assert result.failure and result.failure.code == "invalid_artifact"
+        assert result.artifact is None
+        with pytest.raises(C4RenderAdmissionError) as raised:
+            restarted.get_semantic_artifact(operation_id, artifact_ref="snapshot")
+        assert raised.value.code == "invalid_artifact"
+    finally:
+        restarted.close()
 
 
 def test_pending_render_does_not_publish_new_adapter_under_old_identity(tmp_path: Path, monkeypatch) -> None:

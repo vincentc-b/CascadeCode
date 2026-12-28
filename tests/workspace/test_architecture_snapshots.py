@@ -7,10 +7,13 @@ import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
 import cascade.workspace.architecture_browsing as browsing
 from cascade.workspace import (
     ArchitectureSnapshotStore,
     C4ArtifactRenderer,
+    C4RenderAdmissionError,
     C4RenderArtifact,
     C4RenderFailure,
     C4RenderScheduler,
@@ -56,6 +59,9 @@ class _Renderer(C4ArtifactRenderer):
             view_keys=("cascade-context", "cascade-containers"),
             revision=closure.revision,
         ))
+
+    def verify_persisted(self, artifact, closure, identity_inputs):
+        return artifact
 
 
 def _git(root: Path, *args: str) -> str:
@@ -129,6 +135,49 @@ def test_snapshot_pins_committed_bytes_and_reuses_render_after_restart(tmp_path:
         assert recovered.state == "ready"
         assert recovered.descriptor == ready.descriptor
         assert renderer.calls == 1
+    finally:
+        restarted_scheduler.close()
+
+
+def test_restart_refuses_corrupt_real_render_for_browsing_and_publication(
+    tmp_path: Path,
+) -> None:
+    root, project, _revision = _project(tmp_path)
+    renderer = C4ArtifactRenderer(tmp_path / "real-cache")
+    scheduler = C4RenderScheduler(root, renderer=renderer)
+    store = ArchitectureSnapshotStore(project, root, scheduler=scheduler)
+    created = store.create()
+    deadline = time.monotonic() + 185
+    while True:
+        ready = store.get(created.snapshot_id)
+        if ready.state != "pending":
+            break
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert ready.state == "ready"
+    assert ready.render_operation_id
+    artifact = scheduler.get(ready.render_operation_id).artifact
+    assert artifact and artifact.artifact_directory
+    manifest = artifact.artifact_directory / "manifest.json"
+    assert manifest.is_file()
+    scheduler.close()
+
+    manifest.unlink()
+    restarted_scheduler = C4RenderScheduler(
+        root, renderer=renderer, start_worker=False
+    )
+    restarted = ArchitectureSnapshotStore(
+        project, root, scheduler=restarted_scheduler
+    )
+    try:
+        browsing = restarted.get(created.snapshot_id)
+        assert browsing.state == "render_failed"
+        assert browsing.reason_code == "invalid_artifact"
+        with pytest.raises(C4RenderAdmissionError) as raised:
+            restarted_scheduler.get_semantic_artifact(
+                ready.render_operation_id, artifact_ref="publication:test"
+            )
+        assert raised.value.code == "invalid_artifact"
     finally:
         restarted_scheduler.close()
 

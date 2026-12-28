@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
 
@@ -24,8 +24,8 @@ from cascade.workspace.c4_render import (
     C4RenderSettings,
     _ARTIFACT_VERSION,
     _BINDING_ADAPTER,
+    _binding_adapter_identity,
     _snapshot_verified_closure,
-    _source_provenance,
 )
 from cascade.workspace.c4_source import C4SourceError, validate_c4_workspace
 from cascade.workspace.c4_diff import C4SemanticModelArtifact
@@ -33,7 +33,6 @@ from cascade.workspace.c4_diff import C4SemanticModelArtifact
 
 ScheduledStatus = Literal["pending", "running", "ready", "empty", "failed", "cancelled"]
 _LEDGER_VERSION = 1
-_ADAPTER_FORMAT = 1
 _MAX_TASK_RECONCILIATIONS = 64
 
 
@@ -213,7 +212,7 @@ class C4RenderScheduler:
             row = self._read()["operations"].get(operation_id)
         if row is None:
             raise KeyError(operation_id)
-        return _scheduled_from_row(row)
+        return self._verified_scheduled(row)
 
     def get_semantic_artifact(
         self, operation_id: str, *, artifact_ref: str
@@ -230,15 +229,46 @@ class C4RenderScheduler:
             row = self._read()["operations"].get(operation_id)
         if row is None:
             raise KeyError(operation_id)
-        scheduled = _scheduled_from_row(row)
+        scheduled = self._verified_scheduled(row)
         if scheduled.status != "ready" or scheduled.artifact is None:
+            failure = scheduled.failure
             raise C4RenderAdmissionError(
-                "artifact_unavailable",
-                f"render {operation_id} is {scheduled.status}",
+                failure.code if failure else "artifact_unavailable",
+                failure.message if failure else f"render {operation_id} is {scheduled.status}",
             )
         closure = _closure_from_row(row, self._source_path(row))
-        _validate_pinned_render_identity(row, closure, scheduled.artifact)
         return C4SemanticModelArtifact(artifact_ref, scheduled.artifact, closure.contract)
+
+    def _verified_scheduled(self, row: dict[str, object]) -> C4ScheduledRender:
+        scheduled = _scheduled_from_row(row)
+        artifact = scheduled.artifact
+        if scheduled.status not in {"ready", "empty"}:
+            return scheduled
+        if artifact is None:
+            return replace(
+                scheduled,
+                status="failed",
+                failure=C4RenderFailure(
+                    "invalid_artifact", "cache", "durable render has no artifact"
+                ),
+            )
+        try:
+            closure = _closure_from_row(row, self._source_path(row))
+            inputs = _validate_pinned_render_identity(row, closure, artifact)
+            verified = self.renderer.verify_persisted(artifact, closure, inputs)
+            if verified.status != scheduled.status:
+                failure = verified.failure or C4RenderFailure(
+                    "invalid_artifact", "cache", "durable render status changed"
+                )
+                return replace(scheduled, status="failed", failure=failure, artifact=None)
+            return replace(scheduled, artifact=verified)
+        except (C4SourceError, OSError, TypeError, ValueError) as exc:
+            return replace(
+                scheduled,
+                status="failed",
+                failure=C4RenderFailure("invalid_artifact", "cache", str(exc)),
+                artifact=None,
+            )
 
     def retry(self, operation_id: str) -> C4ScheduledRenderOperation:
         with task_lifecycle_lock(root=self.project_root):
@@ -472,8 +502,7 @@ def _render_identity_inputs(closure_digest: str, settings: C4RenderSettings) -> 
         "closure_digest": closure_digest,
         "image_digest": STRUCTURIZR_IMAGE_DIGEST,
         "artifact_version": _ARTIFACT_VERSION,
-        "adapter_format": _ADAPTER_FORMAT,
-        "adapter_sha256": hashlib.sha256(_BINDING_ADAPTER.read_bytes()).hexdigest(),
+        **_binding_adapter_identity(_BINDING_ADAPTER),
         "settings": settings.cache_payload(),
     }
 
@@ -530,7 +559,7 @@ def render_identity(closure_digest: str, settings: C4RenderSettings) -> str:
 
 def _validate_pinned_render_identity(
     row: dict[str, object], closure: C4SourceClosure, artifact: C4RenderArtifact,
-) -> None:
+) -> dict[str, object]:
     inputs = row.get("identity_inputs")
     legacy = inputs is None
     if legacy:
@@ -538,7 +567,10 @@ def _validate_pinned_render_identity(
         # arbitrary old digests or reinterpret completed renders as current.
         inputs = {
             "closure_digest": closure.digest,
-            "image_digest": STRUCTURIZR_IMAGE_DIGEST,
+            # Schema 3 predates persisted identity inputs. Its ledger artifact
+            # is the durable copy of the producing image digest; the operation
+            # identity and renderer manifest verification independently prove it.
+            "image_digest": artifact.image_digest,
             "artifact_version": 3,
             "adapter_format": 1,
             "adapter_sha256": "04a32a0141a2578724d6826b74d2192ba9bb94f971b00600350d1225d5ac3a2b",
@@ -549,26 +581,17 @@ def _validate_pinned_render_identity(
                                "adapter_format", "adapter_sha256", "settings"}
             or inputs["closure_digest"] != closure.digest
             or inputs["settings"] != C4RenderSettings(**row["settings"]).cache_payload()
+            or not isinstance(inputs["image_digest"], str)
+            or not inputs["image_digest"].startswith("sha256:")
+            or len(inputs["image_digest"]) != 71
+            or any(character not in "0123456789abcdef"
+                   for character in inputs["image_digest"][7:])
             or inputs["image_digest"] != artifact.image_digest
             or artifact.closure_digest != closure.digest
             or _identity_digest(inputs) != row["render_identity"]
             or row["operation_id"] != "c4-render-" + row["render_identity"]):
         raise ValueError("durable render identity is invalid")
-    # Ready output remains pinned across upgrades. When a published artifact
-    # exists, bind it back to the original source and renderer inputs; consumers
-    # additionally recheck semantic digests and sanitized hit-target bindings.
-    manifest_path = (artifact.artifact_directory / "manifest.json"
-                     if artifact.artifact_directory is not None else None)
-    if manifest_path is not None and manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text())
-        if (manifest.get("version") != inputs["artifact_version"]
-                or manifest.get("closure_digest") != closure.digest
-                or manifest.get("image_digest") != inputs["image_digest"]
-                or manifest.get("settings") != inputs["settings"]
-                or manifest.get("source_provenance") != _source_provenance(closure)):
-            raise ValueError("durable render artifact provenance is invalid")
-    elif legacy:
-        raise ValueError("legacy render has no published provenance manifest")
+    return inputs
 
 
 def _closure_to_dict(closure: C4SourceClosure) -> dict[str, object]:

@@ -142,7 +142,7 @@ custom "cascade-comparison-render-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
-    include code_review_union code_review_layout code_review_scheduler
+    include code_review_union code_review_layout code_review_scheduler code_review_renderer
     autoLayout lr
 }
 
@@ -344,7 +344,7 @@ custom "cascade-workspace-code" {
     }
     include code_workspace_stack
     include code_workspace_same_delivery_commit
-    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
+    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler code_review_renderer
     include code_workspace_stack_objects code_workspace_epic_advance code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_owner_lifecycle code_workspace_branch_update code_workspace_live_epic code_workspace_swe_session code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_authoring_owner
     include code_workspace_checkout_refusal

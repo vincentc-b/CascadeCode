@@ -976,6 +976,15 @@ code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and s
     }
 }
 
+code_review_renderer = element "Verified artifact renderer" "Class" "Keys output by the exact source, image, adapter, schema and settings identity; verifies complete manifests and artifact bytes before reuse." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-renderer"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_render.py"
+        "cascade.sourceSymbol" "C4ArtifactRenderer"
+    }
+}
+
 review_pair_preview = code_review_pair -> code_review_preview "Requests committed project comparison" {
     properties {
         "cascade.semanticId" "relationship.review-pair-preview"
@@ -997,6 +1006,12 @@ review_union_layout = code_review_union -> code_review_layout "Materializes comp
 review_union_scheduler = code_review_union -> code_review_scheduler "Admits or reuses bounded render" {
     properties {
         "cascade.semanticId" "relationship.review-union-scheduler"
+    }
+}
+
+review_scheduler_renderer = code_review_scheduler -> code_review_renderer "Runs or verifies the exact artifact identity" {
+    properties {
+        "cascade.semanticId" "relationship.review-scheduler-renderer"
     }
 }
 

@@ -167,9 +167,10 @@ source through snapshot-authorized resource IDs.
 
 Interactive rendering performs validation, JSON/static export, and a single
 trusted batch capture of all bound SVGs. One Docker/Java/browser session captures
-all views; the redundant stock SVG export is omitted. Artifact schema version 4
-invalidates earlier cache entries. Per-file hashes, semantic bindings, bounded
-execution, cancellation, and fail-closed publication remain in force.
+all views; the redundant stock SVG export is omitted. Artifact schema version 5
+binds the adapter format and bytes into the cache key and manifest. Per-file
+hashes, semantic bindings, bounded execution, cancellation, and fail-closed
+publication remain in force.
 
 Completed scheduler operations retain their renderer identity inputs. Reads verify
 those pinned inputs and published source provenance rather than recomputing with
