@@ -967,7 +967,7 @@ code_review_layout = element "Comparison source closure" "Function" "Builds a co
     }
 }
 
-code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders. Reclaims expired leases while processing queued work." {
+code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders, retains bounded verified-read evidence, and reclaims expired leases while processing queued work." {
     properties {
         "cascade.semanticId" "element.code.code-review-scheduler"
         "cascade.parent" "element.component.workspace"

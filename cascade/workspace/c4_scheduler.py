@@ -6,10 +6,12 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import tempfile
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -34,6 +36,11 @@ from cascade.workspace.c4_diff import C4SemanticModelArtifact
 ScheduledStatus = Literal["pending", "running", "ready", "empty", "failed", "cancelled"]
 _LEDGER_VERSION = 1
 _MAX_TASK_RECONCILIATIONS = 64
+_MAX_VERIFIED_READS = 8
+_MAX_EVIDENCE_ENTRIES = 20_000
+_MAX_CACHED_EVIDENCE_ENTRIES = 20_000
+_VERIFICATION_LOCK_STRIPES = 64
+_VERIFICATION_EVIDENCE_VERSION = 1
 
 
 class C4RenderAdmissionError(RuntimeError):
@@ -58,6 +65,16 @@ class C4ScheduledRender:
     updated_at: float
     failure: C4RenderFailure | None = None
     artifact: C4RenderArtifact | None = None
+
+
+@dataclass(frozen=True)
+class _VerifiedRead:
+    row_identity: str
+    filesystem_evidence: tuple[tuple[object, ...], ...]
+    status: ScheduledStatus
+    failure: C4RenderFailure | None
+    artifact: C4RenderArtifact | None
+    closure: C4SourceClosure | None
 
 
 class C4ScheduledRenderOperation:
@@ -117,6 +134,12 @@ class C4RenderScheduler:
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
+        self._verified_reads_lock = threading.Lock()
+        self._verification_locks = tuple(
+            threading.Lock() for _ in range(_VERIFICATION_LOCK_STRIPES)
+        )
+        self._verified_reads: OrderedDict[str, _VerifiedRead] = OrderedDict()
+        self._verified_evidence_entries = 0
         self.reconcile()
         if start_worker:
             for index in range(max_active):
@@ -236,7 +259,19 @@ class C4RenderScheduler:
                 failure.code if failure else "artifact_unavailable",
                 failure.message if failure else f"render {operation_id} is {scheduled.status}",
             )
-        closure = _closure_from_row(row, self._source_path(row))
+        row_identity = _verified_row_identity(row)
+        with self._verified_reads_lock:
+            cached = self._verified_reads.get(operation_id)
+        closure = cached.closure if cached is not None else None
+        if closure is None or cached.row_identity != row_identity:
+            closure = _closure_from_row(row, self._source_path(row))
+            if cached is not None and cached.row_identity == row_identity:
+                with self._verified_reads_lock:
+                    current = self._verified_reads.get(operation_id)
+                    if current is cached:
+                        self._verified_reads[operation_id] = replace(
+                            cached, closure=closure
+                        )
         return C4SemanticModelArtifact(artifact_ref, scheduled.artifact, closure.contract)
 
     def _verified_scheduled(self, row: dict[str, object]) -> C4ScheduledRender:
@@ -252,23 +287,114 @@ class C4RenderScheduler:
                     "invalid_artifact", "cache", "durable render has no artifact"
                 ),
             )
-        try:
-            closure = _closure_from_row(row, self._source_path(row))
-            inputs = _validate_pinned_render_identity(row, closure, artifact)
-            verified = self.renderer.verify_persisted(artifact, closure, inputs)
-            if verified.status != scheduled.status:
+        # Test and integration adapters may persist an opaque artifact and own
+        # verification themselves. They remain fully checked on every read;
+        # filesystem evidence is available only for the production path.
+        if artifact.artifact_directory is None:
+            try:
+                closure = _closure_from_row(row, self._source_path(row))
+                inputs = _validate_pinned_render_identity(row, closure, artifact)
+                verified = self.renderer.verify_persisted(artifact, closure, inputs)
+                if verified.status == scheduled.status:
+                    return replace(scheduled, artifact=verified)
                 failure = verified.failure or C4RenderFailure(
                     "invalid_artifact", "cache", "durable render status changed"
                 )
-                return replace(scheduled, status="failed", failure=failure, artifact=None)
-            return replace(scheduled, artifact=verified)
-        except (C4SourceError, OSError, TypeError, ValueError) as exc:
-            return replace(
-                scheduled,
-                status="failed",
-                failure=C4RenderFailure("invalid_artifact", "cache", str(exc)),
-                artifact=None,
-            )
+                return replace(
+                    scheduled, status="failed", failure=failure, artifact=None
+                )
+            except (C4SourceError, OSError, TypeError, ValueError) as exc:
+                return replace(
+                    scheduled,
+                    status="failed",
+                    failure=C4RenderFailure("invalid_artifact", "cache", str(exc)),
+                    artifact=None,
+                )
+        operation_id = scheduled.operation_id
+        row_identity = _verified_row_identity(row)
+        roots = (self._source_path(row), artifact.artifact_directory)
+        verification_lock = self._verification_locks[
+            int(hashlib.sha256(operation_id.encode()).hexdigest()[:8], 16)
+            % len(self._verification_locks)
+        ]
+        with verification_lock:
+            with self._verified_reads_lock:
+                cached = self._verified_reads.get(operation_id)
+            if cached is not None and cached.row_identity == row_identity:
+                try:
+                    evidence = _filesystem_evidence(roots)
+                except (OSError, TypeError, ValueError):
+                    evidence = None
+                if evidence == cached.filesystem_evidence:
+                    with self._verified_reads_lock:
+                        self._verified_reads.move_to_end(operation_id)
+                    return replace(
+                        scheduled,
+                        status=cached.status,
+                        failure=cached.failure,
+                        artifact=cached.artifact,
+                    )
+            with self._verified_reads_lock:
+                removed = self._verified_reads.pop(operation_id, None)
+                if removed is not None:
+                    self._verified_evidence_entries -= len(
+                        removed.filesystem_evidence
+                    )
+            try:
+                evidence_before = _filesystem_evidence(roots)
+                if _durable_evidence_matches(
+                    row.get("verification_evidence"), row_identity, evidence_before
+                ):
+                    closure = None
+                    result = replace(
+                        scheduled, artifact=replace(artifact, cache_hit=True)
+                    )
+                else:
+                    closure = _closure_from_row(row, self._source_path(row))
+                    inputs = _validate_pinned_render_identity(row, closure, artifact)
+                    verified = self.renderer.verify_persisted(artifact, closure, inputs)
+                    if verified.status != scheduled.status:
+                        failure = verified.failure or C4RenderFailure(
+                            "invalid_artifact", "cache", "durable render status changed"
+                        )
+                        result = replace(
+                            scheduled, status="failed", failure=failure, artifact=None
+                        )
+                    else:
+                        result = replace(scheduled, artifact=verified)
+                evidence_after = _filesystem_evidence(roots)
+                if evidence_before != evidence_after:
+                    raise ValueError("durable render changed while it was verified")
+            except (C4SourceError, OSError, TypeError, ValueError) as exc:
+                result = replace(
+                    scheduled,
+                    status="failed",
+                    failure=C4RenderFailure("invalid_artifact", "cache", str(exc)),
+                    artifact=None,
+                )
+                evidence_after = None
+            if evidence_after is not None:
+                with self._verified_reads_lock:
+                    self._verified_reads[operation_id] = _VerifiedRead(
+                        row_identity=row_identity,
+                        filesystem_evidence=evidence_after,
+                        status=result.status,
+                        failure=result.failure,
+                        artifact=result.artifact,
+                        closure=closure,
+                    )
+                    self._verified_evidence_entries += len(evidence_after)
+                    self._verified_reads.move_to_end(operation_id)
+                    while (
+                        len(self._verified_reads) > _MAX_VERIFIED_READS
+                        or self._verified_evidence_entries
+                        > _MAX_CACHED_EVIDENCE_ENTRIES
+                    ):
+                        _, evicted = self._verified_reads.popitem(last=False)
+                        self._verified_evidence_entries -= len(
+                            evicted.filesystem_evidence
+                        )
+            return result
 
     def retry(self, operation_id: str) -> C4ScheduledRenderOperation:
         with task_lifecycle_lock(root=self.project_root):
@@ -295,6 +421,7 @@ class C4RenderScheduler:
                 explicit_retries=row["explicit_retries"] + 1, updated_at=time.time(),
             )
             row.pop("task_reconciliation_pending", None)
+            row.pop("verification_evidence", None)
             self._write(ledger)
         self._wake.set()
         return C4ScheduledRenderOperation(self, operation_id)
@@ -402,6 +529,45 @@ class C4RenderScheduler:
             return json.loads(json.dumps(row))
 
     def _finish(self, operation_id: str, result: C4RenderArtifact) -> None:
+        if (
+            result.status in {"ready", "empty"}
+            and result.artifact_directory is not None
+        ):
+            with task_lifecycle_lock(root=self.project_root):
+                ledger = self._read()
+                row = ledger["operations"].get(operation_id)
+                if row is None or row["status"] != "running":
+                    return
+                lease = row.get("lease") or {}
+                if lease.get("worker_id") != self._worker_id:
+                    return
+                # Keep the operation non-ready while complete verification and
+                # evidence capture run. Polls stay responsive and cannot race a
+                # ready receipt whose verified evidence is not available yet.
+                settings = C4RenderSettings(**row["settings"])
+                lease["expires_at"] = time.time() + settings.timeout_seconds + 10
+                row["lease"] = lease
+                self._write(ledger)
+                candidate = json.loads(json.dumps(row))
+                candidate.update(
+                    status=result.status,
+                    lease=None,
+                    updated_at=time.time(),
+                    artifact=_artifact_to_dict(result),
+                    failure=None,
+                )
+            verified = self._verified_scheduled(candidate)
+            if verified.status != result.status or verified.artifact is None:
+                result = C4RenderArtifact(
+                    status="render_error",
+                    closure_digest=result.closure_digest,
+                    failure=verified.failure
+                    or C4RenderFailure(
+                        "invalid_artifact",
+                        "cache",
+                        "completed render could not be verified",
+                    ),
+                )
         with task_lifecycle_lock(root=self.project_root):
             ledger = self._read()
             row = ledger["operations"].get(operation_id)
@@ -415,11 +581,20 @@ class C4RenderScheduler:
                 status = result.status
                 row["artifact"] = _artifact_to_dict(result)
                 row["failure"] = None
+                with self._verified_reads_lock:
+                    verified_read = self._verified_reads.get(operation_id)
+                if verified_read is not None:
+                    row["verification_evidence"] = _durable_evidence(
+                        verified_read.row_identity,
+                        verified_read.filesystem_evidence,
+                    )
             elif result.status == "cancelled":
                 status = "cancelled"
                 row["failure"] = _failure_to_dict(result.failure)
+                row.pop("verification_evidence", None)
             else:
                 status = "failed"
+                row.pop("verification_evidence", None)
                 row["failure"] = _failure_to_dict(result.failure) or {
                     "code": "internal_error", "stage": "scheduler",
                     "message": f"renderer ended in {result.status}",
@@ -594,6 +769,101 @@ def _validate_pinned_render_identity(
     return inputs
 
 
+def _verified_row_identity(row: dict[str, object]) -> str:
+    """Bind process-local verification evidence to its durable inputs."""
+
+    payload = {
+        key: row.get(key)
+        for key in (
+            "operation_id",
+            "render_identity",
+            "identity_inputs",
+            "status",
+            "closure",
+            "settings",
+            "artifact",
+        )
+    }
+    return hashlib.sha256(
+        json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()
+    ).hexdigest()
+
+
+def _filesystem_evidence(
+    roots: tuple[Path | None, ...],
+) -> tuple[tuple[object, ...], ...]:
+    """Capture bounded metadata that changes whenever verified files change.
+
+    Full content and semantic verification remains the authority. This evidence
+    avoids repeating it while the exact source and artifact trees retain their
+    inode, size, mode and kernel-maintained change timestamps. A restart may
+    match this inventory to evidence persisted only after a complete successful
+    verification; missing or mismatched durable evidence performs a full check.
+    """
+
+    evidence: list[tuple[object, ...]] = []
+    for root_index, root in enumerate(roots):
+        if root is None:
+            raise ValueError("durable render evidence root is missing")
+        root = root.absolute()
+        pending = [(root, ".")]
+        while pending:
+            path, relative = pending.pop()
+            metadata = path.lstat()
+            mode = metadata.st_mode
+            if stat.S_ISLNK(mode):
+                raise ValueError(f"durable render evidence contains symlink {relative!r}")
+            if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode):
+                raise ValueError(
+                    f"durable render evidence contains special file {relative!r}"
+                )
+            evidence.append(
+                (
+                    root_index,
+                    relative,
+                    mode,
+                    metadata.st_dev,
+                    metadata.st_ino,
+                    metadata.st_size,
+                    metadata.st_mtime_ns,
+                    metadata.st_ctime_ns,
+                )
+            )
+            if len(evidence) > _MAX_EVIDENCE_ENTRIES:
+                raise ValueError("durable render evidence inventory is too large")
+            if stat.S_ISDIR(mode):
+                children = sorted(path.iterdir(), key=lambda item: item.name, reverse=True)
+                pending.extend(
+                    (child, child.relative_to(root).as_posix()) for child in children
+                )
+    return tuple(evidence)
+
+
+def _durable_evidence(
+    row_identity: str, evidence: tuple[tuple[object, ...], ...]
+) -> dict[str, object]:
+    return {
+        "version": _VERIFICATION_EVIDENCE_VERSION,
+        "row_identity": row_identity,
+        "entries": len(evidence),
+        "filesystem_sha256": hashlib.sha256(
+            json.dumps(evidence, separators=(",", ":"), allow_nan=False).encode()
+        ).hexdigest(),
+    }
+
+
+def _durable_evidence_matches(
+    value: object,
+    row_identity: str,
+    evidence: tuple[tuple[object, ...], ...],
+) -> bool:
+    return isinstance(value, dict) and value == _durable_evidence(
+        row_identity, evidence
+    )
+
+
 def _closure_to_dict(closure: C4SourceClosure) -> dict[str, object]:
     return {
         "target_repository_key": closure.target_repository_key,
@@ -622,6 +892,7 @@ def _closure_from_row(row: dict[str, object], source_directory: Path) -> C4Sourc
         )
         for item in value["files"]
     )
+    _verify_source_files(source_directory, files)
     closure = C4SourceClosure(
         target_repository_key=value["target_repository_key"],
         destination_repository_key=value["destination_repository_key"],
@@ -635,6 +906,54 @@ def _closure_from_row(row: dict[str, object], source_directory: Path) -> C4Sourc
     if closure.computed_digest() != closure.digest:
         raise ValueError("durable C4 closure identity is invalid")
     return closure
+
+
+def _verify_source_files(
+    source_directory: Path, files: tuple[C4SourceFile, ...]
+) -> None:
+    """Prove the durable source snapshot still has its exact pinned bytes."""
+
+    for item in files:
+        if item.path.is_absolute() or not item.path.parts or ".." in item.path.parts:
+            raise ValueError(f"invalid durable C4 source path {item.path.as_posix()!r}")
+    expected = {item.path: item.sha256 for item in files}
+    if len(expected) != len(files):
+        raise ValueError("durable C4 closure contains duplicate source paths")
+    actual: set[Path] = set()
+    for path in source_directory.rglob("*"):
+        relative = path.relative_to(source_directory)
+        metadata = path.lstat()
+        if stat.S_ISLNK(metadata.st_mode):
+            raise ValueError(
+                f"durable C4 closure contains symlink {relative.as_posix()!r}"
+            )
+        if stat.S_ISREG(metadata.st_mode):
+            actual.add(relative)
+        elif not stat.S_ISDIR(metadata.st_mode):
+            raise ValueError(
+                f"durable C4 closure contains special file {relative.as_posix()!r}"
+            )
+    if actual != set(expected):
+        missing = sorted(path.as_posix() for path in set(expected) - actual)
+        extra = sorted(path.as_posix() for path in actual - set(expected))
+        raise ValueError(
+            f"durable C4 source inventory changed; missing={missing}, extra={extra}"
+        )
+    for relative, expected_hash in expected.items():
+        descriptor = os.open(
+            source_directory / relative,
+            os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0),
+        )
+        with os.fdopen(descriptor, "rb") as source_file:
+            if not stat.S_ISREG(os.fstat(source_file.fileno()).st_mode):
+                raise ValueError(
+                    f"durable C4 source is not regular: {relative.as_posix()!r}"
+                )
+            content = source_file.read()
+        if hashlib.sha256(content).hexdigest() != expected_hash:
+            raise ValueError(
+                f"durable C4 source bytes changed: {relative.as_posix()!r}"
+            )
 
 
 def _artifact_to_dict(artifact: C4RenderArtifact) -> dict[str, object]:

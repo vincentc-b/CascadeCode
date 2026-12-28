@@ -60,6 +60,21 @@ class _RecordingRenderer(C4ArtifactRenderer):
         return replace(artifact, cache_hit=True)
 
 
+class _CountingArtifactRenderer(C4ArtifactRenderer):
+    def __init__(self, cache_directory: Path, *, delay: float = 0) -> None:
+        super().__init__(cache_directory)
+        self.verifications = 0
+        self.delay = delay
+        self._count_lock = threading.Lock()
+
+    def verify_persisted(self, artifact, closure, identity_inputs):
+        with self._count_lock:
+            self.verifications += 1
+        if self.delay:
+            time.sleep(self.delay)
+        return super().verify_persisted(artifact, closure, identity_inputs)
+
+
 def test_scheduler_deduplicates_exact_identity_and_persists_verified_result(tmp_path: Path) -> None:
     root = _git_root(tmp_path)
     renderer = _RecordingRenderer(tmp_path / "cache")
@@ -573,6 +588,108 @@ def test_legacy_completed_render_refuses_invalid_output_after_restart(
         assert raised.value.code == "invalid_artifact"
     finally:
         restarted.close()
+
+
+def test_ready_reads_join_verification_and_recheck_changed_bytes(
+    tmp_path: Path,
+) -> None:
+    root = _git_root(tmp_path)
+    closure = _closure(tmp_path, "verified-read")
+    fixture = C4RenderScheduler(
+        root, renderer=_RecordingRenderer(tmp_path / "fixture-cache")
+    )
+    try:
+        operation = fixture.admit(
+            closure, owner="feature", snapshot_id="snapshot"
+        )
+        assert operation.wait(2).status == "ready"
+        operation_id, _ = _persist_schema3_render(
+            fixture,
+            operation.operation_id,
+            closure,
+            tmp_path / "verified-output",
+        )
+    finally:
+        fixture.close()
+
+    renderer = _CountingArtifactRenderer(tmp_path / "cache", delay=0.05)
+    scheduler = C4RenderScheduler(root, renderer=renderer, start_worker=False)
+    barrier = threading.Barrier(5)
+    results: list[C4RenderArtifact | None] = []
+
+    def read_ready() -> None:
+        barrier.wait()
+        results.append(scheduler.get(operation_id).artifact)
+
+    readers = [threading.Thread(target=read_ready) for _ in range(5)]
+    for reader in readers:
+        reader.start()
+    for reader in readers:
+        reader.join()
+    try:
+        assert all(result and result.status == "ready" for result in results)
+        assert renderer.verifications == 1
+        assert scheduler.get(operation_id).status == "ready"
+        assert renderer.verifications == 1
+        semantic_artifact = scheduler.get_semantic_artifact(
+            operation_id, artifact_ref="snapshot"
+        )
+        assert semantic_artifact.render.status == "ready"
+        assert renderer.verifications == 1
+
+        semantic = tmp_path / "verified-output/output/json/workspace.json"
+        semantic.write_text("not JSON", encoding="utf-8")
+        corrupt = scheduler.get(operation_id)
+        assert corrupt.status == "failed"
+        assert corrupt.failure and corrupt.failure.code == "invalid_artifact"
+        assert renderer.verifications == 2
+        assert scheduler.get(operation_id).status == "failed"
+        assert renderer.verifications == 2
+    finally:
+        scheduler.close()
+
+    restarted_renderer = _CountingArtifactRenderer(tmp_path / "restart-cache")
+    restarted = C4RenderScheduler(
+        root, renderer=restarted_renderer, start_worker=False
+    )
+    try:
+        assert restarted.get(operation_id).status == "failed"
+        assert restarted_renderer.verifications == 1
+    finally:
+        restarted.close()
+
+
+def test_ready_read_refuses_changed_pinned_source(tmp_path: Path) -> None:
+    root = _git_root(tmp_path)
+    closure = _closure(tmp_path, "source-change")
+    fixture = C4RenderScheduler(
+        root, renderer=_RecordingRenderer(tmp_path / "fixture-cache")
+    )
+    try:
+        operation = fixture.admit(
+            closure, owner="feature", snapshot_id="snapshot"
+        )
+        assert operation.wait(2).status == "ready"
+        operation_id, _ = _persist_schema3_render(
+            fixture, operation.operation_id, closure, tmp_path / "source-output"
+        )
+    finally:
+        fixture.close()
+
+    renderer = _CountingArtifactRenderer(tmp_path / "cache")
+    scheduler = C4RenderScheduler(root, renderer=renderer, start_worker=False)
+    try:
+        assert scheduler.get(operation_id).status == "ready"
+        row = scheduler._read()["operations"][operation_id]
+        source = scheduler._source_path(row) / "workspace.dsl"
+        source.chmod(0o644)
+        source.write_text(source.read_text() + "\n", encoding="utf-8")
+        changed = scheduler.get(operation_id)
+        assert changed.status == "failed"
+        assert changed.failure and "source bytes changed" in changed.failure.message
+        assert renderer.verifications == 1
+    finally:
+        scheduler.close()
 
 
 def test_pending_render_does_not_publish_new_adapter_under_old_identity(tmp_path: Path, monkeypatch) -> None:
