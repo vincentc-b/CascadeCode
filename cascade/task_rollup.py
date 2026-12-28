@@ -10,7 +10,7 @@ from typing import Any, Mapping, TypedDict
 
 from cascade.task.lifecycle_lock import lifecycle_root
 from cascade.board.context import resolve_root
-from cascade.board.errors import NotFound
+from cascade.board.errors import BoardError, NotFound
 from cascade.board.gitutil import _run
 from cascade.board.store import read_doc
 from cascade.task.action_recovery import (
@@ -697,14 +697,14 @@ def _request_delivery_revalidation(
         "deliverable_sha": heads[0],
         "feature_base_sha": heads[1],
     }
-    invalidate_validated_delivery(task_id, root=root)
     events, _ = read_events(task_id, 0, root=root)
-    if not any(
+    retry_already_requested = any(
         event.type == "TaskValidationRetryRequested"
         and event.payload.get("reason") == "delivery_heads_moved"
         and event.payload.get("replacement_pair") == replacement
         for event in events
-    ):
+    )
+    if not retry_already_requested:
         append_event(
             task_id,
             Event(
@@ -726,7 +726,14 @@ def _request_delivery_revalidation(
             ),
             root=root,
         )
+    # The event and execution projection are separate durable writes.  Replay
+    # must restore the queued phase even when a crash left the exact request in
+    # the Task inbox before this marker was written.
     mark_stall_recovery_queued(task_id, root=root)
+    # Keep the stale scheduling entry until the replacement request and queued
+    # execution phase are both durable.  If either write is interrupted, the
+    # ordinary pending sweep must still be able to replay this transition.
+    invalidate_validated_delivery(task_id, root=root)
     return True
 
 
@@ -793,6 +800,10 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
 
     from cascade.boss.merge import merge_task_branch
 
+    try:
+        parent_id = read_doc(task_id, root=root).meta.parent
+    except NotFound:
+        parent_id = None
     result = merge_task_branch(task_id, root=root)
     metadata = _merge_outcome_metadata(task_id, result, root)
     if result.ok or _already_completed_equivalent(task_id, root):
@@ -803,10 +814,16 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
             # so the repair can advance from parent admission to publication.
             from cascade.feature.repair import reconcile_feature_repair_delivery
 
-            parent = read_doc(task_id, root=root).meta.parent
-            if parent:
-                reconcile_feature_repair_delivery(parent, root=root)
-        _clear_delivery_blockers(task_id, root)
+            if parent_id:
+                reconcile_feature_repair_delivery(parent_id, root=root)
+        try:
+            _clear_delivery_blockers(task_id, root, parent_id=parent_id)
+        except (BoardError, OSError):
+            # The merge and completion move are already durable. A request-local
+            # snapshot can still name the old Task path; the ordinary Watchdog
+            # health sweep replays independent blocker cleanup from physical
+            # completed state without replaying this merge action.
+            pass
         if result.ok:
             from cascade.boss.rollup import on_task_merged
 
@@ -1277,7 +1294,16 @@ def resolve_semantic_conflict(
 
 
 def _merge_outcome_metadata(task_id: str, result, root: Path) -> dict:
-    heads = _merge_head_pair(task_id, root)
+    # A successful merge moves the Task document. When this sweep is nested in
+    # a request-local board snapshot, resolving the old active path again would
+    # read the intentionally stale projection after that file has moved. The
+    # queued receipt already owns the exact successful source/target pair.
+    evidence = queued_delivery_evidence(task_id, root=root) if result.ok else None
+    heads = (
+        (evidence.get("deliverable_sha"), evidence.get("feature_base_sha"))
+        if evidence is not None
+        else _merge_head_pair(task_id, root)
+    )
     source_sha, target_sha = heads if heads is not None else (None, None)
     return {
         "task_id": task_id,
@@ -1360,15 +1386,35 @@ def _record_merge_refusal(task_id: str, result, root: Path) -> None:
     )
 
 
-def _clear_delivery_blockers(task_id: str, root: Path) -> None:
+def _clear_delivery_blockers(
+    task_id: str, root: Path, *, parent_id: str | None = None
+) -> None:
     from cascade.watchdog.blockage import reconcile_direct_report_blockage
-    child = read_doc(task_id, root=root)
-    if not child.meta.parent:
-        return
     matching_incidents = _matching_delivery_blocker_ids(task_id, root)
     action = load_action(_queued_merge_action_id(task_id), root=root)
     from cascade.task.execution import execution_view
 
+    # Successful delivery may run inside a request-local board snapshot that
+    # still names the pre-move Task path. If the known parent has no matching
+    # blockers, closeout has nothing to mutate and need not reopen that path.
+    if parent_id is not None:
+        parent = read_doc(parent_id, root=root)
+        if not any(
+            blocker.child_id == task_id
+            and (
+                blocker.incident_id in matching_incidents
+                or (
+                    blocker.incident_id is None
+                    and blocker.reason == "merge_blocked"
+                )
+            )
+            for blocker in parent.meta.monitoring_blockers
+        ):
+            return
+
+    child = read_doc(task_id, root=root)
+    if not child.meta.parent:
+        return
     legacy_completed = (
         child.meta.status == "completed"
         and action is not None
@@ -1380,7 +1426,7 @@ def _clear_delivery_blockers(task_id: str, root: Path) -> None:
     )
     if not matching_incidents and not legacy_completed:
         return
-    parent = read_doc(child.meta.parent, root=root)
+    parent = read_doc(parent_id or child.meta.parent, root=root)
     from cascade.feature.repair import current_feature_repair_record
 
     repair = current_feature_repair_record(parent.meta.id, root=root) or {}

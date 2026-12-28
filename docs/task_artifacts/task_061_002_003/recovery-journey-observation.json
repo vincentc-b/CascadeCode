@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "work_id": "task_061_002_003",
+  "scenario_id": "queued-work-restart",
+  "measurement_scope": "system_test_fixture",
+  "candidate_revision": null,
+  "candidate_revision_disposition": "deliverable_commit_is_pinned_by_the_task_final_validation_receipt",
+  "matching_settings_source": "docs/task_artifacts/task_061_001_001/scenario-manifest.json",
+  "environment": {
+    "runner": "shared-linux-local",
+    "python": "CPython 3.12.8",
+    "provider": "codex",
+    "model": "gpt-5.6-sol",
+    "provider_latency": "deterministic_fixture",
+    "forge_latency": "local_git_fixture",
+    "validation_command": [
+      "python3",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/lifecycle/test_recovery_admission_to_delivery.py",
+      "-vv"
+    ],
+    "cache_state": "isolated temporary Git repository; two fresh supervisor processes",
+    "contention": "none"
+  },
+  "observation": {
+    "quality": "measured",
+    "wall_time_seconds": 42.65,
+    "source": "focused pytest process result before final commit",
+    "overlap_group": null,
+    "lifecycle_invocations": {
+      "authorized_task_dispatches": 1,
+      "provider_preflights": 1,
+      "third_task_validations": 2,
+      "third_task_merge_attempts": 1,
+      "third_task_merge_events": 1
+    },
+    "unchanged_observations": {
+      "architecture_refusal_sweeps": 2,
+      "stale_approval_sweeps": 2,
+      "fresh_process_stale_generation_sweeps": 2,
+      "dirty_target_sweeps": 2,
+      "post_completion_sweeps": 1
+    },
+    "asserted_non_invocations": {
+      "provider_preflights_before_authorized_renewal": 0,
+      "task_dispatch_events_before_authorized_renewal": 0,
+      "extra_validation_runs_on_duplicate_or_dirty_sweeps": 0,
+      "merge_attempts_before_current_validation_and_clean_target": 0,
+      "extra_merge_attempts_after_completion": 0
+    }
+  },
+  "avoided_work": {
+    "quality": "measured_invocation_counts_only",
+    "provider_preflights_avoided_by_four_pre_admission_refusals": 4,
+    "agent_turns_avoided_by_four_pre_admission_refusals": 4,
+    "merge_attempts_avoided_by_two_stale_generation_and_two_dirty_target_sweeps": 4,
+    "validation_runs_avoided_on_the_duplicate_stale_generation_sweep": 1,
+    "saved_wall_time_seconds": null,
+    "saved_wall_time_reason": "No matched counterfactual reran provider, validation, or merge work for unchanged evidence; only the complete fixture process wall time is measured."
+  },
+  "comparison_eligibility": {
+    "eligible_for_feat_061_001_full_delivery_cohort": false,
+    "reason": "Deterministic system fixture with no real provider or forge latency; retained as scenario evidence, not a full-delivery performance claim."
+  }
+}

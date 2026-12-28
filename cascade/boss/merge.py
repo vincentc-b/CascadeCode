@@ -689,12 +689,16 @@ def _sync_task_completed_on_trunk(trunk: Path, task_id: str, merge_root: Path) -
 
     if merge_root.resolve() == trunk.resolve():
         return
-    from cascade.board.store import list_board
+    from cascade.board.store import scan_physical_board
 
-    trunk_board = list_board(trunk)
+    # The merge path can run inside a request-local board snapshot that still
+    # describes the pre-merge lifecycle. Inspect the physical trunk copy here;
+    # an owner-worktree completion must not make a stale cached overlay look as
+    # though the tracking copy already moved.
+    trunk_board = scan_physical_board(trunk)
     meta = trunk_board.by_id.get(task_id)
     if meta is None or meta.tier != "task":
         return
     if column_for_status(meta.status) == "completed":
         return
-    move_doc(task_id, "completed", root=trunk)
+    move_doc(task_id, "completed", root=trunk, _physical_root=True)

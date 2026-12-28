@@ -1256,7 +1256,7 @@ code_board_render = element "render_doc" "Function" "Serializes neutral preferen
     }
 }
 
-code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns." {
+code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns through its mutation owner; an explicit physical-root mode synchronizes an intentional duplicate after the owner has moved." {
     properties {
         "cascade.semanticId" "element.code.board.move"
         "cascade.parent" "element.component.board"
@@ -3939,7 +3939,7 @@ code_task_upstream_dependency = element "_dependent_feature_for_task" "Function"
     }
 }
 
-code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base and queue the original Task for an exact replacement final-validation pair." {
+code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base, queue the original Task for an exact replacement final-validation pair, and repair an interrupted execution-queue projection on replay." {
     properties {
         "cascade.semanticId" "element.code.task.delivery-revalidation"
         "cascade.parent" "element.component.task-team"
@@ -9945,12 +9945,27 @@ code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" 
     }
 }
 
-code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery and exact cancelled obligations before Feature rollup." {
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery, operator cancellations, and automatic review-limit replacements before Feature rollup." {
     properties {
         "cascade.semanticId" "element.code.boss.feature-child-gate"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/rollup.py"
         "cascade.sourceSymbol" "_all_child_tasks_completed"
+    }
+}
+
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Shared pinned proof binding a cancelled Task to its terminal review, single minted replacement, completed card, and retained reviewed or normalized Task delivery." {
+    properties {
+        "cascade.semanticId" "element.code.boss.review-replacement-proof"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review_limit_replacement.py"
+        "cascade.sourceSymbol" "review_limit_replacement_satisfies_closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_review_replacement_proof = code_boss_feature_child_gate -> code_boss_review_replacement_proof "Checks automatic review-limit replacement evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-review-replacement-proof"
     }
 }
 
@@ -10362,6 +10377,27 @@ code_feature_publication_retirements = element "prepare_feature_publication" "Fu
     }
 }
 
+code_feature_completed_task_ids = element "_completed_task_ids" "Function" "Selects completed Task commits and omits a cancelled original only after operator reconciliation or the shared pinned automatic-replacement proof." {
+    properties {
+        "cascade.semanticId" "element.code.feature.completed-task-ids"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_completed_task_ids"
+    }
+}
+
+code_feature_publication_to_completed_task_ids = code_feature_publication_retirements -> code_feature_completed_task_ids "Selects exact publication obligations at the pinned owner revision" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-completed-task-ids"
+    }
+}
+
+code_feature_completed_task_ids_to_review_replacement_proof = code_feature_completed_task_ids -> code_boss_review_replacement_proof "Uses the same automatic replacement proof as Boss closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-completed-task-ids-to-review-replacement-proof"
+    }
+}
+
 code_feature_checkpoint_proof = element "_is_ordinary_checkpoint" "Function" "Checks each tagged commit against its validated Task deliverable and successful Feature merge receipt before allowing checkpoint normalization." {
     properties {
         "cascade.semanticId" "element.code.feature.checkpoint-proof"
@@ -10604,7 +10640,7 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning and checkout history refusals so the latest blocker reaches the board." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, architecture and scope authority before provider capability and checkout admission. Records refusals before cutting a Task branch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
@@ -10622,7 +10658,7 @@ code_watchdog_wait_event = element "_emit" "Function" "Appends a typed queue eve
     }
 }
 
-code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the pre-dispatch refusal and routes one durable Feature architecture request for the material plan generation." {
+code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the latest pre-dispatch refusal while routing one durable Feature architecture request per material plan generation independent of transient refusal labels." {
     properties {
         "cascade.semanticId" "element.code.watchdog.task-planning-wait"
         "cascade.parent" "element.component.watchdog"
@@ -11551,7 +11587,7 @@ code_feature_late_original_delivery = element "late_original_delivery_base" "Fun
     }
 }
 
-code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge and attempts receipt reconciliation; the supervisor sweep recovers interrupted delivery." {
+code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge, retains pre-move parent identity, and uses the exact queued receipt without reopening a stale projected Task path; the supervisor sweep recovers interrupted delivery." {
     properties {
         "cascade.semanticId" "element.code.task.resume-queued-merge"
         "cascade.parent" "element.component.task-team"

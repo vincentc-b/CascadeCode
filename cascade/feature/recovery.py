@@ -317,7 +317,7 @@ def retry_task(task_id: str, *, feature_id: str, root: Path) -> dict[str, object
     with deferred_kickoffs():
         result = dispatch_task(
             task_id, "boss", root=trunk, expected_parent=feature_id,
-            retry_attempt=int(status["attempt_count"]),
+            retry_attempt=int(status.get("attempt_count") or 0),
         )
     response: dict[str, object] = {
         **dispatch_result_to_dict(result),
