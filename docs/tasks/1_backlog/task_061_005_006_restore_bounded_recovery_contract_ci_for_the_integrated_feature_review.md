@@ -10,7 +10,7 @@ owners:
 - swe
 skills:
 - skills/design/SKILL.md
-parent_rev: a99f12b58384b78e75d41d5de20dfc19af69df9a
+parent_rev: 9c7426a64f34140cf4c2cb8fbf99e8cf181fb882
 created: '2026-12-28'
 updated: '2026-12-28'
 provider: codex
