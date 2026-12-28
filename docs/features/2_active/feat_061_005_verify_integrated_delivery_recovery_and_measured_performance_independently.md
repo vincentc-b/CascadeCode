@@ -9,6 +9,7 @@ children:
 - task_061_005_002
 - task_061_005_003
 - task_061_005_004
+- task_061_005_005
 depends_on:
 - feat_061_002
 - feat_061_003
@@ -116,6 +117,7 @@ The existing War Room Task evidence and architecture explorer serve an engineeri
 Reviewed DESIGN.md, cascade/DESIGN.md and affected child designs against current source and the focused root design proposal. The existing model has the test-only container, delivery component and native cascade-delivery-code view with real source anchors. The proposal clarifies persistent evidence and restart behavior in root DESIGN.md. No C4 edit is justified before new significant declarations or relationships exist. Tasks own exact post-implementation bindings. Before closeout, validate source contract, supported local render, links and normal/failure traces; record actual checks and gaps.
 
 ## Task breakdown
+- task_061_005_005
 - task_061_005_004
 - task_061_005_003
 - task_061_005_002
