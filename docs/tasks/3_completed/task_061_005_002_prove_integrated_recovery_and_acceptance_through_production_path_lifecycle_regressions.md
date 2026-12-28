@@ -2,7 +2,7 @@
 id: task_061_005_002
 title: Prove integrated recovery and acceptance through production-path lifecycle regressions
 tier: task
-status: active
+status: completed
 parent: feat_061_005
 children: []
 depends_on: []

@@ -2,7 +2,7 @@
 id: task_061_005_003
 title: Measure matched integrated deliveries and short-Task overhead
 tier: task
-status: backlog
+status: completed
 parent: feat_061_005
 children: []
 depends_on:
@@ -12,7 +12,7 @@ owners:
 - swe
 skills:
 - skills/design/SKILL.md
-parent_rev: 2e4cc44347479d9da9ca4f1f3adc9e986ed8c785
+parent_rev: 34974a799bc369b512c73d0651286c28f1a82fc3
 created: '2026-12-28'
 updated: '2026-12-28'
 provider: codex

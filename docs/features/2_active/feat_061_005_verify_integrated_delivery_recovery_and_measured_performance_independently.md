@@ -132,4 +132,16 @@ The baseline manifest has zero eligible full-delivery pairs; Feature 003 offers 
 
 ## Decision log
 
-None yet.
+- `dec_001` · 2026-12-28 · Feature Lead · **Integrated acceptance**
+  Chose Hold release acceptance for the integrated Feature 005 candidate at 221d3ed8240476383d9920af90f7b50c73515f4d.
+  Rationale: Independent report docs/task_artifacts/task_061_005_004.md found 0/10 eligible matched full-delivery pairs, no qualifying short-clean on/off pair, and no sanctioned supported real provider/forge run. At the integrated HEAD, 198 delivery-capture/C4 source tests pass while tests/feature/test_review_generations.py::test_external_source_observation_is_append_only_and_generation_bound fails on identical repeated evidence. GitHub PR #390 is merged with successful Recovery contract; PRs #391–393 have successful checks but remain open, and #391 reports DIRTY merge status. Exact target-integration and publication receipts for the combined tree remain absent.
+  Honors: Preserves the approved >=25% improvement, <=5% overhead, ten matched full-delivery pairs, supported real-run, independent assessment and publication boundaries. Routes product defects and predecessor PR status to their original owners; grants no release, merge or live-run authority.
+
+- `dec_002` · 2026-12-28 · Feature Lead · **Delivery Code browser fixture**
+  Chose Retain the targeted pinned-source browser proof for capture_delivery and document the stock lifecycle fixture input gap for delivery-verification follow-up.
+  Rationale: The independent Chromium probe opened capture_delivery only after tests/lifecycle/test_delivery_capture.py was copied into its disposable fixture. The stock browser fixture copies the lifecycle scenario and conftest but omits the new helper, so its default selector does not regress that node. At the integrated revision, the C4 source contract and delivery-capture tests pass (198 tests), and the independent temporary fixture demonstrated context-to-Code, deep-link reload, pinned source and Level up. A persistent browser-fixture expansion is a future regression-coverage correction, not a claim of missing current source navigation.
+  Honors: Keeps the approved Feature scope and test maintenance proportional; retains this limitation in the independent report and makes no claim that the stock browser selector covers capture_delivery.
+
+## Closeout
+
+Completed child work: `task_061_005_001` (Replay pinned full-delivery baseline and capture matched evidence), `task_061_005_002` (Prove integrated recovery and acceptance through production-path lifecycle regressions), `task_061_005_003` (Measure matched integrated deliveries and short-Task overhead), `task_061_005_004` (Independently verify integrated recovery, performance, C4 and UI acceptance).

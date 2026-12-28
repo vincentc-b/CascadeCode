@@ -2,7 +2,7 @@
 id: task_061_005_001
 title: Replay pinned full-delivery baseline and capture matched evidence
 tier: task
-status: active
+status: completed
 parent: feat_061_005
 children: []
 depends_on: []

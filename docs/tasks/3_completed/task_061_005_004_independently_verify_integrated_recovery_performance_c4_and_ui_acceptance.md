@@ -2,7 +2,7 @@
 id: task_061_005_004
 title: Independently verify integrated recovery, performance, C4 and UI acceptance
 tier: task
-status: backlog
+status: completed
 parent: feat_061_005
 children: []
 depends_on:
@@ -14,7 +14,7 @@ owners:
 skills:
 - skills/design/SKILL.md
 - skills/ui-design/SKILL.md
-parent_rev: 562c87d2a96536ca034aae3a86073fb18d0abe33
+parent_rev: 34974a799bc369b512c73d0651286c28f1a82fc3
 created: '2026-12-28'
 updated: '2026-12-28'
 provider: codex
