@@ -109,11 +109,20 @@ def test_complete_pass_reuses_across_calls_without_an_extra_invocation(
     root, run, cmd = deliverable
     calls = _pytest_invocations(monkeypatch)
 
+    cold_started = time.monotonic()
     cold = swe_run_tests(task_id="task_001", task_run=run, root=root, cmd=cmd)
+    cold_seconds = time.monotonic() - cold_started
+    warm_started = time.monotonic()
     warm = swe_run_tests(task_id="task_001", task_run=run, root=root, cmd=cmd)
+    warm_seconds = time.monotonic() - warm_started
 
     assert warm == cold
     assert len(calls) == 1
+    assert cold_seconds > 0 and warm_seconds >= 0
+    print(
+        f"validation reuse phases: cold={cold_seconds:.6f}s "
+        f"warm={warm_seconds:.6f}s invocations={len(calls)}"
+    )
     assert warm["final_validation"]["deliverable_sha"]
     record = json.loads(
         (root / ".cascade" / "executions.json").read_text(encoding="utf-8")

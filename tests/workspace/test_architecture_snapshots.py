@@ -100,7 +100,10 @@ def _project(tmp_path: Path) -> tuple[Path, ProjectContext, str]:
 
 
 def _wait_ready(store: ArchitectureSnapshotStore, snapshot_id: str):
-    deadline = time.monotonic() + 3
+    # Contract validation and scheduler settlement share repository lifecycle
+    # work. Keep this integration wait bounded while allowing the serving
+    # path's ten-second budget plus ordinary filesystem contention headroom.
+    deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         snapshot = store.get(snapshot_id)
         if snapshot.state != "pending":

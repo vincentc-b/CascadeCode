@@ -81,9 +81,11 @@ def test_scheduler_deduplicates_exact_identity_and_persists_verified_result(tmp_
     scheduler = C4RenderScheduler(root, renderer=renderer)
     try:
         closure = _closure(tmp_path, "one")
+        cold_started = time.monotonic()
         first = scheduler.admit(closure, owner="feature", snapshot_id="a")
         duplicate = scheduler.admit(closure, owner="branch", snapshot_id="b")
         result = first.wait(2)
+        cold_seconds = time.monotonic() - cold_started
         assert duplicate.operation_id == first.operation_id
         assert result.status == "ready"
         assert result.attempts == 1
@@ -92,9 +94,16 @@ def test_scheduler_deduplicates_exact_identity_and_persists_verified_result(tmp_
 
         restarted = C4RenderScheduler(root, renderer=renderer, start_worker=False)
         try:
+            warm_started = time.monotonic()
             durable = restarted.get(first.operation_id)
+            warm_seconds = time.monotonic() - warm_started
             assert durable.status == "ready"
             assert durable.artifact and durable.artifact.semantic_workspace_sha256 == "a" * 64
+            assert cold_seconds > 0 and warm_seconds >= 0
+            print(
+                f"C4 reuse phases: cold={cold_seconds:.6f}s "
+                f"warm_restart={warm_seconds:.6f}s invocations={renderer.calls}"
+            )
         finally:
             restarted.close()
     finally:
