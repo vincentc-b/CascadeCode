@@ -2,7 +2,7 @@
 id: feat_061_005
 title: Verify integrated delivery recovery and measured performance independently
 tier: feature
-status: active
+status: completed
 parent: epic_061
 children:
 - task_061_005_001
