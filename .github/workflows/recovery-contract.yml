@@ -70,7 +70,20 @@ jobs:
               tests/workspace/test_architecture_publication.py::test_mixed_ancestor_owners_refused_before_render_then_local_proposal_admitted \
               tests/workspace/test_feat_017_restart_convergence.py::test_first_planning_turn_restarts_after_tool_write_at_queue_eof \
               tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval \
+              tests/task/test_supervisor_recovery.py::test_validated_commit_is_requeued_once_and_restart_replays_ledger \
+              tests/task/test_supervisor_recovery.py::test_concurrent_resume_requests_share_one_mutation_and_kickoff \
+              tests/feature/test_repair.py::test_admission_refuses_missing_approval_without_moving_feature \
+              tests/feature/test_repair.py::test_open_review_repair_mint_mcp_refuses_unproven_verifier \
+              tests/feature/test_repair.py::test_concurrent_open_review_replays_one_writer_and_one_event \
+              tests/feature/test_review_generations.py::test_exact_candidate_receipt_is_shared_by_acceptance_and_fenced_on_drift \
+              tests/feature/test_review_generations.py::test_post_merge_evidence_is_independent_bounded_and_generation_fenced \
               tests/lifecycle/test_approval_to_rollup_scenario.py \
+              tests/feature/test_review_generations.py::test_changed_review_target_head_is_refused_before_repair_publication \
+              tests/feature/test_review_generations.py::test_changed_original_review_identity_refuses_before_push \
+              tests/test_review_health.py::test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluates_once \
+              tests/task/test_action_recovery.py::test_restart_and_concurrent_retry_preserve_one_logical_lifecycle_effect \
+              tests/test_review_rebase.py::test_owned_resolution_conflict_and_restart \
+              tests/war_room/test_dispatch_routes.py::test_concurrent_retry_requests_resume_once_and_board_converges \
               tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
               tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \
               --tb=short 2>&1 | tee .recovery-contract/pytest.raw.log
