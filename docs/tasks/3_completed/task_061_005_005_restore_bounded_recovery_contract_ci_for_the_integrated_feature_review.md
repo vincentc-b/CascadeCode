@@ -2,7 +2,7 @@
 id: task_061_005_005
 title: Restore bounded Recovery contract CI for the integrated Feature review
 tier: task
-status: active
+status: cancelled
 parent: feat_061_005
 children: []
 depends_on: []
@@ -35,6 +35,10 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:e46ec081e39073befd2cd31c27ea2cba642731fdba2a62e40258252129543110
+cancellation_reason: 'Feature requested replacement by task_061_005_006. This round has no deliverable or validation evidence: Cascade reports mandatory_repair_budget:operation_identity_replayed and delivery_invalidated_revalidation_pending. The existing Task branch is clean at d50d95089, but the 12-minute Recovery contract change still has only a timed-out partial selection and no completed affected selection or publication-safeguard result. For the replacement of this same Task, preserve PR #394 and its target/review generation, obtain a fresh admitted repair operation rather than replaying the failed identity, measure the full selected command (including normal and failure/restart paths) and job headroom, run publication safeguards, and submit exact revision/results. If the admitted operation remains unavailable, report that blocker without claiming the check is repaired.'
+cancelled_at: '2026-12-28T23:28:13.943964+00:00'
+cancellation_request_id: task-review:task_061_005_006
+cancellation_step: complete
 ---
 # Restore bounded Recovery contract CI for the integrated Feature review
 
