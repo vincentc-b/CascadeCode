@@ -284,6 +284,8 @@ async def run_swe_turn(
             provider=provider,
             model_id=model_id,
             root=repo,
+            reasoning_level=reasoning_level,
+            flex_mode=flex_mode,
         ):
             role_result = await invoke(turn)
     except TurnCancelledForDrain:

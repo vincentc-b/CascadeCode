@@ -744,7 +744,12 @@ Implementation: [source contract](c4_source.py), [renderer](c4_render.py),
 [checkout resolution](architecture_browsing.py). The scheduler checks expired
 render leases when it claims work. An abandoned render gets one automatic recovery
 attempt. A second interruption releases the slot and leaves the operation
-available for an explicit retry.
+available for an explicit retry. After a terminal render receipt is durable, the
+scheduler notifies the Task execution ledger outside its lock. Scheduler startup
+replays at most 64 durable pending Task notifications oldest-first and clears
+each marker after idempotent reconciliation, so a process interruption cannot
+strand attempt-fenced render evidence or make restart work unbounded. Read-only
+artifact and board projections do not perform this recovery.
 
 Verification: [source validation](../../tests/workspace/test_c4_source.py),
 [real renderer and cache](../../tests/workspace/test_c4_render.py),

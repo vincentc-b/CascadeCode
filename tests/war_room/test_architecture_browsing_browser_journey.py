@@ -1280,13 +1280,29 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             war_room_nodes = ()
         elif family == "delivery-performance":
             nodes = (
+                ("watchdog", "watchdog", "watchdog.dispatch", "dispatch_task"),
                 ("watchdog", "watchdog", "watchdog.stack-base", "_covering_predecessor"),
-                ("watchdog", "watchdog", "watchdog.unpublished-target", "_verified_unpublished_target"),
+                ("teams", "teams", "teams.unpublished-target", "_verified_unpublished_target"),
+                ("agent", "agent", "agent.provider-stage", "settle_provider_stage"),
+                (
+                    "task-team", "task", "task.journey-observation-setting",
+                    "journey_observations_enabled",
+                ),
+                ("task-team", "task", "task.stage-observation", "record_stage_observation"),
+                ("task-team", "task", "task.render-receipt", "_task_render_receipt"),
+                ("task-team", "task", "task.reconcile-render-observation", "_reconcile_render_observation"),
+                ("task-team", "task", "task.reconcile-render-completion", "reconcile_render_completion"),
                 ("task-team", "task", "task.deliverable-history", "_deliverable_commits"),
             )
             war_room_nodes = (
                 ("dashboard", "dashboard", "dashboard.attempt-timing", "appendTaskTiming"),
+                ("dashboard", "dashboard", "dashboard.attempt-evidence-load", "loadAttemptEvidence"),
+                ("dashboard", "dashboard", "dashboard.attempt-evidence-render", "renderAttemptEvidence"),
                 ("dashboard", "dashboard", "dashboard.cohort", "renderTaskCohort"),
+                ("dashboard", "dashboard", "dashboard.attempt-projection", "project_attempt_evidence"),
+                ("dashboard", "dashboard", "dashboard.cohort-projection", "task_cohort_projection"),
+                ("dashboard", "dashboard", "dashboard.attempt-detail", "attempt_evidence_detail"),
+                ("war-room-http", "war-room-http", "http.attempt-evidence", "_handle_task_attempt_evidence"),
             )
         elif family == "war-room-refresh":
             nodes = (

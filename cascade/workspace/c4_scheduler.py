@@ -34,6 +34,7 @@ from cascade.workspace.c4_diff import C4SemanticModelArtifact
 ScheduledStatus = Literal["pending", "running", "ready", "empty", "failed", "cancelled"]
 _LEDGER_VERSION = 1
 _ADAPTER_FORMAT = 1
+_MAX_TASK_RECONCILIATIONS = 64
 
 
 class C4RenderAdmissionError(RuntimeError):
@@ -263,6 +264,7 @@ class C4RenderScheduler:
                 status="pending", lease=None, failure=None, artifact=None,
                 explicit_retries=row["explicit_retries"] + 1, updated_at=time.time(),
             )
+            row.pop("task_reconciliation_pending", None)
             self._write(ledger)
         self._wake.set()
         return C4ScheduledRenderOperation(self, operation_id)
@@ -276,8 +278,15 @@ class C4RenderScheduler:
             if row["status"] != "pending":
                 return False
             row.update(status="cancelled", updated_at=time.time())
+            if _task_render_owners(row):
+                row["task_reconciliation_pending"] = True
             self._write(ledger)
-            return True
+            completed = json.loads(json.dumps(row))
+        if completed.get("task_reconciliation_pending") and (
+            _reconcile_task_render_completion(self.project_root, completed)
+        ):
+            self._complete_task_reconciliation(operation_id)
+        return True
 
     def reconcile(self) -> None:
         """Recover interrupted work once without rendering on the caller thread."""
@@ -287,6 +296,18 @@ class C4RenderScheduler:
             changed = _reconcile_running(ledger)
             if changed:
                 self._write(ledger)
+            completed = sorted(
+                (
+                    json.loads(json.dumps(row))
+                    for row in ledger["operations"].values()
+                    if row.get("status") in {"ready", "empty", "failed", "cancelled"}
+                    and row.get("task_reconciliation_pending") is True
+                ),
+                key=lambda row: (row.get("updated_at", 0), row.get("operation_id", "")),
+            )[:_MAX_TASK_RECONCILIATIONS]
+        for row in completed:
+            if _reconcile_task_render_completion(self.project_root, row):
+                self._complete_task_reconciliation(str(row["operation_id"]))
         if changed:
             self._wake.set()
 
@@ -374,8 +395,27 @@ class C4RenderScheduler:
                     "message": f"renderer ended in {result.status}",
                 }
             row.update(status=status, lease=None, updated_at=time.time())
+            if _task_render_owners(row):
+                row["task_reconciliation_pending"] = True
             self._write(ledger)
+            completed = json.loads(json.dumps(row))
+        if completed.get("task_reconciliation_pending") and (
+            _reconcile_task_render_completion(self.project_root, completed)
+        ):
+            self._complete_task_reconciliation(operation_id)
         self._wake.set()
+
+    def _complete_task_reconciliation(self, operation_id: str) -> None:
+        with task_lifecycle_lock(root=self.project_root):
+            ledger = self._read()
+            row = ledger["operations"].get(operation_id)
+            if (
+                row is None
+                or row.get("status") not in {"ready", "empty", "failed", "cancelled"}
+                or row.pop("task_reconciliation_pending", None) is not True
+            ):
+                return
+            self._write(ledger)
 
     def _snapshot_source(self, closure: C4SourceClosure, destination: Path) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -436,6 +476,46 @@ def _render_identity_inputs(closure_digest: str, settings: C4RenderSettings) -> 
         "adapter_sha256": hashlib.sha256(_BINDING_ADAPTER.read_bytes()).hexdigest(),
         "settings": settings.cache_payload(),
     }
+
+
+def _reconcile_task_render_completion(
+    project_root: Path, row: dict[str, object]
+) -> bool:
+    """Notify bounded Task evidence after the scheduler ledger is durable."""
+
+    from cascade.task.execution import (
+        ExecutionStoreUnavailable,
+        reconcile_render_completion,
+    )
+
+    task_ids = _task_render_owners(row)
+    if not task_ids:
+        return True
+    try:
+        reconcile_render_completion(
+            str(row.get("operation_id")), task_ids, root=project_root
+        )
+    except (ExecutionStoreUnavailable, OSError):
+        # The terminal scheduler receipt is durable. A later scheduler startup
+        # retries this bounded reconciliation without making projections write.
+        return False
+    return True
+
+
+def _task_render_owners(row: dict[str, object]) -> tuple[str, ...]:
+    owners = [row.get("owner")]
+    owners.extend(
+        association.get("owner")
+        for association in row.get("associations", [])
+        if isinstance(association, dict)
+    )
+    return tuple(
+        dict.fromkeys(
+            owner
+            for owner in owners
+            if isinstance(owner, str) and owner.startswith("task_")
+        )
+    )
 
 
 def _identity_digest(payload: dict[str, object]) -> str:

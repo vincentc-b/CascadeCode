@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 import json
+import math
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -56,6 +57,31 @@ if TYPE_CHECKING:
 _COLUMN_FOLDERS = frozenset({"1_backlog", "2_active", "3_completed"})
 _TIER_TO_VIEW_KEY = {"epic": "epics", "feature": "features", "task": "tasks"}
 _OPEN_FEATURE_STATUS = frozenset({"backlog", "ready_to_plan"})
+_BOARD_ATTEMPT_LIMIT = 5
+_BOARD_STAGE_DETAIL_LIMIT = 24
+_BOARD_DISPATCH_DETAIL_LIMIT = 8
+_COHORT_ATTEMPT_LIMIT = 20
+_ATTEMPT_FIELDS = frozenset(
+    {
+        "attempt", "attempt_id", "phase", "outcome", "queued_at",
+        "first_queued_at", "started_at", "heartbeat_at", "finished_at",
+        "heartbeat_age_seconds", "health", "last_error", "validation_failures",
+        "validation_started_at", "last_validation_seconds", "validation_seconds",
+        "validation_preflight_seconds", "session_seconds", "merge_wait_started_at",
+        "dispatch_wait_started_at", "dispatch_blocker", "merge_blocker",
+        "in_flight_turn", "stage_aggregates", "comparison_fingerprint",
+        "comparison_fingerprint_source", "comparable",
+        "provider_configuration_fingerprint",
+        "provider_configuration_fingerprint_source",
+    }
+)
+_STAGE_FIELDS = frozenset(
+    {
+        "stage", "source", "quality", "overlap_group", "elapsed_seconds",
+        "started_at", "finished_at", "reason", "owner", "next_action",
+        "fingerprint", "attempt", "attempt_id", "eligible", "observed_at",
+    }
+)
 
 
 def _date_iso(value: date) -> str:
@@ -64,6 +90,352 @@ def _date_iso(value: date) -> str:
 
 def _path_str(path: Path) -> str:
     return path.as_posix()
+
+
+def _bounded_stage_projection(
+    rows: object, *, limit: int = _BOARD_STAGE_DETAIL_LIMIT
+) -> list[dict[str, Any]]:
+    """Retain stage coverage plus recent detail without exposing ledger internals."""
+
+    if not isinstance(rows, list):
+        return []
+    safe = [
+        {key: value for key, value in row.items() if key in _STAGE_FIELDS}
+        for row in rows
+        if isinstance(row, dict)
+    ]
+    if len(safe) <= limit:
+        return safe
+    anchors: set[int] = set()
+    stages: set[str] = set()
+    for index, row in enumerate(safe):
+        stage = row.get("stage")
+        if isinstance(stage, str) and stage not in stages:
+            stages.add(stage)
+            anchors.add(index)
+    recent = [index for index in range(len(safe)) if index not in anchors]
+    keep = anchors | set(recent[-max(0, limit - len(anchors)):])
+    return [row for index, row in enumerate(safe) if index in keep]
+
+
+def project_attempt_evidence(record: object, *, include_history: bool = True) -> dict[str, Any] | None:
+    """Allowlist one execution and bound the histories used by the Task board."""
+
+    if not isinstance(record, dict):
+        return None
+    projected = {key: value for key, value in record.items() if key in _ATTEMPT_FIELDS}
+    projected["stage_observations"] = _bounded_stage_projection(
+        record.get("stage_observations")
+    )
+    projected["stage_detail_truncated"] = len(record.get("stage_observations") or []) > len(
+        projected["stage_observations"]
+    )
+    projected["dispatch_observations"] = _bounded_stage_projection(
+        record.get("dispatch_observations"), limit=_BOARD_DISPATCH_DETAIL_LIMIT
+    )
+    projected["dispatch_detail_truncated"] = len(
+        record.get("dispatch_observations") or []
+    ) > len(projected["dispatch_observations"])
+    if include_history:
+        history = record.get("attempt_history")
+        projected["attempt_history"] = [
+            project_attempt_evidence(item, include_history=False)
+            for item in (history[-(_BOARD_ATTEMPT_LIMIT - 1):] if isinstance(history, list) else [])
+            if isinstance(item, dict)
+        ]
+    return projected
+
+
+def _attempt_seconds(record: dict[str, Any]) -> float | None:
+    try:
+        start = datetime.fromisoformat(str(record.get("first_queued_at") or record["queued_at"]))
+        finish = datetime.fromisoformat(str(record["finished_at"]))
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        if finish.tzinfo is None:
+            finish = finish.replace(tzinfo=timezone.utc)
+        elapsed = (finish - start).total_seconds()
+        return elapsed if elapsed >= 0 else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _statistics(values: list[float]) -> dict[str, float | int | None]:
+    if not values:
+        return {"sample_size": 0, "median_seconds": None, "p95_seconds": None,
+                "variance_seconds_squared": None}
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    median = (
+        ordered[middle]
+        if len(ordered) % 2
+        else (ordered[middle - 1] + ordered[middle]) / 2
+    )
+    mean = sum(ordered) / len(ordered)
+    return {
+        "sample_size": len(ordered),
+        "median_seconds": round(median, 6),
+        "p95_seconds": round(ordered[math.ceil(len(ordered) * 0.95) - 1], 6),
+        "variance_seconds_squared": round(
+            sum((value - mean) ** 2 for value in ordered) / len(ordered), 6
+        ),
+    }
+
+
+def _attempt_rows(record: object) -> list[dict[str, Any]]:
+    if not isinstance(record, dict):
+        return []
+    history = record.get("attempt_history")
+    return [
+        *([item for item in history if isinstance(item, dict)] if isinstance(history, list) else []),
+        record,
+    ]
+
+
+def task_cohort_projection(
+    task_ids: list[str], executions: dict[str, dict[str, Any] | None]
+) -> dict[str, Any]:
+    """Summarize a bounded comparable cohort while retaining excluded evidence."""
+
+    candidates = [
+        (task_id, attempt)
+        for task_id in task_ids
+        for attempt in _attempt_rows(executions.get(task_id))
+    ]
+    candidates.sort(
+        key=lambda item: str(
+            item[1].get("finished_at") or item[1].get("heartbeat_at")
+            or item[1].get("queued_at") or ""
+        ),
+        reverse=True,
+    )
+    candidates = candidates[:_COHORT_ATTEMPT_LIMIT]
+    reference_fingerprint = next(
+        (
+            str(attempt["comparison_fingerprint"])
+            for _, attempt in candidates
+            if attempt.get("outcome") == "succeeded"
+            and attempt.get("phase") == "terminal"
+            and attempt.get("comparable") is True
+            and attempt.get("comparison_fingerprint_source") == "matched_scenario_v1"
+            and _attempt_seconds(attempt) is not None
+            and attempt.get("comparison_fingerprint")
+        ),
+        None,
+    )
+    evidence: list[dict[str, Any]] = []
+    comparable: list[tuple[dict[str, Any], float]] = []
+    provider_configuration_counts: dict[str, int] = {}
+    missing = incomplete = incomparable = unknown_configuration = 0
+    for task_id, attempt in candidates:
+        provider_fingerprint = attempt.get("provider_configuration_fingerprint")
+        if not provider_fingerprint and attempt.get("comparison_fingerprint_source") == (
+            "swe_turn_configuration_v1"
+        ):
+            provider_fingerprint = attempt.get("comparison_fingerprint")
+        if isinstance(provider_fingerprint, str) and provider_fingerprint:
+            provider_configuration_counts[provider_fingerprint] = (
+                provider_configuration_counts.get(provider_fingerprint, 0) + 1
+            )
+        elapsed = _attempt_seconds(attempt)
+        reason = None
+        if attempt.get("outcome") != "succeeded" or attempt.get("phase") != "terminal":
+            reason = "incomplete_or_unsuccessful"
+            incomplete += 1
+        elif elapsed is None:
+            reason = "missing_elapsed_time"
+            missing += 1
+        elif attempt.get("comparable") is False:
+            reason = "incomparable_configuration"
+            incomparable += 1
+        elif (
+            not attempt.get("comparison_fingerprint")
+            or attempt.get("comparable") is not True
+            or attempt.get("comparison_fingerprint_source") != "matched_scenario_v1"
+        ):
+            reason = "unknown_configuration"
+            unknown_configuration += 1
+        elif reference_fingerprint is None or (
+            attempt.get("comparison_fingerprint") != reference_fingerprint
+        ):
+            reason = "incomparable_configuration"
+            incomparable += 1
+        else:
+            comparable.append((attempt, elapsed))
+        evidence.append(
+            {
+                "task_id": task_id,
+                "attempt": attempt.get("attempt"),
+                "attempt_id": attempt.get("attempt_id"),
+                "outcome": attempt.get("outcome"),
+                "phase": attempt.get("phase"),
+                "elapsed_seconds": elapsed,
+                "included": reason is None,
+                "exclusion_reason": reason,
+                "provider_configuration_fingerprint": provider_fingerprint,
+            }
+        )
+
+    stage_values: dict[str, list[float]] = {}
+    stage_quality: dict[str, set[str]] = {}
+    stage_overlap: dict[str, set[str]] = {}
+    stage_attempts: dict[str, set[str]] = {}
+    stage_timed_attempts: dict[str, set[str]] = {}
+    stage_retained_counts: dict[str, int] = {}
+    stage_observed_counts: dict[str, int] = {}
+    stage_truncated_attempts: dict[str, set[str]] = {}
+    for attempt, _elapsed in comparable:
+        identity = str(attempt.get("attempt_id") or attempt.get("attempt") or "unknown")
+        attempt_stage_values: dict[str, list[float]] = {}
+        attempt_stage_retained_counts: dict[str, int] = {}
+        for row in attempt.get("stage_observations") or []:
+            if not isinstance(row, dict) or not isinstance(row.get("stage"), str):
+                continue
+            stage = row["stage"]
+            stage_quality.setdefault(stage, set()).add(str(row.get("quality") or "unknown"))
+            stage_overlap.setdefault(stage, set()).add(str(row.get("overlap_group") or "unknown"))
+            stage_attempts.setdefault(stage, set()).add(identity)
+            stage_retained_counts[stage] = stage_retained_counts.get(stage, 0) + 1
+            attempt_stage_retained_counts[stage] = (
+                attempt_stage_retained_counts.get(stage, 0) + 1
+            )
+            elapsed = row.get("elapsed_seconds")
+            if isinstance(elapsed, (int, float)) and elapsed >= 0:
+                attempt_stage_values.setdefault(stage, []).append(float(elapsed))
+                stage_timed_attempts.setdefault(stage, set()).add(identity)
+        aggregates = attempt.get("stage_aggregates")
+        aggregated_stages: set[str] = set()
+        if isinstance(aggregates, dict):
+            for stage, aggregate in aggregates.items():
+                if not isinstance(stage, str) or not isinstance(aggregate, dict):
+                    continue
+                aggregated_stages.add(stage)
+                observed = int(aggregate.get("observation_count") or 0)
+                stage_observed_counts[stage] = stage_observed_counts.get(stage, 0) + observed
+                stage_attempts.setdefault(stage, set()).add(identity)
+                quality_counts = aggregate.get("quality_counts")
+                if isinstance(quality_counts, dict):
+                    stage_quality.setdefault(stage, set()).update(
+                        str(quality)
+                        for quality, count in quality_counts.items()
+                        if isinstance(quality, str) and int(count or 0) > 0
+                    )
+                overlap_groups = aggregate.get("overlap_groups")
+                if isinstance(overlap_groups, list):
+                    stage_overlap.setdefault(stage, set()).update(
+                        str(group) for group in overlap_groups if isinstance(group, str)
+                    )
+                retained = attempt_stage_retained_counts.get(stage, 0)
+                if observed > retained:
+                    stage_truncated_attempts.setdefault(stage, set()).add(identity)
+        for stage, values in attempt_stage_values.items():
+            if stage not in aggregated_stages:
+                stage_observed_counts[stage] = stage_observed_counts.get(stage, 0) + len(values)
+            ordered = sorted(values)
+            middle = len(ordered) // 2
+            stage_values.setdefault(stage, []).append(
+                ordered[middle]
+                if len(ordered) % 2
+                else (ordered[middle - 1] + ordered[middle]) / 2
+            )
+    overlap_stages: dict[str, set[str]] = {}
+    for stage, groups in stage_overlap.items():
+        for group in groups:
+            overlap_stages.setdefault(group, set()).add(stage)
+    stages = {
+        stage: {
+            **_statistics(stage_values.get(stage, [])),
+            "attempt_sample_size": len(stage_timed_attempts.get(stage, set())),
+            "measure": "per_attempt_observation_median",
+            "retained_observation_count": stage_retained_counts.get(stage, 0),
+            "observed_observation_count": max(
+                stage_retained_counts.get(stage, 0),
+                stage_observed_counts.get(stage, 0),
+            ),
+            "truncated_attempt_count": len(stage_truncated_attempts.get(stage, set())),
+            "missing_attempt_count": len(comparable)
+            - len(stage_timed_attempts.get(stage, set())),
+            "qualities": sorted(stage_quality.get(stage, {"unknown"})),
+            "overlap_groups": sorted(stage_overlap.get(stage, {"unknown"})),
+            "overlap_warning": any(
+                len(overlap_stages.get(group, set())) > 1
+                for group in stage_overlap.get(stage, set())
+            ),
+        }
+        for stage in sorted(stage_attempts)
+    }
+    return {
+        **_statistics([elapsed for _, elapsed in comparable]),
+        "candidate_count": len(candidates),
+        "missing_data_count": missing,
+        "incomplete_count": incomplete,
+        "incomparable_count": incomparable,
+        "unknown_configuration_count": unknown_configuration,
+        "comparison_fingerprint": reference_fingerprint,
+        "comparison_fingerprint_source": (
+            "matched_scenario_v1" if reference_fingerprint is not None else None
+        ),
+        "provider_configuration_groups": [
+            {"fingerprint": fingerprint, "attempt_count": count}
+            for fingerprint, count in sorted(provider_configuration_counts.items())
+        ],
+        "stages": stages,
+        "attempts": evidence,
+        "truncated": sum(len(_attempt_rows(executions.get(task_id))) for task_id in task_ids)
+        > len(candidates),
+    }
+
+
+def attempt_evidence_detail(
+    task_id: str, attempt: int, attempt_id: str, *, root: Path
+) -> dict[str, Any]:
+    """Read one exact attempt without starting work or trusting a stale selector."""
+
+    from cascade.task.execution import ExecutionStoreUnavailable, execution_views
+
+    try:
+        record = execution_views({task_id}, root=root).get(task_id)
+    except ExecutionStoreUnavailable:
+        return {
+            "state": "error",
+            "task_id": task_id,
+            "attempt": attempt,
+            "attempt_id": attempt_id,
+            "error": "execution_evidence_unavailable",
+        }
+    if not isinstance(record, dict):
+        return {
+            "state": "missing", "task_id": task_id, "attempt": attempt,
+            "attempt_id": attempt_id, "reason": "task_has_no_attempt_evidence",
+        }
+    rows = _attempt_rows(record)
+    exact = next(
+        (
+            row for row in rows
+            if row.get("attempt") == attempt and row.get("attempt_id") == attempt_id
+        ),
+        None,
+    )
+    if exact is not None:
+        return {
+            "state": "available",
+            "task_id": task_id,
+            "attempt": attempt,
+            "attempt_id": attempt_id,
+            "evidence": project_attempt_evidence(exact, include_history=False),
+        }
+    if any(
+        row.get("attempt") == attempt or row.get("attempt_id") == attempt_id
+        for row in rows
+    ):
+        return {
+            "state": "stale", "task_id": task_id, "attempt": attempt,
+            "attempt_id": attempt_id, "reason": "attempt_identity_mismatch",
+        }
+    return {
+        "state": "missing", "task_id": task_id, "attempt": attempt,
+        "attempt_id": attempt_id, "reason": "attempt_not_retained",
+    }
 
 
 def work_meta_to_dict(
@@ -1457,6 +1829,10 @@ def board_view_from_index(
             pending_deliveries=pending_deliveries,
             epic_snapshots=epic_snapshots,
         )
+        if meta.tier == "task":
+            # Recovery evaluates the complete in-memory snapshot above.  Only
+            # the bounded, allowlisted evidence crosses the board API boundary.
+            item["execution"] = project_attempt_evidence(executions.get(meta.id))
         item.update(team_views.get(meta.id, {}))
         if meta.tier == "task" and meta.depends_on and meta.status in {"backlog", "ready_to_plan", "blocked"}:
             from cascade.dependency_projection import project_dependency_status
@@ -1595,6 +1971,14 @@ def board_view_from_index(
         limit=limit,
     )
     view["board"] = settings
+    visible_task_ids: dict[str, list[str]] = {}
+    for meta in metas:
+        if meta.tier == "task" and meta.parent:
+            visible_task_ids.setdefault(meta.parent, []).append(meta.id)
+    view["task_cohorts"] = {
+        parent: task_cohort_projection(task_ids, executions)
+        for parent, task_ids in sorted(visible_task_ids.items())
+    }
     if focused:
         view["recovery_incidents"] = [
             {"id": work_id, "recovery_incident": result[0]}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+import time
 
 from cascade.board.context import resolve_root
 from cascade.board.gitutil import head_sha
@@ -158,15 +159,20 @@ def dispatch_task(
     """
 
     repo = resolve_root(root)
+    from cascade.task.execution import journey_observations_enabled
+
+    observe_journey = journey_observations_enabled()
+    observation_started = time.monotonic() if observe_journey else None
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
         if by in ("human", "boss") and (refusal := _supersession_refusal(work_id, repo)):
-            return refusal
-        result = _dispatch_task(
-            work_id, by, skills, repo, expected_parent=expected_parent,
-            retry_attempt=retry_attempt,
-        )
+            result = refusal
+        else:
+            result = _dispatch_task(
+                work_id, by, skills, repo, expected_parent=expected_parent,
+                retry_attempt=retry_attempt,
+            )
         if result.ok:
             from cascade.task.execution import _read, _write
 
@@ -177,6 +183,14 @@ def dispatch_task(
             if row:
                 records[work_id] = row
                 _write(repo, records)
+    if observation_started is not None:
+        from cascade.task.execution import record_dispatch_observation
+
+        record_dispatch_observation(
+            work_id, root=repo,
+            elapsed_seconds=time.monotonic() - observation_started,
+            eligible=result.ok, reason=result.reason,
+        )
     return _boot_after(result, "task", work_id, by, repo)
 
 
