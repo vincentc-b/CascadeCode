@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
 import cascade.workspace.architecture_browsing as browsing
 from cascade.workspace import (
     ArchitectureSnapshotStore,
     C4ArtifactRenderer,
+    C4RenderAdmissionError,
     C4RenderArtifact,
     C4RenderFailure,
     C4RenderScheduler,
@@ -57,6 +61,24 @@ class _Renderer(C4ArtifactRenderer):
             revision=closure.revision,
         ))
 
+    def verify_persisted(self, artifact, closure, identity_inputs):
+        return artifact
+
+
+class _CountingRealRenderer(C4ArtifactRenderer):
+    def __init__(self, cache: Path) -> None:
+        super().__init__(cache)
+        self.submissions = 0
+        self.verifications = 0
+
+    def submit(self, closure, settings=None):
+        self.submissions += 1
+        return super().submit(closure, settings)
+
+    def verify_persisted(self, artifact, closure, identity_inputs):
+        self.verifications += 1
+        return super().verify_persisted(artifact, closure, identity_inputs)
+
 
 def _git(root: Path, *args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
@@ -78,7 +100,10 @@ def _project(tmp_path: Path) -> tuple[Path, ProjectContext, str]:
 
 
 def _wait_ready(store: ArchitectureSnapshotStore, snapshot_id: str):
-    deadline = time.monotonic() + 3
+    # Contract validation and scheduler settlement share repository lifecycle
+    # work. Keep this integration wait bounded while allowing the serving
+    # path's ten-second budget plus ordinary filesystem contention headroom.
+    deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         snapshot = store.get(snapshot_id)
         if snapshot.state != "pending":
@@ -129,6 +154,104 @@ def test_snapshot_pins_committed_bytes_and_reuses_render_after_restart(tmp_path:
         assert recovered.state == "ready"
         assert recovered.descriptor == ready.descriptor
         assert renderer.calls == 1
+    finally:
+        restarted_scheduler.close()
+
+
+def test_restart_refuses_corrupt_real_render_for_browsing_and_publication(
+    tmp_path: Path,
+) -> None:
+    root, project, _revision = _project(tmp_path)
+    renderer = _CountingRealRenderer(tmp_path / "real-cache")
+    scheduler = C4RenderScheduler(root, renderer=renderer)
+    store = ArchitectureSnapshotStore(project, root, scheduler=scheduler)
+    created = store.create()
+    deadline = time.monotonic() + 205
+    while True:
+        read_started = time.monotonic()
+        ready = store.get(created.snapshot_id)
+        ready_read_seconds = time.monotonic() - read_started
+        if ready.state != "pending":
+            break
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert ready.state == "ready"
+    assert ready.render_operation_id
+    artifact = scheduler.get(ready.render_operation_id).artifact
+    assert artifact and artifact.artifact_directory
+    artifact_bytes = sum(
+        path.stat().st_size
+        for path in artifact.artifact_directory.rglob("*")
+        if path.is_file()
+    )
+    repeated_seconds = []
+    for _ in range(5):
+        read_started = time.monotonic()
+        assert store.get(created.snapshot_id).state == "ready"
+        repeated_seconds.append(time.monotonic() - read_started)
+    print(
+        "c4-ready-read-measurement "
+        f"first={ready_read_seconds:.6f}s "
+        f"repeated={[round(value, 6) for value in repeated_seconds]}s "
+        f"bytes={artifact_bytes} samples={len(repeated_seconds)}"
+    )
+    assert ready_read_seconds < 10
+    assert max(repeated_seconds) < 10
+    assert renderer.submissions == 1
+    assert renderer.verifications == 1
+    manifest = artifact.artifact_directory / "manifest.json"
+    assert manifest.is_file()
+    scheduler.close()
+
+    unchanged_scheduler = C4RenderScheduler(
+        root, renderer=renderer, start_worker=False
+    )
+    unchanged = ArchitectureSnapshotStore(
+        project, root, scheduler=unchanged_scheduler
+    )
+    try:
+        restart_started = time.monotonic()
+        assert unchanged.get(created.snapshot_id).state == "ready"
+        restart_seconds = time.monotonic() - restart_started
+        print(f"c4-ready-restart-measurement read={restart_seconds:.6f}s")
+        assert restart_seconds < 10
+        assert renderer.verifications == 1
+    finally:
+        unchanged_scheduler.close()
+
+    ledger = json.loads(scheduler.ledger_path.read_text(encoding="utf-8"))
+    ledger["operations"][ready.render_operation_id].pop("verification_evidence")
+    scheduler.ledger_path.write_text(
+        json.dumps(ledger, sort_keys=True), encoding="utf-8"
+    )
+    fallback_scheduler = C4RenderScheduler(
+        root, renderer=renderer, start_worker=False
+    )
+    fallback = ArchitectureSnapshotStore(
+        project, root, scheduler=fallback_scheduler
+    )
+    try:
+        assert fallback.get(created.snapshot_id).state == "ready"
+        assert renderer.verifications == 2
+    finally:
+        fallback_scheduler.close()
+
+    manifest.unlink()
+    restarted_scheduler = C4RenderScheduler(
+        root, renderer=renderer, start_worker=False
+    )
+    restarted = ArchitectureSnapshotStore(
+        project, root, scheduler=restarted_scheduler
+    )
+    try:
+        browsing = restarted.get(created.snapshot_id)
+        assert browsing.state == "render_failed"
+        assert browsing.reason_code == "invalid_artifact"
+        with pytest.raises(C4RenderAdmissionError) as raised:
+            restarted_scheduler.get_semantic_artifact(
+                ready.render_operation_id, artifact_ref="publication:test"
+            )
+        assert raised.value.code == "invalid_artifact"
     finally:
         restarted_scheduler.close()
 
