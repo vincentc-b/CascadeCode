@@ -197,6 +197,32 @@ enforces the distinction before rendering.
 
 ### Bounded turn input
 
+**REQ-AGENT-JOURNEY-001**. A physical provider dispatch made inside an active
+SWE Task session is timed locally by
+[`begin_provider_stage` / `settle_provider_stage`](provider_metering.py). The
+opening capture contains only Task ID, attempt number, opaque attempt identity,
+repository root and monotonic start. Settlement delegates to the Task-owned
+bounded writer, so a sessionless planning turn creates no Task evidence and a
+late completion cannot attach to a replacement attempt. The provider-turn row
+shares the SWE-session overlap group; transport wait rows can therefore refine
+observable outside-tool time without being double counted with the enclosing
+turn or session.
+
+The Task-owned
+[`journey_observations_enabled`](../task/execution.py) measurement setting is
+checked before provider-stage capture. Disabled observation therefore avoids
+the monotonic timing capture while the provider dispatch, invocation receipt,
+incident-budget admission and settlement, failure handling, and Task attempt
+remain unchanged.
+
+**DEC-AGENT-JOURNEY-001**. Provider timing is attribution evidence, not provider
+authority, billing evidence or authorization. Existing invocation receipts and
+incident-budget settlement remain authoritative for paid turns, known tokens,
+failure class and conservative interrupted use. Prompt text, model output and
+credentials never enter journey observations. The native
+[`cascade-agent-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view connects provider settlement to the Task observation boundary.
+
 The [role prompt builder](graph_turn.py) includes the most recent contiguous
 transcript within a 128,000-character history budget. Earlier messages remain
 available in work records. Planning and SWE turns include a revision-pinned

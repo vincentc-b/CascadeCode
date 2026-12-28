@@ -1674,7 +1674,84 @@ button {
   line-height: 2rem;
 }
 
-.task-timing div {
+.task-timing summary:focus-visible,
+.task-attempt-evidence-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.task-cohort {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.task-cohort h4,
+.task-cohort h5,
+.task-cohort p {
+  margin: 0;
+}
+
+.task-cohort h4 { font-size: 0.85rem; }
+.task-cohort h5 { margin-top: 0.5rem; font-size: 0.78rem; }
+.task-cohort-context,
+.task-cohort-stats,
+.task-cohort-note { margin-top: 0.3rem !important; }
+
+.task-cohort-facts,
+.task-timing-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.task-timing-metric { white-space: nowrap; }
+
+.task-cohort-stages,
+.task-attempt-stages,
+.task-attempt-evidence-list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.task-attempt {
+  margin-top: 0.4rem;
+  padding: 0.45rem;
+  border-left: 2px solid var(--border);
+}
+
+.task-attempt h5 {
+  margin: 0 0 0.2rem;
+  font-size: 0.76rem;
+}
+
+.task-attempt-evidence-button {
+  min-height: 2rem;
+  margin-top: 0.4rem;
+}
+
+.task-attempt-evidence[data-state="error"],
+.task-attempt-evidence[data-state="stale"] { color: #ffb4a8; }
+
+.task-attempt-evidence-list li + li { margin-top: 0.35rem; }
+.task-attempt-evidence-list span { display: block; }
+
+.task-timing-note {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+}
+
+.task-timing div,
+.task-timing li {
   margin-bottom: 0.35rem;
   line-height: 1.5;
+}
+
+@media (max-width: 30rem) {
+  .task-timing-metric { white-space: normal; flex-basis: 100%; }
+  .task-attempt { padding-inline: 0.35rem 0; }
 }

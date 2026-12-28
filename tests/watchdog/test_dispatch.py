@@ -281,6 +281,12 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     config.write_text(previous + "\n[architecture]\nrequire_planning_evidence = true\n")
     blocked = dispatch_task("task_001", "human", root=root)
     assert not blocked.ok and blocked.reason == "architecture_proposal_missing"
+    from cascade.task.execution import execution_view
+
+    refusal = execution_view("task_001", root=root)["dispatch_observations"][-1]
+    assert refusal["stage"] == "eligibility"
+    assert refusal["eligible"] is False
+    assert refusal["reason"] == "architecture_proposal_missing"
     assert read_doc("task_001", root=root).meta.status == "backlog"
     assert not booted
     config.write_text(previous)
@@ -300,6 +306,10 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     assert read_doc("task_001", root=root).meta.status == "active"
     saved, _offset = read_events("task_001", 0, root=root)
     assert [event.type for event in saved] == ["TaskDispatched"]
+    promoted = execution_view("task_001", root=root)["stage_observations"][0]
+    assert promoted["stage"] == "eligibility"
+    assert promoted["eligible"] is True
+    assert promoted["attempt_id"]
 
 
 def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path: Path) -> None:

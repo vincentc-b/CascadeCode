@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Mapping
 
 from cascade.board_changes import board_changed
 from cascade.board.context import resolve_root
@@ -27,13 +29,42 @@ ExecutionPhase = Literal[
     "queued", "running", "awaiting_merge", "merge_blocked", "terminal"
 ]
 ExecutionOutcome = Literal["succeeded", "failed"]
+StageQuality = Literal["measured", "estimated", "unknown"]
 DEFAULT_STALE_AFTER = timedelta(minutes=2)
+MAX_STAGE_OBSERVATIONS = 64
+MAX_DISPATCH_OBSERVATIONS = 16
+MAX_ATTEMPT_HISTORY = 16
+JOURNEY_OBSERVATIONS_ENV = "CASCADE_TASK_JOURNEY_OBSERVATIONS"
+JOURNEY_STAGES = frozenset(
+    {
+        "eligibility", "queue_recovery", "session", "provider_turn",
+        "provider_outside_tools", "tool_command", "validation_setup",
+        "validation", "git", "review_merge_wait", "render",
+        "wrapper_persistence",
+    }
+)
+_SOURCE_REFERENCE = re.compile(r"^cascade(?:\.[a-zA-Z_][a-zA-Z0-9_]*)+$")
+_SAFE_REFERENCE = re.compile(r"^[a-zA-Z0-9_.:/-]{1,240}$")
 # A validation miss gets two corrective turns before the third miss fails.
 MAX_VALIDATION_FAILURES = 3
 
 
 class ExecutionStoreUnavailable(RuntimeError):
     """The canonical execution ledger exists but cannot be read safely."""
+
+
+def journey_observations_enabled(
+    environ: Mapping[str, str] | None = None,
+) -> bool:
+    """Return whether additive journey observations are enabled for this process.
+
+    The default and explicit ``enabled`` value retain production behavior.  The
+    explicit ``disabled`` value is reserved for matched overhead measurement;
+    it does not alter lifecycle, authorization, delivery, or attempt identity.
+    """
+
+    values = os.environ if environ is None else environ
+    return values.get(JOURNEY_OBSERVATIONS_ENV, "enabled").strip().lower() != "disabled"
 
 
 def _path(root: Path) -> Path:
@@ -46,6 +77,282 @@ def _now() -> datetime:
 
 def _iso(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat()
+
+
+def _bounded_append(rows: object, row: dict[str, Any], limit: int) -> list[dict[str, Any]]:
+    retained = [dict(item) for item in rows if isinstance(item, dict)] if isinstance(rows, list) else []
+    retained.append(row)
+    return retained[-limit:]
+
+
+def _bounded_stage_append(rows: object, row: dict[str, Any]) -> list[dict[str, Any]]:
+    """Bound detail while retaining one anchor for every observed journey stage."""
+
+    retained = (
+        [dict(item) for item in rows if isinstance(item, dict)]
+        if isinstance(rows, list)
+        else []
+    )
+    retained.append(row)
+    if len(retained) <= MAX_STAGE_OBSERVATIONS:
+        return retained
+    anchor_indexes: set[int] = set()
+    anchored_stages: set[str] = set()
+    for index, item in enumerate(retained):
+        stage = item.get("stage")
+        if isinstance(stage, str) and stage not in anchored_stages:
+            anchored_stages.add(stage)
+            anchor_indexes.add(index)
+    detail_limit = MAX_STAGE_OBSERVATIONS - len(anchor_indexes)
+    detail_indexes = [
+        index for index in range(len(retained)) if index not in anchor_indexes
+    ][-max(0, detail_limit):]
+    keep = anchor_indexes | set(detail_indexes)
+    return [item for index, item in enumerate(retained) if index in keep]
+
+
+def _update_stage_aggregate(record: dict[str, Any], row: dict[str, Any]) -> None:
+    """Keep one bounded, non-additive-across-stages summary per journey stage."""
+
+    stage = str(row["stage"])
+    aggregates = dict(record.get("stage_aggregates") or {})
+    aggregate = dict(aggregates.get(stage) or {})
+    aggregate["observation_count"] = int(aggregate.get("observation_count") or 0) + 1
+    quality = str(row["quality"])
+    quality_counts = dict(aggregate.get("quality_counts") or {})
+    quality_counts[quality] = int(quality_counts.get(quality) or 0) + 1
+    aggregate["quality_counts"] = quality_counts
+    overlap_groups = list(aggregate.get("overlap_groups") or [])
+    overlap_group = str(row["overlap_group"])
+    if overlap_group not in overlap_groups:
+        overlap_groups.append(overlap_group)
+    aggregate["overlap_groups"] = overlap_groups[:8]
+    aggregates[stage] = aggregate
+    record["stage_aggregates"] = aggregates
+
+
+def _append_stage_row(record: dict[str, Any], row: dict[str, Any]) -> None:
+    if not journey_observations_enabled():
+        return
+    record["stage_observations"] = _bounded_stage_append(
+        record.get("stage_observations"), row
+    )
+    _update_stage_aggregate(record, row)
+
+
+def _replace_stage_aggregate(
+    record: dict[str, Any], previous: dict[str, Any], replacement: dict[str, Any]
+) -> None:
+    """Adjust one summary without rebuilding it from bounded detail rows."""
+
+    stage = str(replacement["stage"])
+    aggregates = dict(record.get("stage_aggregates") or {})
+    aggregate = dict(aggregates.get(stage) or {})
+    if not aggregate:
+        _update_stage_aggregate(record, replacement)
+        return
+    quality_counts = dict(aggregate.get("quality_counts") or {})
+    previous_quality = str(previous["quality"])
+    replacement_quality = str(replacement["quality"])
+    if previous_quality != replacement_quality:
+        remaining = int(quality_counts.get(previous_quality) or 0) - 1
+        if remaining > 0:
+            quality_counts[previous_quality] = remaining
+        else:
+            quality_counts.pop(previous_quality, None)
+        quality_counts[replacement_quality] = (
+            int(quality_counts.get(replacement_quality) or 0) + 1
+        )
+    aggregate["quality_counts"] = quality_counts
+    aggregates[stage] = aggregate
+    record["stage_aggregates"] = aggregates
+
+
+def _stage_row(
+    stage: str, *, source: str, quality: StageQuality, overlap_group: str,
+    elapsed_seconds: float | None, started_at: datetime | None = None,
+    finished_at: datetime | None = None, reason: str | None = None,
+    owner: str | None = None, next_action: str | None = None,
+    fingerprint: str | None = None,
+) -> dict[str, Any]:
+    """Build a small observation without accepting prompts, output, or arbitrary facts."""
+
+    if stage not in JOURNEY_STAGES:
+        raise ValueError("invalid journey stage")
+    if not _SOURCE_REFERENCE.fullmatch(source):
+        raise ValueError("stage source must be a code-symbol reference")
+    if quality not in {"measured", "estimated", "unknown"}:
+        raise ValueError("invalid stage observation quality")
+    if not _SAFE_REFERENCE.fullmatch(overlap_group):
+        raise ValueError("overlap group must be a compact reference")
+    if quality == "unknown":
+        elapsed_seconds = None
+    elif elapsed_seconds is None or elapsed_seconds < 0:
+        raise ValueError("measured and estimated observations require non-negative elapsed time")
+    row: dict[str, Any] = {
+        "stage": stage, "source": source, "quality": quality,
+        "overlap_group": overlap_group,
+        "elapsed_seconds": None if elapsed_seconds is None else round(elapsed_seconds, 6),
+    }
+    for key, value in (("reason", reason), ("owner", owner),
+                       ("next_action", next_action), ("fingerprint", fingerprint)):
+        if value is not None and _SAFE_REFERENCE.fullmatch(str(value)):
+            row[key] = str(value)
+    if started_at is not None:
+        row["started_at"] = _iso(started_at)
+    if finished_at is not None:
+        row["finished_at"] = _iso(finished_at)
+    return row
+
+
+def _wall_elapsed(started: object, finished: datetime) -> float | None:
+    try:
+        value = datetime.fromisoformat(str(started))
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return max(0.0, (finished - value).total_seconds())
+    except (TypeError, ValueError):
+        return None
+
+
+def _append_record_stage(record: dict[str, Any], stage: str, *, source: str,
+                         quality: StageQuality, overlap_group: str,
+                         elapsed_seconds: float | None, reason: str | None = None,
+                         fingerprint: str | None = None) -> None:
+    if not journey_observations_enabled() or not record.get("attempt_id"):
+        return
+    row = _stage_row(stage, source=source, quality=quality,
+                     overlap_group=overlap_group, elapsed_seconds=elapsed_seconds,
+                     reason=reason, fingerprint=fingerprint)
+    row.update(attempt=int(record.get("attempt") or 1), attempt_id=record["attempt_id"])
+    _append_stage_row(record, row)
+
+
+def record_dispatch_observation(task_id: str, *, root: Path, elapsed_seconds: float,
+                                eligible: bool, reason: str | None = None,
+                                owner: str = "watchdog") -> None:
+    """Retain bounded pre-attempt eligibility evidence without creating an attempt."""
+
+    if not journey_observations_enabled():
+        return
+    repo = resolve_root(root)
+    row = _stage_row(
+        "eligibility", source="cascade.watchdog.dispatch.dispatch_task",
+        quality="measured", overlap_group="dispatch",
+        elapsed_seconds=max(0.0, elapsed_seconds),
+        reason=None if eligible else (reason or "refused"), owner=owner,
+        next_action=None if eligible else "resolve_dispatch_refusal",
+    )
+    row.update(eligible=eligible, observed_at=_iso(_now()))
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = dict(records.get(task_id, {"task_id": task_id}))
+        record["dispatch_observations"] = _bounded_append(
+            record.get("dispatch_observations"), row, MAX_DISPATCH_OBSERVATIONS
+        )
+        records[task_id] = record
+        _write(repo, records)
+
+
+def record_stage_observation(
+    task_id: str, stage: str, *, root: Path, source: str,
+    quality: StageQuality, overlap_group: str, elapsed_seconds: float | None,
+    expected_attempt: int | None = None, expected_attempt_id: str | None = None,
+    started_at: datetime | None = None, finished_at: datetime | None = None,
+    reason: str | None = None, owner: str | None = None,
+    next_action: str | None = None, fingerprint: str | None = None,
+) -> bool:
+    """Append one bounded observation only while its immutable attempt still owns it."""
+
+    if not journey_observations_enabled():
+        return False
+    repo = resolve_root(root)
+    row = _stage_row(stage, source=source, quality=quality,
+                     overlap_group=overlap_group, elapsed_seconds=elapsed_seconds,
+                     started_at=started_at, finished_at=finished_at, reason=reason,
+                     owner=owner, next_action=next_action, fingerprint=fingerprint)
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = records.get(task_id)
+        if record is None or not record.get("attempt_id"):
+            return False
+        if expected_attempt is not None and int(record.get("attempt") or 0) != expected_attempt:
+            return False
+        if expected_attempt_id is not None and record.get("attempt_id") != expected_attempt_id:
+            return False
+        row.update(attempt=int(record.get("attempt") or 1), attempt_id=record["attempt_id"])
+        _append_stage_row(record, row)
+        records[task_id] = record
+        _write(repo, records)
+        return True
+
+
+def record_tool_observations(
+    task_id: str, *, root: Path, expected_attempt: int,
+    expected_attempt_id: str, tool_elapsed_seconds: float,
+    persistence_elapsed_seconds: float,
+) -> bool:
+    """Persist the tool and wrapper intervals together for one fenced completion."""
+
+    if not journey_observations_enabled():
+        return False
+    repo = resolve_root(root)
+    rows = (
+        _stage_row(
+            "tool_command", source="cascade.task.graph.invoke_tool",
+            quality="measured", overlap_group="tool_invocation",
+            elapsed_seconds=max(0.0, tool_elapsed_seconds),
+        ),
+        _stage_row(
+            "wrapper_persistence", source="cascade.task.graph._record_tool_message",
+            quality="measured", overlap_group="tool_invocation",
+            elapsed_seconds=max(0.0, persistence_elapsed_seconds),
+        ),
+    )
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = records.get(task_id)
+        if (
+            record is None
+            or int(record.get("attempt") or 0) != expected_attempt
+            or record.get("attempt_id") != expected_attempt_id
+        ):
+            return False
+        for row in rows:
+            row.update(attempt=expected_attempt, attempt_id=expected_attempt_id)
+            _append_stage_row(record, row)
+        records[task_id] = record
+        _write(repo, records)
+        return True
+
+
+@contextmanager
+def stage_activity(task_id: str, stage: str, *, root: Path, source: str,
+                   overlap_group: str):
+    """Measure a local interval and fence its completion to the opening attempt."""
+
+    if not journey_observations_enabled():
+        yield
+        return
+    view = execution_view(task_id, root=root)
+    attempt = int(view.get("attempt") or 0) if view else 0
+    attempt_id = str(view.get("attempt_id") or "") if view else ""
+    begin = time.monotonic()
+    interrupted = False
+    try:
+        yield
+    except BaseException:
+        interrupted = True
+        raise
+    finally:
+        if attempt and attempt_id:
+            record_stage_observation(
+                task_id, stage, root=root, source=source, quality="measured",
+                overlap_group=overlap_group,
+                elapsed_seconds=max(0.0, time.monotonic() - begin),
+                expected_attempt=attempt, expected_attempt_id=attempt_id,
+                reason="interrupted" if interrupted else None,
+            )
 
 
 def _process_start_token(pid: int) -> str | None:
@@ -131,16 +438,18 @@ def mark_queued(
     with task_lifecycle_lock(root=repo):
         records = _read(repo)
         previous = records.get(task_id, {})
-        history = list(previous.get("attempt_history", []))
+        history = list(previous.get("attempt_history", []))[-MAX_ATTEMPT_HISTORY:]
         if previous.get("attempt"):
             history.append(
                 {k: v for k, v in previous.items() if k != "attempt_history"}
             )
+            history = history[-MAX_ATTEMPT_HISTORY:]
         record = {
             "attempt_history": history,
             "contract_revisions": previous.get("contract_revisions", []),
             "task_id": task_id,
             "attempt": int(previous.get("attempt") or 0) + 1,
+            "attempt_id": uuid.uuid4().hex,
             "phase": "queued",
             "outcome": None,
             "queued_at": _iso(current),
@@ -152,6 +461,16 @@ def mark_queued(
             "owner_pid": None,
             "owner_start_token": None,
         }
+        dispatch_rows = previous.get("dispatch_observations")
+        if (
+            journey_observations_enabled()
+            and isinstance(dispatch_rows, list)
+            and dispatch_rows
+        ):
+            promoted = dict(dispatch_rows[-1])
+            promoted.update(attempt=record["attempt"], attempt_id=record["attempt_id"])
+            _append_stage_row(record, promoted)
+            record["dispatch_observations"] = dispatch_rows[-MAX_DISPATCH_OBSERVATIONS:]
         wait = previous.get("dispatch_blocker") or {}
         if wait.get("first_observed_at"):
             record["dispatch_wait_started_at"] = wait["first_observed_at"]
@@ -172,6 +491,7 @@ def mark_running(
             {
                 "task_id": task_id,
                 "attempt": int(record.get("attempt") or 1),
+                "attempt_id": record.get("attempt_id") or uuid.uuid4().hex,
                 "phase": "running",
                 "outcome": None,
                 "queued_at": record.get("queued_at") or _iso(current),
@@ -184,6 +504,13 @@ def mark_running(
                 "owner_start_token": _process_start_token(os.getpid()),
             }
         )
+        if journey_observations_enabled():
+            queue_elapsed = _wall_elapsed(record.get("queued_at"), current)
+            _append_record_stage(
+                record, "queue_recovery", source="cascade.task.execution.mark_running",
+                quality="estimated" if queue_elapsed is not None else "unknown",
+                overlap_group="task_elapsed", elapsed_seconds=queue_elapsed,
+            )
         record.pop("validation_started_at", None)
         record.pop("merge_wait_started_at", None)
         record.pop("merge_blocker", None)
@@ -204,7 +531,19 @@ def mark_awaiting_merge(
         record = records.get(task_id)
         if record is None or record.get("phase") == "terminal":
             return
+        first_wait_observation = not record.get("merge_wait_started_at")
         record.setdefault("merge_wait_started_at", _iso(current))
+        if first_wait_observation and journey_observations_enabled():
+            _append_record_stage(
+                record, "review_merge_wait",
+                source="cascade.task.execution.mark_awaiting_merge", quality="unknown",
+                overlap_group="task_elapsed", elapsed_seconds=None,
+                reason="awaiting_review_or_merge",
+            )
+        if journey_observations_enabled():
+            _reconcile_render_observation(
+                record, _task_render_receipt(repo, task_id, record)
+            )
         record.update(
             phase="awaiting_merge",
             heartbeat_at=_iso(current),
@@ -216,6 +555,182 @@ def mark_awaiting_merge(
         record.pop("merge_blocker", None)
         records[task_id] = record
         _write(repo, records)
+
+
+def _reconcile_render_observation(
+    record: dict[str, Any], receipt: dict[str, Any]
+) -> bool:
+    """Insert one render receipt or replace its persisted pending observation."""
+
+    if not journey_observations_enabled():
+        return False
+    fingerprint = receipt.get("fingerprint")
+    rows = record.get("stage_observations")
+    if not isinstance(rows, list):
+        rows = []
+    replacement = _stage_row(
+        "render", source=receipt["source"], quality=receipt["quality"],
+        overlap_group="render", elapsed_seconds=receipt["elapsed_seconds"],
+        reason=receipt["reason"], fingerprint=fingerprint,
+    )
+    replacement.update(
+        attempt=int(record.get("attempt") or 1),
+        attempt_id=record.get("attempt_id"),
+    )
+    if fingerprint:
+        for index, row in enumerate(rows):
+            if (
+                isinstance(row, dict)
+                and row.get("stage") == "render"
+                and row.get("fingerprint") == fingerprint
+                and row.get("attempt_id") == record.get("attempt_id")
+            ):
+                if row != replacement:
+                    rows[index] = replacement
+                    record["stage_observations"] = rows
+                    _replace_stage_aggregate(record, row, replacement)
+                    return True
+                return False
+    if any(isinstance(row, dict) and row.get("stage") == "render" for row in rows):
+        return False
+    _append_stage_row(record, replacement)
+    return True
+
+
+def reconcile_render_completion(
+    operation_id: str, task_ids: tuple[str, ...], *, root: Path
+) -> int:
+    """Reconcile a terminal scheduler operation with its recorded Task attempt."""
+
+    if (
+        not journey_observations_enabled()
+        or not _SAFE_REFERENCE.fullmatch(operation_id)
+    ):
+        return 0
+    repo = resolve_root(root)
+    reconciled = 0
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        for task_id in dict.fromkeys(task_ids):
+            record = records.get(task_id)
+            if not isinstance(record, dict):
+                continue
+            candidates = [record]
+            history = record.get("attempt_history")
+            if isinstance(history, list):
+                candidates.extend(
+                    attempt for attempt in history if isinstance(attempt, dict)
+                )
+            for attempt in candidates:
+                rows = attempt.get("stage_observations")
+                if not isinstance(rows, list) or not any(
+                    isinstance(row, dict)
+                    and row.get("stage") == "render"
+                    and row.get("fingerprint") == operation_id
+                    and row.get("attempt_id") == attempt.get("attempt_id")
+                    for row in rows
+                ):
+                    continue
+                receipt = _task_render_receipt(repo, task_id, attempt)
+                if receipt.get("fingerprint") != operation_id:
+                    continue
+                if _reconcile_render_observation(attempt, receipt):
+                    reconciled += 1
+                break
+        if reconciled:
+            _write(repo, records)
+    return reconciled
+
+
+def _task_render_receipt(
+    root: Path, task_id: str, record: dict[str, Any]
+) -> dict[str, Any]:
+    """Read one bounded scheduler receipt owned by this immutable attempt."""
+
+    ledger_path = lifecycle_root(root) / ".cascade" / "c4-render-operations.json"
+    if not ledger_path.exists():
+        return {
+            "source": "cascade.task.execution.mark_awaiting_merge",
+            "quality": "unknown",
+            "elapsed_seconds": None,
+            "reason": "task_did_not_request_render",
+        }
+    try:
+        payload = json.loads(ledger_path.read_text(encoding="utf-8"))
+        operations = payload.get("operations") if isinstance(payload, dict) else None
+    except (OSError, json.JSONDecodeError):
+        operations = None
+    if not isinstance(operations, dict):
+        return {
+            "source": "cascade.task.execution.mark_awaiting_merge",
+            "quality": "unknown",
+            "elapsed_seconds": None,
+            "reason": "render_receipt_store_unavailable",
+        }
+    queued_at = record.get("queued_at")
+    try:
+        queued_epoch = datetime.fromisoformat(str(queued_at)).timestamp()
+    except (TypeError, ValueError):
+        queued_epoch = 0.0
+    candidates: list[tuple[str, dict[str, Any]]] = []
+    for operation_id, value in operations.items():
+        if not isinstance(value, dict):
+            continue
+        associations = value.get("associations") or []
+        owned = value.get("owner") == task_id or any(
+            isinstance(item, dict) and item.get("owner") == task_id
+            for item in associations
+        )
+        created = value.get("created_at")
+        if owned and isinstance(created, (int, float)) and created >= queued_epoch:
+            candidates.append((str(operation_id), value))
+    if not candidates:
+        return {
+            "source": "cascade.task.execution.mark_awaiting_merge",
+            "quality": "unknown",
+            "elapsed_seconds": None,
+            "reason": "task_did_not_request_render",
+        }
+    candidate_by_id = dict(candidates)
+    observed_operation_id = next(
+        (
+            str(row.get("fingerprint"))
+            for row in record.get("stage_observations", [])
+            if isinstance(row, dict)
+            and row.get("stage") == "render"
+            and row.get("fingerprint") in candidate_by_id
+        ),
+        None,
+    )
+    if observed_operation_id is not None:
+        operation_id = observed_operation_id
+        receipt = candidate_by_id[operation_id]
+    else:
+        operation_id, receipt = max(
+            candidates, key=lambda item: float(item[1].get("created_at") or 0)
+        )
+    created = receipt.get("created_at")
+    updated = receipt.get("updated_at")
+    if (
+        receipt.get("status") in {"ready", "empty", "failed", "cancelled"}
+        and isinstance(created, (int, float))
+        and isinstance(updated, (int, float))
+        and updated >= created
+    ):
+        return {
+            "source": "cascade.workspace.c4_scheduler.C4RenderScheduler._finish",
+            "quality": "estimated",
+            "elapsed_seconds": updated - created,
+            "reason": f"render_{receipt['status']}_scheduler_turnaround",
+            "fingerprint": operation_id,
+        }
+    return {
+        "source": "cascade.task.execution.mark_awaiting_merge",
+        "quality": "unknown",
+        "elapsed_seconds": None,
+        "reason": f"render_{receipt.get('status', 'unknown')}_scheduler_turnaround",
+        "fingerprint": operation_id,
+    }
 
 
 def mark_merge_blocked(
@@ -258,6 +773,14 @@ def mark_merge_blocked(
             owner_start_token=None,
             merge_blocker=blocker,
         )
+        if journey_observations_enabled():
+            merge_elapsed = _wall_elapsed(record.get("merge_wait_started_at"), current)
+            _append_record_stage(
+                record, "review_merge_wait",
+                source="cascade.task.execution.mark_merge_blocked",
+                quality="estimated" if merge_elapsed is not None else "unknown",
+                overlap_group="task_elapsed", elapsed_seconds=merge_elapsed, reason=reason,
+            )
         records[task_id] = record
         _write(repo, records)
         return True
@@ -272,6 +795,8 @@ def validation_activity(task_id: str, *, root: Path, preflight_started: float | 
         records = _read(repo)
         record = records.get(task_id)
         observed = record is not None and record.get("phase") == "running"
+        attempt = int(record.get("attempt") or 0) if record else 0
+        attempt_id = str(record.get("attempt_id") or "") if record else ""
         if observed:
             record["validation_started_at"] = started
             _write(repo, records)
@@ -290,9 +815,24 @@ def validation_activity(task_id: str, *, root: Path, preflight_started: float | 
                     record["validation_count"] = record.get("validation_count", 0) + 1
                     record["validation_seconds"] = round(record.get("validation_seconds", 0) + duration, 3)
                     if preflight_started is not None:
+                        preflight_elapsed = max(0, begin - preflight_started)
                         record["validation_preflight_seconds"] = round(
-                            record.get("validation_preflight_seconds", 0) + max(0, begin - preflight_started), 3
+                            record.get("validation_preflight_seconds", 0) + preflight_elapsed, 3
                         )
+                        _append_record_stage(
+                            record, "validation_setup",
+                            source="cascade.task.git_tools.swe_run_tests",
+                            quality="measured", overlap_group="validation",
+                            elapsed_seconds=preflight_elapsed,
+                        )
+                    if journey_observations_enabled():
+                        row = _stage_row(
+                            "validation", source="cascade.task.git_tools.swe_run_tests",
+                            quality="measured", overlap_group="validation",
+                            elapsed_seconds=duration,
+                        )
+                        row.update(attempt=attempt, attempt_id=attempt_id)
+                        _append_stage_row(record, row)
                     _write(repo, records)
 
 
@@ -358,6 +898,7 @@ def mark_validation_retry(task_id: str, error: str, *, root: Path) -> int:
             {
                 "task_id": task_id,
                 "attempt": int(record.get("attempt") or 1),
+                "attempt_id": record.get("attempt_id") or uuid.uuid4().hex,
                 "phase": "queued",
                 "outcome": None,
                 "queued_at": _iso(current),
@@ -394,6 +935,7 @@ def mark_terminal(
             {
                 "task_id": task_id,
                 "attempt": int(record.get("attempt") or 1),
+                "attempt_id": record.get("attempt_id") or uuid.uuid4().hex,
                 "phase": "terminal",
                 "outcome": outcome,
                 "queued_at": record.get("queued_at") or _iso(current),
@@ -406,6 +948,18 @@ def mark_terminal(
                 "owner_start_token": None,
             }
         )
+        merge_elapsed = (
+            _wall_elapsed(record.get("merge_wait_started_at"), current)
+            if journey_observations_enabled() else None
+        )
+        if record.get("merge_wait_started_at") and journey_observations_enabled():
+            _append_record_stage(
+                record, "review_merge_wait",
+                source="cascade.task.execution.mark_terminal",
+                quality="estimated" if merge_elapsed is not None else "unknown",
+                overlap_group="task_elapsed", elapsed_seconds=merge_elapsed,
+                reason=error,
+            )
         record.pop("validation_started_at", None)
         record.pop("merge_blocker", None)
         records[task_id] = record
@@ -563,6 +1117,18 @@ def patch_in_flight_turn(
         merged = dict(current) if isinstance(current, dict) else {}
         merged.update(patch)
         record["in_flight_turn"] = merged
+        provider_fingerprint = patch.get("provider_configuration_fingerprint")
+        if isinstance(provider_fingerprint, str) and provider_fingerprint:
+            existing_fingerprint = record.get("provider_configuration_fingerprint")
+            if existing_fingerprint and existing_fingerprint != provider_fingerprint:
+                record["provider_configuration_fingerprint_source"] = (
+                    "mixed_swe_turn_configurations"
+                )
+            else:
+                record["provider_configuration_fingerprint"] = provider_fingerprint
+                record["provider_configuration_fingerprint_source"] = (
+                    "swe_turn_configuration_v1"
+                )
         records[task_id] = record
         _write(repo, records)
         return dict(merged)
@@ -585,6 +1151,19 @@ def clear_in_flight_turn(
             elapsed = max(0, time.monotonic_ns() - started_ns) / 1e9
             record["session_seconds"] = round(record.get("session_seconds", 0) + elapsed, 3)
             record["session_count"] = record.get("session_count", 0) + 1
+            if (
+                record.get("attempt_id")
+                and active.get("attempt_id") == record.get("attempt_id")
+                and int(active.get("attempt") or 0) == int(record.get("attempt") or 0)
+            ):
+                row = _stage_row(
+                    "session",
+                    source="cascade.workspace.in_flight_turn_watchdog.swe_task_turn_context",
+                    quality="measured", overlap_group="swe_session",
+                    elapsed_seconds=elapsed,
+                )
+                row.update(attempt=record["attempt"], attempt_id=record["attempt_id"])
+                _append_stage_row(record, row)
         record.pop("in_flight_turn", None)
         records[task_id] = record
         _write(repo, records)

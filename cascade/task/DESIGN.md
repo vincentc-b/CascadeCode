@@ -23,6 +23,87 @@ ledger compact. A board read passes its existing execution and action snapshots
 to [recovery_status](../feature/recovery.py). Dispatch and recovery commands
 reread authority. See the [execution tests](../../tests/task/test_execution.py).
 
+## Attempt journey observations
+
+**REQ-TASK-JOURNEY-001**. Each dispatched execution receives an opaque
+`attempt_id` in addition to its monotonic attempt number. The execution ledger
+retains at most 64 stage observations for the current attempt, 16 dispatch
+observations and 16 completed attempt snapshots. The bounded detail reserves the
+first observation for every stage reached and maintains one count/quality/overlap
+summary per stage, so a long tool sequence cannot erase eligibility, queue,
+session or provider evidence. The summaries are not added across overlap groups
+or treated as elapsed journey time. An observation names its source, measured/estimated/unknown
+quality, overlap group and elapsed time when known. Optional reason, owner,
+next-action and configuration fingerprint fields are short strings; prompts,
+command output, credentials and arbitrary provider payloads are not accepted.
+
+[`record_stage_observation`](execution.py) checks both the attempt number and
+opaque identity before appending. This makes delayed provider, session, command
+or validator completions harmless after redispatch. [`stage_activity`](execution.py)
+uses a process-local monotonic clock and never reconstructs a monotonic start
+after restart. Historical or sessionless evidence with no valid endpoint is
+`unknown`, not zero. The legacy session and validation aggregates remain for
+existing consumers, while stage rows carry overlap provenance so they are not
+summed as independent elapsed time.
+
+[`journey_observations_enabled`](execution.py) is the narrow measurement
+boundary. Journey observation is enabled by default and by the explicit
+`CASCADE_TASK_JOURNEY_OBSERVATIONS=enabled` value. The explicit `disabled`
+value suppresses additive dispatch, provider, tool/wrapper, validation-stage,
+Git, review/merge and render observation work. It does not suppress the tool or
+provider call, lifecycle and validation state, authorization checks, delivery
+handoff, or immutable attempt fencing. Re-enabling observation after restart
+therefore still rejects a completion carrying an earlier attempt identity.
+
+[`invoke_tool`](graph.py) measures the registered tool call and its graph
+checkpoint/message persistence separately. [`record_tool_observations`](execution.py)
+attempt-fences both intervals and appends them in one ledger write. Provider
+callbacks that report only completion retain an explicit
+`provider_reported_completion_without_timing` unknown instead of inventing a
+duration. Entering `awaiting_merge` starts review/merge wait evidence and reads
+the bounded scheduler ledger once. A completed receipt owned by the current Task
+attempt supplies estimated scheduler turnaround because its creation-to-terminal
+interval may include queue wait. An active receipt remains unknown and is
+reconciled in place after the scheduler durably records completion; scheduler
+startup retries a missed callback. [`reconcile_render_completion`](execution.py)
+requires the recorded operation fingerprint and attempt identity, including for
+a terminal attempt archived before redispatch. It adjusts only the changed render
+quality summary so aggregate counts remain authoritative when bounded detail has
+been evicted. Task board projections remain read-only. A Task with no receipt is
+explicitly `task_did_not_request_render`. The matched `short-clean`
+scenario in
+[`scenario-manifest.json`](../../docs/task_artifacts/task_061_001_001/scenario-manifest.json)
+owns candidate overhead measurement. An isolated ledger-write microbenchmark
+does not substitute for that matched delivery comparison.
+
+**DEC-TASK-JOURNEY-001**. The lifecycle-root execution ledger remains the only
+attempt authority. Successful dispatch promotes the latest bounded eligibility
+observation into the new attempt; refusals do not create an attempt. Provider
+turn, provider-wait, tool completion and validation observations use the same
+writer. Current and prior attempts remain distinct across validation retry,
+stall recovery and full redispatch.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Refused: eligibility refusal
+    [*] --> Queued: eligible dispatch creates attempt_id
+    Queued --> Running
+    Running --> Running: bounded session/provider/tool/validation rows when enabled
+    Running --> Running: delivery without additive rows when disabled
+    Running --> Queued: same-attempt recovery
+    Running --> Terminal: completion or failure
+    Terminal --> Queued: redispatch creates a new attempt_id
+    Running --> Running: late completion rejected when identity differs
+```
+
+Verification: [attempt journey tests](../../tests/task/test_execution.py) and
+[graph integration tests](../../tests/task/test_graph.py) cover normal,
+interrupted, retried, sessionless, tool/persistence, long-tool-history,
+receipt/no-render, terminal restart reconciliation and late-completion paths. The native
+[`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view links the measurement setting, dispatch, general stage and batched tool
+writers to their real source declarations.
+
 ## Dispatch blockers
 
 
@@ -668,6 +749,31 @@ the first observation of that blocker. This measures only the observed wait.
 The [SWE session](../workspace/in_flight_turn_watchdog.py) includes tool calls.
 A matching context exit records elapsed time and count on the existing
 cleanup write. Missing or interrupted contexts cannot prove a full session.
+The session entry also persists a bounded provider-configuration fingerprint
+over the selected provider, model, reasoning level and Flex mode. This supports
+provider grouping but cannot establish timing comparability by itself: matched
+statistics additionally require an explicit scenario, input and environment
+identity. Historical attempts without that identity remain inspectable with
+unknown comparability. A repair turn that changes provider configuration within
+one attempt is labeled mixed instead of replacing the original fingerprint.
+
+The lifecycle root's `.cascade/executions.json` is the attempt ledger.
+[`mark_queued`](execution.py), [`mark_running`](execution.py), validation
+activity and [`execution_views`](execution.py) preserve attempt numbers and
+bounded history across a fresh dispatch. The [supervisor dispatch](../watchdog/dispatch.py)
+owns eligibility and pre-dispatch refusal; the Task ledger owns observed
+execution intervals. A restart reads the persisted record and rechecks its
+owner before a late completion can update it. Durations from different clocks
+or overlapping stages are independent observations, not additive parts of a
+wall-clock total. The `cascade-task-code` view in the [architecture model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links these entry points to the Task component.
+
+Render evidence uses the scheduler operation identity as its restart-stable
+fingerprint. A pending receipt is retained as unknown and reconciled in place
+when that same operation reaches a terminal status, preserving one observation
+and one aggregate count across process restarts. The interval from scheduler
+creation to terminal update is estimated scheduler turnaround because it may
+include queue wait; it is not represented as measured renderer execution.
 
 ## Stack publication recovery
 

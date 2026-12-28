@@ -1,0 +1,19 @@
+capture_revision=f3c6a1414ee9e85e0496914566f67f51ba10e255
+captured_at=2026-12-27T04:17:00Z
+runner=shared-linux-local
+os=Linux 6.8.0-1021-aws x86_64 glibc 2.35
+python=CPython 3.12.8 /opt/conda/bin/python3
+provider=codex model=gpt-5.6-sol reasoning=medium (identity only; provider not invoked)
+renderer=docker 28.0.0; structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c
+cache_state=cold temporary directory, then immediate identical warm request
+input=tests/workspace/test_c4_render.py::_closure using the pinned architecture source closure
+command=PYTHONPATH=<pinned-checkout> python3 <task-artifact>/capture_c4_baseline.py
+command_role=observation renderer probe spanning cold and warm phases; not the full-journey validation command
+intended_full_journey_validation_command=python3 -m pytest -q tests/workspace/test_c4_render.py::test_real_pinned_renderer_publishes_one_validated_handoff_and_cache
+{"cold": {"cache_hit": false, "elapsed_ms": 79682.445, "renderer_invocations": 1, "status": "ready"}, "view_count": 27, "warm": {"cache_hit": true, "elapsed_ms": 163.98, "renderer_invocations": 0, "status": "ready"}}
+real 85.07
+user 4.92
+sys 0.39
+invocations=harness.probe:1 fixture_operations.renderer:1(cold) fixture_operations.renderer:0(warm) cold_cache_hit:0 warm_cache_hit:1 lifecycle.dispatch:0 lifecycle.provider:0 lifecycle.validation:0 lifecycle.renderer:0 lifecycle.merge:0
+scope=test-fixture C4 render/reuse spans only; complete Task delivery elapsed unknown
+

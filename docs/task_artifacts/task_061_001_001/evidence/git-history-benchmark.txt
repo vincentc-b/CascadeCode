@@ -1,0 +1,16 @@
+capture_revision=f3c6a1414ee9e85e0496914566f67f51ba10e255
+captured_at=2026-12-27T03:56:28Z
+command=PYTHONPATH=<archived-revision> python3 -m tests.lifecycle.benchmark_delivery
+scope=local Git deliverable-history discovery only; not end-to-end delivery
+evidence_kind=aggregate summary; individual samples were not retained
+samples_per_method=20
+commits method subprocesses median_ms p95_ms
+1 _baseline 2 9.22 13.92
+1 _deliverable_commits 1 5.15 10.56
+5 _baseline 6 24.21 75.47
+5 _deliverable_commits 1 4.67 15.80
+10 _baseline 11 74.65 110.94
+10 _deliverable_commits 1 9.81 14.57
+20 _baseline 21 99.25 120.94
+20 _deliverable_commits 1 6.95 11.47
+

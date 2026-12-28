@@ -1,0 +1,75 @@
++{
+  "candidate_base_revision": "86d6d40dcfae7bdcb22d4b71de5e10f118453c6b",
+  "candidate_implementation_diff_sha256": "4823b866c73a5bff47f472b9cd99faeedc8494732a66d24d04765e9d29014d0a",
+  "command": [
+    "python3",
+    "docs/task_artifacts/task_061_001_002/capture_short_clean_candidate.py"
+  ],
+  "environment": {
+    "cpu_count": 2,
+    "platform": "Linux-6.8.0-1021-aws-x86_64-with-glibc2.35",
+    "python": "3.12.8"
+  },
+  "invocations": {
+    "instrumentation_off": 20,
+    "instrumentation_on": 20,
+    "merge": 0,
+    "paired_samples": 20,
+    "provider": 0,
+    "renderer": 0
+  },
+  "limitations": "Paired local lifecycle fixture only. It isolates bounded execution-ledger writers and does not establish complete Task delivery overhead, provider or forge latency, or the Feature's 5% full-journey threshold.",
+  "measurement_scope": "fixture_only",
+  "median_fixture_overhead_percent": 37.14355867124689,
+  "median_ms": {
+    "instrumentation_off": 12.539967,
+    "instrumentation_on": 17.197757
+  },
+  "raw_observations": {
+    "instrumentation_off_ms": [
+      13.212856,
+      12.494895,
+      12.47092,
+      13.325049,
+      12.61218,
+      12.599467,
+      12.390331,
+      12.382456,
+      12.473772,
+      12.834567,
+      12.41628,
+      13.116951,
+      12.982785,
+      12.521711,
+      12.558223,
+      12.873064,
+      12.308245,
+      12.392818,
+      12.444934,
+      12.845911
+    ],
+    "instrumentation_on_ms": [
+      17.054378,
+      16.612409,
+      18.818108,
+      19.030762,
+      17.224793,
+      17.180232,
+      16.809531,
+      16.953349,
+      18.627154,
+      17.554507,
+      17.575748,
+      17.778659,
+      17.104927,
+      16.936767,
+      17.04253,
+      17.499987,
+      16.935061,
+      16.650738,
+      17.223845,
+      17.215282
+    ]
+  },
+  "schema_version": 1
+}
