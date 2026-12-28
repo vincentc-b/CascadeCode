@@ -23,6 +23,105 @@ ledger compact. A board read passes its existing execution and action snapshots
 to [recovery_status](../feature/recovery.py). Dispatch and recovery commands
 reread authority. See the [execution tests](../../tests/task/test_execution.py).
 
+### Exact deterministic validation reuse
+
+**REQ-TASK-VALIDATION-REUSE-001**. [`swe_run_tests`](git_tools.py) may reuse only
+a complete passing result whose versioned identity exactly matches the current
+Task id, clean committed source commit and tree, required Feature base, full
+argv and selected scope, effective validation configuration and reuse policy,
+the effective Python interpreter bytes behind either a Python command or
+console-script shebang, bounded dependency manifests, the complete standard
+library, and the admitted pytest dependency graph. The runner does not infer
+dependency closure from source syntax because Python call bindings are dynamic.
+It requires complete installed-distribution manifests and records each package
+content identity with live size and filesystem change identity. The standard
+library is bound by the installed Conda package manifest when present, with a
+bounded byte-hash fallback for other interpreters. Missing manifests or members,
+unavailable roots, external `PYTHONPATH` entries, and file/byte bound violations
+make the identity unprovable and force ordinary physical execution without a
+reusable receipt. All environment names and values are represented by a digest
+rather than storing values as secrets. A dirty or absent deliverable never
+receives a `final_validation` pair from reuse.
+
+An eligible physical pytest process loads the source-pinned
+[`validation_runtime`](validation_runtime.py) observer as `sitecustomize` during
+interpreter startup, before pytest configuration and test collection. Python
+bytecode is redirected to the per-run observer directory so ambient `.pyc`
+files cannot become unproved inputs.
+The irreversible, bounded audit hook and terminal module inventory report every
+import origin, readable filesystem input, and filesystem-backed compile or exec
+code origin observed in the pytest process without relying on filename suffixes.
+Worktree paths are compared with the exact blob in the admitted commit. Ignored
+or untracked code or data inputs, code loaded outside ordinary imports, and
+symlinks that escape the worktree therefore make the run
+ineligible. The same hook marks process
+creation, system execution, fork, spawn, and exec boundaries ineligible because
+the parent cannot prove descendant imports or executable behavior; it never
+infers that behavior from the parent's inventory. The physical result remains
+available, but a later request must run again. Other origins are compared with
+the complete standard library, frozen pytest
+distribution set, and runner-owned observer directory. A test-added path,
+auto-loaded plugin, dynamically selected package, missing observation, or other
+origin outside that boundary leaves the public green result intact but settles
+the operation as ineligible. It cannot become a reusable pass or consume the
+orphan/failure retry allowance. This runtime proof catches alias assignment and
+other dynamic imports without maintaining a source-syntax exception list.
+
+[`_validation_identity`](git_tools.py) recomputes every input before admission.
+The `[validation]` configuration may set `reuse = false` or
+`mandatory_fresh = true` for every command, list exact argv arrays in
+`mandatory_fresh_commands`, or list matching argv members in
+`mandatory_fresh_scopes`. Mandatory-fresh requests execute physically and do
+not consult or create reusable receipts. The ordinary result shape and exact
+Task/Feature final-validation pair are unchanged on a warm hit. Admission and
+join recheck that the stored pair exactly equals the identity's Task id, source
+commit and Feature base; a corrupt or mismatched green row is not reusable.
+
+**REQ-TASK-VALIDATION-REUSE-002**.
+[`admit_validation_operation`](execution.py) serializes receipt decisions with
+the Task lifecycle lock. It stores the complete JSON-safe identity beside its
+fingerprint in the existing execution ledger, joins a simultaneous live exact
+operation, admits changed material separately, and retains at most 32 receipts.
+A dead owner becomes an interrupted receipt before the existing three-attempt
+validation limit admits recovery. [`settle_validation_operation`](execution.py)
+uses atomic replacement and accepts only the reserved live operation. A failed,
+partial, timed-out, interrupted, malformed or late result cannot become a
+reusable pass. Restart rereads the same ledger; no process-local cache grants
+authority.
+
+**DEC-TASK-VALIDATION-REUSE-001**. Keep deterministic reuse at the supervised
+Task runner and execution-ledger boundary. Review-validation receipts, required
+forge checks and independent acceptance retain their separate identities and
+coverage classes. This avoids a general cache service and keeps final delivery
+authority at the existing clean-head pair.
+
+```mermaid
+flowchart TD
+    R[Supervised request] --> I[Recompute current identity and clean head pair]
+    I -->|unknown, dirty, or mandatory fresh| P[Run physical command]
+    I -->|exact settled pass| H[Return stored ordinary result]
+    I -->|same live operation| J[Join and read terminal result]
+    I -->|changed or absent| A[Atomically reserve operation]
+    A --> P
+    P --> S{Complete green, current pair, all observed file inputs pinned, and no child execution?}
+    S -->|yes| G[Atomically settle reusable pass]
+    S -->|unknown input or process boundary| U[Settle ineligible; future calls run physically]
+    S -->|non-green| F[Settle failed, timed out, or interrupted]
+    J --> S2{Terminal receipt complete?}
+    S2 -->|yes| H
+    S2 -->|no| X[Return refusal or non-green result]
+```
+
+On restart, a settled exact pass follows `I → H`. A running receipt with a dead
+owner follows `I → A → P` within the bounded attempt policy; its abandoned row
+cannot be inferred green. Focused verification is in
+[`test_validation_reuse.py`](../../tests/task/test_validation_reuse.py), with
+the established public runner and activity behavior retained by
+[`test_git_tools.py`](../../tests/task/test_git_tools.py) and
+[`test_execution.py`](../../tests/task/test_execution.py). The native
+[`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view links identity, admission and settlement to their real declarations.
+
 ## Attempt journey observations
 
 **REQ-TASK-JOURNEY-001**. Each dispatched execution receives an opaque
