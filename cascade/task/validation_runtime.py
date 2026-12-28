@@ -216,4 +216,3 @@ def pytest_configure() -> None:
 
 
 _install_observer()
-

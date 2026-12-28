@@ -42,7 +42,7 @@ copies the verified bytes to a private snapshot. Every Structurizr stage mounts
 that snapshot read-only, so later changes to the materialized directory cannot
 change a render already in progress.
 
-The immutable cache key covers artifact schema version 4, closure digest, the
+The immutable cache key covers artifact schema version 5, closure digest, the
 pinned Structurizr image digest, and bounded render settings. `manifest.json`
 records those values plus the source entry point, full source-file provenance,
 view inventory, source-diff reference, binding and SVG paths, and an
