@@ -4,7 +4,10 @@ Purpose: run the persistent tactical team that decomposes Features, responds to 
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
 
-Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
+The native [`cascade-feature-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view binds [`boot_feature`](boot.py) and [`mint_task`](mint.py) to their
+source declarations under the Feature team component. Its source paths and
+declaration kinds are recorded in the [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl).
 
 
 
