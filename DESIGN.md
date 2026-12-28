@@ -152,6 +152,24 @@ revision, dirty checkout, incomplete validation or interrupted operation
 remains a recorded wait or refusal until its owning path supplies current
 evidence; displaying it does not retry the operation.
 
+The test-only [delivery component](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+uses the [disposable lifecycle fixture](tests/lifecycle/conftest.py) and
+[scripted journey](tests/lifecycle/test_approval_to_rollup_scenario.py).
+The fixture seeds local Git repositories and board state; the scripted SWE
+commits and validates through production Task tools, while the review helper
+observes a simulated forge merge and the scenario checks production rollup.
+Git refs, board documents, execution ledgers and review records provide the
+persistent evidence. A restarted reconciliation rereads those stores and must
+not dispatch or complete the same work twice. Refusal checks leave the current
+owner and revision pins intact until the relevant prerequisite is current.
+The [capture helper](tests/lifecycle/test_delivery_capture.py) records direct wall
+intervals and stage provenance. Missing authorization leaves delivery times unknown.
+Scripted controls stay excluded even when their ledger assertions pass. The helper checks caller-supplied values against manifest pins.
+Callers verify observation provenance and compare the two sides.
+The component's native `cascade-delivery-code` view binds these test entry
+points to their source declarations; the test fixture grants no production
+approval or independent review authority.
+
 Verification locations: [dispatch](tests/watchdog/test_dispatch.py),
 [execution ledger](tests/task/test_execution.py),
 [Feature publication](tests/feature/test_publication.py),

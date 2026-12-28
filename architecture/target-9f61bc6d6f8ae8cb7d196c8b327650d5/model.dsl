@@ -2779,6 +2779,15 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
     }
 }
 
+code_delivery_capture = element "capture_delivery" "Function" "Records raw delivery intervals and exclusions for comparison." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.capture"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_delivery_capture.py"
+        "cascade.sourceSymbol" "capture_delivery"
+    }
+}
+
 code_delivery_fixture = element "lifecycle_scenario" "Function" "Seeds disposable Git state and cleans up automation between runs." {
     properties {
         "cascade.semanticId" "element.code.delivery.fixture"
