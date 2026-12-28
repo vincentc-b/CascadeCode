@@ -2,7 +2,7 @@
 id: task_061_004_003
 title: Verify integrated acceptance and original-review repair replay
 tier: task
-status: backlog
+status: completed
 parent: feat_061_004
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/design/SKILL.md
-parent_rev: 7e2d8bc9301b5c72ce83ab0a42bd58c78d9279ba
+parent_rev: 292b19287f9c7fb41a5783ec174f7a8c8bdd07be
 created: '2026-12-28'
 updated: '2026-12-28'
 provider: codex

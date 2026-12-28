@@ -506,4 +506,12 @@ def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monk
     assert (record["url"], record["seen_comments"], record["source_head"], record["target_head"]) == (
         url, ["original-comment"], candidate, target_sha,
     )
+    with monkeypatch.context() as replay:
+        replay.setattr(review, "push_branch", lambda *_a, **_kw: pytest.fail("completed replay must not push"))
+        replay.setattr(review, "create_merge_request", lambda *_a, **_kw: pytest.fail("completed replay must retain the original review"))
+        repeated = invoke_feature_tool(feature, "publish_review_resolution", {"action_id": action_id}, root=root)
+    assert repeated["recovery_state"] == "completed", repeated
+    assert repeated["published_head"] == candidate
+    assert review.review_record_for_feature(feature, root=root) == record
+    assert read_incident_budget(budget_id, root=root) == budget
     assert not any(event.type == "FeatureRepairAuthorized" for event in read_events(feature, 0, root=root)[0])

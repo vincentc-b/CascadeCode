@@ -2,7 +2,7 @@
 id: task_061_004_002
 title: Require independent acceptance of exact integrated Feature candidates
 tier: task
-status: active
+status: completed
 parent: feat_061_004
 children: []
 depends_on:

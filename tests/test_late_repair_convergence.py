@@ -2411,7 +2411,42 @@ def test_completed_stacked_recovery_reserves_mandatory_repair_once(tmp_path, mon
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = pool.map(reserve, range(2))
     assert first == second and first != completed_task
+    saved_generation = review.feature_review_generation("feat_001", 0, root=root)
+
+    # A new interpreter has no in-memory registry, action or reservation cache.
+    # Retry the same production mint request using only the persisted checkout.
+    restarted = subprocess.run(
+        [sys.executable, "-c", '''
+import json, sys
+from pathlib import Path
+from cascade import review
+from cascade.feature.mint import mint_task
+from cascade.feature.repair import feature_repair_actions
+root = Path(sys.argv[1])
+child = mint_task(
+    "Repair Recovery contract", body_stub="Restore the exact failed product check.",
+    feature_id="feat_001", repair_request_id=sys.argv[2], root=root,
+)
+action, = feature_repair_actions("feat_001", root=root)
+print(json.dumps({"child": child, "action": action,
+                  "review": review.review_record_for_feature("feat_001", root=root),
+                  "original": review.feature_review_generation("feat_001", 0, root=root)}))
+''', str(root), action["request_id"]],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True, text=True, check=True, timeout=30,
+    )
+    persisted = json.loads(restarted.stdout)
+    assert persisted["child"] == first
+    assert persisted["original"] == saved_generation
+    assert review.feature_review_generation("feat_001", 0, root=root) == saved_generation
+    for field in ("url", "number", "forge", "source_branch", "target_branch", "current_generation"):
+        assert persisted["review"][field] == current[field]
+    for field in ("url", "number"):
+        assert persisted["original"][field] == record[field]
+    assert persisted["review"]["original_open_source_head"] == original_source
+    assert persisted["review"]["original_open_target_head"] == original_target
     retained, = feature_repair_actions("feat_001", root=root)
+    assert persisted["action"] == retained
     for field in ("action_id", "request_id", "request_digest", "generation", "approval_reference",
                   "approved_at", "source_head", "target_head", "incident_budget_id"):
         assert retained[field] == action[field]
