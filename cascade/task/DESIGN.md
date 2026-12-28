@@ -778,3 +778,10 @@ include queue wait; it is not represented as measured renderer execution.
 ## Stack publication recovery
 
 [publication_task_receipts](action_recovery.py) reads queued merge final validation under one lifecycle lock in cascade-task-code. A completed queued merge must supply exactly its Task ID, deliverable SHA and Feature base SHA. Missing or malformed evidence rejects the entire batch without changing attempts or rearming delivery. [reconcile_completed_task_delivery](action_recovery.py) retains the queue metadata and attempts when closing an obsolete blocker.
+
+The queued merge action is the persistent handoff to the owning Feature; its
+final validation pair is not a record of which Task acceptance criteria passed.
+[`swe_run_tests`](git_tools.py) binds supervised checks to committed source and
+base before the delivery handoff. Restart reads the original action and its
+unchanged evidence under the lifecycle lock. The [Feature publication boundary](../feature/DESIGN.md#task-receipts-and-publication-boundary)
+consumes this identity and checks the integrated branch separately.

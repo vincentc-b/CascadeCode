@@ -1,0 +1,63 @@
+---
+id: task_061_004_003
+title: Verify integrated acceptance and original-review repair replay
+tier: task
+status: backlog
+parent: feat_061_004
+children: []
+depends_on:
+- task_061_004_002
+owners:
+- swe
+skills:
+- skills/design/SKILL.md
+parent_rev: 7e2d8bc9301b5c72ce83ab0a42bd58c78d9279ba
+created: '2026-12-28'
+updated: '2026-12-28'
+provider: codex
+flex_mode: false
+models:
+  swe: gpt-6.1-sol
+reasoning:
+  swe: medium
+accepted_selection:
+  schema: 1
+  provider: codex
+  models:
+    feature_lead: gpt-6.1-sol
+    feature_architect: gpt-6.1-sol
+    swe: gpt-6.1-sol
+  reasoning:
+    feature_lead: high
+    feature_architect: high
+    swe: medium
+  flex_mode: false
+  document_revision: 7fb970aeeb1fe73ea9c0dc7e534abf7f2857b120
+  inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
+  configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
+  selection_fingerprint: sha256:4588cb33e5c83430d511094b9e382e593e2ef30e06edaa2875bcda1abce77d7f
+---
+# Verify integrated review and original repair replay
+
+## Parent Feature
+
+[feat_061_004](../../features/2_active/feat_061_004.md)
+
+## Depends on
+
+- task_061_004_002
+
+Exercise the existing review and repair path after Tasks 004 and 002. Keep the current human, CI and explicit independent verification requirements.
+
+## Acceptance criteria
+
+- Verify a clean path and a correction with the existing evidence. Show stale validation cannot authorize a changed candidate.
+- Replay the PR #366 scenario with deterministic forge responses and real Git. Preserve the original review and generation on restart or duplicate retry. No routine verifier or extra receipt system.
+
+## Verification
+
+Extend focused production-path tests only for missing coverage. Report checks and limitations to the Feature team. Leave the broad performance comparison to Feature 005.
+
+## Skills
+
+- skills/design/SKILL.md

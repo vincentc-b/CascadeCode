@@ -110,6 +110,64 @@ not bypass those gates.
 Verification: [dirty-target handoff regression](../../tests/task/test_delivery_blocker_validation.py)
 and [parent-turn yield](../../tests/feature/test_delivery_yield_guidance.py).
 
+### Task receipts and publication boundary
+
+[`publication_task_receipts`](../task/action_recovery.py) reads completed queued
+merge evidence under the Task lifecycle lock. Each existing receipt identifies
+the Task, its validated deliverable commit and the Feature base. The [Boss
+merge](../boss/merge.py) checks lifecycle and architecture gates before merging
+the Task into its owning Feature branch. An unavailable receipt or dirty owner
+checkout is a delivery prerequisite; a timer or display row cannot fill it.
+
+[`prepare_feature_publication`](publication.py) collects completed children and
+constructs Task-shaped publication history. [`validate_feature_publication`](publication.py)
+checks the clean source, unique Task trailers, expected child set and stable
+source/base refs. The [review publisher](../review.py) owns the forge generation;
+[`materialize_exact_merge_candidate`](../review_validation.py) and
+[`validate_exact_merge_candidate`](../review_validation.py) provide the exact
+source/target check for an admitted repair. The current queued merge receipt
+contains no criterion-to-result map. These checks establish their own delivery
+and publication boundaries, without representing a separate assessment of the
+combined Feature behavior.
+
+The [Lead review guidance](README.md) applies the delegated ownership boundary
+to interactions in the combined diff: return a concrete contract failure to
+its Task owner, then inspect the correction with current validation evidence.
+The [real-Git candidate regression](../../tests/test_review_publication_safeguards.py)
+(`test_exact_candidate_real_git_red_then_equal_size_same_second_green`) shows
+why a source-only passing check can miss a consumer contract on the target,
+and binds the corrected result to the new source/target pair. The
+[review-generation regressions](../../tests/feature/test_review_generations.py)
+cover original open-review refresh, idempotent replay and refusal when source,
+target or review identity changes. These are evidence for existing validation
+and publication boundaries; behavioral judgment belongs to the Feature team.
+
+```mermaid
+sequenceDiagram
+    participant T as Task action ledger
+    participant B as Boss merge
+    participant F as Feature publication
+    participant R as Review registry
+    T->>B: Completed queued merge identity
+    B->>F: Integrate validated Task into owned branch
+    F->>F: Check clean Task-shaped history and stable refs
+    F->>R: Publish or refresh exact review generation
+    alt Missing receipt, dirty checkout or moved ref
+        B-->>T: Retain original owner prerequisite
+        F-->>R: Refuse publication; retain review identity
+    end
+    Note over T,R: Restart rereads the ledger, branch heads and review generation
+```
+
+The local repository stores the Task action ledger and review registry; the
+Feature graph checkpoint stores turn context, not acceptance authority. The
+`cascade-team-components`, `cascade-feature-code`, `cascade-task-code` and
+`cascade-teams-code` views in the [C4 source](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+trace these entry points. [Task delivery tests](../../tests/task/test_delivery_blocker_validation.py),
+[publication tests](../../tests/feature/test_publication.py) and [review
+publication safeguards](../../tests/test_review_publication_safeguards.py)
+exercise the current gates.
+
 ## Generation-bound late repair
 
 `REQ-FEATURE-REPAIR-002`: [feature_repair](repair.py) records each request in the
