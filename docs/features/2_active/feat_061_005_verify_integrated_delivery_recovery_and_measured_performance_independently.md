@@ -2,7 +2,7 @@
 id: feat_061_005
 title: Verify integrated delivery recovery and measured performance independently
 tier: feature
-status: completed
+status: active
 parent: epic_061
 children:
 - task_061_005_001
@@ -145,3 +145,5 @@ The baseline manifest has zero eligible full-delivery pairs; Feature 003 offers 
 ## Closeout
 
 Completed child work: `task_061_005_001` (Replay pinned full-delivery baseline and capture matched evidence), `task_061_005_002` (Prove integrated recovery and acceptance through production-path lifecycle regressions), `task_061_005_003` (Measure matched integrated deliveries and short-Task overhead), `task_061_005_004` (Independently verify integrated recovery, performance, C4 and UI acceptance).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_061_005:ac4f4936a7c357969d2db53c generation=1 -->
