@@ -25,7 +25,7 @@ models:
   epic_architect: gpt-6-sol
   feature_lead: gpt-6-sol
   feature_architect: gpt-6-sol
-  swe: gpt-5.6-sol
+  swe: gpt-6.2-sol
 reasoning:
   epic_manager: medium
   epic_architect: high
@@ -40,7 +40,7 @@ accepted_selection:
     epic_architect: gpt-6-sol
     feature_lead: gpt-6-sol
     feature_architect: gpt-6-sol
-    swe: gpt-5.6-sol
+    swe: gpt-6.2-sol
   reasoning:
     epic_manager: medium
     epic_architect: high
@@ -48,10 +48,10 @@ accepted_selection:
     feature_architect: high
     swe: medium
   flex_mode: false
-  document_revision: c4aceee222cdce9c0d417529b4517a7dbfd79ad7
-  inventory_identity: sha256:c73982fbaa93bfe5321683637f548701cc470d250d578a9aa82f6e653d3de6b2
+  document_revision: 4687c8e3963e76de29bc3cdd8ded0a499fa428b9
+  inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
-  selection_fingerprint: sha256:669b3be6d6126688b040296a581ec937da0330ebe7eae984dbafcf12463a7d24
+  selection_fingerprint: sha256:01369cf64c181a9955eeb9f3444a262d7562909ff96ef85eb57d2ba3f2bcec09
 plan_approved_at: '2026-12-27T03:48:26.144586+00:00'
 ---
 # Task execution and delivery performance improvements
