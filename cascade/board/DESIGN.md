@@ -160,8 +160,11 @@ are not a competing lifecycle authority or proof of system provenance.
 `read_doc_in_worktree` and revision reads retain their explicit physical/pinned
 meaning. [`write_doc`](store.py) resolves a projected live destination before
 checking its revision and rejects stale writes to the retained operator copy.
-[`move_doc`](store.py) uses the exact mutation-owner resolver. An explicit
-manual/offline activation may still use its pointer workflow.
+[`move_doc`](store.py) uses the exact mutation-owner resolver. Its explicit
+physical-root mode is limited to synchronizing an intentional retained copy
+after the authoritative owner has already completed the same lifecycle move;
+the caller selects that copy from a physical board scan. Manual/offline
+activation may still use its pointer workflow.
 
 ```mermaid
 flowchart TD

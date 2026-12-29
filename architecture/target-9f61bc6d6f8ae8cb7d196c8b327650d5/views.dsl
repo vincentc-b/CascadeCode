@@ -65,7 +65,7 @@ custom "cascade-feature-code" {
     include code_feature_supersede_task
     include code_feature_validate_feature_publication
     include code_feature_record_dispatch_attempt
-    include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
+    include code_feature_publication_retirements code_feature_completed_task_ids code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
     include code_feature_stack_evidence
     include code_feature_original_tip
     include code_feature_validate_skills
@@ -228,6 +228,7 @@ custom "cascade-boss-code" {
     include code_boss_epic_child_gate
     include code_boss_cancelled_feature_proof
     include code_boss_feature_child_gate
+    include code_boss_review_replacement_proof
     include code_boss_epic_review_children code_boss_epic_tracking_pin
     include code_boss_poll_feature_reviews
     include code_boss_completion_sweep code_boss_stacked_acceptance code_boss_emit_completion code_boss_release code_boss_merged_route

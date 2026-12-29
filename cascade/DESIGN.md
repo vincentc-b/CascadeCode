@@ -1308,6 +1308,21 @@ source entry points. Workspace owns artifact teardown and checkout authority;
 War Room and tier teams consume the resulting state through their existing
 boundaries.
 
+The shared lifecycle contract owns the automatic review-limit replacement proof;
+Boss closeout and Feature publication consume it at the same pinned Feature-owner
+revision. The route is accepted only when the cancelled Task names the exact minted
+replacement and the append-only review trail contains the limit-reaching request,
+replacement review, and structurally matching Git merge receipt. The pinned
+Feature-owner history retains either that merge or one normalized first-parent
+Task commit with the same stable patch identity, and a three-way reverse of the
+reviewed transition must still affect the pinned tree rather than already being
+absorbed. The proof rereads the cancelled and completed replacement cards from
+that same commit, and publication omits only the cancelled original while still
+requiring the replacement's Task commit.
+All other cancellations remain governed by the Board's authenticated operator
+feedback contract. A Feature containing both kinds reconciles each cancelled
+Task through its own route; neither proof substitutes for the other.
+
 ## From a stalled team to an operator decision
 
 The reason a team is waiting determines who can advance it. For an unapproved

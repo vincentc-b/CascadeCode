@@ -185,6 +185,80 @@ def test_moved_feature_head_queues_same_task_for_green_revalidation(tmp_path):
     assert pending_task_merges(root) == {"task_001"}
 
 
+def test_moved_head_revalidation_replays_interrupted_execution_queue(tmp_path, monkeypatch):
+    root, feature, _ = _delivery(tmp_path)
+    first = invoke_tool(
+        "task_001", "swe_run_tests",
+        {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+        root=root, feature_id="feat_001",
+    )["final_validation"]
+    (feature.path / "feature_note.py").write_text("NOTE = 'target moved'\n")
+    _git(feature.path, "add", "feature_note.py")
+    _git(feature.path, "commit", "-m", "advance delivery target")
+
+    def interrupt_after_request(*_args, **_kwargs):
+        raise OSError("interrupted before execution queue marker")
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(
+            "cascade.task.execution.mark_stall_recovery_queued",
+            interrupt_after_request,
+        )
+        with pytest.raises(OSError, match="execution queue marker"):
+            retry_pending_task_merges(root)
+
+    events, _ = read_events("task_001", 0, root=root)
+    assert sum(
+        event.type == "TaskValidationRetryRequested"
+        and event.payload.get("reason") == "delivery_heads_moved"
+        for event in events
+    ) == 1
+    assert execution_view("task_001", root=root)["phase"] == "awaiting_merge"
+    assert pending_task_merges(root) == {"task_001"}
+    action = load_action("task_001:queued_merge", root=root)
+    assert action["attempt_count"] == 0
+    assert action["metadata"]["final_validation"] == first
+
+    # Use a fresh interpreter for the ordinary sweep: the durable retry event
+    # must repair the missing execution projection before consuming scheduling.
+    replay = subprocess.run(
+        [
+            "python3", "-c",
+            (
+                "from pathlib import Path; import sys; "
+                "from cascade.task_rollup import retry_pending_task_merges; "
+                "print(retry_pending_task_merges(Path(sys.argv[1])))"
+            ),
+            str(root),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert replay.stdout.strip().endswith("[]")
+    assert execution_view("task_001", root=root)["phase"] == "queued"
+    assert pending_task_merges(root) == set()
+    events, _ = read_events("task_001", 0, root=root)
+    assert sum(
+        event.type == "TaskValidationRetryRequested"
+        and event.payload.get("reason") == "delivery_heads_moved"
+        for event in events
+    ) == 1
+    assert load_action("task_001:queued_merge", root=root)["attempt_count"] == 0
+
+    replacement = invoke_tool(
+        "task_001", "swe_run_tests",
+        {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+        root=root, feature_id="feat_001",
+    )["final_validation"]
+    assert replacement != first
+    assert retry_pending_task_merges(root) == ["task_001"]
+    assert retry_pending_task_merges(root) == []
+    assert load_action("task_001:queued_merge", root=root)["attempt_count"] == 1
+    feature_events, _ = read_events("feat_001", 0, root=root)
+    assert sum(event.type == "TaskMerged" for event in feature_events) == 1
+
+
 @pytest.mark.parametrize("staged", [False, True])
 def test_dirty_feature_wait_preserves_exact_delivery_and_does_not_spend_attempt(tmp_path, staged):
     root, feature, task = _delivery(tmp_path)

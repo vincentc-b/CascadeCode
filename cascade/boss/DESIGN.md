@@ -108,11 +108,39 @@ its linear implementation history and retains the original Git evidence for
 cancellations when it folds the branch. Workspace requires the exact cancelled
 descendant and its disposition to survive checkout retirement.
 
+The one non-operator retirement route is an automatic Task replacement after
+the Feature's review limit. The shared
+[`review_limit_replacement_satisfies_closeout`](../review_limit_replacement.py)
+proof requires the cancelled Task's exact `task-review:<replacement>` identity and
+generated reason, terminal cleanup, a terminal review request, the subsequent
+single replacement mint, that replacement's review receipt, and its exact
+two-parent `TaskMerged` commit. The pinned Feature-owner history must retain
+either that merge or exactly one first-parent normalized publication commit for
+the replacement whose stable patch identity matches the merge's reviewed
+first-parent patch. A three-way reverse of the reviewed transition must still
+affect the pinned tree; an already-absorbed reverse proves the delivery was
+removed, while later evolution of delivered paths remains valid. A trailer or
+completed card alone is insufficient. The replacement must be completed under
+the same Feature. Boss closeout and Feature publication repeat the same proof
+against the pinned Feature-owner tree on restart; missing, reordered, mismatched,
+incomplete, removed, reverted,
+duplicate, or forged evidence keeps closeout held. This route does not create
+cancellation feedback and cannot satisfy an operator cancellation, which
+continues to require the authenticated Board disposition above. When both
+routes occur under one Feature, Boss evaluates
+each retired Task independently: an automatic replacement cannot erase valid
+operator proof, and valid automatic evidence cannot excuse missing or forged
+operator feedback.
+
 ```mermaid
 flowchart LR
-    Check[Read current merged child obligations] --> Match{Canonical cleanup and disposition match?}
+    Check[Read current merged child obligations] --> Auto{Exact review-limit replacement trail?}
+    Auto -->|No| Match{Canonical cleanup and disposition match?}
     Match -->|Yes| Copies[Read physical copies at the pinned revision]
-    Copies -->|Match| Review[Check reviews and comments]
+    Auto -->|Yes| Copies
+    Copies -->|Match| History{Reviewed merge or exact normalized patch retained?}
+    History -->|Yes| Review[Check reviews and comments]
+    History -->|No| Hold
     Match -->|No| Hold[Keep parent closeout held]
     Copies -->|Missing or changed| Hold
     Hold --> Later[Retry from persisted cleanup and decision]
@@ -215,7 +243,7 @@ own forge state. These functions collaborate within the local supervisor.
 
 | Entry point | Responsibility |
 |---|---|
-| [merge_task_branch](merge.py) | Lifecycle lock; validate current delivery, target, comments and architecture; merge and persist completion. |
+| [merge_task_branch](merge.py) | Lifecycle lock; validate current delivery, target, comments and architecture; merge and persist completion. When both owner and trunk Task documents exist, completion reads and moves the physical trunk copy independently of request-local board snapshots. |
 | [promote_epic_to_trunk](merge.py) | Under product-trunk preflight, consume the same exact physical/history gate and preserve the managed activation-pointer exception. |
 | [retry_pending_task_merges](../task_rollup.py) | Resume durable queued actions; retain source/target validation metadata and attempt history. A dirty owning Feature checkout is a pre-attempt wait, not a failed Task; see the [shared delivery contract](../DESIGN.md#delivery-and-review-boundaries). |
 | [try_complete_feature](rollup.py) | Serialize rollup; stage completed document for review and reconcile accepted closeout. |
