@@ -17,7 +17,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-01'
-updated: '2026-12-28'
+updated: '2026-12-29'
 provider: codex
 flex_mode: false
 models:
@@ -281,6 +281,11 @@ The middle three features have distinct ownership but share receipt/generation c
   Chose Route the reported PR #391 conflict to Feature 002 through its existing publication/review workflow; retain all release holds under dec_024..
   Rationale: In reply to feat_061_005:feat_061_005:pr391-exact-head-base-20261228. Reviewed Epic revision 4e71c1da2795e910a3f20131a8ac569cc430c731. Feature 005 reports PR #391 head fdff7efccc0dda63becbb59269884271501b66ea against epic base a1092414d93c2fdc360f1c229ea50443c797b182 as open and dirty, despite successful Recovery contract. This is attributed child evidence, not a fresh manager forge check. Feature 002 must inspect current authoritative head/base and original review/generation, use guarded conflict repair, validate affected paths and publication safeguards, and return exact disposition and integration evidence or the supported-route blocker. Do not infer conflicting paths, replay stale review identities, or treat green head CI as combined-tree validation. Feature 005 retains independent assessment ownership. No scope or architecture contract changes are proposed; no Epic DESIGN/C4 edit or test rerun is needed for this owner routing. Performance pairs, overhead, supported real run, duplicate-observation finding, remaining Code coverage and combined-tree receipts remain open.
   Honors: dec_019–024; original-owner implementation, guarded publication/review identity, conflict recovery checks and independent release acceptance..
+
+- `dec_026` · 2026-12-29 · Epic Manager · **Post-repair publication and release acceptance**
+  Chose Retain Epic release holds; recognize completed Feature 005 publication recovery and its reported merged review without retrying the completed action..
+  Rationale: Reviewed Epic revision 119320ededf708a86f583865eba919b1621553f0 and Feature 005 revision b80e1a32e5ef78bdca6ce54ef9070172580bc0d3. Current supervise_child inspection shows Feature 005 active and publication-budget recovery completed after one successful attempt, with no failure classification. Feature Architect dec_003 reports PR #394 merged source 927f343f691665930b080edb271f8151050f3333 at 1120cb0587b7bfbfcbe54f937ddfd6b604a3e390 and successful Recovery contract run 52446690029/job 162242525966; this is attributed child evidence, not a fresh Epic forge check. Its 22/27-minute command/job bounds preserve selected checks and are supported by the reported complete local 254-case run. Publication recovery does not close the remaining 0/10 matched deliveries, absent qualifying short-clean on/off comparison, unavailable authorized supported real provider/forge run, duplicate review-observation finding or exact final integrated-revision independent assessment. Feature 005 retains final evidence assessment; original owners retain product fixes. Supervisor owns pending child integration/lifecycle reconciliation between parent turns. Reviewed root DESIGN.md delivery evidence boundary: no actor, runtime/persistence boundary, component relationship, source symbol or execution behavior changes in this status disposition, so no Epic DESIGN or C4 change is needed. No tests, rendering or browser checks were rerun, and no completion or release recommendation is made.
+  Honors: dec_019–025; approved performance thresholds, independent final acceptance, delegated ownership and guarded publication/recovery lifecycle..
 ## Amendment log
 
 - 2026-12-28 · Clarified criterion 4 to use the existing Architect and Lead reviews. Verify failures through existing checks and reviewer findings. No formatting rule or automatic test-to-criterion mapping.
