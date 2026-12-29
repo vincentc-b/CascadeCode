@@ -2,7 +2,7 @@
 id: feat_061_004
 title: Integrate criterion-bound Task evidence and require independent Feature candidate acceptance
 tier: feature
-status: active
+status: completed
 parent: epic_061
 children:
 - task_061_004_001
@@ -17,7 +17,7 @@ owners:
 skills: []
 parent_rev: 4687c8e3963e76de29bc3cdd8ded0a499fa428b9
 created: '2026-12-27'
-updated: '2026-12-28'
+updated: '2026-12-29'
 provider: codex
 flex_mode: false
 models:
