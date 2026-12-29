@@ -2,7 +2,7 @@
 id: task_061_005_006
 title: Restore bounded Recovery contract CI for the integrated Feature review
 tier: task
-status: active
+status: completed
 parent: feat_061_005
 children: []
 depends_on: []
@@ -12,7 +12,7 @@ skills:
 - skills/design/SKILL.md
 parent_rev: 9c7426a64f34140cf4c2cb8fbf99e8cf181fb882
 created: '2026-12-28'
-updated: '2026-12-28'
+updated: '2026-12-29'
 provider: codex
 flex_mode: false
 models:
