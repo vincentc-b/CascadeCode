@@ -1,0 +1,1107 @@
+{
+  "candidate": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+  "baseline": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+  "host": "Linux-6.8.0-1021-aws-x86_64-with-glibc2.35",
+  "python": "3.12.8 | packaged by conda-forge | (main, Dec  5 2024, 14:24:40) [GCC 13.3.0]",
+  "git": "git version 2.34.1",
+  "dependencies": "b8abfca0c1487ab192c029da8045b54479048e8184bc1a33b71baf1349a27080",
+  "controls": [
+    {
+      "revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "mode": null,
+      "command": [
+        "/opt/conda/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=short",
+        "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario"
+      ],
+      "start_ns": 1798493688877130060,
+      "end_ns": 1798493723075341308,
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 24.82s\n",
+      "stderr": "",
+      "comparison_eligible": false,
+      "exclusion_reason": "Scripted multi-Task pytest process"
+    },
+    {
+      "revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "mode": "disabled",
+      "command": [
+        "/opt/conda/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=short",
+        "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario[control]"
+      ],
+      "start_ns": 1798493723860281040,
+      "end_ns": 1798493754568771384,
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 23.03s\n",
+      "stderr": "",
+      "comparison_eligible": false,
+      "exclusion_reason": "Scripted multi-Task pytest process"
+    },
+    {
+      "revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "mode": "enabled",
+      "command": [
+        "/opt/conda/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=short",
+        "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario[control]"
+      ],
+      "start_ns": 1798493755606490421,
+      "end_ns": 1798493786608058400,
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 26.01s\n",
+      "stderr": "",
+      "comparison_eligible": false,
+      "exclusion_reason": "Scripted multi-Task pytest process"
+    },
+    {
+      "revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "mode": "enabled",
+      "command": [
+        "/opt/conda/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=short",
+        "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario[control]"
+      ],
+      "start_ns": 1798493787441771731,
+      "end_ns": 1798493816379751238,
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 23.85s\n",
+      "stderr": "",
+      "comparison_eligible": false,
+      "exclusion_reason": "Scripted multi-Task pytest process"
+    },
+    {
+      "revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "mode": "disabled",
+      "command": [
+        "/opt/conda/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=short",
+        "tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario[control]"
+      ],
+      "start_ns": 1798493817395883656,
+      "end_ns": 1798493845458186612,
+      "exit_code": 0,
+      "stdout": ".                                                                        [100%]\n1 passed in 22.28s\n",
+      "stderr": "",
+      "comparison_eligible": false,
+      "exclusion_reason": "Scripted multi-Task pytest process"
+    }
+  ],
+  "records": [
+    {
+      "scenario_id": "short-clean",
+      "input": {
+        "fixture": "tests/task/test_git_tools.py",
+        "selector": "test_swe_commit_happy_path_on_task_branch",
+        "expected": "one clean implementation commit and green supervised validation"
+      },
+      "side": "baseline",
+      "pair_id": "short-clean-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "short-clean",
+      "input": {
+        "fixture": "tests/task/test_git_tools.py",
+        "selector": "test_swe_commit_happy_path_on_task_branch",
+        "expected": "one clean implementation commit and green supervised validation"
+      },
+      "side": "candidate",
+      "pair_id": "short-clean-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "large-suite",
+      "input": {
+        "fixture": "docs/epic_artifacts/epic_061_066_delivery_verification.md",
+        "selector": "49-case shared delivery selection",
+        "expected": "all shared cases pass under the pinned command"
+      },
+      "side": "baseline",
+      "pair_id": "large-suite-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "large-suite",
+      "input": {
+        "fixture": "docs/epic_artifacts/epic_061_066_delivery_verification.md",
+        "selector": "49-case shared delivery selection",
+        "expected": "all shared cases pass under the pinned command"
+      },
+      "side": "candidate",
+      "pair_id": "large-suite-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "cold-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "fresh render validates content, bindings, and publication"
+      },
+      "side": "baseline",
+      "pair_id": "cold-c4-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "cold-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "fresh render validates content, bindings, and publication"
+      },
+      "side": "candidate",
+      "pair_id": "cold-c4-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "warm-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "identical second request reuses the validated artifact without renderer startup"
+      },
+      "side": "baseline",
+      "pair_id": "warm-c4-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "warm-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "identical second request reuses the validated artifact without renderer startup"
+      },
+      "side": "candidate",
+      "pair_id": "warm-c4-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "stale-approval-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:feature_approval_stale phase",
+        "expected": "refusal reason retained; no provider, validation, renderer, review, or merge invocation"
+      },
+      "side": "baseline",
+      "pair_id": "stale-approval-refusal-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "stale-approval-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:feature_approval_stale phase",
+        "expected": "refusal reason retained; no provider, validation, renderer, review, or merge invocation"
+      },
+      "side": "candidate",
+      "pair_id": "stale-approval-refusal-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "architecture-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:architecture_proposal_stale phase",
+        "expected": "architecture refusal reason retained and no work launched"
+      },
+      "side": "baseline",
+      "pair_id": "architecture-refusal-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "architecture-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:architecture_proposal_stale phase",
+        "expected": "architecture refusal reason retained and no work launched"
+      },
+      "side": "candidate",
+      "pair_id": "architecture-refusal-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "blocked-merge",
+      "input": {
+        "fixture": "tests/boss/test_merge.py",
+        "selector": "test_blocked_task_not_mergeable",
+        "expected": "merge remains blocked with reason, owner, and next action; no unauthorized retry"
+      },
+      "side": "baseline",
+      "pair_id": "blocked-merge-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "blocked-merge",
+      "input": {
+        "fixture": "tests/boss/test_merge.py",
+        "selector": "test_blocked_task_not_mergeable",
+        "expected": "merge remains blocked with reason, owner, and next action; no unauthorized retry"
+      },
+      "side": "candidate",
+      "pair_id": "blocked-merge-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "review-repair",
+      "input": {
+        "fixture": "tests/test_review_recovery_journey.py",
+        "selector": "test_mechanical_feature_repair_rejoins_exact_pushed_candidate",
+        "expected": "one fenced repair, focused validation, review publication, and retained conflict evidence"
+      },
+      "side": "baseline",
+      "pair_id": "review-repair-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "review-repair",
+      "input": {
+        "fixture": "tests/test_review_recovery_journey.py",
+        "selector": "test_mechanical_feature_repair_rejoins_exact_pushed_candidate",
+        "expected": "one fenced repair, focused validation, review publication, and retained conflict evidence"
+      },
+      "side": "candidate",
+      "pair_id": "review-repair-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "queued-work-restart",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_validated_commit_is_requeued_once_and_restart_replays_ledger",
+        "expected": "persisted attempt resumes once without losing queue time or duplicating work"
+      },
+      "side": "baseline",
+      "pair_id": "queued-work-restart-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "queued-work-restart",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_validated_commit_is_requeued_once_and_restart_replays_ledger",
+        "expected": "persisted attempt resumes once without losing queue time or duplicating work"
+      },
+      "side": "candidate",
+      "pair_id": "queued-work-restart-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "concurrent-contention",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_concurrent_resume_requests_share_one_mutation_and_kickoff",
+        "expected": "concurrent resume requests share one fenced mutation and kickoff without duplicate work"
+      },
+      "side": "baseline",
+      "pair_id": "concurrent-contention-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    },
+    {
+      "scenario_id": "concurrent-contention",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_concurrent_resume_requests_share_one_mutation_and_kickoff",
+        "expected": "concurrent resume requests share one fenced mutation and kickoff without duplicate work"
+      },
+      "side": "candidate",
+      "pair_id": "concurrent-contention-01",
+      "source_revision": "ee0533064f68d1aa86f628968b6ddbfa6412f1eb",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "Live model and forge delivery authorization unavailable"
+    }
+  ]
+}

@@ -606,6 +606,7 @@
     {"dsl_identifier": "delivery_tests", "semantic_id": "element.container.delivery-tests", "fragment": "model.dsl"},
     {"dsl_identifier": "delivery_scenario", "semantic_id": "element.component.delivery-scenario", "fragment": "model.dsl"},
     {"dsl_identifier": "code_delivery_test", "semantic_id": "element.code.delivery.test", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_delivery_capture", "semantic_id": "element.code.delivery.capture", "fragment": "model.dsl"},
     {"dsl_identifier": "code_delivery_fixture", "semantic_id": "element.code.delivery.fixture", "fragment": "model.dsl"},
     {"dsl_identifier": "code_delivery_http", "semantic_id": "element.code.delivery.http", "fragment": "model.dsl"},
     {"dsl_identifier": "code_delivery_swe", "semantic_id": "element.code.delivery.swe", "fragment": "model.dsl"},

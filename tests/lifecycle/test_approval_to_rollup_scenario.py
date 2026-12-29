@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
 import json
 import subprocess
 import urllib.request
@@ -22,7 +24,8 @@ from cascade import review
 from cascade.review import feature_review_pending
 from cascade.task.worktree import get_task_run
 from cascade.tracking import MergeRequest
-from cascade.watchdog import dispatch_feature, read_events
+from cascade.watchdog import dispatch_feature, dispatch_task, read_events
+from cascade.feature.mint import mint_task
 from cascade.workspace.integration_worktree import integration_worktree_path
 from tests.test_epic_review_state import _green_post_merge_ci
 from tests.lifecycle.scenario import (
@@ -136,7 +139,17 @@ def _close_feature_review_and_rollup(scenario, feature_id: str, forge) -> dict[s
     assert accepted["accepted_merge_sha"] == merge
     assert accepted.get("terminal_disposition") is None
     assert _git(root, "rev-parse", target_branch) == target
-    _assert_rollup_blocked(scenario, feature_id, "intended_target_not_verified")
+    for attempt in range(2):
+        reset_automation_memory()
+        blocker = "accepted_merge_evidence_pending" if attempt else "intended_target_not_verified"
+        _assert_rollup_blocked(scenario, feature_id, blocker)
+        waiting = review.review_record_for_feature(feature_id, root=root)
+        assert waiting["acceptance_wait"] == "verify_epic_integration"
+        assert waiting["accepted_merge_identity"] == accepted["accepted_merge_identity"]
+        if attempt:
+            assert waiting == accepted
+        accepted = waiting
+        assert _git(root, "rev-parse", target_branch) == target
 
     epic_checkout = integration_worktree_path("epic", ids.epic, trunk=root)
     _git(epic_checkout, "merge", "--ff-only", merge)
@@ -211,7 +224,7 @@ def _install_epic_review_observation(monkeypatch, scenario) -> dict[str, dict]:
     return forge
 
 
-def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False) -> None:
+def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, recovery=None, regression=False, war_room=None, work=()) -> None:
     """Replace only the SWE decisions. Use real commits, validation and queued delivery."""
     root = scenario.root
     run = get_task_run(task_id)
@@ -220,6 +233,27 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False) -> 
     def write(path: str, content: str) -> None:
         swe_write(path, content, task_id=task_id, task_run=run, root=root)
 
+    if regression:
+        feature = scenario.ids.feature_gate
+        target = integration_worktree_path("feature", feature, trunk=root)
+        sibling = scenario.ids.task_gate
+        peer_run = get_task_run(sibling)
+        assert peer_run is not None
+        swe_write(
+            "test_sibling.py",
+            "from pathlib import Path\n\n"
+            "def test_compatibility():\n"
+            "    assert not Path('gate.txt').exists() or Path('compat.txt').exists()\n",
+            task_id=sibling, task_run=peer_run, root=root,
+        )
+        peer_head = swe_commit("Require compatible gate output", task_id=sibling, task_run=peer_run, root=root)
+        peer_result = swe_run_tests(task_id=sibling, task_run=peer_run, root=root)
+        assert peer_result["exit_code"] == 0, peer_result
+        on_tests_finished(sibling, peer_result, root=root)
+        assert queued_delivery_evidence(sibling, root=root) == peer_result["final_validation"]
+        validated_peer = peer_result["final_validation"]["deliverable_sha"]
+        assert validated_peer == _git(peer_run.worktree, "rev-parse", "HEAD")
+        assert pending_task_merges(root) == {sibling}
     write(
         f"test_{task_id}.py",
         "from pathlib import Path\n\n"
@@ -240,11 +274,75 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False) -> 
 
     write(rel, task_id + "\n")
     head = swe_commit("Implement the tiny delivery", task_id=task_id, task_run=run, root=root)
+    if recovery:
+        recovery(run, None)
     green = validate()
     assert green["exit_code"] == 0, green
     assert green["final_validation"]["deliverable_sha"] == head
     assert queued_delivery_evidence(task_id, root=root) == green["final_validation"]
     assert task_id in pending_task_merges(root)
+    if recovery:
+        recovery(run, green["final_validation"])
+        head = swe_commit("Include the correction", task_id=task_id, task_run=run, root=root)
+        replacement = validate()
+        assert replacement["exit_code"] == 0, replacement
+        assert replacement["final_validation"]["deliverable_sha"] == head
+        assert head != green["final_validation"]["deliverable_sha"]
+        assert queued_delivery_evidence(task_id, root=root) == replacement["final_validation"]
+    if regression:
+        assert pending_task_merges(root) == {sibling, task_id}
+        assert delivery_evidence_is_current(sibling, peer_result["final_validation"], root=root)
+        advance_work(root)
+        assert read_doc(sibling, root=root).meta.status == "completed"
+        assert execution_view(sibling, root=root)["outcome"] == "succeeded"
+        assert _git(target, "show", "HEAD:test_sibling.py") == _git(root, "show", f"{validated_peer}:test_sibling.py")
+        assert _git(root, "show", f"{peer_head}:test_sibling.py") == _git(root, "show", f"{validated_peer}:test_sibling.py")
+        base = _git(target, "rev-parse", "HEAD")
+        assert green["final_validation"]["feature_base_sha"] != base
+        counts = [spy.call_count for spy in work]
+        for _ in range(2):
+            reset_automation_memory()
+            advance_work(root)
+            assert _git(target, "rev-parse", "HEAD") == base
+            assert task_id not in pending_task_merges(root)
+            assert not review.review_record_for_feature(feature, root=root)
+            events, _ = read_events(task_id, 0, root=root)
+            requests = [event.payload for event in events if event.type == "TaskValidationRetryRequested"]
+            assert len(requests) == 1
+            request = requests[0]
+            assert request["reason"] == "delivery_heads_moved"
+            assert request["stale_validation"] == green["final_validation"]
+            assert request["replacement_pair"]["feature_base_sha"] == base
+            assert request["replacement_pair"]["deliverable_sha"] == _git(run.worktree, "rev-parse", "HEAD")
+            assert "swe_run_tests" in request["instruction"]
+            assert execution_view(task_id, root=root)["phase"] == "queued"
+            with urllib.request.urlopen(f"{war_room.base_url}/api/board", timeout=30) as response:
+                rows = json.load(response)["tasks"]["2_active"]
+            row = next(item for item in rows if item["id"] == task_id)
+            assert row["delivery_review"]["owner"] == request["task_id"] == task_id
+            assert row["delivery_review"]["validation"] == request["stale_validation"]
+            assert row["recovery"]["reason"] == "in_progress"
+            assert row["recovery"]["next_safe_step"] == "Wait for the original execution path to report progress."
+            assert row["delivery_review"]["action"]["attempt_count"] == 0
+            assert [spy.call_count for spy in work] == counts
+            assert row["execution"]["phase"] == "queued"
+            assert not row["delivery_review"]["queued"]
+            assert task_dispatched_count(task_id, root=root) == 1
+        failed = validate()
+        assert failed["exit_code"] == 1 and "test_compatibility" in failed["output"], failed
+        assert failed["final_validation"] == request["replacement_pair"]
+        assert not (run.worktree / "compat.txt").exists()
+        assert (run.worktree / "gate.txt").read_text().strip() == task_id
+        assert task_id not in pending_task_merges(root)
+        assert _git(target, "rev-parse", "HEAD") == base
+        write("compat.txt", "compatible\n")
+        corrected = swe_commit("Support sibling contract", task_id=task_id, task_run=run, root=root)
+        receipt = validate()["final_validation"]
+        assert receipt["deliverable_sha"] == corrected
+        assert receipt["feature_base_sha"] == base
+        assert queued_delivery_evidence(task_id, root=root) == receipt
+        reset_automation_memory()
+        assert pending_task_merges(root) == {task_id}
     if replay:
         checkout = run.worktree
         parent = _git(checkout, "rev-parse", "HEAD^")
@@ -269,17 +367,24 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False) -> 
         reset_automation_memory()
         assert queued_delivery_evidence(task_id, root=root) == green["final_validation"]
         assert pending_task_merges(root) == {task_id}
+    if regression or recovery:
+        merge_calls = work[1].call_count
     advance_work(root)
+    if regression or recovery:
+        assert work[1].call_count == merge_calls + 1
     assert task_id not in pending_task_merges(root)
     assert read_doc(task_id, root=root).meta.status == "completed"
     assert execution_view(task_id, root=root)["outcome"] == "succeeded"
 
 
+@pytest.mark.parametrize("mode", ["control", "restart-after-edit", "integration-regression"])
 def test_lifecycle_approval_to_rollup_system_scenario(
     lifecycle_scenario,
     lifecycle_war_room,
+    mode,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    late_edit = mode == "restart-after-edit"
     scenario = lifecycle_scenario
     ids = scenario.ids
     root = scenario.root
@@ -309,8 +414,88 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert ids.feature_gate in active_feature_ids
     assert ids.feature_follow in backlog_feature_ids
 
-    # Task merge opens review; terminal feature rollup stays blocked on the open MR.
-    _scripted_swe(scenario, ids.task_gate, rel="gate.txt", replay=True)
+    from cascade import task_rollup
+    from cascade.task import execution
+    from cascade.workspace import kickoff
+    from cascade.workspace.c4_render import C4ArtifactRenderer
+
+    work = []
+    for module, name in (
+        (execution, "validation_activity"),
+        (task_rollup, "_resume_queued_merge"),
+        (kickoff, "kickoff_turn"),
+    ):
+        spy = Mock(wraps=getattr(module, name))
+        monkeypatch.setattr(module, name, spy)
+        work.append(spy)
+
+    # Preserve method binding while observing real renderer submissions.
+    submit = C4ArtifactRenderer.submit
+    renders = Mock()
+
+    def observe_submit(renderer, *args, **kwargs):
+        renders()
+        return submit(renderer, *args, **kwargs)
+
+    monkeypatch.setattr(C4ArtifactRenderer, "submit", observe_submit)
+    work.append(renders)
+
+    # Check both a committed but untested head and edits outside a green receipt.
+    def check_validation_gate(run, evidence):
+        task = ids.task_gate
+        branch = f"feat/{ids.feature_gate}"
+        base = _git(root, "rev-parse", branch)
+        if evidence:
+            (run.worktree / "correction.txt").write_text("reviewed correction\n")
+            assert not delivery_evidence_is_current(task, evidence, root=root)
+        counts = [spy.call_count for spy in work]
+        for _ in range(2):
+            reset_automation_memory()
+            advance_work(root)
+            assert _git(root, "rev-parse", branch) == base
+            assert task not in pending_task_merges(root)
+            assert task_dispatched_count(task, root=root) == 1
+            assert not review.review_record_for_feature(ids.feature_gate, root=root)
+            with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board", timeout=30) as response:
+                rows = json.load(response)["tasks"]["2_active"]
+            row = next(item for item in rows if item["id"] == task)
+            assert row["execution"]["phase"] == execution_view(task, root=root)["phase"]
+            assert row["delivery_review"]["owner"] == task
+            assert not row["delivery_review"]["queued"]
+            assert [spy.call_count for spy in work] == counts
+            if evidence:
+                assert row["execution"]["phase"] == "queued"
+                events, _ = read_events(task, 0, root=root)
+                retries = [event.payload for event in events if event.type == "TaskValidationRetryRequested"]
+                assert len(retries) == 1
+                assert retries[0]["task_id"] == row["delivery_review"]["owner"] == task
+                assert row["recovery"]["reason"] == "in_progress"
+                assert row["recovery"]["next_safe_step"] == "Wait for the original execution path to report progress."
+                assert row["delivery_review"]["action"]["attempt_count"] == 0
+                assert retries[0]["reason"] == "uncommitted_delivery"
+                assert "rerun supervised tests" in retries[0]["instruction"]
+                assert row["recovery"]["action"] == "none"
+                assert row["recovery"]["attempt_count"] == 1
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            assert list(pool.map(reconcile_approval_dispatch, [root, root])) == [
+                {"features": [], "tasks": []}
+            ] * 2
+        assert task_dispatched_count(ids.task_follow, root=root) == 0
+
+    gate_task = ids.task_gate
+    if mode == "integration-regression":
+        gate_task = mint_task("Implement gate output", feature_id=ids.feature_gate, root=root)
+        result = dispatch_task(gate_task, "human", root=root)
+        assert result.ok, result.reason
+    _scripted_swe(
+        scenario, gate_task, rel="gate.txt", replay=mode == "control",
+        regression=mode == "integration-regression", war_room=lifecycle_war_room, work=work,
+        recovery=check_validation_gate if late_edit else None,
+    )
+    if mode == "integration-regression":
+        assert _git(root, "show", f"feat/{ids.feature_gate}:compat.txt") == "compatible"
+    if late_edit:
+        assert _git(root, "show", f"feat/{ids.feature_gate}:correction.txt") == "reviewed correction"
     reconcile_completion_with_prompts(root=root)
     gate = read_doc(ids.feature_gate, root=root)
     assert gate.meta.status == "completed"
@@ -358,15 +543,18 @@ def test_lifecycle_approval_to_rollup_system_scenario(
     assert _git(root, "rev-parse", "main") == _git(root, "rev-parse", "origin/main")
     with urllib.request.urlopen(f"{lifecycle_war_room.base_url}/api/board", timeout=30) as response:
         final = json.load(response)
+    completed_tasks = {ids.task_gate, ids.task_follow}
+    if mode == "integration-regression":
+        completed_tasks.add(gate_task)
     for tier, expected in (
         ("epics", {ids.epic}),
         ("features", {ids.feature_gate, ids.feature_follow}),
-        ("tasks", {ids.task_gate, ids.task_follow}),
+        ("tasks", completed_tasks),
     ):
         assert {row["id"] for row in final[tier]["3_completed"]} == expected
         assert not final[tier]["2_active"]
     for name, task in (("gate", ids.task_gate), ("follow", ids.task_follow)):
-        assert _git(root, "show", f"main:{name}.txt") == task
+        assert _git(root, "show", f"main:{name}.txt") == (gate_task if name == "gate" else task)
 
     # Simulated restart: reconciliation stays idempotent.
     reset_automation_memory()
