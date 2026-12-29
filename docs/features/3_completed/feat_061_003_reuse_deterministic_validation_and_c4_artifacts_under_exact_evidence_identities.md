@@ -2,7 +2,7 @@
 id: feat_061_003
 title: Reuse deterministic validation and C4 artifacts under exact evidence identities
 tier: feature
-status: active
+status: completed
 parent: epic_061
 children:
 - task_061_003_001
@@ -21,7 +21,7 @@ owners:
 skills: []
 parent_rev: 6b8a05e348f5d35a44c3d9cb3be9a76ac22fb650
 created: '2026-12-27'
-updated: '2026-12-28'
+updated: '2026-12-29'
 provider: codex
 flex_mode: false
 models:
