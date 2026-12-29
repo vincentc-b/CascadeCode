@@ -2,7 +2,7 @@
 id: epic_061
 title: Task execution and delivery performance improvements
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_061_001
