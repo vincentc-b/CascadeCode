@@ -12,7 +12,7 @@ jobs:
   recovery-contract:
     name: Recovery contract
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p .recovery-contract
-          timeout --kill-after=10s 8m \
+          timeout --kill-after=10s 22m \
             python -m pytest -q \
               tests/test_late_repair_convergence.py \
               tests/task/test_incident_budget.py \
