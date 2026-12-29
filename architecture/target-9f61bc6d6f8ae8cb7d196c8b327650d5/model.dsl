@@ -76,7 +76,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/epic/DESIGN.md"
             }
         }
-        feature_team = component "Feature team" "Persistent lead and architect turns for Task planning and integration." "cascade.feature.graph" {
+        feature_team = component "Feature team" "Persistent lead and architect turns for Task planning, receipt-aware integration and Feature publication." "cascade.feature.graph" {
             properties {
                 "cascade.semanticId" "element.component.feature-team"
                 "cascade.designPath" "cascade/feature/DESIGN.md"
@@ -11785,7 +11785,7 @@ agent_dispatch_epic_tool = agent_component -> epic_team "Invokes the registered 
     }
 }
 
-task_reports_feature_delivery = task_team -> feature_team "Binds validated implementation and verifier delivery to the live repair generation" {
+task_reports_feature_delivery = task_team -> feature_team "Hands off validated Task delivery; repair deliveries also bind the live repair generation" {
     properties {
         "cascade.semanticId" "relationship.task-reports-feature-delivery"
     }
