@@ -1959,6 +1959,11 @@ Verification uses the actual [responsive layout tests](../../tests/war_room/test
 [provider dialog tests](../../tests/war_room/test_provider_recovery_dialog_ui.py),
 [plan tests](../../tests/war_room/test_plan_viewer.py) and
 [architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py).
+Read-only architecture navigation cases share one pinned repository, server
+and cold render per pytest worker. Each case opens a fresh Chromium context.
+Source coverage checks every symbol and parses each Python file once per
+workspace. Count the shared cold time once when measuring the suite. Journeys
+that change revisions or repository layout keep separate repositories.
 
 ## Attempt timing on the Task board
 

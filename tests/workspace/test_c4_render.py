@@ -244,10 +244,17 @@ def _assert_cascade_view_coverage(semantic_workspace: Path) -> None:
             covered.add(item["id"])
     assert covered == code_nodes.keys()
 
+    # Check every symbol, parsing each source once per rendered workspace.
+    by_path = {}
     for node in code_nodes.values():
         path = _REPOSITORY_ROOT / node["properties"]["cascade.sourcePath"]
-        symbol = node["properties"]["cascade.sourceSymbol"]
-        assert _declaration_kind(path, symbol) == node["metadata"], (path, symbol)
+        by_path.setdefault(path, []).append(node)
+    for path, nodes in by_path.items():
+        source = path.read_text()
+        module = ast.parse(source) if path.suffix == ".py" else None
+        for node in nodes:
+            symbol = node["properties"]["cascade.sourceSymbol"]
+            assert _declaration_kind(path, symbol, source, module) == node["metadata"], (path, symbol)
 
 
 def test_cache_identity_changes_with_binding_adapter_bytes(
@@ -263,15 +270,13 @@ def test_cache_identity_changes_with_binding_adapter_bytes(
     assert c4_render._cache_key(closure.digest, settings) != original
 
 
-def _declaration_kind(path: Path, symbol: str) -> str:
-    source = path.read_text()
+def _declaration_kind(path: Path, symbol: str, source: str, module: ast.Module | None) -> str:
     if path.suffix == ".js":
         matches = re.findall(rf"^\s*(?:async\s+)?function\s+{re.escape(symbol)}\s*\(", source, re.M)
         assert len(matches) == 1, (path, symbol)
         return "Function"
 
-    assert path.suffix == ".py", path
-    module = ast.parse(source)
+    assert module is not None, path
     declaration = module
     for name in symbol.split("."):
         matches = [item for item in declaration.body if getattr(item, "name", None) == name]
