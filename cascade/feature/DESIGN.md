@@ -4,7 +4,10 @@ Purpose: run the persistent tactical team that decomposes Features, responds to 
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
 
-Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
+The native [`cascade-feature-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view binds [`boot_feature`](boot.py) and [`mint_task`](mint.py) to their
+source declarations under the Feature team component. Its source paths and
+declaration kinds are recorded in the [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl).
 
 
 
@@ -109,6 +112,64 @@ not bypass those gates.
 
 Verification: [dirty-target handoff regression](../../tests/task/test_delivery_blocker_validation.py)
 and [parent-turn yield](../../tests/feature/test_delivery_yield_guidance.py).
+
+### Task receipts and publication boundary
+
+[`publication_task_receipts`](../task/action_recovery.py) reads completed queued
+merge evidence under the Task lifecycle lock. Each existing receipt identifies
+the Task, its validated deliverable commit and the Feature base. The [Boss
+merge](../boss/merge.py) checks lifecycle and architecture gates before merging
+the Task into its owning Feature branch. An unavailable receipt or dirty owner
+checkout is a delivery prerequisite; a timer or display row cannot fill it.
+
+[`prepare_feature_publication`](publication.py) collects completed children and
+constructs Task-shaped publication history. [`validate_feature_publication`](publication.py)
+checks the clean source, unique Task trailers, expected child set and stable
+source/base refs. The [review publisher](../review.py) owns the forge generation;
+[`materialize_exact_merge_candidate`](../review_validation.py) and
+[`validate_exact_merge_candidate`](../review_validation.py) provide the exact
+source/target check for an admitted repair. The current queued merge receipt
+contains no criterion-to-result map. These checks establish their own delivery
+and publication boundaries, without representing a separate assessment of the
+combined Feature behavior.
+
+The [Lead review guidance](README.md) applies the delegated ownership boundary
+to interactions in the combined diff: return a concrete contract failure to
+its Task owner, then inspect the correction with current validation evidence.
+The [real-Git candidate regression](../../tests/test_review_publication_safeguards.py)
+(`test_exact_candidate_real_git_red_then_equal_size_same_second_green`) shows
+why a source-only passing check can miss a consumer contract on the target,
+and binds the corrected result to the new source/target pair. The
+[review-generation regressions](../../tests/feature/test_review_generations.py)
+cover original open-review refresh, idempotent replay and refusal when source,
+target or review identity changes. These are evidence for existing validation
+and publication boundaries; behavioral judgment belongs to the Feature team.
+
+```mermaid
+sequenceDiagram
+    participant T as Task action ledger
+    participant B as Boss merge
+    participant F as Feature publication
+    participant R as Review registry
+    T->>B: Completed queued merge identity
+    B->>F: Integrate validated Task into owned branch
+    F->>F: Check clean Task-shaped history and stable refs
+    F->>R: Publish or refresh exact review generation
+    alt Missing receipt, dirty checkout or moved ref
+        B-->>T: Retain original owner prerequisite
+        F-->>R: Refuse publication; retain review identity
+    end
+    Note over T,R: Restart rereads the ledger, branch heads and review generation
+```
+
+The local repository stores the Task action ledger and review registry; the
+Feature graph checkpoint stores turn context, not acceptance authority. The
+`cascade-team-components`, `cascade-feature-code`, `cascade-task-code` and
+`cascade-teams-code` views in the [C4 source](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+trace these entry points. [Task delivery tests](../../tests/task/test_delivery_blocker_validation.py),
+[publication tests](../../tests/feature/test_publication.py) and [review
+publication safeguards](../../tests/test_review_publication_safeguards.py)
+exercise the current gates.
 
 ## Generation-bound late repair
 
@@ -410,10 +471,15 @@ its existing terminal incident postcheck after retirement. Feature recovery
 cannot clear the shared incident or substitute an older accepted review generation.
 [`retry_task`](recovery.py) does not own a parallel dependency decision. It
 claims an eligible retry and calls canonical Task dispatch, which rechecks the
-current delivery projection for every Feature dependency. Closed-unverified,
+current attempt identity (defaulting legacy projections to the original zero
+attempt) and delivery projection for every Feature dependency. Closed-unverified,
 missing, stale-generation and wrong-target evidence therefore retain the
 blocked Task and its recovery history; verified intended-target integration
-continues through the ordinary one-execution admission gates.
+continues through the ordinary one-execution admission gates. The canonical
+dispatcher also retains the original Task while owner architecture and operator
+scope authority are stale. Those waits do not call provider admission; once both
+authorities are current, the same Task reaches provider and checkout gates on
+the first eligible sweep.
 Both entries appear in `cascade-feature-code`, linked from the scoped registry.
 The [Boss closeout](../boss/DESIGN.md#delivery-and-closeout) and
 [Workspace ownership](../workspace/DESIGN.md#work-ownership-and-retirement)
@@ -668,8 +734,12 @@ unstarted Tasks, dirty checkout preservation and restart after admission.
 ## Retired Tasks in Feature publication
 
 [Feature publication](publication.py) selects implementation commits from
-completed Tasks. It keeps cancelled Tasks as board history after the shared
-[Boss child closeout proof](../boss/DESIGN.md#child-completion-evidence) passes.
+completed Tasks. It keeps cancelled Tasks as board history after either the
+operator closeout proof or the shared automatic
+[`review_limit_replacement_satisfies_closeout`](../review_limit_replacement.py)
+proof passes against the pinned Feature-owner revision. The automatic route
+omits only the cancelled original from expected Task commits; its exact completed
+replacement remains required in the publication history.
 The normalized review keeps the exact board tree. Before replacing the
 unpublished branch tail, [Board](../cancellation_feedback.py) pins the former
 commit for each scoped cancellation whose admission could otherwise lose Git
@@ -678,7 +748,7 @@ The pin preserves replacement merge ancestry when the replaced branch tail
 contains the independently accepted Task delivery.
 [Publication tests](../../tests/feature/test_publication.py) verify the retained
 record and the delivered Task trailers. `cascade-feature-code` links Feature
-publication to the proof and the Git provenance pin.
+publication selection to both retirement proofs and the Git provenance pin.
 
 An unpublished Feature branch can have a remote checkpoint containing ordinary
 Task commits, their merge commits, and lifecycle changes. If the checkpoint

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "sign_offs": [
+    {
+      "role": "epic_architect",
+      "plan_revision": "e179f39731b9426048655eae073a6b7a8e48493c",
+      "signed_at": "2026-12-27T03:08:18.596725+00:00",
+      "evidence_snapshot_id": "evidence_bc7a6da264474243baa8649ffdb7117a",
+      "architecture_review_unit_id": "architecture-review-cd50a5964d68bfa5d8c97b474bf55306bd3a98c8deb31d253083943dd2a51339"
+    },
+    {
+      "role": "epic_manager",
+      "plan_revision": "e179f39731b9426048655eae073a6b7a8e48493c",
+      "signed_at": "2026-12-27T03:10:31.462228+00:00",
+      "evidence_snapshot_id": "evidence_32334a37242f436b9f511ea8c8b16635",
+      "architecture_review_unit_id": "architecture-review-cd50a5964d68bfa5d8c97b474bf55306bd3a98c8deb31d253083943dd2a51339"
+    }
+  ]
+}

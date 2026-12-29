@@ -59,7 +59,9 @@ def augment_swe_prompt_with_work_context(task_id: str, prompt: str, *, root: Pat
         "You MUST call Cascade's "
         "swe_run_tests tool with the scoped test command before finishing; tests run "
         "only through a native shell do not satisfy the supervised merge gate. Do not "
-        "merely summarize the plan or report completion.",
+        "merely summarize the plan or report completion. In the final handoff, concisely "
+        "state the tested change, validation outcome, and any relevant limitations so the "
+        "Architect can review the delivered commit.",
         f"--- Task plan: {task.meta.id} ({task.meta.title}) ---\n{task.body}",
     ]
     if task.meta.parent:
@@ -284,6 +286,8 @@ async def run_swe_turn(
             provider=provider,
             model_id=model_id,
             root=repo,
+            reasoning_level=reasoning_level,
+            flex_mode=flex_mode,
         ):
             role_result = await invoke(turn)
     except TurnCancelledForDrain:

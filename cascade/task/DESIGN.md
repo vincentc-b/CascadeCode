@@ -23,6 +23,186 @@ ledger compact. A board read passes its existing execution and action snapshots
 to [recovery_status](../feature/recovery.py). Dispatch and recovery commands
 reread authority. See the [execution tests](../../tests/task/test_execution.py).
 
+### Exact deterministic validation reuse
+
+**REQ-TASK-VALIDATION-REUSE-001**. [`swe_run_tests`](git_tools.py) may reuse only
+a complete passing result whose versioned identity exactly matches the current
+Task id, clean committed source commit and tree, required Feature base, full
+argv and selected scope, effective validation configuration and reuse policy,
+the effective Python interpreter bytes behind either a Python command or
+console-script shebang, bounded dependency manifests, the complete standard
+library, and the admitted pytest dependency graph. The runner does not infer
+dependency closure from source syntax because Python call bindings are dynamic.
+It requires complete installed-distribution manifests and records each package
+content identity with live size and filesystem change identity. The standard
+library is bound by the installed Conda package manifest when present, with a
+bounded byte-hash fallback for other interpreters. Missing manifests or members,
+unavailable roots, external `PYTHONPATH` entries, and file/byte bound violations
+make the identity unprovable and force ordinary physical execution without a
+reusable receipt. All environment names and values are represented by a digest
+rather than storing values as secrets. A dirty or absent deliverable never
+receives a `final_validation` pair from reuse.
+
+An eligible physical pytest process loads the source-pinned
+[`validation_runtime`](validation_runtime.py) observer as `sitecustomize` during
+interpreter startup, before pytest configuration and test collection. Python
+bytecode is redirected to the per-run observer directory so ambient `.pyc`
+files cannot become unproved inputs.
+The irreversible, bounded audit hook and terminal module inventory report every
+import origin, readable filesystem input, and filesystem-backed compile or exec
+code origin observed in the pytest process without relying on filename suffixes.
+Worktree paths are compared with the exact blob in the admitted commit. Ignored
+or untracked code or data inputs, code loaded outside ordinary imports, and
+symlinks that escape the worktree therefore make the run
+ineligible. The same hook marks process
+creation, system execution, fork, spawn, and exec boundaries ineligible because
+the parent cannot prove descendant imports or executable behavior; it never
+infers that behavior from the parent's inventory. The physical result remains
+available, but a later request must run again. Other origins are compared with
+the complete standard library, frozen pytest
+distribution set, and runner-owned observer directory. A test-added path,
+auto-loaded plugin, dynamically selected package, missing observation, or other
+origin outside that boundary leaves the public green result intact but settles
+the operation as ineligible. It cannot become a reusable pass or consume the
+orphan/failure retry allowance. This runtime proof catches alias assignment and
+other dynamic imports without maintaining a source-syntax exception list.
+
+[`_validation_identity`](git_tools.py) recomputes every input before admission.
+The `[validation]` configuration may set `reuse = false` or
+`mandatory_fresh = true` for every command, list exact argv arrays in
+`mandatory_fresh_commands`, or list matching argv members in
+`mandatory_fresh_scopes`. Mandatory-fresh requests execute physically and do
+not consult or create reusable receipts. The ordinary result shape and exact
+Task/Feature final-validation pair are unchanged on a warm hit. Admission and
+join recheck that the stored pair exactly equals the identity's Task id, source
+commit and Feature base; a corrupt or mismatched green row is not reusable.
+
+**REQ-TASK-VALIDATION-REUSE-002**.
+[`admit_validation_operation`](execution.py) serializes receipt decisions with
+the Task lifecycle lock. It stores the complete JSON-safe identity beside its
+fingerprint in the existing execution ledger, joins a simultaneous live exact
+operation, admits changed material separately, and retains at most 32 receipts.
+A dead owner becomes an interrupted receipt before the existing three-attempt
+validation limit admits recovery. [`settle_validation_operation`](execution.py)
+uses atomic replacement and accepts only the reserved live operation. A failed,
+partial, timed-out, interrupted, malformed or late result cannot become a
+reusable pass. Restart rereads the same ledger; no process-local cache grants
+authority.
+
+**DEC-TASK-VALIDATION-REUSE-001**. Keep deterministic reuse at the supervised
+Task runner and execution-ledger boundary. Review-validation receipts, required
+forge checks and independent acceptance retain their separate identities and
+coverage classes. This avoids a general cache service and keeps final delivery
+authority at the existing clean-head pair.
+
+```mermaid
+flowchart TD
+    R[Supervised request] --> I[Recompute current identity and clean head pair]
+    I -->|unknown, dirty, or mandatory fresh| P[Run physical command]
+    I -->|exact settled pass| H[Return stored ordinary result]
+    I -->|same live operation| J[Join and read terminal result]
+    I -->|changed or absent| A[Atomically reserve operation]
+    A --> P
+    P --> S{Complete green, current pair, all observed file inputs pinned, and no child execution?}
+    S -->|yes| G[Atomically settle reusable pass]
+    S -->|unknown input or process boundary| U[Settle ineligible; future calls run physically]
+    S -->|non-green| F[Settle failed, timed out, or interrupted]
+    J --> S2{Terminal receipt complete?}
+    S2 -->|yes| H
+    S2 -->|no| X[Return refusal or non-green result]
+```
+
+On restart, a settled exact pass follows `I → H`. A running receipt with a dead
+owner follows `I → A → P` within the bounded attempt policy; its abandoned row
+cannot be inferred green. Focused verification is in
+[`test_validation_reuse.py`](../../tests/task/test_validation_reuse.py), with
+the established public runner and activity behavior retained by
+[`test_git_tools.py`](../../tests/task/test_git_tools.py) and
+[`test_execution.py`](../../tests/task/test_execution.py). The native
+[`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view links identity, admission and settlement to their real declarations.
+
+## Attempt journey observations
+
+**REQ-TASK-JOURNEY-001**. Each dispatched execution receives an opaque
+`attempt_id` in addition to its monotonic attempt number. The execution ledger
+retains at most 64 stage observations for the current attempt, 16 dispatch
+observations and 16 completed attempt snapshots. The bounded detail reserves the
+first observation for every stage reached and maintains one count/quality/overlap
+summary per stage, so a long tool sequence cannot erase eligibility, queue,
+session or provider evidence. The summaries are not added across overlap groups
+or treated as elapsed journey time. An observation names its source, measured/estimated/unknown
+quality, overlap group and elapsed time when known. Optional reason, owner,
+next-action and configuration fingerprint fields are short strings; prompts,
+command output, credentials and arbitrary provider payloads are not accepted.
+
+[`record_stage_observation`](execution.py) checks both the attempt number and
+opaque identity before appending. This makes delayed provider, session, command
+or validator completions harmless after redispatch. [`stage_activity`](execution.py)
+uses a process-local monotonic clock and never reconstructs a monotonic start
+after restart. Historical or sessionless evidence with no valid endpoint is
+`unknown`, not zero. The legacy session and validation aggregates remain for
+existing consumers, while stage rows carry overlap provenance so they are not
+summed as independent elapsed time.
+
+[`journey_observations_enabled`](execution.py) is the narrow measurement
+boundary. Journey observation is enabled by default and by the explicit
+`CASCADE_TASK_JOURNEY_OBSERVATIONS=enabled` value. The explicit `disabled`
+value suppresses additive dispatch, provider, tool/wrapper, validation-stage,
+Git, review/merge and render observation work. It does not suppress the tool or
+provider call, lifecycle and validation state, authorization checks, delivery
+handoff, or immutable attempt fencing. Re-enabling observation after restart
+therefore still rejects a completion carrying an earlier attempt identity.
+
+[`invoke_tool`](graph.py) measures the registered tool call and its graph
+checkpoint/message persistence separately. [`record_tool_observations`](execution.py)
+attempt-fences both intervals and appends them in one ledger write. Provider
+callbacks that report only completion retain an explicit
+`provider_reported_completion_without_timing` unknown instead of inventing a
+duration. Entering `awaiting_merge` starts review/merge wait evidence and reads
+the bounded scheduler ledger once. A completed receipt owned by the current Task
+attempt supplies estimated scheduler turnaround because its creation-to-terminal
+interval may include queue wait. An active receipt remains unknown and is
+reconciled in place after the scheduler durably records completion; scheduler
+startup retries a missed callback. [`reconcile_render_completion`](execution.py)
+requires the recorded operation fingerprint and attempt identity, including for
+a terminal attempt archived before redispatch. It adjusts only the changed render
+quality summary so aggregate counts remain authoritative when bounded detail has
+been evicted. Task board projections remain read-only. A Task with no receipt is
+explicitly `task_did_not_request_render`. The matched `short-clean`
+scenario in
+[`scenario-manifest.json`](../../docs/task_artifacts/task_061_001_001/scenario-manifest.json)
+owns candidate overhead measurement. An isolated ledger-write microbenchmark
+does not substitute for that matched delivery comparison.
+
+**DEC-TASK-JOURNEY-001**. The lifecycle-root execution ledger remains the only
+attempt authority. Successful dispatch promotes the latest bounded eligibility
+observation into the new attempt; refusals do not create an attempt. Provider
+turn, provider-wait, tool completion and validation observations use the same
+writer. Current and prior attempts remain distinct across validation retry,
+stall recovery and full redispatch.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Refused: eligibility refusal
+    [*] --> Queued: eligible dispatch creates attempt_id
+    Queued --> Running
+    Running --> Running: bounded session/provider/tool/validation rows when enabled
+    Running --> Running: delivery without additive rows when disabled
+    Running --> Queued: same-attempt recovery
+    Running --> Terminal: completion or failure
+    Terminal --> Queued: redispatch creates a new attempt_id
+    Running --> Running: late completion rejected when identity differs
+```
+
+Verification: [attempt journey tests](../../tests/task/test_execution.py) and
+[graph integration tests](../../tests/task/test_graph.py) cover normal,
+interrupted, retried, sessionless, tool/persistence, long-tool-history,
+receipt/no-render, terminal restart reconciliation and late-completion paths. The native
+[`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view links the measurement setting, dispatch, general stage and batched tool
+writers to their real source declarations.
+
 ## Dispatch blockers
 
 
@@ -507,7 +687,20 @@ uses branch synchronization before
 [_request_delivery_revalidation](../task_rollup.py) withdraws stale scheduling,
 records the replacement pair, and queues the original Task for supervised final
 validation. The old validation and every action attempt remain in the ledger;
-only a later green result may replace the current queue evidence.
+only a later green result may replace the current queue evidence. The retry
+event precedes the queued execution projection. If execution stops between
+those durable writes, replay of the exact replacement pair restores the queued
+phase without appending another event or consuming an action attempt, then
+withdraws the stale merge schedule.
+On successful resume, `_resume_queued_merge` retains the parent identity read
+before the lifecycle move and records source/target metadata from the queued
+validation receipt. It does not reopen the Task through a request-local board
+snapshot that can still name the pre-move active path. Blocker reconciliation
+uses that retained parent and skips a post-move Task read when the parent has no
+matching delivery blocker. If a stale snapshot prevents matching-blocker cleanup
+after the durable merge, the ordinary Watchdog health sweep replays that
+independent cleanup without replaying the action. Boss separately synchronizes
+an intentional physical trunk copy after the authoritative owner card completes.
 Before Git integration, [merge_task_branch](../boss/merge.py) rechecks the
 canonical merged-board Feature and requires its exact active column. This keeps a
 historical product-side document in a split project from authorizing delivery
@@ -521,7 +714,9 @@ flowchart LR
     Sync -->|refused| Retain[Retain checkout, action and old evidence]
     Sync -->|clean| Retry[Queue exact replacement pair for supervised tests]
     Retry -->|green| Queue
-    Retry -->|red or interrupted| Retain
+    Retry -->|red| Retain
+    Retry -->|interrupted after event| Replay[Restore queued execution phase]
+    Replay --> Retry
 ```
 
 The [team delivery check](../watchdog/DESIGN.md#periodic-team-delivery-observation)
@@ -668,7 +863,39 @@ the first observation of that blocker. This measures only the observed wait.
 The [SWE session](../workspace/in_flight_turn_watchdog.py) includes tool calls.
 A matching context exit records elapsed time and count on the existing
 cleanup write. Missing or interrupted contexts cannot prove a full session.
+The session entry also persists a bounded provider-configuration fingerprint
+over the selected provider, model, reasoning level and Flex mode. This supports
+provider grouping but cannot establish timing comparability by itself: matched
+statistics additionally require an explicit scenario, input and environment
+identity. Historical attempts without that identity remain inspectable with
+unknown comparability. A repair turn that changes provider configuration within
+one attempt is labeled mixed instead of replacing the original fingerprint.
+
+The lifecycle root's `.cascade/executions.json` is the attempt ledger.
+[`mark_queued`](execution.py), [`mark_running`](execution.py), validation
+activity and [`execution_views`](execution.py) preserve attempt numbers and
+bounded history across a fresh dispatch. The [supervisor dispatch](../watchdog/dispatch.py)
+owns eligibility and pre-dispatch refusal; the Task ledger owns observed
+execution intervals. A restart reads the persisted record and rechecks its
+owner before a late completion can update it. Durations from different clocks
+or overlapping stages are independent observations, not additive parts of a
+wall-clock total. The `cascade-task-code` view in the [architecture model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links these entry points to the Task component.
+
+Render evidence uses the scheduler operation identity as its restart-stable
+fingerprint. A pending receipt is retained as unknown and reconciled in place
+when that same operation reaches a terminal status, preserving one observation
+and one aggregate count across process restarts. The interval from scheduler
+creation to terminal update is estimated scheduler turnaround because it may
+include queue wait; it is not represented as measured renderer execution.
 
 ## Stack publication recovery
 
 [publication_task_receipts](action_recovery.py) reads queued merge final validation under one lifecycle lock in cascade-task-code. A completed queued merge must supply exactly its Task ID, deliverable SHA and Feature base SHA. Missing or malformed evidence rejects the entire batch without changing attempts or rearming delivery. [reconcile_completed_task_delivery](action_recovery.py) retains the queue metadata and attempts when closing an obsolete blocker.
+
+The queued merge action is the persistent handoff to the owning Feature; its
+final validation pair is not a record of which Task acceptance criteria passed.
+[`swe_run_tests`](git_tools.py) binds supervised checks to committed source and
+base before the delivery handoff. Restart reads the original action and its
+unchanged evidence under the lifecycle lock. The [Feature publication boundary](../feature/DESIGN.md#task-receipts-and-publication-boundary)
+consumes this identity and checks the integrated branch separately.

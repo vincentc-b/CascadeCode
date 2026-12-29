@@ -98,6 +98,87 @@ Verification locations: [Epic dependency tests](tests/epic/) and [War Room depen
 
 ### Feature delivery and automation
 
+#### Delivery evidence boundaries
+
+`REQ-ROOT-DELIVERY-001` — Task admission, committed validation, integration,
+Feature review and publication each require evidence for their own boundary.
+An execution timer, a blocked admission record, a rendered architecture artifact
+or a War Room summary does not grant the next boundary's authority. A resumed
+operation checks its current owner, source and target revisions, policy and
+required acceptance evidence before advancing. The [shared delivery contract](cascade/DESIGN.md#delivery-and-review-boundaries)
+owns review interfaces; [Task](cascade/task/DESIGN.md#durable-delivery-collaborators),
+[Watchdog](cascade/watchdog/DESIGN.md#task-planning-evidence-recovery),
+[Feature](cascade/feature/DESIGN.md#delegated-task-delivery-ownership) and
+[Workspace](cascade/workspace/DESIGN.md#c4-code-model-and-rendering-contract)
+own their local evidence and failure gates.
+
+`DEC-ROOT-DELIVERY-001` — Keep execution and recovery receipts in the existing
+repository-owned ledgers and checkpoints. The supervisor remains the admission
+and restart owner; the War Room reads canonical projections. This gives one
+authoritative path for replay while retaining the existing Git, forge and local
+renderer boundaries. The [landscape, context, container, supervisor and team views](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show those boundaries. Their focused `cascade-watchdog-code`,
+`cascade-task-code`, `cascade-feature-code`, `cascade-workspace-code` and
+`cascade-dashboard-code` views link to the implementation entry points.
+
+```mermaid
+sequenceDiagram
+    participant W as Watchdog
+    participant T as Task execution ledger
+    participant F as Feature integration
+    participant R as Review and forge
+    participant U as War Room
+    W->>T: Check current admission; record a refusal or queue work
+    T->>T: Bind validation to committed source and base
+    T->>F: Hand off a validated delivery action
+    F->>R: Prepare candidate and request review
+    R-->>F: Return exact review and check evidence
+    U->>T: Read execution and refusal projection
+    U->>F: Read delivery and review projection
+    Note over W,R: Restart replays persisted actions and rechecks authority
+```
+
+The current admission entry point is
+[`_dispatch_task`](cascade/watchdog/dispatch.py); it records a distinct
+pre-dispatch refusal through
+[`_record_task_planning_wait`](cascade/watchdog/dispatch.py).
+[`execution_view`](cascade/task/execution.py) reads the Task ledger and
+[`prepare_feature_publication`](cascade/feature/publication.py) checks the
+Feature checkout and completed Task history. The review path uses
+[`materialize_exact_merge_candidate`](cascade/review_validation.py) for an
+observed source and target pair. [War Room board projection](cascade/war_room/serialize.py)
+consumes those records for operator inspection. A missing approval, changed
+revision, dirty checkout, incomplete validation or interrupted operation
+remains a recorded wait or refusal until its owning path supplies current
+evidence; displaying it does not retry the operation.
+
+The test-only [delivery component](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+uses the [disposable lifecycle fixture](tests/lifecycle/conftest.py) and
+[scripted journey](tests/lifecycle/test_approval_to_rollup_scenario.py).
+The fixture seeds local Git repositories and board state; the scripted SWE
+commits and validates through production Task tools, while the review helper
+observes a simulated forge merge and the scenario checks production rollup.
+Git refs, board documents, execution ledgers and review records provide the
+persistent evidence. A restarted reconciliation rereads those stores and must
+not dispatch or complete the same work twice. Refusal checks leave the current
+owner and revision pins intact until the relevant prerequisite is current.
+The [capture helper](tests/lifecycle/test_delivery_capture.py) records direct wall
+intervals and stage provenance. Missing authorization leaves delivery times unknown.
+Scripted controls stay excluded even when their ledger assertions pass. The helper checks caller-supplied values against manifest pins.
+Callers verify observation provenance and compare the two sides.
+The component's native `cascade-delivery-code` view binds these test entry
+points to their source declarations; the test fixture grants no production
+approval or independent review authority.
+
+Verification locations: [dispatch](tests/watchdog/test_dispatch.py),
+[execution ledger](tests/task/test_execution.py),
+[Feature publication](tests/feature/test_publication.py),
+[exact review safeguards](tests/test_review_publication_safeguards.py),
+[C4 rendering](tests/workspace/test_c4_render.py) and the
+[scripted delivery journey](tests/lifecycle/test_approval_to_rollup_scenario.py).
+These tests cover their current boundaries; a changed reuse or acceptance rule
+needs its own exact-input and failure/restart evidence before delivery.
+
 Feature completion first pushes the target `epic/{epic_id}` branch and source
 `feat/{feature_id}` branch, then opens a draft MR from `feat/{feature_id}` to
 `epic/{epic_id}` when the configured forge CLI is available. It does not push

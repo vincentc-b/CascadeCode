@@ -117,6 +117,8 @@ def test_swe_prompt_includes_playbook_text_and_paths(tmp_path: Path) -> None:
     assert "Execute the Task below now" in prompt
     assert "MUST call Cascade's swe_run_tests tool" in prompt
     assert "native shell do not satisfy" in prompt
+    assert "tested change, validation outcome, and any relevant limitations" in prompt
+    assert "Architect can review the delivered commit" in prompt
     assert "--- Task plan: task_063" in prompt
     assert "--- Pinned Feature plan: feat_001" in prompt
     assert "Revision-pinned architecture context" in prompt

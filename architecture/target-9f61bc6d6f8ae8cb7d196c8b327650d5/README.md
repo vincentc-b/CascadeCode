@@ -42,7 +42,7 @@ copies the verified bytes to a private snapshot. Every Structurizr stage mounts
 that snapshot read-only, so later changes to the materialized directory cannot
 change a render already in progress.
 
-The immutable cache key covers artifact schema version 4, closure digest, the
+The immutable cache key covers artifact schema version 5, closure digest, the
 pinned Structurizr image digest, and bounded render settings. `manifest.json`
 records those values plus the source entry point, full source-file provenance,
 view inventory, source-diff reference, binding and SVG paths, and an
@@ -167,9 +167,10 @@ source through snapshot-authorized resource IDs.
 
 Interactive rendering performs validation, JSON/static export, and a single
 trusted batch capture of all bound SVGs. One Docker/Java/browser session captures
-all views; the redundant stock SVG export is omitted. Artifact schema version 4
-invalidates earlier cache entries. Per-file hashes, semantic bindings, bounded
-execution, cancellation, and fail-closed publication remain in force.
+all views; the redundant stock SVG export is omitted. Artifact schema version 5
+binds the adapter format and bytes into the cache key and manifest. Per-file
+hashes, semantic bindings, bounded execution, cancellation, and fail-closed
+publication remain in force.
 
 Completed scheduler operations retain their renderer identity inputs. Reads verify
 those pinned inputs and published source provenance rather than recomputing with

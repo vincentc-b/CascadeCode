@@ -365,25 +365,38 @@ def _write_doc(doc: WorkDoc, root: Path | None) -> str | None:
 
 
 def move_doc(
-    work_id: WorkId, dest_column: Column, *, root: Path | None = None
+    work_id: WorkId,
+    dest_column: Column,
+    *,
+    root: Path | None = None,
+    _physical_root: bool = False,
 ) -> str | None:
     """Rename into the destination column and set that column's default status.
 
     Does not check dispatch authority. Validation runs before the file moves.
     Commit message matches write_doc. Returns the SHA, or None when there is no git repo.
+    ``_physical_root`` is reserved for synchronization of an intentional duplicate
+    lifecycle copy after its authoritative owner has already moved.
     """
 
     if dest_column not in ("backlog", "active", "completed"):
         raise SchemaError(f"unknown column: {dest_column!r}")
     with process_lock:
-        return _move_doc(work_id, dest_column, root)
+        return _move_doc(work_id, dest_column, root, physical_root=_physical_root)
 
 
-def _move_doc(work_id: WorkId, dest_column: Column, root: Path | None) -> str | None:
+def _move_doc(
+    work_id: WorkId,
+    dest_column: Column,
+    root: Path | None,
+    *,
+    physical_root: bool,
+) -> str | None:
     from cascade.workspace.integration_worktree import resolve_mutation_owner
 
     repo = resolve_tracking_root(root)
-    repo = resolve_mutation_owner(work_id, trunk=repo)
+    if not physical_root:
+        repo = resolve_mutation_owner(work_id, trunk=repo)
     from cascade.workspace.integration_worktree import (
         invalidate_merged_board,
         locate_trunk,

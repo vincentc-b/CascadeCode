@@ -76,7 +76,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/epic/DESIGN.md"
             }
         }
-        feature_team = component "Feature team" "Persistent lead and architect turns for Task planning and integration." "cascade.feature.graph" {
+        feature_team = component "Feature team" "Persistent lead and architect turns for Task planning, receipt-aware integration and Feature publication." "cascade.feature.graph" {
             properties {
                 "cascade.semanticId" "element.component.feature-team"
                 "cascade.designPath" "cascade/feature/DESIGN.md"
@@ -967,12 +967,21 @@ code_review_layout = element "Comparison source closure" "Function" "Builds a co
     }
 }
 
-code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders. Reclaims expired leases while processing queued work." {
+code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders, retains bounded verified-read evidence, and reclaims expired leases while processing queued work." {
     properties {
         "cascade.semanticId" "element.code.code-review-scheduler"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/c4_scheduler.py"
         "cascade.sourceSymbol" "C4RenderScheduler"
+    }
+}
+
+code_review_renderer = element "Verified artifact renderer" "Class" "Keys output by the exact source, image, adapter, schema and settings identity; verifies complete manifests and artifact bytes before reuse." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-renderer"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_render.py"
+        "cascade.sourceSymbol" "C4ArtifactRenderer"
     }
 }
 
@@ -997,6 +1006,12 @@ review_union_layout = code_review_union -> code_review_layout "Materializes comp
 review_union_scheduler = code_review_union -> code_review_scheduler "Admits or reuses bounded render" {
     properties {
         "cascade.semanticId" "relationship.review-union-scheduler"
+    }
+}
+
+review_scheduler_renderer = code_review_scheduler -> code_review_renderer "Runs or verifies the exact artifact identity" {
+    properties {
+        "cascade.semanticId" "relationship.review-scheduler-renderer"
     }
 }
 
@@ -1256,7 +1271,7 @@ code_board_render = element "render_doc" "Function" "Serializes neutral preferen
     }
 }
 
-code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns." {
+code_board_move = element "move_doc" "Function" "Moves a work document between lifecycle columns through its mutation owner; an explicit physical-root mode synchronizes an intentional duplicate after the owner has moved." {
     properties {
         "cascade.semanticId" "element.code.board.move"
         "cascade.parent" "element.component.board"
@@ -2116,6 +2131,42 @@ code_dashboard_payload = element "WarRoomRequestHandler._board_payload" "Method"
     }
 }
 
+code_dashboard_attempt_projection = element "project_attempt_evidence" "Function" "Allowlists five Task attempts and bounds stage detail while retaining stage aggregates and attribution." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-projection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "project_attempt_evidence"
+    }
+}
+
+code_dashboard_cohort_projection = element "task_cohort_projection" "Function" "Derives bounded sample size, missing counts, median, nearest-rank p95, variance, stage quality and overlap labels from one execution snapshot." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.cohort-projection"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "task_cohort_projection"
+    }
+}
+
+code_dashboard_attempt_detail = element "attempt_evidence_detail" "Function" "Reads one immutable Task attempt identity and returns bounded available, missing, stale or error evidence without starting work." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-detail"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "attempt_evidence_detail"
+    }
+}
+
+code_http_attempt_evidence = element "WarRoomRequestHandler._handle_task_attempt_evidence" "Method" "Validates an exact Task attempt selector and returns its read-only evidence state." {
+    properties {
+        "cascade.semanticId" "element.code.http.attempt-evidence"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_task_attempt_evidence"
+    }
+}
+
 code_dashboard_board_response = element "WarRoomRequestHandler._build_board_response" "Method" "Builds focused rows with priority and attention evidence from one snapshot. Rebuilds once with a fresh scan if a path disappears before the response is ready." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-response"
@@ -2332,7 +2383,7 @@ code_dashboard_board_poll = element "scheduleBoardPoll" "Function" "Refreshes ex
     }
 }
 
-code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bounded attempt history with observed setup, validation and merge wait." {
+code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bounded current and retried attempt spans, stage quality and overlap labels without adding stages into elapsed time." {
     properties {
         "cascade.semanticId" "element.code.dashboard.attempt-timing"
         "cascade.parent" "element.component.dashboard"
@@ -2341,7 +2392,25 @@ code_dashboard_attempt_timing = element "appendTaskTiming" "Function" "Shows bou
     }
 }
 
-code_dashboard_cohort = element "renderTaskCohort" "Function" "Summarizes up to twenty successful timed attempts in the selected Feature." {
+code_dashboard_attempt_evidence_load = element "loadAttemptEvidence" "Function" "Lazily reads one exact attempt after an operator request and caches its explicit available, stale, missing or error state across board refreshes." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-evidence-load"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "loadAttemptEvidence"
+    }
+}
+
+code_dashboard_attempt_evidence_render = element "renderAttemptEvidence" "Function" "Renders bounded stage reason, owner, next action, quality and overlap evidence with live status feedback." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.attempt-evidence-render"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "renderAttemptEvidence"
+    }
+}
+
+code_dashboard_cohort = element "renderTaskCohort" "Function" "Renders server-derived matched cohort statistics, missing counts and ordered stage bottleneck evidence for the selected Feature." {
     properties {
         "cascade.semanticId" "element.code.dashboard.cohort"
         "cascade.parent" "element.component.dashboard"
@@ -2449,6 +2518,24 @@ dashboard_board_gate_to_response = code_dashboard_board_gate -> code_dashboard_b
 dashboard_board_response_to_columns = code_dashboard_payload -> code_dashboard_board_columns "Supplies one full board snapshot and requested lens" {
     properties {
         "cascade.semanticId" "relationship.dashboard-board-response-to-columns"
+    }
+}
+
+dashboard_columns_to_attempt_projection = code_dashboard_board_columns -> code_dashboard_attempt_projection "Bounds allowlisted current and historical attempt evidence for each visible Task" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-columns-to-attempt-projection"
+    }
+}
+
+dashboard_columns_to_cohort_projection = code_dashboard_board_columns -> code_dashboard_cohort_projection "Derives each visible Feature cohort from the same batched execution read" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-columns-to-cohort-projection"
+    }
+}
+
+http_attempt_evidence_to_attempt_detail = code_http_attempt_evidence -> code_dashboard_attempt_detail "Reads one bounded attempt by immutable identity" {
+    properties {
+        "cascade.semanticId" "relationship.http-attempt-evidence-to-attempt-detail"
     }
 }
 
@@ -2689,6 +2776,15 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
         "cascade.parent" "element.component.delivery-scenario"
         "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
         "cascade.sourceSymbol" "test_lifecycle_approval_to_rollup_system_scenario"
+    }
+}
+
+code_delivery_capture = element "capture_delivery" "Function" "Records raw delivery intervals and exclusions for comparison." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.capture"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_delivery_capture.py"
+        "cascade.sourceSymbol" "capture_delivery"
     }
 }
 
@@ -3867,7 +3963,7 @@ code_task_upstream_dependency = element "_dependent_feature_for_task" "Function"
     }
 }
 
-code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base and queue the original Task for an exact replacement final-validation pair." {
+code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base, queue the original Task for an exact replacement final-validation pair, and repair an interrupted execution-queue projection on replay." {
     properties {
         "cascade.semanticId" "element.code.task.delivery-revalidation"
         "cascade.parent" "element.component.task-team"
@@ -3894,6 +3990,75 @@ code_task_execution_view = element "execution_view" "Function" "Projects executi
     }
 }
 
+code_task_journey_observation_setting = element "journey_observations_enabled" "Function" "Reads the process-scoped enabled/disabled measurement setting that gates additive journey timing without changing lifecycle, authorization, delivery, or attempt identity." {
+    properties {
+        "cascade.semanticId" "element.code.task.journey-observation-setting"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "journey_observations_enabled"
+    }
+}
+
+code_task_stage_observation = element "record_stage_observation" "Function" "Appends a redacted, bounded timing observation only while the immutable Task attempt identity still owns the completion." {
+    properties {
+        "cascade.semanticId" "element.code.task.stage-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_stage_observation"
+    }
+}
+
+code_task_dispatch_observation = element "record_dispatch_observation" "Function" "Retains the bounded eligibility or refusal interval before an admitted dispatch is promoted into an immutable Task attempt." {
+    properties {
+        "cascade.semanticId" "element.code.task.dispatch-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_dispatch_observation"
+    }
+}
+
+code_task_tool_observations = element "record_tool_observations" "Function" "Appends measured tool execution and wrapper-persistence intervals in one attempt-fenced ledger write." {
+    properties {
+        "cascade.semanticId" "element.code.task.tool-observations"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "record_tool_observations"
+    }
+}
+
+code_task_render_receipt = element "_task_render_receipt" "Function" "Correlates one bounded C4 scheduler receipt with the current Task attempt and labels creation-to-terminal time as estimated scheduler turnaround." {
+    properties {
+        "cascade.semanticId" "element.code.task.render-receipt"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "_task_render_receipt"
+    }
+}
+
+code_task_reconcile_render = element "_reconcile_render_observation" "Function" "Replaces one operation-keyed pending render observation in place after completion or restart without duplicating aggregate counts." {
+    properties {
+        "cascade.semanticId" "element.code.task.reconcile-render-observation"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "_reconcile_render_observation"
+    }
+}
+
+code_task_reconcile_render_completion = element "reconcile_render_completion" "Function" "Attempt-fences scheduler completion and restart notifications by recorded operation fingerprint and updates bounded render detail and summary in place." {
+    properties {
+        "cascade.semanticId" "element.code.task.reconcile-render-completion"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "reconcile_render_completion"
+    }
+}
+
+code_review_scheduler_to_task_render_completion = code_review_scheduler -> code_task_reconcile_render_completion "Reconciles durable terminal render receipts" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-scheduler-to-task-render-completion"
+    }
+}
+
 code_task_deliverable_history = element "_deliverable_commits" "Function" "Inspects Task history in one Git walk with NUL-delimited path names." {
     properties {
         "cascade.semanticId" "element.code.task.deliverable-history"
@@ -3903,12 +4068,48 @@ code_task_deliverable_history = element "_deliverable_commits" "Function" "Inspe
     }
 }
 
-code_task_validation = element "swe_run_tests" "Function" "Records supervised validation activity and duration while binding scoped pytest results to a clean committed Task head and Feature base." {
+code_task_validation = element "swe_run_tests" "Function" "Runs or joins supervised validation and returns an exact durable pass only while the clean Task head and Feature base remain current." {
     properties {
         "cascade.semanticId" "element.code.task.validation"
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/git_tools.py"
         "cascade.sourceSymbol" "swe_run_tests"
+    }
+}
+
+code_task_validation_identity = element "_validation_identity" "Function" "Builds the versioned JSON-safe identity from Task and Git heads, argv and explicit scope, effective policy, launcher and interpreter bytes, the bounded standard-library and pytest dependency boundary, manifests and the full environment digest; incomplete, broad or oversized environments fail closed." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-identity"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/git_tools.py"
+        "cascade.sourceSymbol" "_validation_identity"
+    }
+}
+
+code_task_validation_runtime = element "_install_observer" "Function" "Installs the source-pinned audit observer through sitecustomize before pytest configuration, proves imported, executed and readable filesystem inputs without suffix assumptions, and makes process creation, fork, spawn or exec ineligible because descendant behavior is outside that observed boundary." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-runtime"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/validation_runtime.py"
+        "cascade.sourceSymbol" "_install_observer"
+    }
+}
+
+code_task_validation_admission = element "admit_validation_operation" "Function" "Atomically reuses a complete exact pass, joins a live exact operation, or records an orphan and reserves a bounded fresh attempt in the Task execution ledger." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-admission"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "admit_validation_operation"
+    }
+}
+
+code_task_validation_settlement = element "settle_validation_operation" "Function" "Atomically settles the owned operation while preventing failed, timed-out, interrupted, partial or late results from becoming reusable passes." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-settlement"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "settle_validation_operation"
     }
 }
 
@@ -4363,6 +4564,24 @@ code_task_lease_to_execution_view = code_task_leases -> code_task_execution_view
     }
 }
 
+code_task_journey_setting_to_stage_observation = code_task_journey_observation_setting -> code_task_stage_observation "Gates additive attempt-stage timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-stage-observation"
+    }
+}
+
+code_task_journey_setting_to_dispatch_observation = code_task_journey_observation_setting -> code_task_dispatch_observation "Gates dispatch timing without gating dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-dispatch-observation"
+    }
+}
+
+code_task_journey_setting_to_tool_observations = code_task_journey_observation_setting -> code_task_tool_observations "Gates tool and wrapper timing without gating tool execution" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-journey-setting-to-tool-observations"
+    }
+}
+
 code_task_actions_to_leases = code_task_actions -> code_task_leases "Uses" {
     properties {
         "cascade.semanticId" "relationship.code-task-actions-to-leases"
@@ -4372,6 +4591,30 @@ code_task_actions_to_leases = code_task_actions -> code_task_leases "Uses" {
 code_task_validation_to_actions = code_task_validation -> code_task_actions "Publishes validated delivery to durable action" {
     properties {
         "cascade.semanticId" "relationship.code-task-validation-to-actions"
+    }
+}
+
+code_task_validation_to_identity = code_task_validation -> code_task_validation_identity "Recomputes complete current material" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-to-identity"
+    }
+}
+
+code_task_validation_to_runtime = code_task_validation -> code_task_validation_runtime "Observes the physical process before reusable settlement" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-to-runtime"
+    }
+}
+
+code_task_validation_identity_to_admission = code_task_validation_identity -> code_task_validation_admission "Admits exact eligible material" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-identity-to-admission"
+    }
+}
+
+code_task_validation_admission_to_settlement = code_task_validation_admission -> code_task_validation_settlement "Settles the reserved operation" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-admission-to-settlement"
     }
 }
 
@@ -4564,6 +4807,27 @@ code_agent_provider_settle = element "settle_provider_turn" "Function" "Normaliz
         "cascade.parent" "element.component.agent"
         "cascade.sourcePath" "cascade/agent/provider_metering.py"
         "cascade.sourceSymbol" "settle_provider_turn"
+    }
+}
+
+code_agent_provider_stage = element "settle_provider_stage" "Function" "Attributes local provider-dispatch elapsed time to the active immutable SWE attempt; sessionless and late completions cannot write evidence." {
+    properties {
+        "cascade.semanticId" "element.code.agent.provider-stage"
+        "cascade.parent" "element.component.agent"
+        "cascade.sourcePath" "cascade/agent/provider_metering.py"
+        "cascade.sourceSymbol" "settle_provider_stage"
+    }
+}
+
+code_agent_provider_stage_to_task_observation = code_agent_provider_stage -> code_task_stage_observation "Writes attempt-fenced provider timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-provider-stage-to-task-observation"
+    }
+}
+
+code_watchdog_dispatch_to_task_observation = code_watchdog_dispatch -> code_task_dispatch_observation "Writes bounded eligibility or refusal timing" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-dispatch-to-task-observation"
     }
 }
 
@@ -9765,12 +10029,27 @@ code_boss_cancelled_feature_proof = element "_child_feature_satisfies_closeout" 
     }
 }
 
-code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery and exact cancelled obligations before Feature rollup." {
+code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "Rechecks Task delivery, operator cancellations, and automatic review-limit replacements before Feature rollup." {
     properties {
         "cascade.semanticId" "element.code.boss.feature-child-gate"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/rollup.py"
         "cascade.sourceSymbol" "_all_child_tasks_completed"
+    }
+}
+
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Shared pinned proof binding a cancelled Task to its terminal review, single minted replacement, completed card, and retained reviewed or normalized Task delivery." {
+    properties {
+        "cascade.semanticId" "element.code.boss.review-replacement-proof"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review_limit_replacement.py"
+        "cascade.sourceSymbol" "review_limit_replacement_satisfies_closeout"
+    }
+}
+
+code_boss_feature_child_gate_to_review_replacement_proof = code_boss_feature_child_gate -> code_boss_review_replacement_proof "Checks automatic review-limit replacement evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-child-gate-to-review-replacement-proof"
     }
 }
 
@@ -10182,6 +10461,27 @@ code_feature_publication_retirements = element "prepare_feature_publication" "Fu
     }
 }
 
+code_feature_completed_task_ids = element "_completed_task_ids" "Function" "Selects completed Task commits and omits a cancelled original only after operator reconciliation or the shared pinned automatic-replacement proof." {
+    properties {
+        "cascade.semanticId" "element.code.feature.completed-task-ids"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/publication.py"
+        "cascade.sourceSymbol" "_completed_task_ids"
+    }
+}
+
+code_feature_publication_to_completed_task_ids = code_feature_publication_retirements -> code_feature_completed_task_ids "Selects exact publication obligations at the pinned owner revision" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-publication-to-completed-task-ids"
+    }
+}
+
+code_feature_completed_task_ids_to_review_replacement_proof = code_feature_completed_task_ids -> code_boss_review_replacement_proof "Uses the same automatic replacement proof as Boss closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-feature-completed-task-ids-to-review-replacement-proof"
+    }
+}
+
 code_feature_checkpoint_proof = element "_is_ordinary_checkpoint" "Function" "Checks each tagged commit against its validated Task deliverable and successful Feature merge receipt before allowing checkpoint normalization." {
     properties {
         "cascade.semanticId" "element.code.feature.checkpoint-proof"
@@ -10424,7 +10724,7 @@ watchdog_effective_skill_paths = code_watchdog_effective_skills -> code_watchdog
     }
 }
 
-code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, approval and architecture evidence before cutting a Task branch. Records planning and checkout history refusals so the latest blocker reaches the board." {
+code_watchdog_dispatch_task = element "_dispatch_task" "Function" "Rechecks retry attempt, architecture and scope authority before provider capability and checkout admission. Records refusals before cutting a Task branch." {
     properties {
         "cascade.semanticId" "element.code.watchdog.dispatch-task"
         "cascade.parent" "element.component.watchdog"
@@ -10442,7 +10742,7 @@ code_watchdog_wait_event = element "_emit" "Function" "Appends a typed queue eve
     }
 }
 
-code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the pre-dispatch refusal and routes one durable Feature architecture request for the material plan generation." {
+code_watchdog_task_planning_wait = element "_record_task_planning_wait" "Function" "Persists the latest pre-dispatch refusal while routing one durable Feature architecture request per material plan generation independent of transient refusal labels." {
     properties {
         "cascade.semanticId" "element.code.watchdog.task-planning-wait"
         "cascade.parent" "element.component.watchdog"
@@ -11371,7 +11671,7 @@ code_feature_late_original_delivery = element "late_original_delivery_base" "Fun
     }
 }
 
-code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge and attempts receipt reconciliation; the supervisor sweep recovers interrupted delivery." {
+code_task_resume_queued_merge = element "_resume_queued_merge" "Function" "Executes the original queued merge, retains pre-move parent identity, and uses the exact queued receipt without reopening a stale projected Task path; the supervisor sweep recovers interrupted delivery." {
     properties {
         "cascade.semanticId" "element.code.task.resume-queued-merge"
         "cascade.parent" "element.component.task-team"
@@ -11494,7 +11794,7 @@ agent_dispatch_epic_tool = agent_component -> epic_team "Invokes the registered 
     }
 }
 
-task_reports_feature_delivery = task_team -> feature_team "Binds validated implementation and verifier delivery to the live repair generation" {
+task_reports_feature_delivery = task_team -> feature_team "Hands off validated Task delivery; repair deliveries also bind the live repair generation" {
     properties {
         "cascade.semanticId" "relationship.task-reports-feature-delivery"
     }
@@ -11725,7 +12025,25 @@ rel_code_dashboard_attempt_timing = code_dashboard_board_refresh -> code_dashboa
     }
 }
 
-rel_code_dashboard_cohort = code_dashboard_board_refresh -> code_dashboard_cohort "Summarizes completed attempts" {
+rel_code_dashboard_attempt_evidence_load = code_dashboard_attempt_timing -> code_dashboard_attempt_evidence_load "Loads exact bounded evidence only after operator inspection" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-load"
+    }
+}
+
+rel_code_dashboard_attempt_evidence_render = code_dashboard_attempt_evidence_load -> code_dashboard_attempt_evidence_render "Presents available and recovery states without changing durable authority" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-render"
+    }
+}
+
+rel_code_dashboard_attempt_evidence_http = code_dashboard_attempt_evidence_load -> code_http_attempt_evidence "Requests one exact Task and attempt identity" {
+    properties {
+        "cascade.semanticId" "relationship.rel-code-dashboard-attempt-evidence-http"
+    }
+}
+
+rel_code_dashboard_cohort = code_dashboard_board_refresh -> code_dashboard_cohort "Summarizes the selected Feature's bounded attempt cohort" {
     properties {
         "cascade.semanticId" "relationship.rel-code-dashboard-cohort"
     }

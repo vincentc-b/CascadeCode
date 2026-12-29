@@ -12,8 +12,12 @@ import threading
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+import cascade.workspace.c4_render as c4_render
+from cascade.workspace.architecture_review import _verify_render_binding
 
 from cascade.workspace import (
     C4ArtifactRenderer,
@@ -38,6 +42,7 @@ _VERSIONED_WORKSPACE = (
 
 def test_real_pinned_renderer_publishes_one_validated_handoff_and_cache(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     closure = _closure(tmp_path)
     renderer = C4ArtifactRenderer(tmp_path / "cache")
@@ -63,6 +68,13 @@ def test_real_pinned_renderer_publishes_one_validated_handoff_and_cache(
     assert result.artifact_directory and result.artifact_directory.joinpath(
         "manifest.json"
     ).is_file()
+    manifest = json.loads(
+        result.artifact_directory.joinpath("manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["adapter_format"] == c4_render._ADAPTER_FORMAT
+    assert manifest["adapter_sha256"] == hashlib.sha256(
+        c4_render._BINDING_ADAPTER.read_bytes()
+    ).hexdigest()
     _assert_cascade_view_coverage(result.semantic_workspace)
 
     cached = renderer.submit(closure).wait(timeout=5)
@@ -70,6 +82,69 @@ def test_real_pinned_renderer_publishes_one_validated_handoff_and_cache(
     assert cached.cache_hit is True
     assert cached.artifact_directory == result.artifact_directory
     assert cached.binding_manifest == result.binding_manifest
+
+    # Schema 4 used the same complete output contract but predated adapter
+    # fields in the renderer cache identity and manifest. Preserve that exact
+    # historical shape while still verifying every published byte.
+    schema4_inputs = c4_render._cache_identity_inputs(closure.digest, settings)
+    schema4_inputs["artifact_version"] = 4
+    schema4_key = c4_render._identity_digest(
+        c4_render._artifact_cache_identity(schema4_inputs)
+    )
+    schema4_directory = tmp_path / "schema-4-artifact"
+    shutil.copytree(cached.artifact_directory, schema4_directory)
+    schema4_manifest_path = schema4_directory / "manifest.json"
+    schema4_manifest = json.loads(schema4_manifest_path.read_text(encoding="utf-8"))
+    schema4_manifest.update(version=4, cache_key=schema4_key)
+    schema4_manifest.pop("adapter_format")
+    schema4_manifest.pop("adapter_sha256")
+    assert set(schema4_manifest) == {
+        "version", "status", "cache_key", "closure_digest", "image",
+        "image_digest", "settings", "revision", "source", "source_provenance",
+        "source_files", "view_keys", "binding_manifest", "interactive",
+        "source_diff_reference", "svg_files", "artifact_sha256",
+    }
+    schema4_manifest_path.write_text(json.dumps(schema4_manifest), encoding="utf-8")
+    schema4 = renderer.verify_persisted(
+        replace(
+            cached,
+            artifact_directory=schema4_directory,
+            cache_key=schema4_key,
+        ),
+        closure,
+        schema4_inputs,
+    )
+    assert schema4.status == "ready"
+    assert schema4.cache_hit is True
+    assert schema4.semantic_workspace == schema4_directory / "output/json/workspace.json"
+
+    pinned_image_digest = schema4_inputs["image_digest"]
+    upgraded_image_digest = "sha256:" + "f" * 64
+    with monkeypatch.context() as upgrade:
+        upgrade.setattr(c4_render, "STRUCTURIZR_IMAGE_DIGEST", upgraded_image_digest)
+        rehydrated = renderer.verify_persisted(
+            replace(
+                cached,
+                artifact_directory=schema4_directory,
+                cache_key=schema4_key,
+            ),
+            closure,
+            schema4_inputs,
+        )
+        assert rehydrated.image_digest == pinned_image_digest
+        assert c4_render._cache_identity_inputs(closure.digest, settings)[
+            "image_digest"
+        ] == upgraded_image_digest
+        assert c4_render._cache_key(closure.digest, settings) != cached.cache_key
+        _verify_render_binding(
+            SimpleNamespace(
+                source_closure_digest=closure.digest,
+                renderer_image_digest=pinned_image_digest,
+                semantic_artifact_digest=rehydrated.semantic_workspace_sha256,
+            ),
+            closure,
+            rehydrated,
+        )
 
     model = C4SemanticModelArtifact("render:self", cached, closure.contract)
     diff = compute_c4_semantic_diff(
@@ -87,8 +162,36 @@ def test_real_pinned_renderer_publishes_one_validated_handoff_and_cache(
     assert "artifact bytes" in corrupt.failure.message
     cached.semantic_workspace.write_bytes(original_workspace)
 
+    assert cached.static_directory
+    unexpected = cached.static_directory / "unexpected.txt"
+    unexpected.write_text("not in the manifest\n", encoding="utf-8")
+    extra = renderer.submit(closure).wait(timeout=5)
+    assert extra.status == "render_error"
+    assert extra.failure and extra.failure.code == "invalid_artifact"
+    assert "artifact bytes" in extra.failure.message
+    unexpected.unlink()
+
+    assert cached.binding_manifest
+    original_bindings = cached.binding_manifest.read_bytes()
+    cached.binding_manifest.unlink()
+    missing = renderer.submit(closure).wait(timeout=5)
+    assert missing.status == "render_error"
+    assert missing.failure and missing.failure.code == "invalid_artifact"
+    assert "artifact bytes" in missing.failure.message
+    cached.binding_manifest.write_bytes(original_bindings)
+
     assert cached.artifact_directory
     manifest_path = cached.artifact_directory / "manifest.json"
+    saved_manifest = cached.artifact_directory / "saved-manifest.json"
+    manifest_path.rename(saved_manifest)
+    manifest_path.symlink_to(saved_manifest.name)
+    symlinked = renderer.submit(closure).wait(timeout=5)
+    assert symlinked.status == "render_error"
+    assert symlinked.failure and symlinked.failure.code == "invalid_artifact"
+    assert "symlinked root" in symlinked.failure.message
+    manifest_path.unlink()
+    saved_manifest.rename(manifest_path)
+
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest["source_provenance"]["revision"] = "0" * 40
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -141,21 +244,39 @@ def _assert_cascade_view_coverage(semantic_workspace: Path) -> None:
             covered.add(item["id"])
     assert covered == code_nodes.keys()
 
+    # Check every symbol, parsing each source once per rendered workspace.
+    by_path = {}
     for node in code_nodes.values():
         path = _REPOSITORY_ROOT / node["properties"]["cascade.sourcePath"]
-        symbol = node["properties"]["cascade.sourceSymbol"]
-        assert _declaration_kind(path, symbol) == node["metadata"], (path, symbol)
+        by_path.setdefault(path, []).append(node)
+    for path, nodes in by_path.items():
+        source = path.read_text()
+        module = ast.parse(source) if path.suffix == ".py" else None
+        for node in nodes:
+            symbol = node["properties"]["cascade.sourceSymbol"]
+            assert _declaration_kind(path, symbol, source, module) == node["metadata"], (path, symbol)
 
 
-def _declaration_kind(path: Path, symbol: str) -> str:
-    source = path.read_text()
+def test_cache_identity_changes_with_binding_adapter_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closure = _closure(tmp_path)
+    settings = C4RenderSettings()
+    original = c4_render._cache_key(closure.digest, settings)
+    replacement = tmp_path / "RendererBindingAdapter.java"
+    replacement.write_text("final class Replacement {}\n", encoding="utf-8")
+    monkeypatch.setattr(c4_render, "_BINDING_ADAPTER", replacement)
+
+    assert c4_render._cache_key(closure.digest, settings) != original
+
+
+def _declaration_kind(path: Path, symbol: str, source: str, module: ast.Module | None) -> str:
     if path.suffix == ".js":
         matches = re.findall(rf"^\s*(?:async\s+)?function\s+{re.escape(symbol)}\s*\(", source, re.M)
         assert len(matches) == 1, (path, symbol)
         return "Function"
 
-    assert path.suffix == ".py", path
-    module = ast.parse(source)
+    assert module is not None, path
     declaration = module
     for name in symbol.split("."):
         matches = [item for item in declaration.body if getattr(item, "name", None) == name]

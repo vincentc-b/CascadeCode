@@ -1226,9 +1226,14 @@ def record_feature_review_evidence(
     )}
     if expected_review is not None and any(expected_review.get(k) != v for k, v in identity_fields.items()):
         return False
-    if (expected_review is not None
-            and int(expected_review.get("review_evidence_revision") or 0) != expected_evidence_revision):
-        return False
+    if expected_review is not None:
+        revision = int(expected_review.get("review_evidence_revision") or 0)
+        if revision != expected_evidence_revision:
+            # The atomic writer can coalesce an identical external merge
+            # observation without replacing more recent review evidence.
+            if external_source is None or revision > expected_evidence_revision:
+                return False
+            expected_evidence_revision = revision
     open_advance = None
     if expected_review is not None and snapshot.get("state") in {"open", "opened"}:
         open_advance = _open_source_observation(feature_id, expected, snapshot, root=trunk)

@@ -564,7 +564,11 @@ def normalized_task_commit_id(root: Path, sha: str) -> str:
 
 
 def _completed_task_ids(feature_id: str, feature_root: Path, *, root: Path) -> list[str]:
+    from cascade.board.gitutil import head_sha
     from cascade.cancellation_feedback import cancellation_satisfies_closeout
+    from cascade.review_limit_replacement import (
+        review_limit_replacement_satisfies_closeout,
+    )
 
     board = list_board(feature_root)
     try:
@@ -575,16 +579,27 @@ def _completed_task_ids(feature_id: str, feature_root: Path, *, root: Path) -> l
     for task_id, meta in board.by_id.items():
         if meta.tier == "task" and meta.parent == feature_id and task_id not in ids:
             ids.append(task_id)
+    revision = head_sha(feature_root)
     completed = []
     for task_id in ids:
         meta = board.by_id.get(task_id)
-        if meta is not None and meta.status == "cancelled" and cancellation_satisfies_closeout(
-            meta, feature.meta, root=root,
-        ):
-            continue
+        if meta is not None and meta.status == "cancelled":
+            if cancellation_satisfies_closeout(meta, feature.meta, root=root):
+                continue
+            if revision is not None and review_limit_replacement_satisfies_closeout(
+                meta,
+                feature.meta,
+                board,
+                repo=root,
+                evidence_root=feature_root,
+                revision=revision,
+            ):
+                continue
         if meta is None or meta.status != "completed" or meta.path.parent.name != "3_completed":
             raise GitError(f"feature publication requires completed or reconciled child {task_id}")
         completed.append(task_id)
+    if revision is None or head_sha(feature_root) != revision:
+        raise GitError(f"{feature_id}: Feature owner moved during completed Task selection")
     return completed
 
 

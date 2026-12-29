@@ -145,6 +145,7 @@ def test_get_board_shape(war_room_server):
         "backlog_feature_priorities",
         "backlog_epic_priority",
         "feature_attention",
+        "task_cohorts",
     }
     assert payload["board"]["completed_epic_display_limit"] == 10
     for tier in ("epics", "features", "tasks"):

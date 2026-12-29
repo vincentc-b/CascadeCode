@@ -1,0 +1,21 @@
+capture_revision=f3c6a1414ee9e85e0496914566f67f51ba10e255
+captured_at=2026-12-27T04:17:00Z
+runner=shared-linux-local
+os=Linux 6.8.0-1021-aws x86_64 glibc 2.35
+python=CPython 3.12.8 /opt/conda/bin/python3
+provider=codex model=gpt-5.6-sol reasoning=medium (identity only; provider not invoked)
+cache_state=warm Python imports; pytest creates an isolated Git fixture
+input=tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch
+command=PYTHONPATH=<pinned-checkout> python3 -m pytest -q --durations=1 tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch
+command_role=observation harness for a fixture span; not the full-journey validation command
+intended_full_journey_validation_command=python3 -m pytest -q tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch
+.                                                                        [100%]
+============================= slowest 1 durations ==============================
+0.88s setup    tests/task/test_git_tools.py::test_swe_commit_happy_path_on_task_branch
+1 passed in 1.74s
+real 8.21
+user 4.97
+sys 0.69
+invocations=harness.pytest:1 lifecycle.dispatch:0 lifecycle.provider:0 lifecycle.validation:0 lifecycle.renderer:0 lifecycle.merge:0
+scope=test fixture only; complete Task delivery elapsed unknown
+

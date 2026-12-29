@@ -1,0 +1,34 @@
+{
+  "command": [
+    "pytest",
+    "-q",
+    "-s",
+    "tests/war_room/test_architecture_browsing_browser_journey.py::test_mandatory_review_code_navigation_uses_actual_model_and_sources[delivery-performance]",
+    "--tb=short"
+  ],
+  "result": "1 passed in 226.95s",
+  "fixture_revision": "888a0187787dd2b23a0ded1437c2e9503bcbdbce",
+  "cold_render_seconds": 105.28,
+  "warm_navigation_seconds": 115.24,
+  "checks": {
+    "supported_structurizr_render": true,
+    "context_to_container_to_component_to_code": true,
+    "level_up": true,
+    "deep_link_restoration": true,
+    "pinned_source_opening": true,
+    "warm_artifact_reuse": true
+  },
+  "representative_views": [
+    "cascade-context",
+    "cascade-containers",
+    "cascade-supervisor-components",
+    "cascade-task-code",
+    "cascade-agent-code"
+  ],
+  "representative_symbols": [
+    "journey_observations_enabled",
+    "record_stage_observation",
+    "settle_provider_stage"
+  ],
+  "limitations": "Timings cover the complete isolated browser traversal and are evidence from this runner, not a per-view latency promise."
+}

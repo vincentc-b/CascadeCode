@@ -1959,18 +1959,65 @@ Verification uses the actual [responsive layout tests](../../tests/war_room/test
 [provider dialog tests](../../tests/war_room/test_provider_recovery_dialog_ui.py),
 [plan tests](../../tests/war_room/test_plan_viewer.py) and
 [architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py).
+Read-only architecture navigation cases share one pinned repository, server
+and cold render per pytest worker. Each case opens a fresh Chromium context.
+Source coverage checks every symbol and parses each Python file once per
+workspace. Count the shared cold time once when measuring the suite. Journeys
+that change revisions or repository layout keep separate repositories.
 
 ## Attempt timing on the Task board
 
-**REQ-WARROOM-TIMING-001** shows up to five attempts per Task through a
-keyboard-operated disclosure. The selected Feature supplies a cohort of
-up to twenty most recently finished successes with usable queue and finish
-timestamps. Show the median and nearest-rank 95th percentile for two or more
-observations. Missing measurements are unknown. The cohort excludes failed,
-incomplete and untimed attempts.
+**REQ-WARROOM-TIMING-001** projects up to five attempts per Task for the
+keyboard-operated disclosure. The selected Feature supplies a cohort of up to
+twenty most recent current or historical attempts. Comparative statistics use
+only complete, successful and comparable queue-to-finish observations and
+include sample size, missing-data count, median, nearest-rank 95th percentile
+and population variance. Failed, incomplete, untimed and explicitly
+incomparable attempts remain in bounded evidence with an exclusion reason.
+Comparability requires an explicit matching persisted scenario, input and
+environment fingerprint. The SWE-turn provider/model fingerprint is shown only
+as a provider-configuration group and cannot authorize timing statistics; an
+absent matched identity or comparability flag is unknown rather than implicitly
+comparable. Pre-attempt dispatch refusals remain visible as a
+separately bounded allowlisted history after a later queue or restart.
+Stage summaries retain measured, estimated and unknown quality labels and
+overlap groups from both retained detail and bounded aggregates rather than
+letting truncation erase them or adding overlapping spans. Their statistics use
+one median retained observation per attempt, with retained/observed counts and
+a truncated-attempt count so repeated or dropped detail cannot silently
+dominate the cohort.
 
-**DEC-WARROOM-TIMING-001** uses the existing board snapshot in
-[war_room.js](static/war_room.js). Queue, validation, setup and merge wait are
-parts of elapsed time and must never be added to it. No per-row request or
-transcript access is needed. The browser retains expanded rows across a live
-refresh. Active durations reflect the most recent board render.
+**DEC-WARROOM-TIMING-001** derives cohorts at the existing batched board read
+boundary. Queue, validation, setup and merge wait are parts of elapsed time and
+must never be added to it. No per-row request, validation, architecture render
+or transcript access is needed for the cohort or board rows. Exact detail is
+read only after an operator opens an attempt and asks to inspect its evidence.
+The browser caches pending and returned available, stale, missing or error
+states by Task and immutable attempt identity. It retains expanded rows,
+loading feedback, loaded evidence and exact-attempt keyboard focus across a
+live refresh without duplicating the detail read. Active durations reflect the
+most recent board render.
+
+The [board serializer](serialize.py) joins Task execution views from one ledger
+read for visible rows. [`project_attempt_evidence`](serialize.py) allowlists and
+bounds each row, while [`task_cohort_projection`](serialize.py) derives cohort
+statistics and excluded-attempt evidence from the same snapshot. The optional
+`GET /api/task-attempt-evidence` read requires Task ID, attempt number and opaque
+attempt ID; [`attempt_evidence_detail`](serialize.py) returns explicit
+`available`, `missing`, `stale` or `error` states without triggering work.
+[`renderTaskCohort`](static/war_room.js) orders the server-derived stage summary
+without recomputing authority in the browser, while
+[`appendTaskTiming`](static/war_room.js) labels current and historical spans.
+[`loadAttemptEvidence`](static/war_room.js) performs the explicit detail read
+and [`renderAttemptEvidence`](static/war_room.js) presents reason, owner and next
+action with quality and overlap context; durable attempt history stays in the
+execution ledger. A stale or partial projection retains its evidence state
+until a current board response arrives. The
+`cascade-war-room-components` and `cascade-dashboard-code` views in the
+[architecture model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+identify this read boundary and its source entry points.
+
+Verification uses the [bounded attempt projection tests](../../tests/war_room/test_attempt_evidence_projection.py)
+for in-flight, failed, retried, historical and sessionless evidence, focused and
+full board reads, one-ledger-read behavior, response bounds and exact-identity
+detail states.

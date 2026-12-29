@@ -1,0 +1,841 @@
+{
+  "schema_version": 1,
+  "manifest": "docs/task_artifacts/task_061_001_001/scenario-manifest.json",
+  "manifest_sha256": "c5fb9fba909e5416bdbe03ffdb93f1887408b12f6cfb1967ffeaae64b8791ac2",
+  "requested": {
+    "environment": {
+      "runner": "shared-linux-local",
+      "os": "Linux 6.8.0-1021-aws x86_64 glibc 2.35",
+      "logical_cpu_count": 2,
+      "memory_kib": 3928976,
+      "python": "CPython 3.12.8 /opt/conda/bin/python3",
+      "git": "2.34.1",
+      "node": "20.20.2",
+      "java": "OpenJDK 11.0.26 Corretto",
+      "dependencies": [
+        "cascade==0.0.1",
+        "cursor-sdk==1.0.37",
+        "langgraph==1.2.14",
+        "langgraph-checkpoint-sqlite==3.1.1",
+        "pytest==9.0.3",
+        "PyYAML==6.0.3"
+      ],
+      "dependency_identity": "sha256:e2a5021f6f993f0157e354be102ac88a460e085be6cbc77118e6209f5239df99"
+    },
+    "provider": {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "reasoning": "medium",
+      "real_provider_latency_available": false
+    },
+    "validation": {
+      "default_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q"
+      ],
+      "configuration": "pyproject.toml:[tool.pytest.ini_options]",
+      "configuration_identity": "sha256:16c014c4a09f1ffe3ed3f435de2a5b6e8948d3d4925ccf16a730e16da645e218",
+      "review_configuration": "cascade.toml:[validation]",
+      "review_configuration_identity": "sha256:dc81c5cec181f60f6d2e515269e8020c88cb1fc612a5129a1d91cc9efd7a75bd"
+    },
+    "c4": {
+      "renderer": "repository-pinned Structurizr container path",
+      "renderer_identity": "docker=28.0.0;image=structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c;node=20.20.2;java=11.0.26",
+      "baseline_cache_root": "isolated temporary workspace per run",
+      "cold_state": "no reusable render artifact for the scenario identity",
+      "warm_state": "validated artifact from the immediately preceding identical cold input",
+      "fixture_renderer_duration_available": true
+    }
+  },
+  "records": [
+    {
+      "scenario_id": "short-clean",
+      "input": {
+        "fixture": "tests/task/test_git_tools.py",
+        "selector": "test_swe_commit_happy_path_on_task_branch",
+        "expected": "one clean implementation commit and green supervised validation"
+      },
+      "side": "baseline",
+      "pair_id": "short-clean-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only one clean implementation commit and green supervised validation"
+    },
+    {
+      "scenario_id": "large-suite",
+      "input": {
+        "fixture": "docs/epic_artifacts/epic_061_066_delivery_verification.md",
+        "selector": "49-case shared delivery selection",
+        "expected": "all shared cases pass under the pinned command"
+      },
+      "side": "baseline",
+      "pair_id": "large-suite-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only all shared cases pass under the pinned command"
+    },
+    {
+      "scenario_id": "cold-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "fresh render validates content, bindings, and publication"
+      },
+      "side": "baseline",
+      "pair_id": "cold-c4-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only fresh render validates content, bindings, and publication"
+    },
+    {
+      "scenario_id": "warm-c4",
+      "input": {
+        "fixture": "tests/workspace/test_c4_render.py",
+        "selector": "test_real_pinned_renderer_publishes_one_validated_handoff_and_cache",
+        "expected": "identical second request reuses the validated artifact without renderer startup"
+      },
+      "side": "baseline",
+      "pair_id": "warm-c4-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only identical second request reuses the validated artifact without renderer startup"
+    },
+    {
+      "scenario_id": "stale-approval-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:feature_approval_stale phase",
+        "expected": "refusal reason retained; no provider, validation, renderer, review, or merge invocation"
+      },
+      "side": "baseline",
+      "pair_id": "stale-approval-refusal-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only refusal reason retained; no provider, validation, renderer, review, or merge invocation"
+    },
+    {
+      "scenario_id": "architecture-refusal",
+      "input": {
+        "fixture": "tests/watchdog/test_dispatch.py",
+        "selector": "test_ready_task_recovers_stale_architecture_and_scope_approval:architecture_proposal_stale phase",
+        "expected": "architecture refusal reason retained and no work launched"
+      },
+      "side": "baseline",
+      "pair_id": "architecture-refusal-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only architecture refusal reason retained and no work launched"
+    },
+    {
+      "scenario_id": "blocked-merge",
+      "input": {
+        "fixture": "tests/boss/test_merge.py",
+        "selector": "test_blocked_task_not_mergeable",
+        "expected": "merge remains blocked with reason, owner, and next action; no unauthorized retry"
+      },
+      "side": "baseline",
+      "pair_id": "blocked-merge-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only merge remains blocked with reason, owner, and next action; no unauthorized retry"
+    },
+    {
+      "scenario_id": "review-repair",
+      "input": {
+        "fixture": "tests/test_review_recovery_journey.py",
+        "selector": "test_mechanical_feature_repair_rejoins_exact_pushed_candidate",
+        "expected": "one fenced repair, focused validation, review publication, and retained conflict evidence"
+      },
+      "side": "baseline",
+      "pair_id": "review-repair-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only one fenced repair, focused validation, review publication, and retained conflict evidence"
+    },
+    {
+      "scenario_id": "queued-work-restart",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_validated_commit_is_requeued_once_and_restart_replays_ledger",
+        "expected": "persisted attempt resumes once without losing queue time or duplicating work"
+      },
+      "side": "baseline",
+      "pair_id": "queued-work-restart-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only persisted attempt resumes once without losing queue time or duplicating work"
+    },
+    {
+      "scenario_id": "concurrent-contention",
+      "input": {
+        "fixture": "tests/task/test_supervisor_recovery.py",
+        "selector": "test_concurrent_resume_requests_share_one_mutation_and_kickoff",
+        "expected": "concurrent resume requests share one fenced mutation and kickoff without duplicate work"
+      },
+      "side": "baseline",
+      "pair_id": "concurrent-contention-01",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "target_revision": null,
+      "observed": {},
+      "measurement_scope": "unknown",
+      "result": "blocked_before_dispatch",
+      "start_ns": null,
+      "end_ns": null,
+      "wall_time_ms": null,
+      "stages": [
+        {
+          "stage": "delivery",
+          "quality": "unknown",
+          "elapsed_ms": null,
+          "source": "pre-dispatch authorization gate",
+          "overlap_group": null
+        }
+      ],
+      "invocations": {
+        "lifecycle": {
+          "dispatch": null,
+          "provider": null,
+          "validation": null,
+          "renderer": null,
+          "merge": null,
+          "retries": null,
+          "merge_attempts": null,
+          "test_calls": null,
+          "agent_turns": null
+        }
+      },
+      "status": "incomplete",
+      "comparison_eligible": false,
+      "missing": [
+        "target_revision",
+        "delivery_interval",
+        "lifecycle_counts",
+        "observed_matching_fields",
+        "review_receipt"
+      ],
+      "exclusion_reason": "No authorized live Codex gpt-5.6-sol and forge delivery in assignment. Manifest selector alone covers only concurrent resume requests share one fenced mutation and kickoff without duplicate work"
+    }
+  ],
+  "control_run": {
+    "start_ns": 1798489845637596062,
+    "end_ns": 1798489912928831352,
+    "output": [
+      "..                                                                       [100%]",
+      "2 passed in 53.33s"
+    ],
+    "scope": "shared_fixture_only",
+    "provider": "scripted SWE",
+    "forge": "local simulated review",
+    "command": "PYTHONPATH=$PWD python3 -m pytest -q --basetemp=/tmp/ledger6105 tests/lifecycle/test_approval_to_rollup_scenario.py::test_lifecycle_approval_to_rollup_system_scenario tests/lifecycle/test_approval_to_rollup_scenario.py::test_unpublished_stack_rechecks_accepted_merge_before_retarget "
+  },
+  "traces": [
+    {
+      "selector": "test_lifecycle_approval_to_rollup_system_scenario",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "executions": {
+        "task_090": {
+          "attempt_history": [],
+          "contract_revisions": [],
+          "task_id": "task_090",
+          "attempt": 1,
+          "phase": "terminal",
+          "outcome": "succeeded",
+          "queued_at": "2026-12-28T20:31:00.231322+00:00",
+          "started_at": null,
+          "heartbeat_at": "2026-12-28T20:31:07.793924+00:00",
+          "finished_at": "2026-12-28T20:31:07.793924+00:00",
+          "last_error": null,
+          "validation_failures": 0,
+          "owner_pid": null,
+          "owner_start_token": null,
+          "last_validation_seconds": 0.506,
+          "validation_count": 1,
+          "validation_seconds": 0.506,
+          "validation_preflight_seconds": 0.182,
+          "merge_wait_started_at": "2026-12-28T20:31:05.564250+00:00"
+        },
+        "task_091": {
+          "attempt_history": [],
+          "contract_revisions": [],
+          "task_id": "task_091",
+          "attempt": 1,
+          "phase": "terminal",
+          "outcome": "succeeded",
+          "queued_at": "2026-12-28T20:31:12.669833+00:00",
+          "started_at": null,
+          "heartbeat_at": "2026-12-28T20:31:16.712162+00:00",
+          "finished_at": "2026-12-28T20:31:16.712162+00:00",
+          "last_error": null,
+          "validation_failures": 0,
+          "owner_pid": null,
+          "owner_start_token": null,
+          "last_validation_seconds": 0.652,
+          "validation_count": 1,
+          "validation_seconds": 0.652,
+          "validation_preflight_seconds": 0.156,
+          "merge_wait_started_at": "2026-12-28T20:31:15.004611+00:00"
+        }
+      },
+      "reviews": {
+        "epic_090": {
+          "closed": true,
+          "accepted_merge_identity": null
+        },
+        "feat_090": {
+          "closed": true,
+          "accepted_merge_identity": {
+            "available": true,
+            "merge_sha": "e846050b4015c13248f37091aeb374b30eb5b3a5",
+            "observed_target_head": "e846050b4015c13248f37091aeb374b30eb5b3a5",
+            "review_generation": 2,
+            "review_url": "https://github.example/o/r/pull/feat_090/2",
+            "source_branch": "feat/feat_090",
+            "source_revision": "87d2f085a6487826d501a02d144383843d3fc5a7",
+            "target_branch": "epic/epic_090"
+          }
+        },
+        "feat_091": {
+          "closed": true,
+          "accepted_merge_identity": {
+            "available": true,
+            "merge_sha": "4fabca6f632b6388790acc71fba52b188f6d5ac5",
+            "observed_target_head": "4fabca6f632b6388790acc71fba52b188f6d5ac5",
+            "review_generation": 2,
+            "review_url": "https://github.example/o/r/pull/feat_091/2",
+            "source_branch": "feat/feat_091",
+            "source_revision": "3c0ce8532f88c2c98de1367067b56d00384bb91f",
+            "target_branch": "epic/epic_090"
+          }
+        }
+      }
+    },
+    {
+      "selector": "test_unpublished_stack_rechecks_accepted_merge_before_retarget",
+      "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+      "executions": {
+        "task_090": {
+          "attempt_history": [],
+          "contract_revisions": [],
+          "task_id": "task_090",
+          "attempt": 1,
+          "phase": "terminal",
+          "outcome": "succeeded",
+          "queued_at": "2026-12-28T20:31:36.284666+00:00",
+          "started_at": null,
+          "heartbeat_at": "2026-12-28T20:31:43.015107+00:00",
+          "finished_at": "2026-12-28T20:31:43.015107+00:00",
+          "last_error": null,
+          "validation_failures": 0,
+          "owner_pid": null,
+          "owner_start_token": null,
+          "last_validation_seconds": 1.347,
+          "validation_count": 1,
+          "validation_seconds": 1.347,
+          "validation_preflight_seconds": 0.47,
+          "merge_wait_started_at": "2026-12-28T20:31:40.849260+00:00"
+        }
+      },
+      "reviews": {
+        "feat_090": {
+          "closed": false,
+          "accepted_merge_identity": {
+            "available": true,
+            "merge_sha": "b30a37a622baa946ecae46f81fc3a4c1f32e56e9",
+            "observed_target_head": "b30a37a622baa946ecae46f81fc3a4c1f32e56e9",
+            "review_generation": 2,
+            "review_url": "https://github.example/o/r/pull/feat_090/2",
+            "source_branch": "feat/feat_090",
+            "source_revision": "2003eea98aa7227b1b1361b0074e0d37b8369deb",
+            "target_branch": "epic/epic_090"
+          }
+        }
+      }
+    }
+  ],
+  "restart_control": {
+    "source_revision": "f3c6a1414ee9e85e0496914566f67f51ba10e255",
+    "comparison_eligible": false,
+    "exclusion_reason": "Scripted publication control with in-process automation reset",
+    "diagnostic": "Refresh feat/feat_090 and verify the predecessor review before publication",
+    "diagnostic_source": "cascade/review.py:4982 (exception only)",
+    "snapshots": [
+      {
+        "step": "unavailable",
+        "status": "active",
+        "dispatches": 1,
+        "remote": "",
+        "requests": 1,
+        "normalized": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+        "review": null,
+        "events": [
+          "FeatureReadyToPlan",
+          "TaskMerged"
+        ]
+      },
+      {
+        "step": "after_memory_reset_and_scan",
+        "status": "active",
+        "dispatches": 1,
+        "remote": "",
+        "requests": 1,
+        "normalized": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+        "review": null,
+        "events": [
+          "FeatureReadyToPlan",
+          "TaskMerged"
+        ]
+      },
+      {
+        "step": "reconcile",
+        "status": "completed",
+        "dispatches": 1,
+        "remote": "feat/feat_091",
+        "requests": 2,
+        "normalized": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+        "review": {
+          "accepted_merge_sha": null,
+          "action_id": null,
+          "closed": false,
+          "current_generation": 0,
+          "draft": false,
+          "forge": "github",
+          "generation": 0,
+          "generations": {
+            "0": {
+              "accepted_merge_sha": null,
+              "action_id": null,
+              "closed": false,
+              "draft": false,
+              "forge": "github",
+              "generation": 0,
+              "number": "2",
+              "previous_generation": null,
+              "previous_review_url": null,
+              "publication_action_id": null,
+              "reconciliation_status": "pending",
+              "route": "initial",
+              "seen_comments": [],
+              "source_branch": "feat/feat_091",
+              "source_head": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+              "target_branch": "feat/feat_090",
+              "target_head": "f3ab6f8ae610132f492548e081e2aa631928d0f7",
+              "toast_notified": true,
+              "url": "https://example.test/pull/2"
+            }
+          },
+          "number": "2",
+          "previous_generation": null,
+          "previous_review_url": null,
+          "publication_action_id": null,
+          "reconciliation_status": "pending",
+          "route": "initial",
+          "schema_version": 2,
+          "seen_comments": [],
+          "source_branch": "feat/feat_091",
+          "source_head": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+          "target_branch": "feat/feat_090",
+          "target_head": "f3ab6f8ae610132f492548e081e2aa631928d0f7",
+          "toast_notified": true,
+          "url": "https://example.test/pull/2"
+        },
+        "events": [
+          "FeatureReadyToPlan",
+          "TaskMerged"
+        ]
+      },
+      {
+        "step": "reconcile",
+        "status": "completed",
+        "dispatches": 1,
+        "remote": "feat/feat_091",
+        "requests": 2,
+        "normalized": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+        "review": {
+          "accepted_merge_sha": null,
+          "action_id": null,
+          "closed": false,
+          "current_generation": 0,
+          "draft": false,
+          "forge": "github",
+          "generation": 0,
+          "generations": {
+            "0": {
+              "accepted_merge_sha": null,
+              "action_id": null,
+              "closed": false,
+              "draft": false,
+              "forge": "github",
+              "generation": 0,
+              "number": "2",
+              "previous_generation": null,
+              "previous_review_url": null,
+              "publication_action_id": null,
+              "reconciliation_status": "pending",
+              "route": "initial",
+              "seen_comments": [],
+              "source_branch": "feat/feat_091",
+              "source_head": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+              "target_branch": "feat/feat_090",
+              "target_head": "f3ab6f8ae610132f492548e081e2aa631928d0f7",
+              "toast_notified": true,
+              "url": "https://example.test/pull/2"
+            }
+          },
+          "number": "2",
+          "previous_generation": null,
+          "previous_review_url": null,
+          "publication_action_id": null,
+          "reconciliation_status": "pending",
+          "route": "initial",
+          "schema_version": 2,
+          "seen_comments": [],
+          "source_branch": "feat/feat_091",
+          "source_head": "cccbe4393d6d0002dd2bdf43c1c80d42f2a8d72f",
+          "target_branch": "feat/feat_090",
+          "target_head": "f3ab6f8ae610132f492548e081e2aa631928d0f7",
+          "toast_notified": true,
+          "url": "https://example.test/pull/2"
+        },
+        "events": [
+          "FeatureReadyToPlan",
+          "TaskMerged"
+        ]
+      }
+    ]
+  }
+}

@@ -62,6 +62,25 @@ approval. Repair, Task and Epic authorization remain independent.
 
 ## Task planning evidence recovery
 
+### Dispatch journey attribution
+
+`REQ-WATCHDOG-JOURNEY-001` — [`dispatch_task`](dispatch.py) measures the
+canonical eligibility pass with a local monotonic clock and records one bounded
+allowlisted outcome after releasing the lifecycle lock. Refused results retain
+the normalized reason and accountable Watchdog owner without creating an
+execution attempt. An admitted result is promoted by Task `mark_queued` into the
+new immutable attempt before boot. Authorization, dependency, approval,
+architecture, capacity, scope and supersession gates remain unchanged and are
+always evaluated before a provider launch.
+
+`DEC-WATCHDOG-JOURNEY-001` — Dispatch instrumentation uses the Task-owned
+execution ledger rather than an observer database or per-row callback. Its
+write is bounded and atomic, and cannot authorize dispatch, recovery, review or
+merge. The native
+[`cascade-watchdog-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+view retains `_dispatch_task` as the gate implementation and connects the public
+dispatch boundary to the Task-owned `record_dispatch_observation` writer.
+
 `REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
 admission failure and stay in backlog until all gates pass. Renewed approval
 must expose any subsequent checkout defect. Recovery must avoid duplicate
@@ -78,12 +97,17 @@ remain independent. When architecture is missing or stale, the Task stays in
 backlog and [`_record_task_planning_wait`](dispatch.py) retains the refusal in
 the execution ledger before an execution attempt exists. A durable
 `TaskPlanningEvidenceRefreshRequested` event routes the exact plan revision and
-completed child inventory to the owning Feature Architect. Repeated sweeps or
-restart reuse the generation already present in the Feature queue. A pending
-render or operator approval wait does not start another team turn. The War Room
-shows the dispatch refusal and allows explicit active Feature approval renewal.
-The next eligible supervisor sweep re-enters canonical dispatch, and successful
-admission archives the prior refusal with the execution attempt history.
+completed child inventory to the owning Feature Architect. Its architecture
+generation excludes the transient refusal code, so missing, stale, and changed
+artifact observations for the same material plan share one owner request.
+Repeated sweeps or restart reuse that generation already present in the Feature
+queue, including queue events written before the explicit architecture-generation
+field existed. A pending render or operator approval wait does not start another
+team turn or repeat provider discovery. Provider capability is checked only after
+architecture and scope authority are current. The War Room shows the dispatch
+refusal and allows explicit active Feature approval renewal. The next eligible
+supervisor sweep re-enters canonical dispatch, and successful admission archives
+the prior refusal with the execution attempt history.
 
 If checkout history validation refuses a Task after approval, dispatch records
 the current board defect and its path in place of the superseded approval
@@ -111,6 +135,54 @@ flowchart TD
 
 The [board evidence rules](../board/DESIGN.md) govern both the physical
 scan and pinned predecessor lookup used in checkout validation.
+
+### Admission and queued-delivery boundary
+
+The [Task dispatcher](dispatch.py) owns the decision to start execution. Its
+[`_dispatch_task`](dispatch.py) checks planning architecture and scope approval
+before provider capability and checkout history, and
+[`_record_task_planning_wait`](dispatch.py) writes the latest pre-execution
+refusal to the Task execution ledger. Missing or stale architecture also emits
+one request per material architecture generation on the Feature queue. The
+Feature's [`retry_task`](../feature/recovery.py) enters the same dispatcher with
+the observed attempt number; it does not grant a separate admission path.
+
+After execution, [Task rollup](../task_rollup.py) owns the durable queued merge.
+[`retry_pending_task_merges`](../task_rollup.py) checks the parent turn, source
+and target heads, validation identity, and target cleanliness before
+[`resume_action`](../task/action_recovery.py) claims the existing action. The
+tracking repository persists the refusal in `.cascade/executions.json`, the
+Feature queue persists its refresh request, and the queued delivery action
+retains merge attempts and validation evidence. Restart reads these stores;
+neither a queue event nor a War Room projection authorizes a merge. The
+[Feature recovery contract](../feature/DESIGN.md#child-admission-and-recovery)
+and [Task delivery contract](../task/DESIGN.md#durable-delivery-collaborators)
+own the receiving interfaces.
+
+```mermaid
+flowchart LR
+    Sweep[Watchdog Task sweep] --> Authority{Current architecture and approval?}
+    Authority -->|refused| Refusal[Persist pre-execution refusal]
+    Authority -->|current| Admission{Provider, checkout and remaining gates current?}
+    Admission -->|refused| Refusal[Persist pre-execution refusal]
+    Refusal -->|architecture stale| Refresh[Feature queue: one refresh generation]
+    Refusal -->|later eligible sweep| Sweep
+    Admission -->|eligible| Run[Original Task execution]
+    Run --> Queue[Original queued merge action]
+    Queue --> Gate{Current owner, heads, validation and clean target?}
+    Gate -->|wait| Queue
+    Gate -->|eligible| Claim[Claim existing action once]
+    Claim --> Merge[Boss merge gate and receipt]
+```
+
+The [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+and its `cascade-watchdog-code` view show the admission entry point. The
+`cascade-feature-code` and `cascade-task-code` views show the retry and queued
+action entry points; the [source contract](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/workspace.contract.json)
+pins their source symbols. The normal and refusal paths are exercised by
+[dispatch tests](../../tests/watchdog/test_dispatch.py) and [queued delivery
+tests](../../tests/task/test_rollup_queue.py). These tests do not, by themselves,
+establish end-to-end continuation across an architecture refresh and restart.
 
 ## Current recovery progress publication
 

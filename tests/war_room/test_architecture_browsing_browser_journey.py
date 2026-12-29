@@ -10,6 +10,7 @@ import shutil
 import socket
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -586,7 +587,7 @@ def _select_context(page, label: str) -> None:  # type: ignore[no-untyped-def]
     select.select_option(value=value)
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def real_browser():
     playwright = pytest.importorskip("playwright.sync_api")
     if shutil.which("docker") is None:
@@ -678,6 +679,9 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         page = real_browser.new_page(viewport={"width": 1440, "height": 1000})
         page.goto(base + "/?tab=architecture", wait_until="domcontentloaded")
         _wait_for_snapshot(page)
+        main_snapshot = re.search(r"snapshot=([^&]+)", page.url)
+        assert main_snapshot
+        main_snapshot_id = main_snapshot.group(1)
 
         # The session checkout is the default and all provenance is readable.
         assert page.locator("#architecture-context").input_value()
@@ -952,6 +956,13 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         with urllib.request.urlopen(base + old_source_url) as response:
             assert b"Coordinates artifact-driven delivery" in response.read()
         page.locator("#architecture-update-indicator").wait_for(timeout=20_000)
+        for width in (390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.locator("#architecture-refresh-snapshot").focus()
+            assert page.locator("#architecture-refresh-snapshot").evaluate(
+                "element => document.activeElement === element"
+            )
+            _capture(page, f"stale-pin-{width}.png")
         page.locator("#architecture-refresh-snapshot").click()
         page.wait_for_function(
             "revision => document.querySelector('#architecture-provenance-list').textContent.includes(revision)",
@@ -963,9 +974,9 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         assert page.locator(
             ".architecture-context-row", has_text="REQ-BRANCH-CONTEXT"
         ).count() == 0
-        assert refreshed_revision in page.locator(
-            "#architecture-documentation-content"
-        ).inner_text()
+        page.locator("#architecture-documentation-content").filter(
+            has_text=refreshed_revision
+        ).wait_for(timeout=20_000)
 
         # Detached/dirty metadata is honest and dirty model bytes never leak.
         _select_context(page, "feat_detached")
@@ -993,7 +1004,13 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
             has_text="No versioned architecture model"
         ).wait_for(timeout=10_000)
         assert missing_revision in page.locator("#architecture-provenance-list").inner_text()
-        _capture(page, "missing-model.png")
+        for width in (390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.locator("#architecture-context").focus()
+            assert page.locator("#architecture-context").evaluate(
+                "element => document.activeElement === element"
+            )
+            _capture(page, f"missing-model-{width}.png")
 
         _select_context(page, "feat_broken")
         page.locator("#architecture-status").filter(
@@ -1001,6 +1018,13 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         ).wait_for(timeout=240_000)
         assert broken_revision in page.locator("#architecture-provenance-list").inner_text()
         assert page.locator("#war-room-architecture-tab").is_enabled()
+        for width in (390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.locator("#war-room-architecture-tab").focus()
+            assert page.locator("#war-room-architecture-tab").evaluate(
+                "element => document.activeElement === element"
+            )
+            _capture(page, f"render-failed-{width}.png")
         _record_evidence(
             "colocated-revisions.json",
             {
@@ -1016,6 +1040,32 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
                 "renderer_settings": C4RenderSettings().cache_payload(),
             },
         )
+
+        # A derived artifact corrupted after successful display must leave the
+        # ready state on the next real browser read; it is never shown stale.
+        snapshot_rows = json.loads(
+            (root / ".cascade/architecture-browsing-snapshots.json").read_text()
+        )["snapshots"]
+        operation_id = snapshot_rows[main_snapshot_id]["render_operation_id"]
+        render_rows = json.loads(
+            (root / ".cascade/c4-render-operations.json").read_text()
+        )["operations"]
+        artifact_directory = Path(
+            render_rows[operation_id]["artifact"]["artifact_directory"]
+        )
+        (artifact_directory / "manifest.json").unlink()
+        _select_context(page, "Session target")
+        page.locator("#architecture-status").filter(
+            has_text="could not be rendered"
+        ).wait_for(timeout=20_000)
+        assert page.locator("#architecture-ready").is_hidden()
+        for width in (390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.locator("#architecture-context").focus()
+            assert page.locator("#architecture-context").evaluate(
+                "element => document.activeElement === element"
+            )
+            _capture(page, f"corrupt-artifact-{width}.png")
 
         # Snapshot/resource identifiers are the authorization boundary.
         forged = old_snapshot_id[:-1] + ("0" if old_snapshot_id[-1] != "0" else "1")
@@ -1133,17 +1183,10 @@ def test_split_repository_requires_and_applies_an_explicit_documentation_ref(
         set_project_context(None)
 
 
-@pytest.mark.parametrize("family", [
-    "stack-recovery", "managed-stack", "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
-    "war-room-refresh", "delivery-performance", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
-])
-def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
-    tmp_path: Path, real_browser, family,
-) -> None:
-    """Browse the real authored views, not a substitute fixture model."""
-    import time
-
-    root = make_repo(tmp_path)
+@pytest.fixture(scope="module")
+def navigation_site(tmp_path_factory, real_browser):
+    """Render one immutable revision for all read-only navigation cases."""
+    root = make_repo(tmp_path_factory.mktemp("navigation"))
     project = ProjectContext.colocated(root)
     resolve_design_ownership(project, ".")
     project.editable_architecture_root.mkdir(parents=True, exist_ok=True)
@@ -1152,19 +1195,61 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
     actual = VERSIONED_MODEL.parents[1]
     shutil.copytree(actual / "cascade", root / "cascade",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    if family == "lifecycle-delivery":
-        (root / "tests/lifecycle").mkdir(parents=True, exist_ok=True)
-        for name in ("conftest.py", "test_approval_to_rollup_scenario.py"):
-            shutil.copy2(actual / "tests/lifecycle" / name, root / "tests/lifecycle" / name)
-        shutil.copy2(actual / "DESIGN.md", root / "DESIGN.md")
+    (root / "tests/lifecycle").mkdir(parents=True, exist_ok=True)
+    for name in ("conftest.py", "test_approval_to_rollup_scenario.py", "test_delivery_capture.py"):
+        shutil.copy2(actual / "tests/lifecycle" / name, root / "tests/lifecycle" / name)
+    shutil.copy2(actual / "DESIGN.md", root / "DESIGN.md")
     revision = _commit(root, "source-linked review check architecture")
     server, thread, base = _start(root)
     try:
         page = real_browser.new_page(viewport={"width": 1440, "height": 1000})
         started = time.monotonic()
         page.goto(base + "/?tab=architecture", wait_until="domcontentloaded")
+        page.locator("#architecture-status").filter(
+            has_text="Rendering this pinned architecture snapshot"
+        ).wait_for(timeout=20_000)
+        for width in (390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.locator("#architecture-context").focus()
+            assert page.locator("#architecture-context").evaluate(
+                "element => document.activeElement === element"
+            )
+            _capture(page, f"validation-reuse-pending-{width}.png")
         _wait_for_snapshot(page)
         cold = time.monotonic() - started
+        page.close()
+        operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
+        assert len(operations) == 1
+        operation, = operations.values()
+        assert operation["attempts"] == 1 and operation["status"] == "ready", operation
+        from tests.workspace.test_c4_render import _assert_cascade_view_coverage
+
+        semantic = Path(operation["artifact"]["semantic_workspace"])
+        _assert_cascade_view_coverage(semantic)
+        assert operation["settings"] == C4RenderSettings().cache_payload()
+        yield base, revision, cold, operation
+        # A new browser context must reuse the same render even on reload.
+        final = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
+        assert final.keys() == operations.keys()
+        assert next(iter(final.values()))["attempts"] == 1
+    finally:
+        _stop(server, thread)
+
+
+@pytest.mark.parametrize("family", [
+    "stack-recovery", "managed-stack", "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "war-room-refresh", "delivery-performance", "validation-reuse", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
+])
+def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
+    navigation_site, real_browser, family,
+) -> None:
+    """Each case starts in an independent Chromium context on the pinned site."""
+    base, revision, cold, operation = navigation_site
+    semantic = Path(operation["artifact"]["semantic_workspace"])
+    page = real_browser.new_page(viewport={"width": 1440, "height": 1000})
+    try:
+        page.goto(base + "/?tab=architecture", wait_until="domcontentloaded")
+        _wait_for_snapshot(page)
         view = page.locator("#architecture-view")
         context = next(i for i, label in enumerate(view.locator("option").all_text_contents())
                        if "cascade-context" in label)
@@ -1188,7 +1273,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"stack-recovery", "managed-stack", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"stack-recovery", "managed-stack", "validation-reuse", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1251,6 +1336,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             delivery_nodes = (
                 ("delivery-scenario", "delivery", "delivery.fixture", "lifecycle_scenario"),
                 ("delivery-scenario", "delivery", "delivery.swe", "_scripted_swe"),
+                ("delivery-scenario", "delivery", "delivery.capture", "capture_delivery"),
             )
         elif family == "ui-audit":
             nodes = (
@@ -1280,14 +1366,40 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             war_room_nodes = ()
         elif family == "delivery-performance":
             nodes = (
+                ("watchdog", "watchdog", "watchdog.dispatch", "dispatch_task"),
                 ("watchdog", "watchdog", "watchdog.stack-base", "_covering_predecessor"),
-                ("watchdog", "watchdog", "watchdog.unpublished-target", "_verified_unpublished_target"),
+                ("teams", "teams", "teams.unpublished-target", "_verified_unpublished_target"),
+                ("agent", "agent", "agent.provider-stage", "settle_provider_stage"),
+                (
+                    "task-team", "task", "task.journey-observation-setting",
+                    "journey_observations_enabled",
+                ),
+                ("task-team", "task", "task.stage-observation", "record_stage_observation"),
+                ("task-team", "task", "task.render-receipt", "_task_render_receipt"),
+                ("task-team", "task", "task.reconcile-render-observation", "_reconcile_render_observation"),
+                ("task-team", "task", "task.reconcile-render-completion", "reconcile_render_completion"),
                 ("task-team", "task", "task.deliverable-history", "_deliverable_commits"),
             )
             war_room_nodes = (
                 ("dashboard", "dashboard", "dashboard.attempt-timing", "appendTaskTiming"),
+                ("dashboard", "dashboard", "dashboard.attempt-evidence-load", "loadAttemptEvidence"),
+                ("dashboard", "dashboard", "dashboard.attempt-evidence-render", "renderAttemptEvidence"),
                 ("dashboard", "dashboard", "dashboard.cohort", "renderTaskCohort"),
+                ("dashboard", "dashboard", "dashboard.attempt-projection", "project_attempt_evidence"),
+                ("dashboard", "dashboard", "dashboard.cohort-projection", "task_cohort_projection"),
+                ("dashboard", "dashboard", "dashboard.attempt-detail", "attempt_evidence_detail"),
+                ("war-room-http", "war-room-http", "http.attempt-evidence", "_handle_task_attempt_evidence"),
             )
+        elif family == "validation-reuse":
+            nodes = (
+                ("task-team", "task", "task.validation", "swe_run_tests"),
+                ("task-team", "task", "task.validation-identity", "_validation_identity"),
+                ("task-team", "task", "task.validation-admission", "admit_validation_operation"),
+                ("task-team", "task", "task.validation-settlement", "settle_validation_operation"),
+                ("workspace", "workspace", "code-review-scheduler", "C4RenderScheduler"),
+                ("workspace", "workspace", "code-review-renderer", "C4ArtifactRenderer"),
+            )
+            war_room_nodes = ()
         elif family == "war-room-refresh":
             nodes = (
                 ("workspace", "workspace", "workspace.queue-ahead", "_queue_is_ahead"),
@@ -1489,14 +1601,12 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 inspect("element.component." + component, "cascade-" + code_view + "-code",
                         "element.code." + semantic, symbol, "element.container." + container,
                         leave=leave)
-        operations = json.loads((root / ".cascade/c4-render-operations.json").read_text())["operations"]
-        assert len(operations) == 1
-        operation, = operations.values()
-        assert operation["attempts"] == 1 and operation["status"] == "ready", operation
-        from tests.workspace.test_c4_render import _assert_cascade_view_coverage
-
-        semantic = Path(operation["artifact"]["semantic_workspace"])
-        _assert_cascade_view_coverage(semantic)
+        if family == "validation-reuse":
+            assert "cascade-supervisor-components" in view.input_value()
+            page.locator("#architecture-back").click()
+            assert "cascade-containers" in view.input_value()
+            page.locator("#architecture-back").click()
+            assert "cascade-context" in view.input_value()
         if family == "operator-decision":
             workspace = json.loads(semantic.read_text())
             cascade = next(system for system in workspace["model"]["softwareSystems"]
@@ -1509,10 +1619,22 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             components = next(view for view in workspace["views"]["componentViews"]
                               if view["key"] == "cascade-war-room-components")
             assert handoff in {rel["id"] for rel in components["relationships"]}
-        assert operation["settings"] == C4RenderSettings().cache_payload()
+        if family == "validation-reuse":
+            # Exercise the actual rendered ready surface at every accepted
+            # responsive width and prove keyboard focus remains visible on a
+            # native navigation control.
+            for width in (390, 768, 1440):
+                page.set_viewport_size({"width": width, "height": 1000})
+                page.locator("#architecture-ready:not([hidden])").wait_for()
+                page.locator("#architecture-context").focus()
+                assert page.locator("#architecture-context").evaluate(
+                    "element => document.activeElement === element"
+                )
+                assert page.locator("#architecture-ready").bounding_box()["width"] <= width
+                _capture(page, f"validation-reuse-ready-{width}.png")
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
+        if family in {"validation-reuse", "visual-context", "scoped-skills", "ui-audit", "review-publication"}:
             _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,
@@ -1522,7 +1644,6 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "structurizr_image": STRUCTURIZR_IMAGE,
                 "symbols": [node[3] for node in nodes],
             })
-        print(f"{family} architecture {revision}: cold={cold:.2f}s warm traversal={elapsed:.2f}s")
-        page.close()
+        print(f"{family} architecture {revision}: shared cold={cold:.2f}s warm traversal={elapsed:.2f}s")
     finally:
-        _stop(server, thread)
+        page.close()

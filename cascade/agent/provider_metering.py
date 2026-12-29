@@ -6,6 +6,7 @@ import hashlib
 import math
 import time
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, Literal
 
 from cascade.agent.errors import ProviderBudgetRefusedError
@@ -28,6 +29,53 @@ class ProviderTurnAdmission:
     model_id: str
     invocation_id: str
     started: float
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderStageObservation:
+    """Attempt-fenced local timing around one physical provider dispatch."""
+
+    task_id: str
+    root: Path
+    attempt: int
+    attempt_id: str
+    started: float
+
+
+def begin_provider_stage() -> ProviderStageObservation | None:
+    """Capture an active SWE attempt without making sessionless turns authoritative."""
+
+    from cascade.task.execution import journey_observations_enabled
+
+    if not journey_observations_enabled():
+        return None
+    from cascade.workspace.in_flight_turn_watchdog import current_swe_task_binding
+
+    binding = current_swe_task_binding()
+    if binding is None:
+        return None
+    task_id, root, attempt, attempt_id = binding
+    return ProviderStageObservation(task_id, root, attempt, attempt_id, time.monotonic())
+
+
+def settle_provider_stage(observation: ProviderStageObservation | None) -> None:
+    """Record provider elapsed time; a late completion is rejected by attempt identity."""
+
+    if observation is None:
+        return
+    from cascade.task.execution import record_stage_observation
+
+    record_stage_observation(
+        observation.task_id,
+        "provider_turn",
+        root=observation.root,
+        source="cascade.agent.adapter.run_role",
+        quality="measured",
+        overlap_group="swe_session",
+        elapsed_seconds=max(0.0, time.monotonic() - observation.started),
+        expected_attempt=observation.attempt,
+        expected_attempt_id=observation.attempt_id,
+    )
 
 
 def provider_invocation_id(budget: IncidentProviderTurn) -> str:
@@ -164,9 +212,12 @@ def with_invocation(
 
 
 __all__ = [
+    "ProviderStageObservation",
     "ProviderTurnAdmission",
     "admit_provider_turn",
+    "begin_provider_stage",
     "provider_invocation_id",
     "settle_provider_turn",
+    "settle_provider_stage",
     "with_invocation",
 ]

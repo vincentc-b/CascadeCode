@@ -1157,6 +1157,7 @@
     const focusedWork = focusedRow?.dataset.id;
     const focusedLens = active?.classList.contains("board-lens-toggle");
     const focusedLensVisible = focusedLens && active.matches(":focus-visible");
+    const focusedAttemptEvidence = focusedWork && active?.dataset?.taskAttemptEvidenceKey;
     const focusedLabel = focusedWork && active.textContent;
     const focusedHref = focusedWork && active.getAttribute("href");
     reconcileFeatureAttention(view);
@@ -1215,7 +1216,12 @@
       }
       if (tier === "tasks") {
         renderTasksLensEmpty(tierEl, tasksLensEmpty);
-        renderTaskCohort(tierEl, visibleView.tasks["3_completed"] || []);
+        const selectedFeature = boardFocus && boardFocus.selected_feature_id;
+        renderTaskCohort(
+          tierEl,
+          selectedFeature,
+          selectedFeature && view.task_cohorts ? view.task_cohorts[selectedFeature] : null
+        );
       }
       ["1_backlog", "2_active"].forEach(function (col) {
         const colEl = tierEl.querySelector('[data-column="' + col + '"]');
@@ -1255,6 +1261,11 @@
       const replacementRow = el.board.querySelector('.board-row[data-id="' + CSS.escape(focusedWork) + '"]');
       if (focusedLens) {
         replacementRow?.querySelector(".board-lens-toggle")?.focus({ preventScroll: !focusedLensVisible });
+      } else if (focusedAttemptEvidence && replacementRow) {
+        const replacement = Array.from(
+          replacementRow.querySelectorAll(".task-attempt-evidence-button")
+        ).find(button => button.dataset.taskAttemptEvidenceKey === focusedAttemptEvidence);
+        replacement?.focus({ preventScroll: true });
       } else if (replacementRow) {
         const matches = Array.from(replacementRow.querySelectorAll("button, a, select, input, summary")).filter(function (candidate) {
           return candidate.tagName === active.tagName && candidate.textContent === focusedLabel &&
@@ -2132,26 +2143,173 @@
     return Math.floor(seconds / 60) + "m " + Math.floor(seconds % 60) + "s";
   }
 
-  function renderTaskCohort(tier, completed) {
+  function taskEvidenceLabel(value) {
+    if (!value) return "Unknown";
+    return String(value).replaceAll("_", " ").replace(/\b\w/g, character => character.toUpperCase())
+      .replace(/\b(Swe|Api|Ci)\b/g, abbreviation => abbreviation.toUpperCase());
+  }
+
+  function appendTaskMetric(host, label, value) {
+    const metric = document.createElement("span");
+    metric.className = "task-timing-metric";
+    const term = document.createElement("strong");
+    term.textContent = label + " ";
+    metric.append(term, value);
+    host.appendChild(metric);
+  }
+
+  function renderTaskCohort(tier, featureId, cohort) {
     const summary = tier.querySelector("[data-task-cohort]");
     if (!summary) return;
-    const sample = completed.map(item => item.execution).filter(run =>
-      run?.outcome === "succeeded" && taskSpanSeconds(run.first_queued_at || run.queued_at, run.finished_at) !== null
-    ).sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at)).slice(0, 20);
-    summary.hidden = sample.length < 2;
+    summary.replaceChildren();
+    summary.hidden = !featureId;
     if (summary.hidden) return;
-    const spans = sample.map(run => taskSpanSeconds(run.first_queued_at || run.queued_at, run.finished_at)).sort((a, b) => a - b);
-    const median = (spans[Math.floor((spans.length - 1) / 2)] + spans[Math.floor(spans.length / 2)]) / 2;
-    summary.textContent = "Last " + spans.length + " successful attempts with timing in this Feature · " +
-      "Queue to finish · Median " + taskDuration(median) +
-      " · 95th percentile " + taskDuration(spans[Math.ceil(spans.length * 0.95) - 1]);
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Comparable delivery cohort";
+    const context = document.createElement("p");
+    context.className = "task-cohort-context";
+    context.textContent = "Selected Feature " + featureId + ". Complete attempts are compared only when their persisted scenario, input and environment match.";
+    summary.append(heading, context);
+    if (!cohort) {
+      const unavailable = document.createElement("p");
+      unavailable.textContent = "Cohort evidence is unavailable in the current board response.";
+      summary.appendChild(unavailable);
+      return;
+    }
+
+    const facts = document.createElement("div");
+    facts.className = "task-cohort-facts";
+    appendTaskMetric(facts, "Included", String(cohort.sample_size || 0));
+    appendTaskMetric(facts, "Candidates", String(cohort.candidate_count || 0));
+    appendTaskMetric(facts, "Missing time", String(cohort.missing_data_count || 0));
+    appendTaskMetric(facts, "Incomplete", String(cohort.incomplete_count || 0));
+    appendTaskMetric(facts, "Unmatched", String((cohort.incomparable_count || 0) + (cohort.unknown_configuration_count || 0)));
+    summary.appendChild(facts);
+
+    const stats = document.createElement("p");
+    stats.className = "task-cohort-stats";
+    if (cohort.sample_size) {
+      stats.textContent = "Elapsed queue to finish · Median " + taskDuration(cohort.median_seconds) +
+        " · Nearest-rank p95 " + taskDuration(cohort.p95_seconds) +
+        " · Variance " + (Number.isFinite(cohort.variance_seconds_squared)
+          ? Math.round(cohort.variance_seconds_squared * 100) / 100 + "s²" : "unknown");
+    } else {
+      stats.textContent = cohort.candidate_count
+        ? "No complete matched attempts. Partial and unmatched attempts remain available below."
+        : "No attempts are available for this Feature.";
+    }
+    summary.appendChild(stats);
+
+    const stages = Object.entries(cohort.stages || {}).sort((left, right) =>
+      (right[1].median_seconds ?? -1) - (left[1].median_seconds ?? -1)
+    );
+    if (stages.length) {
+      const stageHeading = document.createElement("h5");
+      stageHeading.textContent = "Observed stages";
+      const stageList = document.createElement("ul");
+      stageList.className = "task-cohort-stages";
+      for (const [name, stage] of stages) {
+        const item = document.createElement("li");
+        const quality = (stage.qualities || ["unknown"]).map(taskEvidenceLabel).join(", ");
+        const overlap = stage.overlap_warning
+          ? " · Overlaps another stage; do not add to elapsed"
+          : (stage.overlap_groups || []).some(group => group && group !== "unknown")
+            ? " · Within elapsed; do not add"
+            : "";
+        item.textContent = taskEvidenceLabel(name) + " · Median " + taskDuration(stage.median_seconds) +
+          " · p95 " + taskDuration(stage.p95_seconds) +
+          " · " + (stage.attempt_sample_size || 0) + " timed of " + (cohort.sample_size || 0) +
+          " · " + quality + overlap;
+        stageList.appendChild(item);
+      }
+      summary.append(stageHeading, stageList);
+    }
+    if (cohort.truncated) {
+      const bounded = document.createElement("p");
+      bounded.className = "task-cohort-note";
+      bounded.textContent = "Showing the 20 most recent attempts; older evidence is retained outside this board projection.";
+      summary.appendChild(bounded);
+    }
   }
 
   const expandedTimings = new Set();
+  const attemptEvidence = new Map();
+
+  function renderAttemptEvidence(host, result) {
+    host.replaceChildren();
+    host.dataset.state = result.state;
+    if (result.state !== "available") {
+      host.textContent = result.state === "loading" ? "Loading evidence…" :
+        taskEvidenceLabel(result.state) + " evidence · " + taskEvidenceLabel(result.reason || result.error || "No detail returned");
+      return;
+    }
+    const observations = [
+      ...((result.evidence && result.evidence.dispatch_observations) || []),
+      ...((result.evidence && result.evidence.stage_observations) || []),
+    ];
+    if (!observations.length) {
+      host.textContent = "No reason, owner or next action was recorded for this attempt.";
+      return;
+    }
+    const list = document.createElement("ul");
+    list.className = "task-attempt-evidence-list";
+    for (const observation of observations) {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = taskEvidenceLabel(observation.stage) + " · " + taskEvidenceLabel(observation.quality || "unknown");
+      const detail = document.createElement("span");
+      detail.textContent = "Reason: " + taskEvidenceLabel(observation.reason) +
+        " · Owner: " + taskEvidenceLabel(observation.owner) +
+        " · Next action: " + taskEvidenceLabel(observation.next_action) +
+        (observation.overlap_group ? " · Overlap group: " + taskEvidenceLabel(observation.overlap_group) : "");
+      item.append(title, detail);
+      list.appendChild(item);
+    }
+    host.appendChild(list);
+  }
+
+  function loadAttemptEvidence(button, host, taskId, run) {
+    const key = taskId + ":" + run.attempt + ":" + run.attempt_id;
+    const settle = result => {
+      attemptEvidence.set(key, result);
+      if (!el.board) return;
+      Array.from(el.board.querySelectorAll(".task-attempt-evidence"))
+        .filter(current => current.dataset.taskAttemptEvidenceKey === key)
+        .forEach(current => renderAttemptEvidence(current, result));
+      Array.from(el.board.querySelectorAll(".task-attempt-evidence-button"))
+        .filter(current => current.dataset.taskAttemptEvidenceKey === key)
+        .forEach(current => current.setAttribute("aria-busy", "false"));
+    };
+    button.setAttribute("aria-expanded", "true");
+    const cached = attemptEvidence.get(key);
+    if (cached && cached.state === "loading") {
+      renderAttemptEvidence(host, cached);
+      return;
+    }
+    if (cached && cached.state !== "error") {
+      renderAttemptEvidence(host, cached);
+      return;
+    }
+    const loading = { state: "loading" };
+    attemptEvidence.set(key, loading);
+    renderAttemptEvidence(host, loading);
+    button.setAttribute("aria-busy", "true");
+    apiGet("/api/task-attempt-evidence?task_id=" + encodeURIComponent(taskId) +
+      "&attempt=" + encodeURIComponent(run.attempt) +
+      "&attempt_id=" + encodeURIComponent(run.attempt_id))
+      .then(result => {
+        settle(result);
+      })
+      .catch(error => {
+        const result = { state: "error", error: error.message || "Evidence read failed" };
+        settle(result);
+      });
+  }
 
   function appendTaskTiming(row, item) {
     const current = item.execution;
-    if (!current?.queued_at) return;
+    if (!current || (!current.queued_at && !(current.dispatch_observations || []).length)) return;
     const details = document.createElement("details");
     details.className = "task-recovery-feedback task-timing";
     const summary = document.createElement("summary");
@@ -2169,23 +2327,70 @@
     const now = new Date().toISOString();
     for (const run of [current, ...history.slice(-4).reverse()]) {
       const end = run.finished_at || (run === current && run.phase !== "terminal" ? now : null);
-      const line = document.createElement("div");
+      const attempt = document.createElement("section");
+      attempt.className = "task-attempt";
+      const heading = document.createElement("h5");
+      heading.textContent = "Attempt " + (run.attempt || "unassigned") + " · " + taskEvidenceLabel(run.outcome || run.phase || "in progress");
       const queued = run.first_queued_at || run.queued_at;
-      const parts = [
-        "Attempt " + (run.attempt || "?") + " · " + (run.outcome || "in progress"),
-        "Elapsed " + taskDuration(taskSpanSeconds(queued, end)),
-        "Initial queue " + taskDuration(taskSpanSeconds(queued, run.started_at || (run.phase === "queued" ? end : null))),
-        "Sessions including tools " + taskDuration(run.session_seconds),
-        "Checks " + taskDuration(run.validation_seconds),
-        "Check setup " + taskDuration(run.validation_preflight_seconds),
-        "Merge wait " + taskDuration(taskSpanSeconds(run.merge_wait_started_at, end)),
-      ];
+      const metrics = document.createElement("div");
+      metrics.className = "task-timing-metrics";
+      appendTaskMetric(metrics, "Elapsed", taskDuration(taskSpanSeconds(queued, end)));
+      appendTaskMetric(metrics, "Initial queue", taskDuration(taskSpanSeconds(queued, run.started_at || (run.phase === "queued" ? end : null))));
+      appendTaskMetric(metrics, "Sessions including tools", taskDuration(run.session_seconds));
+      appendTaskMetric(metrics, "Checks", taskDuration(run.validation_seconds));
+      appendTaskMetric(metrics, "Check setup", taskDuration(run.validation_preflight_seconds));
+      appendTaskMetric(metrics, "Merge wait", taskDuration(taskSpanSeconds(run.merge_wait_started_at, end)));
       if (run.dispatch_wait_started_at) {
-        parts.push("Blocked before dispatch " + taskDuration(taskSpanSeconds(run.dispatch_wait_started_at, queued)));
+        appendTaskMetric(metrics, "Blocked before dispatch", taskDuration(taskSpanSeconds(run.dispatch_wait_started_at, queued)));
       }
-      line.textContent = parts.join(" · ");
-      details.appendChild(line);
+      attempt.append(heading, metrics);
+
+      const stages = [...(run.dispatch_observations || []), ...(run.stage_observations || [])];
+      if (stages.length) {
+        const stageList = document.createElement("ul");
+        stageList.className = "task-attempt-stages";
+        for (const stage of stages) {
+          const line = document.createElement("li");
+          line.textContent = taskEvidenceLabel(stage.stage) + " · " + taskDuration(stage.elapsed_seconds) +
+            " · " + taskEvidenceLabel(stage.quality || "unknown") +
+            (stage.overlap_group ? " · Overlap: " + taskEvidenceLabel(stage.overlap_group) : "");
+          stageList.appendChild(line);
+        }
+        attempt.appendChild(stageList);
+      }
+      if (run.attempt && run.attempt_id) {
+        const evidenceKey = item.id + ":" + run.attempt + ":" + run.attempt_id;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "task-attempt-evidence-button";
+        button.textContent = "Inspect reason, owner and next action";
+        button.dataset.taskAttemptEvidenceKey = evidenceKey;
+        button.setAttribute("aria-expanded", "false");
+        const evidence = document.createElement("div");
+        evidence.className = "task-attempt-evidence";
+        evidence.dataset.taskAttemptEvidenceKey = evidenceKey;
+        evidence.id = "task-attempt-evidence-" + item.id + "-" + run.attempt;
+        evidence.setAttribute("role", "status");
+        evidence.setAttribute("aria-live", "polite");
+        button.setAttribute("aria-controls", evidence.id);
+        button.addEventListener("click", event => {
+          event.stopPropagation();
+          loadAttemptEvidence(button, evidence, item.id, run);
+        });
+        const cached = attemptEvidence.get(evidenceKey);
+        if (cached) {
+          button.setAttribute("aria-expanded", "true");
+          if (cached.state === "loading") button.setAttribute("aria-busy", "true");
+          renderAttemptEvidence(evidence, cached);
+        }
+        attempt.append(button, evidence);
+      }
+      details.appendChild(attempt);
     }
+    const note = document.createElement("p");
+    note.className = "task-timing-note";
+    note.textContent = "Elapsed is authoritative. Stage spans may overlap and are not added together.";
+    details.appendChild(note);
     if (history.length > 4) details.append("Showing the latest five attempts.");
     row.appendChild(details);
   }

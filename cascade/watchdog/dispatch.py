@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+import time
 
 from cascade.board.context import resolve_root
 from cascade.board.gitutil import head_sha
@@ -158,15 +159,20 @@ def dispatch_task(
     """
 
     repo = resolve_root(root)
+    from cascade.task.execution import journey_observations_enabled
+
+    observe_journey = journey_observations_enabled()
+    observation_started = time.monotonic() if observe_journey else None
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
         if by in ("human", "boss") and (refusal := _supersession_refusal(work_id, repo)):
-            return refusal
-        result = _dispatch_task(
-            work_id, by, skills, repo, expected_parent=expected_parent,
-            retry_attempt=retry_attempt,
-        )
+            result = refusal
+        else:
+            result = _dispatch_task(
+                work_id, by, skills, repo, expected_parent=expected_parent,
+                retry_attempt=retry_attempt,
+            )
         if result.ok:
             from cascade.task.execution import _read, _write
 
@@ -177,6 +183,14 @@ def dispatch_task(
             if row:
                 records[work_id] = row
                 _write(repo, records)
+    if observation_started is not None:
+        from cascade.task.execution import record_dispatch_observation
+
+        record_dispatch_observation(
+            work_id, root=repo,
+            elapsed_seconds=time.monotonic() - observation_started,
+            eligible=result.ok, reason=result.reason,
+        )
     return _boot_after(result, "task", work_id, by, repo)
 
 
@@ -783,9 +797,6 @@ def _dispatch_task(
 
     if blocked := refusal_if_blocked(work_id, root=root):
         return _fail(blocked)
-    if refusal := _provider_preflight_refusal(meta, by=by, root=root):
-        return refusal
-
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
     from cascade.workspace.architecture_review import ArchitectureProposalError, require_planning_architecture
     from cascade.workspace.errors import WorkspaceError
@@ -826,6 +837,13 @@ def _dispatch_task(
                 )
             _record_task_planning_wait(meta, parent, board, reason, detail, root=root)
             return _fail(reason, detail=detail)
+
+    # Provider capability is intentionally the last read-only admission check.
+    # Architecture and scope waits are durable and can span many supervisor
+    # sweeps; re-running provider discovery while either wait is unchanged
+    # spends work without making this Task any more eligible.
+    if refusal := _provider_preflight_refusal(meta, by=by, root=root):
+        return refusal
 
     if not has_git(root):
         move_doc(work_id, "active", root=root)
@@ -979,14 +997,15 @@ def _record_task_planning_wait(
     from cascade.watchdog.events import read_events
 
     plan = read_doc(parent.id, root=root)
-    facts = {
+    architecture_facts = {
         "feature_id": parent.id,
         "plan_revision": plan.sha,
         "plan_digest": _revision(plan),
         "completed_children": sorted(child.id for child in board.by_id.values()
                                      if child.parent == parent.id and child.status == "completed"),
-        "reason": reason,
     }
+    architecture_generation = digest(architecture_facts)
+    facts = {**architecture_facts, "reason": reason}
     if reason == "task_checkout_history_refused":
         facts["checkout_error"] = digest(detail)
     generation = digest(facts)
@@ -1015,9 +1034,15 @@ def _record_task_planning_wait(
     if reason in {"architecture_proposal_missing", "architecture_proposal_stale", "artifact_changed"}:
         events, _ = read_events(parent.id, 0, root=root)
         if not any(event.type == "TaskPlanningEvidenceRefreshRequested"
-                   and event.payload.get("generation") == generation for event in events):
+                   and (
+                       event.payload.get("architecture_generation") == architecture_generation
+                       or all(event.payload.get(key) == value
+                              for key, value in architecture_facts.items())
+                   )
+                   for event in events):
             _emit(root, parent.id, "TaskPlanningEvidenceRefreshRequested", {
                 **blocker,
+                "architecture_generation": architecture_generation,
                 "instruction": ("Feature Architect: reconcile accepted Task deliveries and publish "
                                 "planning architecture for the current Feature plan. Feature Lead: "
                                 "verify the current scope and surface any required operator approval. "

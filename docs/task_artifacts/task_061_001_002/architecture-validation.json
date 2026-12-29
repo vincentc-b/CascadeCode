@@ -1,0 +1,31 @@
+{
+  "command": [
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-s",
+    "tests/war_room/test_architecture_browsing_browser_journey.py::test_mandatory_review_code_navigation_uses_actual_model_and_sources[delivery-performance]"
+  ],
+  "fixture_revision": "a98f8d2c50dc5503825be950a1c86336d7a31ce7",
+  "result": "1 passed in 190.39s",
+  "cold_render_seconds": 97.44,
+  "warm_navigation_seconds": 89.61,
+  "render_operations": 1,
+  "renderer_attempts": 1,
+  "checks": {
+    "supported_structurizr_render": true,
+    "context_to_container_to_component_to_code": true,
+    "level_up": true,
+    "deep_link_restoration": true,
+    "pinned_source_opening": true,
+    "warm_artifact_reuse": true,
+    "task_render_receipt_source_opening": true
+  },
+  "representative_task_symbols": [
+    "record_stage_observation",
+    "_task_render_receipt",
+    "_deliverable_commits"
+  ],
+  "limitations": "The browser journey commits an isolated source-linked copy of the working model, contract and source tree. The deliverable commit identity is supplied by the Task commit and supervised final-validation receipts. Warm seconds cover the full interactive traversal and are not a per-view latency promise."
+}

@@ -281,6 +281,12 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     config.write_text(previous + "\n[architecture]\nrequire_planning_evidence = true\n")
     blocked = dispatch_task("task_001", "human", root=root)
     assert not blocked.ok and blocked.reason == "architecture_proposal_missing"
+    from cascade.task.execution import execution_view
+
+    refusal = execution_view("task_001", root=root)["dispatch_observations"][-1]
+    assert refusal["stage"] == "eligibility"
+    assert refusal["eligible"] is False
+    assert refusal["reason"] == "architecture_proposal_missing"
     assert read_doc("task_001", root=root).meta.status == "backlog"
     assert not booted
     config.write_text(previous)
@@ -300,6 +306,10 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     assert read_doc("task_001", root=root).meta.status == "active"
     saved, _offset = read_events("task_001", 0, root=root)
     assert [event.type for event in saved] == ["TaskDispatched"]
+    promoted = execution_view("task_001", root=root)["stage_observations"][0]
+    assert promoted["stage"] == "eligibility"
+    assert promoted["eligible"] is True
+    assert promoted["attempt_id"]
 
 
 def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path: Path) -> None:
@@ -356,18 +366,36 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
     state, scope_revision = approval_evidence(current.meta, root=root)
     assert state == "stale"
 
+    architecture_reason = "architecture_proposal_stale"
+    provider_checks = 0
+
     def stale_architecture(*args, **kwargs):
-        raise ArchitectureProposalError("architecture_proposal_stale", "Refresh planning evidence")
+        raise ArchitectureProposalError(architecture_reason, "Refresh planning evidence")
+
+    def count_provider_checks(*args, **kwargs):
+        nonlocal provider_checks
+        provider_checks += 1
+        return None
 
     with monkeypatch.context() as patch:
         patch.setattr("cascade.workspace.architecture_review.require_planning_architecture", stale_architecture)
+        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
         for _ in range(2):
             assert dispatch_task("task_001", "boss", root=root).reason == "architecture_proposal_stale"
-        assert execution_view("task_001", root=root)["dispatch_blocker"]["reason"] == "architecture_proposal_stale"
+        architecture_reason = "artifact_changed"
+        assert dispatch_task("task_001", "boss", root=root).reason == "artifact_changed"
+        assert provider_checks == 0
+        blocker = execution_view("task_001", root=root)["dispatch_blocker"]
+        assert blocker["reason"] == "artifact_changed"
         events, _ = read_events("feat_001", 0, root=root)
-        assert len([event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]) == 1
+        refreshes = [event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]
+        assert len(refreshes) == 1
+        assert refreshes[0].payload["architecture_generation"]
 
-    assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
+    with monkeypatch.context() as patch:
+        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
+        assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
+    assert provider_checks == 0
     assert read_doc("task_001", root=root).meta.status == "backlog"
     with pytest.raises(ValueError, match="scope changed"):
         approve_feature("feat_001", root=root, expected_scope_revision="obsolete")

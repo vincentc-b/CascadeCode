@@ -65,7 +65,7 @@ custom "cascade-feature-code" {
     include code_feature_supersede_task
     include code_feature_validate_feature_publication
     include code_feature_record_dispatch_attempt
-    include code_feature_publication_retirements code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
+    include code_feature_publication_retirements code_feature_completed_task_ids code_feature_checkpoint_proof code_feature_publication_tail code_feature_delivered_history
     include code_feature_stack_evidence
     include code_feature_original_tip
     include code_feature_validate_skills
@@ -82,7 +82,7 @@ custom "cascade-task-code" {
     }
     include code_task_boot_skills code_task_playbooks
     include code_task_boot code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
-    include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_execution_view code_task_deliverable_history code_task_validation code_task_revalidation
+    include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_execution_view code_task_journey_observation_setting code_task_stage_observation code_task_dispatch_observation code_task_tool_observations code_task_render_receipt code_task_reconcile_render code_task_reconcile_render_completion code_task_deliverable_history code_task_validation code_task_validation_identity code_task_validation_runtime code_task_validation_admission code_task_validation_settlement code_task_revalidation
     include code_task_generation
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
     include code_task_ack code_task_claim code_task_finalize code_task_action_checkpoint code_task_transition_receipt code_task_execution_start code_task_transition_notify code_task_executor_live_identity
@@ -142,7 +142,7 @@ custom "cascade-comparison-render-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
-    include code_review_union code_review_layout code_review_scheduler
+    include code_review_union code_review_layout code_review_scheduler code_review_renderer
     autoLayout lr
 }
 
@@ -177,7 +177,7 @@ custom "cascade-agent-code" {
         "cascade.codeComponent" "element.component.agent"
     }
     include code_agent_planning code_agent_preflight code_agent_runner code_agent_turn code_agent_recovery code_agent_recovery_store
-    include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
+    include code_agent_result code_agent_receipt code_agent_provider_admit code_agent_provider_settle code_agent_provider_stage code_agent_scoped code_agent_dispatch code_agent_codex code_agent_process code_agent_report code_agent_cancel
     include code_agent_review_catalog code_agent_review_custom code_agent_owner_directive
     include code_agent_mandatory_owner
     autoLayout lr
@@ -228,6 +228,7 @@ custom "cascade-boss-code" {
     include code_boss_epic_child_gate
     include code_boss_cancelled_feature_proof
     include code_boss_feature_child_gate
+    include code_boss_review_replacement_proof
     include code_boss_epic_review_children code_boss_epic_tracking_pin
     include code_boss_poll_feature_reviews
     include code_boss_completion_sweep code_boss_stacked_acceptance code_boss_emit_completion code_boss_release code_boss_merged_route
@@ -248,7 +249,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection
+    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
     include code_http_dependency_ping
     include code_http_json_response
     include code_http_dependency_approval
@@ -274,10 +275,10 @@ custom "cascade-dashboard-code" {
         "cascade.codeComponent" "element.component.dashboard"
     }
     include code_dashboard_feature_approve code_dashboard_feature_readiness code_dashboard_feature_readiness_ui code_dashboard_feature_action_state code_dashboard_router code_dashboard_render code_dashboard_supervisor_banner code_dashboard_health_poll code_dashboard_audit code_dashboard_reader code_dashboard_open_reviews code_dashboard_board_columns code_dashboard_review_projection code_dashboard_epic_recovery code_dashboard_delivery_projection code_dashboard_epic_delivery_projection code_dashboard_review_ui code_dashboard_epic_delivery_ui code_dashboard_progress_ui code_dashboard_chat_compose code_dashboard_transcript_ui
-    include code_dashboard_lifecycle_ui code_dashboard_attempt_timing code_dashboard_cohort code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
+    include code_dashboard_lifecycle_ui code_dashboard_attempt_timing code_dashboard_attempt_evidence_load code_dashboard_attempt_evidence_render code_dashboard_cohort code_dashboard_board_refresh code_dashboard_plan_approval code_dashboard_feature_plan_approval code_dashboard_post
     include code_dashboard_changes code_dashboard_stream code_dashboard_notify code_dashboard_revision code_dashboard_close_worker
     include code_dashboard_bootstrap code_dashboard_scope_query code_dashboard_board_poll code_dashboard_board_gate code_dashboard_board_response code_dashboard_epic_snapshots
-    include code_dashboard_payload
+    include code_dashboard_payload code_dashboard_attempt_projection code_dashboard_cohort_projection code_dashboard_attempt_detail
     include code_dashboard_lock_budget
     include code_dashboard_recovery code_dashboard_incidents code_dashboard_progress_contract code_dashboard_chat_get code_dashboard_transcript_get code_dashboard_chat_page code_dashboard_chat_read code_dashboard_chat_detail code_dashboard_chat_publish code_dashboard_chat_append code_dashboard_chat_fence code_dashboard_chat_source_fence code_dashboard_chat_index code_dashboard_chat_existing_index code_dashboard_chat_rewrite code_dashboard_chat_move code_dashboard_chat_resume_move code_dashboard_recovery_milestone code_dashboard_transcript code_dashboard_backfill
     include code_dashboard_dependency_retry
@@ -324,7 +325,7 @@ custom "cascade-delivery-code" {
     properties {
         "cascade.codeComponent" "element.component.delivery-scenario"
     }
-    include code_delivery_test code_delivery_fixture code_delivery_http code_delivery_swe code_delivery_review code_delivery_forge
+    include code_delivery_capture code_delivery_test code_delivery_fixture code_delivery_http code_delivery_swe code_delivery_review code_delivery_forge
     autoLayout lr
 }
 
@@ -344,7 +345,7 @@ custom "cascade-workspace-code" {
     }
     include code_workspace_stack
     include code_workspace_same_delivery_commit
-    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler
+    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler code_review_renderer
     include code_workspace_stack_objects code_workspace_epic_advance code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_owner_lifecycle code_workspace_branch_update code_workspace_live_epic code_workspace_swe_session code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_authoring_owner
     include code_workspace_checkout_refusal
