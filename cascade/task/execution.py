@@ -34,6 +34,7 @@ DEFAULT_STALE_AFTER = timedelta(minutes=2)
 MAX_STAGE_OBSERVATIONS = 64
 MAX_DISPATCH_OBSERVATIONS = 16
 MAX_ATTEMPT_HISTORY = 16
+MAX_VALIDATION_RECEIPTS = 32
 JOURNEY_OBSERVATIONS_ENV = "CASCADE_TASK_JOURNEY_OBSERVATIONS"
 JOURNEY_STAGES = frozenset(
     {
@@ -51,6 +52,172 @@ MAX_VALIDATION_FAILURES = 3
 
 class ExecutionStoreUnavailable(RuntimeError):
     """The canonical execution ledger exists but cannot be read safely."""
+
+
+def admit_validation_operation(
+    task_id: str,
+    *,
+    root: Path,
+    fingerprint: str,
+    identity: Mapping[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """Reuse, join, or reserve one exact validation operation atomically.
+
+    Only a complete settled pass is reusable.  A live operation is joined, and
+    a dead owner is recorded as interrupted before the bounded retry policy is
+    applied.  The complete identity is retained beside its fingerprint so a
+    digest collision or legacy/incomplete row cannot authorize reuse.
+    """
+
+    repo = resolve_root(root)
+    canonical_identity = json.loads(
+        json.dumps(dict(identity), sort_keys=True, separators=(",", ":"))
+    )
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = dict(records.get(task_id, {"task_id": task_id}))
+        receipts = [
+            dict(item) for item in record.get("validation_receipts", [])
+            if isinstance(item, dict)
+        ]
+        matching = [
+            item for item in receipts
+            if item.get("fingerprint") == fingerprint
+            and item.get("identity") == canonical_identity
+        ]
+        for item in reversed(matching):
+            if item.get("status") == "passed" and _complete_validation_result(
+                item.get("result"), canonical_identity,
+            ):
+                return "reuse", item
+            if item.get("status") != "running":
+                continue
+            owner_pid = item.get("owner_pid")
+            owner_token = item.get("owner_start_token")
+            if (
+                isinstance(owner_pid, int)
+                and _pid_is_alive(owner_pid)
+                and (owner_token is None or _process_start_token(owner_pid) == owner_token)
+            ):
+                return "join", item
+            item.update(status="interrupted", finished_at=_iso(_now()), result=None)
+            break
+
+        attempts = sum(
+            1 for item in matching
+            if item.get("status") not in {"passed", "ineligible"}
+        )
+        if attempts >= MAX_VALIDATION_FAILURES:
+            return "refused", {
+                "exit_code": 1,
+                "output": "Validation retry policy exhausted for an orphaned exact operation.",
+                "reason": "validation_retry_exhausted",
+            }
+        operation = {
+            "version": 1,
+            "operation_id": uuid.uuid4().hex,
+            "fingerprint": fingerprint,
+            "identity": canonical_identity,
+            "status": "running",
+            "created_at": _iso(_now()),
+            "finished_at": None,
+            "owner_pid": os.getpid(),
+            "owner_start_token": _process_start_token(os.getpid()),
+            "result": None,
+        }
+        receipts.append(operation)
+        record["validation_receipts"] = receipts[-MAX_VALIDATION_RECEIPTS:]
+        records[task_id] = record
+        _write(repo, records)
+        return "run", operation
+
+
+def validation_operation_result(
+    task_id: str, operation_id: str, *, root: Path
+) -> dict[str, Any] | None:
+    """Read a joined operation only after it reaches a terminal state."""
+
+    repo = resolve_root(root)
+    with task_lifecycle_read_lock(root=repo):
+        record = _read(repo).get(task_id, {})
+        for item in record.get("validation_receipts", []):
+            if not isinstance(item, dict) or item.get("operation_id") != operation_id:
+                continue
+            if item.get("status") == "running":
+                return None
+            result = item.get("result")
+            if isinstance(result, dict) and (
+                item.get("status") != "passed"
+                or _complete_validation_result(result, item.get("identity"))
+            ):
+                return dict(result)
+            return {
+                "exit_code": 1,
+                "output": "Joined validation did not settle a complete result.",
+                "reason": "validation_incomplete",
+            }
+    return {
+        "exit_code": 1,
+        "output": "Joined validation receipt is unavailable.",
+        "reason": "validation_receipt_unavailable",
+    }
+
+
+def settle_validation_operation(
+    task_id: str,
+    operation_id: str,
+    *,
+    root: Path,
+    status: str,
+    result: Mapping[str, Any] | None,
+) -> bool:
+    """Atomically settle the exact live receipt; late completions lose."""
+
+    if status not in {"passed", "failed", "timed_out", "interrupted", "ineligible"}:
+        raise ValueError("invalid validation operation status")
+    repo = resolve_root(root)
+    safe_result = (
+        json.loads(json.dumps(dict(result), sort_keys=True, separators=(",", ":")))
+        if result is not None else None
+    )
+    with task_lifecycle_lock(root=repo):
+        records = _read(repo)
+        record = records.get(task_id)
+        if record is None:
+            return False
+        receipts = record.get("validation_receipts", [])
+        for item in receipts:
+            if not isinstance(item, dict) or item.get("operation_id") != operation_id:
+                continue
+            if item.get("status") != "running":
+                return False
+            if status == "passed" and not _complete_validation_result(
+                safe_result, item.get("identity"),
+            ):
+                status = "failed"
+            item.update(status=status, finished_at=_iso(_now()), result=safe_result)
+            _write(repo, records)
+            return True
+        return False
+
+
+def _complete_validation_result(result: object, identity: object) -> bool:
+    """Require the ordinary green result and exact final-validation pair."""
+
+    if not isinstance(result, dict) or result.get("exit_code") != 0:
+        return False
+    pair = result.get("final_validation")
+    if not isinstance(pair, dict) or not isinstance(identity, dict):
+        return False
+    source = identity.get("source")
+    if not isinstance(source, dict):
+        return False
+    expected = {
+        "task_id": identity.get("task_id"),
+        "deliverable_sha": source.get("commit"),
+        "feature_base_sha": identity.get("feature_base_sha"),
+    }
+    return all(isinstance(value, str) and value for value in expected.values()) and pair == expected
 
 
 def journey_observations_enabled(

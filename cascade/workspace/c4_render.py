@@ -58,7 +58,8 @@ javac -cp '/tmp/cascade-binding-lib/WEB-INF/lib/*' \
 java -cp '/tmp/cascade-binding-classes:/tmp/cascade-binding-lib/WEB-INF/lib/*' \
   RendererBindingAdapter "$@"
 """
-_ARTIFACT_VERSION = 4
+_ARTIFACT_VERSION = 5
+_ADAPTER_FORMAT = 1
 
 RenderStatus = Literal[
     "first", "running", "empty", "ready", "binding_error", "render_error", "cancelled"
@@ -214,6 +215,24 @@ class C4ArtifactRenderer:
         if not closure.input_directory.is_dir():
             raise ValueError("C4 source closure input directory does not exist")
         return C4RenderOperation(self, closure, settings or C4RenderSettings())
+
+    def verify_persisted(
+        self,
+        artifact: C4RenderArtifact,
+        closure: C4SourceClosure,
+        identity_inputs: dict[str, object],
+    ) -> C4RenderArtifact:
+        """Recheck a scheduler-persisted artifact without starting renderer work."""
+
+        if artifact.artifact_directory is None or artifact.cache_key is None:
+            raise ValueError("durable render has no published artifact directory")
+        return _load_artifact(
+            artifact.artifact_directory,
+            closure,
+            artifact.cache_key,
+            cache_hit=True,
+            identity_inputs=identity_inputs,
+        )
 
     def _render(
         self,
@@ -401,6 +420,7 @@ class C4ArtifactRenderer:
                     "closure_digest": closure.digest,
                     "image": STRUCTURIZR_IMAGE,
                     "image_digest": STRUCTURIZR_IMAGE_DIGEST,
+                    **_binding_adapter_identity(),
                     "settings": settings.cache_payload(),
                     "revision": closure.revision,
                     "source": closure.source.as_posix(),
@@ -771,17 +791,54 @@ def _directory_hashes(directory: Path) -> dict[str, str]:
 
 
 def _cache_key(closure_digest: str, settings: C4RenderSettings) -> str:
+    return _identity_digest(_cache_identity_inputs(closure_digest, settings))
+
+
+def _cache_identity_inputs(
+    closure_digest: str, settings: C4RenderSettings
+) -> dict[str, object]:
+    return {
+        "artifact_version": _ARTIFACT_VERSION,
+        "closure_digest": closure_digest,
+        "image_digest": STRUCTURIZR_IMAGE_DIGEST,
+        **_binding_adapter_identity(),
+        "settings": settings.cache_payload(),
+    }
+
+
+def _identity_digest(identity_inputs: dict[str, object]) -> str:
     encoded = json.dumps(
-        {
-            "artifact_version": _ARTIFACT_VERSION,
-            "closure_digest": closure_digest,
-            "image_digest": STRUCTURIZR_IMAGE_DIGEST,
-            "settings": settings.cache_payload(),
-        },
+        identity_inputs,
         sort_keys=True,
         separators=(",", ":"),
+        allow_nan=False,
     ).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _artifact_cache_identity(identity_inputs: dict[str, object]) -> dict[str, object]:
+    """Return the renderer cache identity used by an artifact schema version."""
+
+    version = identity_inputs.get("artifact_version")
+    if version not in (3, 4, _ARTIFACT_VERSION):
+        raise ValueError(f"unsupported C4 artifact version: {version!r}")
+    keys = ("artifact_version", "closure_digest", "image_digest", "settings")
+    if version >= 5:
+        keys += ("adapter_format", "adapter_sha256")
+    try:
+        return {key: identity_inputs[key] for key in keys}
+    except KeyError as exc:
+        raise ValueError(f"C4 artifact identity is missing {exc.args[0]!r}") from exc
+
+
+def _binding_adapter_identity(adapter: Path | None = None) -> dict[str, object]:
+    """Return the renderer input that creates bindings and sanitized SVGs."""
+
+    adapter = adapter or _BINDING_ADAPTER
+    return {
+        "adapter_format": _ADAPTER_FORMAT,
+        "adapter_sha256": hashlib.sha256(adapter.read_bytes()).hexdigest(),
+    }
 
 
 def _embedded_workspace(path: Path) -> dict[str, object]:
@@ -840,19 +897,38 @@ def _load_artifact(
     cache_key: str,
     *,
     cache_hit: bool,
+    identity_inputs: dict[str, object] | None = None,
 ) -> C4RenderArtifact:
     try:
-        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        manifest_path = directory / "manifest.json"
+        output = directory / "output"
+        if directory.is_symlink() or manifest_path.is_symlink() or output.is_symlink():
+            raise ValueError("cache artifact contains a symlinked root")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected_identity = identity_inputs or _cache_identity_inputs(
+            closure.digest, C4RenderSettings(**manifest["settings"])
+        )
+        expected_settings = C4RenderSettings(**expected_identity["settings"])
+        artifact_identity = _artifact_cache_identity(expected_identity)
+        adapter_matches = True
+        if expected_identity["artifact_version"] >= 5:
+            adapter_matches = {
+                "adapter_format": manifest["adapter_format"],
+                "adapter_sha256": manifest["adapter_sha256"],
+            } == {
+                "adapter_format": expected_identity["adapter_format"],
+                "adapter_sha256": expected_identity["adapter_sha256"],
+            }
         if (
-            manifest["version"] != _ARTIFACT_VERSION
+            manifest["version"] != expected_identity["artifact_version"]
             or manifest["cache_key"] != cache_key
             or manifest["closure_digest"] != closure.digest
-            or manifest["image_digest"] != STRUCTURIZR_IMAGE_DIGEST
-            or manifest["image"] != STRUCTURIZR_IMAGE
-            or _cache_key(
-                closure.digest, C4RenderSettings(**manifest["settings"])
-            )
-            != cache_key
+            or manifest["image_digest"] != expected_identity["image_digest"]
+            or manifest["image"]
+            != f"structurizr/structurizr@{expected_identity['image_digest']}"
+            or not adapter_matches
+            or manifest["settings"] != expected_settings.cache_payload()
+            or _identity_digest(artifact_identity) != cache_key
             or manifest["revision"] != closure.revision
             or manifest["source"] != closure.source.as_posix()
             or manifest["source_provenance"] != _source_provenance(closure)
@@ -869,7 +945,6 @@ def _load_artifact(
         ]
         if manifest["source_files"] != expected_sources:
             raise ValueError("cache manifest source provenance does not match request")
-        output = directory / "output"
         if manifest["artifact_sha256"] != _directory_hashes(output):
             raise ValueError("cache artifact bytes do not match their manifest")
         view_keys = _validate_outputs(output, require_stock_svg=False)
@@ -929,6 +1004,7 @@ def _load_artifact(
     return C4RenderArtifact(
         status=status,
         closure_digest=closure.digest,
+        image_digest=manifest["image_digest"],
         cache_key=cache_key,
         cache_hit=cache_hit,
         artifact_directory=directory,

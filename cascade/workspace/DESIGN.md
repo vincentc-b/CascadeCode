@@ -708,15 +708,32 @@ Documentation ownership and semantic review requirements belong to the
 - `REQ-WORKSPACE-C4-002`: Rendering validates the pinned source closure, exports
   semantic/static artifacts, and captures all SVGs and semantic bindings in one
   bounded browser session. Sanitization, exact hit-target bindings, artifact
-  hashes and provenance remain mandatory. A failed render cannot publish partial
-  success. The default total render deadline remains 180 seconds; batching does
-  not relax resource or cancellation bounds.
+  hashes and provenance remain mandatory. Cache identity includes the source
+  closure, pinned image, binding-adapter format and bytes, artifact schema and
+  render settings. A terminal ready row is published only after complete source
+  and output byte verification. At most eight process-local results then retain
+  bounded filesystem evidence for the exact ledger row, pinned source and
+  artifact trees. The terminal ledger keeps the evidence version, row identity,
+  entry count and digest of that verified filesystem inventory. On restart, the
+  scheduler rebuilds the complete inventory and may trust an exact durable
+  evidence match without rehashing source or output contents; it does not trust
+  artifact labels alone. Unchanged reads likewise recheck kernel-maintained file
+  identity, size, mode and change timestamps without rescanning file contents.
+  Missing, extra, malformed, changed or symlinked source or output invalidates
+  the evidence and requires complete byte and semantic verification; invalid
+  output is a typed failure and cannot publish partial success. Missing or
+  mismatched durable evidence on restart also performs that complete check. The
+  default total render deadline remains 180 seconds; batching does not relax
+  resource or cancellation bounds.
 - `REQ-WORKSPACE-C4-003`: Completed snapshots remain readable across renderer
   upgrades using their original persisted identity inputs and source provenance.
-  The supported legacy schema-3 identity is explicitly recognized and requires
-  its original manifest. Tampered identity/provenance fails. A pending operation
-  whose renderer identity changed fails with refresh guidance instead of
-  publishing new renderer output under an old identity.
+  Supported schema-3 and schema-4 artifacts retain their historical identity and
+  manifest formats, but require their original complete manifest and output.
+  Schema-3 reads reconstruct the pre-versioned image input from the durable
+  artifact digest, then prove it against both the operation identity and manifest.
+  Tampered identity, provenance or output fails. A pending operation whose
+  renderer identity changed fails with refresh guidance instead of publishing
+  new renderer output under an old identity.
 - `REQ-WORKSPACE-C4-004`: Resolving an already-selected checkout inspects only
   that checkout's Git state, while retaining registered identity and branch
   checks. Full catalog discovery can inspect all registered checkouts. Cached
@@ -734,9 +751,49 @@ view.
 
 `DEC-WORKSPACE-C4-002`: One trusted binding adapter produces both SVG and binding
 metadata for every view, avoiding per-view Java/browser startup and a redundant
-stock SVG export. Artifact schema 4 distinguishes this pipeline. New admissions
-use current renderer identity inputs; completed reads use pinned inputs, allowing
-upgrades without silently changing historical evidence.
+stock SVG export. Artifact schema 5 binds the adapter format and digest into both
+the cache key and manifest. New admissions use current renderer identity inputs;
+completed reads use pinned inputs, allowing upgrades without silently changing
+historical evidence.
+
+```mermaid
+sequenceDiagram
+    participant Consumer
+    participant Scheduler as C4RenderScheduler
+    participant Renderer as C4ArtifactRenderer
+    Consumer->>Scheduler: admit exact closure/settings
+    alt identical pending or running identity
+        Scheduler-->>Consumer: same durable operation
+    else completed identity
+        Scheduler->>Scheduler: rebuild complete filesystem inventory
+        alt exact durable evidence match
+            Scheduler->>Scheduler: retain bounded process-local evidence
+            Scheduler-->>Consumer: persisted terminal operation
+        else missing or changed evidence
+            Scheduler->>Renderer: verify pinned source, manifest and output bytes read-only
+            alt complete exact artifact
+                Renderer-->>Scheduler: rehydrated ready/empty artifact
+                Scheduler->>Scheduler: retain bounded process-local evidence
+                Scheduler-->>Consumer: persisted terminal operation
+            else corrupt or missing artifact
+                Renderer-->>Scheduler: invalid_artifact failure
+                Scheduler-->>Consumer: typed non-ready operation
+            end
+        end
+    else new identity
+        Scheduler->>Renderer: render verified source snapshot
+        Renderer->>Renderer: key closure/image/adapter/schema/settings
+        alt cache directory exists
+            Renderer->>Renderer: verify provenance, inventory, hashes, bindings and SVG
+            Renderer-->>Scheduler: ready/empty cache hit
+        else corrupt or symlinked cache
+            Renderer-->>Scheduler: invalid_artifact failure
+        else cache miss
+            Renderer->>Renderer: bounded offline render and atomic publish
+            Renderer-->>Scheduler: ready/empty artifact
+        end
+    end
+```
 
 Implementation: [source contract](c4_source.py), [renderer](c4_render.py),
 [trusted adapter](RendererBindingAdapter.java), [binding validation](c4_bindings.py),
@@ -749,13 +806,34 @@ scheduler notifies the Task execution ledger outside its lock. Scheduler startup
 replays at most 64 durable pending Task notifications oldest-first and clears
 each marker after idempotent reconciliation, so a process interruption cannot
 strand attempt-fenced render evidence or make restart work unbounded. Read-only
-artifact and board projections do not perform this recovery.
+artifact and board projections do not perform this recovery. Before a terminal
+render becomes ready or empty, the scheduler completely rehydrates the artifact
+and captures bounded process-local evidence while polls continue to observe the
+responsive running state. Later reads reuse that result only while the exact
+ledger verification inputs and the complete pinned-source and artifact
+inventories retain their file identity, size, mode and change timestamps.
+An unchanged restart rebuilds the complete filesystem inventory and accepts its
+exact match to the terminal row's durable evidence without rehashing file
+contents. Changed evidence or a restart without that exact match requires full
+source hashes, manifest, artifact hashes, bindings, SVG and semantic/static
+output verification. The
+scheduler returns a typed non-ready result when any input is missing or no longer
+verifies. Concurrent first readers serialize behind one verification; evidence,
+validated source contracts and failures are retained for at most eight operations
+and 20,000 filesystem entries. Schema-3 and schema-4
+artifacts retain their historical cache-key and manifest shape across renderer
+upgrades. The schema-3 ledger artifact supplies its historical image digest, but
+the operation identity and manifest must independently agree before reuse. Both
+historical schemas receive the same complete output verification as current
+schema-5 artifacts. New schema-5 artifacts additionally bind the adapter format
+and bytes into both the cache identity and manifest.
 
 Verification: [source validation](../../tests/workspace/test_c4_source.py),
 [real renderer and cache](../../tests/workspace/test_c4_render.py),
 [bindings](../../tests/workspace/test_c4_bindings.py),
 [semantic code metadata](../../tests/workspace/test_c4_review.py),
-[upgrade/tamper handling](../../tests/workspace/test_c4_scheduler.py), and
+[upgrade/tamper handling](../../tests/workspace/test_c4_scheduler.py),
+[restart corruption refusal](../../tests/workspace/test_architecture_snapshots.py), and
 [selected-checkout isolation](../../tests/workspace/test_architecture_browsing.py).
 
 ## Work ownership and retirement

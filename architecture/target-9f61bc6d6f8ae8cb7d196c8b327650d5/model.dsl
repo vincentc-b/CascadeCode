@@ -967,12 +967,21 @@ code_review_layout = element "Comparison source closure" "Function" "Builds a co
     }
 }
 
-code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders. Reclaims expired leases while processing queued work." {
+code_review_scheduler = element "Bounded render scheduler" "Class" "Caches and schedules derived renders, retains bounded verified-read evidence, and reclaims expired leases while processing queued work." {
     properties {
         "cascade.semanticId" "element.code.code-review-scheduler"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/c4_scheduler.py"
         "cascade.sourceSymbol" "C4RenderScheduler"
+    }
+}
+
+code_review_renderer = element "Verified artifact renderer" "Class" "Keys output by the exact source, image, adapter, schema and settings identity; verifies complete manifests and artifact bytes before reuse." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-renderer"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_render.py"
+        "cascade.sourceSymbol" "C4ArtifactRenderer"
     }
 }
 
@@ -997,6 +1006,12 @@ review_union_layout = code_review_union -> code_review_layout "Materializes comp
 review_union_scheduler = code_review_union -> code_review_scheduler "Admits or reuses bounded render" {
     properties {
         "cascade.semanticId" "relationship.review-union-scheduler"
+    }
+}
+
+review_scheduler_renderer = code_review_scheduler -> code_review_renderer "Runs or verifies the exact artifact identity" {
+    properties {
+        "cascade.semanticId" "relationship.review-scheduler-renderer"
     }
 }
 
@@ -4044,12 +4059,48 @@ code_task_deliverable_history = element "_deliverable_commits" "Function" "Inspe
     }
 }
 
-code_task_validation = element "swe_run_tests" "Function" "Records supervised validation activity and duration while binding scoped pytest results to a clean committed Task head and Feature base." {
+code_task_validation = element "swe_run_tests" "Function" "Runs or joins supervised validation and returns an exact durable pass only while the clean Task head and Feature base remain current." {
     properties {
         "cascade.semanticId" "element.code.task.validation"
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/git_tools.py"
         "cascade.sourceSymbol" "swe_run_tests"
+    }
+}
+
+code_task_validation_identity = element "_validation_identity" "Function" "Builds the versioned JSON-safe identity from Task and Git heads, argv and explicit scope, effective policy, launcher and interpreter bytes, the bounded standard-library and pytest dependency boundary, manifests and the full environment digest; incomplete, broad or oversized environments fail closed." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-identity"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/git_tools.py"
+        "cascade.sourceSymbol" "_validation_identity"
+    }
+}
+
+code_task_validation_runtime = element "_install_observer" "Function" "Installs the source-pinned audit observer through sitecustomize before pytest configuration, proves imported, executed and readable filesystem inputs without suffix assumptions, and makes process creation, fork, spawn or exec ineligible because descendant behavior is outside that observed boundary." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-runtime"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/validation_runtime.py"
+        "cascade.sourceSymbol" "_install_observer"
+    }
+}
+
+code_task_validation_admission = element "admit_validation_operation" "Function" "Atomically reuses a complete exact pass, joins a live exact operation, or records an orphan and reserves a bounded fresh attempt in the Task execution ledger." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-admission"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "admit_validation_operation"
+    }
+}
+
+code_task_validation_settlement = element "settle_validation_operation" "Function" "Atomically settles the owned operation while preventing failed, timed-out, interrupted, partial or late results from becoming reusable passes." {
+    properties {
+        "cascade.semanticId" "element.code.task.validation-settlement"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/execution.py"
+        "cascade.sourceSymbol" "settle_validation_operation"
     }
 }
 
@@ -4531,6 +4582,30 @@ code_task_actions_to_leases = code_task_actions -> code_task_leases "Uses" {
 code_task_validation_to_actions = code_task_validation -> code_task_actions "Publishes validated delivery to durable action" {
     properties {
         "cascade.semanticId" "relationship.code-task-validation-to-actions"
+    }
+}
+
+code_task_validation_to_identity = code_task_validation -> code_task_validation_identity "Recomputes complete current material" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-to-identity"
+    }
+}
+
+code_task_validation_to_runtime = code_task_validation -> code_task_validation_runtime "Observes the physical process before reusable settlement" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-to-runtime"
+    }
+}
+
+code_task_validation_identity_to_admission = code_task_validation_identity -> code_task_validation_admission "Admits exact eligible material" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-identity-to-admission"
+    }
+}
+
+code_task_validation_admission_to_settlement = code_task_validation_admission -> code_task_validation_settlement "Settles the reserved operation" {
+    properties {
+        "cascade.semanticId" "relationship.code-task-validation-admission-to-settlement"
     }
 }
 
