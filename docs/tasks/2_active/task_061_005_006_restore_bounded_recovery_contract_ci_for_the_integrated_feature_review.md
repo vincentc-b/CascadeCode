@@ -2,7 +2,7 @@
 id: task_061_005_006
 title: Restore bounded Recovery contract CI for the integrated Feature review
 tier: task
-status: backlog
+status: active
 parent: feat_061_005
 children: []
 depends_on: []
