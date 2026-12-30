@@ -2,7 +2,7 @@
 id: feat_069_001
 title: Load plan and review state independently
 tier: feature
-status: active
+status: completed
 parent: epic_069
 children:
 - task_069_001_001
